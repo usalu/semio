@@ -34,6 +34,12 @@ def code_of(root):
             if name in ("🟦️.ts","📜️script.ts"):
                 full=os.path.join(directory,name)
                 found.append(os.path.relpath(full,root).replace(os.sep,"/"))
+    try: topology=json.load(open(os.path.join(root,"🗺️topology","🔣️.json"),encoding="utf-8"))
+    except FileNotFoundError: topology={}
+    prefix="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/"
+    for child in topology.get("sidecars",{}).get("children",[]):
+        script=child.get("script")
+        if child.get("root")=="code" and isinstance(script,str) and script.startswith(prefix) and os.path.isfile(os.path.join(root,*script[len(prefix):].split("/"))) and script[len(prefix):] not in found: found.append(script[len(prefix):])
     found.sort(key=lambda path:path.encode("utf-8"))
     hasher=hashlib.sha256()
     for path in found:
@@ -276,6 +282,16 @@ for case in FIXTURE["views"]:
     check(all(got[key]==case[key] for key in ("staged","modified","deleted","untracked","lines","digest")),"view: "+case["name"])
 
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["digests"])+len(FIXTURE["code"])+len(FIXTURE["verdicts"])+len(FIXTURE["views"])+len(FIXTURE["agreements"])+len(FIXTURE["gitComparisons"])+len(FIXTURE["bucketing"]["paths"])+len(FIXTURE["bucketing"]["gitPaths"])+len(FIXTURE["bucketing"]["manifests"])+len(FIXTURE["bucketing"]["views"])
+total=len(FIXTURE["digests"])+len(FIXTURE["code"])+len(FIXTURE["verdicts"])+len(FIXTURE["views"])+len(FIXTURE["agreements"])+len(FIXTURE["gitComparisons"])+len(FIXTURE["bucketing"]["paths"])+len(FIXTURE["bucketing"]["gitPaths"])+len(FIXTURE["bucketing"]["manifests"])+len(FIXTURE["bucketing"]["views"])+len(FIXTURE["reflogs"])
+def reflog_entries(text,limit):
+    import re
+    out=[]
+    for line in text.split("\n"):
+        head,_,message=line.partition("\t")
+        fields=head.split(" ")
+        if len(fields)<5 or not re.fullmatch(r"[0-9a-f]{40,64}",fields[0]) or not re.fullmatch(r"[0-9a-f]{40,64}",fields[1]) or not re.fullmatch(r"[0-9]+",fields[-2]): continue
+        out.append(("%s %s %s %s"%(fields[0][:12],fields[1][:12],fields[-2],message))[:240])
+    return out[-limit:]
+for case in FIXTURE["reflogs"]: check(reflog_entries(case["text"],case["limit"])==case["expect"],"reflog: "+case["name"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

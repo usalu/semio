@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Settled module cut / Beruhigter Modulschnitt",
+  "description": "A source snapshot is not sealed while a module of the build library or the graph is still being written or imports a file the cut lacks / Ein Quellstand wird nicht versiegelt, solange ein Modul der Build-Bibliothek oder des Graphen noch geschrieben wird oder eine Datei importiert, die dem Schnitt fehlt.",
+  "definitions": {
+    "Policy": {
+      "description": "EN: The module directories whose cut must be settled, the quiet window of a module, the longest wait before a cut with only moving modules is pinned as it is and a cut with a missing import is refused, the pause between two checks and the code of the refusal. DE: Die Modulverzeichnisse, deren Schnitt beruhigt sein muss, die längste Wartezeit, bevor der Schnitt abgelehnt wird, die Pause zwischen zwei Prüfungen und der Code der Ablehnung.",
+      "const": {
+        "directories": [
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
+          "🧰️framework/🔨️modules/🏃️process/🏗️build"
+        ],
+        "extensions": [".ts", ".mts", ".mjs", ".js"],
+        "skipped": ["node_modules", "target", ".git", "🧪️tests"],
+        "quietMilliseconds": 1500,
+        "maximumWaitMilliseconds": 120000,
+        "pauseMilliseconds": 2000,
+        "maximumRows": 20,
+        "code": "BUILD_SNAPSHOT_MODULE_UNSETTLED"
+      }
+    },
+    "Texts": {
+      "const": {
+        "waiting": {
+          "en": "The source snapshot waits for module files of the build library: {reason} ({path}).",
+          "de": "Der Quellstand wartet auf Moduldateien der Build-Bibliothek: {reason} ({path})."
+        },
+        "reasons": {
+          "moving": {"en": "a file of the module was written a moment ago", "de": "eine Datei des Moduls wurde eben erst geschrieben"},
+          "inconsistent": {"en": "the cut itself is torn by a write during the copy", "de": "der Schnitt selbst ist durch einen Schreibvorgang beim Kopieren zerrissen"},
+          "unresolved": {"en": "it imports {import}, which the cut lacks", "de": "es importiert {import}, das dem Schnitt fehlt"}
+        },
+        "pinned": {
+          "en": "The source snapshot is pinned as it is after {seconds} s although modules are still being written ({path}); the cut itself is consistent, so the command does not chase the edits on the live tree.",
+          "de": "Der Quellstand wird nach {seconds} s so festgehalten, wie er ist, obwohl noch Module geschrieben werden ({path}); der Schnitt selbst ist konsistent, der Befehl jagt den Änderungen also nicht auf dem lebenden Baum nach."
+        },
+        "refused": {
+          "en": "The source snapshot cannot be sealed after {seconds} s: {reason} ({path}). Finish or revert the edit of this module, then ask again.",
+          "de": "Der Quellstand kann nach {seconds} s nicht versiegelt werden: {reason} ({path}). Die Änderung dieses Moduls abschließen oder zurücknehmen und erneut anfragen."
+        }
+      }
+    }
+  }
+}

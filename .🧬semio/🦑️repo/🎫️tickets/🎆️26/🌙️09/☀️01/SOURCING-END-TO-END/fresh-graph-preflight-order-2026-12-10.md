@@ -1,0 +1,11 @@
+# Fresh Graph Preflight Order
+
+Fresh React source-cut preparation keeps the initial live-workspace Cargo batch and its captured-cut proof. Once that batch has released its lease and the proof is sealed, the owner opens the dependencies store and materializes the captured overlay. It pins the isolated sealed candidate before entering launch and retains the same overlay, dependency control and pin until the browser child exits. Graph admission failures therefore precede component builds. WGPU follows its existing route.
+
+The fresh proof must remain workspace-backed: the overlay-backed proof requires an explicitly retained digest and Cargo preparation rooted in that overlay. The dependency store supports nested same-invocation consumers through its retained consumer frame; the overlay and proof retain their existing original/control checks.
+
+The new JSON fixture describes success and graph-failure event order independently of implementation language. Its focused owner test uses SQLite to compare the event stream and verifies control, cut, proof and overlay identities. Before the change the test failed because component launch began before the dependency-controlled overlay; after the change the fresh and retained replay tests passed together (2 tests, 40 assertions). The repository test-file runner waited for capacity and was cancelled; the tests were run through the repository light tool interface. No heavy build or active React capture was interrupted.
+
+The three prepared WGPU tests passed. The existing overlay-child integration fixture failed both cases before launching its child because its synthetic overlay does not include the sealed trampoline source; it raised ENOENT for that file. This fixture does not establish a successful real child launch.
+
+Repairing that integration fixture requires more than adding its missing file: the real isolated owner requires a parent Source selection injected by the sealed compiler into import.meta and rooted at the synthetic live workspace. The ordinary Bun fixture lacks that issued selection, so directly fabricating a pin or mocking the admission would bypass the custody it is meant to test. No existing issued-capture fixture was found in the sealed tests. The integration fixture remains unresolved; its failure is reported rather than weakening admission.

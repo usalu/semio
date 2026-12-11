@@ -222,7 +222,7 @@ describe("💾️ the shared scene and its address", () => {
 
   it("reads stored scenes defensively: missing track members get their defaults", () => {
     const state = sanitize({ version: STORAGE_VERSION, state: { playground: { depthM: 99999, camera: "nope", timelineS: "x", placements: [{ id: "q", asset: "a-b", speed: "fast", durationS: 5, loop: false }] } } }, VIEWS);
-    expect(state.playground.depthM).toBe(200);
+    expect(state.playground.depthM).toBe(1000);
     expect(state.playground.camera).toBe("perspective");
     expect(state.playground.timelineS).toBeNull();
     expect(state.playground.placements[0]).toMatchObject({ speed: 1, durationS: 5, loop: false, startS: 0, holdS: null });

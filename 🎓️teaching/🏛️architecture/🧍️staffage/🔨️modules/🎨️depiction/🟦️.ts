@@ -14,16 +14,16 @@
  * @see ../📤️export/🖼️svg/🟦️.ts — SVG serialisation
  * @see ../🔗️contracts/🟦️.ts — {@link DepictionOptions}, {@link DrawingScene}, {@link ModelScene}
  */
-import type { Language, PlanarViewpoint, StyleId, Text, Viewpoint } from "../../🧬️schema/🟦️.ts";
+import type { Asset, Language, PlanarViewpoint, Slug, StyleId, Text, Viewpoint } from "../../🧬️schema/🟦️.ts";
 import { VIEWS, type AxonometricKind, type AxonometricSpec, type DepictionCommon, type DepictionOptions, type TextlessDepiction, type TextualDepiction, type DrawingScene, type EvaluatedState, type FlowField, type EvaluationQuery, type JobControl, type Legend, type ModelLayer, type ModelScene, type Point, type RepresentationResolution, type StructuralResult, type ThermalField, type TransportField, type View } from "../🔗️contracts/🟦️.ts";
-import { LABEL_TEXT_MM, mmPerMetre } from "../📐️units/🟦️.ts";
+import { ANNOTATION_TEXT_MM, LABEL_TEXT_MM, mmPerMetre, textWidthMm } from "../📐️units/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, requireDrawable, resolveRepresentation, resolveSymbol } from "../🖨️representation/🟦️.ts";
 import { solveStructure } from "../🏗️structure/🟦️.ts";
 import { magnitude, planeOf } from "../🏗️structure/📽️projection/🟦️.ts";
 import { solveThermalAt } from "../🌡️thermal/🟦️.ts";
 import { developTransport, developedTimeS, moveFlow, solveTransport } from "../💨️transport/🟦️.ts";
-import { evaluate } from "../🧮️evaluation/🟦️.ts";
-import { type DimensionExtent, dimensionLine, legendBlock, scaleBar, titleBlock } from "./🏷️annotations/🟦️.ts";
+import { evaluate, evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
+import { type DimensionExtent, dimensionLine, legendBlock, queryTitle, scaleBar, titleBlock } from "./🏷️annotations/🟦️.ts";
 import { Canvas, type Ctx, Labels, labelBudget } from "./🧱️canvas/🟦️.ts";
 import { type DiagramKind, diagramPolygons, forceList, forcesView, momentsView, peakOf } from "./🏗️structural-view/🟦️.ts";
 import { type Theme, THEMES, toneColour, tx } from "./🖍️palette/🟦️.ts";
@@ -34,7 +34,8 @@ import { arrowOutline, commandsOf } from "./📐️geometry/🟦️.ts";
 import { ViewMissingError, axonometricCamera, project, projectionOf } from "./🔭️views/🟦️.ts";
 import type { AxonometricFigure } from "./🧊️axonometric/🟦️.ts";
 import { type Checkpoint, drive, driveAsync } from "./⏳️steps/🟦️.ts";
-import { SECTION_MARKER_MAX_DENOMINATOR, drawSectionMarkers, sectionOf, viewpointCaption } from "./✂️section/🟦️.ts";
+import { SECTION_MARKER_MAX_DENOMINATOR, drawSectionMarkers, nearMarker, sectionLetters, sectionMarker, sectionOf, viewpointCaption } from "./✂️section/🟦️.ts";
+import { DRAWING_MARKER_MAX_DENOMINATOR, type DrawingPlan, drawExtras, mirroredState, planOf, upright } from "./🏛️drawing/🟦️.ts";
 import { thermalView } from "./🌡️thermal-view/🟦️.ts";
 import { flowView } from "./🌊️flow-view/🟦️.ts";
 import { type ModelFlow, flowModelLayers } from "./🌊️flow-view/📐️model/🟦️.ts";
@@ -160,6 +161,8 @@ function commonOptions(style: StyleId, view: View, denominator: number, viewpoin
 
 type WithoutView<T> = T extends unknown ? Omit<T, "view"> : never;
 
+type WithoutDrawn<T> = T extends unknown ? Omit<T, "viewpoint" | "scale" | "representation"> : never;
+
 /** 🔤️ The language of a depiction that renders text; throws when a textless depiction reaches text, since no language exists to fall back on. */
 function requireLanguage(options: DepictionOptions): Language {
   if (options.language === undefined) throw new Error("a textless depiction has no language; text needs options.language");
@@ -206,6 +209,31 @@ export function depictForFraming(state: EvaluatedState, options: DepictionOption
 /** 🪢️ {@link depict} with the resolution {@link resolveDepiction} gave for the same representation, scale and profile, so a caller that draws several viewpoints, modes or languages of one state measures the print suitability once. `shared` holds what those drawings have in common ({@link Shared}). */
 export function depictResolved(state: EvaluatedState, options: DepictionOptions, resolution: Extract<RepresentationResolution, { readonly kind: "authored" | "symbol" }>, analysis: Analysis = {}, shared: Shared = sharedOf()): DrawingScene {
   return drive(depictSteps(state, options, analysis, resolution, shared));
+}
+
+/** 🏛️ What {@link depictDrawing} draws with: the options of {@link depict} except the viewpoint (the drawing's own), the scale and the representation (the one the scale picks), and the `query` the drawing is projected at (default: the default pose, the asset at rest). */
+export type DrawingOptions = WithoutDrawn<DepictionOptions> & { readonly query?: EvaluationQuery };
+
+/** 🧭️ The state of drawing `drawingId` of the representation a scale picks at a query (default: the default pose), with paper x mirrored when the drawing faces `reverse`, and the plan that carries its twin asset, texts and markers. Throws `DrawingMissingError` for an unknown drawing and `RepresentationError` for a scale the asset does not offer. */
+export function drawingState(asset: Asset, denominator: number, drawingId: Slug, query?: EvaluationQuery): { readonly state: EvaluatedState; readonly plan: DrawingPlan } {
+  const plan = planOf(asset, denominator, drawingId);
+  const selector = { kind: "scale", scale: { denominator } } as const;
+  return { plan, state: mirroredState(evaluateDrawing(plan.asset, query ?? { kind: "pose", pose: plan.asset.presentation.defaultPose }, selector), plan) };
+}
+
+function drawingRequest(asset: Asset, denominator: number, drawingId: Slug, options: DrawingOptions): { readonly state: EvaluatedState; readonly plan: DrawingPlan; readonly depiction: DepictionOptions } {
+  if (ANALYTIC_VIEWS.includes(options.view)) throw new Error(`a drawing of the architectural set is drawn in the line and solid views, not in the analytic view "${options.view}"`);
+  const { query, ...rest } = options;
+  const selector = { kind: "scale", scale: { denominator } } as const;
+  const { state, plan } = drawingState(asset, denominator, drawingId, query);
+  const depiction = { ...rest, viewpoint: plan.viewpoint, scale: { denominator }, representation: selector, annotations: { ...rest.annotations, dimensions: false, ground: false } } as DepictionOptions;
+  return { state, plan, depiction };
+}
+
+/** 🏛️ Depicts one drawing of the architectural set (plan, section or elevation, `drawingId`) at a scale through the pipeline of the standard views: rest pose, paper x mirrored for `facing: "reverse"`, the shapes with `cut: true` in the heavy section pen of the representation with their hatch, the cut-line markers of the other drawings of the set (the cut lines of the sections in a plan, the cut levels of the floor plans in a section), the room texts, and a caption with the bilingual drawing title and the scale. The terrain line and the dimension chains are part of the drawing, so no ground line and no overall dimension are added. Deterministic in `(asset, scale, drawing, options)`; throws as {@link drawingState} does. */
+export function depictDrawing(asset: Asset, denominator: number, drawingId: Slug, options: DrawingOptions, control?: JobControl): DrawingScene {
+  const { state, plan, depiction } = drawingRequest(asset, denominator, drawingId, options);
+  return drive(depictSteps(state, depiction, {}, undefined, undefined, false, plan), control);
 }
 
 /** 🦄 {@link depict} as a promise that yields to the event loop between the steps of an axonometric depiction, so a long one neither blocks the thread nor a cancellation through `control.signal`; the planar viewpoints finish in one step. */
@@ -256,7 +284,7 @@ export function shownFlow(state: Pick<EvaluatedState, "asset" | "query" | "bones
   return from === undefined || to === undefined ? flow : moveFlow(flow, { x: from.x - to.x, y: from.y - to.y, z: from.z - to.z });
 }
 
-function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis: Analysis, resolution = resolveDepiction(state.asset, options), shared: Shared = sharedOf(), framing = false): Generator<Checkpoint, DrawingScene> {
+function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis: Analysis, resolution = resolveDepiction(state.asset, options), shared: Shared = sharedOf(), framing = false, drawing?: DrawingPlan): Generator<Checkpoint, DrawingScene> {
   checkState(state, options, resolution);
   const k = mmPerMetre(options.scale);
   const theme = themeOf(options.view, options.theme);
@@ -304,6 +332,10 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
     analytic?.overlay(canvas);
   }
   if ((options.viewpoint === "elevation" || options.viewpoint === "plan") && metric && options.annotations.labels && options.scale.denominator <= SECTION_MARKER_MAX_DENOMINATOR && resolution.kind === "authored" && resolution.representation.sections !== undefined) drawSectionMarkers(canvas, ctx, resolution.representation.sections, b, options.viewpoint);
+  if (drawing !== undefined && camera === undefined) {
+    const figure = figureOf(everything).length > 0 ? figureOf(everything) : everything;
+    drawExtras(canvas, ctx, drawing, figure.length === 0 ? null : { minX: Math.min(...figure.map((p) => p.box.minX)) / k, maxX: Math.max(...figure.map((p) => p.box.maxX)) / k, minY: -Math.max(...figure.map((p) => p.box.maxY)) / k, maxY: -Math.min(...figure.map((p) => p.box.minY)) / k });
+  }
   const legendsOfTransport: Legend[] = [];
   const flowLayers = options.flow ?? [];
   if (flowLayers.length > 0) {
@@ -335,7 +367,8 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
     const x = box.minX;
     if (options.annotations.labels) {
       const viewTitle = VIEW_TITLES[options.view][ctx.language];
-      const caption = `${viewTitle} · ${viewpointCaption(options.viewpoint, resolution.kind === "authored" ? sectionOf(resolution.representation, options.viewpoint) : undefined, ctx.language)}${camera === undefined ? "" : ` (${AXONOMETRIC_NAMES[camera.kind][ctx.language]})`}`;
+      const named = drawing !== undefined ? `${drawing.drawing.title[ctx.language]} · 1:${options.scale.denominator}` : viewpointCaption(options.viewpoint, resolution.kind === "authored" ? sectionOf(resolution.representation, options.viewpoint) : undefined, ctx.language);
+      const caption = `${viewTitle} · ${named}${camera === undefined ? "" : ` (${AXONOMETRIC_NAMES[camera.kind][ctx.language]})`}`;
       y += titleBlock(canvas, ctx, x, y, caption) + 2;
     }
     if (options.annotations.scaleBar) y += scaleBar(canvas, ctx, x, y) + 2;
@@ -350,7 +383,7 @@ function* depictSteps(state: EvaluatedState, options: DepictionOptions, analysis
     background: options.transparent ? null : colours.background,
     layers: done.layers,
     legends,
-    metadata: { asset: state.asset.id, title: state.asset.title, query: state.query, timeS: state.timeS, view: options.view, viewpoint: options.viewpoint, scale: options.scale, resolution: resolution.kind, omittedValues: omitted, fidelity: resolution.kind === "authored" || resolution.symbol.semantics === "true-extent" ? "physical" : "conventional-symbol", style: options.style, representation: state.representation, profile: options.profile.id, paperUnits: "mm", modelUnits: "m", mmPerMetre: k, origin: { xMm: done.origin.x, yMm: done.origin.y }, ...(camera ? { projection: projectionOf(camera) } : {}) },
+    metadata: { asset: state.asset.id, title: state.asset.title, query: state.query, queryTitle: queryTitle(state.asset, state.query), timeS: state.timeS, view: options.view, viewpoint: options.viewpoint, scale: options.scale, resolution: resolution.kind, omittedValues: omitted, fidelity: resolution.kind === "authored" || resolution.symbol.semantics === "true-extent" ? "physical" : "conventional-symbol", style: options.style, representation: state.representation, profile: options.profile.id, paperUnits: "mm", modelUnits: "m", mmPerMetre: k, origin: { xMm: done.origin.x, yMm: done.origin.y }, ...(camera ? { projection: projectionOf(camera) } : {}), ...(drawing === undefined ? {} : { drawing: drawing.drawing.id }) },
   };
 }
 
@@ -367,10 +400,11 @@ const CAD_LAYERS = {
   texture: { name: "STAFFAGE-TEXTURE", aci: 9 },
   glazing: { name: "STAFFAGE-GLAZING", aci: 4 },
   ground: { name: "GROUND", aci: 3 },
+  cut: { name: "STAFFAGE-CUT", aci: 7 },
 } as const;
 
 /** 🧰️ What {@link modelScene} draws: the viewpoint (with its camera when axonometric), the structural result and its diagrams, and the thermodynamic air flow (`flow`: field, layers and the scale the marks are sized for, see ./🌊️flow-view/📐️model). */
-export type ModelSceneOptions = { readonly viewpoint: Viewpoint; readonly analysis?: Analysis; readonly diagrams?: readonly DiagramKind[]; readonly axonometric?: AxonometricSpec; readonly flow?: ModelFlow };
+export type ModelSceneOptions = { readonly viewpoint: Viewpoint; readonly ground?: boolean; readonly analysis?: Analysis; readonly diagrams?: readonly DiagramKind[]; readonly axonometric?: AxonometricSpec; readonly flow?: ModelFlow };
 
 const flowOf = (state: EvaluatedState, flow: ModelFlow): ModelFlow => (flow.detail?.loopS !== undefined || flowLoopS(state) === undefined ? flow : { ...flow, detail: { ...flow.detail, loopS: flowLoopS(state)! } });
 
@@ -385,17 +419,18 @@ export function modelScene(state: EvaluatedState, options: ModelSceneOptions): M
   const toModel = (p: { readonly x: number; readonly y: number }): Point => ({ x: p.x / millimetres, y: -p.y / millimetres });
   const polylines = new Map<keyof typeof CAD_LAYERS, ModelLayer["polylines"][number][]>();
   for (const { p, run } of outlineRuns(shapes, true)) {
-    const list = polylines.get(p.shape.role) ?? [];
+    const layer = p.shape.cut === true ? "cut" : p.shape.role;
+    const list = polylines.get(layer) ?? [];
     list.push({ points: run.points.map(toModel), closed: run.closed });
-    polylines.set(p.shape.role, list);
+    polylines.set(layer, list);
   }
   const b = state.bounds;
   const span = groundSpan(options.viewpoint, b, figureOf(shapes), millimetres);
-  if (span !== null && !source.paperUnits) polylines.set("ground", [...(polylines.get("ground") ?? []), { points: groundLine(state, options.viewpoint, span), closed: false }]);
+  if (span !== null && !source.paperUnits && options.ground !== false) polylines.set("ground", [...(polylines.get("ground") ?? []), { points: groundLine(state, options.viewpoint, span), closed: false }]);
   const layers: ModelLayer[] = (Object.keys(CAD_LAYERS) as (keyof typeof CAD_LAYERS)[]).flatMap((role) => {
     const list = polylines.get(role);
     if (!list?.length) return [];
-    return [{ name: CAD_LAYERS[role].name, aci: CAD_LAYERS[role].aci, lineweight: Math.round((source.pens[role] ?? source.pens.body) * 100), polylines: list, texts: [] }];
+    return [{ name: CAD_LAYERS[role].name, aci: CAD_LAYERS[role].aci, lineweight: Math.round((role === "cut" ? source.pens.ground : (source.pens[role] ?? source.pens.body)) * 100), polylines: list, texts: [] }];
   });
   const result = options.analysis?.structure;
   if (result) {
@@ -418,6 +453,37 @@ export function modelScene(state: EvaluatedState, options: ModelSceneOptions): M
   }
   if (options.flow !== undefined) layers.push(...flowModelLayers(flowOf(state, options.flow), (p) => project(viewpoint, p)));
   return { units: "m", asset: state.asset.id, timeS: state.timeS, representation: state.representation, layers };
+}
+
+/** 🏛️ The CAD model-space scene in metres of one drawing of the architectural set: the hidden-line-cleaned outlines of its shapes on the layers of the roles (the cut shapes on `STAFFAGE-CUT` in the heavy section pen), the room texts and notes on `STAFFAGE-TEXT` and the cut-line markers of the other drawings of the set on `STAFFAGE-SECTION`, all mirrored for a reverse drawing as {@link depictDrawing} draws it. */
+export function modelDrawing(asset: Asset, denominator: number, drawingId: Slug, options: { readonly language: Language; readonly query?: EvaluationQuery }): ModelScene {
+  const { state, plan } = drawingState(asset, denominator, drawingId, options.query);
+  const base = modelScene(state, { viewpoint: plan.viewpoint, ground: false });
+  const points = base.layers.flatMap((layer) => layer.polylines.flatMap((line) => line.points));
+  const extent = points.length === 0 ? null : { minX: Math.min(...points.map((p) => p.x)), maxX: Math.max(...points.map((p) => p.x)), minY: Math.min(...points.map((p) => p.y)), maxY: Math.max(...points.map((p) => p.y)) };
+  const k = 1000 / denominator;
+  const metres = (p: { readonly x: number; readonly y: number }): Point => ({ x: p.x / k, y: -p.y / k });
+  const behind = { start: 0, middle: 0.5, end: 1 } as const;
+  const placed = (at: Point, text: string, sizeMm: number, anchor: "start" | "middle" | "end", bold: boolean, rotationDeg = 0) => {
+    const back = (textWidthMm(text, sizeMm, bold) / k) * behind[anchor];
+    const turn = (rotationDeg * Math.PI) / 180;
+    return { at: { x: at.x - back * Math.cos(turn), y: at.y - back * Math.sin(turn) }, heightM: sizeMm / k, text, ...(rotationDeg === 0 ? {} : { rotationDeg }) };
+  };
+  const texts = plan.texts.map((text) => {
+    const { anchor, rotationDeg } = upright(text, plan.mirrored);
+    return placed({ x: plan.mirrored ? -text.x : text.x, y: text.y }, text.text[options.language], text.sizeMm ?? LABEL_TEXT_MM, anchor, text.weight === "bold", rotationDeg);
+  });
+  const lines: { readonly points: Point[]; readonly closed: boolean }[] = [];
+  if (extent !== null && denominator <= DRAWING_MARKER_MAX_DENOMINATOR)
+    for (const hosted of plan.markers) {
+      const marker = sectionMarker(hosted.viewpoint, hosted.section.plane, k, extent);
+      const turned = hosted.section.retained === "near" ? nearMarker(marker) : marker;
+      lines.push({ points: turned.line.map(metres), closed: false }, ...turned.ends.map((end) => ({ points: end.map(metres), closed: false })), ...turned.arrows.map(([tail, head]) => ({ points: [tail, head].map(metres), closed: false })));
+      const letters = sectionLetters(hosted.section.label[options.language]);
+      turned.letters.forEach((letter, i) => texts.push(placed(metres(letter.at), letters[i]!, ANNOTATION_TEXT_MM, letter.anchor, true)));
+    }
+  const layers: ModelLayer[] = [...base.layers, ...(texts.length === 0 ? [] : [{ name: "STAFFAGE-TEXT", aci: 7, lineweight: 18, polylines: [], texts }]), ...(lines.length === 0 ? [] : [{ name: "STAFFAGE-SECTION", aci: 7, lineweight: 35, polylines: lines, texts: [] }])];
+  return { ...base, layers };
 }
 
 /** 🪁️ {@link modelScene} as a promise that loads the axonometric depiction first when the viewpoint asks for it. */
@@ -465,7 +531,7 @@ function axonometricModelScene(state: EvaluatedState, options: Omit<ModelSceneOp
   }
   const layers: ModelLayer[] = (Object.keys(CAD_LAYERS) as (keyof typeof CAD_LAYERS)[]).flatMap((role) => {
     const list = lines.get(role);
-    return list?.length ? [{ name: CAD_LAYERS[role].name, aci: CAD_LAYERS[role].aci, lineweight: Math.round((source.pens[role] ?? source.pens.body) * 100), polylines: list, texts: [] }] : [];
+    return list?.length ? [{ name: CAD_LAYERS[role].name, aci: CAD_LAYERS[role].aci, lineweight: Math.round((role === "cut" ? source.pens.ground : (source.pens[role] ?? source.pens.body)) * 100), polylines: list, texts: [] }] : [];
   });
   const arrows = lines.get("forces");
   if (arrows?.length) layers.push({ name: "ANALYSIS-ARROWS", aci: 1, lineweight: 25, polylines: arrows, texts: [] });

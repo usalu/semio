@@ -17,7 +17,7 @@ export const FLEET_COLLECT_POLICY_V1=P;
 export const FLEET_COLLECT_TEXTS_V1=bindCatalogV1("fleet-collect",schema.definitions.Messages.const);
 /** 🧺️ One class of collection a worker can run; the set is closed. */
 export const FLEET_COLLECT_CLASSES_V1=[...P.classes,...P.explicitClasses,P.unreferencedPreviewClass] as const;
-export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images"|"leaked-processes"|"cache-images"|"implementation"|"content-store-unreferenced";
+export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images"|"leaked-processes"|"cache-images"|"implementation"|"stale-daemon"|"content-store-unreferenced";
 export type FleetCollectUnreferencedPreviewV1=Readonly<{objects:number;bytes:number}>;
 
 export const fleetCollectPreviewScopeV1=(classes:readonly string[],dryRun:boolean):boolean=>
@@ -170,9 +170,9 @@ export async function withdrawFleetCollectDryRunV1(input:Readonly<{io:FleetColle
 }
 
 /** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
-export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined}>;
-export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined};
-export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined});
+export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined;pressure?():Readonly<{freeBytes:number;floorBytes:number}>|null}>;
+export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressureAt:number|undefined};
+export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressureAt:undefined});
 
 const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
 
@@ -197,7 +197,7 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
  const startedAtMs=ports.now(),rows:FleetCollectClassRowV1[]=[],known=request.classes.filter(name=>ports.collectors[name]!==undefined),total=request.classes.length;
  const base={version:1 as const,kind:"collect-result" as const,id:request.id,requester:request.requester,origin:ports.origin,dryRun:request.dryRun,startedAtMs};
  const result=(state:FleetCollectResultV1["state"],current:string|null,extra:Partial<FleetCollectResultV1>={}):FleetCollectResultV1=>({...base,state,updatedAtMs:ports.now(),progress:{done:rows.length,total,current},classes:[...rows],...extra});
- const withdrawn=():boolean=>ports.signal?.aborted===true||ports.io.present(request.requester,fleetCollectNamesV1.request(request.id))===false;
+ const withdrawn=():boolean=>ports.signal?.aborted===true||request.requester!==ports.origin&&ports.io.present(request.requester,fleetCollectNamesV1.request(request.id))===false;
  publish(ports,last,result("picked-up",null));
  const controller=new AbortController(),abort=():void=>controller.abort();ports.signal?.addEventListener("abort",abort,{once:true});
  const checkWithdrawal=():void=>{if(withdrawn())abort();};
@@ -301,7 +301,23 @@ export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state
    if(await handle(ports,state,requester,name))answered++;
   }
  }
+ if(answered===0&&state.running===null&&ports.signal?.aborted!==true)answered+=await relieveFleetCollectPressureV1(ports,state);
  return answered;
+}
+
+/** 🛟️ The worker's own warden: when the host volume is below its floor (`pressure`), nothing runs, the role is not draining and the last attempt is one `pressure.cooldownMilliseconds` old, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
+ * @see ./🧪️tests/🟦️.ts */
+export async function relieveFleetCollectPressureV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
+ const at=ports.now(),volume=ports.pressure?.();
+ if(volume===undefined||volume===null||volume.freeBytes>=volume.floorBytes||ports.draining?.()===true||ports.busy()!==null)return 0;
+ if(state.lastPressureAt!==undefined&&at-state.lastPressureAt<P.pressure.cooldownMilliseconds)return 0;
+ state.lastPressureAt=at;
+ const request=createFleetCollectRequestV1({requester:ports.origin,target:ports.origin,classes:P.pressure.classes,dryRun:false,nowMs:at});
+ state.running=request.id;
+ ports.report(fleetCollectBothV1("worker.pressure",{id:request.id,free:formatDiskBytesV1(volume.freeBytes),floor:formatDiskBytesV1(volume.floorBytes)}));
+ try{await runFleetCollectRequestV1(ports,request);}catch(error){ports.report(String((error as Error)?.message??error));}
+ finally{state.running=null;}
+ return 1;
 }
 
 /** 🛎️ A pickup: `tick` answers the requests that wait, `running` says whether a request is being run right now (the restart of the role drains it), `stop` withdraws a running request. */

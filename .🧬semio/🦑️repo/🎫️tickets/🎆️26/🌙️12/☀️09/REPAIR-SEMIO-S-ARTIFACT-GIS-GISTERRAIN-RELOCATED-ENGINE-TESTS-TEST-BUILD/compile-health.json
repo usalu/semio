@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-gis-gisterrain-relocated-engine-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796798177129,
+ "digest": "d79028b97e2793ca",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_s_artifact_gis_gisterrain_relocated_engine_tests",
+  "message": "no method named `clone` found for type parameter `T` in the current scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../✏️editor/🎭️modes/👁️view/🪟️windows/🏔️terrain/🎚️config/🧪️tests/🧬️direct/🦀️.rs",
+  "line": 179
+ }
+}

@@ -5,7 +5,7 @@ W="/Users/ueli/Documents/semio/✏️s/🔌️plugins/🪵️sourcing/🗿️art
 PKG=semio-s-artifact-sourcing-curation-editor-tests
 while pgrep -f "bin/cargo build.*wasm32-wasip2" >/dev/null; do sleep 20; done
 while [ "$(memory_pressure | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')" -lt 30 ]; do sleep 20; done
-export CARGO_TARGET_DIR=/Users/ueli/t/src-editor CARGO_BUILD_BUILD_DIR=/Users/ueli/t/src-editor-b CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_TARGET_DIR=/Users/ueli/t/src-editor CARGO_BUILD_BUILD_DIR=/Users/ueli/t/src-editor-b RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 cd "$W" || exit 1
 cargo test -p $PKG --no-run -j 2 --message-format=json 2>"$S/editor-sweep-build.log" | python3 -c '
 import sys,json

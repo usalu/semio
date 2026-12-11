@@ -26,7 +26,7 @@ Start `repo dashboard`, choose **New Task** (`Ctrl+B n`) and search
 ```bash
 repo run @semio-tech/presentation:test -- quick
 repo run @semio-tech/presentation-react:test -- quick
-repo run @semio-tech/mit-bestand-praesentation-projektetage:dev --detach --wait-ready
+repo serve start @semio-tech/mit-bestand-praesentation-projektetage:dev --wait-ready
 repo run @semio-tech/mit-bestand-praesentation-projektetage:build
 ```
 
@@ -167,7 +167,7 @@ Das Präsentationsprodukt ist ein deklaratives, renderunabhängiges Präsentatio
 ```bash
 repo run @semio-tech/presentation:test -- quick
 repo run @semio-tech/presentation-react:test -- quick
-repo run @semio-tech/mit-bestand-praesentation-projektetage:dev --detach --wait-ready
+repo serve start @semio-tech/mit-bestand-praesentation-projektetage:dev --wait-ready
 repo run @semio-tech/mit-bestand-praesentation-projektetage:build
 ```
 

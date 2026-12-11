@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "path": "layout-picked-browser-fixture.json",
+      "digest": "actual",
+      "accept": true
+    },
+    {
+      "name": "changed",
+      "path": "layout-picked-browser-fixture.json",
+      "digest": "different",
+      "accept": false
+    },
+    {
+      "name": "absent",
+      "path": "no-such-source.fixture",
+      "digest": "absent",
+      "accept": true
+    },
+    {
+      "name": "outside",
+      "path": "../../../../../../../../outside.fixture",
+      "digest": "absent",
+      "accept": false
+    }
+  ]
+}

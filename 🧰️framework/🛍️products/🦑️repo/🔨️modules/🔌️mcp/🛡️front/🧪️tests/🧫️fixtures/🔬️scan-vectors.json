@@ -1,0 +1,19 @@
+{
+  "lines": [
+    { "line": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"roots\":{}},\"clientInfo\":{\"name\":\"x\"}}}", "kind": "request" },
+    { "line": "{ \"jsonrpc\" : \"2.0\" , \"id\" : \"a\\\"b\" , \"method\" : \"tools/call\" , \"params\" : { \"name\" : \"echo\", \"arguments\": {\"text\": \"}{][,\\\\\"} } }", "kind": "request" },
+    { "line": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", "kind": "notification" },
+    { "line": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"tools\":[{\"name\":\"a\"},{\"name\":\"b\"}]}}", "kind": "response" },
+    { "line": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"x\"}}", "kind": "response" },
+    { "line": "{\"id\":2.5e3,\"method\":\"ping\"}", "kind": "request" },
+    { "line": "{\"method\":\"é\\u00e9\\ud83d\\ude00\",\"id\":3}", "kind": "request" },
+    { "line": "{}", "kind": "invalid" },
+    { "line": "[1,2]", "kind": "invalid" },
+    { "line": "{\"id\":1", "kind": "invalid" },
+    { "line": "not json", "kind": "invalid" },
+    { "line": "{\"a\":1,}", "kind": "invalid" },
+    { "line": "{\"jsonrpc\":\"2.0\",\"id\":1}", "kind": "invalid" }
+  ],
+  "strings": [ "\"plain\"", "\"quote\\\" backslash\\\\ slash\\/ tab\\t nl\\n\"", "\"\\u00e9\\u4e2d\\ud83d\\ude00\"", "\"\"" ],
+  "arrays": [ "[]", "[ ]", "[1]", "[{\"a\":[1,2]},\"x,y\",null]", "[ [ ], { } ]" ]
+}

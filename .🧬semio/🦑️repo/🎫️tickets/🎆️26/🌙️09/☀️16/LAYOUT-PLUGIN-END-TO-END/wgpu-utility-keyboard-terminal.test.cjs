@@ -1,0 +1,10 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const source = fs.readFileSync(process.argv[2], "utf8");
+const escape = source.slice(source.indexOf("if idle && action == semio_ui_wgpu_input::KeyAction::Escape {", source.indexOf("retained_paint2d_key")), source.indexOf("let shortcut = self.docs.session.as_ref()", source.indexOf("retained_paint2d_key")));
+assert.match(escape, /active_utility_for_window\(&window_id\)/);
+assert.doesNotMatch(escape, /active_utility_by_window\.remove/);
+assert.match(escape, /dispatch_action\(ActionDescriptor\s*\{[^}]*SET_ACTIVE_UTILITY_ACTION_ID[^}]*"utilityId": "", "windowId": window_id/);
+const binding = source.slice(source.indexOf("if let Some(descriptor) = self.docs.match_app_keybinding"));
+assert.match(binding, /modifiers\.repeat && descriptor\.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID \{\s*return Ok\(\(\)\);\s*\}\s*if self\.dispatch_app_keybinding/);
+console.log("WGPU utility Escape dispatch and repeat suppression verified");

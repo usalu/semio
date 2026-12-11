@@ -241,10 +241,19 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Iso16757Snapshot>, cfg: &C
     match body_key {
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if Surface::Play.role_of(key).is_some() => crate::handcrafted::render(Surface::Play.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::Play, document: host.document(), report: host.report(), picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }),
+        key if Surface::Play.role_of(key).is_some() => {
+            let role = Surface::Play.role_of(key).unwrap_or_default();
+            let document = host.document();
+            let tree = crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::Play, document, report: host.report(), picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) })?;
+            match role {
+                crate::handcrafted::GEOMETRY => symbolic_draft::render(tree, document, picked, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?),
+                crate::handcrafted::SHEET => type5_evidence::render(tree, document, picked, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?),
+                _ => Ok(tree),
+            }
+        },
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Iso16757PlayApp::examples(), view_state.locale, CONTROLLER_ID),
+        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Iso16757PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
@@ -510,6 +519,10 @@ mod example;
 //#region 🪢️Mounts
 #[path = "🏷️field-meta/🦀️.rs"]
 pub mod field_meta;
+#[path = "📐️symbolic-draft/🦀️.rs"]
+mod symbolic_draft;
+#[path = "🔍️type5-evidence/🦀️.rs"]
+mod type5_evidence;
 #[path = "🧮️incremental/🦀️.rs"]
 pub mod incremental;
 #[path = "."]

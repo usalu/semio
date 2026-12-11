@@ -1,0 +1,178 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-acceptance-runner.mjs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-acceptance-runner.mjs
+@@ -9,7 +9,13 @@
+ export function argumentsV1(args) {
+   const values = { sources: [], sourcePins: new Map(), scenarios: [], worldFormats: false, houseSheetsBcf: false };
+   for (let i = 0; i < args.length; i++) {
+-    const key = args[i], value = args[++i];
++    const key = args[i];
++    if (key === "--keep-going") {
++      assert.equal(values.keepGoing, undefined, "Duplicate option --keep-going");
++      values.keepGoing = true;
++      continue;
++    }
++    const value = args[++i];
+     assert.ok(value && !value.startsWith("--"), `Missing value for ${key}`);
+     if (key === "--source") values.sources.push(value.replaceAll("\\", "/"));
+     else if (key === "--source-sha256") {
+@@ -166,8 +172,21 @@
+   return output;
+ }
+ 
+-export async function runScenariosV1(runScenario, scenarios = scenariosV1) {
+-  for (const scenario of scenarios) await runScenario(scenario);
++export async function runScenariosV1(runScenario, scenarios = scenariosV1, { keepGoing, signal, afterScenario } = {}) {
++  const failures = [];
++  for (const scenario of scenarios) {
++    signal?.throwIfAborted();
++    try {
++      await runScenario(scenario);
++    } catch (error) {
++      signal?.throwIfAborted();
++      if (!keepGoing) throw error;
++      failures.push({ scenario: scenario.name, error });
++    }
++    signal?.throwIfAborted();
++    await afterScenario?.();
++  }
++  return failures;
+ }
+ 
+ export function acceptanceEvidenceV1(folder, scenarios) {
+@@ -223,22 +242,22 @@
+ 
+ export async function main(args) {
+   const options = argumentsV1(args);
+-  if (!options["--source-cut"]) return runAcceptanceV1(options);
+-  const workspace = process.cwd();
+-  const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
+   const controller = new AbortController();
+   const interrupt = () => controller.abort(new Error("Acceptance interrupted"));
+   process.once("SIGINT", interrupt);
+   process.once("SIGTERM", interrupt);
+   try {
+-    return await withAcceptanceSourceCutV1(workspace, options["--source-root"], options["--source-cut"], controller.signal, module.withExistingCheckoutSnapshotV1, () => runAcceptanceV1(options));
++    if (!options["--source-cut"]) return await runAcceptanceV1(options, controller.signal);
++    const workspace = process.cwd();
++    const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
++    return await withAcceptanceSourceCutV1(workspace, options["--source-root"], options["--source-cut"], controller.signal, module.withExistingCheckoutSnapshotV1, () => runAcceptanceV1(options, controller.signal));
+   } finally {
+     process.removeListener("SIGINT", interrupt);
+     process.removeListener("SIGTERM", interrupt);
+   }
+ }
+ 
+-async function runAcceptanceV1(options) {
++async function runAcceptanceV1(options, signal) {
+   const { home } = options;
+   const moduleUrl = new URL("/🔌️plugin-modules/🏬️bim/", home);
+   const sourceRoot = options["--source-root"], provenance = options["--provenance"];
+@@ -256,7 +275,9 @@
+   const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("BIM_")));
+   const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_REQUIRE_CURRENT: "1", PYTHONDONTWRITEBYTECODE: "1" };
+   const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], env, join(folder, name + ".log"));
++  signal.throwIfAborted();
+   await verify("publication-before");
++  signal.throwIfAborted();
+   const receipt = await json(new URL("🧾️receipt.json", moduleUrl));
+   assert.equal(receipt.wasmSha256, sha, "Served component does not match the requested run");
+   const manifest = await json(new URL("🔣️.json", moduleUrl));
+@@ -266,7 +287,7 @@
+   await writeFile(join(folder, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
+   await writeFile(join(folder, "source-inputs.json"), JSON.stringify(Object.fromEntries(sourceDigests), null, 2) + "\n");
+   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+-  await runScenariosV1(async scenario => {
++  const failures = await runScenariosV1(async scenario => {
+     const extra = options.worldFormats && scenario.name === "house" ? ["Family-House.glb", "Family-House.gbxml", "Family-House.svg"] : [];
+     const sheetsBcf = options.houseSheetsBcf && scenario.name === "house" ? ["Family-House.bcfzip", "Family-House-sheets.pdf"] : [];
+     const output = await scenarioOutputV1(folder, scenario);
+@@ -291,10 +312,21 @@
+       await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-world-format-oracle.py"), join(folder, extra[1]), join(folder, extra[2])], env, join(folder, "house-xml.log"));
+     }
+     if (sheetsBcf.length) await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-exports-oracle.py"), ...sheetsBcf.map(file => join(folder, file))], env, join(folder, "house-sheets-bcf.log"));
+-    assert.deepEqual(await json(new URL("🧾️receipt.json", moduleUrl)), receipt, "Publication changed during acceptance");
+-    assert.deepEqual(await json(new URL("🔣️.json", moduleUrl)), manifest, "Manifest changed during acceptance");
+-  }, options.scenarios);
++  }, options.scenarios, {
++    keepGoing: options.keepGoing,
++    signal,
++    afterScenario: async () => {
++      assert.deepEqual(await json(new URL("🧾️receipt.json", moduleUrl)), receipt, "Publication changed during acceptance");
++      assert.deepEqual(await json(new URL("🔣️.json", moduleUrl)), manifest, "Manifest changed during acceptance");
++    },
++  });
++  signal.throwIfAborted();
+   await verify("publication-after");
++  signal.throwIfAborted();
++  if (failures.length > 0) {
++    await writeFile(join(folder, "failures.json"), JSON.stringify(failures.map(({ scenario, error }) => ({ scenario, message: String(error) })), null, 2) + "\n");
++    throw new AggregateError(failures.map(({ error }) => error), "Failed BIM scenarios " + failures.map(({ scenario }) => scenario).join(", ") + ". Evidence " + folder);
++  }
+   console.log(acceptanceEvidenceV1(folder, options.scenarios));
+ }
+ 
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-acceptance-runner.test.mjs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-acceptance-runner.test.mjs
+@@ -265,3 +265,40 @@
+   const wrongStaged = { ...unit, artifacts: [{ ...unit.artifacts[0], stagedSha256: "b".repeat(64) }] };
+   assert.throws(() => verifyBimCompilerArtifactV1({ ...receipt, units: [wrongStaged] }, sha));
+ });
++
++test("keeps testing independent phases when requested and reports every failure", async () => {
++  assert.equal(argumentsV1([...args, "--keep-going"]).keepGoing, true);
++  assert.throws(() => argumentsV1([...args, "--keep-going", "--keep-going"]));
++  const rows = isolatedSelections.failurePolicy;
++  const phases = rows.map(row => houseExportPhasesV1.find(phase => phase.name === row.scenario));
++  const outcomes = new Map(rows.map(row => [row.scenario, row.status]));
++  const visited = [];
++  const failures = await runScenariosV1(async phase => {
++    visited.push(phase.name);
++    if (outcomes.get(phase.name) === "failed") throw new Error(phase.name);
++  }, phases, { keepGoing: true });
++  const database = new Database(":memory:", { strict: true });
++  try {
++    const expected = database.query("SELECT json_extract(value, '$.scenario') AS scenario, json_extract(value, '$.status') AS status FROM json_each(?) ORDER BY key").all(JSON.stringify(rows));
++    assert.deepEqual(visited, expected.map(row => row.scenario));
++    assert.deepEqual(failures.map(({ scenario, error }) => [scenario, error.message]), expected.filter(row => row.status === "failed").map(row => [row.scenario, row.scenario]));
++  } finally { database.close(); }
++});
++
++test("publication changes and cancellation stop a continuing sweep", async () => {
++  const cancelled = new AbortController();
++  const settings = { keepGoing: true, signal: cancelled.signal };
++  let actions = 0;
++  await assert.rejects(runScenariosV1(async () => { actions++; }, scenariosV1, {
++    ...settings,
++    afterScenario: async () => { throw new Error("Publication changed"); },
++  }), /Publication changed/u);
++  assert.equal(actions, 1);
++  actions = 0;
++  await assert.rejects(runScenariosV1(async () => {
++    actions++;
++    cancelled.abort(new Error("Cancelled"));
++    throw new Error("The scenario was interrupted");
++  }, scenariosV1, settings), /Cancelled/u);
++  assert.equal(actions, 1);
++});
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-isolated-format-selection.json
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-isolated-format-selection.json
+@@ -146,5 +146,19 @@
+         null
+       ]
+     }
++  ],
++  "failurePolicy": [
++    {
++      "scenario": "house-ifc",
++      "status": "failed"
++    },
++    {
++      "scenario": "house-glb",
++      "status": "passed"
++    },
++    {
++      "scenario": "house-gbxml",
++      "status": "failed"
++    }
+   ]
+ }

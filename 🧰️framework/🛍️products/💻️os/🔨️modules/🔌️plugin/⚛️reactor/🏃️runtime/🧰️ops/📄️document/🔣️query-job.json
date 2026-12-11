@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "capability": "layout.layout",
+      "restored": false,
+      "allowed": true
+    },
+    {
+      "name": "different-capability",
+      "capability": "other",
+      "restored": false,
+      "allowed": false
+    },
+    {
+      "name": "restored",
+      "capability": "layout.layout",
+      "restored": true,
+      "allowed": false
+    }
+  ]
+}

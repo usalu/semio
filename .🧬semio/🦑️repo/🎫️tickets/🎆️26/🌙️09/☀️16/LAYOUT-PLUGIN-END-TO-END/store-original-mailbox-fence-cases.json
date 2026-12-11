@@ -1,0 +1,22 @@
+[
+  {
+    "name": "dropped-fence",
+    "expected": "blocked-until-terminal"
+  },
+  {
+    "name": "explicit-cancel",
+    "expected": "idempotent-no-reads"
+  },
+  {
+    "name": "response-full",
+    "expected": "blocked-until-terminal"
+  },
+  {
+    "name": "terminal-before-drop",
+    "expected": "no-late-cancel"
+  },
+  {
+    "name": "disconnect-before-drop",
+    "expected": "no-late-cancel"
+  }
+]

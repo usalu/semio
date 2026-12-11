@@ -1,0 +1,55 @@
+{
+  "edition": "EN 1997-1:2004",
+  "clause": "6.5.3(8)-(10)",
+  "verticalPermanentN": 400000,
+  "horizontalVariableN": 200000,
+  "angleDeg": 20,
+  "expectedResistanceN": 145588.09370648093,
+  "cases": [
+    {
+      "reference": null,
+      "embedment": 0,
+      "status": "unverifiedBasis"
+    },
+    {
+      "reference": "  ",
+      "embedment": 0,
+      "status": "unverifiedBasis"
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 0,
+      "status": "fail"
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 1,
+      "status": "unverifiedBasis"
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 0,
+      "status": "pass",
+      "horizontalVariableN": 1000
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 0,
+      "status": "unverifiedBasis",
+      "angleDeg": 90
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 0,
+      "status": "fail",
+      "angleDeg": 0,
+      "expectedResistanceN": 0
+    },
+    {
+      "reference": "ground report 7",
+      "embedment": 0,
+      "status": "unverifiedBasis",
+      "angleMissing": true
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "ready",
+    "bound": "deadline",
+    "limit": 100,
+    "event": "ready",
+    "next": 0,
+    "expected": "ready"
+  },
+  {
+    "name": "ready-after-multiple-polls",
+    "bound": "deadline",
+    "limit": 100,
+    "event": "release",
+    "next": 0,
+    "expected": "ready"
+  },
+  {
+    "name": "contended-deadline",
+    "bound": "deadline",
+    "limit": 100,
+    "event": "clock",
+    "next": 100,
+    "expected": "deadline"
+  },
+  {
+    "name": "contended-stall",
+    "bound": "stall",
+    "limit": 100,
+    "event": "clock",
+    "next": 100,
+    "expected": "stalled"
+  },
+  {
+    "name": "contended-cancellation",
+    "bound": "deadline",
+    "limit": 100,
+    "event": "cancel",
+    "next": 0,
+    "expected": "cancelled"
+  },
+  {
+    "name": "expired-while-completing",
+    "bound": "deadline",
+    "limit": 100,
+    "event": "finish-expired",
+    "next": 100,
+    "expected": "deadline"
+  }
+]

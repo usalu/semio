@@ -1,0 +1,5 @@
+# Numeric Accessibility Blur Investigation
+
+The WGPU focus manager seeds an edit buffer when focusing a numeric input and previously committed that buffer on blur even when no edit occurred. The MarginTop focus/blur sequence therefore emits an extra patch action. The trace alone does not establish why the earlier Width and Height updates had not reached the painted projection.
+
+Numeric blur-commit inputs now start with their seed marked submitted; accessibility value replacement, typing, paste and other buffer changes clear that flag, while Enter retains its existing exact-once behavior. Text inputs, steppers, and stale accessibility address checks are unchanged. The numeric accessibility fixture covers untouched, unchanged and changed drafts and repeated blur. The fixture rows were checked independently with the existing third-party decimal.js library. Explicit lexical changes such as 12 to 12.0 still commit 12: only an identical buffer or no edit is suppressed. Rust compilation and physical WGPU verification remain pending. The affected package is semio-ui-wgpu-events.

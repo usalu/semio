@@ -1,0 +1,12 @@
+case	sfp_w_per_m3_s	fan_flow_m3_s	annual_hours	kwh
+operating-point	1400	0.5	2000	1400
+above-former-benchmark	2400	1.2	1250	3600
+no-running-hours	1400	0.5	0	0
+no-airflow	1400	0	2000	0
+leap-year-boundary	1000	1	8784	8784
+above-year	1000	1	8785	unverified
+negative-sfp	-10	1	20	unverified
+negative-flow	450	-1	250	unverified
+negative-runtime	450	1	-1	unverified
+nonfinite-input	inf	1	100	unverified
+nonfinite-result	1e308	1e308	8784	unverified

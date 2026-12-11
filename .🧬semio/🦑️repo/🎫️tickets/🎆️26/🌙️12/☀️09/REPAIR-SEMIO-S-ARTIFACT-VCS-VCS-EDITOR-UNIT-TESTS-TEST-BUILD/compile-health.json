@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-vcs-vcs-editor-unit-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796799925514,
+ "digest": "dc74664aea8a94b2",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_artifact_vcs_vcs_editor_unit_tests",
+  "message": "cannot find function `close_with_self_funded_context` in crate `semio_framework_job`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️laws/📦️packages/🦀️rust/../../../🔬️unit/🦀️.rs",
+  "line": 604
+ }
+}

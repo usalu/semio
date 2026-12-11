@@ -1,0 +1,11 @@
+{
+ "description": "The requester a resident service inherits from the command that spawned it never decides who owns a graph plan request: the request names the process that makes it, whatever the inherited value is.",
+ "variable": "SEMIO_HOST_CAPACITY_REQUESTER",
+ "cases": [
+  {"name": "absent", "inherited": "absent"},
+  {"name": "malformed", "inherited": "malformed"},
+  {"name": "spawner exited", "inherited": "dead"},
+  {"name": "spawner alive but another process", "inherited": "other"}
+ ],
+ "expected": {"pid": "own", "startMs": "own", "stillAlive": true}
+}

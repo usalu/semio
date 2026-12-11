@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-plugin-wfc-engine-job",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796780947686,
+ "digest": "e023a5256da2262a",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_plugin_wfc_engine_job",
+  "message": "cannot find type `InteractiveJobCloseStep` in this scope",
+  "file": "⚙️engine/💼️job/📦️packages/🦀️rust/../../../💼️job/📤️publication/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 39
+ }
+}

@@ -9,7 +9,7 @@ if [ "$1" = 2d ]; then DIR="$A/◻️2d"; else DIR="$A/🧊️3d"; fi
 LOG="$M/🗑️generated/fc/$1-$3.log"
 shift 3
 for try in 1 2 3; do
-(cd "$DIR" && CARGO_TARGET_DIR="$W$D" cargo test -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' "$@") > "$LOG" 2>&1
+(cd "$DIR" && CARGO_TARGET_DIR="$W$D" cargo test -j 3 "$@") > "$LOG" 2>&1
 rc=$?
 if [ $rc -ne 0 ] && grep -q "STATUS_ACCESS_VIOLATION" "$LOG"; then continue; fi
 break

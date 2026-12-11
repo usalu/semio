@@ -1,6 +1,6 @@
 //! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].
 
-use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};
+use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
 /// 🧭️ Traceability of the EN 1995 target spec: 68 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1995", standard: "EN 1995", spec: "📐️specs/en1995-en1996-target.md", spec_ids: SPEC_IDS, items: ITEMS };
@@ -76,4 +76,16 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("T-122", "EN 1995-2 Annex A, 5", "decks", Realisation::Check(&["en1995.t-122."]), SpecText::new("Verifies stress-laminated decks: minimum prestress 0.35 N/mm2, friction against slip, bar force, anchor plate bearing and wheel load spread on a 0.4 x 0.4 m wheel print, realised by the minimum prestress, friction, bar force, anchor plate bearing and wheel spread checks of the decks collection; partial not-modelled: the orthotropic deck plate model (D_x, D_y, D_xy, k_grid) and the EN 1995-2 Annex A.2 formula for the load spread width b_ef have no normative text in the repository, so the plate action is not modelled and the wheel spread uses the unverified b_ef = a + 2h of the catalogue", "Weist vorgespannte Brettstapelbrücken nach: Mindestvorspannung 0,35 N/mm2, Reibung gegen Gleiten, Stabkraft, Pressung der Ankerplatte und Radlastverteilung auf einer Aufstandsfläche von 0,4 x 0,4 m, umgesetzt durch die Nachweise Mindestvorspannung, Reibung, Stabkraft, Ankerplattenpressung und Radlastverteilung der Fahrbahnplatten-Sammlung; teilweise nicht modelliert: das orthotrope Plattenmodell (D_x, D_y, D_xy, k_grid) und die Formel nach EN 1995-2 Anhang A.2 für die Lastverteilungsbreite b_ef haben keinen normativen Text im Repository, daher ist die Plattenwirkung nicht modelliert und die Radlastverteilung nutzt das ungeprüfte b_ef = a + 2h des Katalogs")),
     SpecTrace::new("T-123", "EN 1995-2 6.1, 6.3", "cases", Realisation::DesignCase("T-123"), SpecText::new("Covers connections and details of timber bridges: kmod for bridges in service classes 2 and 3, gammaM 1.3 for connections, bearing of crossing members, protection type and the fatigue of connections; covered as a design case", "Deckt Verbindungen und Details von Holzbrücken ab: kmod für Brücken in Nutzungsklassen 2 und 3, gammaM 1,3 für Verbindungen, Pressung kreuzender Bauteile, Schutzart und Ermüdung von Verbindungen; als Bemessungsfall abgedeckt")),
     SpecTrace::new("T-124", "-", "cases", Realisation::DesignCase("T-124"), SpecText::new("Groups the vibrations of bridges from walkers, the hand rails and robustness, verified through the rules T-120 to T-123; covered as a design case with reference to T-120 to T-123", "Fasst die Schwingungen von Brücken durch Fußgänger, Geländer und Robustheit zusammen, nachgewiesen über die Regeln T-120 bis T-123; als Bemessungsfall mit Verweis auf T-120 bis T-123 abgedeckt")),
+];
+
+/// 📑️ Ordered overview sections and their associated trace rows.
+pub const SECTIONS: &[SpecTraceSection] = &[
+    SpecTraceSection { id: "spec-trace-materials-and-factors", designation: None, title: SpecText::new("Materials and design factors", "Werkstoffe und Bemessungsbeiwerte"), rows: &[0, 1, 2, 3, 4, 5] },
+    SpecTraceSection { id: "spec-trace-member-strength", designation: None, title: SpecText::new("Member strength", "Bauteiltragfähigkeit"), rows: &[6, 7, 8, 9, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26] },
+    SpecTraceSection { id: "spec-trace-stability", designation: None, title: SpecText::new("Member stability", "Bauteilstabilität"), rows: &[15, 16, 17, 18, 19] },
+    SpecTraceSection { id: "spec-trace-deflection-and-vibration", designation: None, title: SpecText::new("Deflection and vibration", "Durchbiegung und Schwingungen"), rows: &[27, 28, 29, 30, 31, 32] },
+    SpecTraceSection { id: "spec-trace-connections", designation: None, title: SpecText::new("Connections and fasteners", "Verbindungen und Verbindungsmittel"), rows: &[34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47] },
+    SpecTraceSection { id: "spec-trace-assemblies", designation: None, title: SpecText::new("Built-up members and structural systems", "Zusammengesetzte Bauteile und Tragsysteme"), rows: &[48, 49, 50, 51, 52, 53, 54, 55, 56] },
+    SpecTraceSection { id: "spec-trace-fire", designation: None, title: SpecText::new("Fire design", "Brandbemessung"), rows: &[57, 58, 59, 60, 61, 62] },
+    SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Timber bridges", "Holzbrücken"), rows: &[33, 63, 64, 65, 66, 67] },
 ];

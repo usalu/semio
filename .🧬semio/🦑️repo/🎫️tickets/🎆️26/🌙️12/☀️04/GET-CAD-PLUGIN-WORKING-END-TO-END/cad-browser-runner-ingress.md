@@ -1,0 +1,5 @@
+# CAD Browser Runner Ingress
+
+Fresh run 10 reached Vite HTTP 200. The managed time-travel CLI failed before browser work because the current root 📜️script.ts newly imports defaultPlaygroundSourceCutArgumentsV1 from the source-cut flag module, but that module has no such export. The first audit omitted the repository root and incorrectly suspected only a stale sealed implementation; the root entry is the actual live consumer. The intended default-cut policy is not present in the flag module or its schema, so no peer-owned behavior was removed or fabricated.
+
+A separate pure live dev-owner import probe failed because the current format-stamp reexec owner newly imports sealedPhaseV1 from the absent filesystem churn/🔒️sealed/🟦️.ts module (20261210T054431036Z-25351-kg78hv). The added import and edit-stale check are visible in its live diff. The helper is absent from the retained bd2cf1288883, 41efb14ab07d, and 604765aaacf9 cuts and no other live use was found. This is a separate incomplete shared-tree change. No source was changed, the active HTTP server was not touched, and no new browser verdict is claimed.

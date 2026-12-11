@@ -1,7 +1,9 @@
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
-import {homedir,totalmem} from "node:os";
+import {homedir} from "node:os";
+import {typecheckHeapMegabytesV1} from "./🧠️heap/🟦️.ts";
+export {typecheckHeapMegabytesV1} from "./🧠️heap/🟦️.ts";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -32,7 +34,7 @@ export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";secon
 /** 📍️ Where a run happened: on a fleet worker (its name and the seconds) or here with the reason. */
 export type TypecheckRanV1=Readonly<{where:"fleet"|"local";worker?:string;seconds?:number;reason:string;detail:string}>;
 /** 🔌️ What the compiler step needs and gives back; tests replace it. */
-export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;listOnly?:boolean;includeProgram?:boolean;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>)=>Promise<Readonly<{status:number|null;output:string;files?:readonly string[]}>>;
+export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;configuration:string;timeoutMs:number;heapMegabytes:number;listOnly?:boolean;includeProgram?:boolean;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;onSpawn?:(pid:number,kill:()=>void)=>(()=>void)|void}>)=>Promise<Readonly<{status:number|null;output:string;files?:readonly string[]}>>;
 /** 🧰️ What the run touches besides the checkout; tests replace them. */
 export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;generatorCacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;produceInputs?:(targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void)=>Promise<void>;producerIndex?:GeneratedInputIndexV1;liveRoot?:string;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
 
@@ -197,12 +199,6 @@ export function typecheckDiagnosticsV1(output:string,root:string,checked:Readonl
  return Object.freeze(rows);
 }
 
-/** 🧠️ The old-space heap the compiler may use in megabytes: the declared maximum, cut to the declared share of the host memory, never below the declared minimum.
- * @see ./🧬️schema/🔣️.json */
-export function typecheckHeapMegabytesV1(limits:TypecheckPolicyV1=rules,hostMegabytes:number=Math.floor(totalmem()/1048576)):number{
- const heap=limits.compiler.heap;
- return Math.max(heap.minimumMegabytes,Math.min(heap.maximumMegabytes,Math.floor(hostMegabytes*heap.hostShare)));
-}
 
 /** 📜️ Takes the compiler's own file list out of its output (lines that are absolute paths of existing files, printed by `--listFiles`): the files are recorded as used by a frozen command and the rest of the output is returned. */
 export function typecheckSplitFileListV1(output:string,root:string,environment:NodeJS.ProcessEnv=process.env):string{
@@ -234,13 +230,14 @@ export const typecheckCompileV1:TypecheckCompileV1=async request=>{
  const cache=dirname(request.configuration),selection=parseTypecheckConfigurationV1(basename(request.configuration));
  const execute=(attempt?:string):ReturnType<TypecheckCompileV1>=>new Promise((finish,fail)=>{
  const child=spawn(process.execPath,[request.script,"-p",request.configuration,...attempt===undefined?[]:["--tsBuildInfoFile",typecheckAttemptPathV1(cache,attempt)],...request.listOnly===true?["--listFilesOnly"]:request.includeProgram||process.env[USED_RECORD_ENVIRONMENT_V1]!==undefined?["--listFiles"]:[]],{cwd:request.root,stdio:["ignore","pipe","pipe"],signal:request.signal,env:{...environment,NO_COLOR:"1",NODE_OPTIONS:/--max-old-space-size/u.test(environment.NODE_OPTIONS??"")?environment.NODE_OPTIONS:((environment.NODE_OPTIONS??"")+" --max-old-space-size="+request.heapMegabytes).trim()}});
- let output="",stopped=false,failure:Error|undefined;
+ let output="",stopped=false,failure:Error|undefined,release:(()=>void)|void;
+ try{if(request.onSpawn&&child.pid!==undefined)release=request.onSpawn(child.pid,()=>child.kill());}catch(error){failure=error instanceof Error?error:new Error(String(error));child.kill();}
  const timer=setTimeout(()=>{stopped=true;child.kill();},request.timeoutMs);
  child.stdout.on("data",chunk=>{output+=chunk;});
  child.stderr.on("data",chunk=>{output+=chunk;});
  child.on("error",error=>{clearTimeout(timer);if(child.pid===undefined)fail(error);else failure=error;});
  child.on("close",(status,signal)=>{
-  clearTimeout(timer);
+  clearTimeout(timer);release?.();
   if(failure){fail(failure);return;}
   if(!stopped&&status!==null&&request.includeProgram){finish({status,...typecheckCompilerFilesV1(output,request.root)});return;}
   const diagnostics=stopped?output+"\n[timeout]":request.listOnly===true?output:typecheckSplitFileListV1(output,request.root);

@@ -107,7 +107,7 @@ const P=READY_POLICY_V1,ZERO="0".repeat(64),sha=(text:string|Uint8Array):string=
 
 export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;installsBinary?:true}>;
 export type ReadyPlatformV1="linux"|"macos"|"windows";
-export type ReadyCodeV1="human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"source-transient"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"image-full"|"image-short"|"image-small"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"consent-blocked";
+export type ReadyCodeV1="human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"source-transient"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"image-full"|"image-short"|"image-small"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked";
 export type ReadyReasonCodeV1="first-run"|"inputs-changed"|"previous-failed"|"stalled"|"code-changed"|"code-stale"|"code-stale-waiting"|"step-overdue"|"holder-silent"|"adopted"|"binary-missing"|"refreshing"|"refresh-exhausted";
 export type ReadyReasonV1=Readonly<{code:ReadyReasonCodeV1;en:string;de:string}>;
 export type ReadyRefusalV1=Readonly<{code:ReadyCodeV1;en:string;de:string}>;
@@ -422,7 +422,7 @@ export function readyTreeMegabytesV1(rows:string,root:number):number{
  return Math.round(kilobytes/1024);
 }
 
-export type ReadyDecisionInputV1=Readonly<{server:boolean;digest:string;stages:readonly Readonly<{name:string;digest:string}>[];done:Readonly<Record<string,string>>;marker:boolean;repo:boolean;human:boolean;yield?:boolean;lease:"free"|"own"|"other";inflight:string|null;memoryOk:boolean;failure:Readonly<{digest:string;nextAttemptMs:number;code?:ReadyCodeV1;atMs?:number;tree?:string}>|null;tree?:Readonly<{stamp:string;changedMs:number}>|null;herd?:ReadyHerdVerdictV1["action"];planBusy?:boolean;foregroundBusy?:boolean;replicaBehind?:boolean;now:number}>;
+export type ReadyDecisionInputV1=Readonly<{server:boolean;digest:string;stages:readonly Readonly<{name:string;digest:string}>[];done:Readonly<Record<string,string>>;marker:boolean;repo:boolean;human:boolean;yield?:boolean;lease:"free"|"own"|"other";inflight:string|null;memoryOk:boolean;failure:Readonly<{digest:string;nextAttemptMs:number;code?:ReadyCodeV1;atMs?:number;tree?:string}>|null;tree?:Readonly<{stamp:string;changedMs:number}>|null;herd?:ReadyHerdVerdictV1["action"];planBusy?:boolean;foregroundBusy?:boolean;replicaBehind?:boolean;replicaStalled?:boolean;now:number}>;
 export type ReadyDecisionV1=Readonly<{action:"server"|"idle"|"mark"|"observe"|"wait"|"backoff"|"run";stageIndex:number;code:ReadyCodeV1|null;waitMilliseconds:number}>;
 
 /** 🧱️ Whether the evidence lines of a failed stage name a source-level cause in the checkout: a missing or refused source file, import or module (the `sourceTransientPatterns` of the schema, `{root}` standing for the checkout root). A peer's half-finished edit looks like this and heals with the next change of the replicated tree, so it is no evidence about this machine.
@@ -443,9 +443,14 @@ export function readyExternallyStoppedV1(result:Readonly<{exit:number|null;signa
 /** ⏩️ The time the next attempt of a failed stage starts: a `source-transient` failure retries a debounce after the replicated tree changed since the stage started (the tree stamp differs from the one the failure recorded; a change during the run counts from the end of the run), never later than its back-off; any other failure, or an unchanged tree, keeps the back-off.
  * @see ./🧬️schema/🔣️.json */
 export function readySourceRetryV1(failure:Readonly<{code?:ReadyCodeV1;atMs?:number;tree?:string;nextAttemptMs:number}>,tree:Readonly<{stamp:string;changedMs:number}>|null):number{
- if(failure.code!=="source-transient"||failure.tree===undefined||tree===null||tree.stamp===failure.tree)return failure.nextAttemptMs;
- return Math.min(failure.nextAttemptMs,Math.max(failure.atMs??0,tree.changedMs)+P.sourceTransientDebounceMilliseconds);
+ if(failure.code===undefined||!readyTreeRetriesV1(failure.code)||failure.tree===undefined||tree===null||tree.stamp===failure.tree)return failure.nextAttemptMs;
+ const at=failure.atMs??0,debounced=Math.max(at,tree.changedMs)+P.sourceTransientDebounceMilliseconds;
+ return Math.min(failure.nextAttemptMs,failure.code==="source-transient"?debounced:Math.max(debounced,at+P.sourceChangeRetryFloorMilliseconds));
 }
+
+/** 🌳️ Whether a failure with this code may start earlier than its back-off when the replicated tree changed: `source-transient` (a source-level cause by evidence) and the codes of `sourceChangeRetryCodes` (an unclassified stage failure, whose cause may be in the sources that changed; the retry waits `sourceChangeRetryFloorMilliseconds` after the failure so a tree that changes all the time cannot make the stage spin).
+ * @see ./🧬️schema/🔣️.json */
+export const readyTreeRetriesV1=(code:ReadyCodeV1):boolean=>code==="source-transient"||(P.sourceChangeRetryCodes as readonly string[]).includes(code);
 
 /** 🔢️ The stage a turn works on: the first stale one, the first stage when the `repo` binary is missing (the run starts again there) or when none is stale. */
 export const readyStaleIndexV1=(stages:readonly Readonly<{name:string;digest:string}>[],done:Readonly<Record<string,string>>,repo:boolean):number=>{const stale=stages.findIndex(stage=>done[stage.name]!==stage.digest);return stale<0||!repo?0:stale;};
@@ -461,8 +466,9 @@ export function readyDecideV1(input:ReadyDecisionInputV1):ReadyDecisionV1{
  if(input.lease==="other")return act("observe",index,"lease-held",P.observePollMilliseconds);
  if(input.inflight!==null)return act("run",index,null,0);
  if(input.yield===true&&stale>=0&&input.repo)return act("idle",-1,null,P.idlePollMilliseconds);
- if(input.failure!==null&&input.failure.digest===input.digest){const retry=readySourceRetryV1(input.failure,input.tree??null);if(retry>input.now)return act("backoff",index,null,input.failure.code==="source-transient"?Math.min(retry-input.now,P.sourceTransientPollMilliseconds):retry-input.now);}
+ if(input.failure!==null&&input.failure.digest===input.digest){const retry=readySourceRetryV1(input.failure,input.tree??null);if(retry>input.now)return act("backoff",index,null,readyTreeRetriesV1(input.failure.code)?Math.min(retry-input.now,P.sourceTransientPollMilliseconds):retry-input.now);}
  if(input.planBusy===true)return act("wait",index,"plan-busy",P.memoryPollMilliseconds);
+ if(input.replicaStalled===true)return act("wait",index,"replica-stalled",P.memoryPollMilliseconds);
  if(input.replicaBehind===true)return act("wait",index,"replica-catching-up",P.memoryPollMilliseconds);
  if(input.herd==="wait")return act("wait",index,"fleet-building",READY_HERD_POLICY_V1.pollMilliseconds);
  if(!input.memoryOk)return act("wait",index,"memory-low",P.memoryPollMilliseconds);
@@ -470,7 +476,7 @@ export function readyDecideV1(input:ReadyDecisionInputV1):ReadyDecisionV1{
  return act("run",index,null,0);
 }
 
-/** 🔁️ How many fleet events the replica of this machine has queued and not yet applied, read from the fresh attestation it publishes (`replicaAttestationFreshMilliseconds`): `null` when the replica is off, the record is missing, unreadable or stale, since a stage then has nothing to wait for. A machine that joined or was offline holds an incomplete checkout until the backlog is applied, so a stage that reads the checkout (`replicaBacklogEvents` or more) waits instead of failing on files that are merely not there yet.
+/** 🔁️ How many fleet events the replica of this machine has queued and not yet applied, read from the fresh attestation it publishes (`replicaAttestationFreshMilliseconds`): `null` when the replica is off, the record is missing, unreadable or stale, since a stage then has nothing to wait for. A machine that joined or was offline holds an incomplete checkout until the backlog is applied, so a stage that reads the checkout waits until the queue is empty (any queued event, since a half-applied tree is torn: new files beside old ones) instead of failing on files that are merely not there yet; `replicaBacklogEvents` is only the level from which the backlog counts as large (progress and information).
  * @see readyDecideV1 */
 export function readyReplicaBacklogV1(record:string|undefined,now:number=Date.now()):number|null{
  if(record===undefined)return null;
@@ -478,8 +484,19 @@ export function readyReplicaBacklogV1(record:string|undefined,now:number=Date.no
   const value=JSON.parse(record) as {sync?:unknown;wallMs?:unknown;queue?:{incoming?:unknown}};
   const incoming=value.queue?.incoming;
   if(value.sync!==true||typeof value.wallMs!=="number"||now-value.wallMs>P.replicaAttestationFreshMilliseconds||typeof incoming!=="number"||!Number.isFinite(incoming))return null;
-  return incoming>=P.replicaBacklogEvents?incoming:null;
+  return incoming>0?incoming:null;
  }catch{return null;}
+}
+
+/** 🐕️ The replica watchdog of the readiness loop: a replica whose attestation shows a backlog (`readyReplicaBacklogV1`) and whose queue and cursors did not change for `replicaStallMilliseconds` applies nothing (a latched store guard, a daemon on old code, a parked or blocked loop), so the wait for it is no longer "catching up" but a typed fault. `prior` is the reading the previous poll returned as `next`; no backlog (or a changed token) restarts the clock. A pure function.
+ * @see readyReplicaBacklogV1 */
+export function readyReplicaStallV1(prior:Readonly<{token:string;sinceMs:number}>|undefined,record:string|undefined,now:number=Date.now()):Readonly<{next:Readonly<{token:string;sinceMs:number}>|undefined;stalled:Readonly<{events:number;minutes:number}>|null}>{
+ const events=readyReplicaBacklogV1(record,now);
+ if(events===null||record===undefined)return {next:undefined,stalled:null};
+ let token:string;
+ try{const value=JSON.parse(record) as {queue?:unknown;cursors?:unknown};token=JSON.stringify([value.queue,value.cursors]);}catch{return {next:undefined,stalled:null};}
+ const next=prior?.token===token?prior:{token,sinceMs:now},held=now-next.sinceMs;
+ return {next,stalled:held>=P.replicaStallMilliseconds?{events,minutes:Math.floor(held/60000)}:null};
 }
 
 /** 🕰️ Whether a graph plan of this machine is queued or still growing towards its reservation (`GRAPH_PLAN_GROWING_BASIS_POINTS_V1` of the grant): a readiness stage then waits (`plan-busy`) instead of competing with it for memory.
@@ -669,11 +686,13 @@ export const emptyReadyStateV1=():ReadyLocalStateV1=>({version:1,stages:{},failu
 /** 📊️ Publishes validated Ready receipts on state changes and coalesces ordinary updates. Explicit heartbeats renew running or retry evidence at the slower heartbeat interval. */
 export function createReadyStatusV1(input:Readonly<{store:string|undefined;origin:string;platform?:ReadyPlatformV1;now?:()=>number;rename?:(from:string,to:string)=>void;writer?:ReadyStoreWriterV1;report?:(line:string)=>void}>):Readonly<{update(patch:Partial<ReadyStatusV1>):void;heartbeat():void;current():ReadyStatusV1}>{
  const now=input.now??Date.now,startedMs=now();
- let doc:ReadyStatusV1={version:1,origin:input.origin,host:hostname(),platform:input.platform??readyPlatformV1(),pid:process.pid,state:"waiting",digest:ZERO,ready:false,stage:null,stageIndex:0,stageCount:READY_STAGES_V1.length,attempts:0,exit:null,refusal:null,reason:null,peakMegabytes:null,tail:[],nextAttemptMs:null,readyMs:null,startedMs,updatedMs:startedMs},written=0,timer:ReturnType<typeof setTimeout>|undefined,good:ReadyStatusV1|undefined,said="";
+ let doc:ReadyStatusV1={version:1,origin:input.origin,host:hostname(),platform:input.platform??readyPlatformV1(),pid:process.pid,state:"waiting",digest:ZERO,ready:false,stage:null,stageIndex:0,stageCount:READY_STAGES_V1.length,attempts:0,exit:null,refusal:null,reason:null,peakMegabytes:null,tail:[],nextAttemptMs:null,readyMs:null,startedMs,updatedMs:startedMs},written=0,timer:ReturnType<typeof setTimeout>|undefined,good:ReadyStatusV1|undefined,said="",pending=false;
  const write=():void=>{
   if(timer!==undefined)clearTimeout(timer);
-  timer=undefined;written=now();
+  timer=undefined;
   if(input.store===undefined||input.store==="")return;
+  if(input.writer===undefined&&!storeGateV1.open(input.store)){pending=true;return;}
+  written=now();pending=false;
   try{
    let out:ReadyStatusV1&{beatMilliseconds:number}={...doc,updatedMs:now(),beatMilliseconds:P.beatByState[doc.refreshing===true?"running":doc.state]};
    const problems=validateJsonSchemaSubset(READY_STATUS_SCHEMA_V1,out,schema);
@@ -687,7 +706,6 @@ export function createReadyStatusV1(input:Readonly<{store:string|undefined;origi
    const directory=join(input.store,"v1","origins",input.origin),file=join(directory,P.statusName),temporary=`${file}.${process.pid}.tmp`;
    const text=JSON.stringify(out);
    if(input.writer!==undefined){input.writer.write(file,text);return;}
-   if(!storeGateV1.open(input.store))return;
    mkdirSync(directory,{recursive:true});writeFileSync(temporary,text);try{(input.rename??renameSync)(temporary,file);}catch{try{writeFileSync(file,text);}catch{}try{rmSync(temporary,{force:true});}catch{}}
   }catch{}
  };
@@ -698,7 +716,11 @@ export function createReadyStatusV1(input:Readonly<{store:string|undefined;origi
    if(changed||now()-written>=P.statusIntervalMilliseconds)write();
    else if(timer===undefined){timer=setTimeout(write,P.statusIntervalMilliseconds);timer.unref?.();}
   },
-  heartbeat(){if((doc.refreshing===true||!doc.ready)&&(doc.refreshing===true||doc.state==="running"||doc.state==="backoff"||doc.state==="waiting"&&(doc.refusal?.code==="disk-collecting"||doc.refusal?.code==="disk-unfit"))&&now()-written>=P.statusHeartbeatMilliseconds)write();},
+  heartbeat(){
+   if(input.store!==undefined&&input.store!==""&&input.writer===undefined)storeGateV1.access(input.store);
+   const owes=doc.refreshing===true||!doc.ready&&(doc.state==="running"||doc.state==="backoff"||doc.state==="waiting");
+   if(pending||owes&&now()-written>=P.statusHeartbeatMilliseconds)write();
+  },
   current:()=>doc,
  });
 }
@@ -710,7 +732,7 @@ export type ReadyPortsV1=Readonly<{
  server:boolean;stages?:readonly ReadyStageV1[];now():number;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;jitter:number;cores:number;
  digests():Promise<Readonly<{digest:string;stages:readonly Readonly<{name:string;digest:string}>[]}>>;
  state:Readonly<{read():ReadyLocalStateV1;write(state:ReadyLocalStateV1):void}>;
- marker:Readonly<{exists():boolean;write():void}>;repoPresent():boolean;generation?():string|undefined;human():boolean;releaseBuild?():boolean;planBusy?():boolean;foregroundBusy?():boolean;replicaBacklog?():number|null;herd?(stage:string,digest:string,waitedMilliseconds:number):ReadyHerdVerdictV1;
+ marker:Readonly<{exists():boolean;write():void}>;repoPresent():boolean;generation?():string|undefined;human():boolean;releaseBuild?():boolean;planBusy?():boolean;foregroundBusy?():boolean;replicaBacklog?():number|null;replicaStalled?():Readonly<{events:number;minutes:number}>|null;herd?(stage:string,digest:string,waitedMilliseconds:number):ReadyHerdVerdictV1;
  lease:ReturnType<typeof createReadyLeaseV1>;inflight?():string|null|undefined;supersede?(stage:string):boolean;units?():Readonly<Record<UnitCountKindV1,number>>|null;
  memory(stage?:string):Readonly<{availableMegabytes:number|null;ok:boolean;floorMegabytes?:number;needMegabytes?:number;heldByWarden?:boolean}>;plan?:Readonly<{ceilingMegabytes:number;self:string;peers():readonly PlanPeerV1[];want?(row:Readonly<{neededMegabytes:number;arguments:readonly string[]}>):void;offer?(request:Readonly<{arguments:readonly string[];signal:AbortSignal}>):Promise<number>}>;disk?(stage:string):ReadyDiskShortV1|null;diskUnknown?(stage:string):readonly ReadyDiskUnknownV1[];low?(stage:string):ReadyDiskShortV1|null;recover?(request:Readonly<{stage:string;short:ReadyDiskShortV1;relief?:boolean;signal:AbortSignal;report(line:string):void}>):Promise<ReadyDiskRecoveryV1>;sweep?(request:Readonly<{stage:string;neededMegabytes:number;inodeTarget?:Readonly<{path:string;needed:number;device?:string}>;signal:AbortSignal;report(line:string):void}>):Promise<ReadyDiskRecoveryV1>;native?():NativeShardConsumerV1|null;relieve?(request:Readonly<{signal:AbortSignal;report(line:string):void}>):Promise<number>;freeMegabytes?():number|null;freeInodes?():number|null;launcherRefusal?():Readonly<{atMs:number;message:string}>|null;compiler?():Readonly<{en:string;de:string}>|null;discardDependencies?():Promise<Readonly<{receipts:number;generations:number}>>;
  run(stage:ReadyStageV1,options:Readonly<{signal:AbortSignal;jobs:number;onLine(line:string):void;onStage?(stage:string,adopted:boolean):void;onActivity?():void;mirror?:ReadyLogMirrorV1;collectImage?:(image:ReadyImageShortV1,signal:AbortSignal)=>Promise<void>}>):Promise<ReadyRunResultV1>;
@@ -801,13 +823,13 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    if(yielding&&!yieldSaid){yieldSaid=true;ports.say(readyYieldLineV1(refreshStage!));}else if(!yielding)yieldSaid=false;
    const herdStage=names[readyStaleIndexV1(stages,done,repo)]!,herdKey=`${herdStage}:${digest}`,herdVerdict=ports.herd===undefined||ports.inflight?.()!=null?undefined:ports.herd(herdStage,digest,herdSince.has(herdKey)?now-herdSince.get(herdKey)!:0);
    if(herdVerdict?.action==="wait"){herdSince.set(herdKey,herdSince.get(herdKey)??now);const said=`${herdKey}:${herdVerdict.builder}`;if(!herdSaid.has(said)){herdSaid.add(said);ports.say(`stage ${herdStage} waits: ${herdVerdict.builder} builds it for this digest first and the fleet cache then serves its units (${herdVerdict.reason}) / Stufe ${herdStage} wartet: ${herdVerdict.builder} baut sie zuerst für diesen Digest und der Flotten-Cache liefert danach ihre Einheiten (${herdVerdict.reason})`);}}
-   const replicaBacklog=ports.inflight?.()==null?ports.replicaBacklog?.()??null:null;
+   const replicaBacklog=ports.inflight?.()==null?ports.replicaBacklog?.()??null:null,replicaStall=replicaBacklog===null?null:ports.replicaStalled?.()??null;
    const foregroundIndex=readyStaleIndexV1(stages,done,repo),key=`${plan[foregroundIndex]?.name}\0${stages[foregroundIndex]?.digest}`;
    if(key!==foregroundKey){foregroundKey=key;foregroundSince=undefined;}
    const foreground={installed:repo&&installedNow!==undefined,marker,readyMs:state.readyMs,now,installStage:plan[foregroundIndex]?.installsBinary===true,staleLauncher:state.failure?.code==="stale-launcher",inflight:ports.inflight?.()!=null,waiting:ports.foregroundBusy?.()===true,maximum:BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds};
    if(foregroundSince===undefined&&readyForegroundDeferV1({...foreground,startedMs:now}))foregroundSince=now;
    const deferForeground=foregroundSince!==undefined&&readyForegroundDeferV1({...foreground,startedMs:foregroundSince});
-   const decision=readyDecideV1({server:false,digest,stages,done,marker,repo,human:ports.human(),yield:yielding,foregroundBusy:deferForeground,planBusy:ports.inflight?.()==null&&ports.planBusy?.()===true,replicaBehind:ports.inflight?.()==null&&replicaBacklog!==null,lease,inflight:ports.inflight?.()??null,memoryOk:memory.ok||memoryWaitedOut,failure:state.failure===null?null:{digest:state.failure.digest,nextAttemptMs:state.failure.nextAttemptMs,code:state.failure.code,atMs:state.failure.atMs,...state.failure.tree===undefined?{}:{tree:state.failure.tree}},tree:treeSeen,...herdVerdict===undefined?{}:{herd:herdVerdict.action},now});
+   const decision=readyDecideV1({server:false,digest,stages,done,marker,repo,human:ports.human(),yield:yielding,foregroundBusy:deferForeground,planBusy:ports.inflight?.()==null&&ports.planBusy?.()===true,replicaBehind:ports.inflight?.()==null&&replicaBacklog!==null,replicaStalled:replicaStall!==null,lease,inflight:ports.inflight?.()??null,memoryOk:memory.ok||memoryWaitedOut,failure:state.failure===null?null:{digest:state.failure.digest,nextAttemptMs:state.failure.nextAttemptMs,code:state.failure.code,atMs:state.failure.atMs,...state.failure.tree===undefined?{}:{tree:state.failure.tree}},tree:treeSeen,...herdVerdict===undefined?{}:{herd:herdVerdict.action},now});
    if(decision.action==="wait"&&decision.code===null&&deferForeground){if(!foregroundSaid){foregroundSaid=true;ports.say("an older managed request is waiting; background installation is deferred / eine ältere verwaltete Anfrage wartet; die Hintergrundinstallation wird verschoben");}}else foregroundSaid=false;
    const base:Partial<ReadyStatusV1>={digest,attempts:state.attempts,peakMegabytes:state.peakMegabytes,readyMs:state.readyMs,stageCount:names.length,exit:state.failure?.exit??null,tail:[...state.failure?.tail??[]],fault:state.failure?.fault??null,containment:lastContainment,consentBlocked:null};
    const full=state.failure===null?null:readyStoreFullV1(state.failure.tail),failure=state.failure!==null&&state.failure.digest===digest?readyRefusalV1(state.failure.code,{stage:state.failure.stage,ending:readyEndingV1(state.failure.exit,state.failure.signal),path:full?.path??"-",errno:full?.errno??"-",count:READY_TREE_POLICY_V1.stallRestartMaximum,seconds:Math.round(P.sourceTransientDebounceMilliseconds/1000),...state.failure.code==="provider-missing"&&state.provider!=null?{package:state.provider.package,range:state.provider.range,manifest:state.provider.manifest,repeats:state.provider.repeats,hours:Math.round(P.providerRefusalMilliseconds/3600000)}:{},...state.failure.code==="image-full"?readyImageFullFieldsV1(state.failure.tail):{},...readyPlanFieldsV1(state.failure.code,ports.plan,state.failure.tail)}):null;
@@ -816,8 +838,8 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    else if(decision.action==="mark"){ports.marker.write();continue;}
    else if(decision.action==="observe"||decision.action==="wait"){
     leave();
-    const refusal=decision.code===null?failure:readyRefusalV1(decision.code,{stage:stage??"-",available:memory.availableMegabytes??"?",needed:memory.floorMegabytes??P.memoryFloorMegabytes,reason:schema.definitions.MemoryGateReasons.const[memory.heldByWarden?"warden":(memory.needMegabytes??0)>0&&memory.availableMegabytes!==null&&memory.availableMegabytes>=(memory.floorMegabytes??P.memoryFloorMegabytes)-memory.needMegabytes!?"need":"floor"],events:replicaBacklog??0});
-    status.update({...base,state:decision.action==="observe"?"observing":"waiting",ready:false,stage,stageIndex:decision.stageIndex+1,refusal,nextAttemptMs:null});
+    const refusal=decision.code===null?failure:readyRefusalV1(decision.code,{stage:stage??"-",available:memory.availableMegabytes??"?",needed:memory.floorMegabytes??P.memoryFloorMegabytes,reason:schema.definitions.MemoryGateReasons.const[memory.heldByWarden?"warden":(memory.needMegabytes??0)>0&&memory.availableMegabytes!==null&&memory.availableMegabytes>=(memory.floorMegabytes??P.memoryFloorMegabytes)-memory.needMegabytes!?"need":"floor"],events:replicaStall?.events??replicaBacklog??0,minutes:replicaStall?.minutes??0});
+    status.update({...base,...decision.code==="replica-stalled"&&refusal!==null?{fault:refusal.en}:{},state:decision.action==="observe"?"observing":"waiting",ready:false,stage,stageIndex:decision.stageIndex+1,refusal,nextAttemptMs:null});
    }
    else if(decision.action==="backoff"){
     leave();
@@ -1857,6 +1879,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
  const directory=machinePathV1(input.root,...P.directory),stateFile=join(directory,P.stateName),marker=machinePathV1(input.root,".cache","f",P.markerName),windows=process.platform==="win32";
  const store=input.environment.SEMIO_FLEET_STORE_ROOT,gate=input.storeGate??storeGateV1;
  const openStore=():string|undefined=>store!==undefined&&store!==""&&gate.open(store)?store:undefined;
+ let replicaWatch:Readonly<{token:string;sinceMs:number}>|undefined;
  const status=createReadyStatusV1({store:input.environment.SEMIO_FLEET_STORE_ROOT,origin:input.origin,report:line=>{input.say(line);},...input.writer===undefined?{}:{writer:input.writer}}),put=(file:string,text:string):void=>{if(input.writer!==undefined){input.writer.write(file,text);return;}if(!storeGateV1.open(input.environment.SEMIO_FLEET_STORE_ROOT))return;mkdirSync(dirname(file),{recursive:true});readyWriteStoreFileV1(file,text);};
  const superseded=new Set<string>(),greenInstalled=greenInstalledV1,inputHashes=new Map<string,{stamp:string;hash:string}>(),dependencyHashes=new Map<string,{stamp:string;hash:string}>(),nativeHashes=new Map<string,{stamp:string;hash:string}>();
  const stamp=(row:BigIntStats)=>[row.dev,row.ino,row.mode,row.size,row.mtimeNs,row.ctimeNs].join(":");
@@ -1962,6 +1985,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   planBusy:()=>readyLocalPlanBusyV1(directory),
   foregroundBusy:()=>{try{return readyAgedWaiterV1(readWaiters(hostCapacityDirectoryV1(input.environment),Date.now(),BUILD_HOST_CAPACITY_POLICY_V1,undefined,false),Date.now(),BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds);}catch{return false;}},
   replicaBacklog:()=>{const store=openStore();if(store===undefined)return null;try{return readyReplicaBacklogV1(readFileSync(join(store,"v1","origins",input.origin,"attest.json"),"utf8"));}catch{return null;}},
+  replicaStalled:()=>{const store=openStore();if(store===undefined)return null;try{const reading=readyReplicaStallV1(replicaWatch,readFileSync(join(store,"v1","origins",input.origin,"attest.json"),"utf8"));replicaWatch=reading.next;return reading.stalled;}catch{return null;}},
   herd:(stage,digest,waitedMilliseconds)=>readyHerdV1({stage,digest,origin:input.origin,peers:READY_HERD_POLICY_V1.stages.includes(stage)?readReadyHerdPeersV1(openStore()):[],nowMs:Date.now(),waitedMilliseconds}),
   lease,
   inflight:()=>{const row=readInflightV1(join(directory,P.inflightName));return row!==undefined&&(stageProcessAliveV1(directory,row)||existsSync(row.exitFile))?row.stage:undefined;},

@@ -1,0 +1,4 @@
+case	body	mutation	expected
+short-boundary	100;1	none	rejected
+orphan-before-product	100;1|100;2;opaque;A;27	none	lost
+synthetic-identity-mutation	100;2;opaque;A;27	manufacturer	rewritten

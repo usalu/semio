@@ -1,0 +1,7 @@
+[
+  {"type":"pointerdown","button":0,"x":23.5,"y":47.25,"shift":true,"kind":"pointer-down","wireButton":"primary"},
+  {"type":"pointermove","button":-1,"x":71.5,"y":91.25,"shift":true,"kind":"pointer-move","wireButton":null},
+  {"type":"pointerup","button":0,"x":71.5,"y":91.25,"shift":false,"kind":"pointer-up","wireButton":"primary"},
+  {"type":"pointercancel","button":0,"x":71.5,"y":91.25,"shift":false,"kind":"pointer-cancel","wireButton":null},
+  {"type":"pointerdown","button":2,"x":11,"y":13,"shift":false,"kind":"pointer-down","wireButton":"secondary"}
+]

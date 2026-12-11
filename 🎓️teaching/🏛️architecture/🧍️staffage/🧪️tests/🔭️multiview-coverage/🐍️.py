@@ -1,4 +1,4 @@
-"""🐍️ Oracle of the multiview coverage: independent third-party recomputation of its outputs.
+"""🐍️ Oracle of the multiview coverage: independent third-party recomputation of its outputs. The subject hands over every job its test sent to this oracle as `raw`; the oracle runs each job again with its own readers and answers with the results.
 
 - svgelements parses the `d` attribute of every path of the layer groups `staffage-fill|field|body|detail|texture|glazing` of an exported SVG and returns the union bounding box (paper millimetres); with `ids` (a regular expression) only the paths whose own id or whose group id matches, in any layer.
 - svgelements returns the bounding box of every path of an exported SVG that is filled with a hatch pattern (`url(#staffage-pattern-<name>-…)`), with the name of the pattern.
@@ -8,13 +8,14 @@
 - Exact rational arithmetic (`fractions.Fraction` of the decimal texts) decides whether a measured length lies within D18 (the larger of 15 mm and 2 %) of its nominal one, in metres and in the paper millimetres of every scale: the verdict a tolerance comparison must give whatever the unit.
 - The standard JSON parser reads a merged `matrix.json`, which the generator writes as a stream, and counts its assets and its cells by status and by failing check.
 
-Input: path of a JSON document `{ "svgs": [{ "key", "svg", "ids"? }], "patterns": [{ "key", "svg" }], "hausdorff": [{ "key", "a", "b" }], "distances": [{ "key", "a", "b" }], "pointDistances": [{ "key", "point", "polygons" }], "bounds": [{ "key", "points" }], "records": [{ "key", "path" }], "matrices": [{ "key", "path" }], "ties": [{ "key", "measured", "nominal", "scales" }] }`.
+Input: a JSON document `{ "svgs": [{ "key", "svg", "ids"? }], "patterns": [{ "key", "svg" }], "hausdorff": [{ "key", "a", "b" }], "distances": [{ "key", "a", "b" }], "pointDistances": [{ "key", "point", "polygons" }], "bounds": [{ "key", "points" }], "records": [{ "key", "path" }], "matrices": [{ "key", "path" }], "ties": [{ "key", "measured", "nominal", "scales" }] }`.
 Output on stdout: JSON `{ "svgs": {key: [minX, minY, maxX, maxY] | null}, "patterns": {key: [{ "pattern", "box" }]}, "hausdorff": {key: number}, "distances": {key: number}, "pointDistances": {key: number}, "bounds": {key: [minX, minY, maxX, maxY]}, "records": {key: { "asset", "outcome", "statuses", "checks" }}, "matrices": {key: { "assets", "cells", "statuses", "checks" }}, "ties": {key: [bool per scale]} }`.
 """
 
 import json
+import os
 import re
-import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 
@@ -22,6 +23,8 @@ import numpy as np
 from scipy.spatial.distance import directed_hausdorff
 from shapely.geometry import MultiPoint, Point, Polygon
 from svgelements import Path
+
+from semio_repo_test import Adapter, Outcome
 
 LAYERS = {"staffage-fill", "staffage-field", "staffage-body", "staffage-detail", "staffage-texture", "staffage-glazing"}
 
@@ -105,10 +108,20 @@ def hausdorff(a, b):
     return float(max(directed_hausdorff(a, b)[0], directed_hausdorff(b, a)[0]))
 
 
-def main():
-    with open(sys.argv[1], encoding="utf-8") as handle:
-        job = json.load(handle)
-    out = {
+IDS = ['universe-of-cells', 'missing-cell-fails', 'clip-instants', 'pose-pairs', 'mutated-sample-figure', 'known-dimensions', 'catalog-dimensions', 'held-object-side', 'planted-contacts', 'loop-time', 'thermal-emitters', 'analysis-magnitudes', 'analysis-cue', 'thermal-legend', 'out-of-plane-load', 'printable-gap', 'coarse-pen-scan', 'stateless-switching', 'deterministic-exports', 'export-file-names', 'svg-bounds', 'paper-box', 'unfilled-catalog-asset', 'd18-tie', 'blank-outline', 'blank-symbol', 'anchor-landmarks', 'bone-sync', 'catalog-landmarks', 'member-diagram-hatch', 'unhatched-legend', 'moments-catalog-assets', 'generator-crash', 'generator-records', 'generator-streaming', 'scan-findings', 'scan-clean-asset', 'derived-views', 'derived-tie', 'allowlists', 'allowlist-fixture', 'hausdorff-transforms']
+
+
+def run_job(job):
+    contents = job.get("contents", {})
+    folder = tempfile.mkdtemp()
+    local = {}
+    for index, (path, text) in enumerate(contents.items()):
+        local[path] = os.path.join(folder, "%d.json" % index)
+        with open(local[path], "w", encoding="utf-8") as handle:
+            handle.write(text)
+    for item in job.get("records", []) + job.get("matrices", []):
+        item["path"] = local[item["path"]]
+    return {
         "svgs": {item["key"]: svg_box(item["svg"], item.get("ids")) for item in job.get("svgs", [])},
         "patterns": {item["key"]: svg_patterns(item["svg"]) for item in job.get("patterns", [])},
         "pointDistances": {item["key"]: point_distance(item["point"], item["polygons"]) for item in job.get("pointDistances", [])},
@@ -119,7 +132,15 @@ def main():
         "ties": {item["key"]: tie(item["measured"], item["nominal"], item["scales"]) for item in job.get("ties", [])},
         "distances": {item["key"]: Polygon(item["a"]).distance(Polygon(item["b"])) for item in job.get("distances", [])},
     }
-    print(json.dumps(out))
 
 
-main()
+def answer(ctx):
+    outs = [run_job(item["job"]) for item in json.loads(ctx.subject_raw_bytes("typescript"))]
+    return Outcome({"assertions": "passed", "oracleJobs": json.loads(json.dumps(outs))})
+
+
+def adapter() -> Adapter:
+    builder = Adapter("python")
+    for name in IDS:
+        builder = builder.oracle(name, answer)
+    return builder

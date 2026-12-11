@@ -348,6 +348,65 @@ fn parse_container_attrs(attrs: &[syn::Attribute]) -> syn::Result<ContainerAttrs
     Ok(out)
 }
 
+/// 🛡️ Serde container strictness and casing as declared on the same type; `None` when the type carries no `#[serde(...)]` container attribute. Valued keys keep their literal, bare keys read `"true"`.
+fn parse_serde_container(attrs: &[syn::Attribute]) -> syn::Result<Option<std::collections::BTreeMap<String, String>>> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut seen = false;
+    for attr in attrs.iter().filter(|attr| attr.path().is_ident("serde")) {
+        seen = true;
+        attr.parse_nested_meta(|meta| {
+            let Some(key) = meta.path.get_ident().map(ToString::to_string) else { return Ok(()) };
+            if meta.input.peek(syn::Token![=]) {
+                let value: syn::Expr = meta.value()?.parse()?;
+                if let syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. }) = value {
+                    out.insert(key, text.value());
+                } else {
+                    out.insert(key, "true".to_string());
+                }
+            } else if meta.input.peek(syn::token::Paren) {
+                let inner;
+                syn::parenthesized!(inner in meta.input);
+                inner.parse::<proc_macro2::TokenStream>()?;
+            } else {
+                out.insert(key, "true".to_string());
+            }
+            Ok(())
+        })?;
+    }
+    Ok(seen.then_some(out))
+}
+
+/// 🛡️ A serde `deny_unknown_fields` is adopted by the value codec: the strictness the JSON schema and the serde oracle enforce can never be dropped from the first-party decoder by an edit that touches only one of the two attributes.
+fn adopt_serde_strictness(attrs: &[syn::Attribute], value: &mut ContainerAttrs) -> syn::Result<()> {
+    if parse_serde_container(attrs)?.is_some_and(|serde| serde.contains_key("deny_unknown_fields")) { value.deny_unknown_fields = true; }
+    Ok(())
+}
+
+/// 🛡️ Compile-time guard run by the `ToValue`/`FromValue` codec derives only (the retire and clone derives read `#[value(crate = …)]` alone): a type that declares serde container attributes must declare the same strictness (`deny_unknown_fields`, `default`, `transparent`), tagging (`tag`, `content`) and casing (`rename_all`, `rename_all_fields`) in `#[value(...)]`, because the first-party decoder reads only `#[value(...)]` while the JSON schema and the serde oracle read `#[serde(...)]`. A `rename_all` case this derive cannot apply is spelled per variant instead and is exempt.
+/// @see ../🧪️tests/🛡️serde-agreement/🦀️.rs
+fn agree_with_serde(attrs: &[syn::Attribute], value: &ContainerAttrs) -> syn::Result<()> {
+    let Some(serde) = parse_serde_container(attrs)? else { return Ok(()) };
+    let flag = |key: &str| serde.contains_key(key).then(|| "true".to_string());
+    let rename_all = serde.get("rename_all").filter(|case| apply_case(&[], case).is_some()).cloned();
+    let rename_all_unsupported = serde.get("rename_all").is_some() && rename_all.is_none();
+    let checks: [(&str, Option<String>, Option<String>); 7] = [
+        ("deny_unknown_fields", flag("deny_unknown_fields"), value.deny_unknown_fields.then(|| "true".to_string())),
+        ("default", flag("default"), value.default.then(|| "true".to_string())),
+        ("transparent", flag("transparent"), value.transparent.then(|| "true".to_string())),
+        ("tag", serde.get("tag").cloned(), value.tag.clone()),
+        ("content", serde.get("content").cloned(), value.content.clone()),
+        ("rename_all_fields", serde.get("rename_all_fields").cloned(), value.rename_all_fields.clone()),
+        ("rename_all", rename_all, if rename_all_unsupported { None } else { value.rename_all.clone() }),
+    ];
+    for (key, serde_side, value_side) in checks {
+        if serde_side != value_side {
+            let show = |side: &Option<String>| side.as_deref().map_or("absent".to_string(), |text| format!("`{text}`"));
+            return Err(syn::Error::new_spanned(&attrs[0], format!("#[serde({key})] is {} but #[value({key})] is {}; the first-party decoder reads only #[value(...)], declare the same on both", show(&serde_side), show(&value_side))));
+        }
+    }
+    Ok(())
+}
+
 /// 🧭️ Resolves `#[value(crate = "path::to::value_root")]` to the crate-path prefix every emitted [Design notes](README.md#source-notes-365).
 fn container_crate_path(container: &ContainerAttrs) -> syn::Path {
     let path = container.crate_path.as_deref().unwrap_or("::semio_framework_value");

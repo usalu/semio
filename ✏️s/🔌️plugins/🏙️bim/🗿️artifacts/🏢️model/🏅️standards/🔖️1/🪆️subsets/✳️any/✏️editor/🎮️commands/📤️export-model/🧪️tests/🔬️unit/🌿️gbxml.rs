@@ -120,10 +120,19 @@ async fn mounted_gbxml_publishes_original_pages_for_the_exact_committed_render()
         }
         assert!(stopped);
         work.begin_close();
+        let mut retired_items = 0;
         for _ in 0..(1 << 18) {
             if work.terminal_is_empty() { break; }
-            caller.retirement_turn(CLOSE_GRANT, |cx| work.close_step(cx)).expect("funded gbXML close");
+            retired_items += caller.retirement_turn(CLOSE_GRANT, |cx| {
+                let before = cx.retained_progress();
+                let reserved = cx.reserved_return_progress();
+                let close = work.close_step(cx)?;
+                let posted = cx.fresh_retained_progress_since(before, reserved)?;
+                assert_eq!(close.progress(), posted, "the gbXML close receipt must match the effects posted by its original owners");
+                Ok(posted.copied_items)
+            }).expect("funded gbXML close");
         }
+        assert!(retired_items > 0, "the gbXML owner did no retirement work in {}", scenario["name"]);
         assert!(work.terminal_is_empty(), "gbXML close stalled in {} with next copy demand {:?}", scenario["name"], work.next_close_copy_byte_demand());
         if revision == [8; 32] { close_projection(&owner, &mut caller); }
         caller.retire(CLOSE_STOCK);

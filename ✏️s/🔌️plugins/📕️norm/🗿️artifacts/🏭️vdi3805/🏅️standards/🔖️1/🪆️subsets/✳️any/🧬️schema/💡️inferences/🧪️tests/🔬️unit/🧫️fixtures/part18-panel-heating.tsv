@@ -1,0 +1,15 @@
+case	family	date	count	edits	expected
+before-directions	710.52	201903	4	3=4	scope
+directions-valid	710.52	201904	4	2=2147483647;3=3;4=1	-
+directions-empty-ref	710.52	201904	3	3=0	-
+directions-invalid	710.52	201904	4	2=0;3=4;4=x	2,3,4
+directions-overflow	710.52	201904	3	2=2147483648;3=0	2
+directions-missing	710.52	201904	2		3
+before-insulation	710.05	201903	17	16=x	scope
+insulation-valid	710.05	201904	17	16=2.5;17=4	-
+insulation-invalid	710.05	201904	17	16=NaN;17=x	16,17
+insulation-absent	710.05	201904	2		scope
+before-mat-correction	710.09	201610	13	12=2	-
+mat-correction-valid	710.09	201611	13	11=25;12=0;13=1	-
+mat-correction-invalid	710.09	201611	13	11=inf;12=2;13=x	11,12,13
+other-record	710.11	201904	2		scope

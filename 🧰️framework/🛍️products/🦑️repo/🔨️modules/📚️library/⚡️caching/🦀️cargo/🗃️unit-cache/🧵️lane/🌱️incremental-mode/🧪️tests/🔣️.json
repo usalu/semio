@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "rows": [
+    {"name": "a test lane keeps no incremental session", "subcommand": "test", "variable": "CARGO_INCREMENTAL", "value": "0"},
+    {"name": "a build lane keeps no incremental session", "subcommand": "build", "variable": "CARGO_INCREMENTAL", "value": "0"},
+    {"name": "a check lane keeps no incremental session", "subcommand": "check", "variable": "CARGO_INCREMENTAL", "value": "0"},
+    {"name": "an interactive run loop keeps its session", "subcommand": "run", "variable": "CARGO_INCREMENTAL", "value": "1"},
+    {"name": "a command without a subcommand verifies", "variable": "CARGO_INCREMENTAL", "value": "0"}
+  ]
+}

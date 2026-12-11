@@ -1,0 +1,5 @@
+# Package Handoff Next Acceptance
+
+No additional handoff defect was established in this source review. The live-tree Layout publication verifier still refuses the current actor at create-layout-app due to differing recorded and live digests (20261211T001120246Z-474-2tnpt6). The existing WGPU publication lacks its retained wasm.json source-cut observation (20261211T001120246Z-475-mf7n2y). Available workspace filesystem space measured 1,788,227,584 bytes in 20261211T001120246Z-476-7b1f67.
+
+When governed capacity permits, the next real acceptance requires the existing sealed Layout browser component producer and WGPU activation source-cut producer, retaining actual component and renderer provenance. Verify these against current sources and published output, then run the isolated signed fixture with both SEMIO_LAYOUT_SIGNED_SOURCE_ROOT and SEMIO_LAYOUT_SIGNED_BROWSER_LAUNCHER while its owned Hub is live. See signed-original-exact-acceptance-2026-12-10.md and wgpu-publication-location-2026-12-11.md. No heavy build, Chromium or duplicate signed run was started.

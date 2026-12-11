@@ -1,0 +1,21 @@
+{
+  "document": "Blatt-1",
+  "link": "Bild-ä",
+  "pack": [
+    1,
+    2
+  ],
+  "spr": [
+    3,
+    4,
+    5
+  ],
+  "negative": [
+    "magic",
+    "more",
+    "less",
+    "empty-link",
+    "bad-utf8",
+    "overflow"
+  ]
+}

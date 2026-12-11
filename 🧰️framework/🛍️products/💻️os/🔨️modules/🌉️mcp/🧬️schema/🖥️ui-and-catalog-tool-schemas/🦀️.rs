@@ -168,6 +168,11 @@ pub fn ui_dialog_open_input_shape() -> serde_json::Value {
     })
 }
 
+/// 🚪️ The `ui_dialog_open` tool's own input: the shape without the per-workspace id enum, because the attached shell, not the gateway, knows which dialogs its focused app declares and refuses the rest by name.
+pub fn ui_dialog_open_tool_input_schema() -> serde_json::Value {
+    wire("ui.dialog.open", "input", ui_dialog_open_input_shape())
+}
+
 pub fn ui_dialog_open_input_schema(dialog_ids: &[String]) -> serde_json::Value {
     let mut schema = ui_dialog_open_input_shape();
     schema["properties"]["dialogId"] = serde_json::json!({ "type": "string", "enum": dialog_ids.iter().map(|id| serde_json::Value::String(id.clone())).collect::<Vec<_>>() });

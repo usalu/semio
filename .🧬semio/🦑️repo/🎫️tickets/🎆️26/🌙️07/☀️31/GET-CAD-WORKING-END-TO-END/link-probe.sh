@@ -5,7 +5,7 @@ name=$1; dir=$2; shift 2
 G="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/🗑️generated"
 out="$G/link-$name.txt"; : > "$out"
 unset RUSTC_WRAPPER
-export CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=/Users/ueli/t/cad-test CARGO_BUILD_RUSTC=/Users/ueli/t/cad-bin/rustc-bound CARGO_BUILD_BUILD_DIR=/Users/ueli/t/cad-test-b
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=/Users/ueli/t/cad-test CARGO_BUILD_RUSTC=/Users/ueli/t/cad-bin/rustc-bound CARGO_BUILD_BUILD_DIR=/Users/ueli/t/cad-test-b
 unset CARGO_HOME
 export PATH=/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f:$PATH
 tree() { for c in $(pgrep -P "$1"); do tree "$c"; done; echo "$1"; }

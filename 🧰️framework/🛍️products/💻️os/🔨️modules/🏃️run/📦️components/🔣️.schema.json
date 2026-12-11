@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Native Run Component Models",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sourceRoot",
+    "sourceDigest",
+    "models"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sourceRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "component",
+          "descriptor",
+          "receipt"
+        ],
+        "properties": {
+          "pluginId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "descriptor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    }
+  }
+}

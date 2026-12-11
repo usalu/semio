@@ -2,10 +2,11 @@
 //! @see ../../../🌿️git/📮️stage/🦀️.rs
 //! @see ../../🟦️.ts `indexHost` and `healGitV1`
 
-use super::{absolute, never, Known, Replica};
+use super::{absolute, never, wall, Known, Replica};
 use semio_framework_replica_boundary::{hash::hash_file, policy::shared};
 use semio_framework_replica_git::{plumbing::{Operation as Op, Register}, stage::{Event as Emit, Host, Say}, INDEX_BASE, INDEX_PREFIX};
-use semio_framework_replica_journal::{append::append_events, event::{Entry, Event, Operation}};
+use semio_framework_replica_journal::{append::append_events, event::{Entry, Event, Operation}, hlc::parse_hlc};
+use semio_framework_replica_packgate::{loose::{drain_loose_objects, loose_drain_policy, loose_object_id, loose_witness, take_loose_drain, LooseDrain, LooseDrainBudget, LooseWitness, LooseWitnessFacts}, pack_parts, read_authorisation, PACK_DIRECTORY};
 use std::{cell::RefCell, collections::BTreeMap, fs, path::{Path, PathBuf}};
 
 const SMALL_SHARED_BYTES: u64 = 1_048_576;
@@ -36,7 +37,7 @@ impl Host for Hosted<'_> {
     fn worktree(&self) -> &Path { &self.worktree }
     fn server(&self) -> bool { self.server }
     fn archivist(&self) -> String { self.archivist.clone() }
-    fn now(&self) -> u64 { super::wall(&self.replica.borrow().settings) }
+    fn now(&self) -> u64 { wall(&self.replica.borrow().settings) }
     fn base(&self) -> Option<Register> { self.replica.borrow().manifest.get(INDEX_BASE).map(register_of) }
     fn each(&self) -> Vec<(String, Register)> { self.replica.borrow().manifest.iter().filter(|(path, _)| path.as_str() != INDEX_BASE && path.starts_with(INDEX_PREFIX)).map(|(path, entry)| (path.clone(), register_of(entry))).collect() }
     fn held(&self) -> Vec<(String, Register)> { self.replica.borrow().files.iter().filter(|(path, _)| realm(path)).map(|(path, known)| (path.clone(), register_of(&known.entry))).collect() }
@@ -108,7 +109,7 @@ impl Replica {
         let Some(Operation::Put { sha256, bytes, .. }) = self.manifest.get(path).map(|entry| entry.operation.clone()) else { return false };
         let target = absolute(&self.settings.worktree, path);
         let bad = match fs::symlink_metadata(&target) {
-            Err(_) => true,
+            Err(_) => !self.absorb_loose(path),
             Ok(meta) if meta.is_file() => {
                 if path.starts_with(".git/objects/pack/") { meta.len() != bytes }
                 else if !path.starts_with(".git/objects/") && meta.len() <= SMALL_SHARED_BYTES {
@@ -138,5 +139,72 @@ impl Replica {
         let mut sweep = self.heal_begin();
         while !self.heal_slice(&mut sweep, 2048, cancelled) && !cancelled() {}
         sweep.queued
+    }
+}
+
+/// 🪨️ The drain of loose objects of one replica: the witness, when it was read, the token bucket, the fan-out cursor, when the next step is due, and how many loose objects were drained (unlinked) or absorbed (never written, or found missing and held by a witness).
+/// @see ../../🪨️loose-drain/🟦️.ts
+#[derive(Debug, Default)]
+pub struct LooseDrainState { pub witness: LooseWitness, witness_at: Option<u64>, budget: Option<LooseDrainBudget>, cursor: u8, step_at: u64, pub drained: u64, pub absorbed: u64 }
+
+impl Replica {
+    /// 🧾️ The stems of `.git/objects/pack` that may witness loose objects here: `.pack`, `.idx` and `.keep` held as puts, `.pack` and `.idx` applied at the register's version or published by this origin, the `.pack` of the register's size on disk, not authorised to retire.
+    pub fn loose_witness_stems(&self) -> Vec<String> {
+        let retire = read_authorisation(&self.settings.worktree).retire;
+        let put = |path: &str| self.manifest.get(path).and_then(|entry| match &entry.operation { Operation::Put { bytes, .. } => Some(*bytes), _ => None });
+        let live = |path: &str| self.manifest.get(path).is_some_and(|entry| matches!(entry.operation, Operation::Put { .. }) && (self.files.get(path).is_some_and(|known| matches!(known.entry.operation, Operation::Put { .. }) && known.entry.hlc == entry.hlc) || parse_hlc(&entry.hlc).is_ok_and(|parsed| parsed.origin == self.settings.origin)));
+        let mut stems: Vec<String> = self.manifest.keys().filter_map(|path| pack_parts(path).filter(|(stem, extension)| extension == "idx" && stem != "multi-pack-index").map(|(stem, _)| stem)).collect();
+        stems.sort();
+        stems.dedup();
+        stems.retain(|stem| {
+            let (pack, idx, keep) = (format!("{PACK_DIRECTORY}{stem}.pack"), format!("{PACK_DIRECTORY}{stem}.idx"), format!("{PACK_DIRECTORY}{stem}.keep"));
+            let size = fs::symlink_metadata(absolute(&self.settings.worktree, &pack)).ok().filter(fs::Metadata::is_file).map(|meta| meta.len());
+            loose_witness(&LooseWitnessFacts { pack_put: put(&pack).is_some(), idx_put: put(&idx).is_some(), keep_put: put(&keep).is_some(), pack_live: live(&pack), idx_live: live(&idx), pack_complete: put(&pack).is_some() && size == put(&pack), retire_authorised: retire.contains(stem) })
+        });
+        stems
+    }
+
+    fn loose_witness_at(&mut self, now: u64) {
+        if self.loose.witness_at.is_some_and(|at| now.saturating_sub(at) < loose_drain_policy().witness_milliseconds) { return; }
+        let (stems, worktree) = (self.loose_witness_stems(), self.settings.worktree.clone());
+        self.loose.witness.load(&worktree, &stems);
+        self.loose.witness_at = Some(now);
+    }
+
+    fn absorb_row(&mut self, path: &str) -> bool {
+        let Some(entry) = self.manifest.get(path).filter(|entry| matches!(entry.operation, Operation::Put { .. })) else { return false };
+        if self.files.get(path).is_some_and(|known| matches!(known.entry.operation, Operation::Delete) && known.entry.hlc == entry.hlc) { return false; }
+        let row = Known { entry: Entry { hlc: entry.hlc.clone(), operation: Operation::Delete }, mtime_ms: 0.0, seen_ms: None };
+        self.files.insert(path.to_owned(), row);
+        true
+    }
+
+    /// 🪨️ Whether the loose object `path` need not exist here because a witness pack holds its id; when it does, its applied row becomes a deletion at the register's version (absorbed). Used by the follow (a replicated loose object is never written) and by the heal sweep (a missing one is not queued again).
+    pub fn absorb_loose(&mut self, path: &str) -> bool {
+        let Some(oid) = loose_object_id(path) else { return false };
+        self.loose_witness_at(wall(&self.settings));
+        if !self.loose.witness.holds(&oid) { return false; }
+        if self.absorb_row(path) { self.loose.absorbed += 1; }
+        true
+    }
+
+    /// 🪨️ One paced drain step, due every `stepMilliseconds`: refills the bucket, unlinks at most the granted number of witnessed, idle, old loose objects, spends only what it unlinked and absorbs every drained row; `None` when the step is not due or no witness pack exists.
+    pub fn drain_loose_step(&mut self, now: u64) -> Option<LooseDrain> {
+        let policy = loose_drain_policy();
+        if now < self.loose.step_at { return None; }
+        self.loose.step_at = now + policy.step_milliseconds;
+        self.loose_witness_at(now);
+        if self.loose.witness.stems.is_empty() { return None; }
+        let (_, refilled) = take_loose_drain(self.loose.budget.unwrap_or(LooseDrainBudget::new(now)), now, 0, &policy);
+        let granted = refilled.credit / policy.window_milliseconds;
+        self.loose.budget = Some(refilled);
+        if granted == 0 { return Some(LooseDrain { cursor: self.loose.cursor, ..LooseDrain::default() }); }
+        let mut drained = Vec::new();
+        let step = drain_loose_objects(&self.settings.worktree, &self.loose.witness, granted, self.loose.cursor, now, &|path| self.queue.contains(path), &mut |path| drained.push(path.to_owned()), &policy);
+        for path in &drained { self.absorb_row(path); }
+        self.loose.budget = Some(take_loose_drain(refilled, now, step.drained, &policy).1);
+        self.loose.cursor = step.cursor;
+        self.loose.drained += step.drained;
+        Some(step)
     }
 }

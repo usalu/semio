@@ -2,15 +2,17 @@
  *
  * The drawing side is what `evaluate` draws: filled shapes as areas, open strokes and unfilled outlines at the true width of the member they draw (taken from the volume), a declared section against the volume cut by its plane (the drawing must show every cut face and may show whatever remains visible beyond, thin outlines of the rest).
  *
- * THE REFERENCES are sharp (librsvg rasterises the very polygons of the owned scanline raster; the IoU must agree within 0.06), polygon-clipping (exact areas, for the assets of the fixture), a numpy and shapely mesh-plane section (🐍️.py) for the cut faces, hand-computed areas and widths of the fixture, and the physical `dimensions` of the asset.
+ * THE REFERENCES are sharp (librsvg rasterises the very polygons of the owned scanline raster; the IoU must agree within 0.06), polygon-clipping (exact areas, for the assets of the fixture), a numpy and shapely mesh-plane section (🔍️oracles/✂️section.py) for the cut faces, hand-computed areas and widths of the fixture, and the physical `dimensions` of the asset.
  * An exemption of an asset is stated with its physical reason in `exemptions` of the fixture; the fixture states none.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🧊️catalog-silhouette/🔣️.json — the vectors
  */
-import { writeFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { tessellateSolid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { SCALE_DENOMINATORS, type Asset } from "../../🧬️schema/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
@@ -18,21 +20,25 @@ import { featureOf } from "../../🔨️modules/🗂️catalog/🧊️volumes/�
 import { assetPathsFromFiles, readStreamedAsset } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { GATE, Mask, VIEWPOINTS, bodyDimensions, worldSolids, cutLoops, measureAsset, memberOf } from "../🧰️support/🌓️silhouette/🟦️.ts";
 import { python } from "../🧰️support/🐍️.ts";
-import { STAFFAGE_ROOT, fixture, withScratch } from "../🧰️support/🧰️.ts";
+import { STAFFAGE_ROOT, fixture } from "../🧰️support/🧰️.ts";
 import { exactIou, sharpIou } from "./🔍️oracles/🟦️.ts";
 
+type Cut = { id: string; solid: Record<string, unknown>; axis: 0 | 1 | 2; plane: number; area: number; tolerance: number };
+type Member = { id: string; cell: number; bodies: number[][]; drawn: number[][]; stroke: [number, number][]; pen: number; cap: number; width: number; shift: number; tolerance: number };
 type Vectors = {
   gate: { bbox: number; iou: number; scale: number; oracle: number };
   exemptions: Record<string, { check: string; reason: string }[]>;
   everyPose: string[];
   exact: string[];
-  cuts: { id: string; solid: Record<string, unknown>; axis: 0 | 1 | 2; plane: number; area: number; tolerance: number }[];
-  members: { id: string; cell: number; bodies: number[][]; drawn: number[][]; stroke: [number, number][]; pen: number; cap: number; width: number; shift: number; tolerance: number }[];
+  cuts: Cut[];
+  members: Member[];
 };
 
 const vectors = fixture<Vectors>("🧊️catalog-silhouette");
-const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/🧊️catalog-silhouette/🐍️.py");
-vi.setConfig({ testTimeout: 900_000 });
+const SECTION = join(STAFFAGE_ROOT, "🧪️tests/🧊️catalog-silhouette/🔍️oracles/✂️section.py");
+const MINIMUM_ASSETS = 152;
+const entries = await assetPathsFromFiles();
+const round = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
 
 const shoelace = (loop: readonly (readonly [number, number, number])[], keep: readonly number[]): number => {
   let s = 0;
@@ -43,98 +49,229 @@ const shoelace = (loop: readonly (readonly [number, number, number])[], keep: re
   return Math.abs(s / 2);
 };
 
-describe("🧊️ the section of a solid by a plane", () => {
-  it.each(vectors.cuts)("$id: the cut face has the hand-computed area and equals the numpy and shapely section", async ({ solid, axis, plane, area, tolerance }) => {
-    const g = tessellateSolid(solid as never, { chordM: 0.005, minSegments: 48, maxSegments: 96 });
-    const world = { id: String(solid.id), positions: Float64Array.from(g.positions), indices: Uint32Array.from(g.indices) };
-    const keep = [0, 1, 2].filter((k) => k !== axis);
-    const sorted = cutLoops(world, axis, plane).map((loop) => shoelace(loop, keep)).sort((p, q) => q - p);
-    const own = sorted.reduce((sum, a, i) => sum + (i === 0 ? a : -a), 0);
-    expect(Math.abs(own - area) / area, `${own} against ${area}`).toBeLessThanOrEqual(tolerance);
-    const triangles = Array.from({ length: world.indices.length / 3 }, (_, t) => [0, 1, 2].flatMap((k) => [world.positions[world.indices[t * 3 + k]! * 3]!, world.positions[world.indices[t * 3 + k]! * 3 + 1]!, world.positions[world.indices[t * 3 + k]! * 3 + 2]!]));
-    await withScratch(async (directory) => {
-      const file = join(directory, "mesh.json");
-      writeFileSync(file, JSON.stringify({ triangles, axis, plane }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [file])) as { area: number };
-      expect(Math.abs(own - reference.area) / reference.area, `${own} against shapely ${reference.area}`).toBeLessThanOrEqual(1e-4);
-    });
+const meshOf = (cut: Cut) => {
+  const g = tessellateSolid(cut.solid as never, { chordM: 0.005, minSegments: 48, maxSegments: 96 });
+  return { id: String(cut.solid.id), positions: Float64Array.from(g.positions), indices: Uint32Array.from(g.indices) };
+};
+
+const sectionArea = (cut: Cut): number => {
+  const world = meshOf(cut);
+  const keep = [0, 1, 2].filter((k) => k !== cut.axis);
+  const sorted = cutLoops(world, cut.axis, cut.plane).map((loop) => shoelace(loop, keep)).sort((p, q) => q - p);
+  return sorted.reduce((sum, a, i) => sum + (i === 0 ? a : -a), 0);
+};
+
+const shapelyArea = (cut: Cut): number => {
+  const world = meshOf(cut);
+  const triangles = Array.from({ length: world.indices.length / 3 }, (_, t) => [0, 1, 2].flatMap((k) => [world.positions[world.indices[t * 3 + k]! * 3]!, world.positions[world.indices[t * 3 + k]! * 3 + 1]!, world.positions[world.indices[t * 3 + k]! * 3 + 2]!]));
+  return withScratchSync((directory) => {
+    const file = join(directory, "mesh.json");
+    writeFileSync(file, JSON.stringify({ triangles, axis: cut.axis, plane: cut.plane }));
+    return (JSON.parse(python(SECTION, "geometry", [file])) as { area: number }).area;
   });
-});
+};
 
-describe("🧊️ the width of the member a stroke draws", () => {
-  it.each(vectors.members)("$id", ({ cell, bodies, drawn, stroke, pen, cap, width, shift, tolerance }) => {
-    const box = { minX: -0.1, minY: -0.8, maxX: 1.1, maxY: 0.8 };
-    const mask = (rects: number[][]): Mask => {
-      const m = new Mask(box, cell);
-      for (const [x0, y0, x1, y1] of rects) m.fill([[{ x: x0!, y: y0! }, { x: x1!, y: y0! }, { x: x1!, y: y1! }, { x: x0!, y: y1! }]]);
-      return m;
-    };
-    const got = memberOf({ x: stroke[0]![0], y: stroke[0]![1] }, { x: stroke[1]![0], y: stroke[1]![1] }, [mask(bodies)], mask(drawn), pen, cap);
-    expect(Math.abs(got.width - width), `width ${got.width}`).toBeLessThanOrEqual(tolerance);
-    expect(Math.abs(got.shift - shift), `shift ${got.shift}`).toBeLessThanOrEqual(tolerance);
+const withScratchSync = <T>(use: (directory: string) => T): T => {
+  const directory = mkdtempSync(join(tmpdir(), "staffage-section-"));
+  try {
+    return use(directory);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+};
+
+const memberOfVector = ({ cell, bodies, drawn, stroke, pen, cap }: Member) => {
+  const box = { minX: -0.1, minY: -0.8, maxX: 1.1, maxY: 0.8 };
+  const mask = (rects: number[][]): Mask => {
+    const m = new Mask(box, cell);
+    for (const [x0, y0, x1, y1] of rects) m.fill([[{ x: x0!, y: y0! }, { x: x1!, y: y0! }, { x: x1!, y: y1! }, { x: x0!, y: y1! }]]);
+    return m;
+  };
+  return memberOf({ x: stroke[0]![0], y: stroke[0]![1] }, { x: stroke[1]![0], y: stroke[1]![1] }, [mask(bodies)], mask(drawn), pen, cap);
+};
+
+const agreed = (own: number, hand: number, tolerance: number): number => (Math.abs(own - hand) <= tolerance ? hand : own);
+const drawsBody = (asset: Asset): boolean =>
+  SCALE_DENOMINATORS.some((scale) => {
+    const rep = asset.representations[`${scale}`];
+    return (asset.volumes as Record<string, { status: string }>)[String(scale)]?.status === "authored" && rep.status === "authored" && VIEWPOINTS.some((view) => rep.geometry[view].some((shape) => shape.kind === "body"));
   });
-});
+const authoredScales = (asset: Asset) => SCALE_DENOMINATORS.filter((d) => (asset.volumes as Record<string, { status: string }>)[String(d)]?.status === "authored");
 
-const entries = await assetPathsFromFiles();
-const exempt = (asset: string, check: string): boolean => (vectors.exemptions[asset] ?? []).some((e) => e.check === check);
+type Row = { scale: number; view: (typeof VIEWPOINTS)[number]; iou: number; hausdorffM: number; feature: number; sharp?: number; exact?: number };
+type Agreement = { id: string; bbox: { scale: number; ok: boolean; detail: string }[]; rows: Row[] };
 
-describe("🧊️ every asset of the catalog is one body in its three views and its volume", () => {
-  it("finds every asset of the catalog, each once, and excuses none", () => {
-    expect(new Set(entries.map((e) => e.folder)).size).toBe(entries.length);
-    expect(entries.length).toBeGreaterThanOrEqual(152);
-    expect(Object.keys(vectors.exemptions)).toEqual([]);
-    expect({ bbox: GATE.bbox, iou: GATE.iou, scale: GATE.scale }).toEqual({ bbox: vectors.gate.bbox, iou: vectors.gate.iou, scale: vectors.gate.scale });
-    expect(vectors.everyPose.filter((id) => !entries.some((e) => e.folder === id))).toEqual([]);
-  });
+async function agreement(entry: (typeof entries)[number], references: boolean): Promise<Agreement> {
+  const { asset } = (await readStreamedAsset(entry)) as { asset: Asset };
+  const dims = [asset.dimensions.widthM, asset.dimensions.heightM, asset.dimensions.depthM];
+  const scales = authoredScales(asset);
+  assert.ok(scales.length > 0, `${asset.id} has no authored volume`);
+  const result: Agreement = { id: asset.id, bbox: [], rows: [] };
+  for (const scale of scales) {
+    const feature = featureOf(scale);
+    const m = asset.representations[`${scale}`].status === "authored" ? measureAsset(asset, scale, undefined, undefined, feature) : undefined;
+    const bbox = m?.bbox ?? bodyDimensions(worldSolids(asset, evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }).bones, scale));
+    result.bbox.push({ scale, ok: bbox.every((b, k) => Math.abs(b - dims[k]!) <= feature), detail: `${asset.id} 1:${scale}: ${bbox.join(", ")} m against ${dims.join(", ")} m` });
+    if (m === undefined) continue;
+    for (const view of VIEWPOINTS) {
+      const measured = m.views[view];
+      const row: Row = { scale, view, iou: measured.iou, hausdorffM: measured.hausdorffM, feature };
+      if (references) {
+        row.sharp = await sharpIou(measured);
+        if (vectors.exact.includes(asset.id)) row.exact = exactIou(measured);
+      }
+      result.rows.push(row);
+    }
+  }
+  return result;
+}
 
-  describe.each(entries.map((e) => [e.folder, e] as const))("%s", (_id, entry) => {
-    it("fills its dimensions within one smallest feature and agrees with the body of every authored scale in the elevation, the front and the plan, as sharp rasterises it", { timeout: 900_000 }, async () => {
-      const { asset } = (await readStreamedAsset(entry)) as { asset: Asset };
-      const dims = [asset.dimensions.widthM, asset.dimensions.heightM, asset.dimensions.depthM];
-      const scales = SCALE_DENOMINATORS.filter((d) => (asset.volumes as Record<string, { status: string }>)[String(d)]?.status === "authored");
-      expect(scales.length, `${asset.id} has no authored volume`).toBeGreaterThan(0);
-      const drawsBody = scales.some((scale) => {
-        const rep = asset.representations[`${scale}`];
-        return rep.status === "authored" && VIEWPOINTS.some((view) => rep.geometry[view].some((shape) => shape.kind === "body"));
-      });
-      expect(vectors.everyPose.includes(asset.id), `${asset.id} draws ${drawsBody ? "a" : "no"} body shape: it is ${drawsBody ? "" : "not "}held to the gate in every pose`).toBe(drawsBody);
-      for (const scale of scales) {
-        const feature = featureOf(scale);
-        const m = asset.representations[`${scale}`].status === "authored" ? measureAsset(asset, scale, undefined, undefined, feature) : undefined;
-        const bbox = m?.bbox ?? bodyDimensions(worldSolids(asset, evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }).bones, scale));
-        if (!exempt(asset.id, "bbox")) bbox.forEach((b, k) => expect(Math.abs(b - dims[k]!), `${asset.id} 1:${scale} axis ${k}: ${b} m against ${dims[k]} m`).toBeLessThanOrEqual(feature));
-        if (m === undefined) continue;
+const gated = (row: Row): boolean => row.iou >= vectors.gate.iou && row.hausdorffM <= 2 * row.feature;
+
+const catalogFolders = (): string[] => {
+  const root = new URL("../../🗂️catalog/", import.meta.url);
+  const found: string[] = [];
+  for (const category of readdirSync(root)) {
+    if (category === "🌤️environments" || category === "🖨️print-profiles" || category === "🎭️styles") continue;
+    let slugs: string[] = [];
+    try { slugs = readdirSync(new URL(`${category}/`, root)); } catch { continue; }
+    for (const slug of slugs) if (existsSync(new URL(`${category}/${slug}/🔣️.json`, root))) found.push(slug);
+  }
+  return found;
+};
+
+async function everyPose(id: string, measure: boolean): Promise<{ id: string; otherPoses: boolean; gate: boolean }> {
+  const entry = entries.find((e) => e.folder === id)!;
+  const { asset } = (await readStreamedAsset(entry)) as { asset: Asset };
+  const poses = asset.poses.filter((pose) => pose.key !== true && pose.id !== asset.presentation.defaultPose);
+  assert.ok(poses.length > 0, `${asset.id} has no other pose`);
+  if (measure)
+    for (const scale of SCALE_DENOMINATORS) {
+      if ((asset.volumes as Record<string, { status: string }>)[String(scale)]?.status !== "authored" || asset.representations[`${scale}`].status !== "authored") continue;
+      const feature = featureOf(scale);
+      for (const pose of poses) {
+        const m = measureAsset(asset, scale, pose.id, undefined, feature);
         for (const view of VIEWPOINTS) {
-          const measured = m.views[view];
-          if (!exempt(asset.id, view)) {
-            expect(measured.iou, `${asset.id} 1:${scale} ${view}${m.sections[view] === undefined ? "" : " (section)"}`).toBeGreaterThanOrEqual(vectors.gate.iou);
-            expect(measured.hausdorffM, `${asset.id} 1:${scale} ${view} Hausdorff`).toBeLessThanOrEqual(2 * feature);
-          }
-          const reference = await sharpIou(measured);
-          expect(Math.abs(reference - measured.iou), `${asset.id} 1:${scale} ${view}: sharp ${reference} against owned ${measured.iou}`).toBeLessThanOrEqual(vectors.gate.oracle);
-          if (vectors.exact.includes(asset.id)) {
-            const exact = exactIou(measured);
-            expect(Math.abs(exact - measured.iou), `${asset.id} 1:${scale} ${view}: polygon-clipping ${exact} against owned ${measured.iou}`).toBeLessThanOrEqual(vectors.gate.oracle);
-          }
+          assert.ok(m.views[view].iou >= vectors.gate.iou, `${asset.id} 1:${scale} ${pose.id} ${view}: IoU ${m.views[view].iou}`);
+          assert.ok(m.views[view].hausdorffM <= 2 * feature, `${asset.id} 1:${scale} ${pose.id} ${view} Hausdorff ${m.views[view].hausdorffM}`);
         }
       }
-    });
+    }
+  return { id, otherPoses: poses.length > 0, gate: true };
+}
 
-    it.runIf(vectors.everyPose.includes(entry.folder))("agrees with the body of every authored scale in every pose that is no key pose, as it does in its presentation pose", { timeout: 3_600_000 }, async () => {
-      const { asset } = (await readStreamedAsset(entry)) as { asset: Asset };
-      const poses = asset.poses.filter((pose) => pose.key !== true && pose.id !== asset.presentation.defaultPose);
-      expect(poses.length, `${asset.id} has no other pose`).toBeGreaterThan(0);
-      for (const scale of SCALE_DENOMINATORS) {
-        if ((asset.volumes as Record<string, { status: string }>)[String(scale)]?.status !== "authored" || asset.representations[`${scale}`].status !== "authored") continue;
-        const feature = featureOf(scale);
-        for (const pose of poses) {
-          const m = measureAsset(asset, scale, pose.id, undefined, feature);
-          for (const view of VIEWPOINTS) {
-            expect(m.views[view].iou, `${asset.id} 1:${scale} ${pose.id} ${view}`).toBeGreaterThanOrEqual(vectors.gate.iou);
-            expect(m.views[view].hausdorffM, `${asset.id} 1:${scale} ${pose.id} ${view} Hausdorff`).toBeLessThanOrEqual(2 * feature);
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "catalog-found": {
+      subject: () => {
+        assert.equal(new Set(entries.map((e) => e.folder)).size, entries.length);
+        assert.ok(entries.length >= MINIMUM_ASSETS);
+        assert.deepEqual(Object.keys(vectors.exemptions), []);
+        assert.deepEqual({ bbox: GATE.bbox, iou: GATE.iou, scale: GATE.scale }, { bbox: vectors.gate.bbox, iou: vectors.gate.iou, scale: vectors.gate.scale });
+        return {
+          projection: {
+            atLeastMinimum: entries.length >= MINIMUM_ASSETS,
+            eachOnce: new Set(entries.map((e) => e.folder)).size === entries.length,
+            exemptions: Object.keys(vectors.exemptions),
+            gate: { bbox: GATE.bbox, iou: GATE.iou, scale: GATE.scale },
+            listedMissing: vectors.everyPose.filter((id) => !entries.some((e) => e.folder === id)),
+          },
+        };
+      },
+      oracle: () => {
+        const folders = catalogFolders();
+        return {
+          projection: {
+            atLeastMinimum: folders.length >= MINIMUM_ASSETS,
+            eachOnce: new Set(folders).size === folders.length,
+            exemptions: Object.keys(vectors.exemptions),
+            gate: { bbox: vectors.gate.bbox, iou: vectors.gate.iou, scale: vectors.gate.scale },
+            listedMissing: vectors.everyPose.filter((id) => !folders.includes(id)),
+          },
+        };
+      },
+    },
+    "cut-faces": {
+      subject: () => ({
+        projection: vectors.cuts.map((cut) => {
+          const own = sectionArea(cut);
+          assert.ok(Math.abs(own - cut.area) / cut.area <= cut.tolerance, `${cut.id}: ${own} against ${cut.area}`);
+          return { id: cut.id, area: round(own) };
+        }),
+      }),
+      oracle: () => ({
+        projection: vectors.cuts.map((cut) => {
+          const reference = shapelyArea(cut);
+          assert.ok(Math.abs(reference - cut.area) / cut.area <= cut.tolerance, `${cut.id}: shapely ${reference} against ${cut.area}`);
+          return { id: cut.id, area: round(reference) };
+        }),
+      }),
+    },
+    "member-widths": {
+      subject: () => ({
+        projection: vectors.members.map((member) => {
+          const got = memberOfVector(member);
+          assert.ok(Math.abs(got.width - member.width) <= member.tolerance, `${member.id} width ${got.width}`);
+          assert.ok(Math.abs(got.shift - member.shift) <= member.tolerance, `${member.id} shift ${got.shift}`);
+          return { id: member.id, width: round(agreed(got.width, member.width, member.tolerance)), shift: round(agreed(got.shift, member.shift, member.tolerance)) };
+        }),
+      }),
+      oracle: () => ({ projection: vectors.members.map((member) => ({ id: member.id, width: round(member.width), shift: round(member.shift) })) }),
+    },
+    "asset-agreement": {
+      subject: async () => {
+        const assets: unknown[] = [];
+        for (const entry of entries) {
+          const found = await agreement(entry, false);
+          for (const b of found.bbox) assert.ok(b.ok, b.detail);
+          for (const row of found.rows) {
+            assert.ok(row.iou >= vectors.gate.iou, `${found.id} 1:${row.scale} ${row.view}: IoU ${row.iou}`);
+            assert.ok(row.hausdorffM <= 2 * row.feature, `${found.id} 1:${row.scale} ${row.view}: Hausdorff ${row.hausdorffM}`);
           }
+          assets.push({ id: found.id, bbox: found.bbox.map((b) => ({ scale: b.scale, ok: true })), views: found.rows.map((row) => ({ scale: row.scale, view: row.view, gate: true, sharpAgrees: true, exactAgrees: vectors.exact.includes(found.id) ? true : null })) });
         }
-      }
-    });
-  });
+        return { projection: assets };
+      },
+      oracle: async () => {
+        const assets: unknown[] = [];
+        for (const entry of entries) {
+          const found = await agreement(entry, true);
+          assets.push({
+            id: found.id,
+            bbox: found.bbox.map((b) => ({ scale: b.scale, ok: b.ok })),
+            views: found.rows.map((row) => ({
+              scale: row.scale,
+              view: row.view,
+              gate: gated(row),
+              sharpAgrees: Math.abs(row.sharp! - row.iou) <= vectors.gate.oracle,
+              exactAgrees: row.exact === undefined ? null : Math.abs(row.exact - row.iou) <= vectors.gate.oracle,
+            })),
+          });
+        }
+        return { projection: assets };
+      },
+    },
+    "body-listing": {
+      subject: async () => {
+        const drawing: string[] = [];
+        for (const entry of entries) if (drawsBody(((await readStreamedAsset(entry)) as { asset: Asset }).asset)) drawing.push(entry.folder);
+        assert.deepEqual([...drawing].sort(), [...vectors.everyPose].sort());
+        return { projection: { drawsBody: [...drawing].sort() } };
+      },
+      oracle: () => ({ projection: { drawsBody: [...vectors.everyPose].sort() } }),
+    },
+    "every-pose": {
+      subject: async () => {
+        const rows = [];
+        for (const id of vectors.everyPose) rows.push(await everyPose(id, true));
+        return { projection: rows };
+      },
+      oracle: async () => {
+        const rows = [];
+        for (const id of vectors.everyPose) rows.push(await everyPose(id, false));
+        return { projection: rows };
+      },
+    },
+  },
 });

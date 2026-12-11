@@ -6,6 +6,8 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import {randomHostCaseV1,randomRampCaseV1,seededRandomV1,sqliteHostOracleV1,type HostCaseV1} from "./🔮️sqlite/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(fixture.policy);
+/** 🎰️ The hand ramp cases pin `memory.maximumRamping`: one default cargo reservation larger than the host keeps the host-scaled slots (`hostRampSlotsV1`) at that minimum. */
+const pinned=readHostCapacityPolicyV1({...fixture.policy,gates:{...fixture.policy.gates,cargo:{...fixture.policy.gates.cargo,megabytes:32768}}} as never);
 const run=(item:Omit<HostCaseV1,"expect">)=>evaluateHostCapacityV1(policy,item.host,item.ledger,item.queue,item.nowMs);
 
 test("The host capacity schema agrees with Ajv, an independent validator, on every definition and every probe",()=>{
@@ -54,7 +56,7 @@ test("A separately paid graph owner borrows no unrealized balance: the shared pa
 
 /** 🛌️ A ramp slot is for a grant that is still growing: one that held it for `rampIdleAfterMilliseconds` and uses almost nothing of its reservation is idle at an inner gate and frees the slot (its unrealized reservation still counts as committed memory), so two idle grants cannot hold the whole door closed for their full ramp time. */
 test("Idle-at-gate ramp rule: an idle ramping grant frees its ramp slot, a growing one keeps it, and the decision equals the SQLite oracle on a seeded corpus",()=>{
- const idle=readHostCapacityPolicyV1({...fixture.policy,memory:{...fixture.policy.memory,rampIdleAfterMilliseconds:30000,rampIdleObservedBasisPoints:2500}} as never),max=idle.memory.maximumRamping;
+ const idle=readHostCapacityPolicyV1({...fixture.policy,gates:pinned.gates,memory:{...fixture.policy.memory,rampIdleAfterMilliseconds:30000,rampIdleObservedBasisPoints:2500}} as never),max=idle.memory.maximumRamping;
  const base=fixture.rampCases.find(item=>item.expect.decisions.some(row=>row.reason==="ramp"))!;
  const stuck=(observed:number)=>({...base,ledger:base.ledger.map(grant=>({...grant,rampSlot:true,rampMilliseconds:300000,admittedAtMs:base.nowMs-40000,resumedAtMs:undefined,lentSinceMs:undefined,observedMegabytes:observed,reservedMegabytes:Math.max(grant.reservedMegabytes,1000)})),queue:base.queue.map(waiter=>({...waiter,request:{...waiter.request,rampSlot:true}}))});
  const full=base.ledger.length>=max;expect(full,"the hand case has enough grants").toBe(true);
@@ -63,22 +65,22 @@ test("Idle-at-gate ramp rule: an idle ramping grant frees its ramp slot, a growi
  const open=evaluateHostCapacityV1(idle,stuck(0).host as never,stuck(0).ledger as never,stuck(0).queue as never,base.nowMs);
  expect(open.decisions[0]!.verdict,"idle grants free the slots").toBe("admit");
  const unseen=evaluateHostCapacityV1(idle,stuck(undefined as never).host as never,stuck(undefined as never).ledger as never,stuck(undefined as never).queue as never,base.nowMs);expect(unseen.decisions[0]!.reason,"a grant that has not been observed yet is not idle").toBe("ramp");
- const old=evaluateHostCapacityV1(policy,stuck(0).host as never,stuck(0).ledger as never,stuck(0).queue as never,base.nowMs);expect(old.decisions[0]!.reason,"without the rule the slots stay taken").toBe("ramp");
+ const old=evaluateHostCapacityV1(pinned,stuck(0).host as never,stuck(0).ledger as never,stuck(0).queue as never,base.nowMs);expect(old.decisions[0]!.reason,"without the rule the slots stay taken").toBe("ramp");
  const random=seededRandomV1(77);
  for(let index=0;index<150;index++){const item=randomRampCaseV1(random,index);expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(idle,item.host,item.ledger as never,item.queue as never,item.nowMs))),`idle corpus ${index}`).toEqual(sqliteHostOracleV1(idle,item as never) as never);}
 });
 
 test("Ramp rules: a grant counts its reservation for its own time to peak and what it holds when that is more, and only maximumRamping shrunk reservations may ramp at once; the hand cases, the seeded corpus and the SQLite oracle agree",()=>{
  for(const item of fixture.rampCases){
-  expect(run(item as never),item.name).toEqual(item.expect as never);
-  expect(sqliteHostOracleV1(policy,item as never),`${item.name} oracle`).toEqual(item.expect as never);
+  expect(evaluateHostCapacityV1(pinned,item.host as never,item.ledger as never,item.queue as never,item.nowMs),item.name).toEqual(item.expect as never);
+  expect(sqliteHostOracleV1(pinned,item as never),`${item.name} oracle`).toEqual(item.expect as never);
  }
  const random=seededRandomV1(20261026);
  fixture.rampCorpus.forEach((item,index)=>{
   const fresh=randomRampCaseV1(random,index);
   expect(JSON.parse(JSON.stringify(fresh)),`ramp corpus ${index} regenerates`).toEqual({name:item.name,host:item.host,ledger:item.ledger,queue:item.queue,nowMs:item.nowMs});
-  expect(sqliteHostOracleV1(policy,fresh),`ramp corpus ${index} oracle`).toEqual(item.expect as never);
-  expect(JSON.parse(JSON.stringify(run(item as never))),`ramp corpus ${index} implementation`).toEqual(item.expect as never);
+  expect(sqliteHostOracleV1(pinned,fresh),`ramp corpus ${index} oracle`).toEqual(item.expect as never);
+  expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(pinned,item.host as never,item.ledger as never,item.queue as never,item.nowMs))),`ramp corpus ${index} implementation`).toEqual(item.expect as never);
  });
  const reasons=new Set(fixture.rampCorpus.flatMap(item=>item.expect.decisions.map(row=>row.reason)));
  for(const reason of ["fits","memory","ramp","queue-order"])expect(reasons.has(reason as never),`ramp corpus reaches ${reason}`).toBe(true);
@@ -173,7 +175,7 @@ test("Policy ordering rules are enforced beyond the schema",()=>{
 });
 
 test("Messages exist for every reason in English and German and fill every placeholder",()=>{
- const values={files:8000,images:10,total:32768,pressure:"normal",swap:0,grants:1,waiters:0,seconds:12,operation:"run",reason:"x",need:4096,spare:100,floor:6553,load:3.5,running:2,ahead:1,held:2048,taken:1536,short:"x",megabytes:512,behind:"x",jobs:3,preferred:8,reserved:7000,available:9000,switch:"SEMIO_HOST_CAPACITY",budget:""};
+ const values={files:8000,images:10,total:32768,pressure:"normal",swap:0,grants:1,waiters:0,seconds:12,operation:"run",reason:"x",need:4096,spare:100,floor:6553,load:3.5,running:2,ahead:1,held:2048,taken:1536,short:"x",megabytes:512,behind:"x",jobs:3,preferred:8,reserved:7000,available:9000,switch:"SEMIO_HOST_CAPACITY",budget:"",lane:"",charge:""};
  for(const language of ["en","de"] as const)for(const name of ["waiting","admitted","reduced","override","bypassed","status"] as const)expect(formatHostCapacityV1(language,name,values)).not.toMatch(/\{[a-z]+\}/u);
  expect(formatHostCapacityV1("de","waiting",values)).toContain("wartet seit 12 s");
  expect(formatHostCapacityV1("en","waiting",values)).toContain("waiting 12s");

@@ -1,0 +1,178 @@
+[
+ {
+  "id": "at-threshold",
+  "evidence": {
+   "location": "Window reveal",
+   "reference": "Log A",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "expected": "warning"
+ },
+ {
+  "id": "all-day",
+  "evidence": {
+   "location": "North wall",
+   "reference": "Log B",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    24,
+    24,
+    24,
+    24,
+    24
+   ]
+  },
+  "expected": "warning"
+ },
+ {
+  "id": "interrupted-run",
+  "evidence": {
+   "location": "Wall corner",
+   "reference": "Log C",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    18,
+    12,
+    11.99,
+    13,
+    16
+   ]
+  },
+  "expected": "info"
+ },
+ {
+  "id": "no-exceedance",
+  "evidence": {
+   "location": "Window reveal",
+   "reference": "Log D",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "expected": "info"
+ },
+ {
+  "id": "cannot-average-days",
+  "evidence": {
+   "location": "North wall",
+   "reference": "Log E",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    24,
+    24,
+    1,
+    24,
+    24
+   ]
+  },
+  "expected": "info"
+ },
+ {
+  "id": "incomplete-record",
+  "evidence": {
+   "location": "Window reveal",
+   "reference": "Log F",
+   "completeConsecutiveDays": false,
+   "hoursAbove80": [
+    20,
+    20,
+    20,
+    20,
+    20
+   ]
+  },
+  "expected": "unverified"
+ },
+ {
+  "id": "missing-location",
+  "evidence": {
+   "location": " ",
+   "reference": "Log G",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "expected": "unverified"
+ },
+ {
+  "id": "missing-reference",
+  "evidence": {
+   "location": "Corner",
+   "reference": " ",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "expected": "unverified"
+ },
+ {
+  "id": "missing-day",
+  "evidence": {
+   "location": "Corner",
+   "reference": "Log I",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    null,
+    12,
+    12
+   ]
+  },
+  "expected": "unverified"
+ },
+ {
+  "id": "outside-day",
+  "evidence": {
+   "location": "Wall",
+   "reference": "Log J",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    25,
+    12,
+    12
+   ]
+  },
+  "expected": "unverified"
+ },
+ {
+  "id": "negative-day",
+  "evidence": {
+   "location": "Wall",
+   "reference": "Log K",
+   "completeConsecutiveDays": true,
+   "hoursAbove80": [
+    12,
+    12,
+    -1,
+    12,
+    12
+   ]
+  },
+  "expected": "unverified"
+ }
+]

@@ -1,0 +1,122 @@
+{
+  "start": 100,
+  "cases": [
+    {
+      "name": "waiting-does-not-renew",
+      "bound": "stall",
+      "value": 100,
+      "steps": [
+        {
+          "action": "wait",
+          "now": 150,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 199,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 200,
+          "result": "stalled"
+        }
+      ]
+    },
+    {
+      "name": "checkpoint-renews",
+      "bound": "stall",
+      "value": 100,
+      "steps": [
+        {
+          "action": "wait",
+          "now": 180,
+          "result": "ok"
+        },
+        {
+          "action": "checkpoint",
+          "now": 190,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 289,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 290,
+          "result": "stalled"
+        }
+      ]
+    },
+    {
+      "name": "absolute-deadline-exclusive",
+      "bound": "deadline",
+      "value": 200,
+      "steps": [
+        {
+          "action": "wait",
+          "now": 199,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 200,
+          "result": "deadline"
+        }
+      ]
+    },
+    {
+      "name": "cancellation-precedes-deadline",
+      "bound": "deadline",
+      "value": 200,
+      "steps": [
+        {
+          "action": "cancel",
+          "now": 200,
+          "result": "cancelled"
+        }
+      ]
+    },
+    {
+      "name": "cancellation-precedes-stall",
+      "bound": "stall",
+      "value": 100,
+      "steps": [
+        {
+          "action": "cancel",
+          "now": 200,
+          "result": "cancelled"
+        }
+      ]
+    },
+    {
+      "name": "backwards-clock-does-not-rewind-checkpoint",
+      "bound": "stall",
+      "value": 100,
+      "steps": [
+        {
+          "action": "checkpoint",
+          "now": 180,
+          "result": "ok"
+        },
+        {
+          "action": "checkpoint",
+          "now": 140,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 279,
+          "result": "ok"
+        },
+        {
+          "action": "wait",
+          "now": 280,
+          "result": "stalled"
+        }
+      ]
+    }
+  ]
+}

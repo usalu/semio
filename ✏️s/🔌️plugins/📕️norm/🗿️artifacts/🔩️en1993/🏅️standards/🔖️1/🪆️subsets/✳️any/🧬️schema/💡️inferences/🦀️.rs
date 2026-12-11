@@ -46,7 +46,7 @@ impl protocol::InferenceSpec<En1993Snapshot> for En1993Inference {
         1
     }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
-        &[protocol::InferenceFieldSpec { id: "s.norm-eurocode-structural.en1993.inference.outline", reads: &["annex", "reliabilityClass", "materials", "sections", "members", "loadCases", "memberActions", "joints", "fatigueDetails", "fireExposures", "coldFormedMembers", "platedPanels", "siloShells", "tensionComponents", "bridgeFatigue", "towerLegs", "piles", "craneRunways", "storeys", "restraints", "builtUpMembers", "weldGroups", "parametricSections", "hollowJoints", "jointRows", "frameNodes", "frameBars", "placements", "fatigueStresses", "bucklingLengths", "formingGains", "fastenedJoints", "materialDuctility"] }]
+        &[protocol::InferenceFieldSpec { id: "s.norm-eurocode-structural.en1993.inference.outline", reads: &["annex", "reliabilityClass", "materials", "sections", "members", "loadCases", "memberActions", "joints", "fatigueDetails", "fireExposures", "coldFormedMembers", "platedPanels", "siloShells", "tensionComponents", "bridgeFatigue", "towerLegs", "piles", "craneRunways", "storeys", "restraints", "builtUpMembers", "weldGroups", "parametricSections", "hollowJoints", "jointRows", "frameNodes", "frameBars", "placements", "fatigueStresses", "bucklingLengths", "formingGains", "fastenedJoints", "materialDuctility", "cases"] }]
     }
 }
 //#endregion 🔖️Inference

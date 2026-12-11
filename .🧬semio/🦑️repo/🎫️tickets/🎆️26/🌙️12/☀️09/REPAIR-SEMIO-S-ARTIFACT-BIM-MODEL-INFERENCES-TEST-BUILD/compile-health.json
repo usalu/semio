@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-bim-model-inferences",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796820660780,
+ "digest": "05c91ecf3a8a44cd",
+ "firstError": {
+  "code": "E0576",
+  "target": "lib:semio_s_artifact_bim_model_inferences",
+  "message": "cannot find method or associated constant `retire_projection` in trait `ColdMutationDiff`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/./././././././../../🕸️model-graph/📡️session/🦀️.rs",
+  "line": 195
+ }
+}

@@ -260,7 +260,7 @@ framework_reserved_job!(FrameworkPasteJob, FrameworkPasteJobFactory, "paste", 9,
 // and admits its exact wire against it, so without this registration EVERY app's `import_media`
 // answers `interactive-job.missing-factory` (restored: it was dropped in 860e015bf6 while all
 // four of its call sites stayed — ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child]);
+framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child, Interaction]);
 
 framework_reserved_job!(FrameworkNoteShellCommandJob, FrameworkNoteShellCommandJobFactory, "noteShellCommand", 11, 65_536, 64, 4_096, 65_536, lanes: [HostOnly]);
 

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow-editor-retained",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792601019,
+ "digest": "4c8b8c33f85965d7",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_artifact_flow_flow_editor_retained",
+  "message": "cannot find function `close_original_retained_step` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/📦️packages/🦀️rust/../../🧮️evaluation/🧪️origin.rs",
+  "line": 18
+ }
+}

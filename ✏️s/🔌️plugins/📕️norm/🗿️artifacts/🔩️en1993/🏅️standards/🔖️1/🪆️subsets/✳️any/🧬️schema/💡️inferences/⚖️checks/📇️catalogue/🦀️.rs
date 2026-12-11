@@ -56,6 +56,7 @@ pub static ENTRIES: &[Entry] = &[
     Entry { id: "C93-30", part: "EN 1993-1-9", clause: "8 / Table 8.2", en: "Fatigue of longitudinal welds in built-up sections", de: "Ermüdung von Längsnähten in zusammengesetzten Querschnitten", inputs: &["weld82_detail", "weld82_basis", "weld82_stop", "weld82_repair", "weld82_finish", "weld82_gap", "weld82_web_height", "weld82_cope_height", "weld82_cope_basis", "weld82_attachment_length", "weld82_attachment_thickness", "weld82_attachment_height", "weld82_wall", "weld82_ends", "weld82_ends_utilization", "weld82_range", "weld82_frequent", "fy", "gamma_ff", "gamma_mf"], eval: evaluators::built_up_weld_fatigue },
     Entry { id: "C93-31", part: "EN 1993-1-9", clause: "8 / Table 8.1", en: "Fatigue of plain members and mechanically fastened joints", de: "Ermüdung ungeschweißter Bauteile und mechanischer Verbindungen", inputs: &["detail81_detail", "detail81_basis", "detail81_steel", "detail81_diameter", "detail81_end_parallel", "detail81_edge_transverse", "detail81_pitch_parallel", "detail81_pitch_transverse", "detail81_reversal", "detail81_threads", "detail81_bolt_type", "detail81_bolt_grade", "detail81_first_moment", "detail81_inertia", "detail81_thickness", "detail81_shear_force", "detail81_frequent_force", "detail81_range", "detail81_frequent", "fy", "gamma_ff", "gamma_mf"], eval: evaluators::plain_and_fastened_fatigue },
     Entry { id: "C93-32", part: "EN 1993-1-9:2005", clause: "3(2), 3(3), 3(7)", en: "Fatigue assessment method and maintenance basis", de: "Ermüdungsnachweiskonzept und Instandhaltungsgrundlagen", inputs: &["fatigue_method", "fatigue_rapid_failure", "fatigue_lifetime_maintenance", "fatigue_tolerance_basis", "fatigue_maintenance_record"], eval: evaluators::fatigue_method::evaluate },
+    Entry { id: "C93-33", part: "EN 1993-1-8:2005", clause: "3.10.3 / Table 3.8", en: "Single-angle one-leg net-section resistance", de: "Nettoquerschnittswiderstand eines einseitig angeschlossenen Winkels", inputs: &["angle_one_leg_basis", "angle_one_leg_source", "angle_one_leg_count", "angle_one_leg_d0", "angle_one_leg_pitch", "angle_one_leg_edge", "angle_one_leg_thickness", "angle_one_leg_net_area", "angle_one_leg_fu", "angle_one_leg_gamma", "angle_one_leg_demand"], eval: evaluators::angle_one_leg },
 ];
 
 fn case_entry(e: &'static Entry) -> CaseEntry {
@@ -67,6 +68,7 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
     let clause = ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause);
     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1993.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
     match outcome {
+        Err(reason) if e.id == "C93-33" => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
         Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
         Ok(rows) => rows
             .into_iter()
@@ -95,6 +97,7 @@ impl CaseCatalogue for En1993Cases {
 
     fn new_document_case(entry: &CaseEntry, id: &str) -> DesignCase {
         let mut case = design_case::seed::<Self>(entry, id);
+        if entry.id == "C93-33" { case.values = design_case::CaseValues::default().with_text("angle_one_leg_basis", "unconfirmed"); }
         if entry.id == "C93-32" {
             case.values = design_case::CaseValues::default().with_text("fatigue_method", "unknown");
         }

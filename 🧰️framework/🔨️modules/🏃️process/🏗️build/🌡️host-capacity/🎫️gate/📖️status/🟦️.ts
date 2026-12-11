@@ -1,5 +1,5 @@
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
+import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
@@ -51,6 +51,12 @@ export function requesterOfV1(environment:Readonly<Record<string,string|undefine
  if(!match)return undefined;
  const requester={pid:Number(match[1]),startMs:Number(match[2])};
  return isHostCapacityV1("Requester",requester)?requester:undefined;
+}
+
+/** 🔗️ The environment of a request made by this process, with the requester bound to this process: a resident service inherits the requester of the command that spawned it, which is gone long before the service is, so a request that kept it was refused as abandoned while its real owner lived. A request made by a process names that process, which is alive for the whole wait. */
+export function ownedRequesterEnvironmentV1(environment:Readonly<NodeJS.ProcessEnv>):NodeJS.ProcessEnv{
+ const own=ownProcessIdentityV1();
+ return {...environment,[protocol.requesterEnvironment]:`${own.pid}:${own.startMs}`};
 }
 
 /** 🪪️ The `startMs` a record written on behalf of `pid` carries: its creation time, read from the process table for another process (throws when that process is gone). */

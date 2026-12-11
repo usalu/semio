@@ -78,10 +78,10 @@ Feature: Card grid on a short desktop or tablet
 
   Scenario: A loading asset says that it is loading, in the reader's language
     Given a desktop opened directly on an asset address whose request has not finished
-    Then a live region says in English that the asset is loading and nothing calls it planned
+    Then a live region says in English that the asset is loading and nothing calls it not authored
     And a German reader is told the same in German
     When the request finishes without a document
-    Then the page says the asset is planned and not authored yet
+    Then the page says the asset is not authored yet
 
   Scenario: An asset is shown while its findings are still computed
     Given a desktop opened on an authored asset whose check has not finished

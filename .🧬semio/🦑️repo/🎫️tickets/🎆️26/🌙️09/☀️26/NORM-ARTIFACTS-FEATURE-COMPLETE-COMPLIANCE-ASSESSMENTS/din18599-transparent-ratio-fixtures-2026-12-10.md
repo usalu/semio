@@ -1,0 +1,5 @@
+# DIN 18599 Transparent Area Ratio Fixtures
+
+Updated existing mutation and scene JSON element rows and sparse element patches with `transparentAreaRatio: null`. The SQLite fixture and unrelated numerical cross-check inputs were outside this change. Registered the new mutation and added set, clear, no-op, missing-target and invalid-ratio vectors, including the nested nullable sparse patch.
+
+The shared Python vocabulary's set-field operation removes a key when assigning null. The DIN adapter now uses its existing subset settler to preserve this schema's explicit nullable field; shared vocabulary behavior remains unchanged. `din18599-fixture-check.py` directly exercises the independent Python verb and the actual DIN settler: set and clear match their expected snapshots and invert to the originals, no-op matches, and the missing target is refused. This witness does not run the complete adapter or production binary, and does not execute the invalid-value schema check. All 513 mutation, scene and oracle JSON files parsed successfully. The integrated cross-runner was not run.

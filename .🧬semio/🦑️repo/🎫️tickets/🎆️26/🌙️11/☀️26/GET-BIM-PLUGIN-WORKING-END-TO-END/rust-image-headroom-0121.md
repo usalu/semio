@@ -1,0 +1,7 @@
+# Rust Image Headroom
+
+The supplied fresh run `20261210T012155844Z-3600-qz7kmw` reports about 6.6 GiB free in the 32 GiB Rust image and about 20 GiB on the host. Previously verified image thresholds are 5,100,273,664 bytes soft (4.75 GiB) and 1,879,048,192 bytes hard (1.75 GiB); the component pass separately keeps approximately 2 GiB and may refuse a predicted write before that floor. Host free is below its 25 GiB soft watermark and above its 14,495,514,624-byte hard watermark. Neither volume reading forecasts the build's remaining growth.
+
+The locally readable `disk-watermark.json` is stale: it names PID 11963 and sample time 1796862074143, with 14,050,545,664 Rust free bytes. It must not be substituted for the newer sample. The lane image lifecycle checks live lanes and holders before retirement or growth; separate shard birth or growth remains subject to host floor, platform cap and commitment, and a busy image cannot be detached for in-place growth. Existing host audit records the supported growth target's exclusive idle custody and 72 GiB host-free condition. A separately mounted lane cannot be assumed from its name alone.
+
+At the supplied 6.6 GiB sample no immediate manual storage mutation is justified. Continue observing actual mount free and the pass's measured or predicted need. If the owner approaches its declared gate, use a fresh managed, lease-aware reclaim preview and evaluate eligible idle data; do not remove held lanes or force a resize. No GC, process action or service change was made.

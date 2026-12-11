@@ -1,0 +1,11 @@
+# DIN 4108-2:2026-05 Room Applicability
+
+[DIN Media](https://www.dinmedia.de/de/norm/din-4108-2/401017482) identifies section 5 as applicable to rooms intended to be heated to at least 12 °C and rooms heated through a connection to such rooms; section 6 uses 19 °C with the same connection principle; section 8 applies to occupied rooms. The publisher also describes changed requirements and methods, so these scope rules do not establish compliance with a revised performance limit.
+
+DINM-01 records a specific room or applicable element, direct versus connected heating, the connected heating room reference and its intended setpoint, and occupancy. It reports Info for documented scope, NotApplicable for a documented exclusion and UnverifiedBasis for missing room, unknown heating/occupation, missing setpoint or an unidentified connected room. A connected case uses the separately documented heating-room setpoint, never the assessed room setpoint. D-33 traces this scope-only case and D-05 remains not modelled for the revised performance requirements.
+
+The shared neutral scenarios include 11.99/12 and 18.99/19 °C, connected-room contradictory setpoints, missing connected reference and missing heating or occupancy evidence. Rust laws consume the fixture, and an independent SQLite CASE query judges the same fixture. A separate case fixture tests the persisted room reference and connected setpoint. Rust sources were syntax parsed; native test execution remains constrained by the repo compiler installation.
+
+The managed independent SQLite and JSON-schema suite passed 30 tests and 1,125 assertions, including the shared scope fixture and the persisted connected-room case; all 20 used files were unchanged. The owned DIN trace generator regenerated and verified the Rust twin. DIN checks are below the source-line limit but near it at 3,907/4,000 active host-test lines. Native Rust execution remains unverified because of the repository compiler installation.
+
+The shared DIN 4108 catalogue now merges the DINM-01 input vocabulary used by the normal editor. A Rust witness checks every declared room input through the merged catalogue, creates a case through the same route, and checks its three scope results. Native test execution remains unverified due to repository admission.

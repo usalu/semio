@@ -3,6 +3,7 @@
 //! 🔗️ DIN EN 16798-1 §6.3 und Tabellen B.6/B.7 (Methode 1, empfundene Luftqualität).
 
 use crate::handcrafted::{verdict_rows, zone_path, Cx};
+use super::room_name;
 use semio_framework_value::DslValue;
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
 use semio_s_artifact_norm_din16798_scene::{category_name, diagrams, diagrams::ventilation_table};
@@ -17,7 +18,7 @@ pub fn table(zone: &semio_s_artifact_norm_din16798_model::ZoneDocument) -> Vec<(
 pub fn alternative(cx: &Cx<'_>) -> String {
     let Some(zone) = cx.zone() else { return cx.say("The model has no room yet.", "Das Modell hat noch keinen Raum.") };
     let rows: Vec<String> = table(zone).into_iter().map(|(name, persons, building, sum)| format!("{} {name}: {} + {} = {} m³/h", cx.say("category", "Kategorie"), cx.num(persons, 0), cx.num(building, 0), cx.num(sum, 0))).collect();
-    format!("{}: {} {} m³/h. {}", zone.name, cx.say("supplied", "zugeführt"), cx.num(zone.outdoor_air_supplied_m3_h, 0), rows.join("; "))
+    format!("{}: {} {} m³/h. {}", room_name(cx, zone), cx.say("supplied", "zugeführt"), cx.num(zone.outdoor_air_supplied_m3_h, 0), rows.join("; "))
 }
 
 /// 🪟️ The ventilation window: calculator table, inputs, verdict and the ventilation-rate drawing of the followed room.
@@ -32,7 +33,7 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
                 signature_table_row(format!("{body_key}.category.{name}"), &format!("{} {name}", cx.say("Category", "Kategorie")), &[format!("n·q_p {} m³/h", cx.num(persons, 0)), format!("A·q_a {} m³/h", cx.num(building, 0)), format!("Σ {} m³/h", cx.num(sum, 0))])
             })
             .collect::<UiAssemblyResult<Vec<_>>>()?;
-        groups.push(SignatureGroup { key: format!("{body_key}.calculator"), title: cx.say(&format!("Required outdoor air of {}", zone.name), &format!("Erforderliche Außenluft von {}", zone.name)), rows });
+        groups.push(SignatureGroup { key: format!("{body_key}.calculator"), title: format!("{} {}", cx.say("Required outdoor air of", "Erforderliche Außenluft von"), room_name(cx, zone)), rows });
         let paths: Vec<String> = ["occupants", "floorAreaM2", "pollutionClass", "outdoorAirSuppliedM3H", "ventMethod"].iter().map(|field| zone_path(&zone.id, field)).collect();
         groups.push(SignatureGroup { key: format!("{body_key}.inputs"), title: cx.say("Inputs of the calculation", "Eingaben der Berechnung"), rows: signature_field_rows(body_key, &sig, &paths)? });
         if let Some(check) = cx.check(&format!("din16798-1.vent.{}", zone.id)) {

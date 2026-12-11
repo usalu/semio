@@ -1,0 +1,9 @@
+[
+ {"id":"product-block","subjects":[["a","ProductClass"],["b","PropertyBlock"]],"source":"a","target":"b","expected":"Valid"},
+ {"id":"catalogue-port","subjects":[["a","CatalogueMetadata"],["b","Port"]],"source":"a","target":"b","expected":"Valid"},
+ {"id":"block-source","subjects":[["a","PropertyBlock"],["b","Port"]],"source":"a","target":"b","expected":"Invalid"},
+ {"id":"product-target","subjects":[["a","ProductClass"],["b","ProductClass"]],"source":"a","target":"b","expected":"Invalid"},
+ {"id":"missing","subjects":[["a","ProductClass"]],"source":"a","target":"b","expected":"Unknown"},
+ {"id":"duplicate","subjects":[["a","ProductClass"],["b","PropertyBlock"],["b","Port"]],"source":"a","target":"b","expected":"Unknown"},
+ {"id":"unmapped","subjects":[["a","ProductGroup"],["b","Port"]],"source":"a","target":"b","expected":"Unknown"}
+]

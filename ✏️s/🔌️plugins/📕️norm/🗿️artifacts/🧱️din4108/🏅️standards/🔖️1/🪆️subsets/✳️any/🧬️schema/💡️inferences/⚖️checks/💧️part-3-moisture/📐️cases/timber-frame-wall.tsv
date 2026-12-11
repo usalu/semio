@@ -1,0 +1,17 @@
+route	airtight	rain_excluded	flow_blocked	insulation_r	sd_m	status
+infill	yes				1	pass
+infill	yes				2	pass
+infill	yes				2.1	fail
+interior	yes	yes	yes	0.5		pass
+interior	yes	yes	yes	1	2	pass
+interior	yes	yes	yes	0.6	0.9	fail
+interior	yes	no	yes	0.4		fail
+interior	yes	yes	no	0.4		fail
+interior	yes	yes	yes	1.01	1.5	fail
+interior	yes	yes	yes	0.6		unverified
+plastered	yes				2	pass
+plastered	yes				2.01	fail
+ventilated	yes					pass
+ventilated	no					fail
+ventilated						unverified
+interior	yes	yes	yes		0.9	unverified

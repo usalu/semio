@@ -97,11 +97,61 @@ pub fn cpu_count() -> Option<u64> {
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn cpu_count() -> Option<u64> { None }
 
+/// 🧮️ The cumulative busy and total CPU ticks of the host (user, system and nice against all, without IO wait on Linux).
+#[cfg(target_os = "macos")]
+fn cpu_ticks() -> Option<(u64, u64)> {
+    unsafe extern "C" {
+        fn host_statistics(host: u32, flavor: i32, words: *mut i32, count: *mut u32) -> i32;
+        fn mach_host_self() -> u32;
+        fn mach_port_deallocate(task: u32, port: u32) -> i32;
+        static mach_task_self_: u32;
+    }
+    let mut ticks = [0u32; 4];
+    let mut count = 4u32;
+    let host = unsafe { mach_host_self() };
+    let result = unsafe { host_statistics(host, 3, ticks.as_mut_ptr().cast(), &mut count) };
+    unsafe { mach_port_deallocate(mach_task_self_, host) };
+    (result == 0 && count == 4).then(|| {
+        let busy = u64::from(ticks[0]) + u64::from(ticks[1]) + u64::from(ticks[3]);
+        (busy, busy + u64::from(ticks[2]))
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn cpu_ticks() -> Option<(u64, u64)> {
+    let stats = std::fs::read_to_string("/proc/stat").ok()?;
+    let fields: Vec<u64> = stats.lines().next()?.strip_prefix("cpu")?.split_whitespace().filter_map(|word| word.parse().ok()).collect();
+    if fields.len() < 4 { return None; }
+    let idle = fields[3] + fields.get(4).copied().unwrap_or(0);
+    let total: u64 = fields.iter().take(8).sum();
+    Some((total.saturating_sub(idle), total))
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
+fn cpu_ticks() -> Option<(u64, u64)> { None }
+
+/// 📈️ The cores our observed CPU use keeps busy: the busy share of the CPU ticks since the previous reading of this process (the first reading waits 100 ms for a second one), times the core count. IO wait and uninterruptible sleepers, which dominate the load average on a host busy with git and NFS, do not count.
+#[cfg(unix)]
+pub fn busy_cores() -> Option<f64> {
+    use std::sync::Mutex;
+    static PREVIOUS: Mutex<Option<(u64, u64)>> = Mutex::new(None);
+    let cores = cpu_count()? as f64;
+    let mut previous = PREVIOUS.lock().ok()?;
+    let before = match *previous { Some(row) => row, None => { let first = cpu_ticks()?; std::thread::sleep(std::time::Duration::from_millis(100)); first } };
+    let now = cpu_ticks()?;
+    *previous = Some(now);
+    let total = now.1.checked_sub(before.1).filter(|total| *total > 0)?;
+    Some(now.0.saturating_sub(before.0) as f64 * cores / total as f64)
+}
+
+/// 📈️ The load the admission weighs against the cores: the observed busy cores, else the one-minute load average.
 #[cfg(unix)]
 pub fn load() -> Option<f64> {
     unsafe extern "C" { fn getloadavg(values: *mut f64, elements: i32) -> i32; }
-    let mut value = 0.0;
-    (unsafe { getloadavg(&mut value, 1) } == 1).then_some(value)
+    busy_cores().or_else(|| {
+        let mut value = 0.0;
+        (unsafe { getloadavg(&mut value, 1) } == 1).then_some(value)
+    })
 }
 
 #[cfg(not(unix))]

@@ -1,0 +1,8 @@
+[
+  {"source":1,"epoch":3,"cancelled":false,"actor":"actor","live":"actor","operation":941,"allowed":true},
+  {"source":2,"epoch":3,"cancelled":false,"actor":"actor","live":"actor","operation":941,"allowed":false},
+  {"source":1,"epoch":1,"cancelled":false,"actor":"actor","live":"actor","operation":941,"allowed":false},
+  {"source":1,"epoch":3,"cancelled":true,"actor":"actor","live":"actor","operation":941,"allowed":false},
+  {"source":1,"epoch":3,"cancelled":false,"actor":"actor","live":"other","operation":941,"allowed":false},
+  {"source":1,"epoch":3,"cancelled":false,"actor":"actor","live":"actor","operation":942,"allowed":false}
+]

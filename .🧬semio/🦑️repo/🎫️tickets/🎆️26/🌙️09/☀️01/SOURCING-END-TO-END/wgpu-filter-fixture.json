@@ -1,0 +1,98 @@
+[
+  {
+    "id": "beam-glulam-gl24h",
+    "module": "beams",
+    "typology": "beams/solid-timber/glulam",
+    "availability": 24,
+    "en": "Glulam GL24h 200×400",
+    "de": "Brettschichtholz GL24h 200×400"
+  },
+  {
+    "id": "beam-kvh-c24",
+    "module": "beams",
+    "typology": "beams/solid-timber/kvh",
+    "availability": 60,
+    "en": "KVH C24 100×200",
+    "de": "Konstruktionsvollholz C24 100×200"
+  },
+  {
+    "id": "beam-steel-ipe200",
+    "module": "beams",
+    "typology": "beams/steel/ipe",
+    "availability": 12,
+    "en": "Steel IPE 200",
+    "de": "Stahl IPE 200"
+  },
+  {
+    "id": "beam-steel-hea160",
+    "module": "beams",
+    "typology": "beams/steel/hea",
+    "availability": 8,
+    "en": "Steel HEA 160",
+    "de": "Stahl HEA 160"
+  },
+  {
+    "id": "window-casement-100x120",
+    "module": "windows",
+    "typology": "windows/casement",
+    "availability": 18,
+    "en": "Casement Window 100×120",
+    "de": "Drehflügelfenster 100×120"
+  },
+  {
+    "id": "window-fixed-150x150",
+    "module": "windows",
+    "typology": "windows/fixed",
+    "availability": 10,
+    "en": "Fixed Window 150×150",
+    "de": "Festverglasung 150×150"
+  },
+  {
+    "id": "window-tilt-turn-120x140",
+    "module": "windows",
+    "typology": "windows/tilt-turn",
+    "availability": 14,
+    "en": "Tilt & Turn Window 120×140",
+    "de": "Dreh-Kipp-Fenster 120×140"
+  },
+  {
+    "id": "slab-concrete-240",
+    "module": "slabs",
+    "typology": "slabs/concrete",
+    "availability": 30,
+    "en": "Concrete Slab 240mm",
+    "de": "Betondecke 240 mm"
+  },
+  {
+    "id": "slab-clt-160",
+    "module": "slabs",
+    "typology": "slabs/clt",
+    "availability": 20,
+    "en": "CLT Slab 160mm",
+    "de": "BSP-Decke 160 mm"
+  },
+  {
+    "id": "slab-hollow-core-265",
+    "module": "slabs",
+    "typology": "slabs/hollow-core",
+    "availability": 16,
+    "en": "Hollow Core Slab 265mm",
+    "de": "Hohlkörperdecke 265 mm"
+  },
+  {
+    "id": "hexagonal-cut-concrete-forest-left",
+    "module": "reuse",
+    "typology": "reuse/concrete/forest",
+    "availability": 12,
+    "en": "Hexagonal Cut Concrete Forest Left",
+    "de": "Sechseckig geschnittener Betonwald links"
+  },
+  {
+    "id": "hexagonal-cut-concrete-forest-right",
+    "module": "reuse",
+    "typology": "reuse/concrete/forest",
+    "availability": 12,
+    "en": "Hexagonal Cut Concrete Forest Right",
+    "de": "Sechseckig geschnittener Betonwald rechts"
+  }
+]

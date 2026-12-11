@@ -1,0 +1,53 @@
+[
+  {
+    "args": [],
+    "names": [
+      "journey",
+      "editing",
+      "history",
+      "surfaces",
+      "collaboration",
+      "operations"
+    ],
+    "steps": null,
+    "planCpu": null,
+    "expectedCpu": 2
+  },
+  {
+    "args": [
+      "editing",
+      "history"
+    ],
+    "names": [
+      "editing",
+      "history"
+    ],
+    "steps": "focused",
+    "planCpu": null,
+    "expectedCpu": 2
+  },
+  {
+    "args": [
+      "history",
+      "operations"
+    ],
+    "names": [
+      "history",
+      "operations"
+    ],
+    "steps": "focused",
+    "planCpu": 1,
+    "expectedCpu": 1
+  },
+  {
+    "args": [
+      "editing"
+    ],
+    "names": [
+      "editing"
+    ],
+    "steps": "focused",
+    "planCpu": 4,
+    "expectedCpu": 2
+  }
+]

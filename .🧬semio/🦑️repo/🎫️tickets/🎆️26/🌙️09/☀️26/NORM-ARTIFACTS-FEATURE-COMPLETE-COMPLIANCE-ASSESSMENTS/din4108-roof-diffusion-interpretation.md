@@ -1,0 +1,7 @@
+# DIN 4108-3 Roof Diffusion Interpretation
+
+The [NABau interpretation, June 2025 compilation, statement dated 29 October 2024](https://www.din.de/resource/blob/73714/17ac9f70b02840c546fcc97662e50baa/auslegungen-zu-din-4108-3-data.pdf) addresses Figures 13 and 14. Its answer states that diffusion-tight insulation elements in layer 3 with s_d ≥ 1500 m allow lower s_d values in layers 2 and 4. It separately allows a lower layer 2 s_d with layer 4 s_d ≥ 1500 m only when neither long-standing water on the roof waterproofing nor long-term moist cover can occur; this also applies to Figure 13. The question column is not an authoritative answer.
+
+DINA-11 records the selected roof, eligibility, route and exposure, and reports only the established exception. It does not assess other figure requirements. The neutral fixture covers both figures, threshold and missing-evidence cases, and the independent SQLite oracle evaluates the same cases.
+
+The isolated harness extracts the production Rust decision function unchanged and uses stand-in input and result types. Compiled with rustc and run under repo capacity, it passed all 13 fixture cases, as did the SQLite oracle. The full native Cargo test remains blocked during generated-source preparation by the unrelated missing authorizer schema `SealedEntries`. `repo limits` reported no over-limit files or crates; the checks crate is near its aggregate limit at 3,711 of 4,000 lines.

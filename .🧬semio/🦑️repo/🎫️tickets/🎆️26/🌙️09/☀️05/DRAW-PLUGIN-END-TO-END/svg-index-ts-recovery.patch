@@ -1,0 +1,33 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🟦️.ts
+@@
+-export interface SvgImportProgress {readonly completed:number;readonly pending:number;readonly done:boolean}
++export interface SvgImportProgress {readonly indexed:number;readonly completed:number;readonly pending:number;readonly done:boolean}
+@@
+-  private pending:Pending[];private completed=0;private cancelled=false;private failed=false;private document:DrawingSnapshot|undefined;
++  private pending:Pending[]=[];private indexPending:{node:Node;siblings:boolean}[];private root:Element|undefined;private indexed=0;private completed=0;private cancelled=false;private failed=false;private document:DrawingSnapshot|undefined;
+@@
+-    for(const node of Array.from(root.getElementsByTagName("*")))if(["linearGradient","radialGradient"].includes(node.localName)&&node.hasAttribute("id")){const id=node.getAttribute("id")!;if(this.gradients.has(id))throw new Error("Duplicate SVG gradient id");this.gradients.set(id,node);}
+-    this.pending=[{kind:"element",element:root,id:"svg",style:{},parent:snapshot.layers as Layer[]}];
++    this.root=root;this.indexPending=[{node:root,siblings:false}];
+@@
+-  cancel(){this.cancelled=true;this.pending=[];this.gradients.clear();this.document=undefined;}
++  cancel(){this.cancelled=true;this.pending=[];this.indexPending=[];this.root=undefined;this.gradients.clear();this.document=undefined;}
+@@
+-    try {for(let i=0;i<budget&&this.pending.length;i++){const work=this.pending.pop()!;this.visit(work);if(work.kind==="element")this.completed++;}}
+-    catch(error){this.failed=true;this.pending=[];this.gradients.clear();this.document=undefined;throw error;}
+-    return {completed:this.completed,pending:this.pending.length,done:this.pending.length===0};
++    try {for(let i=0;i<budget&&(this.indexPending.length||this.pending.length);i++){
++      if(this.indexPending.length){
++        const {node,siblings}=this.indexPending.pop()!;
++        if(siblings&&node.nextSibling)this.indexPending.push({node:node.nextSibling,siblings:true});
++        if(node.nodeType===1){const element=node as Element;this.indexed++;if(["linearGradient","radialGradient"].includes(element.localName)&&element.hasAttribute("id")){const id=element.getAttribute("id")!;if(this.gradients.has(id))throw new Error("Duplicate SVG gradient id");this.gradients.set(id,element);}if(element.firstChild)this.indexPending.push({node:element.firstChild,siblings:true});}
++        if(!this.indexPending.length){this.pending.push({kind:"element",element:this.root!,id:"svg",style:{},parent:this.document.layers as Layer[]});this.root=undefined;}
++      }else{const work=this.pending.pop()!;this.visit(work);if(work.kind==="element")this.completed++;}
++    }}
++    catch(error){this.failed=true;this.pending=[];this.indexPending=[];this.root=undefined;this.gradients.clear();this.document=undefined;throw error;}
++    return {indexed:this.indexed,completed:this.completed,pending:this.indexPending.length+this.pending.length,done:this.indexPending.length===0&&this.pending.length===0};
+@@
+-  take():DrawingSnapshot {if(this.cancelled||this.failed||this.pending.length||!this.document)throw new Error("SVG import is incomplete");const document=this.document;this.document=undefined;this.gradients.clear();return document;}
++  take():DrawingSnapshot {if(this.cancelled||this.failed||this.indexPending.length||this.pending.length||!this.document)throw new Error("SVG import is incomplete");const document=this.document;this.document=undefined;this.gradients.clear();return document;}
+*** End Patch

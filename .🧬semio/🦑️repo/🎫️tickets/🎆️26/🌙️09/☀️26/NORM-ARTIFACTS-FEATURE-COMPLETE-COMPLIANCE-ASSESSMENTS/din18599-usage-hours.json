@@ -1,0 +1,9 @@
+{
+  "edition": "DIN V 18599-10:2018-09",
+  "source": "https://www.dena.de/fileadmin/dena/Publikationen/PDFs/2023/LEITFADEN_ENERGETISCHE_GEBAEUDEBILANZIERUNG_NACH_DIN_V_18599.pdf#page=30",
+  "cases": [
+    {"profile": 1, "description": "individual office", "usageHoursPerDay": 11, "usageDaysPerYear": 250, "daylightHoursPerYear": 2543, "nightHoursPerYear": 207, "ventilationHoursPerDay": 13, "operationDaysPerYear": 250, "ventilationHoursPerYear": 3250},
+    {"profile": 2, "description": "group office", "usageHoursPerDay": 11, "usageDaysPerYear": 250, "daylightHoursPerYear": 2543, "nightHoursPerYear": 207, "ventilationHoursPerDay": 13, "operationDaysPerYear": 250, "ventilationHoursPerYear": 3250},
+    {"profile": 8, "description": "school classroom / kindergarten group room", "usageHoursPerDay": 7, "usageDaysPerYear": 200, "daylightHoursPerYear": 1400, "nightHoursPerYear": 0, "ventilationHoursPerDay": 9, "operationDaysPerYear": 200, "ventilationHoursPerYear": 1800}
+  ]
+}

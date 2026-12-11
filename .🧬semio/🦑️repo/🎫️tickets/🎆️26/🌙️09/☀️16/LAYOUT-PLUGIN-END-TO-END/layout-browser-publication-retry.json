@@ -1,0 +1,82 @@
+{
+  "current": {
+    "sourceRoot": "sealed-a",
+    "sourceTree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "semanticDescriptor": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "worker": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "files": {
+      "core.wasm": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "bridge.js": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-publication",
+      "matches": true,
+      "change": {}
+    },
+    {
+      "id": "same-files-reordered",
+      "matches": true,
+      "change": {
+        "files": {
+          "bridge.js": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "core.wasm": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      }
+    },
+    {
+      "id": "new-worker",
+      "matches": false,
+      "change": {
+        "worker": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    },
+    {
+      "id": "new-source",
+      "matches": false,
+      "change": {
+        "sourceTree": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "id": "changed-descriptor",
+      "matches": false,
+      "change": {
+        "semanticDescriptor": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    },
+    {
+      "id": "changed-core",
+      "matches": false,
+      "change": {
+        "files": {
+          "core.wasm": "4444444444444444444444444444444444444444444444444444444444444444",
+          "bridge.js": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "id": "missing-core",
+      "matches": false,
+      "change": {
+        "files": {
+          "bridge.js": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "id": "missing-previous-proof",
+      "matches": false,
+      "change": null
+    },
+    {
+      "id": "different-source-cut",
+      "matches": false,
+      "change": {
+        "sourceRoot": "sealed-b"
+      }
+    }
+  ]
+}

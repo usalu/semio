@@ -15,7 +15,7 @@ const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 
 /// 🚪️ Locates the custody board beside the generation publications.
-fn directory(publication: &Path) -> PathBuf {
+pub fn directory(publication: &Path) -> PathBuf {
     publication.parent().expect("graph publication directory")
         .join("generations").join(policy()["directory"].as_str().expect("custody directory"))
 }

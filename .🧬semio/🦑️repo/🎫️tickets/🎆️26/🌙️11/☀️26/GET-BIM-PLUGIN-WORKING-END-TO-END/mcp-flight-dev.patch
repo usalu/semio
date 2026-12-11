@@ -1,0 +1,41 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -207,12 +207,32 @@
+       const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
+         if (isMcpBinaryStagingTargetV1(target)) {
+           const mode=readBuildMode((invocation.capabilities as {buildMode?:unknown}).buildMode??"prototype");
+-          return admitted(target, progress, signal, async () => {
+-            progress("[semio-os-mcp] building the owned native publication");
+-            const built = await withContainedScriptInvocationV1(invocation, inner => buildMcpArtifactV1(this.root, inner, scriptCompilerAdmissionControlV1(inner, "dev:mcp:build", 0, signal), progress));
+-            if (built.status === "failed") throw built.error;
+-            return 0;
+-          },mcpStagingAdmissionKeyV1(resolve(this.root,MCP_MANIFEST_REL),mode));
++          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1}] = await Promise.all([
++            import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts"),
++            import("./mcp-identity.ts"),
++            import("../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts"),
++          ]);
++          const manifest=resolve(this.root,MCP_MANIFEST_REL), identityEnvironment=mcpPreparationEnvironmentV1(process.env);
++          const probeKey=identityEnvironment===undefined?undefined:mcpPreparationKeyV1(resolve(this.root),manifest,mode,"source-probe",process.execPath,identityEnvironment);
++          const identity=async():Promise<string|undefined>=>{
++            if(probeKey===undefined)return undefined;
++            const result=await runScheduledInvocationV1({args:["mcp-source-identity",manifest,mode],fingerprint:probeKey,workspace:this.root,environment:{...process.env},write:progress,signal,
++              work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await withMcpBuildCapacityV1("mcp source identity",active,progress,()=>mcpPreparationIdentityV1(this.root,mode,process.env,active),{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)});return {output:value??""};}});
++            if(result.exit!=="ok"){signal.throwIfAborted();throw Error("MCP source identity "+result.exit);}
++            return result.output||undefined;
++          };
++          await runMcpPreparationFlightV1(identity,async (key,work,waiter) => {
++            const result=await runScheduledInvocationV1({args:["mcp-native-preparation",manifest,mode],fingerprint:key,workspace:this.root,environment:{...process.env},write:progress,signal:waiter,work:async context=>{await work(context.signal);}});
++            if(result.exit!=="ok"){waiter.throwIfAborted();throw Error("MCP artifact preparation "+result.exit);}
++          },async scheduled => {
++            const active=AbortSignal.any([signal,scheduled]);
++            await admitted(target,progress,active,async()=>{
++              progress("[semio-os-mcp] building the owned native publication");
++              const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(this.root,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress));
++              if(built.status==="failed")throw built.error;
++            },mcpStagingAdmissionKeyV1(manifest,mode));
++          },signal,progress);
++          return 0;
+         }
+         await admitted(target, progress, signal, async () => undefined);
+         const phase = createRequestedIssuedResourceControlV1(control,0,signal);

@@ -1,0 +1,5 @@
+# Visual chrome test ownership
+
+The visual-chrome library no longer compiles the accessibility and 2D diagram tests as internal unit modules. The existing suites are registered as separate Cargo integration-test binaries against the public visual-chrome API, retaining all 23 accessibility and 21 diagram test functions, fixtures and the Shapely oracle. Their thin test roots provide the same imports previously inherited from their modules. No production API was widened and no test body was removed.
+
+`repo limits` on the app-surface directory reports visual-chrome at 3932/4000 active test lines, down from 4703/4000, so that compile unit is no longer over the hard limit. The strict check still exits 1: the checkout currently reports a missing `semio-framework-2d` path dependency in `semio-plugin`, and several crates including visual-chrome are near the warning threshold. `repo test-file --dry-run` resolves the two test roots to the intended `accessibility` and `diagrams2d` Cargo integration targets. The tests were not compiled or run; the missing dependency prevents a clean build and no duplicate heavy build was started.

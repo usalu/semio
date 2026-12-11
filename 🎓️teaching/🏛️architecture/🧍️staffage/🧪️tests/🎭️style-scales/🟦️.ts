@@ -8,7 +8,8 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
-import { beforeAll, describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, suite } from "../🧰️support/✅️suite.ts";
 import { tessellate } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 import type { Asset, AssetDocument } from "../../🧬️schema/🟦️.ts";
@@ -23,9 +24,10 @@ import { modelOf, modelOfAsset } from "../../🔨️modules/🧊️volume/🟦�
 import { outlineWidthMm } from "../../🔨️modules/🧊️volume/🎨️looks/🟦️.ts";
 import { STAFFAGE_ROOT, fixture, requireTool, withScratch } from "../🧰️support/🧰️.ts";
 import { loadGlb, validateGlb } from "../🧰️support/🧊️.ts";
-import { python, renderSvg } from "../🧰️support/🐍️.ts";
+import { renderSvg } from "../🧰️support/🐍️.ts";
 
 requireTool("uv");
+const { it, describe, group, run, beforeAll } = suite();
 
 type Vectors = {
   readonly ranges: Readonly<Record<string, readonly [number, number]>>;
@@ -46,39 +48,29 @@ const paths = (scene: DrawingScene): Extract<DrawingItem, { kind: "path" }>[] =>
 
 beforeAll(loadAxonometric);
 
+const pickOf = (vector: Vectors["picks"][number]): number | null => {
+  const name = `${vector.drawn.join("+")} @1:${vector.requested}`;
+  try {
+    return styledPick(asset, stylingOf(only(vector.drawn.map(Number))), vector.requested).denominator;
+  } catch (error) {
+    expect((error as { code?: string }).code ?? (error as Error).name, name).toMatch(/style-unavailable|StyleError/u);
+    return null;
+  }
+};
+const outlineOf = (vector: Vectors["outlines"][number], figureMm?: number): number | undefined => outlineWidthMm({ ...style, look: { ...style.look, outline: { widthMm: vector.widthMm, ...(vector.scales === undefined ? {} : { scales: vector.scales }) } } } as FileStyle, vector.denominator, figureMm);
+
 describe("🎭️ which scale of a rendition draws a request, judged by a python oracle", () => {
-  it("picks the same drawn scale as the oracle for every vector, and none outside the valid ranges or the drawn scales", { timeout: 120_000 }, () => {
-    const oracle = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🎭️style-scales/🐍️.py"), null, [join(STAFFAGE_ROOT, "🧫️fixtures/🎭️style-scales/🔣️.json")])) as { picks: (number | null)[]; outlines: number[]; figures: number[] };
-    V.picks.forEach((vector, index) => {
-      const name = `${vector.drawn.join("+")} @1:${vector.requested}`;
-      const got = (() => {
-        try {
-          return styledPick(asset, stylingOf(only(vector.drawn.map(Number))), vector.requested).denominator;
-        } catch (error) {
-          expect((error as { code?: string }).code ?? (error as Error).name, name).toMatch(/style-unavailable|StyleError/u);
-          return null;
-        }
-      })();
-      expect(got, name).toBe(vector.expect);
-      expect(oracle.picks[index], name).toBe(vector.expect);
-    });
-    V.outlines.forEach((vector, index) => {
-      const outline = { widthMm: vector.widthMm, ...(vector.scales === undefined ? {} : { scales: vector.scales }) };
-      const made = outlineWidthMm({ ...style, look: { ...style.look, outline } } as FileStyle, vector.denominator);
-      expect(made).toBe(vector.expect);
-      expect(oracle.outlines[index]).toBe(vector.expect);
-    });
-    V.figures.forEach((vector, index) => {
-      const outline = { widthMm: vector.widthMm, ...(vector.scales === undefined ? {} : { scales: vector.scales }) };
-      const made = outlineWidthMm({ ...style, look: { ...style.look, outline } } as FileStyle, vector.denominator, vector.figureMm);
-      expect(made).toBe(vector.expect);
-      expect(oracle.figures[index]).toBe(vector.expect);
-    });
+  group("pick-and-outline");
+  it("picks the drawn scale of every vector, and none outside the valid ranges or the drawn scales", () => {
+    V.picks.forEach((vector) => expect(pickOf(vector), `${vector.drawn.join("+")} @1:${vector.requested}`).toBe(vector.expect));
+    V.outlines.forEach((vector) => expect(outlineOf(vector)).toBe(vector.expect));
+    V.figures.forEach((vector) => expect(outlineOf(vector, vector.figureMm)).toBe(vector.expect));
     expect(outlineWidthMm({ ...style, look: { shading: "unlit", roughness: 1, metallic: 0 } } as FileStyle, 50)).toBeUndefined();
   });
 });
 
 describe("🎭️ the rendition of every scale is measured against the realistic asset of that scale", () => {
+  group("scale-envelope");
   it("validates the multi-scale fixture without an issue, 2D and 3D, at all four scales", () => {
     expect(validateRendition(asset, style, rendition)).toEqual([]);
   });
@@ -120,6 +112,7 @@ describe("🎭️ the rendition of every scale is measured against the realistic
 });
 
 describe("🎭️ the drawing of a scale uses the pens of that scale", () => {
+  group("drawn-scale");
   const selectorOf = (denominator: number) => ({ kind: "scale", scale: { denominator } }) as const;
   const stateAt = (denominator: number, rend: Rendition = rendition) => evaluate(asset, { kind: "pose", pose: "stand" }, selectorOf(denominator), stylingOf(rend));
 
@@ -132,6 +125,7 @@ describe("🎭️ the drawing of a scale uses the pens of that scale", () => {
     expect(head!.stroke!.widthMm).toBeCloseTo(style.pens[`${denominator}` as "50"]!.body * style.paint.outline.factor, 12);
   });
 
+  group("partial-rendition");
   it("offers a partial rendition exactly where it has drawn and refuses the other scales by name", () => {
     const partial = only([50, 200]);
     expect(stateAt(50, partial).representation).toMatchObject({ denominator: 50 });
@@ -140,6 +134,7 @@ describe("🎭️ the drawing of a scale uses the pens of that scale", () => {
     for (const refused of [100, 500, 120]) expect(() => stateAt(refused, partial), `1:${refused}`).toThrow(/style-unavailable|not available|unavailable/u);
   });
 
+  group("drawn-scale");
   it("rasterises every scale in the swatch colours with MuPDF", { timeout: 120_000 }, async () => {
     await withScratch((directory) => {
       for (const denominator of SCALES) {
@@ -157,6 +152,7 @@ describe("🎭️ the drawing of a scale uses the pens of that scale", () => {
 });
 
 describe("🎭️ the model of a scale uses the body and the outline of that scale", () => {
+  group("model-scale");
   const options = { poses: [], clips: [] } as const;
 
   it.each(SCALES)("builds the styled body of 1:%i with an outline shell of the width of that scale", { timeout: 300_000 }, async (scale) => {
@@ -182,6 +178,7 @@ describe("🎭️ the model of a scale uses the body and the outline of that sca
     await expect(modelOf(asset, { ...options, scale: 50, view: "light-solid", style: "goofy", styling: stylingOf(only([100, 500])) })).rejects.toMatchObject({ code: "model-style-scale-unavailable" });
   });
 
+  group("glb-files");
   it.each([200, 500] as const)("writes a GLB of 1:%i that three reads and the Khronos validator accepts", { timeout: 300_000 }, async (scale) => {
     const bytes = await writeGlb(asset, { pose: "stand", scales: [scale], style: "goofy", styling: stylingOf() });
     const { parser } = await loadGlb(bytes);
@@ -192,6 +189,7 @@ describe("🎭️ the model of a scale uses the body and the outline of that sca
 });
 
 describe("🎭️ a figure that states its own hull width follows its own contour", () => {
+  group("figure-hull");
   const FIGURE_MM = 0.1;
   const thin = (scale: number): Rendition => ({ ...rendition, volumes: { ...rendition.volumes, [`${scale}`]: { ...rendition.volumes[`${scale}` as "50"]!, outlineMm: FIGURE_MM } } });
   const unlitStyle = { ...style, look: { shading: "unlit", roughness: 1, metallic: 0 } } as FileStyle;
@@ -235,6 +233,7 @@ describe("🎭️ a figure that states its own hull width follows its own contou
 });
 
 describe("🎭️ the multi-scale fixtures conform to the schema, judged by ajv", () => {
+  group("fixtures-conform");
   it("accepts the style with pens and outline widths per scale and the rendition with four scales, and refuses an outline width at a scale that does not exist", () => {
     const schema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json"), "utf8"));
     const main = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8"));
@@ -252,4 +251,105 @@ describe("🎭️ the multi-scale fixtures conform to the schema, judged by ajv"
     negative.style.look.outline.scales["200"] = -1;
     expect(valid("StyleDocument", negative)).toBe(false);
   });
+});
+
+const SCHEMAS = { style: JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json"), "utf8")), main: JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8")) };
+const ajvOf = (): Ajv => {
+  const instance = new Ajv({ strict: true, allErrors: true });
+  instance.addSchema(SCHEMAS.main);
+  instance.addSchema(SCHEMAS.style);
+  return instance;
+};
+const mm = (value: number | undefined): number | null => (value === undefined ? null : Math.round(value * 1e9) / 1e9);
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "pick-and-outline": {
+      subject: async () => {
+        await run("pick-and-outline");
+        return { projection: { picks: V.picks.map(pickOf), outlines: V.outlines.map((vector) => mm(outlineOf(vector))), figures: V.figures.map((vector) => mm(outlineOf(vector, vector.figureMm))) } };
+      },
+    },
+    "scale-envelope": {
+      subject: async () => {
+        await run("scale-envelope");
+        return { projection: { drawn: Object.keys(rendition.representations), modelled: Object.keys(rendition.volumes), ranges: Object.fromEntries(SCALES.map((scale) => [`${scale}`, [rendition.representations[`${scale}` as "50"]!.validRange, asset.representations[`${scale}` as "50"] && (asset.representations[`${scale}` as "50"] as { validRange?: unknown }).validRange]])), pens: SCALES.map((scale) => style.pens[`${scale}` as "50"] !== undefined) } };
+      },
+    },
+    "drawn-scale": {
+      subject: async () => {
+        await run("drawn-scale");
+        const rows = SCALES.map((denominator) => {
+          const scene = depict(evaluate(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator } }, stylingOf()), defaultDepictionOptions("goofy", "light-solid", "en", denominator));
+          return { scale: denominator, headOutlineMm: mm(paths(scene).find((item) => item.id.startsWith("outline:head:"))!.stroke!.widthMm) };
+        });
+        return { projection: rows };
+      },
+    },
+    "partial-rendition": {
+      subject: async () => {
+        await run("partial-rendition");
+        const partial = only([50, 200]);
+        const answer = (requested: number): number | null => {
+          try {
+            return (evaluate(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator: requested } }, stylingOf(partial)).representation as { denominator: number }).denominator;
+          } catch {
+            return null;
+          }
+        };
+        return { projection: [50, 200, 300, 100, 500, 120].map((requested) => ({ requested, drawn: answer(requested) })) };
+      },
+    },
+    "model-scale": {
+      subject: async () => {
+        await run("model-scale");
+        const options = { poses: [], clips: [] } as const;
+        const rows = [];
+        for (const scale of SCALES) {
+          const model = await modelOf(asset, { ...options, scale, view: "light-solid", style: "goofy", styling: stylingOf() });
+          rows.push({ scale, solids: model.solids.length, offsets: [...new Set(model.solids.map((solid) => mm(solid.shell?.offsetM)))] });
+        }
+        const all = await modelOfAsset(asset, { ...options, style: "goofy", styling: stylingOf() });
+        const partial = await modelOfAsset(asset, { ...options, style: "goofy", styling: stylingOf(only([100, 500])) });
+        return { projection: { rows, all: all.scenes!.map((s) => s.id).filter((id) => id.endsWith("-body")), partial: partial.scenes!.map((s) => s.id).filter((id) => id.endsWith("-body")) } };
+      },
+    },
+    "glb-files": {
+      subject: async () => {
+        await run("glb-files");
+        const rows = [];
+        for (const scale of [200, 500] as const) rows.push({ scale, errors: (await validateGlb(await writeGlb(asset, { pose: "stand", scales: [scale], style: "goofy", styling: stylingOf() }), `scale-${scale}.glb`)).errors });
+        return { projection: rows };
+      },
+    },
+    "figure-hull": {
+      subject: async () => {
+        await run("figure-hull");
+        const thinFigure = rendition.volumes["500"]!;
+        const options = { poses: [], clips: [] } as const;
+        const model = await modelOf(asset, { ...options, scale: 500, view: "light-solid", style: "goofy", styling: stylingOf({ ...rendition, volumes: { ...rendition.volumes, "500": { ...thinFigure, outlineMm: 0.1 } } }) });
+        const edges = (rend: Rendition): number[] => {
+          const scene = depict(evaluate(asset, { kind: "pose", pose: "stand" }, { kind: "scale", scale: { denominator: 500 } }, stylingOf(rend)), { ...defaultDepictionOptions("goofy", "light-solid", "en", 500, "axonometric"), axonometric: { kind: "free", azimuthDeg: -35, elevationDeg: 20 } });
+          return [...new Set(paths(scene).filter((p) => p.id.startsWith("edge:")).map((p) => p.stroke!.widthMm))];
+        };
+        return { projection: { hullOffsetM: [...new Set(model.solids.map((solid) => mm(solid.shell?.offsetM)))], edgesThin: edges({ ...rendition, volumes: { ...rendition.volumes, "500": { ...thinFigure, outlineMm: 0.1 } } }), edgesPlain: edges(rendition), unusedCode: codes(validateRendition(asset, { ...style, look: { shading: "unlit", roughness: 1, metallic: 0 } } as FileStyle, { ...rendition, volumes: { ...rendition.volumes, "500": { ...thinFigure, outlineMm: 0.1 } } })) } };
+      },
+    },
+    "fixtures-conform": {
+      subject: async () => {
+        await run("fixtures-conform");
+        const ajv = ajvOf();
+        const valid = (def: string, doc: unknown): boolean => ajv.compile({ $ref: `${SCHEMAS.style.$id}#/$defs/${def}` })(doc) as boolean;
+        const styleDoc = fixture<StyleDocument>("🎭️styles/style-scales");
+        const renditionDoc = fixture<RenditionDocument>("🎭️styles/rendition-scales");
+        const wrong = structuredClone(styleDoc) as any;
+        wrong.style.look.outline.scales["75"] = 0.3;
+        const negative = structuredClone(styleDoc) as any;
+        negative.style.look.outline.scales["200"] = -1;
+        const thin = (outlineMm: number) => ({ ...renditionDoc, rendition: { ...renditionDoc.rendition, volumes: { ...renditionDoc.rendition.volumes, "500": { ...renditionDoc.rendition.volumes["500"]!, outlineMm } } } });
+        return { projection: [["style", valid("StyleDocument", styleDoc)], ["rendition", valid("RenditionDocument", renditionDoc)], ["unknown scale outline", valid("StyleDocument", wrong)], ["negative outline", valid("StyleDocument", negative)], ["figure hull 0.1", valid("RenditionDocument", thin(0.1))], ["figure hull 0", valid("RenditionDocument", thin(0))], ["figure hull -0.1", valid("RenditionDocument", thin(-0.1))]].map(([name, ok]) => ({ name, valid: ok })) };
+      },
+    },
+  },
 });

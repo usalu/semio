@@ -284,7 +284,7 @@
     {
       "name": "--json",
       "value": "none",
-      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "claim"],
+      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "claim", "serve"],
       "description": { "en": "Print lists as JSON instead of one entry per line.", "de": "Gibt Listen als JSON statt eines Eintrags je Zeile aus." }
     },
     {
@@ -767,7 +767,7 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|cache-images|implementation|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|cache-images|implementation|stale-daemon|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
         "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s.",
@@ -1049,6 +1049,53 @@
       "value": "none",
       "operations": ["claim"],
       "description": { "en": "claim release: the edit landed (recorded as fixed instead of released).", "de": "claim release: die Änderung ist gelandet (als erledigt statt als freigegeben vermerkt)." }
+    },
+    {
+      "name": "--name",
+      "value": "required",
+      "valueName": "id",
+      "operations": ["serve"],
+      "description": { "en": "serve start: the id of the launch (default: the target as a slug); a launch that still runs under the same id is reused.", "de": "serve start: die Id des Starts (Standard: das Ziel als Slug); ein unter derselben Id noch laufender Start wird wiederverwendet." }
+    },
+    {
+      "name": "--wait-ready",
+      "value": "none",
+      "operations": ["serve"],
+      "description": { "en": "serve start: block until the launch is ready or failed (exit 0 with the address, 1 on failure, 3 on timeout).", "de": "serve start: blockiert, bis der Start bereit oder fehlgeschlagen ist (Exit 0 mit der Adresse, 1 bei Fehler, 3 bei Zeitüberschreitung)." }
+    },
+    {
+      "name": "--timeout",
+      "value": "required",
+      "valueName": "seconds",
+      "operations": ["serve"],
+      "description": { "en": "serve start|wait|stop: how long to wait for ready (default 900) or for the stop (default 30); the launch itself keeps running after a wait timeout.", "de": "serve start|wait|stop: wie lange auf Bereitschaft (Standard 900) oder auf das Beenden (Standard 30) gewartet wird; der Start läuft nach einer Zeitüberschreitung des Wartens weiter." }
+    },
+    {
+      "name": "--first-log-timeout",
+      "value": "required",
+      "valueName": "seconds",
+      "operations": ["serve"],
+      "description": { "en": "serve start: fail the launch as no-log when it writes no output within this many seconds (default 60).", "de": "serve start: lässt den Start als no-log fehlschlagen, wenn er innerhalb dieser Sekunden keine Ausgabe schreibt (Standard 60)." }
+    },
+    {
+      "name": "--ready-pattern",
+      "value": "required",
+      "valueName": "regex",
+      "operations": ["serve"],
+      "description": { "en": "serve start: a line matching this expression also declares the launch ready (a printed local http address always does).", "de": "serve start: eine Zeile, die diesem Ausdruck entspricht, erklärt den Start ebenfalls für bereit (eine ausgegebene lokale http-Adresse tut das immer)." }
+    },
+    {
+      "name": "--tail",
+      "value": "required",
+      "valueName": "lines",
+      "operations": ["serve"],
+      "description": { "en": "serve logs: how many of the last lines to print (default 40).", "de": "serve logs: wie viele der letzten Zeilen ausgegeben werden (Standard 40)." }
+    },
+    {
+      "name": "--follow",
+      "value": "none",
+      "operations": ["serve"],
+      "description": { "en": "serve logs: keep printing new lines until the launch ended.", "de": "serve logs: gibt neue Zeilen weiter aus, bis der Start beendet ist." }
     }
   ],
   "repairs": [
@@ -1099,6 +1146,10 @@
         }
       ],
       "notes": [
+        {
+          "en": "A long-running target (dev, serve, watch servers) must not be started with repo run in your shell's background: it dies with the shell and may never write a log. Use repo serve start <project:target> --wait-ready, which runs this same task under repo's supervisor and records readiness.",
+          "de": "Ein langlaufendes Ziel (dev, serve, Watch-Server) darf nicht mit repo run im Hintergrund deiner Shell gestartet werden: es endet mit der Shell und schreibt womöglich nie ein Protokoll. Nutze repo serve start <Projekt:Ziel> --wait-ready, das dieselbe Aufgabe unter dem Supervisor von repo ausführt und die Bereitschaft festhält."
+        },
         {"en": "--dry-run prints a DryRunPlan on stdout and executes nothing; --graph is the same flag for every tool and takes an optional file.", "de": "--dry-run gibt einen DryRunPlan auf stdout aus und führt nichts aus; --graph ist für jedes Werkzeug dasselbe Flag und nimmt optional eine Datei."},
         {"en": "--exclude-dependencies admits only the owner of the named task: its manifest and command source are read, no dependency owner is admitted or inferred, and the task still receives the invocation envelope, caller capabilities, provider designation, task identity and store receipt of a graph-wide run; use it when the dependency graph is unavailable or the prerequisites are already built.", "de": "--exclude-dependencies lässt nur den Eigentümer der benannten Task zu: Sein Manifest und seine Befehlsquelle werden gelesen, kein Abhängigkeits-Eigentümer wird zugelassen oder inferiert, und die Task erhält weiterhin Aufruf-Umschlag, Aufruferfähigkeiten, Anbieterbezeichnung, Task-Identität und Store-Quittung eines graphweiten Laufs; nutzbar, wenn der Abhängigkeitsgraph nicht verfügbar ist oder die Vorbedingungen bereits gebaut sind."},
         {"en": "Bazel: a selection builds exactly the transitive closure of its tasks in one generated workspace; a cached test-family task without declared outputs and without dependents runs as a Bazel test (cached test results; only tests are built when only tests are selected; --skip-cache switches the cached test results off), every other task as a cacheable build action. Test sharding is not offered because the neutral contract defines no shard protocol.", "de": "Bazel: Eine Auswahl baut genau den transitiven Abschluss ihrer Tasks in einem erzeugten Workspace; eine gecachte Test-Task ohne deklarierte Ausgaben und ohne Abhängige läuft als Bazel-Test (gecachte Testergebnisse; sind nur Tests ausgewählt, werden nur Tests gebaut; --skip-cache schaltet die gecachten Testergebnisse ab), jede andere Task als cachebare Build-Aktion. Test-Sharding wird nicht angeboten, weil der neutrale Vertrag kein Shard-Protokoll definiert."}
@@ -2704,6 +2755,93 @@
         {
           "en": "Without a fleet store the claims live in the local folder .cache/f/claims of the checkout; with one, every origin writes only its own claims and reads those of all origins. Clocks of the origins decide the order of near-simultaneous claims.",
           "de": "Ohne Flottenspeicher liegen die Ansprüche im lokalen Ordner .cache/f/claims des Checkouts; mit einem schreibt jeder Origin nur seine eigenen Ansprüche und liest die aller Origins. Die Uhren der Origins entscheiden über die Reihenfolge fast gleichzeitiger Ansprüche."
+        }
+      ]
+    },
+    {
+      "name": "serve",
+      "effect": "command",
+      "kernel": "runtime",
+      "requires": "none",
+      "synopsis": "serve start|wait|status|list|logs|stop",
+      "summary": {
+        "en": "Run a long-running task (a dev or serve target) under repo's own supervisor instead of under the calling shell, and wait for it with one blocking call: the supervisor owns the process, writes its log first, beats a heartbeat and journals a machine-readable record (phase, ready address, first failure) that survives your shell and agent turn.",
+        "de": "Führt eine langlaufende Aufgabe (ein dev- oder serve-Ziel) unter dem eigenen Supervisor von repo statt unter der aufrufenden Shell aus und wartet mit einem blockierenden Aufruf darauf: der Supervisor besitzt den Prozess, legt sein Protokoll zuerst an, schlägt einen Herzschlag und journalisiert einen maschinenlesbaren Datensatz (Phase, Bereitschaftsadresse, erster Fehler), der deine Shell und deinen Agenten-Zug überlebt."
+      },
+      "dryRun": false,
+      "progress": true,
+      "cancellable": true,
+      "subcommands": [
+        {
+          "name": "start",
+          "synopsis": "serve start <project:target> [--name=<id>] [--wait-ready] [--timeout=<s>] [--first-log-timeout=<s>] [--ready-pattern=<regex>] [--tool=<nx|bazel|semio>] [--json] [-- <arguments>]",
+          "summary": {
+            "en": "Start repo run <project:target> under the supervisor and return at once (exit 0), or with --wait-ready block until it is ready (exit 0, address printed) or failed (exit 1). A launch that writes no output within the first-log deadline fails as no-log and its process tree is ended.",
+            "de": "Startet repo run <Projekt:Ziel> unter dem Supervisor und kehrt sofort zurück (Exit 0) oder blockiert mit --wait-ready, bis er bereit (Exit 0, Adresse ausgegeben) oder fehlgeschlagen (Exit 1) ist. Ein Start, der innerhalb der Frist für das erste Protokoll keine Ausgabe schreibt, scheitert als no-log und sein Prozessbaum wird beendet."
+          }
+        },
+        {
+          "name": "wait",
+          "effect": "query",
+          "synopsis": "serve wait <id> [--timeout=<s>] [--json]",
+          "summary": {
+            "en": "Block until the launch is ready (exit 0, address printed), failed or stopped (exit 1, reason and first failure printed) or the timeout passed (exit 3; the launch keeps running).",
+            "de": "Blockiert, bis der Start bereit (Exit 0, Adresse ausgegeben), fehlgeschlagen oder beendet (Exit 1, Grund und erster Fehler ausgegeben) ist oder die Frist verstrichen ist (Exit 3; der Start läuft weiter)."
+          }
+        },
+        {
+          "name": "status",
+          "effect": "query",
+          "synopsis": "serve status [<id>] [--json]",
+          "summary": {
+            "en": "Print the record of one launch (phase, address, first failure, supervisor liveness) or, without an id, of every launch.",
+            "de": "Gibt den Datensatz eines Starts (Phase, Adresse, erster Fehler, Lebendigkeit des Supervisors) oder ohne Id den aller Starts aus."
+          }
+        },
+        {
+          "name": "list",
+          "effect": "query",
+          "synopsis": "serve list [--json]",
+          "summary": { "en": "List every launch of this checkout with its record.", "de": "Listet jeden Start dieses Checkouts mit seinem Datensatz auf." }
+        },
+        {
+          "name": "logs",
+          "effect": "query",
+          "synopsis": "serve logs <id> [--tail=<n>] [--follow]",
+          "summary": { "en": "Print the last lines of the log of a launch, optionally following until it ended.", "de": "Gibt die letzten Zeilen des Protokolls eines Starts aus, optional bis zu seinem Ende weiterverfolgt." }
+        },
+        {
+          "name": "stop",
+          "synopsis": "serve stop <id> [--timeout=<s>] [--json]",
+          "summary": {
+            "en": "Ask the supervisor to end the launch and its process tree and wait until it left its phase; when the supervisor does not answer in time its tree is terminated directly.",
+            "de": "Bittet den Supervisor, den Start und seinen Prozessbaum zu beenden, und wartet, bis er seine Phase verlassen hat; antwortet der Supervisor nicht rechtzeitig, wird sein Baum direkt beendet."
+          }
+        }
+      ],
+      "flags": ["--json", "--name", "--wait-ready", "--timeout", "--first-log-timeout", "--ready-pattern", "--tail", "--follow"],
+      "examples": [
+        {
+          "command": "repo serve start @semio-tech/semio-tech-play:serve --wait-ready",
+          "description": { "en": "Start the dev server under the supervisor and block until its address is printed or it failed.", "de": "Startet den Dev-Server unter dem Supervisor und blockiert, bis seine Adresse ausgegeben ist oder er fehlgeschlagen ist." }
+        },
+        {
+          "command": "repo serve wait semio-tech-semio-tech-play-serve --timeout=600 --json",
+          "description": { "en": "One blocking call that returns the ready record (address, phase) or the first failure.", "de": "Ein blockierender Aufruf, der den Bereitschaftsdatensatz (Adresse, Phase) oder den ersten Fehler zurückgibt." }
+        },
+        {
+          "command": "repo serve stop semio-tech-semio-tech-play-serve",
+          "description": { "en": "End the launch and its process tree.", "de": "Beendet den Start und seinen Prozessbaum." }
+        }
+      ],
+      "notes": [
+        {
+          "en": "Agents start every dev or serve target with repo serve start <project:target> --wait-ready, never with repo run in the background of their shell, nohup or a terminal tab: those die with the shell or the agent turn and may never write a log. A printed local address only counts as ready once it accepts a TCP connection; a printed address nobody listens on fails as ready-timeout.",
+          "de": "Agenten starten jedes dev- oder serve-Ziel mit repo serve start <Projekt:Ziel> --wait-ready, nie mit repo run im Hintergrund ihrer Shell, nohup oder einem Terminal-Tab: diese enden mit der Shell oder dem Agenten-Zug und schreiben womöglich nie ein Protokoll. Eine ausgegebene lokale Adresse gilt erst als bereit, wenn sie eine TCP-Verbindung annimmt; eine ausgegebene Adresse, auf der niemand lauscht, scheitert als ready-timeout."
+        },
+        {
+          "en": "Records live below .cache/f/serve/<id> of the machine state: events.jsonl (persisted journal), heartbeat (ephemeral), output.log and the record that status --json prints. A phase that is still running while its supervisor is gone or its heartbeat is older than 8 s is reported as failed (supervisor-lost), never as running.",
+          "de": "Datensätze liegen unter .cache/f/serve/<id> des Maschinenzustands: events.jsonl (persistiertes Journal), heartbeat (flüchtig), output.log und die serve.json-förmige Ausgabe von status --json. Eine Phase, die noch läuft, obwohl ihr Supervisor fehlt oder ihr Herzschlag älter als 8 s ist, wird als fehlgeschlagen (supervisor-lost) gemeldet, nie als laufend."
         }
       ]
     }

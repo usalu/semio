@@ -1,0 +1,130 @@
+[
+ {
+  "name": "a running older generation that answers is used after the fallback wait",
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true
+   }
+  ],
+  "expected": "old-a"
+ },
+ {
+  "name": "the newest answering generation wins over an older one",
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true,
+    "startedAt": 1
+   },
+   {
+    "tag": "b2b2b2b2b2b2",
+    "implementation": "old-b",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true,
+    "startedAt": 2
+   }
+  ],
+  "expected": "old-b"
+ },
+ {
+  "name": "a service that accepts but never welcomes is skipped",
+  "descriptors": [
+   {
+    "tag": "b2b2b2b2b2b2",
+    "implementation": "old-b",
+    "alive": true,
+    "answers": false,
+    "sameRoot": true,
+    "startedAt": 2
+   },
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true,
+    "startedAt": 1
+   }
+  ],
+  "expected": "old-a"
+ },
+ {
+  "name": "a dead process is no candidate",
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": false,
+    "answers": true,
+    "sameRoot": true
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "another checkout is no candidate",
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": false
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "an equivalent generation is used at once, before the fallback wait",
+  "equivalent": true,
+  "fallbackMilliseconds": 600000,
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true
+   }
+  ],
+  "expected": "old-a"
+ },
+ {
+  "name": "a different generation is not used before the fallback wait",
+  "equivalent": false,
+  "fallbackMilliseconds": 600000,
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true
+   }
+  ],
+  "expected": null
+ },
+ {
+  "name": "captured plans refuse another answering generation",
+  "fallback": false,
+  "equivalent": true,
+  "descriptors": [
+   {
+    "tag": "a1a1a1a1a1a1",
+    "implementation": "old-a",
+    "alive": true,
+    "answers": true,
+    "sameRoot": true
+   }
+  ],
+  "expected": null
+ }
+]

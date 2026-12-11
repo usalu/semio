@@ -1,0 +1,70 @@
+{
+  "name": "archive::painted_archive::produce_painted_viewer_archive",
+  "startedAtMs": 1700000000000,
+  "finishedAtMs": 1700000001000,
+  "cases": [
+    {
+      "name": "Owned Passing Export",
+      "lines": [
+        "test archive::painted_archive::produce_painted_viewer_archive ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1700000000500,
+      "expected": true
+    },
+    {
+      "name": "No Test Selected",
+      "lines": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1700000000500,
+      "expected": false
+    },
+    {
+      "name": "Another Test Passed",
+      "lines": [
+        "test archive::other ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1700000000500,
+      "expected": false
+    },
+    {
+      "name": "Artifact Predates Run",
+      "lines": [
+        "test archive::painted_archive::produce_painted_viewer_archive ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1699999999999,
+      "expected": false
+    },
+    {
+      "name": "Artifact Postdates Run",
+      "lines": [
+        "test archive::painted_archive::produce_painted_viewer_archive ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1700000001001,
+      "expected": false
+    },
+    {
+      "name": "No Archive Output",
+      "lines": [
+        "test archive::painted_archive::produce_painted_viewer_archive ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": null,
+      "expected": false
+    },
+    {
+      "name": "Failed Producer",
+      "lines": [
+        "test archive::painted_archive::produce_painted_viewer_archive ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      ],
+      "time": 1700000000500,
+      "exit": 143,
+      "expected": false
+    }
+  ]
+}

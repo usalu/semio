@@ -1,0 +1,7 @@
+# ISO 16757 and VDI 3805 replica reconciliation
+
+Inspected 27 recent server-won ISO and VDI conflicts against the retained losing versions. Restored two narrowly identified VDI Part 27 losses: the generic nonempty-field exemption for technical record families 710.03, 710.04, 710.31 and 710.32, and bilingual dated authoring labels for 710.31 and 710.32. The registered published-record-corrections test checks the sparse exemption; the independent label fixture covers both records and the date boundary.
+
+Preserved server changes that add published edition status and Part 37 draft projection, native technical 700 sample records, source-aware title behavior, and removal of unsupported generic mandatory checks. The removed VDI unit-test block was moved into the registered `published-record-corrections` target, with updated optional-edition expectations. Preserved ISO’s newer finite, nonzero port placement logic and explicit unverified port-presence basis rather than reinstating the former unsupported unit-vector and universal-port assertions. ISO catalogue and check-builder manifest additions and the newer tests remain intact.
+
+The ISO/VDI SQLite archive suites passed 143 tests with 3,593 assertions. Actual extracted Rust agreed with SQLite for 31 source labels and 5 Part 18 scope vectors, 9 Part 27 headpiece vectors, 6 Part 27 identity vectors, and 7 ISO port placement vectors. No full native Cargo build or hosted browser result is claimed.

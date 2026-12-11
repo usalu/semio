@@ -102,10 +102,10 @@
           }
         }
       ],
-      "synopsis": "dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|<digest>] | --fresh-lane] | dev storybook|time-travel|mcp …",
+      "synopsis": "dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|norm|norm@<digest>|<digest>] | --fresh-lane] | dev storybook|time-travel|mcp …",
       "summary": {
-        "en": "Starts browser and native playgrounds, development servers, and the time-travel browser gate. For the s, GIS2D, Generation3D and stdio-xlsx React prototypes, --source-cut retains one source revision. In s, --source-cut=gis selects GIS and its dependencies. In Generation3D, pass an optional --published-emitter before --source-cut. Use --fresh-lane to rebuild the selected playground component in a fresh compiler lane.",
-        "de": "Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS und seine Abhängigkeiten aus. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung."
+        "en": "Starts browser and native playgrounds, development servers, and the time-travel browser gate. For the s, GIS2D, Generation3D and stdio-xlsx React prototypes, --source-cut retains one source revision. In s, --source-cut=gis selects GIS and --source-cut=norm selects the Norms components, each with its dependencies. In Generation3D, pass an optional --published-emitter before --source-cut. Use --fresh-lane to rebuild the selected playground component in a fresh compiler lane.",
+        "de": "Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS und --source-cut=norm die Normen-Komponenten aus, jeweils mit ihren Abhängigkeiten. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung."
       }
     },
     {

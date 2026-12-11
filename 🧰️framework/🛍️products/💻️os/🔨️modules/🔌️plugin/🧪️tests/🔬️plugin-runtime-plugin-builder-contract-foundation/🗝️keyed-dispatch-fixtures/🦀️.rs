@@ -296,6 +296,9 @@ fn admit_job(&mut self,context:&mut semio_framework_job::StepContext<'_>,admissi
         fn admit_owned_mutation_batch(values: &mut Option<Vec<TestMutation>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> { store::MemberStoreOwnedBatch::admit(values, grant) }
         const DIALECT: Dialect = Dialect { artifact_kind: "s.test.keyed", standard: StandardId("1"), subset: SubsetId::ANY };
         const APP_ID: &'static str = "s.test.keyed@1/*#editor";
+        fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+            semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(FaultOrigin::Framework, FaultCode::new("test.parent-projection"), error.to_string()))
+        }
         const DOCUMENT_SCHEMA: &'static str = "semio.test/v1";
         type Snapshot = TestSnapshot;
         type Mutation = TestMutation;

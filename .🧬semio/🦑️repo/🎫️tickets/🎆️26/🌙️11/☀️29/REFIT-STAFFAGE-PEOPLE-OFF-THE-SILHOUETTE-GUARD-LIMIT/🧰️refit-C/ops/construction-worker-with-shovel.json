@@ -1,0 +1,6 @@
+[
+  {"op": "loft", "scale": "100", "solid": "thigh-l"},
+  {"op": "loft", "scale": "500", "solid": "thigh-l"},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "After the dig cycle was corrected, thigh-l is drawn as the loft of its body solid, one definition for the three views.", "de": "Nach der Korrektur des Grabzyklus ist thigh-l als Loft seines Körpers gezeichnet, eine Definition für die drei Ansichten."},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "After the dig cycle was corrected, thigh-l is drawn as the loft of its body solid, one definition for the three views.", "de": "Nach der Korrektur des Grabzyklus ist thigh-l als Loft seines Körpers gezeichnet, eine Definition für die drei Ansichten."}
+]

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio://repo/build/sealed/trampoline/fallback/v1",
+  "title": "Stored Generation Fallback of the Front Door",
+  "description": "🛟️ When the live sealed modules cannot be imported, the door starts the stored door snapshot itself: the current generation, then the previous ones, each only when its snapshot and loader hash to the names the store records.",
+  "type": "object",
+  "properties": {
+    "doorEntry": {"const": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚪️entry/🟦️.ts"},
+    "storeDirectory": {"const": ".🧬semio/🦑️repo/⚡️cache/implementation"},
+    "entryKeyCharacters": {"const": 16},
+    "doorRole": {"const": "--semio-role=door"},
+    "rootVariable": {"const": "SEMIO_SEALED_WORKSPACE_ROOT"},
+    "unavailableExit": {"const": 75},
+    "texts": {
+      "const": {
+        "en": {
+          "using": "The live build tool cannot load ({reason}); starting the stored generation {digest} ({rank}).",
+          "none": "The live build tool cannot load ({reason}) and no stored generation is intact; fix the error and run the command again.",
+          "current": "current",
+          "previous": "previous {index}"
+        },
+        "de": {
+          "using": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}); die gespeicherte Generation {digest} ({rank}) startet.",
+          "none": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}) und keine gespeicherte Generation ist intakt; den Fehler beheben und den Befehl erneut ausführen.",
+          "current": "aktuell",
+          "previous": "vorherige {index}"
+        }
+      }
+    }
+  }
+}

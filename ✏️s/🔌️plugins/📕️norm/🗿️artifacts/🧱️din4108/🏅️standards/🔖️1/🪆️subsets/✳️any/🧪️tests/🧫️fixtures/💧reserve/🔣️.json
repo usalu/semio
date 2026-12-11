@@ -1,0 +1,15 @@
+{
+  "source": "https://www.din.de/resource/blob/73714/17ac9f70b02840c546fcc97662e50baa/auslegungen-zu-din-4108-3-data.pdf",
+  "cases": [
+    {"method":"temperature","element":"roof","basis":"confirmed","justification":"Worst-case temperatures documented","coldest":10.1,"dew":10.0,"exempt":true},
+    {"method":"temperature","element":"roof","basis":"confirmed","justification":"Worst-case temperatures documented","coldest":10.0,"dew":10.0,"exempt":false},
+    {"method":"temperature","element":"roof","basis":"confirmed","justification":"Worst-case temperatures documented","coldest":9.9,"dew":10.0,"exempt":false},
+    {"method":"temperature","element":"roof","basis":"unconfirmed","justification":"Worst-case temperatures documented","coldest":11,"dew":10,"exempt":false},
+    {"method":"temperature","element":"roof","basis":"confirmed","justification":"Worst-case temperatures documented","coldest":11,"exempt":false},
+    {"method":"airtight","element":"roof","basis":"confirmed","justification":"Continuous penetration-free concrete deck","exempt":true},
+    {"method":"airtight","element":"roof","basis":"unconfirmed","justification":"Evidence pending","exempt":false},
+    {"method":"airtight","element":"roof","basis":"confirmed","justification":" ","exempt":false},
+    {"method":"airtight","element":" ","basis":"confirmed","justification":"Evidence documented","exempt":false},
+    {"method":"unconfirmed","element":"roof","basis":"confirmed","justification":"Evidence documented","exempt":false}
+  ]
+}

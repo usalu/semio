@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-sequence-sequence-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796805943299,
+ "digest": "ef14a92308faa6d6",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_sequence_sequence_tests",
+  "message": "cannot find module or crate `json` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🧪️tests/🔬️carrier-contract/🦀️.rs",
+  "line": 11
+ }
+}

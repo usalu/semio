@@ -1,0 +1,7 @@
+# Retained Peer Reconnect Regression
+
+The generic Store sync mock now permits cutting and holding an actor's socket by its credential-derived identity, and records the frontier and resume token in each Hello. The retained B test establishes ordinal 1, cuts B, accepts A's second mutation, checks B resumes with ordinal 1 and the token, checks exactly that mutation in the backlog, compares snapshots and edit counts, then sends B's third mutation to A. The adjacent JSON supplies language-neutral input and expected state. A separate welcome-gate test exercises an accepted edit after B's backlog snapshot and before its Welcome. The mock subscribes before the snapshot and filters already-snapshotted ordinals; appending and broadcasting share the log lock to preserve order.
+
+This is a demo/v1 generic Store mock, not Layout, a real Hub token-validation test, or a browser proof. The mock still uses placeholder frontier hashes and token. Node independently replayed the JSON to [7, 9, 11], but there is no independent third-party event-log implementation oracle yet.
+
+Validation: rustfmt parsed both Rust source files; --check exited 1 on formatting differences of the pre-existing included files. The nested source is not resolved by repo test-file; the owning bin-1 source dry-run resolves to semio-os-store-sync-tests-1 --lib. The remote-only owning test attempt returned no-idle-machine and ran no test. The live mock changed after that snapshot to preserve concurrent log/broadcast order, so retry on the current source is required. No local build was started.

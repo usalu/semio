@@ -1,0 +1,32 @@
+{
+  "document": "layout-pair-query",
+  "link": "linked-original",
+  "address": "abababababababababababababababababababababababababababababababab",
+  "cases": [
+    {
+      "id": "exact-document",
+      "document": "layout-pair-query",
+      "link": "linked-original",
+      "expected": "available"
+    },
+    {
+      "id": "absent-link",
+      "document": "layout-pair-query",
+      "link": "unrelated-link",
+      "expected": "absent"
+    },
+    {
+      "id": "different-document",
+      "document": "layout-neighbor",
+      "link": "linked-original",
+      "expected": "refused"
+    },
+    {
+      "id": "insufficient-admission",
+      "document": "layout-pair-query",
+      "link": "linked-original",
+      "maximumPairBytes": 0,
+      "expected": "refused"
+    }
+  ]
+}

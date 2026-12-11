@@ -11,6 +11,9 @@ use semio_s_plugin_norm_app_surface::{CatalogueCell, CatalogueColumn, CatalogueR
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_vdi3805_model::{CONNECTION_TYPE_ROWS, FILTER_CLASS_ROWS, PRESSURE_CLASS_ROWS, SHEET_NUMERIC_BOUNDS_AIRFLOW, SHEET_NUMERIC_BOUNDS_DN, SHEET_NUMERIC_BOUNDS_16_PRESSURE_DROP_PA};
 
+#[path = "../../../🧭️spec-trace/🦀️.rs"]
+mod spec_trace;
+
 pub const BODY_CATALOGUE: &str = "norm.vdi3805.play.catalogue";
 
 pub fn definition() -> PanelTabDefinition {
@@ -26,14 +29,13 @@ fn connection_type_table() -> CatalogueTable {
         clause: ClauseId::new("VDI 3805", "1", "6.2"),
         columns: vec![
             CatalogueColumn { id: "code", label_en: "Code", label_de: "Code", unit: None },
-            CatalogueColumn { id: "en", label_en: "Meaning", label_de: "Bedeutung", unit: None },
-            CatalogueColumn { id: "de", label_en: "DE", label_de: "DE", unit: None },
+            CatalogueColumn { id: "meaning", label_en: "Meaning", label_de: "Bedeutung", unit: None },
         ],
         rows: CONNECTION_TYPE_ROWS
             .iter()
             .map(|(code, en, de)| CatalogueRow {
                 id: (*code).into(),
-                cells: vec![CatalogueCell::text(*code), CatalogueCell::text(*en), CatalogueCell::text(*de)],
+                cells: vec![CatalogueCell::text(*code), CatalogueCell::localized(*en, *de)],
             })
             .collect(),
     }
@@ -69,14 +71,13 @@ fn filter_class_table() -> CatalogueTable {
         clause: ClauseId::new("VDI 3805", "10", "1"),
         columns: vec![
             CatalogueColumn { id: "code", label_en: "Class", label_de: "Klasse", unit: None },
-            CatalogueColumn { id: "en", label_en: "Meaning", label_de: "Bedeutung", unit: None },
-            CatalogueColumn { id: "de", label_en: "DE", label_de: "DE", unit: None },
+            CatalogueColumn { id: "meaning", label_en: "Meaning", label_de: "Bedeutung", unit: None },
         ],
         rows: FILTER_CLASS_ROWS
             .iter()
             .map(|(code, en, de)| CatalogueRow {
                 id: (*code).into(),
-                cells: vec![CatalogueCell::text(*code), CatalogueCell::text(*en), CatalogueCell::text(*de)],
+                cells: vec![CatalogueCell::text(*code), CatalogueCell::localized(*en, *de)],
             })
             .collect(),
     }
@@ -121,14 +122,16 @@ fn bound_table(id: &'static str, title_en: &'static str, title_de: &'static str,
 
 /// 📚️ Normative reference tables shown beside examples.
 pub fn catalogue_tables() -> Vec<CatalogueTable> {
-    vec![
+    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
+    tables.extend([
         connection_type_table(),
         pressure_class_table(),
         filter_class_table(),
         airflow_domain_table(),
         bound_table("dn-domain", "DN domain", "DN-Bereich", "1", "6.1", None, SHEET_NUMERIC_BOUNDS_DN, 0),
         bound_table("pressure-drop-domain", "Pressure drop domain", "Druckverlust-Bereich", "16", "4.2", Some("Pa"), SHEET_NUMERIC_BOUNDS_16_PRESSURE_DROP_PA, 0),
-    ]
+    ]);
+    tables
 }
 
 /// 🏷️ Alias used by the shared catalogue unit-test template.
@@ -141,7 +144,8 @@ pub fn render(
     locale: semio_ui_locale::Locale,
     controller_id: &'static str,
     windows: &TreeWindows<'_>,
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, windows)
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, windows, report)
 }
 

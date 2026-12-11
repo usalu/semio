@@ -1,0 +1,56 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts
+@@
+-  const first=job.step(2);expect(first.done).toBe(false);expect(first.completed).toBe(1);
++  const first=job.step(2);expect(first.done).toBe(false);expect(first.completed).toBe(0);expect(first.indexed).toBeGreaterThan(0);
+@@
+-  for(let i=0;i<20;i++){const progress=cancelled.step(1);expect(progress.pending).toBeLessThanOrEqual(wide.maxPending);expect(progress.done).toBe(false);}
++  for(let i=0;i<20;i++){const progress=cancelled.step(1);if(i===0)expect(progress.pending).toBeLessThanOrEqual(2);expect(progress.pending).toBeLessThanOrEqual(wide.maxPending);expect(progress.done).toBe(false);}
+@@
+   cancelled.cancel();expect(()=>cancelled.take()).toThrow();expect(()=>cancelled.step(1)).toThrow();
++  const building=new SvgImportJob(source,"building");let built;do{built=building.step(1);}while(built.completed<5&&!built.done);
++  expect(built.done).toBe(false);building.cancel();expect(()=>building.take()).toThrow();
+@@
+-for(const name of ["non-square-object-gradient","forward-gradient-reference-and-stops"])test(`SVG gradient ${name} preserves rendered colors against Sharp`,async()=>{
++test("gradient indexing reports progress and rejects duplicate IDs during work",()=>withParser(()=>{
++  const job=new SvgImportJob('<svg><defs><linearGradient id="g"/><linearGradient id="g"/></defs></svg>',"duplicate");
++  expect(job.step(1).indexed).toBe(1);expect(()=>{while(!job.step(1).done){}}).toThrow();expect(()=>job.take()).toThrow();
++}));
++
++test("nested gradient definitions retain forward references",()=>withParser(()=>{
++  const source='<svg><rect width="2" height="3" fill="url(#inner)"/><defs><linearGradient id="outer"><linearGradient id="inner"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></linearGradient></defs></svg>';
++  const job=new SvgImportJob(source,"nested");while(!job.step(1).done){}
++  expect((job.take().layers[0] as any).children[0].attributes.fill.kind).toBe("linearGradient");
++}));
++
++for(const name of ["non-square-object-gradient","forward-gradient-reference-and-stops"])test(`SVG gradient ${name} preserves rendered colors against Sharp`,async()=>{
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
+@@
+-    let progress=job.step(2).unwrap();assert!(!progress.done);assert_eq!(progress.completed,1);assert!(job.take().is_err());
++    let progress=job.step(2).unwrap();assert!(!progress.done);assert_eq!(progress.completed,0);assert!(progress.indexed>0);assert!(job.take().is_err());
+@@
+-    for _ in 0..20 {let progress=cancelled.step(1).unwrap();assert!(progress.pending<=max&&!progress.done);}
++    for i in 0..20 {let progress=cancelled.step(1).unwrap();if i==0{assert!(progress.pending<=2);}assert!(progress.pending<=max&&!progress.done);}
+@@
+     cancelled.cancel();assert!(cancelled.take().is_err());assert!(cancelled.step(1).is_err());
++    let mut building=super::SvgImportJob::new(&source,"building").unwrap();loop{let progress=building.step(1).unwrap();assert!(!progress.done);if progress.completed>=5{break;}}building.cancel();assert!(building.take().is_err());
+@@
+-#[semio_framework_async_macros::async_test]
++#[test]
++fn svg_gradient_index_reports_progress_and_rejects_duplicate_ids() {
++    let mut job=super::SvgImportJob::new("<svg><defs><linearGradient id=\"g\"/><linearGradient id=\"g\"/></defs></svg>","duplicate").unwrap();
++    assert_eq!(job.step(1).unwrap().indexed,1);
++    assert!(loop{match job.step(1){Err(_)=>break true,Ok(progress) if progress.done=>break false,_=>{}}});
++    assert!(job.take().is_err());
++}
++
++#[test]
++fn nested_svg_gradient_definitions_retain_forward_references() {
++    use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle};
++    let source="<svg><rect width=\"2\" height=\"3\" fill=\"url(#inner)\"/><defs><linearGradient id=\"outer\"><linearGradient id=\"inner\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></linearGradient></defs></svg>";
++    let mut job=super::SvgImportJob::new(source,"nested").unwrap();while !job.step(1).unwrap().done{}
++    let document=job.take().unwrap();let DrawingLayerNode::Group(group)=&document.layers[0] else{panic!("expected root group")};let DrawingLayerNode::Path(path)=&group.children[0] else{panic!("expected path")};assert!(matches!(path.base.attributes.fill,Some(FillStyle::LinearGradient {..})));
++}
++
++#[semio_framework_async_macros::async_test]
+*** End Patch

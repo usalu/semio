@@ -1,0 +1,56 @@
+[
+  {
+    "name": "original source and command",
+    "instance": 1,
+    "base": 11,
+    "generation": 4,
+    "revision": 1,
+    "tool": "canvasPointerDown",
+    "accept": true
+  },
+  {
+    "name": "replacement issuer",
+    "instance": 2,
+    "base": 11,
+    "generation": 4,
+    "revision": 1,
+    "tool": "canvasPointerDown",
+    "accept": false
+  },
+  {
+    "name": "replacement base",
+    "instance": 1,
+    "base": 12,
+    "generation": 4,
+    "revision": 1,
+    "tool": "canvasPointerDown",
+    "accept": false
+  },
+  {
+    "name": "replacement generation",
+    "instance": 1,
+    "base": 11,
+    "generation": 5,
+    "revision": 1,
+    "tool": "canvasPointerDown",
+    "accept": false
+  },
+  {
+    "name": "replacement revision",
+    "instance": 1,
+    "base": 11,
+    "generation": 4,
+    "revision": 2,
+    "tool": "canvasPointerDown",
+    "accept": false
+  },
+  {
+    "name": "replacement command",
+    "instance": 1,
+    "base": 11,
+    "generation": 4,
+    "revision": 1,
+    "tool": "canvasPointerUp",
+    "accept": false
+  }
+]

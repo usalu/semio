@@ -5,6 +5,87 @@ use serde_json::Value;
 
 const VECTORS: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/🌡️comfort-vectors/🔣️.json");
 
+#[test]
+fn annual_fan_input_at_the_recorded_operating_point_matches_shared_vectors() {
+    for row in include_str!("fan-input.tsv").lines().skip(1) {
+        let [name, sfp, flow, hours, expected]: [&str; 5] = row.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let input = |value: &str| value.parse::<f64>().unwrap();
+        let result = part_5_1::fan_energy_kwh(input(sfp), input(flow), input(hours));
+        if expected == "unverified" {
+            assert_eq!(result, None, "{name}");
+        } else {
+            close(result.unwrap(), input(expected), 1e-9, name);
+        }
+    }
+}
+
+#[test]
+fn annual_fan_input_is_information_when_above_the_old_reference() {
+    let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
+    let system = &mut document.vent_systems[0];
+    system.sfp_w_m3_s = 1400.0;
+    system.fan_q_v_m3_s = 0.5;
+    system.fan_t_run_h = 2000.0;
+    system.design_airflow_m3_h = 3600.0;
+    let check_id = format!("din16798-5-1.fan.{}", system.id);
+    let report = check_full_environment(&document);
+    let estimate = report.checks.iter().find(|check| check.id == check_id).unwrap();
+    assert_eq!(estimate.status, CheckStatus::Info);
+    assert!(estimate.explanation.en.starts_with("1400.0 kWh/a"));
+    assert!(estimate.explanation.de.starts_with("1400.0 kWh/a"));
+    assert!(estimate.remedies.is_empty());
+
+    document.vent_systems[0].fan_t_run_h = 8785.0;
+    let report = check_full_environment(&document);
+    let missing_basis = report.checks.iter().find(|check| check.id == check_id).unwrap();
+    assert_eq!(missing_basis.status, CheckStatus::UnverifiedBasis);
+    assert!(missing_basis.remedies.is_empty());
+}
+
+#[test]
+fn slovenian_monthly_neutral_vectors() {
+    for line in include_str!("../../🌀️vent-and-envelope-evaluation/slovenia-monthly.tsv").lines().skip(1) {
+        let fields: Vec<_> = line.split('\t').collect();
+        let actual = vent_and_envelope_evaluation::slovenia_monthly::monthly_energy_kwh(fields[1], fields[2], fields[3].parse().unwrap(), fields[4].parse().unwrap(), fields[5].parse().ok(), fields[6].parse().ok(), fields[7].parse().ok(), fields[8].parse().ok());
+        if fields[9] == "invalid" { assert_eq!(actual, None, "{}", fields[0]); } else { close(actual.unwrap(), fields[9].parse().unwrap(), 1e-8, fields[0]); }
+    }
+}
+
+#[test]
+fn slovenian_monthly_fan_evidence_reaches_the_normal_report() {
+    use semio_s_artifact_norm_din16798_model::MonthlyFanEvidence;
+    let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
+    document.vent_systems[0].monthly_fan_evidence = Some(MonthlyFanEvidence { scope: "slovenianSimplified".into(), reference: "plan A".into(), year: 2024, m04_hours: Some(720.0), supply_power_kw: Some(0.4), extract_power_kw: Some(0.2), control_factor: Some(0.85), ..Default::default() });
+    let id = format!("din16798-5-2.si-monthly.{}.04", document.vent_systems[0].id);
+    let report = check_full_environment(&document);
+    let annual_id = format!("din16798-5-2.si-annual.{}", document.vent_systems[0].id);
+    assert_eq!(report.checks.iter().find(|check| check.id == annual_id).unwrap().status, CheckStatus::UnverifiedBasis);
+    let check = report.checks.iter().find(|check| check.id == id).unwrap();
+    assert_eq!(check.status, CheckStatus::Info);
+    assert!(check.explanation.en.starts_with("367.20 kWh"));
+    document.vent_systems[0].monthly_fan_evidence.as_mut().unwrap().m04_hours = Some(721.0);
+    let report = check_full_environment(&document);
+    assert_eq!(report.checks.iter().find(|check| check.id == id).unwrap().status, CheckStatus::UnverifiedBasis);
+    let evidence = document.vent_systems[0].monthly_fan_evidence.as_mut().unwrap();
+    evidence.m01_hours = Some(1.0);
+    evidence.m02_hours = Some(1.0);
+    evidence.m03_hours = Some(1.0);
+    evidence.m04_hours = Some(1.0);
+    evidence.m05_hours = Some(1.0);
+    evidence.m06_hours = Some(1.0);
+    evidence.m07_hours = Some(1.0);
+    evidence.m08_hours = Some(1.0);
+    evidence.m09_hours = Some(1.0);
+    evidence.m10_hours = Some(1.0);
+    evidence.m11_hours = Some(1.0);
+    evidence.m12_hours = Some(1.0);
+    let report = check_full_environment(&document);
+    let annual = report.checks.iter().find(|check| check.id == annual_id).unwrap();
+    assert_eq!(annual.status, CheckStatus::Info);
+    assert!(annual.explanation.en.starts_with("6.12 kWh"));
+
+}
+
 fn section(name: &str) -> Vec<Value> {
     serde_json::from_str::<Value>(VECTORS).expect("the committed vectors parse")[name].as_array().cloned().unwrap_or_else(|| panic!("section {name}"))
 }

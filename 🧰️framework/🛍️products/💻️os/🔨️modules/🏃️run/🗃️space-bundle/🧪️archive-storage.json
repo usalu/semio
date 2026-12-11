@@ -1,0 +1,17 @@
+{
+  "reference": "nested/source",
+  "invalidReferences": [
+    "",
+    "../escape",
+    "/absolute",
+    "C:drive",
+    "one\\two",
+    "a/../b",
+    "a//b"
+  ],
+  "parentPack": "root",
+  "parentSpr": "history",
+  "memberEnvelope": "child-history",
+  "memberId": "catalog-1",
+  "slot": "catalog"
+}

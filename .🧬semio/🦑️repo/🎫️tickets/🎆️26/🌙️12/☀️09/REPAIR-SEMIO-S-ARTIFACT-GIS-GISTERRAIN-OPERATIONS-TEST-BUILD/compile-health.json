@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-gis-gisterrain-operations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796798177061,
+ "digest": "8621de667e621581",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_gis_gisterrain_operations",
+  "message": "the trait bound `ImportedMap: serde::Serialize` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/📦️packages/🦀️rust/./././././././../../../🧬️mutations/📥change-imported-features/🦀️.rs",
+  "line": 16
+ }
+}

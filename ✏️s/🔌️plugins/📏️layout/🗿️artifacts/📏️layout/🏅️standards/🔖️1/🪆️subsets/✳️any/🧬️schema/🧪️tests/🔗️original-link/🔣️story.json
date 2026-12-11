@@ -1,0 +1,12 @@
+{
+  "id": "story-1",
+  "content": "Hello 雪",
+  "styleRuns": [
+    {
+      "start": 0,
+      "end": 5,
+      "paragraphStyleId": "body",
+      "characterStyleId": null
+    }
+  ]
+}

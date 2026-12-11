@@ -1,0 +1,3 @@
+# VDI transparent wrapper derive annotations
+
+`RecordFamilyId(String)` and `SheetId(u16)` are single-field tuple wrappers. Their serde `rename_all` attributes named no fields and had no effect on their scalar wire representation, but the value derive checks serde and value container attributes for agreement. Removed these two vacuous serde annotations while retaining `value(transparent)` and serde derives. Both serializers continue to represent each wrapper as its inner scalar. The native aggregate build was already queued before this edit; it may need a fresh source snapshot to verify the fix.

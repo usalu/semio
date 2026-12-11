@@ -1,5 +1,6 @@
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {publishRefusalV1,readRefusalsV1,transientBackoffMsV1,transientRefusalCountV1,transientStartV1} from "../../🚦️canary/🟦️.ts";
@@ -80,19 +81,20 @@ test("the group server goes first when it is fresh, and the lowest fresh id when
 });
 
 test("churn does not restart the wait: a digest that changes every minute is adopted after fifteen minutes of continuous waiting, a refused one never, and the wait starts again only after the running digest was reached",async()=>{
+ let clock=Date.now();
  const store=temp("store"),root=temp("w"),other=temp("o");
  put(other,`${module_}/x/🟦️.ts`,"export const x=1;\n");
- await seedV1({worktree:other,storeRoot:store,originId:"g1-m09",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false});
- const options:ReplicaOptionsV1={worktree:root,storeRoot:store,originId:"g1-m12",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false};
+ await seedV1({worktree:other,storeRoot:store,originId:"g1-m09",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false,now:()=>clock});
+ const options:ReplicaOptionsV1={worktree:root,storeRoot:store,originId:"g1-m12",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false,now:()=>clock};
  mkdirSync(root,{recursive:true});await joinV1(options);
- const replica=await openReplicaV1(options),sender=await openReplicaV1({worktree:other,storeRoot:store,originId:"g1-m09",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false});
+ const replica=await openReplicaV1(options),sender=await openReplicaV1({worktree:other,storeRoot:store,originId:"g1-m09",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false,now:()=>clock});
  await followOnceV1(replica);await applyQueue(replica,undefined);
  const running=await codeDigestV1(join(root,module_));
  await sealCodeV1({root,moduleRoot:join(root,module_),digest:running,digestOf:codeDigestV1});
- let clock=Date.now();
+ 
  const state=createAdmissionStateV1(),beat=async():Promise<void>=>{for(const who of ["g1-server","g1-m01","g1-m02","g1-m05"])await attest(store,who,running,clock);await attest(store,"g1-m12",running,clock);};
  const digests:string[]=[],started=clock;
- const edit=async(n:number):Promise<string>=>{put(other,`${module_}/x/🟦️.ts`,`export const x=${n+10};\n`);await publishOnceV1(sender);await followOnceV1(replica);await applyQueue(replica,undefined);const digest=await codeDigestV1(join(root,module_));digests.push(digest);return digest;};
+ const edit=async(n:number):Promise<string>=>{put(other,`${module_}/x/🟦️.ts`,`export const x=${n+10};\n`);utimesSync(join(other,module_,"x","🟦️.ts"),clock/1000,clock/1000);await publishOnceV1(sender);await followOnceV1(replica);await applyQueue(replica,undefined);const digest=await codeDigestV1(join(root,module_));digests.push(digest);return digest;};
  const ask=(digest:string)=>admitCodeV1(replica,{digest,running,moduleRoot:join(root,module_),bounded,state,now:()=>clock});
  let verdictAt=-1;
  for(let minute=0;minute<=16;minute++){
@@ -186,12 +188,12 @@ test("a daemon on the fallback code because the worktree code did not start refu
 });
 
 test("a code that the watchdog ended while it was new is refused and the daemon steps aside, an end before its first run or long after it is not blamed",async()=>{
- for(const [first,ended,blamed] of [[-120_000,-30_000,true],[-3_000_000,-30_000,false],[-30_000,-120_000,false]] as const){
+ for(const [first,ended,blamed,judged] of [[-120_000,-30_000,true,"own"],[-3_000_000,-30_000,false,"own"],[-30_000,-120_000,false,"own"],[-120_000,-30_000,false,"older"]] as const){
   const store=temp("store"),running=temp("run"),worktree=temp("w"),now=Date.now();
-  put(running,"x/🟦️.ts","export const a=1;\n");put(worktree,"a.txt","alpha\n");
+  put(running,"x/🟦️.ts","export const a=1;\n");put(running,"🔁️replica/🛟️supervisor/🟦️.ts","export const supervisor=1;\n");put(worktree,"a.txt","alpha\n");
   const digest=await codeDigestV1(running);
   await recordRunV1(worktree,digest,now+first);
-  put(worktree,".cache/f/boot/loop-blocked-restart.json",JSON.stringify({version:1,count:1,pid:1,wallMs:now+ended,lagMs:130_000,phase:"run",reason:"blocked",activity:"sweep",sample:null}));
+  put(worktree,".cache/f/boot/loop-blocked-restart.json",JSON.stringify({version:1,count:1,pid:1,wallMs:now+ended,lagMs:130_000,phase:"run",reason:"blocked",judge:createHash("sha256").update(judged==="own"?readFileSync(join(running,"🔁️replica","🛟️supervisor","🟦️.ts")):"older supervisor").digest("hex"),activity:"sweep",sample:null}));
   const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:running,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true})};
   await seedV1(options);
   const done=runV1(options,controller.signal,event=>events.push(event));

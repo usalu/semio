@@ -7,7 +7,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {bootLimitsV1,stallDueV1,stampLogLineV1} from "../🟦️.ts";
+import {bootLimitsV1,directiveVerdictV1,stallDueV1,stampLogLineV1} from "../🟦️.ts";
 
 const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🔣️.json"),"utf8")) as {limits:{env:Record<string,string>;expected:unknown}[];stall:{phase:string;progressAtMs:number;nowMs:number;stallMs:number;expected:boolean}[];stamp:{line:string;atMs:number;expected:string}[]};
 
@@ -25,4 +25,13 @@ test("the boot limits, the stall rule and the log stamp match the fixture",()=>{
 test("an independent python oracle agrees with every vector",()=>{
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
  expect(run.status,run.stdout+run.stderr).toBe(0);
+});
+
+test("an order file gets the verdict of the fixture",()=>{
+ const rows=(fixture as unknown as {directive:{name:string;present:boolean;content?:unknown;originId:string;handled:number;expected:string}[]}).directive;
+ expect(rows.length).toBeGreaterThan(10);
+ for(const row of rows){
+  const got=directiveVerdictV1(row.present?row.content:undefined,row.originId,row.handled),label=got.kind==="refused"?`refused-${got.why}`:got.kind;
+  expect(label,row.name).toBe(row.expected);
+ }
 });

@@ -69,7 +69,7 @@ export function modelChecks(a) {
   }
   edit("load-nodal-value", { 2: [76], 3: [82] }, "loadNodal", "Load Cases", "Value", ["load.value"], 7000, undefined, rowShows(/\b7000\b/));
   if (d === 3) { edit("load-nodal-dof", { 3: [83] }, "loadNodal", "Load Cases", "Degree of Freedom", ["load.dof"]); edit("load-nodal-node", { 3: [83] }, "loadNodal", "Load Cases", "Node", ["load.node-id"], undefined, undefined, undefined, v => new RegExp("@ " + esc(v) + "\\b")); }
-  edit("load-area-pressure", { 2: [78], 3: [86] }, "loadArea", "Load Cases", "Pressure", ["load.pressure", "load.value"], 1800, undefined, rowShows(/\b1800\b/));
+  edit("load-area-pressure", { 2: [78], 3: [86] }, "loadArea", "Load Cases", "Pressure", ["load.pressure", "load.value"], 1800, undefined, rowShows(/\b1800\b/), d === 2 ? v => new RegExp("^" + esc(v) + " Pa @ r1") : undefined);
   const MEMBER_ROW = new RegExp(String.raw`N/m @ ${a.memberTarget}\b`);
   for (const w of d === 2 ? ["Wx", "Wy"] : ["Wx", "Wy", "Wz"]) add(`edit.load-member-${w.toLowerCase()}`, "inspection", `Member load > ${w}`, `Member load ${w} applies after adding a member UDL by action`, { 2: [77], 3: [w === "Wz" ? 84 : 85] }, async x => {
     await x.workbench(); await x.expandGroup("Load Cases");

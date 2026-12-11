@@ -18,15 +18,16 @@
  * @see ../🖼️svg/🟦️.ts — `writeSvg` (writes the sheet metadata)
  * @see https://www.iso.org/standard/3925.html — ISO 128-30 views and ISO 5456-2 orthographic representations
  */
-import { PLANAR_VIEWPOINTS, type Asset, type Language, type Text, type PlanarViewpoint, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
+import { PLANAR_VIEWPOINTS, type ArchitecturalDrawing, type Asset, type DrawingKind, type Language, type Slug, type Text, type PlanarViewpoint, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
 import { LAYERS, type AxonometricProjection, type AxonometricSpec, type DepictionOptions, type DrawingItem, type DrawingScene, type EvaluatedState, type EvaluationQuery, type LayerId, type ModelLayer, type ModelScene, type Fidelity, type PathCommand, type View } from "../../🔗️contracts/🟦️.ts";
 import { resolveViewpoints, type DrawOptions, type DrawingSource, type DrawingUnavailable } from "../../🔭️multiview/🟦️.ts";
 import { Canvas } from "../../🎨️depiction/🧱️canvas/🟦️.ts";
-import { type Analysis, AXONOMETRIC_NAMES, VIEW_TITLES, depict, modelScene } from "../../🎨️depiction/🟦️.ts";
+import { type Analysis, AXONOMETRIC_NAMES, VIEW_TITLES, depict, depictDrawing, modelDrawing, modelScene, type DrawingOptions } from "../../🎨️depiction/🟦️.ts";
+import { drawingsAt } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
 import { THEMES, tx } from "../../🎨️depiction/🖍️palette/🟦️.ts";
 import type { ModelFlow } from "../../🎨️depiction/🌊️flow-view/📐️model/🟦️.ts";
 import { viewpointCaption } from "../../🎨️depiction/✂️section/🟦️.ts";
-import { scaleBarMetres } from "../../🎨️depiction/🏷️annotations/🟦️.ts";
+import { queryCaption, scaleBarMetres } from "../../🎨️depiction/🏷️annotations/🟦️.ts";
 import { circleCommands, commandsOf } from "../../🎨️depiction/📐️geometry/🟦️.ts";
 import { ANNOTATION_PEN_MM, ANNOTATION_TEXT_MM, LABEL_TEXT_MM, formatNumber } from "../../📐️units/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
@@ -99,11 +100,11 @@ function figureBox(scene: DrawingScene): Box {
 
 const moved = (c: PathCommand, dx: number, dy: number): PathCommand => (c.op === "Z" ? c : c.op === "C" ? { op: "C", x1: c.x1 + dx, y1: c.y1 + dy, x2: c.x2 + dx, y2: c.y2 + dy, x: c.x + dx, y: c.y + dy } : { op: c.op, x: c.x + dx, y: c.y + dy });
 
-function place(canvas: Canvas, scene: DrawingScene, viewpoint: Viewpoint, dx: number, dy: number): void {
+function place(canvas: Canvas, scene: DrawingScene, prefix: string, dx: number, dy: number): void {
   for (const layer of scene.layers)
     for (const item of layer.items as readonly DrawingItem[]) {
-      const id = `${viewpoint}:${item.id}`;
-      if (item.kind === "text") canvas.text(layer.id, id, { x: item.x + dx, y: item.y + dy }, item.text, item.sizeMm, item.color, { anchor: item.anchor, ...(item.weight ? { weight: item.weight } : {}) });
+      const id = `${prefix}:${item.id}`;
+      if (item.kind === "text") canvas.text(layer.id, id, { x: item.x + dx, y: item.y + dy }, item.text, item.sizeMm, item.color, { anchor: item.anchor, ...(item.weight ? { weight: item.weight } : {}), ...(item.rotationDeg ? { rotationDeg: item.rotationDeg } : {}) });
       else canvas.path(layer.id, id, item.commands.map((c) => moved(c, dx, dy)), { ...(item.stroke ? { stroke: item.stroke } : {}), ...(item.fill ? { fill: item.fill } : {}), ...(item.value ? { value: item.value } : {}), ...(item.bone ? { bone: item.bone } : {}), ...(item.region ? { region: item.region } : {}) });
     }
 }
@@ -241,8 +242,7 @@ export function composeSheet(scenes: Readonly<Record<PlanarViewpoint, DrawingSce
   const box = canvas.box!;
   let y = box.maxY + 8;
   const meta = side.metadata;
-  const q = meta.query;
-  const when = q.kind === "pose" ? q.pose : q.kind === "clip" ? `${q.clip} @ ${formatNumber(q.timeS, 2, language)} s` : `${q.from} → ${q.to} @ ${formatNumber(q.timeS, 2, language)} s`;
+  const when = queryCaption(meta.queryTitle, meta.query, language);
   canvas.text("annotations", "title:asset", { x: box.minX, y: y + ANNOTATION_TEXT_MM }, `${meta.title[language]} · ${SHEET_TITLE[language]}`, ANNOTATION_TEXT_MM, s.ink, { weight: "bold" });
   canvas.text("annotations", "title:scale", { x: box.minX, y: y + ANNOTATION_TEXT_MM + 3 }, `1:${meta.scale.denominator} · ${VIEW_TITLES[meta.view][language]} · ${when}`, LABEL_TEXT_MM, s.ink);
   canvas.text("annotations", "title:projection", { x: box.minX, y: y + ANNOTATION_TEXT_MM + 5.6 }, PROJECTION_NAMES[projection][language], LABEL_TEXT_MM, s.ink);
@@ -314,6 +314,141 @@ export function modelSheet(state: EvaluatedState, options: { readonly projection
   const base = scenes.elevation;
   return { units: "m", asset: base.asset, timeS: base.timeS, representation: base.representation, layers };
 }
+
+//#region 🏛️Drawing set
+/** 🧱️ The rows of a drawing sheet in reading order: the plans (site plan, floor plans from the cellar up, roof plan), the sections, the elevations. */
+export const DRAWING_SHEET_ROWS: readonly (readonly DrawingKind[])[] = [["site-plan", "floor-plan", "roof-plan"], ["section"], ["elevation"]];
+
+/** 📏️ The width in millimetres at which a row of a drawing sheet wraps: an A0 sheet in landscape. */
+export const DRAWING_SHEET_WIDTH_MM = 1189;
+
+/** 🏷️ The name of a drawing sheet. */
+export const DRAWING_SHEET_TITLE = tx("Drawing set", "Planset");
+
+/** 🧾️ One drawing of a set with the scene it was depicted into. */
+export type DrawingCell = { readonly drawing: Pick<ArchitecturalDrawing, "id" | "kind" | "title">; readonly scene: DrawingScene };
+
+/** 📍️ Where a drawing sits on a drawing sheet: its row, its top left corner and the size of its scene, millimetres on the sheet before margins. */
+export type DrawingPlacement = { readonly id: Slug; readonly row: number; readonly xMm: number; readonly yMm: number; readonly widthMm: number; readonly heightMm: number };
+
+function rowsOf(cells: readonly DrawingCell[]): readonly (readonly DrawingCell[])[] {
+  const placed = DRAWING_SHEET_ROWS.map((kinds) => cells.filter((cell) => kinds.includes(cell.drawing.kind)));
+  const known = new Set(placed.flat());
+  const rest = cells.filter((cell) => !known.has(cell));
+  return [...placed, rest].filter((row) => row.length > 0);
+}
+
+/** 🦄 Composes the depicted drawings of one set into one sheet: rows by kind (plans, sections, elevations), each row wrapped at {@link DRAWING_SHEET_WIDTH_MM}, every drawing under its bilingual title, with one scale bar and one title block. All scenes share one paper scale and are drawn without margins and captions of their own (see {@link resolveDrawingSheet}); the language has no default. */
+export function composeDrawingSheet(cells: readonly DrawingCell[], language: Language): { readonly scene: DrawingScene; readonly placements: readonly DrawingPlacement[] } {
+  const first = cells[0]?.scene;
+  if (first === undefined) throw new Error("a drawing sheet needs at least one drawing");
+  const k = first.metadata.mmPerMetre;
+  for (const { scene } of cells) if (scene.metadata.mmPerMetre !== k) throw new Error(`the drawings of a sheet share one scale, got ${scene.metadata.mmPerMetre} and ${k} mm per metre`);
+  const canvas = new Canvas();
+  const background = first.background ?? THEMES.light.background;
+  const theme = Object.values(THEMES).find((t) => t.background === background) ?? THEMES.light;
+  const s: Sheeter = { canvas, ink: theme.ink, language, k };
+  const placements: DrawingPlacement[] = [];
+  const CAPTION_MM = 6;
+  let y = 0;
+  rowsOf(cells).forEach((row, rowIndex) => {
+    let x = 0;
+    let rowHeight = 0;
+    let top = y;
+    for (const cell of row) {
+      const { scene } = cell;
+      if (x > 0 && x + scene.widthMm > DRAWING_SHEET_WIDTH_MM) {
+        top += rowHeight + GAP_Y_MM;
+        x = 0;
+        rowHeight = 0;
+      }
+      place(canvas, scene, cell.drawing.id, x, top + CAPTION_MM);
+      canvas.text("annotations", `caption:${cell.drawing.id}`, { x: x + 2.5, y: top + CAPTION_MM - 2.5 }, `${cell.drawing.title[language]} · 1:${scene.metadata.scale.denominator}`, ANNOTATION_TEXT_MM, s.ink, { weight: "bold" });
+      placements.push({ id: cell.drawing.id, row: rowIndex, xMm: x, yMm: top + CAPTION_MM, widthMm: scene.widthMm, heightMm: scene.heightMm });
+      x += scene.widthMm + GAP_X_MM;
+      rowHeight = Math.max(rowHeight, scene.heightMm + CAPTION_MM);
+    }
+    y = top + rowHeight + GAP_Y_MM;
+  });
+  const box = canvas.box!;
+  const meta = first.metadata;
+  const when = queryCaption(meta.queryTitle, meta.query, language);
+  let at = box.maxY + 8;
+  canvas.text("annotations", "title:asset", { x: box.minX, y: at + ANNOTATION_TEXT_MM }, `${meta.title[language]} · ${DRAWING_SHEET_TITLE[language]}`, ANNOTATION_TEXT_MM, s.ink, { weight: "bold" });
+  canvas.text("annotations", "title:scale", { x: box.minX, y: at + ANNOTATION_TEXT_MM + 3 }, `1:${meta.scale.denominator} · ${VIEW_TITLES[meta.view][language]} · ${when}`, LABEL_TEXT_MM, s.ink);
+  at += ANNOTATION_TEXT_MM + 6.6;
+  scaleBar(s, box.minX, at, meta.scale.denominator);
+  const done = canvas.finish(MARGIN_MM);
+  return {
+    scene: { widthMm: done.widthMm, heightMm: done.heightMm, background: first.background, layers: LAYERS.flatMap((id: LayerId) => done.layers.filter((layer) => layer.id === id)), legends: [], metadata: { ...meta, drawing: "set", origin: { xMm: done.origin.x, yMm: done.origin.y } } },
+    placements: placements.map((p) => ({ ...p, xMm: p.xMm + done.origin.x, yMm: p.yMm + done.origin.y })),
+  };
+}
+
+/** 🏛️ The ids of a request: the listed drawings in the order the representation of the scale authors them, or every drawing (`"all"`); throws for a scale without drawings. */
+export function drawingIdsOf(asset: Asset, denominator: number, ids: readonly Slug[] | "all"): readonly Slug[] {
+  const known = drawingsAt(asset, denominator).map((drawing) => drawing.id);
+  if (known.length === 0) throw new Error(`asset "${asset.id}" has no drawings at 1:${denominator}`);
+  return ids === "all" ? known : ids;
+}
+
+/** 🐙 The drawing sheet of a set: every drawing of `ids` (or `"all"`) depicted at one scale without margin, scale bar, dimension and caption of its own, composed by {@link composeDrawingSheet}. Throws as `depictDrawing` does. */
+export function resolveDrawingSheet(asset: Asset, denominator: number, ids: readonly Slug[] | "all", language: Language, options: DrawingOptions): { readonly scene: DrawingScene; readonly placements: readonly DrawingPlacement[]; readonly drawings: readonly ArchitecturalDrawing[] } {
+  const wanted = drawingIdsOf(asset, denominator, ids);
+  const all = drawingsAt(asset, denominator);
+  const quiet = { ...options, language, marginMm: 0, transparent: false, annotations: { ...options.annotations, dimensions: false, scaleBar: false, labels: false, legend: false } } as DrawingOptions;
+  const drawings = wanted.map((id) => all.find((drawing) => drawing.id === id)!);
+  const cells = wanted.map((id, i) => ({ drawing: drawings[i]!, scene: depictDrawing(asset, denominator, id, quiet) }));
+  return { ...composeDrawingSheet(cells, language), drawings };
+}
+
+const DRAWING_PREFIX = (id: string): string => id.toUpperCase().replace(/[^A-Z0-9]+/gu, "-");
+
+/** 🪜️ The CAD model-space sheet of a set in metres at full size: the model scenes of the drawings laid out in the rows of {@link DRAWING_SHEET_ROWS} with the paper gaps of the printed sheet at `denominator`, every layer prefixed by its drawing (`GROUND-FLOOR-PLAN-STAFFAGE-BODY`) and one `SHEET-LABELS` layer with the localized titles at 2.5 mm paper. */
+export function modelDrawingSheet(asset: Asset, denominator: number, ids: readonly Slug[] | "all", options: { readonly language: Language }): ModelScene {
+  const wanted = drawingIdsOf(asset, denominator, ids);
+  const all = drawingsAt(asset, denominator);
+  const cells = wanted.map((id) => ({ drawing: all.find((drawing) => drawing.id === id)!, model: modelDrawing(asset, denominator, id, { language: options.language }) }));
+  const boxOf = (scene: ModelScene): Box => {
+    const points = scene.layers.flatMap((layer) => layer.polylines.flatMap((line) => line.points));
+    if (points.length === 0) throw new Error(`the model scene of drawing of ${scene.asset} has no outline`);
+    return { minX: Math.min(...points.map((q) => q.x)), minY: Math.min(...points.map((q) => q.y)), maxX: Math.max(...points.map((q) => q.x)), maxY: Math.max(...points.map((q) => q.y)) };
+  };
+  const gapX = (GAP_X_MM * denominator) / 1000;
+  const gapY = (GAP_Y_MM * denominator) / 1000;
+  const wrap = (DRAWING_SHEET_WIDTH_MM * denominator) / 1000;
+  const layers: ModelLayer[] = [];
+  const texts: { at: { x: number; y: number }; heightM: number; text: string }[] = [];
+  const height = (ANNOTATION_TEXT_MM * denominator) / 1000;
+  let top = 0;
+  for (const kinds of [...DRAWING_SHEET_ROWS, []]) {
+    const row = cells.filter((cell) => (kinds.length === 0 ? !DRAWING_SHEET_ROWS.some((known) => known.includes(cell.drawing.kind)) : kinds.includes(cell.drawing.kind)));
+    let x = 0;
+    let rowHeight = 0;
+    let rowTop = top;
+    for (const cell of row) {
+      const box = boxOf(cell.model);
+      const width = box.maxX - box.minX;
+      if (x > 0 && x + width > wrap) {
+        rowTop -= rowHeight + gapY;
+        x = 0;
+        rowHeight = 0;
+      }
+      const dx = x - box.minX;
+      const dy = rowTop - box.maxY;
+      const prefix = DRAWING_PREFIX(cell.drawing.id);
+      layers.push(...cell.model.layers.map((layer) => ({ ...layer, name: `${prefix}-${layer.name}`, polylines: layer.polylines.map((line) => ({ closed: line.closed, points: line.points.map((q) => ({ x: q.x + dx, y: q.y + dy })) })), texts: layer.texts.map((t) => ({ ...t, at: { x: t.at.x + dx, y: t.at.y + dy } })) })));
+      texts.push({ at: { x, y: rowTop + height * 1.2 }, heightM: height, text: `${cell.drawing.title[options.language]} · 1:${denominator}` });
+      x += width + gapX;
+      rowHeight = Math.max(rowHeight, box.maxY - box.minY + height * 3);
+    }
+    if (row.length > 0) top = rowTop - rowHeight - gapY;
+  }
+  layers.push({ name: "SHEET-LABELS", aci: 7, lineweight: 18, polylines: [], texts });
+  const base = cells[0]!.model;
+  return { units: "m", asset: base.asset, timeS: base.timeS, representation: base.representation, layers };
+}
+//#endregion 🏛️Drawing set
 
 /** 📝️ Adds the one-line note of a model scene (asset, instant, representation, viewpoint, scale, fidelity) as a TEXT on layer `STAFFAGE-NOTE` below the drawing, so a DXF or DWG states its view in its content and not only in a header. The text is 2.5 mm paper high at `denominator`. */
 export function withNote(scene: ModelScene, note: string, denominator: number): ModelScene {

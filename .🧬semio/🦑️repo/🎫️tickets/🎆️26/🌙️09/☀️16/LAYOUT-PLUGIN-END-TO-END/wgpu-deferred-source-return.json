@@ -1,0 +1,8 @@
+{
+  "title": "Deferred frame source return",
+  "events": [
+    { "context": "original", "phase": "live", "clipboardCalls": 1, "closePending": true, "interactionHeld": true },
+    { "context": "foreign", "phase": "returning", "refused": true, "clipboardCalls": 1, "interactionHeld": true },
+    { "context": "original", "phase": "returning", "clipboardCalls": 1, "closePending": false, "interactionHeld": false }
+  ]
+}

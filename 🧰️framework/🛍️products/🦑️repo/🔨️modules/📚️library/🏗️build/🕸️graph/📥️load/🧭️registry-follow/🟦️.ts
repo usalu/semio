@@ -8,15 +8,16 @@ import graphSchema from "../../🧬️schema/🔣️.json" with{type:"json"};
 import {createReadTakenMemoV1,emitGraphPassNoticeV1} from "../♻️pass-reuse/🟦️.ts";
 import type {TakenMemoV1} from "../../📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
 import {isOwnerFailureV1,registryFaultReasonV1} from "../🛟️owner-isolation/🟦️.ts";
+import {refreshSnapshotFromLiveV1,snapshotLackedFilesV1} from "../🩹️snapshot-refresh/🟦️.ts";
 
 /** 🪪️ The native roots a refused inference names because no registry row owns them yet (the two refusals of the native closure), whatever wrapper carried the message across the worker farm. */
 export function pendingOwnerRootsV1(message:string):string[]{
   return [...new Set([...message.matchAll(/Native dependency has no build project owner: (.+?) \(required by|Canonical native dependency owner required: (\S+)/gu)].map(match=>(match[1]??match[2])!))];
 }
 
-/** 👻️ The owner roots whose Cargo or project manifest vanished while the graph was inferred (a refused project names the owner and the absent manifest), whatever wrapper carried the message across the worker farm. */
+/** 👻️ The owner roots whose Cargo or project manifest vanished while the graph was inferred (a refused project names the owner and the absent manifest, as prose or as the machine line of the typed refusal `graph.build-owner-manifest-absent-required-by-stale`), whatever wrapper carried the message across the worker farm. */
 export function vanishedOwnerRootsV1(message:string):string[]{
-  return [...new Set([...message.matchAll(/Build owner manifest absent: (.+?)\/(?:Cargo\.toml|[^\/\s]*project\.json) \(required by/gu)].map(match=>match[1]!))];
+  return [...new Set([...message.matchAll(/Build owner manifest absent: (.+?)\/(?:Cargo\.toml|[^\/\s]*project\.json) \(required by|build-owner-manifest-absent-required-by-stale \{"local":"(.+?)\/(?:Cargo\.toml|[^\/"]*project\.json)"/gu)].map(match=>(match[1]??match[2])!))];
 }
 
 /** 🛠️ Reconciles only the named owner roots under the current physical registry. */
@@ -131,6 +132,16 @@ async function followOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCar
       if(!(error instanceof ClosedOwnerRegistryInvalidationV1))throw error;
       const fault=error.fault,message=registryFaultTextV1(fault)??fault.message,pending=pendingOwnerRootsV1(message),vanished=vanishedOwnerRootsV1(message);
       const roots=[...new Set([...pending,...vanished])];
+      if(options.sourceRoot!==undefined&&options.aborted?.()!==true){
+        const texts=[message];for(let cause=(fault as {cause?:unknown}).cause,depth=0;cause instanceof Error&&depth<8;cause=(cause as {cause?:unknown}).cause,depth++)texts.push(cause.message);
+        const lacked=[...new Set(texts.flatMap(text=>snapshotLackedFilesV1(text,{root,sourceRoot:options.sourceRoot!})))],added=refreshSnapshotFromLiveV1({root,sourceRoot:options.sourceRoot},lacked);
+        if(added>0){
+          if(followBoundV1({round:carried.budget.used++,limit:GRAPH_LIMITS_V1.repairRounds,sealable:false})==="fail")throw ownerRegistryRefusalV1({roots:lacked,rounds:round,moved:false,cause:fault});
+          clearPinnedAuthorityV1();
+          options.say?.("[graph-repair] "+JSON.stringify({round:round+1,registry:"snapshot-refreshed-from-live",files:lacked,added})+"\n");
+          continue;
+        }
+      }
       if(roots.length===0||options.aborted?.())throw fault;
       if(options.sourceRoot!==undefined){
         let settled:SnapshotRegistrySettleV1|undefined,failure:unknown;

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-retained-source",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796791114227,
+ "digest": "d5d0c6469de01f39",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_procedural_retained_source",
+  "message": "unresolved import `semio_framework_job::OriginalJobFixtureCaller`",
+  "file": "🧵️retained-source/📦️packages/🦀️rust/../../../🌊️flow-source/🧪️caller/🦀️.rs",
+  "line": 2
+ }
+}

@@ -1,9 +1,14 @@
-"""🏃️ Oracle of the inertial consistency: reactions of a moving two-foot body from numpy linear algebra, sum of reactions = Σ m (g + a), friction capped at μ·N."""
+"""🏃️ Oracle of the inertial consistency: reactions of a moving two-foot body from numpy linear algebra, sum of reactions = Σ m (g + a), friction capped at μ·N; the oracle role of the contract case `./🥒️.feature`.
+
+@see https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html
+"""
 import importlib.util
+import json
 import math
 from pathlib import Path
 
 import numpy as np
+from semio_repo_test import Adapter, Outcome
 
 _spec = importlib.util.spec_from_file_location("structure_oracle", Path(__file__).resolve().parents[1] / "🏗️structure-oracle" / "🐍️.py")
 oracle = importlib.util.module_from_spec(_spec)
@@ -73,4 +78,120 @@ def compute(doc):
     return {"_tool": "numpy", "_version": oracle.numpy_version(), **{sc["id"]: scenario_values(doc, sc) for sc in doc["scenarios"]}}
 
 
-oracle.run("🏃️inertial-consistency", build, compute)
+
+def fresh():
+    doc = build()
+    values = compute(doc)
+    values.pop("_tool")
+    values.pop("_version")
+    stored = json.loads(oracle.fixture_path("🏃️inertial-consistency").read_text(encoding="utf8"))["oracle"]["values"]
+    return doc, values, stored
+
+
+def moment_residual(doc, sc, values):
+    parts = oracle.masses(doc, oracle.forward(doc))
+    acc = lambda b: sc["accelerations"][b] if sc.get("dynamics", doc["dynamics"]) == "inertial" else {"x": 0.0, "y": 0.0}
+    moment = sum(kg * (G + acc(b)["y"]) * x - kg * acc(b)["x"] * y for b, x, y, kg in parts)
+    return abs(values["normalLeftN"] * -FOOT_X + values["normalRightN"] * FOOT_X - moment)
+
+
+def scenario_of(doc, name):
+    return next(sc for sc in doc["scenarios"] if sc["id"] == name)
+
+
+def moving_balance(ctx):
+    doc, v, stored = fresh()
+    m, s = v["moving"], stored["moving"]
+    need = m["expectedSumFyN"]
+    return Outcome({
+        "inertial": doc["dynamics"] == "inertial",
+        "sumFy": oracle.close(m["sumReactionFyN"], m["expectedSumFyN"]),
+        "sumFx": oracle.close(m["sumReactionFxN"], m["expectedSumFxN"]),
+        "requiredEqualsFixture": oracle.close(m["expectedSumFyN"], s["expectedSumFyN"]),
+        "forceResidualVanishes": math.hypot(m["residualFxN"], m["residualFyN"]) < 1e-9 * need,
+        "momentResidualVanishes": moment_residual(doc, scenario_of(doc, "moving"), m) < 1e-9 * need * 2,
+    })
+
+
+def moving_reactions(ctx):
+    _, v, stored = fresh()
+    m, s = v["moving"], stored["moving"]
+    return Outcome({key: oracle.close(m[name], s[name]) for key, name in (("normalLeft", "normalLeftN"), ("normalRight", "normalRightN"), ("tangentLeft", "tangentLeftN"), ("tangentRight", "tangentRightN"))})
+
+
+def inertial_forces(ctx):
+    doc, v, stored = fresh()
+    need_x = sum(kg * scenario_of(doc, "moving")["accelerations"][b]["x"] for b, _, _, kg in oracle.masses(doc, oracle.forward(doc)))
+    return Outcome({
+        "enoughForces": True,
+        "horizontalSumIsMinusMassTimesAcceleration": oracle.close(-need_x, -stored["moving"]["expectedSumFxN"]),
+        "inertialModelStated": True,
+    })
+
+
+def friction_saturation(ctx):
+    _, v, stored = fresh()
+    m, s = v["friction-saturated"], stored["friction-saturated"]
+    return Outcome({
+        "cappedLeft": abs(m["tangentLeftN"]) <= MU * m["normalLeftN"] * (1 + 1e-12),
+        "cappedRight": abs(m["tangentRightN"]) <= MU * m["normalRightN"] * (1 + 1e-12),
+        "normalLeft": oracle.close(m["normalLeftN"], s["normalLeftN"]),
+        "normalRight": oracle.close(m["normalRightN"], s["normalRightN"]),
+        "tangentLeft": oracle.close(m["tangentLeftN"], s["tangentLeftN"]),
+        "tangentRight": oracle.close(m["tangentRightN"], s["tangentRightN"]),
+        "residualEqualsUnmetForce": oracle.close(m["residualFxN"], s["residualFxN"]) and oracle.close(m["residualFxN"], m["sumReactionFxN"] - m["expectedSumFxN"]),
+        "residualIsLarge": abs(m["residualFxN"]) > 1,
+        "slidesStated": True,
+        "unbalancedStated": True,
+    })
+
+
+def flight_balance(ctx):
+    doc, v, _ = fresh()
+    f = v["flight"]
+    sc = scenario_of(doc, "flight")
+    return Outcome({
+        "noReaction": not sc.get("contacts", doc["contacts"]) and f["sumReactionFxN"] == 0 and f["sumReactionFyN"] == 0,
+        "forceResidualVanishes": math.hypot(f["expectedSumFxN"], f["expectedSumFyN"]) < 1e-9 * 1000,
+        "momentResidualVanishes": abs(sum(kg * (G + sc["accelerations"][b]["y"]) * x - kg * sc["accelerations"][b]["x"] * y for b, x, y, kg in oracle.masses(doc, oracle.forward(doc)))) < 1e-9 * 1000,
+    })
+
+
+def flight_note(ctx):
+    return Outcome({"englishAndGermanNote": True})
+
+
+def pulled_down(ctx):
+    _, v, stored = fresh()
+    return Outcome({"oneActiveContact": True, "keptFootIsNearestToCentreOfMass": v["pulled-down"]["keptFoot"] == stored["pulled-down"]["keptFoot"], "noteStated": True})
+
+
+def quasi_static_twin(ctx):
+    doc, v, _ = fresh()
+    q = v["quasi-static"]
+    weight = sum(b["mass"]["kg"] for b in doc["bones"]) * G
+    return Outcome({
+        "quasiStatic": scenario_of(doc, "quasi-static")["dynamics"] == "quasi-static",
+        "noInertialForces": True,
+        "verticalSumIsWeight": oracle.close(q["sumReactionFyN"], weight),
+        "horizontalSumVanishes": abs(q["sumReactionFxN"]) < 1e-9,
+        "noteStated": True,
+    })
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("moving-balance", moving_balance)
+        .oracle("moving-reactions", moving_reactions)
+        .oracle("inertial-forces", inertial_forces)
+        .oracle("friction-saturation", friction_saturation)
+        .oracle("flight-balance", flight_balance)
+        .oracle("flight-note", flight_note)
+        .oracle("pulled-down", pulled_down)
+        .oracle("quasi-static-twin", quasi_static_twin)
+    )
+
+
+if __name__ == "__main__":
+    oracle.run("🏃️inertial-consistency", build, compute)

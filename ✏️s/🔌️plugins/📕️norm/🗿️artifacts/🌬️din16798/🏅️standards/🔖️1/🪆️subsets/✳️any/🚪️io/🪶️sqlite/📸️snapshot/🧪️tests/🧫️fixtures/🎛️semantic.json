@@ -1,10 +1,19 @@
 {
-  "schemaBytes": 5478,
+  "schemaBytes": 9505,
   "tableWidths": {
     "din16798_document": 23,
+    "din16798_hourly_comfort": 10,
+    "din16798_hourly_comfort_sample": 12,
+    "din16798_local_thermal_comfort": 2,
+    "din16798_local_thermal_measurement": 6,
     "din16798_unoccupied_ventilation": 17,
     "din16798_vent_system": 38,
-    "din16798_zone": 48
+    "din16798_zone": 48,
+    "din16798_inspection_evidence": 16,
+    "din16798_inspection_airflow": 6,
+    "din16798_inspection_optional_text": 4,
+    "din16798_monthly_fan_evidence": 4,
+    "din16798_monthly_fan_measurement": 6
   },
   "cases": [
     {

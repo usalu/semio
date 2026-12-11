@@ -1,0 +1,95 @@
+[
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "prototype"
+    ],
+    "expected": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "prototype",
+      "--source-cut"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "release"
+    ],
+    "expected": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "release"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "s",
+      "wgpu",
+      "prototype"
+    ],
+    "expected": [
+      "dev",
+      "playground",
+      "s",
+      "wgpu",
+      "prototype"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "gis2d",
+      "react",
+      "prototype"
+    ],
+    "expected": [
+      "dev",
+      "playground",
+      "gis2d",
+      "react",
+      "prototype"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "prototype",
+      "--source-cut=gis"
+    ],
+    "expected": [
+      "dev",
+      "playground",
+      "s",
+      "react",
+      "prototype",
+      "--source-cut=gis"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "hub"
+    ],
+    "expected": [
+      "dev",
+      "hub"
+    ]
+  }
+]

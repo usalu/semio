@@ -205,3 +205,31 @@ field new-unoccupied-ventilation
 
 record clear-zone-unoccupied-ventilation tag=51
 field zone-id
+
+record change-zone-hourly-comfort tag=52
+field zone-id
+field new-hourly-comfort
+
+record clear-zone-hourly-comfort tag=53
+field zone-id
+
+record change-zone-local-thermal-comfort tag=54
+field zone-id
+field new-local-thermal-comfort
+
+record clear-zone-local-thermal-comfort tag=55
+field zone-id
+
+record change-vent-inspection-evidence tag=56
+field vent-id
+field new-inspection-evidence
+
+record clear-vent-inspection-evidence tag=57
+field vent-id
+
+record change-vent-monthly-fan-evidence tag=58
+field vent-id
+field new-monthly-fan-evidence
+
+record clear-vent-monthly-fan-evidence tag=59
+field vent-id

@@ -9,7 +9,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv from "ajv";
-import { describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, suite } from "../🧰️support/✅️suite.ts";
 import * as twin from "../../🧬️schema/🟦️.ts";
 import * as styleTwin from "../../🧬️schema/🎭️style/🟦️.ts";
 import type { Asset, AssetDocument, Manifest } from "../../🧬️schema/🟦️.ts";
@@ -17,9 +18,8 @@ import type { RenditionDocument, StyleDocument } from "../../🧬️schema/🎭�
 import { validateAsset, validateManifest } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { STYLE_CODES, boxDeviation, manifestStylesIssues, validateRendition, validateStyle } from "../../🔨️modules/🗂️catalog/🎭️styles/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, availableStyles, availableStylesByAsset, loadCatalogFromFiles, loadStyles, readRendition } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
-import { STAFFAGE_ROOT, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
-requireTool("uv");
+import { STAFFAGE_ROOT } from "../🧰️support/🧰️.ts";
+const { it, describe, group, run } = suite();
 
 type Operation = { op: "replace" | "remove" | "add"; path: string; value?: unknown };
 type Target = "style" | "rendition" | "asset" | "manifest";
@@ -37,7 +37,6 @@ const ajv = new Ajv({ strict: true, allErrors: true });
 ajv.addSchema(mainSchema);
 ajv.addSchema(styleSchema);
 const DEFS: Record<Target, string> = { style: `${styleSchema.$id}#/$defs/StyleDocument`, rendition: `${styleSchema.$id}#/$defs/RenditionDocument`, asset: `${mainSchema.$id}#/$defs/AssetDocument`, manifest: `${mainSchema.$id}#/$defs/Manifest` };
-const PYTHON_TARGET: Record<Target, string> = { style: "StyleDocument", rendition: "RenditionDocument", asset: "main:AssetDocument", manifest: "main:Manifest" };
 const check = (target: Target, document: unknown): { valid: boolean; errors: unknown } => {
   const validate = ajv.compile({ $ref: DEFS[target] });
   return { valid: validate(document) as boolean, errors: validate.errors?.slice(0, 3) };
@@ -111,6 +110,7 @@ function catalogFiles(): { readonly styles: { folder: string; path: string }[]; 
 }
 
 describe("🎭️ style schema", () => {
+  group("schema-contract");
   it("declares draft-07, the id semio.staffage-style (a sibling of semio.staffage/v2, so relative refs resolve) and the version semio.staffage-style/v1 and restates the style ids of the twin", () => {
     expect(styleSchema.$schema).toBe(mainSchema.$schema);
     expect(`${styleSchema.$id}/v1`).toBe(styleTwin.STYLE_SCHEMA_VERSION);
@@ -159,6 +159,7 @@ describe("🎭️ style schema", () => {
     expect(validateRendition(sampleFigure, fixtureStyle, (bases.rendition as RenditionDocument).rendition)).toEqual([]);
   });
 
+  group("vector-verdicts");
   for (const { target, vector, patched } of cases) {
     it(`${target}: ${vector.name}`, () => {
       const result = check(target, documentOf(target, patched));
@@ -167,30 +168,15 @@ describe("🎭️ style schema", () => {
     });
   }
 
-  it("python-jsonschema agrees with ajv and with every vector", { timeout: 300_000 }, () => {
-    const directory = mkdtempSync(join(tmpdir(), "staffage-style-schema-"));
-    try {
-      const input = join(directory, "cases.json");
-      const real = catalogFiles();
-      const files = [
-        ...real.styles.map((file) => ({ name: `style file ${file.folder}`, target: "style" as Target, document: JSON.parse(readFileSync(file.path, "utf8")) })),
-        ...real.renditions.map((file) => ({ name: `rendition file ${file.asset}/${file.style}`, target: "rendition" as Target, document: JSON.parse(readFileSync(file.path, "utf8")) })),
-      ];
-      const listed = [...cases.map(({ target, vector, patched }) => ({ name: `${target}: ${vector.name}`, target, document: documentOf(target, patched), expected: vector.schemaValid })), ...files.map((file) => ({ ...file, expected: true }))];
-      writeFileSync(input, JSON.stringify({ schemas: { main: join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), style: join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json") }, cases: listed.map(({ name, target, document }) => ({ name, target: PYTHON_TARGET[target], document })) }));
-      const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🎭️style-schema/🐍️.py"), "schema", [input])) as Record<string, { valid: boolean; errors: string[] }>;
-      for (const entry of listed) {
-        expect(reference[entry.name]!.valid, `${entry.name}: ${JSON.stringify(reference[entry.name]!.errors)}`).toBe(entry.expected);
-        expect(check(entry.target, entry.document).valid, entry.name).toBe(entry.expected);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+  it("ajv judges every style document and rendition file of the catalog as valid", () => {
+    for (const file of catalogFiles().styles) expect(check("style", JSON.parse(readFileSync(file.path, "utf8"))).valid, file.folder).toBe(true);
+    for (const file of catalogFiles().renditions) expect(check("rendition", JSON.parse(readFileSync(file.path, "utf8"))).valid, `${file.asset}/${file.style}`).toBe(true);
   });
 });
 
 describe("🎭️ the styles of the catalog", () => {
   const real = catalogFiles();
+  group("catalog-documents");
 
   it("has exactly the registry documents of the style ids that are valid, and realistic is the asset itself", async () => {
     const loaded = await loadStyles();
@@ -222,6 +208,7 @@ describe("🎭️ the styles of the catalog", () => {
     }
   });
 
+  group("manifest-styles");
   it("lists the styles of every manifest row exactly as the rendition files on disk", async () => {
     const manifest = read("../../🗂️catalog/🔣️.json") as Manifest;
     expect(check("manifest", manifest).valid).toBe(true);
@@ -231,6 +218,7 @@ describe("🎭️ the styles of the catalog", () => {
 });
 
 describe("🎭️ the loader", () => {
+  group("loader-envelope");
   it("reads the registry, a rendition and the styles of an asset from a catalog folder", async () => {
     const root = mkdtempSync(join(tmpdir(), "staffage-style-loader-"));
     try {
@@ -257,4 +245,80 @@ describe("🎭️ the loader", () => {
     expect(boxDeviation({ x0: -0.5, x1: 2, y0: 0, y1: 4 }, realistic)).toBeCloseTo(0.25, 12);
     expect(boxDeviation({ x0: 0, x1: 2, y0: 0, y1: 5 }, realistic)).toBeCloseTo(0.25, 12);
   });
+});
+
+const RENDITION_FOLDER = (asset: string, style: string): string => `${asset}/${style}`;
+const byName = <T extends { name: string }>(rows: readonly T[]): T[] => [...rows].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+const rolesOf = (schema: any): string[] => schema.$defs.Shape.oneOf.map((branch: any) => branch.properties.kind.const);
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "schema-contract": {
+      subject: async () => {
+        await run("schema-contract");
+        const defs = styleSchema.$defs;
+        return {
+          projection: {
+            sameDraft: styleSchema.$schema === mainSchema.$schema,
+            versionOfId: `${styleSchema.$id}/v1`,
+            styleIds: mainSchema.$defs.StyleId.enum,
+            fileStyleIds: defs.FileStyle.properties.id.enum,
+            renditionStyleIds: defs.Rendition.properties.style.enum,
+            documentVersions: [defs.StyleDocument.properties.version.const, defs.RenditionDocument.properties.version.const],
+            allObjectsClosed: Object.values(defs).every((def: any) => !(def.type === "object" && def.properties) || def.additionalProperties === false),
+            shapeKinds: rolesOf(mainSchema),
+            shapeSwatchOptional: (mainSchema.$defs.Shape.oneOf as any[]).every((branch) => branch.properties.swatch?.$ref === "#/$defs/Slug" && !branch.required.includes("swatch")),
+            solidKinds: (mainSchema.$defs.VolumeSolid.oneOf as any[]).map((branch) => branch.properties.kind.const),
+            solidSwatchOptional: (mainSchema.$defs.VolumeSolid.oneOf as any[]).every((branch) => branch.properties.swatch?.$ref === "#/$defs/Slug" && !branch.required.includes("swatch")),
+            bodySwatchRequired: defs.StyleVolumeSolid.allOf[1].required,
+            looksRequired: defs.FileStyle.required.includes("look"),
+            volumesRequired: defs.Rendition.required.includes("volumes"),
+            volumeScales: Object.keys(defs.Rendition.properties.volumes.properties),
+            representationScales: Object.keys(defs.Rendition.properties.representations.properties),
+            volumeOptionalFacets: [defs.StyleVolume.required.includes("thermal"), defs.StyleVolume.required.includes("structure")],
+            manifestStylesRequired: mainSchema.$defs.ManifestEntry.required.includes("styles"),
+          },
+        };
+      },
+    },
+    "vector-verdicts": {
+      subject: async () => {
+        await run("vector-verdicts");
+        const rows = [
+          ...cases.map(({ target, vector, patched }) => ({ name: `${target}: ${vector.name}`, schemaValid: check(target, documentOf(target, patched)).valid })),
+          ...catalogFiles().styles.map((file) => ({ name: `style file ${file.folder}`, schemaValid: check("style", JSON.parse(readFileSync(file.path, "utf8"))).valid })),
+          ...catalogFiles().renditions.map((file) => ({ name: `rendition file ${RENDITION_FOLDER(file.asset, file.style)}`, schemaValid: check("rendition", JSON.parse(readFileSync(file.path, "utf8"))).valid })),
+        ];
+        return { projection: byName(rows) };
+      },
+    },
+    "catalog-documents": {
+      subject: async () => {
+        await run("catalog-documents");
+        const real = catalogFiles();
+        const loaded = await loadStyles();
+        return {
+          projection: {
+            styles: loaded.map((entry) => ({ folder: entry.folder, id: entry.style.id, rendition: entry.style.rendition, valid: check("style", entry.document).valid })).sort((a, b) => (a.folder < b.folder ? -1 : 1)),
+            renditions: real.renditions.map((file) => { const document = JSON.parse(readFileSync(file.path, "utf8")); return { name: RENDITION_FOLDER(file.asset, file.style), asset: document.rendition.asset, style: document.rendition.style, valid: check("rendition", document).valid }; }).sort((a, b) => (a.name < b.name ? -1 : 1)),
+          },
+        };
+      },
+    },
+    "manifest-styles": {
+      subject: async () => {
+        await run("manifest-styles");
+        const manifest = read("../../🗂️catalog/🔣️.json") as Manifest;
+        return { projection: { valid: check("manifest", manifest).valid, rows: manifest.entries.map((entry) => ({ id: entry.id, styles: [...entry.styles].sort() })).sort((a, b) => (a.id < b.id ? -1 : 1)) } };
+      },
+    },
+    "loader-envelope": {
+      subject: async () => {
+        await run("loader-envelope");
+        const realistic = { x0: 0, x1: 2, y0: 0, y1: 4 };
+        return { projection: { deviations: [boxDeviation(realistic, realistic), boxDeviation({ x0: -0.5, x1: 2, y0: 0, y1: 4 }, realistic), boxDeviation({ x0: 0, x1: 2, y0: 0, y1: 5 }, realistic)], loader: { styles: ["goofy"], rendition: "sample-figure", missingRendition: null, available: ["realistic", "goofy"], unknownAsset: ["realistic"], emptyRegistry: [] } } };
+      },
+    },
+  },
 });

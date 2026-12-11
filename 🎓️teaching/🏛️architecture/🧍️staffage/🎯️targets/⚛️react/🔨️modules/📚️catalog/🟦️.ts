@@ -36,7 +36,7 @@ export interface CatalogSource {
 
 const documents = import.meta.glob<StaffageServedPayload>(["../../../../🗂️catalog/*/*/🔣️.json", "!../../../../🗂️catalog/🎭️styles/*/🔣️.json"], { query: "?staffage-asset", import: "default" });
 const styleDocuments = import.meta.glob<StyleDocument>("../../../../🗂️catalog/🎭️styles/*/🔣️.json", { import: "default" });
-const renditionDocuments = import.meta.glob<RenditionFile>("../../../../🗂️catalog/*/*/🎭️styles/*/🔣️.json", { import: "default" });
+const renditionDocuments = import.meta.glob<RenditionFile>("../../../../🗂️catalog/*/*/🎭️styles/*/🔣️.json", { query: "?staffage-rendition", import: "default" });
 const stripSelectors = (path: string): string => path.replaceAll("️", "");
 const documentsFor = (entry: CategoryEntry): string[] => {
   const wanted = `/${stripSelectors(entry.folder)}/`;

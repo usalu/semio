@@ -19,7 +19,8 @@ def route_failed(e,row,en=None):
     if e["shell"].get("shellReady")!=row["id"] or "shellError" in e["shell"]:f.append("route-loads")
     if not d or not d["vertices"]>0:f.append("canvas-draws")
     if not p or p["initial"]=="" or p["selected"]==p["initial"] or p["restored"]!=p["initial"] or not d or p["draws"]["selected"]==d["revision"] or p["draws"]["restored"]==p["draws"]["selected"]:f.append("picker-roundtrip")
-    if e["archiveReceipts"]<policy["receiptsPerPicker"]:f.append("archive-receipts")
+    receipts=e["exampleReceipts"]
+    if len(receipts)!=policy["receiptsPerPicker"] or any(seq<=0 for seq in receipts) or any(left>=right for left,right in zip(receipts,receipts[1:])):f.append("example-receipts")
     if e["faults"] or e["failedRequests"] or "error" in e:f.append("zero-faults")
     if e["pane"]["errors"]>0 or not e["pane"]["overviewButton"] or e["pane"]["windows"]<row["minimumWindows"]:f.append("pane")
     if e["lang"]!=e["locale"] or e["unnamed"]!=0 or untranslated(e,row,en):f.append("locale")

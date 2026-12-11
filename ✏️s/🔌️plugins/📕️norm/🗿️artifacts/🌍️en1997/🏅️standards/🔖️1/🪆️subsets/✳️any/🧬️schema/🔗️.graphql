@@ -55,6 +55,8 @@ type SpreadFoundation {
   baseInclinationDeg: Float!
   settlementLimit: Float!
   loadCases: [FoundationLoadCase!]!
+  baseInterfaceFrictionDeg: Float
+  baseInterfaceReference: String
 }
 enum PileType {
   bored

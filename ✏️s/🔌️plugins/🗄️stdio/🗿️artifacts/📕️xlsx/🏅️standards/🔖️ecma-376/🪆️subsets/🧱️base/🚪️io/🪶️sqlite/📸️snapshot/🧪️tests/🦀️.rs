@@ -520,3 +520,27 @@ fn sqlite_snapshot_xlsx_borrowed_preflight_pays_frontiers_without_materializing_
 
 #[path = "💰️backing/🦀️.rs"]
 mod backing;
+
+#[test]
+fn xlsx_pack_paged_source_preserves_literal_fields_and_rejects_truncation() {
+    use pack::snapshot::ArtifactPack;
+    struct Pages(Vec<Vec<u8>>);
+    impl semio_framework_value::ByteReadSource for Pages {
+        fn byte_len(&self)->usize { self.0.iter().map(Vec::len).sum() }
+        fn byte_at(&self,index:usize)->Option<u8> { let mut offset=index; for page in &self.0 { if offset<page.len(){return Some(page[offset]);} offset-=page.len(); } None }
+        fn read_bytes(&self,offset:usize,output:&mut [u8])->usize { assert!(output.len()<=256); let mut count=0; for byte in output { if let Some(value)=self.byte_at(offset+count){*byte=value;count+=1}else{break} } count }
+    }
+    let original=fixture();
+    let bytes=original.encode_pack();
+    let pages=Pages(bytes.chunks(7).map(<[u8]>::to_vec).collect());
+    let options=store::PackDecodeOptions::default();
+    let decoded=XlsxSnapshot::decode_pack_from_source(&pages,&options).unwrap();
+    assert_eq!(decoded,original);
+    let truncated=Pages(bytes[..bytes.len()-1].chunks(7).map(<[u8]>::to_vec).collect());
+    assert!(XlsxSnapshot::decode_pack_from_source(&truncated,&options).is_err());
+    let mut limited=store::PackDecodeOptions::default();
+    limited.limits.max_file_len=(bytes.len()-1) as u64;
+    assert!(XlsxSnapshot::decode_pack_from_source(&pages,&limited).is_err());
+    decoded.retire_sqlite_snapshot();
+    original.retire_sqlite_snapshot();
+}

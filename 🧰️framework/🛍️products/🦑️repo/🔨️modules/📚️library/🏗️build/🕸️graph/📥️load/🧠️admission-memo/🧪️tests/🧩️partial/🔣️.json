@@ -1,0 +1,9 @@
+{
+  "format": "partial-test-format",
+  "scope": "ssssssss",
+  "owners": [
+    {"suffix": "a\u0000[[],[]]", "facts": {"closure": 1}, "rows": [{"kind": "file", "path": "/w/a/project.json", "fact": {"version": 1}}, {"kind": "file", "path": "/w/a/src.ts", "fact": {"version": 2}}]},
+    {"suffix": "b\u0000[[],[]]", "facts": {"closure": 2}, "rows": [{"kind": "file", "path": "/w/a/src.ts", "fact": {"version": 2}}]}
+  ],
+  "text": {"owners": 2}
+}

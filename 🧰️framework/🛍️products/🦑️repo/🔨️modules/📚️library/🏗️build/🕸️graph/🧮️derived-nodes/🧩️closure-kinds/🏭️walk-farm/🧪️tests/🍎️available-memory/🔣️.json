@@ -1,0 +1,9 @@
+{
+  "text": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                   307098.\nPages active:                                 623138.\nPages inactive:                               610274.\nPages speculative:                             32203.\nPages throttled:                                   0.\nPages wired down:                             228493.\nPages purgeable:                                 836.\n",
+  "pageSize": 16384,
+  "pages": {"free": 307098, "inactive": 610274, "speculative": 32203, "purgeable": 836},
+  "expectedBytes": 15571533824,
+  "freeBytes": 253804544,
+  "sizeWithFreeOnly": 0,
+  "sizeWithAvailable": 8
+}

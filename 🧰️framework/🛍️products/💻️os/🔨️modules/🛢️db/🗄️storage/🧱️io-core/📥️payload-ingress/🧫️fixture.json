@@ -1,0 +1,31 @@
+{
+  "extent": 5,
+  "operations": [
+    {
+      "kind": "append",
+      "offset": 1,
+      "length": 2,
+      "accepted": false
+    },
+    {
+      "kind": "append",
+      "offset": 0,
+      "length": 2,
+      "accepted": true
+    },
+    {
+      "kind": "commit",
+      "accepted": false
+    },
+    {
+      "kind": "append",
+      "offset": 2,
+      "length": 3,
+      "accepted": true
+    },
+    {
+      "kind": "commit",
+      "accepted": true
+    }
+  ]
+}

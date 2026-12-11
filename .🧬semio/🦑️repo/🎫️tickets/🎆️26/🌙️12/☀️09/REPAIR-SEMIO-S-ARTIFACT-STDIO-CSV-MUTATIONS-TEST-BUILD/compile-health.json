@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-csv-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796784423487,
+ "digest": "97893215fad6d050",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_stdio_csv_mutations",
+  "message": "cannot find module or crate `test_support` in this scope",
+  "file": "🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../📚️examples/🎬️demo/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 68
+ }
+}

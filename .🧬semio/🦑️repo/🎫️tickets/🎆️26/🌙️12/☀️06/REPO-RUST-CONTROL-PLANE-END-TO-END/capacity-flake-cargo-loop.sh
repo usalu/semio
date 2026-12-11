@@ -3,7 +3,7 @@ set -u
 R=${REPO_BIN:-/private/tmp/claude-501/s/488466868768/scratchpad/t/debug/repo}
 N=${1:-24}; P=${2:-12}; OUT=${3:-/private/tmp/claude-501/s/488466868768/scratchpad/cargo-loop}
 rm -rf "$OUT"; mkdir -p "$OUT"
-export R OUT CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER=
+export R OUT CARGO_BUILD_RUSTC_WRAPPER=
 one(){ "$R" cargo --store=shared --configuration=prototype -- locate-project >"$OUT/$1.log" 2>&1; echo $? >"$OUT/$1.rc"; }
 export -f one
 seq 1 "$N" | xargs -P "$P" -I{} bash -c 'one {}'

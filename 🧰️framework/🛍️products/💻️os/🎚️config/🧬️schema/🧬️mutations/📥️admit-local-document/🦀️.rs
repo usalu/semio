@@ -21,7 +21,7 @@ pub enum LocalDocumentStorage {
 
 /// 🪟️ The selected presentation coordinate of a kept artifact.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase", try_from = "LocalDocumentSurfaceFields")]
+#[serde(rename_all = "camelCase", try_from = "LocalDocumentSurfaceFields", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields, validate = "validate_surface", validate_controlled = "validate_surface_controlled")]
 pub struct LocalDocumentSurface {
     pub plugin_id: String,
@@ -97,7 +97,7 @@ pub struct LocalDocument {
 
 /// 🗂️ `os.config.local-catalog` — every document this device keeps locally (persisted local-only), ordered by id.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 #[value(rename_all = "camelCase", default)]
 pub struct LocalCatalog {
     pub documents: Vec<LocalDocument>,

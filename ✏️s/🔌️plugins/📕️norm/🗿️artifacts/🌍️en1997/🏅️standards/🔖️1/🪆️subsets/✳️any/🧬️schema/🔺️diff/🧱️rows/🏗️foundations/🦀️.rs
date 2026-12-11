@@ -53,11 +53,23 @@ impl protocol::list_delta::KeyOf<semio_s_artifact_norm_en1997_model::FoundationL
         row.id.clone()
     }
 }
-protocol::row_patch! {
-    #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-    #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
-    /// 🩹️ Sparse patch of the `load_cases` row addressed by its key (typed leaves; nested rows through `nest` lanes).
-    pub En1997FootingsLoadCasesPatch of semio_s_artifact_norm_en1997_model::FoundationLoadCase { set { design_situation: semio_s_artifact_norm_en1997_model::SituationChoice, vertical_permanent: f64, vertical_variable: f64, horizontal_permanent: f64, horizontal_variable: f64, moment_permanent: f64, moment_variable: f64 } }
+semio_s_plugin_norm_compliance::nested_patch! {
+    /// 🩹️ Sparse load case changes with explicit clearing of optional evidence.
+    En1997FootingsLoadCasesPatch for semio_s_artifact_norm_en1997_model::FoundationLoadCase {
+        leaf design_situation: semio_s_artifact_norm_en1997_model::SituationChoice,
+        leaf vertical_permanent: f64,
+        leaf vertical_variable: f64,
+        leaf horizontal_permanent: f64,
+        leaf horizontal_variable: f64,
+        leaf moment_permanent: f64,
+        leaf moment_variable: f64,
+        clearable precaution_reference: String = (clear_precaution_reference),
+        clear clear_precaution_reference: bool = (precaution_reference),
+        clearable precaution_assessment: String = (clear_precaution_assessment),
+        clear clear_precaution_assessment: bool = (precaution_assessment),
+        clearable precaution_conclusion: String = (clear_precaution_conclusion),
+        clear clear_precaution_conclusion: bool = (precaution_conclusion)
+    }
 }
 protocol::list_delta! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -65,12 +77,67 @@ protocol::list_delta! {
     /// 📋️ Positional row delta of the `load_cases` list (rows keyed by `id`).
     pub En1997FootingsLoadCasesRows { removal: En1997FootingsLoadCasesRemoved, insertion: En1997FootingsLoadCasesInserted, relocation: En1997FootingsLoadCasesMoved, modification: En1997FootingsLoadCasesModified, row: semio_s_artifact_norm_en1997_model::FoundationLoadCase, patch: En1997FootingsLoadCasesPatch, list: Vec<semio_s_artifact_norm_en1997_model::FoundationLoadCase>, key: String = by FoundationLoadCaseKey }
 }
-protocol::row_patch! {
-    #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-    #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
-    /// 🩹️ Sparse patch of the `footings` row addressed by its key (typed leaves; nested rows through `nest` lanes).
-    pub En1997FootingsPatch of semio_s_artifact_norm_en1997_model::SpreadFoundation { set { width: f64, length: f64, embedment: f64, base_inclination_deg: f64, settlement_limit: f64 } nest { load_cases: En1997FootingsLoadCasesRows } }
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_s_plugin_norm_compliance::__dsl_record_derive::DslRecord)]
+#[value(rename_all = "camelCase", default)]
+/// 🩹️ Sparse footing patch with a direct load-case delta and explicit evidence clearing.
+pub struct En1997FootingsPatch {
+    pub width: Option<f64>,
+    pub length: Option<f64>,
+    pub embedment: Option<f64>,
+    pub base_inclination_deg: Option<f64>,
+    pub settlement_limit: Option<f64>,
+    pub load_cases: En1997FootingsLoadCasesRows,
+    pub base_interface_friction_deg: Option<f64>,
+    pub clear_base_interface_friction_deg: Option<bool>,
+    pub base_interface_reference: Option<String>,
+    pub clear_base_interface_reference: Option<bool>,
 }
+
+impl protocol::list_delta::RowPatch<semio_s_artifact_norm_en1997_model::SpreadFoundation> for En1997FootingsPatch {
+    fn commit_into(&self, row: &mut semio_s_artifact_norm_en1997_model::SpreadFoundation, capability: protocol::ApplyCapability) -> Result<(), protocol::MutationApplyError> {
+        if let Some(value) = self.width { row.width = value; }
+        if let Some(value) = self.length { row.length = value; }
+        if let Some(value) = self.embedment { row.embedment = value; }
+        if let Some(value) = self.base_inclination_deg { row.base_inclination_deg = value; }
+        if let Some(value) = self.settlement_limit { row.settlement_limit = value; }
+        if self.clear_base_interface_friction_deg == Some(true) { row.base_interface_friction_deg = None; } else if let Some(value) = &self.base_interface_friction_deg { row.base_interface_friction_deg = Some(value.clone()); }
+        if self.clear_base_interface_reference == Some(true) { row.base_interface_reference = None; } else if let Some(value) = &self.base_interface_reference { row.base_interface_reference = Some(value.clone()); }
+        let next = self.load_cases.commit_onto(&row.load_cases, capability).map_err(|error| error.under(["load_cases"]))?;
+        En1997FootingsLoadCasesRows::retire_list(std::mem::replace(&mut row.load_cases, next));
+        Ok(())
+    }
+    fn absorb(&mut self, later: Self) {
+        if later.width.is_some() { self.width = later.width; }
+        if later.length.is_some() { self.length = later.length; }
+        if later.embedment.is_some() { self.embedment = later.embedment; }
+        if later.base_inclination_deg.is_some() { self.base_inclination_deg = later.base_inclination_deg; }
+        if later.settlement_limit.is_some() { self.settlement_limit = later.settlement_limit; }
+        if later.clear_base_interface_friction_deg == Some(true) { self.clear_base_interface_friction_deg = Some(true); self.base_interface_friction_deg = None; } else if later.base_interface_friction_deg.is_some() { self.base_interface_friction_deg = later.base_interface_friction_deg; self.clear_base_interface_friction_deg = None; }
+        if later.clear_base_interface_reference == Some(true) { self.clear_base_interface_reference = Some(true); self.base_interface_reference = None; } else if later.base_interface_reference.is_some() { self.base_interface_reference = later.base_interface_reference; self.clear_base_interface_reference = None; }
+        self.load_cases.absorb(later.load_cases);
+    }
+    fn inverse(&self, row: &semio_s_artifact_norm_en1997_model::SpreadFoundation) -> Self {
+        Self {
+            width: self.width.as_ref().map(|_| row.width.clone()),
+            length: self.length.as_ref().map(|_| row.length.clone()),
+            embedment: self.embedment.as_ref().map(|_| row.embedment.clone()),
+            base_inclination_deg: self.base_inclination_deg.as_ref().map(|_| row.base_inclination_deg.clone()),
+            settlement_limit: self.settlement_limit.as_ref().map(|_| row.settlement_limit.clone()),
+            load_cases: self.load_cases.inverse(&row.load_cases),
+            base_interface_friction_deg: if self.base_interface_friction_deg.is_some() || self.clear_base_interface_friction_deg == Some(true) { row.base_interface_friction_deg.clone() } else { None },
+            clear_base_interface_friction_deg: if (self.base_interface_friction_deg.is_some() || self.clear_base_interface_friction_deg == Some(true)) && row.base_interface_friction_deg.is_none() { Some(true) } else { None },
+            base_interface_reference: if self.base_interface_reference.is_some() || self.clear_base_interface_reference == Some(true) { row.base_interface_reference.clone() } else { None },
+            clear_base_interface_reference: if (self.base_interface_reference.is_some() || self.clear_base_interface_reference == Some(true)) && row.base_interface_reference.is_none() { Some(true) } else { None },
+        }
+    }
+    fn is_empty(&self) -> bool {
+        true && self.width.is_none() && self.length.is_none() && self.embedment.is_none() && self.base_inclination_deg.is_none() && self.settlement_limit.is_none() && self.load_cases.is_empty() && self.base_interface_friction_deg.is_none() && self.clear_base_interface_friction_deg != Some(true) && self.base_interface_reference.is_none() && self.clear_base_interface_reference != Some(true)
+    }
+    fn retire_cold(self) { self.load_cases.retire_cold(); }
+}
+
 protocol::list_delta! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]

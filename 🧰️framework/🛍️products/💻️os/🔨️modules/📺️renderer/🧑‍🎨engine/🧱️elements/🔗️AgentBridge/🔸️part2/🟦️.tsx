@@ -4,11 +4,11 @@ import { useEffect } from "../../⚛️react-port/🟦️.ts";
 import { BRIDGE_VERSION, decodeGatewayToShell, encodeShellToGateway, type GatewayToShell } from "@semio-tech/framework/mcp/bridge";
 import { decodeShellAppCommand, encodeShellAppFrame, shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { useDiscoveredState } from "../🔶️discovered/🟦️.tsx";
-import { BRIDGE_HANDSHAKE_DEADLINE_MS, BRIDGE_UNANSWERED_ATTEMPTS, PING_INTERVAL_MS, RECONNECT_BASE_MS, RECONNECT_MAX_MS, answerAgentAppCommand, appendConversationEntry, applyInboundShellCommand, buildShellStateFrame, updateConversationEntry } from "../🟢️shared/🟦️.tsx";
+import { BRIDGE_HANDSHAKE_DEADLINE_MS, BRIDGE_UNANSWERED_ATTEMPTS, PING_INTERVAL_MS, RECONNECT_BASE_MS, RECONNECT_MAX_MS, answerAgentAppCommand, appendConversationEntry, applyInboundShellCommand, buildShellStateFrame, interruptConversation, updateConversationEntry } from "../🟢️shared/🟦️.tsx";
 import type { AgentAppCommandRequest, AgentBridgeVersionMismatch } from "../🟢️shared/🟦️.tsx";
 
 /** 🔹 Runs the effects and registrations of useAgentBridge. */
-export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags }: Pick<ReturnType<typeof useDiscoveredState>, "setVersionMismatch" | "reconnectAttemptRef" | "config" | "setStatus" | "socketRef" | "reconnectTimerRef" | "pingTimerRef" | "setLastError" | "send" | "shellStateRef" | "instancesRef" | "setShellState" | "onCommandAppliedRef" | "setPendingApprovals" | "setConversation" | "setPresence" | "onAppCommandRef" | "shellKind" | "shellSessionId" | "principalActor" | "flags">) {
+export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags }: Pick<ReturnType<typeof useDiscoveredState>, "setVersionMismatch" | "reconnectAttemptRef" | "config" | "setStatus" | "socketRef" | "reconnectTimerRef" | "pingTimerRef" | "setLastError" | "send" | "shellStateRef" | "instancesRef" | "setShellState" | "onCommandAppliedRef" | "admitShellCommandRef" | "setPendingApprovals" | "setConversation" | "setPresence" | "onAppCommandRef" | "shellKind" | "shellSessionId" | "principalActor" | "flags">) {
   useEffect(() => {
     setVersionMismatch(null);
     reconnectAttemptRef.current = 0;
@@ -87,7 +87,7 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
           break;
         }
         case "shellCommand": {
-          const { command, result, resultFrame } = applyInboundShellCommand(shellStateRef.current, frame.seq, frame.command, Date.now());
+          const { command, result, resultFrame } = applyInboundShellCommand(shellStateRef.current, frame.seq, frame.command, Date.now(), admitShellCommandRef.current);
           if (result?.ok) {
             shellStateRef.current = result.state;
             setShellState(result.state);
@@ -121,7 +121,7 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
         }
         case "agentReply": {
           setConversation((current) => {
-            const existing = current.find((entry) => entry.kind === "agentMessage" && entry.id === frame.replyId);
+            const existing = current.find((entry) => entry.kind === "agentMessage" && entry.id === frame.replyId && entry.state === "streaming");
             if (!existing) return appendConversationEntry(current, { kind: "agentMessage", id: frame.replyId, text: frame.text, state: frame.complete ? "complete" : "streaming", inReplyTo: frame.inReplyTo, atMs: Date.now() });
             return updateConversationEntry(current, frame.replyId, (entry) => (entry.kind === "agentMessage" ? { ...entry, text: `${entry.text}${frame.text}`, state: frame.complete ? "complete" : "streaming" } : entry));
           });
@@ -195,6 +195,7 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
       };
       socket.onclose = () => {
         socketRef.current = null;
+        setConversation((current) => interruptConversation(current, "connection lost"));
         clearPingTimer();
         clearHandshakeTimer();
         if (disposed || settled) return;

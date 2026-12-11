@@ -190,7 +190,7 @@ the assistant do the job.
 You do not connect the two by hand. When `semio-os-mcp stdio` starts, it looks for a live semio
 session in `~/.semio/agent/bridge/sessions/`. Finding one, it binds a loopback bridge and publishes
 an owner-only (`0600`) offer in `~/.semio/agent/bridge/offers/<pid>.json`, which the running shell
-picks up — from then on the agent's edits appear in your window, `ui_focus`/`ui_reveal` move your
+picks up — from then on the agent's edits appear in your window, `ui_focus`/`ui_reveal`/`ui_dialog_open` move your
 real dock and windows, the agent shows up in the presence list, and approval dialogs can reach you.
 The offer is removed when the process exits.
 
@@ -302,7 +302,7 @@ rejected — it is passed through literally as a `CapabilityId` and silently gra
 deliberate (a caller may grant a bare capability id such as `fs.read:/tmp/work` directly), and it is
 also why a plausible-looking typo costs you a whole tool family with no error: with
 `--scopes workspace.read,artifact.open,artifact.create,inference.run`, `inference_run` answers
-`PERMISSION_DENIED` because `jobs.spawn` was never granted, while `tools/list` still shows all 28
+`PERMISSION_DENIED` because `jobs.spawn` was never granted, while `tools/list` still shows all 29
 tools. Measured against the release binary, ticket 26/09/18 `📓️rb1-release-builds-and-production-posture.md`.
 
 Run `repo run @semio-tech/framework-os-mcp-rs:build-release` and
@@ -356,7 +356,7 @@ by advertising thousands of tools:
   kind** through the declared `HUB_INFERENCE_ROUTES` table, so an artifact kind with no hub-backed
   service is refused locally, naming that kind's declared services and `inference_run`, instead of
   being submitted to the wrong service and refused by the hub a round trip later
-- jobs / UI — `job_get`, `job_cancel`, `ui_focus`, `ui_reveal`
+- jobs / UI — `job_get`, `job_cancel`, `ui_focus`, `ui_reveal`, `ui_dialog_open` (opens a dialog the focused app declares, optionally seeded; the capability `ui.dialog.open`)
 - conversation — `conversation_reply`: your own free-text turn, published into the chat panel of the
   running semio window, so the human reads your answer where they typed their question. Pass the same
   `replyId` with `complete: false` to stream it in chunks and `complete: true` (the default) on the

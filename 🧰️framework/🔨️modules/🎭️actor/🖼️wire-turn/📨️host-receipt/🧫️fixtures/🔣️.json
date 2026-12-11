@@ -1,0 +1,102 @@
+{
+  "cases": [
+    {
+      "name": "exact ready receipt",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "ready"
+      },
+      "valid": true
+    },
+    {
+      "name": "cancelled receipt",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "cancelled"
+      },
+      "valid": true
+    },
+    {
+      "name": "fault receipt",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "fault"
+      },
+      "valid": true
+    },
+    {
+      "name": "superseded receipt",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "superseded"
+      },
+      "valid": true
+    },
+    {
+      "name": "unsafe identity number",
+      "value": {
+        "receiver": 7,
+        "operation": 1,
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "ready"
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown outcome",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "pending"
+      },
+      "valid": false
+    },
+    {
+      "name": "sequence overflow",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 4294967296,
+        "attempt": 1,
+        "outcome": "ready"
+      },
+      "valid": false
+    },
+    {
+      "name": "foreign field",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "outcome": "ready",
+        "actor": "alice"
+      },
+      "valid": false
+    }
+  ],
+  "cancelMagic": "semio.operation-document-cancel.v1\u0000"
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "start": "blueprint-1",
+    "cancel": "blueprint-2",
+    "active": true
+  },
+  {
+    "start": "blueprint-1",
+    "cancel": "blueprint",
+    "active": true
+  },
+  {
+    "start": "blueprint-1",
+    "cancel": "blueprint-1",
+    "active": false
+  },
+  {
+    "start": "blueprint/α",
+    "cancel": "blueprint/β",
+    "active": true
+  },
+  {
+    "start": "blueprint/α",
+    "cancel": "blueprint/α",
+    "active": false
+  }
+]

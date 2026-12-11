@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "languages": ["en", "de"],
+ "messages": {
+  "finding.case-collision": {
+   "en": "{path} was not published: the store already holds {twin}, which differs only by letter case. Case-insensitive filesystems (macOS, Windows) cannot hold both. Rename one of them to a single spelling.",
+   "de": "{path} wurde nicht veröffentlicht: der Speicher enthält bereits {twin}, das sich nur in der Gross- und Kleinschreibung unterscheidet. Dateisysteme ohne Unterscheidung (macOS, Windows) können nicht beide halten. Eines von beiden auf eine einzige Schreibweise umbenennen."
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-2d-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796782197948,
+ "digest": "0f93ca7ebf9fd2a8",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_wfc_2d_tests",
+  "message": "this function takes 7 arguments but 6 arguments were supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/📦️packages/🦀️rust/././././././../../🦀️.rs",
+  "line": 64
+ }
+}

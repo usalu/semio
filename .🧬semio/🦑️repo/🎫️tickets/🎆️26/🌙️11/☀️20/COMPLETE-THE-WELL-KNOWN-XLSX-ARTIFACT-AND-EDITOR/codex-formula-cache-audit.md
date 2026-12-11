@@ -9,3 +9,17 @@ The planner requests a full calculation on load for uncomputed formulas when the
 The OOXML fixture and `formula_cache_oracle.py` were generated and checked using openpyxl 3.1.5 and formulas 1.3.4. Openpyxl reads the formula text and preexisting caches. The formulas library independently calculates MEDIAN. The expected invalidation behavior comes from the repository's calculation policy. Tests cover unrelated and dependent edits, scoped-name binding changes, cycles, real errors, automatic and manual modes, undo and save/reopen.
 
 The older `repo test-file` run was interrupted after repeated fleet rerouting. The published Office browser component later reproduced the regression after an unrelated edit. A managed native build compiled the changed production libraries in snapshot `51d2ebe266e1`. Its tests used five incorrect one-based column coordinates. The corrected native calculation and XLSX interchange tests passed all 12 checks against the libraries selected by that build's fingerprints. Openpyxl independently verified the three emitted workbook cases. See [current checkout verification](codex-xlsx-current-verification.md).
+
+## Deep linear dependencies
+
+One-reference formula chains now claim dependency frames iteratively and calculate in reverse order through the existing scalar evaluator. The same memo and active-cycle tracking handle claimed cells. The neutral reverse-ordered fixture contains 8,192 links, and all 43 calculation laws pass. SQLite independently reproduced the full chain and LibreOffice reproduced its 512-link case. The general branching evaluator still traverses nested formulas synchronously.
+
+## Direct two-reference dependency chains
+
+The heap-backed evaluator now follows direct references on both sides of a binary expression or comparison. It preserves left-to-right error propagation and checks numeric conversion before entering an expression's right operand. The 8,192-row one- and two-reference chains and a short-circuited reference case passed within the 44-case native suite. SQLite independently reproduced both long chains, and LibreOffice reproduced 512 links from each fixture. This covers direct eager expressions. Function- and range-driven recalculation still needs general retained evaluation.
+
+## Formula-free workbook edits
+
+Ordinary scalar edits that cannot create formulas now use a borrowed worksheet scan to check whether the workbook needs recalculation. A complete absence result skips the unpublished workbook clone, typed projections, and calculation graph. If the editor already has a clipboard preview, the same check skips cache computation on a formula-free result. Unresolved worksheet sources and formula-producing operations continue through the existing checked path.
+
+The neutral fixture edits the same input with and without a formula on another worksheet. LibreOffice and openpyxl independently verified both outcomes. The native command test also checks the number of emitted mutations and whether the cross-sheet cache is refreshed. The browser build currently running is based on an earlier source cut.

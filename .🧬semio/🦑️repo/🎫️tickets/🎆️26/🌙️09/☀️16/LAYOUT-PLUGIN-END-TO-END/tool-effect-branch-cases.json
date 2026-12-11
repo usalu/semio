@@ -1,0 +1,38 @@
+[
+  {
+    "mode": "local",
+    "notify": "local",
+    "apply": true
+  },
+  {
+    "mode": "signed",
+    "notify": "signed",
+    "apply": false
+  },
+  {
+    "mode": "retire",
+    "notify": "local",
+    "apply": false
+  },
+  {
+    "mode": "unchanged",
+    "notify": null,
+    "apply": false
+  },
+  {
+    "mode": "no-action",
+    "notify": null,
+    "apply": false
+  },
+  {
+    "mode": "retry",
+    "notify": "local",
+    "apply": true
+  },
+  {
+    "mode": "newer",
+    "notify": "local",
+    "apply": false,
+    "historyOnly": true
+  }
+]

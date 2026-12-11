@@ -149,6 +149,60 @@ describe("useAgentBridge agentReply", () => {
 });
 //#endregion 💬️AgentReply
 
+//#region 🔁️GatewayRestart
+/** 🧪️ Ticket `26/11/26/SEMIO-MCP-WORKING-END-TO-END` (live shell run): gateway ids (`inv_1`, `rep_1`) restart at 1 with
+ * every gateway process, so a shell that outlives its gateway must settle what the dead one left running and
+ * must never rewrite an older row, or fold a new turn into an old one, because the ids collide. */
+describe("useAgentBridge gateway restart", () => {
+  it("settles interrupted rows on close and keeps colliding ids on their own rows", async () => {
+    const { renderHook, act } = await import("@testing-library/react");
+    let live: { onmessage: ((event: { data: ArrayBuffer }) => void) | null; onclose: (() => void) | null } | null = null;
+    class Socket {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: ArrayBuffer }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      binaryType = "arraybuffer";
+      constructor() {
+        live = this as unknown as { onmessage: ((event: { data: ArrayBuffer }) => void) | null; onclose: (() => void) | null };
+      }
+      send(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal("WebSocket", Socket);
+    const config: AgentBridgeConfig = { url: "ws://127.0.0.1:6300/bridge", admissionProof: "session.v1.restart.proof" };
+    const hook = renderHook(() => useAgentBridge({ config }));
+    const deliver = (frame: GatewayToShell): void => {
+      const wire = encodeGatewayToShell(frame);
+      act(() => live?.onmessage?.({ data: wire.buffer.slice(wire.byteOffset, wire.byteOffset + wire.byteLength) as ArrayBuffer }));
+    };
+    try {
+      deliver({ variant: "agentToolCall", invocationId: "inv_1", toolName: "ui_focus", arguments: "{}" });
+      deliver({ variant: "agentReply", replyId: "rep_1", inReplyTo: null, text: "first gateway", complete: false });
+      act(() => live?.onclose?.());
+      const [call, reply] = hook.result.current.conversation;
+      expect(call?.kind === "toolCall" && [call.state, call.summary]).toEqual(["failed", "connection lost"]);
+      expect(reply?.kind === "agentMessage" && reply.state).toBe("complete");
+
+      deliver({ variant: "agentToolCall", invocationId: "inv_1", toolName: "ui_reveal", arguments: "{}" });
+      deliver({ variant: "agentToolResult", invocationId: "inv_1", toolName: "ui_reveal", ok: true, summary: "second gateway" });
+      deliver({ variant: "agentReply", replyId: "rep_1", inReplyTo: null, text: "second gateway", complete: true });
+      const rows = hook.result.current.conversation;
+      expect(rows).toHaveLength(4);
+      expect(rows[0]?.kind === "toolCall" && [rows[0].toolName, rows[0].state, rows[0].summary]).toEqual(["ui_focus", "failed", "connection lost"]);
+      expect(rows[2]?.kind === "toolCall" && [rows[2].toolName, rows[2].state, rows[2].summary]).toEqual(["ui_reveal", "ok", "second gateway"]);
+      expect(rows[1]?.kind === "agentMessage" && rows[1].text).toBe("first gateway");
+      expect(rows[3]?.kind === "agentMessage" && rows[3].text).toBe("second gateway");
+    } finally {
+      hook.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+//#endregion 🔁️GatewayRestart
+
 //#region 🪦️ApprovalWithdrawal
 /** 🪦️ Replays `🌉️mcp/🛡️policy/🧫️fixtures/🪦️approval-withdrawal.json`'s `retiredAffordances` through the
  * real hook over a fake socket: the same frames the gateway sends end every approval as pending,

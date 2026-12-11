@@ -1,0 +1,9 @@
+id	power_kw	reference	status
+measured	1.25	wattmeter A	info
+zero	0	wattmeter B	info
+missing			unverified
+no_reference	1.25	 	unverified
+no_power		wattmeter A	unverified
+negative	-0.1	wattmeter A	unverified
+nan	NaN	wattmeter A	unverified
+infinite	inf	wattmeter A	unverified

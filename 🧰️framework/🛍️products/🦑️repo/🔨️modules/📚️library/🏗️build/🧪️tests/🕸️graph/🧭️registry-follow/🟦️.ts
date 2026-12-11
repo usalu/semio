@@ -7,6 +7,8 @@ import {Database} from "bun:sqlite";
 import {withImplementationPinV1} from "../../../📥️inputs/🔏️revision/🟨️.mjs";
 import {readBuildOwnerRegistrySourceV1} from "../../../🕸️graph/📥️inference/🟨️.mjs";
 import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../../../🕸️graph/📥️load/🧭️registry-follow/🟦️.ts";
+import {staleOwnerManifestFailureV1} from "../../../🕸️graph/📥️load/🥀️stale-manifest/🟦️.ts";
+import {readBuildOwnerRegistryV1} from "../../../🕸️graph/🚪️admission/🟦️.ts";
 import {followBoundV1} from "../../../🕸️graph/📥️load/🔁️inventory-rounds/🟦️.ts";
 import budgetFixture from "./🔣️round-budget.json" with {type:"json"};
 
@@ -60,6 +62,17 @@ test("an owner a peer removed or renamed meanwhile is followed; the vanished-man
   expect(await settleOwnerRegistryV1(l.root,completedCustody(async()=>{if(++calls===1){l.put([row("@t/a","a/rust")]);throw Object.assign(Error("Native execution contract requires a native project owner: dependent:build; Build owner manifest absent: g/rust/Cargo.toml (required by dependent:build)"),{code:"BUILD_OWNER_MANIFEST_ABSENT"});}return "ok";}))).toBe("ok");
   calls=0;
   expect(await settleOwnerRegistryV1(l.root,completedCustody(async()=>{if(++calls===1){l.put([row("@t/a","a/rust"),row("@t/moved","h/rust")]);throw ownerFault("g/rust");}return "ok";}))).toBe("ok");
+ }finally{rmSync(l.root,{recursive:true,force:true});}
+});
+
+test("the typed refusal of an absent registered manifest is followed, not fatal: the stale row is reconciled and the read goes on",async()=>{
+ const l=lab([row("@t/a","a/rust"),row("@t/gone","g/rust")],{"a/rust/Cargo.toml":"[package]\nname=\"a\"\n"});
+ try{
+  let calls=0;
+  const typed=()=>staleOwnerManifestFailureV1(Object.assign(new Error("ENOENT"),{code:"ENOENT",path:join(l.root,"g/rust/Cargo.toml")}),{root:l.root,registry:readBuildOwnerRegistryV1({version:1,owners:[row("@t/a","a/rust"),row("@t/gone","g/rust")],catalogProviders:[]}),owner:"@t/a"})!;
+  expect(await settleOwnerRegistryV1(l.root,completedCustody(async()=>{if(++calls===1)throw typed();return "ok";}))).toBe("ok");
+  expect(calls).toBe(2);
+  expect(l.registry()).toEqual(["a/rust"]);
  }finally{rmSync(l.root,{recursive:true,force:true});}
 });
 

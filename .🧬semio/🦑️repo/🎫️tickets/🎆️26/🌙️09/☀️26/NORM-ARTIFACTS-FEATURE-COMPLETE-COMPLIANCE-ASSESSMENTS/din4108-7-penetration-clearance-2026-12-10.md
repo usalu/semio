@@ -1,0 +1,5 @@
+# DIN 4108-7 airtight-sheet penetration
+
+The construction details overview opens a bilingual case for a penetration through an airtight sheet. It compares the smallest documented available clearance with the requirement for the recorded installation method. The method or project record supplies the minimum. The case separately evaluates the inspection evidence for the installed seal. Each assessment has its own outcome, so a recorded clearance can coexist with an incomplete seal or an unverified inspection. [DIN Media, DIN 4108-7:2026-04](https://www.dinmedia.de/de/norm/din-4108-7/398456216) · [Published extract, §9.2.4](https://www.baunormenlexikon.de/norm/din-4108-7/b03b5034-2a8d-4e24-ac40-4369ee2b8751)
+
+The production rules and SQLite agree on all 10 plan and seal cases. A focused Rust witness compiled the authored connection catalogue and routed both window and penetration cases. Pinned Cargo metadata confirmed both new catalogue packages and the registered native integration targets. The split lowered the main checks unit to 3,796 of 4,000 active lines. The managed Rust integration tests and hosted browser case remain pending.

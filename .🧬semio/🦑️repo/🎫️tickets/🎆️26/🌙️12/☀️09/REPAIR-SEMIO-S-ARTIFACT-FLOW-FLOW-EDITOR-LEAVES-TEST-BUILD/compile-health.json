@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow-editor-leaves",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792600813,
+ "digest": "9cca3576b29ce81b",
+ "firstError": {
+  "code": "E0532",
+  "target": "lib:semio_s_artifact_flow_flow_editor_leaves",
+  "message": "expected unit struct, unit variant or constant, found tuple variant `semio_plugin::app::ChildEmitPreparationStep::Ready`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔗️connect-media-ports/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🎭️modes/✏️edit/🛠️tools/✋️drag/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 59
+ }
+}

@@ -1,0 +1,15 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts
+@@ -279,6 +279,12 @@
+         try {
+           const receipt = failure?.payload ?? failure;
+           const accounted = !!(receipt && receipt.input && receipt.spent && typeof receipt.workUnitsSpent === "bigint");
++          if (accounted && receipt.failure?.tag === "semantic") {
++            try {
++              const scalar = (value) => typeof value === "bigint" ? value.toString() : null;
++              console.error("[actor-outer-receipt]", JSON.stringify({ operation: scalar(receipt.input.operation), generation: scalar(receipt.input.generation), epoch: scalar(receipt.input.epoch), copiedItems: scalar(receipt.spent.copiedItems), copiedBytes: scalar(receipt.spent.copiedBytes), retainedCapacityBytes: scalar(receipt.spent.retainedCapacityBytes), releasedBytes: scalar(receipt.spent.releasedBytes), workUnitsSpent: scalar(receipt.workUnitsSpent) }));
++            } catch {}
++          }
+           if (accounted) receiveOriginal(receipt, receipt.workUnitsSpent);
+           const refusal = receipt?.failure;
+           semantic = accounted && refusal?.tag === "semantic";

@@ -1,0 +1,9 @@
+# VDI 3805 Part 20 Correction Evidence
+
+The [VDI publisher listing](https://www.vdi.de/mitgliedschaft/vdi-richtlinien/details/vdi-3805-blatt-20-produktdatenaustausch-in-der-technischen-gebaeudeausruestung-speicher-und-durchlauferhitzer) identifies Part 20:2017-02, storage tanks and instantaneous water heaters. The [official August 2021 corrections](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_20_speicher_und_durchlauferhitzer_082021.pdf) apply to this edition until a new final edition replaces it.
+
+A bounded independent record rule is 20-0014, effective 2019-01-01: 710.03 positions 25 and 26 are integer 0/1 indicators for cascade capability and a dedicated freshwater-station connection. The correction identifies those positions and values directly. Its partial table does not independently establish a complete record arity or requiredness when data is absent, and it does not justify a parent-record association.
+
+Record 110 field 2 is the heating-type index: 20-0001 adds 8 (solar) from 2017-05-01, with 1–8 and 100–999 listed; 20-0012 adds 9 (unheated) from 2019-01-01, with 1–9 and 100–999 listed. Record 100 field 2 storage type removes 4 from use effective 2021-01-01 under 20-0018; the 2021-08-01 amendment adds 10–13 and reserves 14–99, retaining 100–999 as manufacturer-specific. Its history calls that amendment 20-0019 while its detailed page incorrectly repeats the heading 20-0018. Preserve that source discrepancy rather than silently presenting the repeated heading as a separate ID.
+
+The current registry correctly identifies Part 20 and its 2017-02 edition; current check-evidence routing nevertheless groups 20 with airflow requirements and air bounds. The source supports targeted correction checks, not that ventilation rule. No product code was changed.

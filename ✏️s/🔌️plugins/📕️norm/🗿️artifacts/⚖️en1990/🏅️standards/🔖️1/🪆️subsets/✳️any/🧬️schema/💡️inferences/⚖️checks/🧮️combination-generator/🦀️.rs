@@ -170,7 +170,7 @@ pub struct Context {
 
 impl Context {
     pub fn new(annex: AnnexChoice, domain: Domain, set: FactorSet, k_fi: f64) -> Self {
-        Self { annex, domain, set, k_fi, accidental_leading_psi1: true, transient: false, wind_thermal_exclusive: domain == Domain::Bridge && ndp(annex, "ndp.en1990.a2.wind_thermal.simultaneous") < 0.5, xi: None, k_fi_overridden: false }
+        Self { annex, domain, set, k_fi, accidental_leading_psi1: true, transient: false, wind_thermal_exclusive: false, xi: None, k_fi_overridden: false }
     }
 
     /// 🎚️ Project override of the reduction factor ξ of Eq. 6.10b.
@@ -272,7 +272,7 @@ fn family_of<'a>(unit: &Unit<'a>) -> Option<&'static str> {
     unit.members.iter().find_map(|action| non_simultaneous_family(&action.category))
 }
 
-/// 🌬️ Wind and thermal actions never act together (Annex A2.2.2, registry `a2.wind_thermal.simultaneous`): a scenario holding both splits into one without thermal and one without wind.
+/// 🌬️ When non-simultaneity is explicitly selected, split a scenario holding wind and thermal actions into one without each family.
 fn split_exclusive<'a>(ctx: &Context, group: &str, units: Vec<Unit<'a>>) -> Vec<Scenario<'a>> {
     let has = |family: &str| units.iter().any(|unit| family_of(unit) == Some(family));
     if !ctx.wind_thermal_exclusive || !has("wind") || !has("thermal") {

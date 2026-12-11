@@ -100,7 +100,8 @@ pub fn receive_worksheet_insertion(
 ) -> RetainedWorkOutcome<Option<RetainedCloneProgress>> {
     let before = effect.performed_work();
     let result = (|| {
-        if !retained_clone_grant_admits(effect.grant(), worksheet_insertion_birth_demand(source)?)
+        if effect.grant().maximum_items < WorksheetIndexedEdit::birth_item_demand()
+            || !retained_clone_grant_admits(effect.grant(), worksheet_insertion_birth_demand(source)?)
             || effect.remaining_work_units()? < worksheet_insertion_birth_work(source)?
         {
             return Ok(None);

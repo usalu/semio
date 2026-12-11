@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, isAbsolute, sep } from "node:path";
 import { brotliCompressSync, brotliDecompressSync, constants as zlibConstants } from "node:zlib";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -7,10 +7,19 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 export const ANALYSIS_STORE_POLICY_V1 = Object.freeze({ ...schema.definitions.Policy.const });
 const P = ANALYSIS_STORE_POLICY_V1;
 
+/** 🔗️ The path of `file` below `workspaceRoot`: spelled as given, and where that leaves the root, spelled through the physical paths of both (a checkout that is a link to the replica root names the same file twice, `Documents/semio/x` and `.lv/o/…/repo/x`, and a child process that was given one spelling met a command import of the other as an escape from the workspace).
+ * @see ./🧪️tests/🔗️workspace-relative/🟦️.ts */
+export function workspaceRelativeV1(workspaceRoot, file) {
+  const named = relative(workspaceRoot, file);
+  if (named !== ".." && !named.startsWith("../") && !named.startsWith("..\\")) return named;
+  try { const physical = relative(realpathSync(workspaceRoot), realpathSync(file)); if (physical !== ".." && !physical.startsWith("../") && !physical.startsWith("..\\")) return physical; } catch {}
+  return named;
+}
+
 /** 🔑️ The key of the analysis of one source (only a source of at least `minimumSourceBytes`: the store, its read, decompression and row check, costs about what the parse of a small file does; measured 7275 analyses in a cold Rust owner, 2035 below 2 KB for 0.4 s and 1130 above 16 KB for 2.4 s of parsing): the digest of the domain, the provider id and revision, the path RELATIVE to the workspace and the digest of the content; no machine path, so the key is the same on every machine that holds the same tree. Undefined for a source outside the workspace.
  * @see ./🧪️tests/🟦️.ts */
 export function analysisStoreKeyV1(root, providerId, providerRevision, path, contentSha256, contentBytes = Infinity) {
-  const local = relative(root, path);
+  const local = workspaceRelativeV1(root, path);
   if (contentBytes < P.minimumSourceBytes) return undefined;
   if (local === "" || local.startsWith("..") || isAbsolute(local)) return undefined;
   return createHash("sha256").update(JSON.stringify([P.domain, providerId, providerRevision, local.split(sep).join("/"), contentSha256])).digest("hex");

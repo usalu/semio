@@ -1,0 +1,7 @@
+# Type 5 Snapshot Evidence Slice
+
+The catalogue schema and Rust model now carry independent optional product and variant Type 5 associations. A recognition assessment stores a recognized or notRecognized result and provenance; absence remains distinct from a negative judgment. The JSON Schema, TypeScript reader and DTO, GraphQL and protobuf evidence declarations reflect the contract. The GraphQL and protobuf snapshot envelopes continue to encode the catalogue as a string. The common timestamp helper checks canonical UTC and Gregorian ranges. No compliance claim is made.
+
+The language-independent evidence vectors are `🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/type5.json` relative to the ISO 16757 subset. An independent Ajv and ajv-formats check accepted both positive and negative judgments and unknown evidence and rejected an invalid enum, a non-leap date, year zero, leap second and offset timestamp. A Rust JSON, native text and binary round-trip test is added for evidence at both levels and timestamp boundary cases.
+
+The repo test-file call did not start a runner after several minutes and was cancelled. A direct cargo attempt was rejected by the compiler ingress; the repository cargo launcher was subsequently attempted. The launcher remained in generated-source preparation with no test verdict; standalone native text and binary fixture assets are not yet produced. These paths require verification before treating the slice as complete.

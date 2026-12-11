@@ -173,7 +173,9 @@ function drawItem(document: Document, item: DrawingItem, k: number, height: numb
     const size = item.sizeMm * k;
     const width = (helveticaWidth(item.text, bold) / 1000) * size;
     const shift = item.anchor === "middle" ? width / 2 : item.anchor === "end" ? width : 0;
-    return `BT\n/${bold ? "F2" : "F1"} ${num(size)} Tf\n${rgb(item.color)} rg\n${num(item.x * k - shift)} ${num(height - item.y * k)} Td\n${pdfString(winAnsiBytes(item.text))} Tj\nET`;
+    const turn = ((item.rotationDeg ?? 0) * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    return `BT\n/${bold ? "F2" : "F1"} ${num(size)} Tf\n${rgb(item.color)} rg\n${num(cos)} ${num(sin)} ${num(-sin)} ${num(cos)} ${num(item.x * k - shift * cos)} ${num(height - item.y * k - shift * sin)} Tm\n${pdfString(winAnsiBytes(item.text))} Tj\nET`;
   }
   if (item.commands.length === 0 || (!item.stroke && !item.fill)) return "";
   const path = pathData(item.commands, k, height);
@@ -253,7 +255,7 @@ export function writePdf(pages: readonly DrawingScene[], control?: JobControl): 
   document.objects[catalog - 1] = `<< /Type /Catalog /Pages ${reference(tree)} /PageMode /UseNone /ViewerPreferences << /DisplayDocTitle true >> /OCProperties << /OCGs [${order}] /D << /BaseState /ON /Order [${order}] >> >> >>`;
   const meta = first.metadata;
   const mode = `${VIEW_TITLES[meta.view].en} / ${VIEW_TITLES[meta.view].de}`;
-  const where = isSheet(first) ? `plan, front elevation and side elevation, ${PROJECTION_NAMES[first.sheet.projection].en} / ${PROJECTION_NAMES[first.sheet.projection].de}` : `${viewpointCaption(meta.viewpoint, undefined, "en")} / ${viewpointCaption(meta.viewpoint, undefined, "de")}`;
+  const where = meta.drawing !== undefined ? `architectural drawing ${meta.drawing} / Architekturzeichnung ${meta.drawing}` : isSheet(first) ? `plan, front elevation and side elevation, ${PROJECTION_NAMES[first.sheet.projection].en} / ${PROJECTION_NAMES[first.sheet.projection].de}` : `${viewpointCaption(meta.viewpoint, undefined, "en")} / ${viewpointCaption(meta.viewpoint, undefined, "de")}`;
   const subject = `Staffage ${meta.asset}, scale 1:${num(meta.scale.denominator)} (${num(meta.mmPerMetre)} mm/m), t = ${num(meta.timeS)} s, representation ${mode}, viewpoint ${where}, ${FIDELITY_NAMES[meta.fidelity].en} / ${FIDELITY_NAMES[meta.fidelity].de}`;
   document.objects[info - 1] = `<< /Title ${textString(bilingual(meta.title))} /Subject ${textString(subject)} /Keywords ${textString(`${meta.asset}, 1:${num(meta.scale.denominator)}, ${mode}, ${where}`)} /Creator ${textString("semio staffage archive")} /Producer ${textString("semio staffage PDF writer")} >>`;
   const out = new Sink();

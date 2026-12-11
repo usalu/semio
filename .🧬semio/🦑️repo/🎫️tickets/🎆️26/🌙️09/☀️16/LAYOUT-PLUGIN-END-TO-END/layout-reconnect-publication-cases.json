@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "tamper": "none",
+      "pass": true
+    },
+    {
+      "name": "worker differs",
+      "tamper": "worker",
+      "pass": false
+    },
+    {
+      "name": "proof differs",
+      "tamper": "proof",
+      "pass": false
+    },
+    {
+      "name": "renderer differs",
+      "tamper": "renderer",
+      "pass": false
+    },
+    {
+      "name": "missing core",
+      "tamper": "core",
+      "pass": false
+    }
+  ]
+}

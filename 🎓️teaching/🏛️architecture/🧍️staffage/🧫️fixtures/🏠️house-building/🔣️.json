@@ -1,0 +1,1976 @@
+{
+ "description": "Vectors of the house building block and the architectural drawing set. `base` is the sample figure, `template` turns it into a complete house (category, tag, building, a ground and a roof solid per scale, the drawing set per scale), each vector patches the result; `expectCodes` are the house codes of the owned validator, `schemaValid` the verdict of ajv and python-jsonschema.",
+ "base": "../👤️sample-figure/🔣️.json",
+ "template": [
+  {
+   "op": "replace",
+   "path": "/category",
+   "value": "houses"
+  },
+  {
+   "op": "add",
+   "path": "/tags/-",
+   "value": {
+    "id": "house",
+    "title": {
+     "en": "house",
+     "de": "Haus"
+    }
+   }
+  },
+  {
+   "op": "add",
+   "path": "/building",
+   "value": {
+    "site": {
+     "terrain": "slope",
+     "access": "street",
+     "slopePercent": 8,
+     "terrainSolids": [
+      "terrain-slab"
+     ]
+    },
+    "storeys": [
+     {
+      "id": "ground-floor",
+      "title": {
+       "en": "Ground floor",
+       "de": "Erdgeschoss"
+      },
+      "floorLevelM": 0.1,
+      "heightM": 0.5,
+      "belowGrade": false
+     },
+     {
+      "id": "upper-floor",
+      "title": {
+       "en": "Upper floor",
+       "de": "Obergeschoss"
+      },
+      "floorLevelM": 0.65,
+      "heightM": 0.5,
+      "belowGrade": false
+     }
+    ],
+    "cantilevers": [
+     {
+      "id": "east-cantilever",
+      "storey": "upper-floor",
+      "spanM": 8.5,
+      "structure": "bridge-wall",
+      "roof": "plain"
+     }
+    ],
+    "pipes": [
+     {
+      "id": "red-pipe",
+      "role": "column-and-railing",
+      "colour": {
+       "en": "signal red",
+       "de": "Signalrot"
+      },
+      "ral": "RAL 3020",
+      "outerDiameterM": 0.168
+     }
+    ],
+    "features": [
+     "pool"
+    ],
+    "grossFloorAreaM2": 210
+   }
+  },
+  {
+   "op": "add",
+   "path": "/volumes/50/body/-",
+   "value": {
+    "id": "terrain-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "ground",
+    "tone": 0.5,
+    "size": [
+     4,
+     0.2,
+     4
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/volumes/50/body/-",
+   "value": {
+    "id": "roof-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "body",
+    "tone": 0.5,
+    "size": [
+     3,
+     0.3,
+     3
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/representations/50/drawings",
+   "value": [
+    {
+     "id": "ground-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Ground floor plan",
+      "de": "Grundriss Erdgeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "ground-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.1,
+      "label": {
+       "en": "Ground floor",
+       "de": "Ground floor"
+      }
+     },
+     "storey": "ground-floor"
+    },
+    {
+     "id": "upper-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Upper floor plan",
+      "de": "Grundriss Obergeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "upper-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.65,
+      "label": {
+       "en": "Upper floor",
+       "de": "Upper floor"
+      }
+     },
+     "storey": "upper-floor"
+    },
+    {
+     "id": "roof-plan",
+     "kind": "roof-plan",
+     "title": {
+      "en": "Roof plan",
+      "de": "Dachaufsicht"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "roof-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "section-aa",
+     "kind": "section",
+     "title": {
+      "en": "Longitudinal section",
+      "de": "Längsschnitt"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-aa-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "A-A",
+       "de": "A-A"
+      }
+     }
+    },
+    {
+     "id": "section-bb",
+     "kind": "section",
+     "title": {
+      "en": "Cross section",
+      "de": "Querschnitt"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-bb-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "B-B",
+       "de": "B-B"
+      }
+     }
+    },
+    {
+     "id": "elevation-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation right",
+      "de": "Ansicht rechts"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "elevation-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation left",
+      "de": "Ansicht links"
+     },
+     "viewpoint": "elevation",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Front elevation",
+      "de": "Vorderansicht"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Rear elevation",
+      "de": "Rückansicht"
+     },
+     "viewpoint": "front",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/volumes/100/body/-",
+   "value": {
+    "id": "terrain-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "ground",
+    "tone": 0.5,
+    "size": [
+     4,
+     0.2,
+     4
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/volumes/100/body/-",
+   "value": {
+    "id": "roof-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "body",
+    "tone": 0.5,
+    "size": [
+     3,
+     0.3,
+     3
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/representations/100/drawings",
+   "value": [
+    {
+     "id": "ground-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Ground floor plan",
+      "de": "Grundriss Erdgeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "ground-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.1,
+      "label": {
+       "en": "Ground floor",
+       "de": "Ground floor"
+      }
+     },
+     "storey": "ground-floor"
+    },
+    {
+     "id": "upper-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Upper floor plan",
+      "de": "Grundriss Obergeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "upper-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.65,
+      "label": {
+       "en": "Upper floor",
+       "de": "Upper floor"
+      }
+     },
+     "storey": "upper-floor"
+    },
+    {
+     "id": "roof-plan",
+     "kind": "roof-plan",
+     "title": {
+      "en": "Roof plan",
+      "de": "Dachaufsicht"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "roof-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "section-aa",
+     "kind": "section",
+     "title": {
+      "en": "Longitudinal section",
+      "de": "Längsschnitt"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-aa-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "A-A",
+       "de": "A-A"
+      }
+     }
+    },
+    {
+     "id": "section-bb",
+     "kind": "section",
+     "title": {
+      "en": "Cross section",
+      "de": "Querschnitt"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-bb-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "B-B",
+       "de": "B-B"
+      }
+     }
+    },
+    {
+     "id": "elevation-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation right",
+      "de": "Ansicht rechts"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "elevation-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation left",
+      "de": "Ansicht links"
+     },
+     "viewpoint": "elevation",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Front elevation",
+      "de": "Vorderansicht"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Rear elevation",
+      "de": "Rückansicht"
+     },
+     "viewpoint": "front",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/volumes/200/body/-",
+   "value": {
+    "id": "terrain-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "ground",
+    "tone": 0.5,
+    "size": [
+     4,
+     0.2,
+     4
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/volumes/200/body/-",
+   "value": {
+    "id": "roof-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "body",
+    "tone": 0.5,
+    "size": [
+     3,
+     0.3,
+     3
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/representations/200/drawings",
+   "value": [
+    {
+     "id": "ground-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Ground floor plan",
+      "de": "Grundriss Erdgeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "ground-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.1,
+      "label": {
+       "en": "Ground floor",
+       "de": "Ground floor"
+      }
+     },
+     "storey": "ground-floor"
+    },
+    {
+     "id": "upper-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Upper floor plan",
+      "de": "Grundriss Obergeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "upper-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 1.65,
+      "label": {
+       "en": "Upper floor",
+       "de": "Upper floor"
+      }
+     },
+     "storey": "upper-floor"
+    },
+    {
+     "id": "roof-plan",
+     "kind": "roof-plan",
+     "title": {
+      "en": "Roof plan",
+      "de": "Dachaufsicht"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "roof-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "section-aa",
+     "kind": "section",
+     "title": {
+      "en": "Longitudinal section",
+      "de": "Längsschnitt"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-aa-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "A-A",
+       "de": "A-A"
+      }
+     }
+    },
+    {
+     "id": "section-bb",
+     "kind": "section",
+     "title": {
+      "en": "Cross section",
+      "de": "Querschnitt"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-bb-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "B-B",
+       "de": "B-B"
+      }
+     }
+    },
+    {
+     "id": "elevation-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation right",
+      "de": "Ansicht rechts"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "elevation-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation left",
+      "de": "Ansicht links"
+     },
+     "viewpoint": "elevation",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Front elevation",
+      "de": "Vorderansicht"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Rear elevation",
+      "de": "Rückansicht"
+     },
+     "viewpoint": "front",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "add",
+   "path": "/volumes/500/body/-",
+   "value": {
+    "id": "terrain-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "ground",
+    "tone": 0.5,
+    "size": [
+     4,
+     0.2,
+     4
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/volumes/500/body/-",
+   "value": {
+    "id": "roof-slab",
+    "kind": "box",
+    "bone": "pelvis",
+    "material": "skin",
+    "role": "body",
+    "tone": 0.5,
+    "size": [
+     3,
+     0.3,
+     3
+    ]
+   }
+  },
+  {
+   "op": "add",
+   "path": "/representations/500/drawings",
+   "value": [
+    {
+     "id": "site-plan",
+     "kind": "site-plan",
+     "title": {
+      "en": "Site plan",
+      "de": "Lageplan"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "site-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      },
+      {
+       "kind": "rect",
+       "id": "north-arrow",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      },
+      {
+       "kind": "text",
+       "id": "north-letter",
+       "x": 0,
+       "y": 0,
+       "text": {
+        "en": "N",
+        "de": "N"
+       }
+      },
+      {
+       "kind": "text",
+       "id": "site-name",
+       "x": 0,
+       "y": 0,
+       "text": {
+        "en": "Sample figure",
+        "de": "Beispielfigur"
+       }
+      },
+      {
+       "kind": "text",
+       "id": "level-ground",
+       "x": 0,
+       "y": 0,
+       "text": {
+        "en": "±0.00",
+        "de": "±0,00"
+       }
+      },
+      {
+       "kind": "text",
+       "id": "level-roof",
+       "x": 0,
+       "y": 0,
+       "text": {
+        "en": "+1.10",
+        "de": "+1,10"
+       }
+      }
+     ]
+    },
+    {
+     "id": "ground-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Ground floor plan",
+      "de": "Grundriss Erdgeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "ground-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "storey": "ground-floor"
+    },
+    {
+     "id": "upper-floor-plan",
+     "kind": "floor-plan",
+     "title": {
+      "en": "Upper floor plan",
+      "de": "Grundriss Obergeschoss"
+     },
+     "viewpoint": "plan",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "upper-floor-plan-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ],
+     "storey": "upper-floor"
+    },
+    {
+     "id": "section-a",
+     "kind": "section",
+     "title": {
+      "en": "Section A-A through the cantilever",
+      "de": "Schnitt A-A durch die Auskragung"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "section-a-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      },
+      {
+       "kind": "rect",
+       "id": "section-a-cut",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1,
+       "cut": true
+      }
+     ],
+     "section": {
+      "plane": 0.0,
+      "label": {
+       "en": "A-A",
+       "de": "A-A"
+      }
+     }
+    },
+    {
+     "id": "elevation-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation right",
+      "de": "Ansicht rechts"
+     },
+     "viewpoint": "elevation",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "elevation-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Side elevation left",
+      "de": "Ansicht links"
+     },
+     "viewpoint": "elevation",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "elevation-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-forward",
+     "kind": "elevation",
+     "title": {
+      "en": "Front elevation",
+      "de": "Vorderansicht"
+     },
+     "viewpoint": "front",
+     "facing": "forward",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-forward-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    },
+    {
+     "id": "front-reverse",
+     "kind": "elevation",
+     "title": {
+      "en": "Rear elevation",
+      "de": "Rückansicht"
+     },
+     "viewpoint": "front",
+     "facing": "reverse",
+     "geometry": [
+      {
+       "kind": "rect",
+       "id": "front-reverse-wall",
+       "bone": "pelvis",
+       "role": "body",
+       "z": 0,
+       "filled": true,
+       "tone": 0.5,
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "vectors": [
+  {
+   "name": "a complete house is valid",
+   "patch": [],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "four storeys above grade",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/-",
+     "value": {
+      "id": "third-floor",
+      "title": {
+       "en": "Third floor",
+       "de": "Drittes Obergeschoss"
+      },
+      "floorLevelM": 1.2,
+      "heightM": 0.5,
+      "belowGrade": false
+     }
+    },
+    {
+     "op": "add",
+     "path": "/building/storeys/-",
+     "value": {
+      "id": "fourth-floor",
+      "title": {
+       "en": "Fourth floor",
+       "de": "Viertes Obergeschoss"
+      },
+      "floorLevelM": 1.8,
+      "heightM": 0.5,
+      "belowGrade": false
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-storeys",
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "two cellars",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/0",
+     "value": {
+      "id": "cellar-2",
+      "title": {
+       "en": "Cellar 2",
+       "de": "Keller 2"
+      },
+      "floorLevelM": -5.6,
+      "heightM": 2.6,
+      "belowGrade": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/building/storeys/1",
+     "value": {
+      "id": "cellar",
+      "title": {
+       "en": "Cellar",
+       "de": "Keller"
+      },
+      "floorLevelM": -2.8,
+      "heightM": 2.6,
+      "belowGrade": true
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-storeys",
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "storeys overlap",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/id=ground-floor/heightM",
+     "value": 0.9
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-storeys"
+   ]
+  },
+  {
+   "name": "storeys out of order",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/id=upper-floor/floorLevelM",
+     "value": -0.2
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-storeys"
+   ]
+  },
+  {
+   "name": "cantilever span beyond ten metres",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/cantilevers/0/spanM",
+     "value": 10.5
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-cantilever-span"
+   ]
+  },
+  {
+   "name": "cantilever span zero",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/cantilevers/0/spanM",
+     "value": 0
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-cantilever-span"
+   ]
+  },
+  {
+   "name": "cantilever on an unknown storey",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/cantilevers/0/storey",
+     "value": "attic"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-storey-unknown"
+   ]
+  },
+  {
+   "name": "the span of ten metres is allowed",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/cantilevers/0/spanM",
+     "value": 10
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "a pitched roof extrude",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/volumes/100/body/id=roof-slab",
+     "value": {
+      "id": "roof-slab",
+      "kind": "extrude",
+      "bone": "pelvis",
+      "material": "skin",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        0.5
+       ],
+       [
+        0,
+        1.2
+       ]
+      ],
+      "plane": "xy",
+      "from": -2,
+      "to": 2
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-roof-flat"
+   ]
+  },
+  {
+   "name": "a flat roof extrude with a parapet",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/volumes/100/body/id=roof-slab",
+     "value": {
+      "id": "roof-slab",
+      "kind": "extrude",
+      "bone": "pelvis",
+      "material": "skin",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        0.4
+       ],
+       [
+        3.8,
+        0.4
+       ],
+       [
+        3.8,
+        0.3
+       ],
+       [
+        0.2,
+        0.3
+       ],
+       [
+        0.2,
+        0.4
+       ],
+       [
+        0,
+        0.4
+       ]
+      ],
+      "plane": "xy",
+      "from": -2,
+      "to": 2
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "a tilted roof box",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/volumes/50/body/id=roof-slab/transform",
+     "value": {
+      "rotation": [
+       0.0872,
+       0,
+       0,
+       0.9962
+      ]
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-roof-flat"
+   ]
+  },
+  {
+   "name": "a roof within two percent",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/volumes/50/body/id=roof-slab/transform",
+     "value": {
+      "rotation": [
+       0.0087,
+       0,
+       0,
+       0.99996
+      ]
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "a domed roof",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/volumes/200/body/id=roof-slab",
+     "value": {
+      "id": "roof-slab",
+      "kind": "ellipsoid",
+      "bone": "pelvis",
+      "material": "skin",
+      "role": "body",
+      "tone": 0.5,
+      "radii": [
+       2,
+       0.5,
+       2
+      ]
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-roof-flat"
+   ]
+  },
+  {
+   "name": "a court without the feature",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/court",
+     "value": {
+      "sport": "basketball",
+      "lengthM": 15,
+      "widthM": 8,
+      "fenceHeightM": 4
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-court"
+   ]
+  },
+  {
+   "name": "the feature without a court",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/features",
+     "value": [
+      "pool",
+      "rooftop-court"
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-court"
+   ]
+  },
+  {
+   "name": "a court with fence pipe",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/features",
+     "value": [
+      "pool",
+      "rooftop-court"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/building/court",
+     "value": {
+      "sport": "padel",
+      "lengthM": 20,
+      "widthM": 10,
+      "fenceHeightM": 4
+     }
+    },
+    {
+     "op": "add",
+     "path": "/building/pipes/-",
+     "value": {
+      "id": "yellow-fence",
+      "role": "court-fence",
+      "colour": {
+       "en": "sulphur yellow",
+       "de": "Schwefelgelb"
+      },
+      "outerDiameterM": 0.06
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "a court without a fence pipe",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/features",
+     "value": [
+      "pool",
+      "rooftop-court"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/building/court",
+     "value": {
+      "sport": "padel",
+      "lengthM": 20,
+      "widthM": 10,
+      "fenceHeightM": 4
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-court"
+   ]
+  },
+  {
+   "name": "an unknown feature",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/features",
+     "value": [
+      "pool",
+      "sauna"
+     ]
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": [
+    "house-feature-unknown"
+   ]
+  },
+  {
+   "name": "an unknown sport",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/features",
+     "value": [
+      "pool",
+      "rooftop-court"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/building/court",
+     "value": {
+      "sport": "curling",
+      "lengthM": 20,
+      "widthM": 10,
+      "fenceHeightM": 4
+     }
+    },
+    {
+     "op": "add",
+     "path": "/building/pipes/-",
+     "value": {
+      "id": "yellow-fence",
+      "role": "court-fence",
+      "colour": {
+       "en": "sulphur yellow",
+       "de": "Schwefelgelb"
+      },
+      "outerDiameterM": 0.06
+     }
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": []
+  },
+  {
+   "name": "an unknown terrain solid",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/site/terrainSolids",
+     "value": [
+      "terrain-slab",
+      "lawn-nowhere"
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-terrain-solid-unknown"
+   ]
+  },
+  {
+   "name": "the building is missing",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/building"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-building-required"
+   ]
+  },
+  {
+   "name": "the tag house is missing",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/tags/id=house"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-tag-missing"
+   ]
+  },
+  {
+   "name": "a building outside the houses",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/category",
+     "value": "components"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "building-forbidden"
+   ]
+  },
+  {
+   "name": "no floor plan of the upper floor at 1:100",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/100/drawings/id=upper-floor-plan"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "no site plan at 1:500",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/500/drawings/id=site-plan"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "no cross section at 1:50",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/50/drawings/id=section-bb"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "no reverse front elevation at 1:200",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/200/drawings/id=front-reverse"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "no drawings at all",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/50/drawings"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "a section plane outside the body",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings/id=section-aa/section/plane",
+     "value": 5
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "drawing-section-plane-outside"
+   ]
+  },
+  {
+   "name": "a floor plan cut above the body",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings/id=ground-floor-plan/section/plane",
+     "value": 9
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "drawing-section-plane-outside"
+   ]
+  },
+  {
+   "name": "a drawing of an unknown storey",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=ground-floor-plan/storey",
+     "value": "cellar"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "drawing-storey-unknown",
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "a reverse plan",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=roof-plan/facing",
+     "value": "reverse"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "drawing-facing-invalid",
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "an unknown drawing kind",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=roof-plan/kind",
+     "value": "detail"
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": [
+    "house-drawings"
+   ]
+  },
+  {
+   "name": "a cut shape",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/drawings/id=section-aa/geometry/0/cut",
+     "value": true
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  }
+ ]
+}

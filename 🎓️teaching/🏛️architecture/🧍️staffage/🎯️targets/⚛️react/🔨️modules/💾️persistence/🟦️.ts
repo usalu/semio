@@ -110,6 +110,9 @@ export type ArchiveEvent =
   | { readonly type: "playground-replaced"; readonly playground: Playground }
   | { readonly type: "everything-cleared" };
 
+/** 📏️ The largest ground side in metres: one row of the widest collection (single-family houses, about 265 m) fits. */
+export const MAX_GROUND_M = 1000;
+
 /** 📏️ The playground's default ground length in metres. */
 export const DEFAULT_LENGTH_M = 24;
 
@@ -210,8 +213,8 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
   const { preferences, favorites, collections, playground } = value.state;
   const prefs = isRecord(preferences) ? preferences : {};
   const ground = isRecord(playground) ? playground : {};
-  const lengthM = Math.min(Math.max(finite(ground.lengthM, DEFAULT_LENGTH_M), 4), 200);
-  const depthM = Math.min(Math.max(finite(ground.depthM, DEFAULT_DEPTH_M), 2), 200);
+  const lengthM = Math.min(Math.max(finite(ground.lengthM, DEFAULT_LENGTH_M), 4), MAX_GROUND_M);
+  const depthM = Math.min(Math.max(finite(ground.depthM, DEFAULT_DEPTH_M), 2), MAX_GROUND_M);
   return {
     preferences: {
       ...(isLanguage(prefs.language) ? { language: prefs.language } : {}),

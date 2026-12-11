@@ -1,0 +1,50 @@
+[
+  {
+    "name": "normal",
+    "actions": [
+      "register",
+      "acquire",
+      "release",
+      "close-origin",
+      "close-origin",
+      "close-source"
+    ],
+    "accept": true
+  },
+  {
+    "name": "live-home",
+    "actions": [
+      "register",
+      "acquire",
+      "close-origin",
+      "close-source"
+    ],
+    "accept": false
+  },
+  {
+    "name": "wrong-order",
+    "actions": [
+      "register",
+      "close-source"
+    ],
+    "accept": false
+  },
+  {
+    "name": "late-home",
+    "actions": [
+      "register",
+      "close-origin",
+      "acquire"
+    ],
+    "accept": false
+  },
+  {
+    "name": "partial-registration",
+    "actions": [
+      "bind",
+      "close-origin",
+      "close-source"
+    ],
+    "accept": true
+  }
+]

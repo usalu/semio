@@ -1,0 +1,17 @@
+[
+  {"op": "loft", "scale": "50", "solid": "shank-r"},
+  {"op": "loft", "scale": "50", "solid": "shank-l"},
+  {"op": "loft", "scale": "100", "solid": "shank-r"},
+  {"op": "loft", "scale": "100", "solid": "shank-l"},
+  {"op": "loft", "scale": "200", "solid": "shank-r"},
+  {"op": "loft", "scale": "200", "solid": "shank-l"},
+  {"op": "loft", "scale": "500", "solid": "shank-r"},
+  {"op": "loft", "scale": "500", "solid": "shank-l"},
+  {"op": "loft", "scale": "100", "solid": "thigh-l"},
+  {"op": "loft", "scale": "200", "solid": "thigh-l"},
+  {"op": "loft", "scale": "500", "solid": "thigh-l"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "After the push-off from the wall was corrected, drawn as the lofts of their body solids, one definition for the three views: shank-r, shank-l.", "de": "Nach der Korrektur des Abstoßens von der Wand als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-r, shank-l."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "After the push-off from the wall was corrected, drawn as the lofts of their body solids, one definition for the three views: shank-r, shank-l, thigh-l.", "de": "Nach der Korrektur des Abstoßens von der Wand als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-r, shank-l, thigh-l."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "After the push-off from the wall was corrected, drawn as the lofts of their body solids, one definition for the three views: shank-r, shank-l, thigh-l.", "de": "Nach der Korrektur des Abstoßens von der Wand als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-r, shank-l, thigh-l."},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "After the push-off from the wall was corrected, drawn as the lofts of their body solids, one definition for the three views: shank-r, shank-l, thigh-l.", "de": "Nach der Korrektur des Abstoßens von der Wand als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-r, shank-l, thigh-l."}
+]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-fem-2d-editor-result-commands",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796808868589,
+ "digest": "5c1d874b4f6cfb16",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_fem_2d_editor_result_commands",
+  "message": "cannot find module or crate `semio_framework_async_macros` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🎞️results/📦️packages/🦀️rust/./././../../../👁️set-result-display/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 17
+ }
+}

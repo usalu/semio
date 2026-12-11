@@ -100,7 +100,7 @@ function shared(who:Who):Record<string,string>{
 const open=async(who:Who):Promise<void>=>{who.replica=await openReplicaV1(who.options,event=>who.events.push(event));};
 function die(who:Who):void{who.replica=undefined;writeFileSync(join(who.options.worktree,".cache","f","daemon.lock"),JSON.stringify({version:1,pid:2147483646,startMs:1,originId:who.name}));}
 async function settle(all:readonly Who[]):Promise<void>{for(let round=0;round<4;round++){for(const who of all)await publishOnceV1(who.replica!);for(const who of all)await followOnceV1(who.replica!);}}
-const body=(name:string,version:number):string=>`export const ${name}=${version};\n`.repeat(40);
+const body=(name:string,version:number):string=>Array.from({length:40},(_,line)=>`export const ${name}${line}=${version};\n`).join("");
 
 async function world():Promise<{a:Who;b:Who}>{
  const store=temp("store"),make=(name:string):Who=>({name,events:[],options:{worktree:temp(name),storeRoot:store,originId:name,groupId:"g1",...fast}}),a=make("a"),b=make("b");

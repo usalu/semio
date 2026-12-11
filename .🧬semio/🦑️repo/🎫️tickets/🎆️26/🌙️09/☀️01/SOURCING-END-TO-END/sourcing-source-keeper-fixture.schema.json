@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "required": [
+    "owner",
+    "records",
+    "ancestry"
+  ],
+  "properties": {
+    "owner": {
+      "type": "object",
+      "required": [
+        "pid",
+        "started"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer"
+        },
+        "started": {
+          "type": "string"
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "raw",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "ancestry": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "pid",
+            "started"
+          ],
+          "properties": {
+            "pid": {
+              "type": "integer"
+            },
+            "started": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

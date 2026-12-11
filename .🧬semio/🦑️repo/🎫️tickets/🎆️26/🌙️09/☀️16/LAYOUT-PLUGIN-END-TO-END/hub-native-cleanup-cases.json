@@ -1,0 +1,137 @@
+[
+  {
+    "name": "complete",
+    "statuses": [
+      "Complete"
+    ],
+    "retire": [],
+    "outcome": "ok",
+    "expected": "ok",
+    "parked": 0,
+    "turns": 1
+  },
+  {
+    "name": "pending_then_complete",
+    "statuses": [
+      "Pending",
+      "Complete"
+    ],
+    "retire": [],
+    "outcome": "ok",
+    "expected": "ok",
+    "parked": 0,
+    "turns": 2
+  },
+  {
+    "name": "withhold_on_cleanup_fault",
+    "statuses": [
+      "Complete"
+    ],
+    "retire": [
+      "Err"
+    ],
+    "outcome": "ok",
+    "expected": "retire-error",
+    "parked": 1,
+    "turns": 0
+  },
+  {
+    "name": "preserve_retired_failure",
+    "statuses": [
+      "Complete"
+    ],
+    "retire": [
+      "Some"
+    ],
+    "outcome": "error",
+    "expected": "combined",
+    "parked": 0,
+    "turns": 1
+  },
+  {
+    "name": "repeated_failed_park",
+    "statuses": [
+      "Failed",
+      "Failed"
+    ],
+    "retire": [],
+    "outcome": "ok",
+    "expected": "parked",
+    "parked": 1,
+    "turns": 2
+  },
+  {
+    "name": "pending_no_progress_park",
+    "statuses": [
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending",
+      "Pending"
+    ],
+    "retire": [],
+    "outcome": "ok",
+    "expected": "parked",
+    "parked": 1,
+    "turns": 64
+  }
+]

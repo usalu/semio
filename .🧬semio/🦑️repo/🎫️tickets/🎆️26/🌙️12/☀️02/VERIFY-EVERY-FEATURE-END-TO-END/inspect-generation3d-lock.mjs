@@ -8,7 +8,7 @@ const lock = resolve(output, "Cargo.lock");
 await copyFile(resolve(workspace, "Cargo.lock"), lock);
 const original = Bun.TOML.parse(await readFile(lock, "utf8"));
 const rustc = "C:/Users/Ueli/.rustup/toolchains/nightly-2026-07-20-x86_64-pc-windows-msvc/bin/rustc.exe";
-const env = { ...process.env, CARGO_HOME: "J:/t/codex-fem-camera/cargo", CARGO_BUILD_RUSTC: rustc, RUSTC: rustc, CARGO_CACHE_AUTO_CLEAN_FREQUENCY: "never" };
+const env = { ...process.env, CARGO_HOME: "J:/t/codex-fem-camera/cargo", RUSTC: rustc, CARGO_CACHE_AUTO_CLEAN_FREQUENCY: "never" };
 const child = Bun.spawn(["repo", "tools", "exec", "--light", "cargo", "--", "metadata", "-Z", "unstable-options", "--offline", "--lockfile-path", lock, "--format-version", "1"], { cwd: workspace, env, stdout: "ignore", stderr: "inherit" });
 const status = await child.exited;
 if (status) process.exit(status);

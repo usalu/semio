@@ -1,0 +1,40 @@
+[
+  {
+    "strict": true,
+    "cleanup": false,
+    "latched": true,
+    "quiescent": true,
+    "expected": [
+      "detach /dev/d"
+    ]
+  },
+  {
+    "strict": true,
+    "cleanup": true,
+    "latched": true,
+    "quiescent": true,
+    "expected": [
+      "detach /dev/d"
+    ]
+  },
+  {
+    "strict": false,
+    "cleanup": false,
+    "latched": true,
+    "quiescent": false,
+    "expected": [
+      "detach /dev/d",
+      "detach -force /dev/d"
+    ]
+  },
+  {
+    "strict": false,
+    "cleanup": true,
+    "latched": false,
+    "quiescent": false,
+    "expected": [
+      "detach /dev/d",
+      "detach -force /dev/d"
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "contents": {
+    "old": "original emitter",
+    "fixed": "preserves child receipt"
+  },
+  "hashes": {
+    "old": "9893f2d115b53a69c6a45b87f92b5964d75bea07726ab12da5ebc5b934febe1e",
+    "fixed": "64bd38c6142207ee4ad6036aa3546eda6a2be6f515a468e5d27ee90f8691c83d"
+  },
+  "cases": [
+    {
+      "held": "fixed",
+      "compiled": "fixed",
+      "required": "fixed",
+      "valid": true
+    },
+    {
+      "held": "old",
+      "compiled": "old",
+      "required": "fixed",
+      "valid": false
+    },
+    {
+      "held": "fixed",
+      "compiled": "old",
+      "required": "fixed",
+      "valid": false
+    },
+    {
+      "held": "old",
+      "compiled": "fixed",
+      "required": "fixed",
+      "valid": false
+    },
+    {
+      "held": "old",
+      "compiled": "old",
+      "required": null,
+      "valid": true
+    }
+  ]
+}

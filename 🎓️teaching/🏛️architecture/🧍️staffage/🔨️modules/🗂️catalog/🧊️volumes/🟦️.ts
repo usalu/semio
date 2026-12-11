@@ -12,6 +12,7 @@
 import type { Asset, AuthoredVolume, PrintProfile, ScaleDenominator, Slug, Text, VolumeList } from "../../../🧬️schema/🟦️.ts";
 import type { JobControl } from "../../🔗️contracts/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
+import { CUT_AGREEMENT_TOLERANCE_MM, cutAgreements } from "../../🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
 import { type Issue } from "../🟦️.ts";
 import { volumeIssues } from "../🧊️volume/🟦️.ts";
 import { authoredVolumes, expandedCount, solidsOf } from "./🧱️lists/🟦️.ts";
@@ -285,6 +286,17 @@ export function connectedRule(c: ReturnType<typeof collector>, d: ScaleDenominat
   }
 }
 
+/** 🏛️ `volumes-drawing-cut`: what each architectural drawing marks as cut lies within {@link CUT_AGREEMENT_TOLERANCE_MM} paper millimetres of the cut of the body of its scale ({@link cutAgreements}); the measurement `drawingCutOutsideMm:<drawing>` is the greatest distance of a drawn cut from the volume cut, and a drawing without a cut or with a cut but no section is a finding as well. */
+function drawingCutRule(asset: Asset, only: ScaleDenominator | undefined): RuleResult {
+  const c = collector("volumes-drawing-cut");
+  for (const { index, agreement } of cutAgreements(asset, only)) {
+    const d = agreement.denominator as ScaleDenominator;
+    const m = c.measure({ scale: d, list: "body", name: `drawingCutOutsideMm:${agreement.drawing}`, value: agreement.outsideMm, limit: CUT_AGREEMENT_TOLERANCE_MM, bound: "max" });
+    if (!agreement.agrees && agreement.reason !== null) c.fail(`representations.${d}.drawings[${index}]`, agreement.reason.en, agreement.reason.de, { scale: d, list: "body", code: "drawing-cut-disagrees", measurements: m.ok ? [] : [m], data: { drawing: agreement.drawing, drawnCuts: agreement.drawnCuts, volumeLoops: agreement.volumeLoops } });
+  }
+  return c;
+}
+
 /** 📊️ Every measurement and finding of the requested rules at the requested scales. */
 function run(asset: Asset, options: VolumeOptions, operation: JobControl): { readonly measurements: readonly VolumeMeasurement[]; readonly findings: readonly VolumeFinding[] } {
   const rules = new Set<VolumeRule>(options.rules ?? VOLUME_RULES);
@@ -300,6 +312,7 @@ function run(asset: Asset, options: VolumeOptions, operation: JobControl): { rea
   if (rules.has("volumes-structure-coverage")) results.push(structureCoverageRule(asset, only));
   if (rules.has("volumes-copied")) results.push(copiedRule(asset, only));
   if (rules.has("volumes-slender")) results.push(slenderRule(asset, only, minFeatureMm));
+  if (rules.has("volumes-drawing-cut")) results.push(drawingCutRule(asset, options.scale));
   if (rules.has("volumes-views-disagree")) results.push(viewsDisagreeRule(asset, authoredVolumes(asset).filter((v) => options.scale === undefined || v.denominator === options.scale), (d) => evaluate(asset, { kind: "pose", pose }, { kind: "scale", scale: { denominator: d } }), minFeatureMm));
   const issues = volumeIssues(asset) as readonly Issue[];
   for (const issue of issues) {

@@ -20,6 +20,8 @@
     "https://semio.tech/schemas/actor/original-bootstrap-port/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/📮️port/🧬️schema/🔣️.json",
     "https://semio.tech/schemas/actor/original-succession/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json",
     "https://semio.tech/schemas/actor/shard-core-modules/v1": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🧬️schema/🔣️.json",
-    "semio.actor.original-bootstrap-stock/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🧬️schema/🔣️.json"
+    "semio.actor.original-bootstrap-stock/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🧬️schema/🔣️.json",
+    "semio.framework.operation-host-progress.v1": "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🧬️schema/📈️progress.json",
+    "semio.framework.operation-host-receipt.v1": "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🧬️schema/🔣️.json"
   }
 }

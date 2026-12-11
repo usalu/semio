@@ -94,7 +94,7 @@ impl RasterStackPreparation {
     }
     pub fn into_job(self)->Result<RasterStackJob,String> {
         if self.cancelled||self.index!=self.keys.len() {return Err("Composite preparation is incomplete or cancelled".into());}
-        Ok(RasterStackJob::new(RasterStackInput {layers:self.layers,images:self.images.into_iter().map(|(key,image)|(key,semio_framework_pixels::retirement::RasterLease(image))).collect()}))
+        Ok(RasterStackJob::new(RasterStackInput {layers:self.layers,images:self.images.into_iter().map(|(key,image)|(key,semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(image)))).collect()}))
     }
     pub fn cancel(&mut self) {self.cancelled=true;self.layers.clear();self.images.clear();self.keys.clear();}
 }

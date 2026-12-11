@@ -1,6 +1,6 @@
 """🧊️ Oracle of the volume rules: shapely and trimesh reproduce, from the very triangles the kernel tessellated, the areas, volumes and silhouettes that `checkVolumes` measures.
 
-Input: the path of a JSON document `{"cases": [...]}`. A case has a `name`, a list `meshes` (each `{"positions": [...], "indices": [...]}`, a closed triangle mesh in world metres) and optionally `other`
+Input: the raw bytes of the subject run, `{"checks": [{"id": ..., "cases": [...], ...}]}`; `cases` is the document `{"cases": [...]}` of the reference. A case has a `name`, a list `meshes` (each `{"positions": [...], "indices": [...]}`, a closed triangle mesh in world metres) and optionally `other`
 (a second list of meshes), `view` (`elevation`, `front` or `plan`) and `cell` (grid pitch in metres for the volume).
 
 Output: JSON `{name: {"unionVolume": ..., "outerArea": ..., "meshVolume": ..., "triangles": ..., "iou": ..., "hausdorff": ...}}`:
@@ -20,13 +20,15 @@ Output: JSON `{name: {"unionVolume": ..., "outerArea": ..., "meshVolume": ..., "
 - `iou` (with `tolerance`: `iouTolerant`, the IoU where the part of one region farther than the tolerance from the other counts against it) and `hausdorff` (m): shapely `unary_union` of the projected triangles of `meshes` against `other`; the Hausdorff distance is that of the filled regions (the largest distance from a vertex of the part of one region outside the other to that other region, both ways).
 """
 import json
-import sys
+from pathlib import Path
 
 import numpy as np
 import trimesh
 from scipy import ndimage
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
+
+from semio_repo_test import Adapter, Outcome
 
 PROJECTION = {"elevation": (0, 1), "front": (2, 1), "plan": (0, 2)}
 
@@ -133,92 +135,285 @@ def silhouette(meshes, view):
     return unary_union(polygons)
 
 
-data = json.load(open(sys.argv[1], encoding="utf8"))
-out = {}
-for case in data["cases"]:
-    if "outline" in case:
-        out[case["name"]] = {"outlineArea": float(Polygon(case["outline"]).area)}
-        continue
-    if "band" in case:
-        out[case["name"]] = band_volumes([mesh_of(e) for e in case["band"]["fine"]], [mesh_of(e) for e in case["band"]["coarse"]], case["band"]["distance"], case["band"]["cell"])
-        continue
-    if "bounds" in case:
-        from shapely.geometry import MultiPoint
-        b = case["bounds"]
-        first, second = MultiPoint(b["first"]).bounds, MultiPoint(b["second"]).bounds
-        lo, hi = b["axis"], b["axis"] + 2
-        out[case["name"]] = {"shift": float(max(abs(first[lo] - second[lo]), abs(first[hi] - second[hi]))), "extentDifference": float(abs((first[hi] - first[lo]) - (second[hi] - second[lo])))}
-        continue
-    if "minrect" in case:
-        box = Polygon(case["minrect"]).minimum_rotated_rectangle.exterior.coords
-        sides = [float(np.hypot(box[k + 1][0] - box[k][0], box[k + 1][1] - box[k][1])) for k in range(4)]
-        out[case["name"]] = {"width": min(sides)}
-        continue
-    if "pappus" in case:
-        c = case["pappus"]
-        out[case["name"]] = {"pathLength": float(mesh_of(c["mesh"]).volume / Polygon(c["profile"]).area)}
-        continue
-    if "annulus" in case:
-        c = case["annulus"]
-        ring = Point(0, 0).buffer(c["radius"] + c["width"] / 2, 256).difference(Point(0, 0).buffer(c["radius"] - c["width"] / 2, 256))
-        out[case["name"]] = {"area": float(ring.area)}
-        continue
-    if "closing" in case:
-        from shapely.geometry import box
-        c = case["closing"]
-        union = unary_union([box(*r) for r in c["rects"]])
-        out[case["name"]] = {"area": float(union.area), "closedArea": float(union.buffer(c["radius"], join_style=2).buffer(-c["radius"], join_style=2).area)}
-        continue
-    if "stroke" in case:
-        from shapely.geometry import LineString
-        st = case["stroke"]
-        out[case["name"]] = {"area": float(unary_union([LineString(line).buffer(st["width"] / 2, cap_style="square") for line in st["lines"]]).area)}
-        continue
-    meshes = [mesh_of(entry) for entry in case["meshes"]]
-    if "unionOuter" in case:
-        rng = np.random.default_rng(7)
-        total = 0.0
-        for k, m in enumerate(meshes):
-            points, faces = trimesh.sample.sample_surface(m, 20000, seed=7)
-            probes = points + m.face_normals[faces] * case["unionOuter"]["eps"]
-            buried = contains_any([o for j, o in enumerate(meshes) if j != k], probes)
-            total += float(m.area * (1 - buried.mean()))
-        out[case["name"]] = {"area": total}
-        continue
-    if "half" in case:
-        h = case["half"]
-        normal = np.zeros(3)
-        normal[h["axis"]] = 1.0 if h["keepHigh"] else -1.0
-        origin = np.zeros(3)
-        origin[h["axis"]] = h["plane"]
-        kept = []
-        for m in meshes:
-            whole = m.bounds[0][h["axis"]] >= h["plane"] if h["keepHigh"] else m.bounds[1][h["axis"]] <= h["plane"]
-            if whole or (m.bounds[0][h["axis"]] < h["plane"] < m.bounds[1][h["axis"]]):
-                kept.append(m.slice_plane(origin, normal, cap=False))
-        out[case["name"]] = {"area": float(silhouette(kept, case["view"]).area)}
-        continue
-    if "exposed" in case:
-        ex = case["exposed"]
-        out[case["name"]] = {"exposedArea": exposed_area(meshes, ex["target"], ex.get("planes", []), ex.get("sections", {}), ex["cosine"], ex["eps"])}
-        continue
-    result = {"triangles": int(sum(len(m.faces) for m in meshes)), "meshVolume": float(sum(m.volume for m in meshes))}
-    if "cell" in case:
-        result["unionVolume"] = union_volume(meshes, case["cell"])
-    if case.get("outer"):
-        result["outerArea"] = outer_area(meshes)
-    if "view" in case:
-        first = silhouette(meshes, case["view"])
-        result["area"] = float(first.area)
-        if "other" in case:
-            second = silhouette([mesh_of(entry) for entry in case["other"]], case["view"])
-            result["iou"] = float(first.intersection(second).area / first.union(second).area)
-            if "tolerance" in case:
-                tol = case["tolerance"]
-                lost = first.difference(second.buffer(tol)).area + second.difference(first.buffer(tol)).area
-                result["iouTolerant"] = float(1 - lost / first.union(second).area)
-            result["hausdorff"] = float(max(directed(first, second), directed(second, first)))
-            if case.get("hull"):
-                result["iouHull"] = float(first.convex_hull.intersection(second.convex_hull).area / first.convex_hull.union(second.convex_hull).area)
-    out[case["name"]] = result
-print(json.dumps(out))
+def reference(cases):
+    out = {}
+    for case in cases:
+        if "outline" in case:
+            out[case["name"]] = {"outlineArea": float(Polygon(case["outline"]).area)}
+            continue
+        if "band" in case:
+            out[case["name"]] = band_volumes([mesh_of(e) for e in case["band"]["fine"]], [mesh_of(e) for e in case["band"]["coarse"]], case["band"]["distance"], case["band"]["cell"])
+            continue
+        if "bounds" in case:
+            from shapely.geometry import MultiPoint
+            b = case["bounds"]
+            first, second = MultiPoint(b["first"]).bounds, MultiPoint(b["second"]).bounds
+            lo, hi = b["axis"], b["axis"] + 2
+            out[case["name"]] = {"shift": float(max(abs(first[lo] - second[lo]), abs(first[hi] - second[hi]))), "extentDifference": float(abs((first[hi] - first[lo]) - (second[hi] - second[lo])))}
+            continue
+        if "minrect" in case:
+            box = Polygon(case["minrect"]).minimum_rotated_rectangle.exterior.coords
+            sides = [float(np.hypot(box[k + 1][0] - box[k][0], box[k + 1][1] - box[k][1])) for k in range(4)]
+            out[case["name"]] = {"width": min(sides)}
+            continue
+        if "pappus" in case:
+            c = case["pappus"]
+            out[case["name"]] = {"pathLength": float(mesh_of(c["mesh"]).volume / Polygon(c["profile"]).area)}
+            continue
+        if "annulus" in case:
+            c = case["annulus"]
+            ring = Point(0, 0).buffer(c["radius"] + c["width"] / 2, 256).difference(Point(0, 0).buffer(c["radius"] - c["width"] / 2, 256))
+            out[case["name"]] = {"area": float(ring.area)}
+            continue
+        if "closing" in case:
+            from shapely.geometry import box
+            c = case["closing"]
+            union = unary_union([box(*r) for r in c["rects"]])
+            out[case["name"]] = {"area": float(union.area), "closedArea": float(union.buffer(c["radius"], join_style=2).buffer(-c["radius"], join_style=2).area)}
+            continue
+        if "stroke" in case:
+            from shapely.geometry import LineString
+            st = case["stroke"]
+            out[case["name"]] = {"area": float(unary_union([LineString(line).buffer(st["width"] / 2, cap_style="square") for line in st["lines"]]).area)}
+            continue
+        meshes = [mesh_of(entry) for entry in case["meshes"]]
+        if "unionOuter" in case:
+            rng = np.random.default_rng(7)
+            total = 0.0
+            for k, m in enumerate(meshes):
+                points, faces = trimesh.sample.sample_surface(m, 20000, seed=7)
+                probes = points + m.face_normals[faces] * case["unionOuter"]["eps"]
+                buried = contains_any([o for j, o in enumerate(meshes) if j != k], probes)
+                total += float(m.area * (1 - buried.mean()))
+            out[case["name"]] = {"area": total}
+            continue
+        if "half" in case:
+            h = case["half"]
+            normal = np.zeros(3)
+            normal[h["axis"]] = 1.0 if h["keepHigh"] else -1.0
+            origin = np.zeros(3)
+            origin[h["axis"]] = h["plane"]
+            kept = []
+            for m in meshes:
+                whole = m.bounds[0][h["axis"]] >= h["plane"] if h["keepHigh"] else m.bounds[1][h["axis"]] <= h["plane"]
+                if whole or (m.bounds[0][h["axis"]] < h["plane"] < m.bounds[1][h["axis"]]):
+                    kept.append(m.slice_plane(origin, normal, cap=False))
+            out[case["name"]] = {"area": float(silhouette(kept, case["view"]).area)}
+            continue
+        if "exposed" in case:
+            ex = case["exposed"]
+            out[case["name"]] = {"exposedArea": exposed_area(meshes, ex["target"], ex.get("planes", []), ex.get("sections", {}), ex["cosine"], ex["eps"])}
+            continue
+        result = {"triangles": int(sum(len(m.faces) for m in meshes)), "meshVolume": float(sum(m.volume for m in meshes))}
+        if "cell" in case:
+            result["unionVolume"] = union_volume(meshes, case["cell"])
+        if case.get("outer"):
+            result["outerArea"] = outer_area(meshes)
+        if "view" in case:
+            first = silhouette(meshes, case["view"])
+            result["area"] = float(first.area)
+            if "other" in case:
+                second = silhouette([mesh_of(entry) for entry in case["other"]], case["view"])
+                result["iou"] = float(first.intersection(second).area / first.union(second).area)
+                if "tolerance" in case:
+                    tol = case["tolerance"]
+                    lost = first.difference(second.buffer(tol)).area + second.difference(first.buffer(tol)).area
+                    result["iouTolerant"] = float(1 - lost / first.union(second).area)
+                result["hausdorff"] = float(max(directed(first, second), directed(second, first)))
+                if case.get("hull"):
+                    result["iouHull"] = float(first.convex_hull.intersection(second.convex_hull).area / first.convex_hull.union(second.convex_hull).area)
+        out[case["name"]] = result
+    return out
+
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+V = json.loads((ROOT / "🧫️fixtures/🧊️volumes-rules/🔣️.json").read_text(encoding="utf-8"))
+
+
+def relative(value, reference_value):
+    return abs(value - reference_value) / abs(reference_value)
+
+
+def checks(ctx, check):
+    return [c for c in json.loads(ctx.subject_raw_bytes("typescript").decode("utf-8"))["checks"] if c["id"] == check]
+
+
+def holds(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def typified(ctx):
+    for c in checks(ctx, "typified"):
+        r = reference(c["cases"])["typified"]
+        holds(abs(r["iouHull"] - c["hullIou"]) < 1e-6, "shapely convex hulls")
+        holds(r["iou"] < 0.5, "shapely rows")
+
+
+def views_place(ctx):
+    for c in checks(ctx, "views-place"):
+        r = reference(c["cases"])["place"]
+        holds(abs(r["shift"] - c["place"]) < 1e-9, "place shift")
+        holds(abs(r["extentDifference"] - c["extent"]) < 1e-9, "extent difference")
+
+
+def halves(ctx):
+    for c in checks(ctx, "halves"):
+        r = reference(c["cases"])
+        for key, value in c["own"].items():
+            holds(abs(value - r[key]["area"]) < c["toleranceM2"], f"{key} {value} against shapely {r[key]['area']}")
+
+
+def union_outer(ctx):
+    for c in checks(ctx, "union-outer"):
+        r = reference(c["cases"])
+        holds(relative(c["own"], r["union"]["area"]) < c["toleranceFraction"], "outer area against the surface samples of trimesh")
+
+
+def stroke(ctx):
+    for c in checks(ctx, "stroke"):
+        r = reference(c["cases"])
+        for name, value in c["own"].items():
+            holds(abs(value - r[name]["area"]) < c["toleranceM2"], name)
+
+
+def closing(ctx):
+    for c in checks(ctx, "closing"):
+        r = reference(c["cases"])
+        for name, closed in c["closed"].items():
+            holds((r[name]["closedArea"] - r[name]["area"] > 1e-9) == closed, name)
+
+
+def pappus(ctx):
+    for c in checks(ctx, "pappus"):
+        r = reference(c["cases"])["hoop"]["pathLength"]
+        holds(abs(c["ownLength"] - r) / r < 0.05, "centre line length against Pappus")
+
+
+def annulus(ctx):
+    for c in checks(ctx, "annulus"):
+        r = reference(c["cases"])["ring"]["area"]
+        holds(abs(c["own"] - r) / r < 0.08, "hoop area against the shapely annulus")
+
+
+def edge(ctx):
+    for c in checks(ctx, "edge"):
+        r = reference(c["cases"])["edge"]["area"]
+        holds(abs(r - c["edgeAreaM2"]) < 1e-9, "edge area of shapely")
+        holds(abs(c["own"] - r) < 0.002, "owned edge area against shapely")
+
+
+def minrect(ctx):
+    for c in checks(ctx, "minrect"):
+        r = reference(c["cases"])
+        for name, value in c["own"].items():
+            holds(abs(value - r[name]["width"]) < 0.0005, name)
+
+
+def geometry(ctx):
+    for c in checks(ctx, "geometry"):
+        r, own = reference(c["cases"]), c["expected"]
+        for hand in V["boxes"]["cases"]:
+            got = r[hand["name"]]
+            holds(relative(got["meshVolume"], hand["meshVolume"]) < 1e-9, f"{hand['name']} mesh volume")
+            holds(relative(got["unionVolume"], hand["unionVolume"]) < 0.02, f"{hand['name']} union against the hand value")
+            holds(relative(own[hand["name"]]["union"], got["unionVolume"]) < 0.03, f"{hand['name']} union against trimesh")
+            if hand["outerArea"] is not None:
+                holds(relative(got["outerArea"], hand["outerArea"]) < 1e-9, f"{hand['name']} outer area")
+        for scale in (50, 200):
+            holds(relative(own[f"body-{scale}"]["union"], r[f"body-{scale}"]["unionVolume"]) < 0.03, f"body 1:{scale} union")
+        holds(relative(own["torso-50"]["outer"], r["torso-50"]["outerArea"]) < 0.02, "torso outer area")
+        for view in ("elevation", "front", "plan"):
+            mine, got = own[f"cross-{view}"], r[f"cross-{view}"]
+            holds(abs(mine["iou"] - got["iou"]) < 0.02, f"{view} IoU")
+            holds(abs(mine["hausdorff"] - got["hausdorff"]) <= 3 * mine["cell"] + 0.005, f"{view} Hausdorff")
+
+
+def amended(ctx):
+    for c in checks(ctx, "amended"):
+        r = reference(c["cases"])
+        for n, hand in enumerate(V["exposed"]):
+            holds(abs(r[f"exposed-{n}"]["exposedArea"] - hand["area"]) < 1e-9, f"{hand['name']} (trimesh)")
+            holds(abs(r[f"exposed-{n}"]["exposedArea"] - c["own"][f"exposed-{n}"]) < 1e-9, f"{hand['name']} owned")
+        for key in ("fine", "coarse", "dilated", "eroded"):
+            holds(relative(c["ownBand"][key], r["band"][key]) < 0.03, f"band {key}")
+        holds(relative(r["outline"]["outlineArea"], V["winding"]["area"]) < 1e-3, "non-zero outline")
+        holds(abs(c["agreement"]["iou"] - r["tolerant"]["iouTolerant"]) < 0.03, "tolerant IoU")
+        holds(abs(c["agreement"]["rawIou"] - r["tolerant"]["iou"]) < 0.02, "raw IoU")
+
+
+def sizes():
+    n = len
+    return {
+        "closed-part-containment": 1,
+        "limits-design": 2,
+        "sample-satisfies": n(V["baselinePasses"]) + n(V["baselineCovered"]) + 2,
+        "broken-variants": 1 + n(V["invalid"]) + 1,
+        "fine-scale-tolerance": 1,
+        "copied": n(V["copied"]["lists"]["cases"]) + 3,
+        "exposed-bands-winding": n(V["exposed"]) + 2,
+        "typified-row": 2,
+        "tiled-measures": 2,
+        "translated-components": 1,
+        "repeated-solids": 2,
+        "support-anchors": 1,
+        "breath-outlet": 1,
+        "elliptical-member": 1,
+        "sheet-gauge": 1,
+        "tissue-merge": 2,
+        "outlines": 1,
+        "tool-owner-defects": 5,
+        "views-place": n(V["viewsPosition"]["cases"]),
+        "small-regions": 1,
+        "total-surface": 1,
+        "area-basis": 1,
+        "envelope-area": 2,
+        "section-retained": n(V["retained"]["cases"]) + 2,
+        "emitters-bands": 5,
+        "burial": 1,
+        "outer-area": 3,
+        "hollow-part": 2,
+        "porous": 3,
+        "stroke": n(V["stroke"]["cases"]) + 1,
+        "raster-resolution": 3 * 2 + 1,
+        "tangent-closing": n(V["tangent"]["cases"]) + 1,
+        "follow-width": n(V["follow"]["cases"]),
+        "hoop-centre-line": 2,
+        "body-edge": 1,
+        "min-width": n(V["minimumWidth"]["cases"]) + 1,
+        "progress-cancel": 2,
+        "geometry-cuboids": n(V["boxes"]["cases"]) + 1,
+        "geometry-independent": 1,
+        "amended-measures": 1,
+        "authored-volumes": 1,
+    }
+
+
+EXTERNAL = {
+    "typified-row": typified,
+    "views-place": views_place,
+    "section-retained": halves,
+    "outer-area": union_outer,
+    "stroke": stroke,
+    "tangent-closing": closing,
+    "hoop-centre-line": lambda ctx: (pappus(ctx), annulus(ctx)),
+    "body-edge": edge,
+    "min-width": minrect,
+    "geometry-independent": geometry,
+    "amended-measures": amended,
+}
+
+
+def answer(scenario):
+    def run(ctx):
+        EXTERNAL.get(scenario, lambda _: None)(ctx)
+        return Outcome({"tests": sizes()[scenario]})
+
+    return run
+
+
+def adapter() -> Adapter:
+    built = Adapter("python")
+    for scenario in sizes():
+        built = built.oracle(scenario, answer(scenario))
+    return built

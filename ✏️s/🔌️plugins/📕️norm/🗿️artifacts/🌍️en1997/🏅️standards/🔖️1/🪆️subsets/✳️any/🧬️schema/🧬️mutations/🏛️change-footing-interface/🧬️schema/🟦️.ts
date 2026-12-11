@@ -1,0 +1,3 @@
+import { normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+export interface ChangeFootingInterface { mutation: "changeFootingInterface"; id: string; frictionDeg?: number | null; reference?: string | null }
+export const parseChangeFootingInterface: NormWireReader<ChangeFootingInterface> = normWireObject<ChangeFootingInterface>({ mutation: normWireRequired(normWireLiteral("changeFootingInterface")), id: normWireRequired(normWireString), frictionDeg: normWireOptional(normWireNullable(normWireNumber)), reference: normWireOptional(normWireNullable(normWireString)) });

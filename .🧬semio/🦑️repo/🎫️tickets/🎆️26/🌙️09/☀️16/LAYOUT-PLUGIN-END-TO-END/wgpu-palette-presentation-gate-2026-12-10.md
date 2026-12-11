@@ -1,0 +1,9 @@
+# WGPU Palette Presentation Gate
+
+The frame transaction begins with `FrameDeferred` and constructs the next candidate in `Build` only afterwards. The existing deferred cursor therefore cannot directly execute a newly accepted palette command: its first opportunity precedes construction, let alone presentation, of the closed-palette frame. `RuntimeDispatchReturn::run` must first return its interaction and cursor after bounded command admission and focus retirement.
+
+A safe gate must bind the accepted command to a candidate sealed while that command is pending and Search is closed. The presenter validates and progresses that exact input candidate before submission, and later acknowledges it in `present-step-inner` after `PanelsViewCtx::acknowledge_presented_input` and the successful `gate.acknowledge_presented`. Only that successful acknowledgement should release the pending command for a subsequent owned operation. A stale, aborted, or superseded candidate must not release it. Recording only the current open state at acknowledgment is insufficient because it does not prove that the rendered candidate contained that state.
+
+The command needs one bounded owner across admission, presentation, execution and cancellation. The execute route needs to preserve the currently selected row's exact action and argument data, and retain command-form rollback and `prefs.note_dispatch_fault` on execution failure. Invalid indices and failed admission must leave query, selection, overlay and focus intact. Input focus is available in keyboard, accessibility and Chrome pointer paths but not the existing shell-hit `PointerCtx` method, so the shared admission boundary must be given focus ownership or have its callers close on successful admission only.
+
+No source or tests were changed in this investigation. The implementation and real presentation regression remain outstanding.

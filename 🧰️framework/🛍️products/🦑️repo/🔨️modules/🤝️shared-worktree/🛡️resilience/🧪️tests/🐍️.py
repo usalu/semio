@@ -131,6 +131,15 @@ for case in FIXTURE["blocked"]:
     supplemental=(ranked(native_codes)+ranked(operations))[:case["limit"]-len(summary)-len(details)]
     check(summary==case["totals"] and summary+details+supplemental==case["results"],"blocked "+case["name"])
 
+for case in FIXTURE["storeDeadlines"]:
+    policy=SCHEMA["definitions"]["StoreDeadlinePolicy"]["const"]
+    check(min(policy["maxMs"],policy["baseMs"]*policy["factor"]**min(case["overruns"],32))==case["deadlineMs"],"store deadline "+case["name"])
+
+for case in FIXTURE["healthPulse"]:
+    last=case["last"]
+    want=None if case["wallMs"]-last["wallMs"]<case["minimum"] else {"wallMs":case["wallMs"],"sweep":{"state":"verifying","phase":case["phase"],"sinceMs":last.get("sweep",{}).get("sinceMs",last["wallMs"])}}
+    check(want==case["want"],"health pulse "+case["name"])
+
 try:
     import jsonschema
     validator=jsonschema.Draft7Validator({"$ref":"#/definitions/Fixture","definitions":SCHEMA["definitions"]})

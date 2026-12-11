@@ -1,0 +1,19 @@
+{
+  "document": "d",
+  "client": "c",
+  "mediaType": "image/png",
+  "bytes": [
+    1,
+    2,
+    3
+  ],
+  "replyTags": [
+    0,
+    1,
+    0,
+    2,
+    0,
+    3
+  ],
+  "committedLength": 49
+}

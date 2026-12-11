@@ -10,11 +10,12 @@ fn example_id_is_stable() {
 }
 
 #[test]
-fn demo_dsl_decodes_and_complies() {
+fn demo_dsl_decodes_and_reports_missing_evidence() {
     let document = <semio_s_artifact_norm_iso16757_model::Iso16757Snapshot as ArtifactDsl>::parse_dsl(PRIMARY_TEXT).expect("decode demo DSL");
     let report = evaluate(&document);
     let failing: Vec<_> = report.failing().map(|c| c.id.as_str()).collect();
     assert!(failing.is_empty(), "demo must have no failing checks: {failing:?}");
-    let unverified: Vec<_> = report.unverified().map(|c| c.id.as_str()).collect();
-    assert_eq!(unverified, ["iso16757.5.6.1.ifcView"], "only the not-yet-assessable ISO 16757-5 catalogue view may stay unverified");
+    let mut unverified: Vec<_> = report.unverified().map(|c| c.id.as_str()).collect();
+    unverified.sort_unstable();
+    assert_eq!(unverified, ["iso16757.5.6.1.ifcView", "iso16757.5.type5.recognition.product-cv"]);
 }

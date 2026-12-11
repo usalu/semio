@@ -1,0 +1,30 @@
+# Layout Drawing Tool Retirement
+
+React now resolves a toolbar switch using the window captured by the input ledger. It delivers the absolute tool value to that window’s local instance or to the mounted signed document actor. The signed route reuses the authenticated action mailbox and the retained Store command admission. It carries the signed surface generation, painted revision, and exact Blueprint window. Signed guest responses retain their history and ordinary effects. The lifecycle handoff rejects a recursive tool effect and rechecks focus before applying presentation effects from program-origin changes.
+
+The shared guest lifecycle schedules retirement of a Drawing child when the addressed window changes away from that child’s tool. Keeping the same tool or addressing another window preserves the child. The funded retirement path yields when the owner or its grant is unavailable. The host now reports local dispatch failures to the input ledger.
+
+## Focused evidence
+
+- The extracted guest lifecycle passed six neutral ownership and funding cases in `20261211T003931719Z-38853-qx8o5g`. Registry, emission and budget boundaries were controlled.
+- The actual React direct handler passed six controlled-port cases in `20261211T003931719Z-38854-jn66y2`, including a focused-window change after issue, rejected signed activation, local failure and stale register generation. The original signed route reached the local handle in `20261211T002336633Z-21477-hzyg0k`.
+- The signed tool publication boundary passed five controlled-port cases in `20261211T003808417Z-37550-dmkzsl`. Before the guard was narrowed, it incorrectly refused a nonrecursive receipt with earlier settled work in `20261211T003057872Z-27782-fe8p7l`.
+- The real signed browser mailbox, Backbone wire codec and Store canonical command admission passed four cases in `20261211T004205292Z-40522-lmjwhk`. An active tool and explicit disarm crossed the Blueprint wire. A foreign plugin and a mismatched view were refused. That fixture stops at Store command admission before the compiled actor.
+- [The React program handoff checks](react-program-tool-handoff-2026-12-11.md) exercised local and signed delivery, ownership change, same-value retry, and newer register state during an earlier notification using controlled ports.
+- [The WGPU reactor projection check](wgpu-action-window-projection-2026-12-11.md) gives the existing direct-action law a stale focused window and utility, so that law must verify the addressed window and utility. The full Rust law remains pending. Layout’s current product sources do not emit program-origin tool assignment effects. The wider WGPU host effect’s ordered guest notification remains unfinished.
+
+The current-source gate now requires the Drawing owner, guest action route, manifest window projection and React handoff sources. WGPU renderer provenance also requires the Rust Shell action dispatcher. The React browser driver now holds a rectangle draft, changes tools without releasing the pointer, reselects Rectangle, and checks that releasing the old pointer leaves the SVG unchanged before committing a fresh shape. The driver parses successfully. This new mounted case remains pending.
+
+## Build and product acceptance
+
+The governed TypeScript request `20261211T002518890Z-22787-q4bfzu` captured a snapshot before later edits, waited first for memory and then for its 4 GiB disk watermark, and was cancelled once that snapshot was obsolete. It produced no compiler result. The host later reported about 2.13 GB free against a 14.50 GB hard build floor. Its governed collector was active, and the fleet status did not establish an eligible worker. The current-source signed Hub, mounted React and mounted WGPU product receipts remain pending. [Capacity audit](managed-capacity-audit-2026-12-11.md)
+
+## Pan and current host checks
+
+Layout now supplies its pointer route’s effective Page Drawing tool resolver to the Drawing owner. The guest observes both tool activation and window utility activation. Pan masks the selected Drawing tool and retires the held draft in its own Blueprint window. The React utility control delivers the new utility value and existing tool through the same authenticated browser actor path as the tool control.
+
+The [guest source check](tool-switch-owner-source.cjs) and [independent SQLite check](tool-switch-owner-sqlite.py) matched ten neutral cases in `20261211T005102623Z-54324-du65cp` and `20261211T005102624Z-54322-rxx4di`. The real React activation handler reached a local handle before the signed utility repair in `20261211T004541544Z-46422-j4d752` and passed all seven controlled ownership cases in `20261211T004623634Z-47421-voqzqj`. The canonical signed mailbox and Store admission passed six cases in `20261211T004703106Z-48057-08zp0i`, including Pan activation and disarm. The browser driver now also holds a draft through Pan activation and deactivation and checks unchanged SVG geometry. Its syntax passed in `20261211T004818090Z-49230-49rzyx`.
+
+[WGPU register ownership](WGPU-EFFECT-OWNER.md) now binds direct guest action and command effects to their exact emitting instance and carries that binding across deferred batches. The extracted collision cases passed with the pinned Rust compiler. Its full Rust integration suite and the [mounted WGPU Drawing route](wgpu-page-drawing-retirement-readiness-2026-12-11.md) are still pending.
+
+The current React publication was rejected again in `20261211T004818084Z-49232-s1ltcn`. Its recorded Layout app source hash differs from the checkout. A cleanup removed the shared generated ticket outputs before the ticket closed. The preserved source, fixtures, and scripts were used to rerun focused checks. Prior generated outputs were not recovered. The host collector reported about 4.92 GB reclaimed and free space reached about 7.18 GB. That was sufficient to request a fresh focused TypeScript check `20261211T004934647Z-53169-53nmbk`, which captured its source cut and queued for memory. The 14.50 GB full build floor remains higher than the observed free space.

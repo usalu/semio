@@ -22,7 +22,7 @@ test("`undo --origin --since --dry-run` counts and `undo` restores the deletes o
  await seedV1(a);
  const replica=await openReplicaV1(a);
  try{
-  for(const name of ["x/one.txt","x/two.txt","three.txt"]){const file=join(a.worktree,...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,`content of ${name}`);}
+  for(const name of ["x/one.txt","x/two.txt","three.txt","keep.txt"]){const file=join(a.worktree,...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,`content of ${name}`);}
   await publishOnceV1(replica);
   rmSync(join(a.worktree,"x"),{recursive:true,force:true});rmSync(join(a.worktree,"three.txt"));
   expect((await publishOnceV1(replica)).deleted).toBe(3);
@@ -64,6 +64,16 @@ test("`confirm` reads the finding of the health record, shows it in both languag
  }finally{await closeReplicaV1(replica);}
 },120_000);
 
+test("`intend --revert --path` declares a revert intent in the store, in the language asked, and refuses a missing or unusable path",async()=>{
+ const store=temp("store"),a={worktree:temp("a"),storeRoot:store,originId:"a",groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0};
+ await seedV1(a);
+ const base=["--worktree",a.worktree,"--store",store];
+ const noted=await run(["intend",...base,"--revert","--path","./x/one.txt","--reason","restore the owner content","--agent","lane-fv","--language","de"],a.worktree);
+ expect(noted.code).toBe(0);expect(noted.lines.join("\n")).toContain("Rückkehr-Absicht");
+ expect(await readDeleteIntentsV1(store,"a",Date.now())).toMatchObject([{origin:"a",prefix:"x/one.txt",maximum:1,kind:"revert",agent:"lane-fv"}]);
+ for(const bad of [["--revert"],["--revert","--path","../x"],["--revert","--path","/abs"],["--revert","--path","x","--max","0"]])expect((await run(["intend",...base,...bad],a.worktree)).code).toBe(1);
+},120_000);
+
 test("`intend` declares a delete in the store, `restore` lists the batches and brings a path or a batch back, in the language asked, and both refuse what they cannot do",async()=>{
  const store=temp("store"),a={worktree:temp("a"),storeRoot:store,originId:"a",groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0};
  await seedV1(a);
@@ -84,8 +94,10 @@ test("`intend` declares a delete in the store, `restore` lists the batches and b
   const listed=await run(["restore",...base,"--json","--language","en"],a.worktree);
   expect(listed.code).toBe(0);
   const [row]=JSON.parse(listed.out[0]!) as {id:string;count:number;intent:string;process:string}[];
-  expect(row).toMatchObject({count:2,origin:"a"});
-  expect(listed.lines.join("\n")).toContain("2 deletes by a");
+  expect(row).toMatchObject({count:2,origin:"a",reason:"intent",process:"lane-db",note:"tidy",pid:process.pid});
+  expect(listed.lines.join("\n")).toContain("2 deletes by a on ");
+  expect(listed.lines.join("\n")).toContain("reason intent, process lane-db");
+  expect((await run(["restore",...base,"--audit","--language","en"],a.worktree)).lines.join("\n")).toContain("no decision yet");
   expect((await run(["restore",...base,"--path","x","--batch",row!.id],a.worktree)).code).toBe(1);
   const dry=await run(["restore",...base,"--path","x/one.txt","--dry-run","--json","--language","en"],a.worktree);
   expect(JSON.parse(dry.out[0]!)).toMatchObject({dryRun:true,candidates:1,restored:1});

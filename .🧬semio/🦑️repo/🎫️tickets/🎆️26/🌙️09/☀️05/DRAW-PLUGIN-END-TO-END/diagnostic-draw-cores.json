@@ -1,0 +1,8 @@
+{
+  "component": "20396f44b7c913e159b2bab07ae6034d8084dddf3eccd730f3e0433da4845b1a",
+  "cores": [
+    { "name": "semio_hub_draw_component.core.wasm", "bytes": 202771274, "sha256": "7bf590717d2fb66e6df4a643507ec24d82e75392859f039c9a6859149db243b6" },
+    { "name": "semio_hub_draw_component.core2.wasm", "bytes": 1165, "sha256": "fa8a4a719f45353a515c5b113a3da4dbb130d9069073c9f8718bc5955f63d43b" },
+    { "name": "semio_hub_draw_component.core3.wasm", "bytes": 524, "sha256": "c2276b1aac75d4898a96db4863f1ad76aae6f3ed781bb9b1a5a7c9c8130a47d7" }
+  ]
+}

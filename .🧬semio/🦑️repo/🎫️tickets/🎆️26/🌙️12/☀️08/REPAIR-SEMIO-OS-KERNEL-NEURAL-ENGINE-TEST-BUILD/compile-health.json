@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-neural-engine",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796772670606,
+ "digest": "8630dd33729d860b",
+ "firstError": {
+  "code": "E0061",
+  "target": "rlib:neural_engine",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🚦️owned-control-laws/🦀️.rs",
+  "line": 21
+ }
+}

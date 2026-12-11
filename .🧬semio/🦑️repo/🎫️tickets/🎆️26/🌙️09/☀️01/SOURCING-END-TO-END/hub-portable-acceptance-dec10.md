@@ -1,0 +1,7 @@
+# Portable Managed Hub Acceptance
+
+The retained Hub owner publishes a bounded readiness receipt from its live Host, Run and source scopes after the authenticated bootstrap handshake. The managed runner associates the child PID with its independently held native launcher, verifies the same run ID over loopback, and uses the admitted executable and data root for two-user provisioning. It owns the Hub, link relay and React shell through nested managed process lifecycles, and requires the complete bilingual step roster and one verified catalog generation, including each configured extension bridge. It uses no `ps`, `lsof`, shell helper, or POSIX process group.
+
+Pinned Bun parsed both managed launchers. The owner receipt tests passed 3 tests and 28 assertions, the managed log and WGPU identity boundary passed 2 tests and 13 assertions, and the real nested supervisor fixture propagated exit 7 and retired both owners. The authored Sourcing relay configuration correctly refused an optimizer path under ticket output; with the declared products cache it built the config with 58 plugins without binding a server. Hub output and browser verdicts go under the ticket’s generated directory; the tool’s optimizer uses its required products cache.
+
+The fresh-source managed Hub attempt is queued in session 46144 with a one-core 5,632 MiB reservation. No real Hub, relay, or browser acceptance has completed. The portability fixture ran on macOS, so Linux and Windows execution remain pending.

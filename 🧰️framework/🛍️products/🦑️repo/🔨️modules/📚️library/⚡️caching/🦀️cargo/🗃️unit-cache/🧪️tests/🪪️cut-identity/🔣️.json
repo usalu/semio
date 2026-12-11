@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cuts": ["9b0d1ce212af", "d487d159eeca"],
+  "crates": {
+    "ext": {"dependencies": []},
+    "member": {"dependencies": ["ext"]}
+  },
+  "layouts": {
+    "outside": {
+      "workspaceRoot": "hub",
+      "members": ["hub/member"],
+      "outsidePackages": ["ext"],
+      "manifest": "hub/Cargo.toml",
+      "unitCache": true,
+      "cargoMetadataEqual": false
+    },
+    "enclosing": {
+      "workspaceRoot": ".",
+      "members": ["member", "ext"],
+      "outsidePackages": [],
+      "manifest": "Cargo.toml",
+      "unitCache": true,
+      "cargoMetadataEqual": true
+    },
+    "alias": {
+      "workspaceRoot": "hub",
+      "members": ["hub/member"],
+      "outsidePackages": ["ext"],
+      "manifest": "hub/Cargo.toml",
+      "alias": "w",
+      "unitCache": false,
+      "cargoMetadataEqual": true
+    }
+  },
+  "expect": {
+    "secondCutServed": ["ext", "member"],
+    "keysEqualAcrossCuts": true,
+    "interfaceHashesEqualAcrossCuts": true
+  }
+}

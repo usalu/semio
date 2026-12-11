@@ -21,6 +21,25 @@ type Din16798Zone {
   ventMethod: String!
   ventSystemId: String!
   unoccupiedVentilation: Din16798UnoccupiedVentilation
+  hourlyComfort: Din16798HourlyComfortEvidence
+  localThermalComfort: Din16798LocalThermalComfortEvidence
+}
+
+type Din16798HourlyComfortEvidence {
+  simulationValidation: String!
+  testReferenceYear: String!
+  referencePoint: String!
+  temperatureStratified: Boolean!
+  referenceHeightM: Float!
+  referenceHeightJustification: String!
+  adjustableClothing: Boolean!
+  samples: [Din16798HourlyComfortSample!]!
+}
+
+type Din16798HourlyComfortSample {
+  outdoorMeanC: Float!
+  operativeC: Float!
+  occupiedFraction: Float!
 }
 
 type Din16798UnoccupiedVentilation {
@@ -50,6 +69,52 @@ type Din16798VentSystem {
   ductTestPressurePa: Float!
   ductLeakageM3SM2: Float!
   designAirflowM3H: Float!
+  inspectionEvidence: Din16798VentilationInspectionEvidence
+  monthlyFanEvidence: Din16798MonthlyFanEvidence
+}
+
+type Din16798VentilationInspectionEvidence {
+  originalDocuments: String!
+  subsequentAlterations: String!
+  originalDocumentsBasis: String!
+  subsequentAlterationsBasis: String!
+  designDocumentation: String!
+  systemCharacteristics: String!
+  operationsAndMaintenance: String!
+  visualSurvey: String!
+  inspectionReport: String!
+  recommendations: String!
+  supplyAirflowM3H: Float
+  supplyAirflowReference: String!
+  extractAirflowM3H: Float
+  extractAirflowReference: String!
+  buildingUsePeriods: String!
+  controlOperatingPeriods: String!
+  operatingPeriodComparison: String!
+  fanPowerKw: Float
+  fanPowerReference: String
+  filterFindings: String
+}
+
+type Din16798MonthlyFanEvidence {
+  scope: String!
+  reference: String!
+  year: Int!
+  m01Hours: Float
+  m02Hours: Float
+  m03Hours: Float
+  m04Hours: Float
+  m05Hours: Float
+  m06Hours: Float
+  m07Hours: Float
+  m08Hours: Float
+  m09Hours: Float
+  m10Hours: Float
+  m11Hours: Float
+  m12Hours: Float
+  supplyPowerKw: Float
+  extractPowerKw: Float
+  controlFactor: Float
 }
 
 type Din16798Snapshot {
@@ -63,4 +128,15 @@ type Din16798Snapshot {
   cellarAreaM2: Float!
   cellarVentilationM3H: Float!
   nightSetbackK: Float!
+}
+
+type Din16798LocalThermalComfortEvidence {
+  occupiedZoneBasis: String!
+  headAirTemperatureC: Float
+  ankleAirTemperatureC: Float
+  floorSurfaceTemperatureC: Float
+  warmCeilingAsymmetryK: Float
+  coolWallAsymmetryK: Float
+  coolCeilingAsymmetryK: Float
+  warmWallAsymmetryK: Float
 }

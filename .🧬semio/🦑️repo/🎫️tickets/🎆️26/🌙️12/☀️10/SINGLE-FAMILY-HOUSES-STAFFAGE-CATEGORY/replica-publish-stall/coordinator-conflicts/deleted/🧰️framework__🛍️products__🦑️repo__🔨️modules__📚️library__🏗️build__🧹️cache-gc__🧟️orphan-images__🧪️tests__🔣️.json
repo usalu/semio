@@ -1,0 +1,770 @@
+[
+ {
+  "name": "limit=True dry=False polite=ok holders=none force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=none force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=helper force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=helper force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=other force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=other force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=unknown force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=ok holders=unknown force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "detached",
+  "reason": "politely"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=none force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "forced",
+  "reason": "by-force"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=none force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "failed"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=helper force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "forced",
+  "reason": "by-force"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=helper force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "failed"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=other force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "held"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=other force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "held"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=unknown force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "holders-unknown"
+ },
+ {
+  "name": "limit=True dry=False polite=failed holders=unknown force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "holders-unknown"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=none force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=none force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=helper force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=helper force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=other force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=other force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=unknown force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=ok holders=unknown force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=none force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=none force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=helper force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=helper force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=other force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=other force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=unknown force=ok",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=True dry=True polite=failed holders=unknown force=failed",
+  "facts": {
+   "withinLimit": true,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "dry-run"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=none force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=none force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=helper force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=helper force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=other force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=other force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=unknown force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=ok holders=unknown force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=none force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=none force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=helper force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=helper force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=other force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=other force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=unknown force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=False polite=failed holders=unknown force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": false,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=none force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=none force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=helper force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=helper force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=other force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=other force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=unknown force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=ok holders=unknown force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "ok",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=none force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "none",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=none force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "none",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=helper force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=helper force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "helper",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=other force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "other",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=other force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "other",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=unknown force=ok",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "ok"
+  },
+  "result": "kept",
+  "reason": "limit"
+ },
+ {
+  "name": "limit=False dry=True polite=failed holders=unknown force=failed",
+  "facts": {
+   "withinLimit": false,
+   "dryRun": true,
+   "polite": "failed",
+   "holders": "unknown",
+   "force": "failed"
+  },
+  "result": "kept",
+  "reason": "limit"
+ }
+]

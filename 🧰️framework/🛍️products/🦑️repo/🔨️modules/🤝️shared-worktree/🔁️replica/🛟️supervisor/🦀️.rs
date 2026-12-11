@@ -65,6 +65,27 @@ pub fn restart_jitter(origin: &str, digest: &str, span: u64) -> u64 {
     u64::from(u32::from_be_bytes([sum[0], sum[1], sum[2], sum[3]])) % span
 }
 
+/// 🛰️ The verdict on the content of an order file of the boot stage (`SupervisorDirective` of the schema), byte-compatible with `directiveVerdictV1` of the TypeScript supervisor: no file or a handled sequence is `Idle`, a closed order of this origin with a newer sequence is `Due`, anything else is refused as `RefusedShape` or `RefusedOrigin`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Directive { Idle, Due, RefusedShape, RefusedOrigin }
+
+/// 🛰️ Judges one order file (`None` when the file is absent).
+pub fn directive_verdict(content: Option<&Value>, origin: &str, handled: u64) -> Directive {
+    let Some(value) = content else { return Directive::Idle };
+    let Some(map) = value.as_object() else { return Directive::RefusedShape };
+    let whole = |key: &str, low: u64, high: u64| map.get(key).and_then(Value::as_u64).is_some_and(|number| (low..=high).contains(&number));
+    let by = map.get("by").and_then(Value::as_str).is_some_and(|text| (1..=64).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')));
+    let closed = map.keys().all(|key| ["version", "originId", "by", "sequence", "wallMs", "reason", "drainMs"].contains(&key.as_str()))
+        && map.get("version").and_then(Value::as_u64) == Some(1) && map.get("originId").is_some_and(Value::is_string) && by
+        && whole("sequence", 1, 9_007_199_254_740_991) && whole("wallMs", 0, 9_007_199_254_740_991)
+        && map.get("reason").and_then(Value::as_str).is_some_and(|text| text.encode_utf16().count() <= 500)
+        && (!map.contains_key("drainMs") || whole("drainMs", 1000, 300_000));
+    if !closed { Directive::RefusedShape }
+    else if map["originId"].as_str() != Some(origin) { Directive::RefusedOrigin }
+    else if map["sequence"].as_u64().is_some_and(|sequence| sequence <= handled) { Directive::Idle }
+    else { Directive::Due }
+}
+
 /// 🚪️ What the service shim does after the daemon ended: stop with its code, or try again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Next { Stop(i32), Retry }

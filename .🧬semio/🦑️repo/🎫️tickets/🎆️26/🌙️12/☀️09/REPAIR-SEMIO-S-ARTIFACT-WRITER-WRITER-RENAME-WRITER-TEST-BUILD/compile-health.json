@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-writer-writer-rename-writer",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796777369702,
+ "digest": "5e4f2a867ff0addb",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_writer_writer_rename_writer",
+  "message": "this function takes 2 arguments but 1 argument was supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-writer/📦️packages/🦀️rust/🪞️mirror/./././././././././././../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 16
+ }
+}

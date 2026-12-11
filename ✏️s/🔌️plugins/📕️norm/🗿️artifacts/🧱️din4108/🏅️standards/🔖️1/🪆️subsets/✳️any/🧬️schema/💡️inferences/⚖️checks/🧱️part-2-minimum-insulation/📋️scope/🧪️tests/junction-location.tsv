@@ -1,0 +1,9 @@
+location	method	expected
+construction	factor	compare
+construction	temperature	compare
+window-interface	factor	compare
+window-interface	temperature	unverified
+window	factor	exempt
+window		exempt
+unclassified	factor	unverified
+	factor	unverified

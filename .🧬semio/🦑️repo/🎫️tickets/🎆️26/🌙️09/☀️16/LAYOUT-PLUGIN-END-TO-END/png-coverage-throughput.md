@@ -1,0 +1,9 @@
+# PNG Coverage Throughput Investigation
+
+The affine cursor originally visits each edge and end marker separately for all 16 subpixel samples. A four-edge fill therefore needs 80 edge/end events per pixel. The PNG job requests 64 events per attempt and repeats this across adjacent pixels.
+
+The candidate groups the four horizontal fill samples when the inverse y coordinate does not depend on x and there is no stroke. It retains four winding counts and charges four original cursor events for each grouped edge visit, including across one-event yields. Thus the original 64-event per-attempt limit remains, while edge retrieval and intersection calculations occur once per group. Stroked and rotated/sheared-in-y paths retain the original cursor.
+
+An isolated Rust probe includes the production affine source and compared 10,000 rectangle samples at one-event yields with the original path selected by zero-width stroke. Before accounting credit was added, all coverages matched and grouped edge visits were 200,000 versus 800,000; this is a count, not an end-to-end timing result. The revised accounting version and transformed probe require rerun. The test in the affine suite compares the paths and checks the conserved 80-event budget.
+
+Fleet test-file had no eligible worker. Native fallback failed before compiling because installed repo Cargo ingress is older than the checkout contract. The recommended `repo run repo-mcp:install` failed with missing or duplicate Cargo workspace member `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust/Cargo.toml`. Direct `repo tools exec cargo` was refused by original compiler ingress authentication. The full decoder oracle, cancellation laws, PNG byte comparison and end-to-end elapsed time have not been verified.

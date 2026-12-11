@@ -1,0 +1,9 @@
+# DIN EN 16798 hourly evidence editor
+
+The selected zone properties show a bounded summary and remove action for hourly evidence, without rendering individual sample controls. The DIN properties surface appends the existing text editor's explicit draft: Apply submits the pasted JSON as the existing `setField` action's `valueJson`, preserving it as structured JSON on the existing parser and replacement mutation. The editor publishes its actual render revision and provides Apply, Discard, cancellation, conflict and failure labels in English and German. The current record is not serialized back into the draft; the draft starts empty to avoid rendering 8,760 samples.
+
+The host supports a genuine multiline input and the explicit text-editor draft path. The alternative generic `json-chunks` change mode is capped at 65,536 bytes, so it is not used. Real Play verification must confirm the explicit-draft transport accepts an 8,760-sample record end-to-end and retains the draft on rejection. The mutation owner validates evidence independently before publication.
+
+The shared properties test checks summary, localized clear and bounded rendering using 8,760 items. The DIN command test builds a full record from the shared language-neutral fixture, verifies it exceeds 65,536 bytes, checks raw `valueJson` routing and parses it back. Native test-file verification has been requested; see final runner result for availability.
+
+The full compact valid fixture is 499,539 bytes. SQLite JSON independently admitted the 8,760-row fixture and rejected the short, long, invalid-occupancy and zero-height variants. Native RetainedStringAction has a 16 MiB streaming capacity. Both requested native test-file runs stopped before executing tests because the installed repo binary has a stale capacity-policy contract; the actual current revision remains uncompiled. Hosted browser acceptance remains required.

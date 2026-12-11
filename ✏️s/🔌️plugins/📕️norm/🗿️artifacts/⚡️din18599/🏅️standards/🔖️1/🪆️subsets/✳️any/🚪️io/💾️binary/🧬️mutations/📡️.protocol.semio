@@ -95,3 +95,11 @@ record change-element-adjacency tag=43
 field payload bytes
 record change-zone-thermal-mass tag=44
 field payload bytes
+record change-zone-fan-schedule tag=45
+field payload bytes
+record change-element-transparent-area-ratio tag=46
+field payload bytes
+record change-thermal-bridge-correction tag=47
+field payload bytes
+record change-air-treatment-evidence tag=48
+field payload bytes

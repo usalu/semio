@@ -165,4 +165,4 @@ pub(crate) mod native_decoding;
 
 /// 🧩️ Typed XML components for enclosing owned native documents.
 pub use native_encoding::{XmlNativeEmission,emit_xml_native_document,emit_xml_native_node,emit_xml_native_snapshot_fields};
-pub use native_decoding::{XmlNativeInput,read_xml_native_document,read_xml_native_node,read_xml_native_snapshot_fields};
+pub use native_decoding::{read_xml_native_document_source,XmlNativeInput,read_xml_native_document,read_xml_native_node,read_xml_native_snapshot_fields};

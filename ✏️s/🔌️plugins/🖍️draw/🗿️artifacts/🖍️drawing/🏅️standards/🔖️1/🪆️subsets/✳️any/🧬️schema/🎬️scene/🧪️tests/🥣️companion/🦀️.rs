@@ -5,6 +5,9 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
+#[path="../../📋️prepare/🧪️tests/📦paged-samples/🦀️.rs"]
+mod paged_sample_laws;
+
 pub use semio_s_artifact_draw_drawing_scene::{draw_scene_physical_close, draw_scene_physical_turn};
 
 #[path = "."]

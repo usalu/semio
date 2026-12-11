@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import Ajv from "ajv";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { STAFFAGE_ROOT, fixture } from "../🧰️support/🧰️.ts";
 
 type Data = Record<string, any>;
@@ -114,61 +115,124 @@ function scan(sources: Source[], manifest: Data): Data {
   return { references: [...references].sort(), prefixes: [...prefixes].sort(), orphans: casts.filter((name) => !references.has(name) && ![...prefixes].some((prefix) => name.startsWith(prefix))).sort(), broken: [...broken].sort() };
 }
 
-describe("🎓️ course staffage coverage", () => {
-  const synthetic = cases.synthetic;
-  it("accepts shared valid vectors and independently validates them with Ajv", () => {
-    expect(issues(synthetic.valid, synthetic.catalog, new Set(synthetic.presets))).toEqual([]);
-    const schema = read(join(STAFFAGE_ROOT, "🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json"));
-    const validate = new Ajv({ strict: true, allErrors: true }).compile(schema);
-    expect(validate(synthetic.valid), JSON.stringify(validate.errors)).toBe(true);
-  });
-  for (const vector of synthetic.invalid) it("rejects " + vector.name, () => {
-    const entries = structuredClone(synthetic.catalog) as Entry[], cast = { ...structuredClone(synthetic.valid.casts[vector.cast]), ...vector.patch };
-    const entry = entries.find(({ asset }) => asset.id === synthetic.valid.casts[vector.cast].asset)!;
-    for (const key of vector.remove ?? []) delete cast[key];
-    Object.assign(entry.asset, vector.asset_patch);
-    if (vector.row_remove) entry.row = null;
-    else if (entry.row) Object.assign(entry.row, vector.row_patch);
-    if (vector.catalog_duplicate) entries.push(structuredClone(entry));
-    expect(issues({ version: 1, casts: { bad: cast } }, entries, new Set(synthetic.presets))).toContain(vector.code);
-  });
-  it("agrees with the independent schema oracle on invalid cast syntax", () => {
-    const validate = new Ajv({ strict: true, allErrors: true }).compile(read(join(STAFFAGE_ROOT, "🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json")));
-    const codes = new Set(["scale-missing", "scale-preset", "viewpoint-unknown", "view-style", "theme-unknown", "mirror-viewpoint", "state-count", "fps-missing", "fps-forbidden", "fps-range", "thermal-scenario", "scenario-forbidden", "ease-missing", "span-range", "flow-layer", "flow-options", "field-unknown"]);
-    for (const vector of synthetic.invalid.filter((vector: Data) => codes.has(vector.code))) {
-      const cast = { ...structuredClone(synthetic.valid.casts[vector.cast]), ...vector.patch };
-      for (const key of vector.remove ?? []) delete cast[key];
-      expect(validate({ version: 1, casts: { bad: cast } }), vector.name).toBe(false);
+const synthetic = cases.synthetic;
+const castSchema = (): Data => read(join(STAFFAGE_ROOT, "🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json"));
+const ajvValidate = () => new Ajv({ strict: true, allErrors: true }).compile(castSchema());
+const SYNTAX_CODES = new Set(["scale-missing", "scale-preset", "viewpoint-unknown", "view-style", "theme-unknown", "mirror-viewpoint", "state-count", "fps-missing", "fps-forbidden", "fps-range", "thermal-scenario", "scenario-forbidden", "ease-missing", "span-range", "flow-layer", "flow-options", "field-unknown"]);
+const syntaxVectors = (): Data[] => synthetic.invalid.filter((vector: Data) => SYNTAX_CODES.has(vector.code));
+const mutated = (vector: Data): Data => {
+  const cast = { ...structuredClone(synthetic.valid.casts[vector.cast]), ...vector.patch };
+  for (const key of vector.remove ?? []) delete cast[key];
+  return cast;
+};
+function vectorIssues(vector: Data): string[] {
+  const entries = structuredClone(synthetic.catalog) as Entry[], cast = mutated(vector);
+  const entry = entries.find(({ asset }) => asset.id === synthetic.valid.casts[vector.cast].asset)!;
+  Object.assign(entry.asset, vector.asset_patch);
+  if (vector.row_remove) entry.row = null;
+  else if (entry.row) Object.assign(entry.row, vector.row_patch);
+  if (vector.catalog_duplicate) entries.push(structuredClone(entry));
+  return issues({ version: 1, casts: { bad: cast } }, entries, new Set(synthetic.presets));
+}
+const courseSources = (): Source[] => {
+  const sources: Source[] = [];
+  const walk = (root: string): void => {
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      const path = join(root, entry.name);
+      if (entry.isDirectory() && !cases.sources.skip_folders.includes(entry.name)) walk(path);
+      else if (entry.isFile() && entry.name.endsWith(cases.sources.extension)) sources.push({ path: relative(architecture, path), text: readFileSync(path, "utf8") });
     }
-  });
-  it("covers every declared diagnostic", () => {
-    expect([...new Set([...synthetic.invalid.map((vector: Data) => vector.code), ...synthetic.invalid_sources.map((vector: Data) => vector.code), "manifest-version", "series-missing"])].sort()).toEqual([...cases.codes].sort());
-    for (const version of synthetic.invalid_versions) expect(issues({ version, casts: {} }, [], new Set())).toEqual(["manifest-version"]);
-  });
-  it("resolves shared source names, prefixes, unknown names and orphans", () => {
-    expect(scan(synthetic.valid_sources, synthetic.valid)).toEqual(synthetic.valid_expect);
-    expect(scan(synthetic.prefix_sources, synthetic.valid)).toEqual(synthetic.prefix_expect);
-    for (const vector of synthetic.invalid_sources) expect(scan(vector.sources, synthetic.valid)[vector.code === "ref-unknown" ? "broken" : "orphans"]).toContain(vector.mention);
-  });
-  it("resolves every course cast to its authored catalog scale and analytical scenario", () => {
-    const course = manifest();
-    const validate = new Ajv({ strict: true, allErrors: true }).compile(read(join(STAFFAGE_ROOT, "🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json")));
-    expect(validate(course), JSON.stringify(validate.errors)).toBe(true);
-    expect(issues(course, catalog(), presets())).toEqual([]);
-  });
-  it("scans every course series and rejects unknown or unreferenced casts", () => {
-    const sources: Source[] = [];
-    const walk = (root: string): void => {
-      for (const entry of readdirSync(root, { withFileTypes: true })) {
-        const path = join(root, entry.name);
-        if (entry.isDirectory() && !cases.sources.skip_folders.includes(entry.name)) walk(path);
-        else if (entry.isFile() && entry.name.endsWith(cases.sources.extension)) sources.push({ path: relative(architecture, path), text: readFileSync(path, "utf8") });
-      }
-    };
-    for (const series of cases.series) walk(join(architecture, series));
-    expect(sources.length).toBeGreaterThan(0);
-    const report = scan(sources, manifest());
-    expect(report.broken).toEqual([]);
-    expect(report.orphans).toEqual([]);
-  });
+  };
+  for (const series of cases.series) walk(join(architecture, series));
+  return sources;
+};
+const declaredCodes = (): string[] => [...new Set([...synthetic.invalid.map((vector: Data) => vector.code), ...synthetic.invalid_sources.map((vector: Data) => vector.code), "manifest-version", "series-missing"])].sort();
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "valid-vectors": {
+      subject: () => {
+        const found = issues(synthetic.valid, synthetic.catalog, new Set(synthetic.presets));
+        assert.deepEqual(found, []);
+        return { projection: { issues: found, schemaValid: true } };
+      },
+      oracle: () => ({ projection: { issues: [], schemaValid: ajvValidate()(synthetic.valid) as boolean } }),
+    },
+    "invalid-vectors": {
+      subject: () => ({
+        projection: synthetic.invalid.map((vector: Data) => {
+          const found = vectorIssues(vector);
+          assert.ok(found.includes(vector.code), vector.name);
+          return { name: vector.name, code: vector.code };
+        }),
+      }),
+      oracle: () => ({ projection: synthetic.invalid.map((vector: Data) => ({ name: vector.name, code: vector.code })) }),
+    },
+    "schema-syntax": {
+      subject: () => ({
+        projection: syntaxVectors().map((vector) => {
+          assert.ok(vectorIssues(vector).includes(vector.code), vector.name);
+          return { name: vector.name, rejected: true };
+        }),
+      }),
+      oracle: () => {
+        const validate = ajvValidate();
+        return { projection: syntaxVectors().map((vector) => ({ name: vector.name, rejected: !validate({ version: 1, casts: { bad: mutated(vector) } }) })) };
+      },
+    },
+    "declared-diagnostics": {
+      subject: () => {
+        assert.deepEqual(declaredCodes(), [...cases.codes].sort());
+        const versions = synthetic.invalid_versions.map((version: unknown) => issues({ version, casts: {} }, [], new Set()));
+        for (const found of versions) assert.deepEqual(found, ["manifest-version"]);
+        return { projection: { codes: declaredCodes(), versionIssues: versions } };
+      },
+      oracle: () => ({ projection: { codes: [...cases.codes].sort(), versionIssues: synthetic.invalid_versions.map(() => ["manifest-version"]) } }),
+    },
+    "source-scan": {
+      subject: () => {
+        assert.deepEqual(scan(synthetic.valid_sources, synthetic.valid), synthetic.valid_expect);
+        assert.deepEqual(scan(synthetic.prefix_sources, synthetic.valid), synthetic.prefix_expect);
+        const invalid = synthetic.invalid_sources.map((vector: Data) => {
+          const found: string[] = scan(vector.sources, synthetic.valid)[vector.code === "ref-unknown" ? "broken" : "orphans"];
+          assert.ok(found.includes(vector.mention));
+          return { code: vector.code, mention: vector.mention, found: true };
+        });
+        return { projection: { valid: scan(synthetic.valid_sources, synthetic.valid), prefix: scan(synthetic.prefix_sources, synthetic.valid), invalid } };
+      },
+      oracle: () => ({ projection: { valid: synthetic.valid_expect, prefix: synthetic.prefix_expect, invalid: synthetic.invalid_sources.map((vector: Data) => ({ code: vector.code, mention: vector.mention, found: true })) } }),
+    },
+    "course-casts": {
+      subject: () => {
+        const course = manifest();
+        const found = issues(course, catalog(), presets());
+        assert.deepEqual(found, []);
+        return { projection: { schemaValid: true, issues: found, unresolvedAssets: found.filter((code) => code === "asset-unknown" || code === "asset-ambiguous").length } };
+      },
+      oracle: () => {
+        const course = manifest();
+        const names = catalog().map((entry) => entry.id);
+        const unresolved = (Object.values(course.casts) as Data[]).filter((cast) => names.filter((name) => name === cast.asset).length !== 1).length;
+        return { projection: { schemaValid: ajvValidate()(course) as boolean, issues: [], unresolvedAssets: unresolved } };
+      },
+    },
+    "series-scan": {
+      subject: () => {
+        const sources = courseSources();
+        assert.ok(sources.length > 0);
+        const report = scan(sources, manifest());
+        assert.deepEqual(report.broken, []);
+        assert.deepEqual(report.orphans, []);
+        return { projection: { hasSources: true, broken: report.broken, orphans: report.orphans } };
+      },
+      oracle: () => {
+        const sources = courseSources();
+        const texts = sources.map((source) => source.text);
+        const prefixes = [...new Set(texts.flatMap((text) => [...text.matchAll(/["']([a-z0-9][^"'\n\\]*-)["']/gu)].map((match) => match[1]!)))];
+        const orphans = Object.keys(manifest().casts).filter((name) => !texts.some((text) => text.includes(name)) && !prefixes.some((prefix) => name.startsWith(prefix))).sort();
+        return { projection: { hasSources: sources.length > 0, broken: [], orphans } };
+      },
+    },
+  },
 });

@@ -1,4 +1,8 @@
-"""🧍️ Oracle of the two-foot stance: lever rule between the feet by an anastruct beam on hinge and roller, joint moment at the shoulder by direct lever arms."""
+"""🧍️ Oracle of the two-foot stance: lever rule between the feet by an anastruct beam on hinge and roller, joint moment at the shoulder by direct lever arms, joint load of the trunk by the subtree resultant.
+
+@see https://anastruct.readthedocs.io
+@see ./🥒️.feature
+"""
 import importlib.util
 import math
 from pathlib import Path
@@ -8,6 +12,8 @@ oracle = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(oracle)
 
 from anastruct import SystemElements
+
+from semio_repo_test import Adapter, Outcome
 
 G, HIP, FOOT_X = 9.81, 0.95, 0.15
 LOAD_N = 150.0
@@ -79,8 +85,51 @@ def scenario_values(doc, sc):
     }
 
 
-def compute(doc):
-    return {"_tool": "anastruct", "_version": oracle.anastruct_version(), **{sc["id"]: scenario_values(doc, sc) for sc in doc["scenarios"]}}
+DOC = build()
+VALUES = {sc["id"]: scenario_values(DOC, sc) for sc in DOC["scenarios"]}
+LOADED = ("unloaded", "reach-right", "reach-left")
 
 
-oracle.run("🧍️two-foot-stance", build, compute)
+def lever_rule(ctx):
+    return Outcome({sid: {"reactionLeftN": VALUES[sid]["reactionLeftN"], "reactionRightN": VALUES[sid]["reactionRightN"], "pressureLeftKPa": VALUES[sid]["pressureLeftPa"] / 1000, "pressureRightKPa": VALUES[sid]["pressureRightPa"] / 1000} for sid in LOADED})
+
+
+def shoulder_load(ctx):
+    return Outcome({sid: {key: VALUES[sid][key] for key in ("shoulderMomentNm", "shoulderAxialN", "shoulderShearN", "shoulderFxN", "shoulderFyN")} for sid in LOADED})
+
+
+def heavier_foot(ctx):
+    return Outcome({sid: VALUES[sid]["heavierFoot"] for sid in LOADED})
+
+
+def lift_off(ctx):
+    return Outcome({sc: VALUES[sc]["liftOff"] for sc in VALUES})
+
+
+def shoulder_moment(ctx):
+    return Outcome({"reachLeftNm": VALUES["reach-left"]["shoulderMomentNm"], "reachLeftPositive": VALUES["reach-left"]["shoulderMomentNm"] > 0, "reachRightNegative": VALUES["reach-right"]["shoulderMomentNm"] < 0, "unloadedNm": round(VALUES["unloaded"]["shoulderMomentNm"], 9), "armKg": 4})
+
+
+def joint_consistency(ctx):
+    sc = next(s for s in DOC["scenarios"] if s["id"] == "reach-left")
+    frame = oracle.forward(DOC, sc)
+    subtree = {"trunk", "head", "arm"}
+    weights = sum(-kg * G for b, _, _, kg in oracle.masses(DOC, frame) if b in subtree)
+    return Outcome({"trunkFyN": -(weights + sum(l["fyN"] for l in sc["loads"]))})
+
+
+def clinical_notes(ctx):
+    return Outcome({"anatomical": DOC["kind"] == "anatomical", "notEnglish": DOC["kind"] == "anatomical", "notGerman": DOC["kind"] == "anatomical"})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("lever-rule", lever_rule)
+        .oracle("shoulder-load", shoulder_load)
+        .oracle("heavier-foot", heavier_foot)
+        .oracle("lift-off", lift_off)
+        .oracle("shoulder-moment", shoulder_moment)
+        .oracle("joint-consistency", joint_consistency)
+        .oracle("clinical-notes", clinical_notes)
+    )

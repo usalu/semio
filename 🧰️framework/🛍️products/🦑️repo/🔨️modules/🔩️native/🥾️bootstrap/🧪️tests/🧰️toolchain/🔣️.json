@@ -156,5 +156,10 @@
     {"found": "1.29.2", "pin": "1.29.0", "reinstall": true},
     {"found": "1.28.2", "pin": "1.29.0", "reinstall": true},
     {"found": "1.29.0", "pin": "", "reinstall": false}
+  ],
+  "rustupReplacementFailureRows": [
+    {"found": "1.28.2", "pin": "1.29.0"},
+    {"found": "1.29.2", "pin": "1.29.0"},
+    {"found": "", "pin": "1.29.0"}
   ]
 }

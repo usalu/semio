@@ -1,0 +1,38 @@
+[
+  {
+    "id": "exposure-unknown",
+    "kind": "tape",
+    "layer": "yes",
+    "uv": "unknown",
+    "weather": "no",
+    "evidence": "complete",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "record-absent",
+    "kind": "tape",
+    "layer": "yes",
+    "uv": "no",
+    "weather": "no",
+    "evidence": "absent",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "documented",
+    "kind": "tape",
+    "layer": "yes",
+    "uv": "no",
+    "weather": "no",
+    "evidence": "complete",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "permanent-weather",
+    "kind": "tape",
+    "layer": "yes",
+    "uv": "no",
+    "weather": "yes",
+    "evidence": "complete",
+    "expected": "NotApplicable"
+  }
+]

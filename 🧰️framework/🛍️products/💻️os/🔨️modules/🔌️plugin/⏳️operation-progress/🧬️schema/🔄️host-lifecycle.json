@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.framework.operation-host-lifecycle.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "owner",
+    "cursor",
+    "phase",
+    "completedUnits",
+    "cancelRequested",
+    "outcome",
+    "effect",
+    "terminalBy"
+  ],
+  "properties": {
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "receiver",
+        "operation",
+        "generation"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operation": {
+          "$ref": "#/definitions/u64"
+        },
+        "generation": {
+          "$ref": "#/definitions/u64"
+        }
+      }
+    },
+    "cursor": {
+      "$ref": "#/definitions/u64"
+    },
+    "phase": {
+      "enum": [
+        "producing",
+        "host",
+        "terminal",
+        "retired"
+      ]
+    },
+    "completedUnits": {
+      "$ref": "#/definitions/u64"
+    },
+    "cancelRequested": {
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        null,
+        "ready",
+        "cancelled",
+        "fault",
+        "superseded"
+      ]
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sequence",
+            "attempt"
+          ],
+          "properties": {
+            "sequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        }
+      ]
+    },
+    "terminalBy": {
+      "enum": [
+        null,
+        "producer",
+        "host"
+      ]
+    }
+  },
+  "definitions": {
+    "u64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "producing",
+              "host"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "ready",
+              "cancelled",
+              "fault",
+              "superseded"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "host"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effect": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "producing",
+              "host"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "terminalBy": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "terminalBy": {
+            "enum": [
+              "producer",
+              "host"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

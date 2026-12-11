@@ -1,0 +1,123 @@
+[
+  {
+    "id": "annual-heating",
+    "period": "annual",
+    "process": "heating",
+    "indicatorKwhPerM3H": 11.4,
+    "airflowM3H": 1000,
+    "indicatorReference": "adjusted indicator",
+    "airflowReference": "flow design",
+    "expected": 11400,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "month-cooling",
+    "period": "07",
+    "process": "cooling",
+    "indicatorKwhPerM3H": 0.15,
+    "airflowM3H": 500,
+    "indicatorReference": "July calculation",
+    "airflowReference": "system report",
+    "expected": 75,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "zero-flow",
+    "period": "01",
+    "process": "humidification",
+    "indicatorKwhPerM3H": 5,
+    "airflowM3H": 0,
+    "indicatorReference": "schedule",
+    "airflowReference": "flow",
+    "expected": 0,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "zero-indicator",
+    "period": "annual",
+    "process": "dehumidification",
+    "indicatorKwhPerM3H": 0,
+    "airflowM3H": 200,
+    "indicatorReference": "basis",
+    "airflowReference": "flow",
+    "expected": 0,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "empty-source",
+    "period": "03",
+    "process": "heating",
+    "indicatorKwhPerM3H": 3,
+    "airflowM3H": 20,
+    "indicatorReference": "  ",
+    "airflowReference": "flow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "empty-flow-source",
+    "period": "03",
+    "process": "heating",
+    "indicatorKwhPerM3H": 3,
+    "airflowM3H": 20,
+    "indicatorReference": "basis",
+    "airflowReference": "",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "invalid-period",
+    "period": "13",
+    "process": "heating",
+    "indicatorKwhPerM3H": 3,
+    "airflowM3H": 20,
+    "indicatorReference": "basis",
+    "airflowReference": "flow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "negative",
+    "period": "12",
+    "process": "cooling",
+    "indicatorKwhPerM3H": -1,
+    "airflowM3H": 20,
+    "indicatorReference": "basis",
+    "airflowReference": "flow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "overflow",
+    "period": "annual",
+    "process": "heating",
+    "indicatorKwhPerM3H": 1e+308,
+    "airflowM3H": 2,
+    "indicatorReference": "basis",
+    "airflowReference": "flow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "invalid-process",
+    "period": "02",
+    "process": "fan",
+    "indicatorKwhPerM3H": 1,
+    "airflowM3H": 100,
+    "indicatorReference": "indicator",
+    "airflowReference": "airflow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  },
+  {
+    "id": "negative-airflow",
+    "period": "12",
+    "process": "heating",
+    "indicatorKwhPerM3H": 1,
+    "airflowM3H": -1,
+    "indicatorReference": "indicator",
+    "airflowReference": "airflow",
+    "expected": null,
+    "scope": "nonResidentialMechanicalOutsideAir"
+  }
+]

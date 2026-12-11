@@ -1,0 +1,10 @@
+{
+  "SetProductType5Evidence": {
+    "productId": "product.pr600",
+    "variantId": null,
+    "newEvidence": {
+      "geometryId": "geom.filter",
+      "recognition": null
+    }
+  }
+}

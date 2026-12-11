@@ -12,7 +12,7 @@ import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../🔨️m
 /** 🧾️ The event schema version this code reads and writes; a reader that meets another version holds that origin's cursor and reports `upgrade needed`. */
 export const eventVersionV1=1;
 
-export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;kind?:"file"|"link";base:string|null}>;
+export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;kind?:"file"|"link";reassert?:true;base:string|null}>;
 
 /** 🧭️ The published extent of one origin: readers trust the first `bytes` bytes of `segment` and every earlier segment. */
 export type FleetHeadV1=Readonly<{version:1;segment:number;bytes:number;events:number;hlc:string}>;
@@ -81,7 +81,7 @@ export function isEventV1(value:unknown):boolean{
  if(!isRecord(value)||value.version!==1||!isHlcV1(value.hlc)||!isPathV1(value.path)||!isBaseV1(value.base))return false;
  const size=sizeOf(value);
  switch(value.operation){
-  case "put":return (size===8||size===9&&value.kind==="file")&&isShaV1(value.sha256)&&isCountV1(value.bytes)&&typeof value.executable==="boolean";
+  case "put":return (size===8||size===9&&value.kind==="file"||size===10&&value.kind==="file"&&value.reassert===true)&&isShaV1(value.sha256)&&isCountV1(value.bytes)&&typeof value.executable==="boolean";
   case "delete":return size===5||size===7&&(value.kind==="file"&&typeof value.executable==="boolean"||value.kind==="link"&&isTargetV1(value.target));
   case "link":return size===6&&isTargetV1(value.target);
   default:return false;
@@ -700,6 +700,13 @@ export async function readEventSpansV1(storeRoot:string,originId:string,after:Fl
    if(line!==""){
     try{events.push(requireEventV1(JSON.parse(line)));}
     catch(error){
+     if(await isKeptCorruptLineV1(data.subarray(local,newline))){
+      const found=salvageCorruptLineV1(line),at={segment,bytes:from+local},end={segment,bytes:from+newline+1};
+      found.forEach((event,index)=>{events.push(event);ends.push(index===found.length-1?end:at);});
+      local=newline+1;
+      if(found.length>0&&maxEvents!==undefined&&events.length>=maxEvents)return {events,ends,cursor:end};
+      continue;
+     }
      const version=(()=>{try{const value=JSON.parse(line) as {version?:unknown}|null;return typeof value==="object"&&value!==null&&typeof value.version==="number"?value.version:undefined;}catch{return undefined;}})();
      if(version!==undefined)throw Error(`Fleet segment ${segmentName(segment)} of ${originId} holds an unsupported event version ${String(version)} at byte ${from+local}: this daemon cannot read it and waits for newer code`);
      throw Error(`Fleet segment ${segmentName(segment)} of ${originId} is corrupt at byte ${from+local}: ${(error as Error).message}`);
@@ -723,10 +730,57 @@ export async function lineStartV1(storeRoot:string,originId:string,segment:numbe
  return data[byte-1]===10?byte:data.lastIndexOf(10,byte-1)+1;
 }
 
+const keptCorruptLinesV1=new Set<string>();
+const lineDigestV1=(line:Uint8Array):string=>createHash("sha256").update(line).digest("hex");
+
+/** 🧩️ The complete events inside one corrupt line: a torn append that a later append continued leaves `{"version":1,...,"base":nul{"version":1,...}` on one line, and the events that start at a `{"version":` and parse as closed events are real events that must not be lost with the torn head. */
+export function salvageCorruptLineV1(line:string):readonly FleetEventV1[]{
+ const starts:number[]=[],found:FleetEventV1[]=[];
+ for(let at=line.indexOf('{"version":');at>=0;at=line.indexOf('{"version":',at+1))starts.push(at);
+ starts.forEach((begin,index)=>{try{found.push(requireEventV1(JSON.parse(line.slice(begin,starts[index+1]??line.length))));}catch{}});
+ return found;
+}
+
+/** 📌️ Registers one corrupt line whose exact bytes are kept in a quarantine file: every reader of this process skips a line with these bytes (and still returns the complete events inside it, see `salvageCorruptLineV1`), so a fold, a compaction or a verify no longer stops at a line that the daemon already set aside. Returns the sha256 of the line. */
+export function keepCorruptLineV1(line:Uint8Array):string{
+ const digest=lineDigestV1(line);
+ keptCorruptLinesV1.add(digest);
+ return digest;
+}
+
+let keptDirectory:string|undefined,keptReloadedMs=0;
+const keptReloadMilliseconds=1000;
+
+/** 📌️ Whether the exact bytes of a corrupt line are kept in a quarantine file. A line that is not registered makes the reader look at the quarantine directory again (at most once a second, only after `loadKeptCorruptLinesV1` named it), so a line that someone appended to a kept file takes effect in a running process without a restart. */
+async function isKeptCorruptLineV1(line:Uint8Array):Promise<boolean>{
+ const digest=lineDigestV1(line);
+ if(keptCorruptLinesV1.has(digest))return true;
+ if(keptDirectory===undefined||Date.now()-keptReloadedMs<keptReloadMilliseconds)return false;
+ keptReloadedMs=Date.now();
+ await loadKeptCorruptLinesV1(keptDirectory);
+ return keptCorruptLinesV1.has(digest);
+}
+
+/** 📌️ Registers every line of the quarantine files `<directory>/*.corrupt.jsonl` (see `keepCorruptLineV1`); returns how many lines. A missing directory registers nothing. */
+export async function loadKeptCorruptLinesV1(directory:string):Promise<number>{
+ let count=0;
+ keptDirectory=directory;keptReloadedMs=Date.now();
+ for(const name of await readdir(directory).catch(()=>[] as string[])){
+  if(!name.endsWith(".corrupt.jsonl"))continue;
+  const data=await readFile(join(directory,name)).catch(()=>Buffer.alloc(0));
+  let from=0;
+  for(let newline=data.indexOf(10,from);newline>=0;newline=data.indexOf(10,from)){
+   if(newline>from){keepCorruptLineV1(data.subarray(from,newline));count++;}
+   from=newline+1;
+  }
+ }
+ return count;
+}
+
 /** 🚧️ What a quarantined corrupt line left behind: the cursor just behind the line, the bytes of the line and their sha256. */
 export type QuarantinedLineV1=Readonly<{cursor:FleetCursorV1;bytes:number;sha256:string}>;
 
-/** 🚧️ Moves the cursor of an origin over one corrupt, newline terminated line (for example a torn append that a later append continued on the same line) after its bytes are kept at `destination`; a line that still parses as an event, a line without a newline (an append in progress) and an offset that is no line start are refused, so nothing readable is ever skipped. The twin of the Rust engine's `quarantine_line`.
+/** 🚧️ Moves the cursor of an origin over one corrupt, newline terminated line (for example a torn append that a later append continued on the same line) after its bytes are kept at `destination` (appended to the lines kept there before, and registered with `keepCorruptLineV1`); a line that still parses as an event, a line without a newline (an append in progress) and an offset that is no line start are refused, so nothing readable is ever skipped. The twin of the Rust engine's `quarantine_line`.
  * @see ../🔁️replica/⚙️engine/🦀️.rs `quarantine_line` */
 export async function quarantineCorruptLineV1(storeRoot:string,originId:string,segment:number,byte:number,destination:string):Promise<QuarantinedLineV1>{
  const data=await readFile(join(storePathsV1(storeRoot).origins,originId,"segments",segmentName(segment)));
@@ -738,8 +792,10 @@ export async function quarantineCorruptLineV1(storeRoot:string,originId:string,s
  if(readable)throw Error("the line is a readable event");
  await mkdir(dirname(destination),{recursive:true});
  const sha256=createHash("sha256").update(line).digest("hex"),temporary=`${destination}.${process.pid}.tmp`;
- const handle=await open(temporary,"w");try{await handle.writeFile(Buffer.concat([line,Buffer.from("\n")]));await handle.sync();}finally{await handle.close();}
+ const earlier=await readFile(destination).catch(()=>Buffer.alloc(0)),handle=await open(temporary,"w");
+ try{await handle.writeFile(Buffer.concat([earlier,line,Buffer.from("\n")]));await handle.sync();}finally{await handle.close();}
  await rename(temporary,destination);
+ keepCorruptLineV1(line);
  return {cursor:{segment,bytes:newline+1},bytes:line.length,sha256};
 }
 

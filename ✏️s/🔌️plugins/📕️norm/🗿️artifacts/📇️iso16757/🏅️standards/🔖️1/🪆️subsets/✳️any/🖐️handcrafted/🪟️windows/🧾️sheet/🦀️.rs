@@ -3,7 +3,7 @@
 use super::super::projection::{self, PropertyRow};
 use super::super::{Context, DOMAIN, SHEET};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, picked_ids, text_input_row, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, text_input_row, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
 
 fn property_label(row: &PropertyRow, context: &Context<'_, '_>) -> String {
@@ -30,6 +30,9 @@ fn product_rows(context: &Context<'_, '_>, product_id: &str, ns: &str) -> UiAsse
     if context.surface.editable() && projection::selector_safe(&product.id) {
         rows.push(text_input_row(context.surface.controller(), &format!("{ns}.rename"), &chrome("Name of the product", "Name des Produkts", locale), &product.names.preferred.text, &format!("catalogue.products[id={}].names.preferred.text", product.id))?);
     }
+    if let Some(evidence) = product.type5.as_ref() {
+        rows.push(info_row(&format!("{ns}.type5"), &chrome("Type 5 geometry ID", "Typ-5-Geometrie-ID", locale), Some(evidence.geometry_id.clone()))?);
+    }
     Ok(rows)
 }
 
@@ -51,7 +54,7 @@ fn selection_rows(context: &Context<'_, '_>, product_id: &str, ns: &str) -> UiAs
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = context.surface.body_key(SHEET);
     let locale = context.locale;
-    let focus = projection::focus(context.document, &picked_ids(context.picked));
+    let focus = projection::focus_from_picks(context.document, context.picked);
     let Some(product_id) = focus.product else {
         return Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.empty"), &chrome("Property sheet", "Merkmalsblatt", locale), true, vec![info_row(&format!("{ns}.empty.hint"), &chrome("The catalogue holds no product yet.", "Der Katalog enthält noch kein Produkt.", locale), None)?])?.build();
     };
@@ -60,6 +63,17 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.product-section"), &chrome("Product", "Produkt", locale), true, product_rows(context, &product_id, &format!("{ns}.product-section"))?)?;
     if context.surface.editable() {
         panel = panel.fixed(&format!("{ns}.selection"), &chrome("Selection request", "Auswahlauftrag", locale), true, selection_rows(context, &product_id, &format!("{ns}.selection"))?)?;
+    }
+    if let Some(product) = context.document.catalogue.products.iter().find(|product| product.id == product_id).filter(|product| !product.variants.is_empty()) {
+        let collection = projection::type5_variant_collection(&product.id);
+        let selected = projection::picked_type5_variant(context.document, context.picked).map(|(_, variant)| variant.id.as_str());
+        panel = panel.fixed(&format!("{ns}.type5-target"), &chrome("Type 5 target", "Ziel des Typ-5-Nachweises", locale), true, vec![
+            pick_row("products", &product.id, &chrome("Product evidence", "Produktnachweis", locale), None, selected.is_none())?,
+        ])?;
+        panel = panel.windowed(&format!("{ns}.variants"), &chrome("Variant evidence", "Variantennachweise", locale), false, &product.variants, &chrome("No variants", "Keine Varianten", locale), |variant| {
+            let geometry = variant.type5.as_ref().map(|evidence| evidence.geometry_id.clone());
+            pick_row(&collection, &variant.id, &variant.id, geometry, selected == Some(variant.id.as_str()))
+        })?;
     }
     panel
         .windowed(&format!("{ns}.properties"), &header, true, &rows, &chrome("This class names no properties.", "Diese Klasse nennt keine Merkmale.", locale), |row| info_row(&format!("{ns}.property.{}", row.id), &property_label(row, context), Some(property_description(row, context))))?

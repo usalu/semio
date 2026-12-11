@@ -530,5 +530,6 @@
     }
   ],
   "materialDuctility": [],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

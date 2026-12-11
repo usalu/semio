@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "name": "missing",
+      "value": null
+    },
+    {
+      "name": "zero",
+      "value": "0"
+    },
+    {
+      "name": "maximum",
+      "value": "18446744073709551615"
+    }
+  ],
+  "binding": "18446744073709551615",
+  "refusal": "clock-refused"
+}

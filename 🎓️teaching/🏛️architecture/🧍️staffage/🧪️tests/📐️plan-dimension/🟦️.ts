@@ -1,11 +1,10 @@
-/** 📐️ Overall dimension of a viewpoint: the elevation labels the rig height, the plan labels the drawn depth along the paper's vertical axis (the 0.52 m gas-hob plate), never the elevation height.
- *
- * THE REFERENCE is jsdom reading the written SVG (extension-line distance in paper millimetres over the scale, the label text) against the catalog `depthM` and `heightM`.
+/** 📐️ Overall dimension of a viewpoint: the elevation labels the rig height, the plan labels the drawn depth along the paper's vertical axis (the 0.52 m gas-hob plate), never the elevation height. The subject reads the dimension items of the drawing scene, jsdom reads the written SVG.
  *
  * @see ./🥒️.feature — the scenarios
+ * @see https://github.com/jsdom/jsdom
  */
 import { JSDOM } from "jsdom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, Viewpoint } from "../../🧬️schema/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { defaultDepictionOptions, depict } from "../../🔨️modules/🎨️depiction/🟦️.ts";
@@ -13,38 +12,54 @@ import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { writeSvg } from "../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
 
 const DENOMINATOR = 50;
-let hob: Asset;
+const hob: Asset = (await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set(["gas-hob"]))).assets.find((a) => a.id === "gas-hob")!;
 
-beforeAll(async () => {
-  hob = (await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set(["gas-hob"]))).assets.find((a) => a.id === "gas-hob")!;
-});
-
-function dimensionOf(viewpoint: Viewpoint): { quantity: string; value: number; label: string; spanMm: number } {
+function sceneOf(viewpoint: Viewpoint) {
   const selector = { kind: "scale", scale: { denominator: DENOMINATOR } } as const;
   const state = evaluate(hob, { kind: "pose", pose: hob.presentation.defaultPose }, selector);
   const o = defaultDepictionOptions("realistic", "dark-line", "en", DENOMINATOR, viewpoint);
-  const svg = writeSvg(depict(state, { ...o, representation: selector, annotations: { ...o.annotations, legend: false } }));
-  const document = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
+  return depict(state, { ...o, representation: selector, annotations: { ...o.annotations, legend: false } });
+}
+
+type Measured = { quantity: string; value: number; label: string; spanM: number };
+const round = (value: number, digits: number): number => Number(value.toFixed(digits));
+const mmPerM = 1000 / DENOMINATOR;
+
+function checked(measured: Measured, quantity: string, expectedM: number, spanDigits: number): Measured {
+  if (measured.quantity !== quantity) throw new Error(`quantity ${measured.quantity}, expected ${quantity}`);
+  if (Math.abs(measured.value - expectedM) >= 0.0005) throw new Error(`value ${measured.value}, catalog ${expectedM}`);
+  if (measured.label !== `${expectedM.toFixed(2)} m`) throw new Error(`label ${measured.label}, catalog ${expectedM.toFixed(2)} m`);
+  if (Math.abs(measured.spanM - expectedM) >= 0.5 * 10 ** -spanDigits) throw new Error(`span ${measured.spanM} m, catalog ${expectedM}`);
+  return { ...measured, value: round(measured.value, 3), spanM: round(measured.spanM, spanDigits) };
+}
+
+function fromScene(viewpoint: Viewpoint): Measured {
+  const items = sceneOf(viewpoint).layers.flatMap((layer) => layer.items);
+  const find = (id: string) => items.find((item) => item.id === id)!;
+  const y = (id: string): number => (find(id) as { commands: { y: number }[] }).commands[0]!.y;
+  const line = find("dimension:line") as { value: { quantity: string; value: number } };
+  const label = items.filter((item) => item.kind === "text").map((item) => (item as { text: string }).text).find((text) => / m$/u.test(text))!;
+  return { quantity: line.value.quantity, value: line.value.value, label, spanM: (y("dimension:extension-bottom") - y("dimension:extension-top")) / mmPerM };
+}
+
+function fromSvg(viewpoint: Viewpoint): Measured {
+  const document = new JSDOM(writeSvg(sceneOf(viewpoint)), { contentType: "image/svg+xml" }).window.document;
   const line = document.getElementById("dimension-line")!;
   const y = (id: string): number => Number(/^M[\d.-]+ ([\d.-]+)L/u.exec(document.getElementById(id)!.getAttribute("d")!)![1]);
   const label = [...document.querySelectorAll("text")].map((t) => t.textContent ?? "").find((t) => / m$/u.test(t))!;
-  return { quantity: line.getAttribute("data-quantity")!, value: Number(line.getAttribute("data-value")), label, spanMm: y("dimension-extension-bottom") - y("dimension-extension-top") };
+  return { quantity: line.getAttribute("data-quantity")!, value: Number(line.getAttribute("data-value")), label, spanM: (y("dimension-extension-bottom") - y("dimension-extension-top")) / mmPerM };
 }
 
-describe("overall dimension per viewpoint", () => {
-  it("labels the rig height in the elevation", () => {
-    const d = dimensionOf("elevation");
-    expect(d.quantity).toBe("height");
-    expect(d.value).toBeCloseTo(hob.dimensions.heightM, 3);
-    expect(d.label).toBe(`${hob.dimensions.heightM.toFixed(2)} m`);
-    expect(d.spanMm / (1000 / DENOMINATOR)).toBeCloseTo(hob.dimensions.heightM, 3);
-  });
-
-  it("labels the drawn depth in the plan, not the height", () => {
-    const d = dimensionOf("plan");
-    expect(d.quantity).toBe("depth");
-    expect(d.value).toBeCloseTo(hob.dimensions.depthM, 3);
-    expect(d.label).toBe(`${hob.dimensions.depthM.toFixed(2)} m`);
-    expect(d.spanMm / (1000 / DENOMINATOR)).toBeCloseTo(hob.dimensions.depthM, 2);
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "elevation-height": {
+      subject: () => ({ projection: checked(fromScene("elevation"), "height", hob.dimensions.heightM, 3) }),
+      oracle: () => ({ projection: checked(fromSvg("elevation"), "height", hob.dimensions.heightM, 3) }),
+    },
+    "plan-depth": {
+      subject: () => ({ projection: checked(fromScene("plan"), "depth", hob.dimensions.depthM, 2) }),
+      oracle: () => ({ projection: checked(fromSvg("plan"), "depth", hob.dimensions.depthM, 2) }),
+    },
+  },
 });

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "limit": 16,
+  "cases": [
+    {
+      "items": 32,
+      "bytes": 48,
+      "fuel": 100,
+      "steps": 16,
+      "written": 15
+    },
+    {
+      "items": 1,
+      "bytes": 48,
+      "fuel": 100,
+      "steps": 1,
+      "written": 0
+    },
+    {
+      "items": 32,
+      "bytes": 0,
+      "fuel": 100,
+      "steps": 1,
+      "written": 0
+    },
+    {
+      "items": 32,
+      "bytes": 48,
+      "fuel": 3,
+      "steps": 3,
+      "written": 2
+    },
+    {
+      "items": 0,
+      "bytes": 48,
+      "fuel": 100,
+      "steps": 0,
+      "written": 0
+    },
+    {
+      "items": 32,
+      "bytes": 48,
+      "fuel": 0,
+      "steps": 0,
+      "written": 0
+    }
+  ]
+}

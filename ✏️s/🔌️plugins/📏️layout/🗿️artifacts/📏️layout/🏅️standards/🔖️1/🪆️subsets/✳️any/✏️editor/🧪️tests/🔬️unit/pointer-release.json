@@ -1,0 +1,52 @@
+[
+  {
+    "args": {
+      "surfaceId": "layout.play.blueprint",
+      "x": 310.25,
+      "y": 295.5,
+      "width": 900,
+      "height": 700,
+      "shift": true,
+      "alt": false,
+      "ctrl": false,
+      "meta": true,
+      "cancelled": false
+    },
+    "sample": [
+      310.25,
+      295.5,
+      900,
+      700
+    ]
+  },
+  {
+    "args": {
+      "surfaceId": "layout.play.blueprint",
+      "x": 3,
+      "y": 7,
+      "width": 900,
+      "height": 700,
+      "shift": false,
+      "alt": false,
+      "ctrl": false,
+      "meta": false,
+      "cancelled": true
+    },
+    "sample": null
+  },
+  {
+    "args": {
+      "surfaceId": "layout.play.blueprint",
+      "x": 3,
+      "y": 7,
+      "width": 0,
+      "height": 700,
+      "shift": false,
+      "alt": false,
+      "ctrl": false,
+      "meta": false,
+      "cancelled": false
+    },
+    "sample": null
+  }
+]

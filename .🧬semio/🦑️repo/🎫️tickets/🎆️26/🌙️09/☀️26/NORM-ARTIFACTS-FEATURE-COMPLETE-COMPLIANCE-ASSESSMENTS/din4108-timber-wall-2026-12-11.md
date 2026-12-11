@@ -1,0 +1,5 @@
+# DIN 4108-3 timber-frame walls
+
+D-62 opens DINA-24 beneath the walls and slabs portion of the moisture overview. The assessed routes are visible insulating infill, interior insulation over the frame and infill, a documented rendered exterior system, and exterior insulation with ventilated cladding. Each requires a room-side airtight layer. The interior route also requires sheltered walls and exclusion of airflow into or behind the insulation. [DIN 4108-3 §5.3.2.4](https://avadocuments2026.com/preview/din-4108-3-2024-03.pdf#page=22) · [DIN Media publication record](https://www.dinmedia.de/de/norm/din-4108-3/373925063)
+
+The actual Rust calculation and SQLite agreed on all 16 neutral rows, including missing thermal resistance with a measured s_d that could otherwise be read out of context. The integrated fixture requires assembly evidence and checks each outcome through the combined DIN catalogue. Native execution remains queued. The offline browser contract passed 11 tests with 170 assertions.

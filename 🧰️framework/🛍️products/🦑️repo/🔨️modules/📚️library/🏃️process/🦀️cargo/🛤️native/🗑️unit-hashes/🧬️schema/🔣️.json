@@ -65,6 +65,7 @@
           "intervalMilliseconds": 1800000
         },
         "supersededSessionIdleMilliseconds": 600000,
+        "incrementalProfileBudgetBytes": 4294967296,
         "sessionPrefix": "s-",
         "idleLaneMilliseconds": 1800000,
         "temporariesGraceMilliseconds": 600000,

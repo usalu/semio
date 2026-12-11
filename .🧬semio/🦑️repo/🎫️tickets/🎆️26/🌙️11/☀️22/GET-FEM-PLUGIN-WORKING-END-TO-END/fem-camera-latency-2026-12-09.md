@@ -168,3 +168,36 @@ Proposed design, to be done with a native profile first (a counter in `settle_re
 ## Debounce
 
 Kept at 800 ms (`CAMERA_SYNC_DEBOUNCE_MS`): the commit is still 26 (3D) to 97 (2D) turns, so it cannot yet be chosen for UX alone. Once the camera commit is cheap, 250 to 300 ms ("after the hand leaves the mouse") is the UX value.
+
+# Drag start and end app script (cam.orbit-left), 2026-12-10
+
+## Cause
+
+`cam-loaf.mjs` (long-animation-frame, 3D editor, left drag) named the two sources: `dispatchDiscreteEvent` 26 ms plus a `performWorkUntilDeadline` render of 59-65 ms at the press, and `release@👻️PanelGhost/🟦️.tsx` 64 ms plus r3f `handleEvent` 68-78 ms at the release. Both are the panel ghost, not the camera:
+
+1. A pointer drag of 4 px or more on an interaction surface (the canvas) begins a global ghost session; its release ends it. `GhostProvider` kept the flag in React state inside a context value, so every session edge re-rendered every consumer of `usePanelGhost` (each Tree with all its rows, the Ring, the dock) although they only use `begin` and `end`.
+2. The edge then flips `data-ghost`, the inline `pointer-events` (inherited by the whole region) and a 150 ms opacity transition on every region, plus a global CSS rule `[data-ghost="true"] :not(...):not(...):not(:is(... *, ... *)) { scrollbar-width: none }` that matches every descendant of the shell. The next reader of layout paid for the recompute of about 2700 elements: 80 ms in one `UpdateLayoutTree` (trace: `gesturePoint` in the r3f canvas and r3f's `compute` reading `offsetX`, reasons "Related style rule" and "Animation"). That is why the camera handlers looked slow.
+3. The shared border compositor treated the inline `pointer-events` write as a geometry change and re-measured and re-resolved every cell owner.
+
+## Fix (TS, live on reload)
+
+- `🔨️modules/🖱️ui/🧱️elements/👻️PanelGhost/🟦️.tsx`: the flag lives in a store (`createPanelGhostStore`, `setPanelGhostActive`); the context value is stable; only `GhostRegionShell` subscribes (`usePanelGhostActive`, `useSyncExternalStore`), so an edge re-renders the dimming shells and no consumer of begin/end. `usePanelGhost().active` reads live. Begin and end of an automatic drag session are queued to the next animation frame (latest wins; synchronous when the page is hidden), so the style recompute belongs to rendering and not to the drag's own pointer handlers.
+- `🔨️modules/🖱️ui/🌐️globals/🎨️.css`: removed the two universal descendant rules (scrollbar hiding on everything outside the active interaction). The dimmed panels, which are the scrollers, are still covered by the `[data-dim]` rule.
+- `🔨️modules/🖱️ui/🧱️elements/🗂️WindowChrome/shared-border.ts`: a write of the inline `style` that changes only `pointer-events`, `opacity`, `color`, `cursor`, `transition` or `visibility` (`isPaintOnlyStyleChange`, with `attributeOldValue`) is a state change, not a geometry change; no re-measure, no owner re-resolve.
+- `usePanelGhostActive` exported from `framework-exports` and the `ui-react/source` entry; the providers story uses it.
+
+## Result (headless, software GL; `cam-loaf.mjs 3d`, left drag)
+
+| | before | after |
+| --- | --- | --- |
+| longest app script in a frame | 64 / 103 / 125 ms | 43 / 15 ms (matrix: 19 ms) |
+| ghost release handler | 64 ms | gone (pointer-up scripts 11-16 ms) |
+| `onGestureMove` forced layout | 80-110 ms | gone |
+| r3f `handleEvent` forced layout at release | 52-78 ms | gone |
+
+`node run.mjs 3d --only cam.orbit-left,cam.turns`: `cam.turns` PASS (idle 0, moving 0, drained 0, longest app script while moving 0 ms), `cam.orbit-left` has app script 19 ms max against the 50 ms target. It is still SLOW on the first-change budget (64 ms against 50 ms): the first move waits behind a scheduled React render (about 90 ms frame, mostly software-GL rendering: `render` 91 ms of it, script 15-43 ms) after the press; that is the host navigation state (`cameraNavigating`), not app script. One 115 ms long task remains in the drag; it is rendering.
+
+## Tests
+
+- `👻️PanelGhost/ghost-render-scope.test.tsx` (vitest, jsdom, `matrix-v3/pg-vitest.config.mjs`): three begin/end sessions re-render no consumer of `usePanelGhost` and no provider child, the region's `data-ghost` follows, the store tells subscribers once per change. 2 tests pass.
+- `🗂️WindowChrome/shared-border.test.tsx` (`matrix-v3/sb-vitest.config.mjs`): paint-only style changes do not schedule geometry, a width write does; presses cause no owner re-resolution (earlier test). 57 of 57 pass.

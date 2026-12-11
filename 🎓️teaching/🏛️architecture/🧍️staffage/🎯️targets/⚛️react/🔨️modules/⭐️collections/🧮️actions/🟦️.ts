@@ -5,7 +5,7 @@
  */
 import type { Asset, Slug } from "@teaching/staffage";
 import { compareToParams, type CompareState } from "../../🗺️routing/🟦️.ts";
-import { TRACK_DEFAULTS, type ArchiveEvent, type Playground, type SavedCollection } from "../../💾️persistence/🟦️.ts";
+import { MAX_GROUND_M, TRACK_DEFAULTS, type ArchiveEvent, type Playground, type SavedCollection } from "../../💾️persistence/🟦️.ts";
 
 /** 📏️ The gap between neighbours on the playground, metres. */
 export const PLACEMENT_GAP_M = 0.6;
@@ -16,7 +16,15 @@ export function freshId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${random}`;
 }
 
-/** 📍️ The events that place assets side by side after the existing placements, each separated by its width plus the gap; the ground grows when they do not fit. */
+/** 📐️ The ground that holds assets placed at `[0, endM]` along the length and centred on the depth: grown from the extents of the assets, never shrunk, null when the ground already holds them. */
+export function fitGround(playground: Pick<Playground, "lengthM" | "depthM">, endM: number, depthsM: readonly number[]): { readonly lengthM?: number; readonly depthM?: number } | null {
+  const lengthM = Math.min(MAX_GROUND_M, Math.max(playground.lengthM, Math.ceil(endM)));
+  const depthM = Math.min(MAX_GROUND_M, Math.max(playground.depthM, 2 * Math.ceil(Math.max(0, ...depthsM) / 2)));
+  const patch = { ...(lengthM > playground.lengthM ? { lengthM } : {}), ...(depthM > playground.depthM ? { depthM } : {}) };
+  return Object.keys(patch).length === 0 ? null : patch;
+}
+
+/** 📍️ The events that place assets side by side after the existing placements, each separated by its width plus the gap; the ground grows to the extents of the assets when they do not fit. */
 export function placeAllEvents(assets: readonly Asset[], playground: Playground, newId: () => string = () => freshId("placed")): readonly ArchiveEvent[] {
   const start = playground.placements.reduce((end, placement) => Math.max(end, placement.xM + 0.5), 0) + PLACEMENT_GAP_M;
   let cursor = start;
@@ -25,8 +33,8 @@ export function placeAllEvents(assets: readonly Asset[], playground: Playground,
     cursor += asset.dimensions.widthM + PLACEMENT_GAP_M;
     return { id: newId(), asset: asset.id, xM, zM: 0, yawDeg: 0, pick: null, offsetS: 0, mirrored: false, ...TRACK_DEFAULTS } as const;
   });
-  const events: ArchiveEvent[] = [];
-  if (cursor > playground.lengthM) events.push({ type: "playground-configured", patch: { lengthM: Math.min(200, Math.ceil(cursor)) } });
+  const patch = fitGround(playground, cursor, assets.map((asset) => asset.dimensions.depthM ?? 0));
+  const events: ArchiveEvent[] = patch === null ? [] : [{ type: "playground-configured", patch }];
   return [...events, ...placed.map((placement): ArchiveEvent => ({ type: "placement-added", placement }))];
 }
 

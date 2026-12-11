@@ -47,6 +47,7 @@ Feature: Apply every typed VDI 3805 mutation against an independent Python imple
       | remove-product               | 🗑️remove-product               | ✅apply  |
       | rename-product               | 🏷️rename-product               | ✅apply  |
       | change-product-configuration | 🎛️change-product-configuration | ✅apply  |
+      | change-product-records | 🧾️change-product-records | ✅apply |
       | add-geometry                 | 🧊️add-geometry                 | ✅apply  |
       | remove-geometry              | 🚮️remove-geometry              | ✅apply  |
       | resize-geometry              | 📐️resize-geometry              | ✅apply  |
@@ -82,6 +83,7 @@ Feature: Apply every typed VDI 3805 mutation against an independent Python imple
       | remove-product               | 🗑️remove-product               | ✅apply  |
       | rename-product               | 🏷️rename-product               | ✅apply  |
       | change-product-configuration | 🎛️change-product-configuration | ✅apply  |
+      | change-product-records | 🧾️change-product-records | ✅apply |
       | add-geometry                 | 🧊️add-geometry                 | ✅apply  |
       | remove-geometry              | 🚮️remove-geometry              | ✅apply  |
       | resize-geometry              | 📐️resize-geometry              | ✅apply  |

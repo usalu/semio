@@ -23,6 +23,25 @@ message Din16798Zone {
   double turbulence_intensity_percent = 20;
   string vent_method = 21;
   Din16798UnoccupiedVentilation unoccupied_ventilation = 22;
+  Din16798HourlyComfortEvidence hourly_comfort = 23;
+  Din16798LocalThermalComfortEvidence local_thermal_comfort = 24;
+}
+
+message Din16798HourlyComfortEvidence {
+  string simulation_validation = 1;
+  string test_reference_year = 2;
+  string reference_point = 3;
+  bool temperature_stratified = 4;
+  double reference_height_m = 5;
+  string reference_height_justification = 6;
+  bool adjustable_clothing = 7;
+  repeated Din16798HourlyComfortSample samples = 8;
+}
+
+message Din16798HourlyComfortSample {
+  double outdoor_mean_c = 1;
+  double operative_c = 2;
+  double occupied_fraction = 3;
 }
 
 message Din16798UnoccupiedVentilation {
@@ -52,6 +71,52 @@ message Din16798VentSystem {
   double duct_test_pressure_pa = 15;
   double duct_leakage_m3_s_m2 = 16;
   double design_airflow_m3_h = 17;
+  Din16798VentilationInspectionEvidence inspection_evidence = 18;
+  Din16798MonthlyFanEvidence monthly_fan_evidence = 19;
+}
+
+message Din16798VentilationInspectionEvidence {
+  string original_documents = 1;
+  string subsequent_alterations = 2;
+  string original_documents_basis = 3;
+  string subsequent_alterations_basis = 4;
+  string design_documentation = 5;
+  string system_characteristics = 6;
+  string operations_and_maintenance = 7;
+  string visual_survey = 8;
+  string inspection_report = 9;
+  string recommendations = 10;
+  optional double supply_airflow_m3_h = 11;
+  string supply_airflow_reference = 12;
+  optional double extract_airflow_m3_h = 13;
+  string extract_airflow_reference = 14;
+  string building_use_periods = 15;
+  string control_operating_periods = 16;
+  string operating_period_comparison = 17;
+  optional double fan_power_kw = 18;
+  optional string fan_power_reference = 19;
+  optional string filter_findings = 20;
+}
+
+message Din16798MonthlyFanEvidence {
+  string scope = 1;
+  string reference = 2;
+  uint32 year = 3;
+  optional double m01_hours = 4;
+  optional double m02_hours = 5;
+  optional double m03_hours = 6;
+  optional double m04_hours = 7;
+  optional double m05_hours = 8;
+  optional double m06_hours = 9;
+  optional double m07_hours = 10;
+  optional double m08_hours = 11;
+  optional double m09_hours = 12;
+  optional double m10_hours = 13;
+  optional double m11_hours = 14;
+  optional double m12_hours = 15;
+  optional double supply_power_kw = 16;
+  optional double extract_power_kw = 17;
+  optional double control_factor = 18;
 }
 
 message Din16798Snapshot {
@@ -65,4 +130,15 @@ message Din16798Snapshot {
   double cellar_area_m2 = 8;
   double cellar_ventilation_m3_h = 9;
   double night_setback_k = 10;
+}
+
+message Din16798LocalThermalComfortEvidence {
+  string occupied_zone_basis = 1;
+  optional double head_air_temperature_c = 2;
+  optional double ankle_air_temperature_c = 3;
+  optional double floor_surface_temperature_c = 4;
+  optional double warm_ceiling_asymmetry_k = 5;
+  optional double cool_wall_asymmetry_k = 6;
+  optional double cool_ceiling_asymmetry_k = 7;
+  optional double warm_wall_asymmetry_k = 8;
 }

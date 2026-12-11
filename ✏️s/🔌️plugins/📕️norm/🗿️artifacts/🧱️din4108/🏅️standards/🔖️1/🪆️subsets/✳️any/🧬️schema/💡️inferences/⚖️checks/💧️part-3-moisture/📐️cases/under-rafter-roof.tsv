@@ -1,0 +1,11 @@
+outboard_sd_m	insulation_sd_m	room_share_percent	status
+0.5	1500	20	pass
+0.501	2000	10	fail
+0.25	1499.99	20	fail
+0.25	1500	20.01	fail
+0.25		19	unverified
+0.51			fail
+	2000		unverified
+0.25	2000	101	unverified
+-0.1	2000	20	unverified
+0.1	2000	0	pass

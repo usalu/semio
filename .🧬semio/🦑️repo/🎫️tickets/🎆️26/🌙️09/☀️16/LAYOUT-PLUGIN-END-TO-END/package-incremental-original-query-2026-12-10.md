@@ -1,0 +1,5 @@
+# Incremental Layout Original Query
+
+OriginalLinkQuery binds a retained LayoutSnapshot and exact link byte source. Each paid effect examines at most one link, with a bounded 256-byte ID and fixed BLAKE3 address validation; it retains duplicate ambiguity until the scan finishes and rechecks source identity at result publication. A native test uses the neutral ImageLink fixture, checks insufficient authority, a foreign source, the exact 32-byte answer and duplicate refusal. SQLite independently checked fixture address length and duplicate count. Rust tests were not run.
+
+This cursor does not establish a document frontier or replay history. The existing paid ArtifactStoreReplayInitializer and NativeInitializationFold are the relevant history-fold owners, while the actual plugin actor resolves ArtifactCodecTableV1 from its app factory. The cursor is not registered in that table or driven by the active guest job. The hosted query continues to fail closed until pair custody, paid replay, identity validation and job cancellation/retirement are connected.

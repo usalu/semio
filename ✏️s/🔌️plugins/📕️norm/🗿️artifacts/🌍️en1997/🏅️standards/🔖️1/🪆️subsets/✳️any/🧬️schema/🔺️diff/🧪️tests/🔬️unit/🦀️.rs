@@ -85,3 +85,40 @@ async fn inverse_follows_the_state() {
     let after = protocol::apply_diff_cold(&removed, &base).expect("remove");
     assert_eq!(protocol::apply_diff_cold(&removed.inverse(&base), &after).expect("inverse"), base);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn precaution_evidence_set_clear_and_inverse_replay() {
+    use semio_s_artifact_norm_en1997_mut_load_case::{LoadCaseMutation, change_load_case_precautions::ChangeLoadCasePrecautions};
+    let base = base();
+    let footing_id = base.footings[0].id.clone();
+    let id = base.footings[0].load_cases[0].id.clone();
+    let event = |reference: Option<&str>, assessment: Option<&str>, conclusion: Option<&str>| En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: footing_id.clone(), id: id.clone(), reference: reference.map(str::to_owned), assessment: assessment.map(str::to_owned), conclusion: conclusion.map(str::to_owned) }));
+    let first = diff_of(&event(Some("drawing"), Some("review"), Some("adequate")), &base);
+    let after = protocol::apply_diff_cold(&first, &base).expect("set evidence");
+    assert_eq!(after.footings[0].load_cases[0].precaution_reference.as_deref(), Some("drawing"));
+    let second = diff_of(&event(None, Some("review"), Some("inadequate")), &after);
+    let wire = serde_json::to_string(&second).expect("serialize clear");
+    let replay: En1997Diff = serde_json::from_str(&wire).expect("deserialize clear");
+    let cleared = protocol::apply_diff_cold(&replay, &after).expect("clear evidence");
+    assert_eq!(cleared.footings[0].load_cases[0].precaution_reference, None);
+    assert_eq!(protocol::apply_diff_cold(&second.inverse(&after), &cleared).expect("inverse"), after);
+    protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, first, second).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn footing_interface_evidence_set_clear_and_inverse_replay() {
+    use semio_s_artifact_norm_en1997_mut_footing::{FootingMutation, change_footing_interface::ChangeFootingInterface};
+    let base = base();
+    let id = base.footings[0].id.clone();
+    let event = |friction_deg, reference: Option<&str>| En1997Mutation::Footing(FootingMutation::ChangeFootingInterface(ChangeFootingInterface { id: id.clone(), friction_deg, reference: reference.map(str::to_owned) }));
+    let first = diff_of(&event(Some(20.0), Some("ground report 7")), &base);
+    let after = protocol::apply_diff_cold(&first, &base).expect("set evidence");
+    assert_eq!(after.footings[0].base_interface_friction_deg, Some(20.0));
+    let second = diff_of(&event(None, Some("ground report 7")), &after);
+    let wire = serde_json::to_string(&second).expect("serialize clear");
+    let replay: En1997Diff = serde_json::from_str(&wire).expect("deserialize clear");
+    let cleared = protocol::apply_diff_cold(&replay, &after).expect("clear evidence");
+    assert_eq!(cleared.footings[0].base_interface_friction_deg, None);
+    assert_eq!(protocol::apply_diff_cold(&second.inverse(&after), &cleared).expect("inverse"), after);
+    protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, first, second).await;
+}

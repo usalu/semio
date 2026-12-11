@@ -7,7 +7,7 @@ import { runRepositoryCommand } from "../../🏃️process/🎛️owned-executio
 import { repoTestArtifactEnvironment } from "../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts";
 import { repositoryCargoPreparationStorageV1 } from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { getWorkspaceRoot } from "../🟦️.ts";
-import { CapabilityContractScript, RuntimeInputScript, MembersScript } from "./🧪️tests/🔬️script-commands/🟦️.ts";
+import { CapabilityContractScript, RuntimeInputScript, MembersScript, LocksScript } from "./🧪️tests/🔬️script-commands/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 import { runtimeExecutableV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { runtimeTestArgumentsV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
@@ -45,4 +45,4 @@ class OriginalControlContractScript extends Script {
 class BunContractScript extends Script {
   async run(args: string[]): Promise<void> { if(args.length)throw new Error("bun-contract-check accepts no overrides");await runRepositoryCommand(this.invocation,runtimeExecutableV1(),runtimeTestArgumentsV1([join(import.meta.dirname,"../🟦️bun/🧪️tests/🟦️.ts")]),getWorkspaceRoot(),"bun-workspace-contract",{version:1,maximumElapsedMilliseconds:15_000,output:{maximumBytes:134217728,maximumLines:65536}}); }
 }
-if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => new ScriptRouter(import.meta.dirname).register("capability-contract-check", CapabilityContractScript).register("runtime-contract-check",RuntimeContractScript).register("runtime-input-check",RuntimeInputScript).register("bun-contract-check",BunContractScript).register("members", MembersScript).register("contract-check", ContractScript).register("queued-contract-check", QueuedContractScript).register("original-control-contract-check", OriginalControlContractScript).register("native-input-check", NativeInputScript).run(process.argv.slice(2), original));
+if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => new ScriptRouter(import.meta.dirname).register("capability-contract-check", CapabilityContractScript).register("runtime-contract-check",RuntimeContractScript).register("runtime-input-check",RuntimeInputScript).register("bun-contract-check",BunContractScript).register("members", MembersScript).register("locks", LocksScript).register("contract-check", ContractScript).register("queued-contract-check", QueuedContractScript).register("original-control-contract-check", OriginalControlContractScript).register("native-input-check", NativeInputScript).run(process.argv.slice(2), original));

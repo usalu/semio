@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Stdio Csv Mutations Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-stdio-csv-mutations` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0433 cannot find module or crate `test_support` in this scope (🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../📚️examples/🎬️demo/🧪️tests/🔬️unit/🦀️.rs:68). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-csv-editor -p semio-s-artifact-stdio-csv-io-registry -p semio-s-artifact-stdio-csv-schema -p semio-s-artifact-stdio-csv-snapshot -p semio-s-artifact-stdio-csv-mutations -p semio-s-artifact-stdio-csv`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 02:47:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-stdio-csv-mutations` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0433 cannot find module or crate `test_support` in this scope (🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../📚️examples/🎬️demo/🧪️tests/🔬️unit/🦀️.rs:68). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-csv-editor -p semio-s-artifact-stdio-csv-io-registry -p semio-s-artifact-stdio-csv-schema -p semio-s-artifact-stdio-csv-snapshot -p semio-s-artifact-stdio-csv-mutations -p semio-s-artifact-stdio-csv`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

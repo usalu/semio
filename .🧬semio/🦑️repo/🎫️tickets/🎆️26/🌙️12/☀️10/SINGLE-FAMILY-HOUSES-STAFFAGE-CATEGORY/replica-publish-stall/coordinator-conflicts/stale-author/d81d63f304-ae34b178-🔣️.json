@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "events": [
+    "catalog",
+    "scan",
+    "generate",
+    "prepare-store-open",
+    "batch-open",
+    "prepare",
+    "capture",
+    "attest",
+    "batch-closed",
+    "seal",
+    "prepare-store-closed",
+    "proof",
+    "preflight",
+    "support",
+    "boot",
+    "fonts",
+    "activate",
+    "dependencies-open",
+    "overlay-open",
+    "proof",
+    "demand-open",
+    "child",
+    "demand-closed",
+    "overlay-closed",
+    "dependencies-closed",
+    "proof"
+  ],
+  "requests": [
+    {
+      "variant": "layout"
+    },
+    {
+      "variant": "s",
+      "sourceCutComponent": "gis",
+      "serial": false
+    },
+    {
+      "variant": "generation3d",
+      "serial": false
+    },
+    {
+      "variant": "generation3d",
+      "publishedEmitter": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "serial": true
+    },
+    {
+      "variant": "generation3d",
+      "renderer": "wgpu",
+      "serial": false
+    },
+    {
+      "variant": "stdio-xlsx"
+    },
+    {
+      "variant": "draw"
+    },
+    {
+      "variant": "cad"
+    },
+    {
+      "variant": "s",
+      "sourceCutComponent": "norm"
+    }
+  ],
+  "serialOwners": [
+    {
+      "id": "viewer",
+      "workspace": "hub",
+      "package": "flow-viewer"
+    },
+    {
+      "id": "procedural",
+      "workspace": "s",
+      "package": "procedural"
+    },
+    {
+      "id": "flow",
+      "workspace": "hub",
+      "package": "flow"
+    }
+  ],
+  "serialOrder": [
+    "flow",
+    "viewer",
+    "procedural"
+  ],
+  "wgpuEvents": [
+    "catalog",
+    "scan",
+    "generate",
+    "wgpu-inputs",
+    "prepare-store-open",
+    "batch-open",
+    "prepare",
+    "capture",
+    "attest",
+    "batch-closed",
+    "seal",
+    "prepare-store-closed",
+    "proof",
+    "preflight",
+    "wgpu-renderer",
+    "support",
+    "boot",
+    "fonts",
+    "activate",
+    "wgpu-ready",
+    "dependencies-open",
+    "overlay-open",
+    "proof",
+    "demand-open",
+    "child",
+    "demand-closed",
+    "overlay-closed",
+    "dependencies-closed",
+    "proof"
+  ]
+}

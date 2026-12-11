@@ -112,6 +112,9 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
     if artifact_id.is_empty() {
         return Some(Err(GatewayError::new(GatewayErrorCode::NotFound, format!("malformed inference resource uri: {uri}"))));
     }
+    if !semio_os_mcp_schema::schema::is_artifact_id(artifact_id) {
+        return Some(Err(semio_os_mcp_schema::schema::invalid_artifact_id(artifact_id)));
+    }
     let field = match sub.strip_prefix("inference/") {
         None => None,
         Some(field) if !field.is_empty() && !field.contains('/') => Some(field),

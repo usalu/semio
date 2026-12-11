@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {copyFileSync,existsSync,readFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {constants} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
 import {bootstrapSeedArgumentsV1,publicationAccessV1,replaceableBootstrapExecutableV1} from "../🟨️.mjs";
 import {launcherSeedV1} from "../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
@@ -141,3 +141,40 @@ test("the pinned runtime is found in the declared machine state before the user 
   rmSync(base,{recursive:true,force:true});
  }
 });
+
+test("a seed whose runtime lies inside an unmounted cache image runs the cached runtime of the same digest, and refuses bilingually when no verified copy exists",()=>{
+ if(process.platform==="win32")return;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"fallback-")),binary=join(root,"seed"),sha=createHash("sha256").update("pinned").digest("hex"),cache=join(root,"cache");
+ try{
+  const missing=join(root,"image","bun",sha,"bun"),environment={...process.env,SEMIO_SEED_ROOT:root,SEMIO_SEED_RUNTIME:missing,SEMIO_SEED_LAUNCHER_VERSION:fixture.version.launcher,SEMIO_SEED_BUILD:join(root,"build.ts"),SEMIO_SEED_WORKSPACE:join(root,"workspace.ts"),SEMIO_SEED_REGISTRY:"registry.json",SEMIO_SEED_AUTHORITY_SHA256:"0".repeat(64),SEMIO_RUNTIME_CACHE:cache};
+  const build=spawnSync("rustc",bootstrapSeedArgumentsV1(join(import.meta.dir,"..","🦀️.rs"),binary),{env:environment,encoding:"utf8"});
+  expect(build.status,build.stderr).toBe(0);
+  const probe=()=>spawnSync(binary,["--semio-seed-probe"],{env:environment,encoding:"utf8"});
+  const none=probe();expect(none.status).toBe(2);expect(none.stderr).toContain("Repository bootstrap failed / Repo-Einrichtung fehlgeschlagen");
+  const directory=join(cache,"bun",sha);mkdirSync(directory,{recursive:true});
+  writeFileSync(join(directory,"bun"),"#!/bin/sh\necho cached-runtime\n",{mode:0o755});
+  const unverified=probe();expect(unverified.status,"a copy without its receipt is not used").toBe(2);
+  writeFileSync(join(directory,".toolchain.json"),JSON.stringify({archive:"f".repeat(64)}));
+  expect(probe().status,"a receipt of another archive is not used").toBe(2);
+  writeFileSync(join(directory,".toolchain.json"),JSON.stringify({archive:sha}));
+  const cached=probe();expect(cached.status,cached.stderr).toBe(0);expect(cached.stdout.trim()).toBe("cached-runtime");
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120_000);
+
+test("a seed whose runtime lies below Documents on macOS runs the cached runtime of the same digest and keeps the seeded one elsewhere",()=>{
+ if(process.platform!=="darwin")return;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"guarded-")),binary=join(root,"seed"),sha=createHash("sha256").update("pinned").digest("hex"),cache=join(root,"cache");
+ try{
+  const place=(path:string,text:string)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,`#!/bin/sh\necho ${text}\n`,{mode:0o755});};
+  const guarded=join(root,"Documents","image","bun",sha,"bun"),open=join(root,"elsewhere","bun",sha,"bun");
+  place(guarded,"seeded");place(open,"seeded");place(join(cache,"bun",sha,"bun"),"cached-runtime");writeFileSync(join(cache,"bun",sha,".toolchain.json"),JSON.stringify({archive:sha}));
+  const run=(runtime:string)=>{
+   const environment={...process.env,HOME:root,SEMIO_SEED_ROOT:root,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_LAUNCHER_VERSION:fixture.version.launcher,SEMIO_SEED_BUILD:join(root,"build.ts"),SEMIO_SEED_WORKSPACE:join(root,"workspace.ts"),SEMIO_SEED_REGISTRY:"registry.json",SEMIO_SEED_AUTHORITY_SHA256:"0".repeat(64),SEMIO_RUNTIME_CACHE:cache};
+   const build=spawnSync("rustc",bootstrapSeedArgumentsV1(join(import.meta.dir,"..","🦀️.rs"),binary),{env:{...environment,HOME:process.env.HOME},encoding:"utf8"});
+   expect(build.status,build.stderr).toBe(0);
+   return spawnSync(binary,["--semio-seed-probe"],{env:environment,encoding:"utf8"});
+  };
+  expect(run(guarded).stdout.trim()).toBe("cached-runtime");
+  expect(run(open).stdout.trim()).toBe("seeded");
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120_000);

@@ -30,6 +30,7 @@ import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { activeTypeScriptProgramReuseV1, sharedSourceFilesV1 } from "./♨️reuse/🟨️.mjs";
+import { workspaceRelativeV1 } from "../../../👁️observation/🗄️analysis-store/🟨️.mjs";
 import { createRoundTableV1, releaseObservationRoundV1, memoizedObservedAsyncComputationV1, memoizedObservedComputationV1, observedSourceAnalysisV1, observedRequireResolve, observedTypeScriptHost, observedFs, observeDetachedV1, shareObservationRowsV1, detachedFailureV1, retainDetachedFailureV1, observationLayerHoldsV1, observationRoundV1, observationRowsHoldV1, recordClosureFactV1, registerClosureProviderV1, observedFieldV1, registerFieldExtractorV1, observeDetachedSyncV1, retainObservedRowsV1, withObservationPassRoundV1 , registerProjectClosureTravelV1, observeGlobalFactV1, registerGlobalFactV1, prepareGlobalFactsV1, observationWitnessHoldsSyncV1, observationLayerHoldsAsyncV1, observationRowsHoldAsyncV1, observationRowFreshV1, observationWitnessV1, observationWitnessHoldsV1, OBSERVATION_LIMITS_V1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { sourceTreeFilterV1 } from "../../../../🏗️build/👁️observation/📂️source-names/🟨️.mjs";
 import { readCargoExecutionContractV1, selectCargoExecutionOperationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️execution/🟦️.ts";
@@ -38,6 +39,7 @@ import { INFERENCE_LIMITS_V1 } from "../🧬️schema/🟨️.mjs";
 import { ROW_LOG_POLICY_V1 } from "../../🕰️generations/🗃️row-log/🟨️.mjs";
 import { rowPathsV1, rowTouchedV1 } from "../../🧮️derived-nodes/🧩️closure-kinds/🧭️row-paths/🟨️.mjs";
 import { offloadClosureRecipeV1 } from "../../🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs";
+import { adoptedCapturedBuildLaunchV1 } from "../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { GlobV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import { isRuntimeBuiltinSpecifierV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -272,7 +274,7 @@ function closurePathNameV1(cache, workspaceRoot, file) {
   let names = cache.paths.get(workspaceRoot);
   if (!names) cache.paths.set(workspaceRoot, names = new Map());
   let name = names.get(file);
-  if (name === undefined) names.set(file, name = `{workspaceRoot}/${buildPath(relative(workspaceRoot, file))}`);
+  if (name === undefined) names.set(file, name = `{workspaceRoot}/${buildPath(workspaceRelativeV1(workspaceRoot, file))}`);
   return name;
 }
 
@@ -1898,7 +1900,7 @@ export async function deriveClosureRecipeForChildV1(workspaceRoot, recipe, scrip
 /** 🏭️ The walk of one recipe in a walk child while one is granted, else on this thread: the owners that wait for a shared entry wait on the child, this thread parses the answer and hands the derived facts of the layers back to the process. */
 async function walkClosureRecipeV1(workspaceRoot, recipe, scripts, { farmOnly = false } = {}) {
   const providerDesignation = scripts?.providerDesignation === undefined ? undefined : relative(workspaceRoot, resolve(scripts.providerDesignation));
-  const farmed = await offloadClosureRecipeV1(workspaceRoot, recipe, { ...farmOnly ? { after: 0 } : {}, providerDesignation });
+  const farmed = await offloadClosureRecipeV1(workspaceRoot, recipe, { ...farmOnly ? { after: 0 } : {}, providerDesignation, launch: adoptedCapturedBuildLaunchV1() ?? null });
   if (farmed === undefined) return farmOnly ? undefined : deriveClosureRecipeV1(workspaceRoot, recipe, scripts);
   farmed.layers.forEach((layer, at) => { const fact = farmed.sidecar?.facts[at]; if (fact) walkFactsV1.set(layer, fact); });
   return farmed;

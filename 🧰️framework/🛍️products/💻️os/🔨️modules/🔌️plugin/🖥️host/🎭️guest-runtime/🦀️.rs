@@ -11,7 +11,7 @@ mod snapshot_call;
 pub use snapshot_call::{SnapshotCall, SnapshotCallOutput, SnapshotCallStatus, SnapshotComponentReceipt};
 #[path = "../🧬️component-codec/🦀️.rs"]
 mod component_codec;
-pub use component_codec::{OwnedComponentDocumentCodec, GUEST_CODEC_BUDGET};
+pub use component_codec::{OwnedComponentDocumentCodec, GUEST_CODEC_BUDGET, issued_codec_budget};
 
 //#region 🎭️GuestRuntime
 

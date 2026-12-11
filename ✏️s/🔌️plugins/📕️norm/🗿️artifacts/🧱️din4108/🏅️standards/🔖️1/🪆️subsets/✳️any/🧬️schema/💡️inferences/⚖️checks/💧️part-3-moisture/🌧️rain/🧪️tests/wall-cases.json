@@ -1,0 +1,11 @@
+[
+ {"id":"I-single","group":"I","wall":"single","thickness":"310","plaster":"present","evidence":"wall detail","status":"Info"},
+ {"id":"II-single","group":"II","wall":"single","thickness":"375","plaster":"present","evidence":"wall detail","status":"Info"},
+ {"id":"III-double","group":"III","wall":"double","thickness":null,"plaster":"present","evidence":"wall detail","status":"Info"},
+ {"id":"I-not-example","group":"I","wall":"single","thickness":"320","plaster":"present","evidence":"wall detail","status":"UnverifiedBasis"},
+ {"id":"II-thin","group":"II","wall":"single","thickness":"310","plaster":"present","evidence":"wall detail","status":"UnverifiedBasis"},
+ {"id":"III-single","group":"III","wall":"single","thickness":"375","plaster":"present","evidence":"wall detail","status":"UnverifiedBasis"},
+ {"id":"missing-plaster","group":"I","wall":"single","thickness":"310","plaster":"unknown","evidence":"wall detail","status":"UnverifiedBasis"},
+ {"id":"missing-evidence","group":"I","wall":"single","thickness":"310","plaster":"present","evidence":"","status":"UnverifiedBasis"},
+ {"id":"unknown-group","group":"unknown","wall":"double","thickness":null,"plaster":"present","evidence":"wall detail","status":"UnverifiedBasis"}
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "command": "canvasPointerDown",
+    "window": "blueprint",
+    "tool": "select",
+    "utility": null,
+    "expected": null
+  },
+  {
+    "command": "canvasPointerDown",
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "utility": null,
+    "expected": "shapeRect"
+  },
+  {
+    "command": "canvasPointerMove",
+    "window": "blueprint",
+    "tool": "shapeEllipse",
+    "utility": "pan",
+    "expected": null
+  },
+  {
+    "command": "canvasPointerUp",
+    "window": "preview",
+    "tool": "shapeLine",
+    "utility": null,
+    "expected": null
+  },
+  {
+    "command": "canvasPointerUp",
+    "window": "blueprint",
+    "tool": "shapeLine",
+    "utility": null,
+    "expected": "shapeLine"
+  },
+  {
+    "command": "canvasPointerMove",
+    "window": "blueprint",
+    "tool": "shapeEllipse",
+    "utility": null,
+    "expected": "shapeEllipse"
+  },
+  {
+    "command": "patchPage",
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "utility": null,
+    "expected": null
+  },
+  {
+    "command": "canvasPointerDown",
+    "window": null,
+    "tool": "shapeRect",
+    "utility": null,
+    "expected": null
+  }
+]

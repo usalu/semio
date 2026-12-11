@@ -1,0 +1,440 @@
+{
+ "version": 1,
+ "nowMs": 1796900000000,
+ "self": "g1-server",
+ "gateCommand": "/bin/sh \"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\" gate {peer}",
+ "gate": [
+  {
+   "command": "status",
+   "expected": {
+    "ok": true,
+    "verb": "status",
+    "args": []
+   }
+  },
+  {
+   "command": "  status  ",
+   "expected": {
+    "ok": true,
+    "verb": "status",
+    "args": []
+   }
+  },
+  {
+   "command": "stopped",
+   "expected": {
+    "ok": true,
+    "verb": "stopped",
+    "args": []
+   }
+  },
+  {
+   "command": "resume 123 456",
+   "expected": {
+    "ok": true,
+    "verb": "resume",
+    "args": [
+     "123",
+     "456"
+    ]
+   }
+  },
+  {
+   "command": "resume",
+   "expected": {
+    "ok": false,
+    "verb": "resume",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "resume 0",
+   "expected": {
+    "ok": false,
+    "verb": "resume",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "resume abc",
+   "expected": {
+    "ok": false,
+    "verb": "resume",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "resume 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65",
+   "expected": {
+    "ok": false,
+    "verb": "resume",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "restart-replica",
+   "expected": {
+    "ok": true,
+    "verb": "restart-replica",
+    "args": []
+   }
+  },
+  {
+   "command": "restart-replica now",
+   "expected": {
+    "ok": false,
+    "verb": "restart-replica",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "adopt 0000000000000000000000000000000000000000000000000000000000000000",
+   "expected": {
+    "ok": true,
+    "verb": "adopt",
+    "args": [
+     "0000000000000000000000000000000000000000000000000000000000000000"
+    ]
+   }
+  },
+  {
+   "command": "adopt GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+   "expected": {
+    "ok": false,
+    "verb": "adopt",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "adopt",
+   "expected": {
+    "ok": false,
+    "verb": "adopt",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "collect",
+   "expected": {
+    "ok": true,
+    "verb": "collect",
+    "args": []
+   }
+  },
+  {
+   "command": "reap",
+   "expected": {
+    "ok": true,
+    "verb": "reap",
+    "args": []
+   }
+  },
+  {
+   "command": "shell",
+   "expected": {
+    "ok": false,
+    "verb": "shell",
+    "reason": "verb-refused"
+   }
+  },
+  {
+   "command": "shell rm -rf /",
+   "expected": {
+    "ok": false,
+    "verb": "shell",
+    "reason": "verb-refused"
+   }
+  },
+  {
+   "command": "rm -rf /",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "verb-unknown"
+   }
+  },
+  {
+   "command": "toString",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "verb-unknown"
+   }
+  },
+  {
+   "command": "__proto__",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "verb-unknown"
+   }
+  },
+  {
+   "command": "constructor",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "verb-unknown"
+   }
+  },
+  {
+   "command": "status; id",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "verb-unknown"
+   }
+  },
+  {
+   "command": "status && id",
+   "expected": {
+    "ok": false,
+    "verb": "status",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "",
+   "expected": {
+    "ok": false,
+    "verb": null,
+    "reason": "empty"
+   }
+  }
+ ],
+ "rotation": [
+  {
+   "createdMs": 1796900000000,
+   "expected": "keep"
+  },
+  {
+   "createdMs": 1794394400000,
+   "expected": "keep"
+  },
+  {
+   "createdMs": 1794308000001,
+   "expected": "keep"
+  },
+  {
+   "createdMs": 1794308000000,
+   "expected": "rotate"
+  },
+  {
+   "createdMs": 1762340000000,
+   "expected": "rotate"
+  }
+ ],
+ "roster": [
+  {
+   "version": 1,
+   "originId": "g1-server",
+   "platform": "macos",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [
+    "192.168.178.70"
+   ],
+   "macs": [
+    "aa:bb:cc:dd:ee:01"
+   ],
+   "userKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEIkTei1TlK086hObqnaODv02+HUPCj6jBVZqthSXZHT",
+     "fingerprint": "SHA256:N35Lp/6PCWKYApbAReWuyq3FmWmvJbfbkDMUqasiB54",
+     "createdMs": 1796727200000,
+     "activeFromMs": 1796727200000,
+     "retiresMs": null
+    }
+   ],
+   "hostKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqjX0siKcuCqD6pFtiE64u65YOobs28mzPjWqaRREsC",
+     "fingerprint": "SHA256:XqMHpGfcd53+E2oQKCFAKaFnpwzKXQ0md23mEMqWEME",
+     "createdMs": 1796727200000,
+     "activeFromMs": 1796727200000,
+     "retiresMs": null
+    }
+   ],
+   "sequence": 3,
+   "wallMs": 1796899970000
+  },
+  {
+   "version": 1,
+   "originId": "g1-m02",
+   "platform": "macos",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [
+    "192.168.178.80",
+    "10.0.0.2"
+   ],
+   "macs": [
+    "aa:bb:cc:dd:ee:01"
+   ],
+   "userKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAf3+/zTtiab0Bc/l2EQTsfmqWHjG1zC7jGx8RMc6CH1",
+     "fingerprint": "SHA256:oYQg8w27VuyCYNc2SvVfFIAhcQexciZ3twXflKGF5Pg",
+     "createdMs": 1793444000000,
+     "activeFromMs": 1793444000000,
+     "retiresMs": 1796986400000
+    },
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINlWEDnve8RFI4Dl3p3lZeOLXiJDfqjY9dMkx22Nwbke",
+     "fingerprint": "SHA256:pZcVr7wwZ9xF92Y7+Hi6FKJkHYbp2TwtQOTTfuPGeuA",
+     "createdMs": 1789988000000,
+     "activeFromMs": 1789988000000,
+     "retiresMs": 1796813600000
+    },
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG6RBEAF0TnVIdmJ+qIKPlrEcucsFUq1xu4Tn/80ht5Q",
+     "fingerprint": "SHA256:VLZbH7IpFh4bIkCBz3bm9yYH7ymsiszmEx2qWLd+4Ak",
+     "createdMs": 1796896400000,
+     "activeFromMs": 1796896400000,
+     "retiresMs": null
+    }
+   ],
+   "hostKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJfZDfaKZZt1UVenvh5izpUvGh7gT1292teTAuoEIxCA",
+     "fingerprint": "SHA256:arG26bU6pbf+TLwNhszoTAHUb6jbdPFMJm56/S33xX0",
+     "createdMs": 1793444000000,
+     "activeFromMs": 1793444000000,
+     "retiresMs": 1797159200000
+    },
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+HWpKXbzQQjJgXFW3IFbg/W98ig2XcAfVcNcY03r8L",
+     "fingerprint": "SHA256:a+M8nm29/v+OtlS6usQc3CcrfSCAjAhT+UY98sludGs",
+     "createdMs": 1796899940000,
+     "activeFromMs": 1796900540000,
+     "retiresMs": null
+    }
+   ],
+   "sequence": 3,
+   "wallMs": 1796899940000
+  },
+  {
+   "version": 1,
+   "originId": "g1-m03",
+   "platform": "macos",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [
+    "192.168.178.83"
+   ],
+   "macs": [
+    "aa:bb:cc:dd:ee:01"
+   ],
+   "userKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGgKNuMrxLxJ+HMk3YCdIL/Mm8mOgABocwsQGWtcp8nA",
+     "fingerprint": "SHA256:5mH1462/S79xaltbCAo0ZP9mQp67PUK2mjjXlM5TyjU",
+     "createdMs": 1796813600000,
+     "activeFromMs": 1796813600000,
+     "retiresMs": null
+    }
+   ],
+   "hostKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK10oV/U59+EHfVfn5xKBCfAS5bq7mcUBRk7R7lUb0rN",
+     "fingerprint": "SHA256:KLnIW4D72g5nnjW321GFu381qyuxz+Eq7smAjCvC3QE",
+     "createdMs": 1796813600000,
+     "activeFromMs": 1796813600000,
+     "retiresMs": null
+    }
+   ],
+   "sequence": 3,
+   "wallMs": 1796899940000
+  },
+  {
+   "version": 1,
+   "originId": "g1-m04",
+   "platform": "linux",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [
+    "192.168.178.75"
+   ],
+   "macs": [
+    "aa:bb:cc:dd:ee:01"
+   ],
+   "userKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5C6WXWwM+rE6ybUDas3hulOVWvRpM9a2Qpr/SCEI7Z",
+     "fingerprint": "SHA256:rojc9f6trpUQ73sDXiRAl6vJyQ/R9KsF4AL5tGY/6mE",
+     "createdMs": 1795172000000,
+     "activeFromMs": 1795172000000,
+     "retiresMs": null
+    }
+   ],
+   "hostKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFXSvodcvJ55+7dr9nSXU7S9oTyhnESKcH3WjdNqoQWq",
+     "fingerprint": "SHA256:bXNadZg1TEO8Pz5jgvAO8qleR8r9dC6TSXHvqDo2ovc",
+     "createdMs": 1795172000000,
+     "activeFromMs": 1795172000000,
+     "retiresMs": null
+    }
+   ],
+   "sequence": 3,
+   "wallMs": 1795604000000
+  },
+  {
+   "version": 1,
+   "originId": "g1-m05",
+   "platform": "windows",
+   "user": "ueli",
+   "port": 22977,
+   "addresses": [],
+   "macs": [],
+   "userKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFep3HxZgJFUVz2NaSf9hisL1goeDmgIGeJ0GiRE41Wf",
+     "fingerprint": "SHA256:S9rzeOIWrwmx3WFNuHT9QQDZZS0EKLY3Am8jO6x8360",
+     "createdMs": 1796813600000,
+     "activeFromMs": 1796813600000,
+     "retiresMs": null
+    },
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKjv46oJYVNQu2t/+nFV+0+3bcA8EUUv/WKyHXxTxydh",
+     "fingerprint": "SHA256:ZTQWDkZlb/CMpdyT0p0xMRAyuS3/b7n+nkw54fGEkwc",
+     "createdMs": 1796899999000,
+     "activeFromMs": 1796900060000,
+     "retiresMs": null
+    }
+   ],
+   "hostKeys": [
+    {
+     "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIQ3GLWco1gOSmPH949PuvlzJgjCr/sYuQ/OgFhWO3Y",
+     "fingerprint": "SHA256:PUReF0Vvq2M5gjauzciqbxhbWBwsHaud9ObnXX2Xx4U",
+     "createdMs": 1796813600000,
+     "activeFromMs": 1796813600000,
+     "retiresMs": null
+    }
+   ],
+   "sequence": 3,
+   "wallMs": 1796899940000
+  }
+ ],
+ "revocations": {
+  "version": 1,
+  "entries": [
+   {
+    "kind": "origin",
+    "value": "g1-m03",
+    "byOrigin": "g1-server",
+    "atMs": 1796899999000,
+    "reason": "machine retired"
+   },
+   {
+    "kind": "key",
+    "value": "SHA256:S9rzeOIWrwmx3WFNuHT9QQDZZS0EKLY3Am8jO6x8360",
+    "byOrigin": "g1-server",
+    "atMs": 1796899999000,
+    "reason": "key leaked"
+   }
+  ]
+ },
+ "authorized": "restrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAf3+/zTtiab0Bc/l2EQTsfmqWHjG1zC7jGx8RMc6CH1 semio-mesh:g1-m02\nrestrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG6RBEAF0TnVIdmJ+qIKPlrEcucsFUq1xu4Tn/80ht5Q semio-mesh:g1-m02\nrestrict,from=\"192.168.178.70\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-server\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEIkTei1TlK086hObqnaODv02+HUPCj6jBVZqthSXZHT semio-mesh:g1-server\n",
+ "known": "semio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJfZDfaKZZt1UVenvh5izpUvGh7gT1292teTAuoEIxCA\nsemio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+HWpKXbzQQjJgXFW3IFbg/W98ig2XcAfVcNcY03r8L\nsemio-mesh-g1-m05 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIQ3GLWco1gOSmPH949PuvlzJgjCr/sYuQ/OgFhWO3Y\nsemio-mesh-g1-server ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqjX0siKcuCqD6pFtiE64u65YOobs28mzPjWqaRREsC\n"
+}

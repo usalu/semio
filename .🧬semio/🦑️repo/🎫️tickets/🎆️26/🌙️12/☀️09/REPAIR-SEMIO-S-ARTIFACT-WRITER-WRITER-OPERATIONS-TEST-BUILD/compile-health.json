@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-writer-writer-operations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796777369577,
+ "digest": "ad6f318cba0d7b8e",
+ "firstError": {
+  "code": "E0609",
+  "target": "lib:semio_s_artifact_writer_writer_operations",
+  "message": "no field `artifact` on type `WriterDiff`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/📦️packages/🦀️rust/🪞️mirror/./././././././../../../../🧬️mutations/🏷️rename-writer/🧪️tests/🏷️renames/🦀️.rs",
+  "line": 102
+ }
+}

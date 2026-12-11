@@ -1,0 +1,14 @@
+{
+  "documentId": "doc",
+  "spaceId": "space",
+  "clientInstanceId": "owner",
+  "operationId": "canvas-op",
+  "linkId": "image-1",
+  "length": 3,
+  "bytes": [
+    1,
+    2,
+    3
+  ],
+  "hashByte": 171
+}

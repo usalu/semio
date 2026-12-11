@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-demonstrator-playground-editor",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796805234605,
+ "digest": "cde7c9ac91dc179b",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_s_artifact_demonstrator_playground_editor",
+  "message": "no method named `keys` found for struct `mirror::editor::playground::component::PlaygroundCommandJobFactory` in the current scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 47
+ }
+}

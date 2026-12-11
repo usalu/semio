@@ -1,23 +1,21 @@
 /** 🌊️ The flood from outside of the thermal outer area (C31) and the contents of closed and glazed cavities (E3) against hand values and an independent voxel flood.
  *
- * THE REFERENCES are the hand-computed areas of `🧫️fixtures/🧊️volumes-flood` and trimesh with scipy in `🐍️.py`, fed with the very triangles of the kernel.
+ * THE REFERENCES are the hand-computed areas of `🧫️fixtures/🧊️volumes-flood` and trimesh with scipy in `🐍️.py`, fed with the very triangles of the kernel that the subject hands over as raw bytes.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🔨️modules/🗂️catalog/🧊️volumes/🌊️flood/🟦️.ts — the flood
- * @see ../🧊️volumes-thermal/🟦️.ts — the other area measures of the rule */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+ * @see ../🧊️volumes-thermal/🟦️.ts — the other area measures of the rule
+ * @see https://trimesh.org/trimesh.voxel.html */
+import { expect } from "vitest";
 import { Box3, Ray, Vector3 } from "three";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import { measureVolumes } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
 import { FLOOD_LIMITS, floodOutside } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌊️flood/🟦️.ts";
 import { COVER_FEATURES, FLOOD_FEATURES, exposedArea, exposedShares, outerOfShares, outsideOf, seenFromOutside } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧮️measures/🟦️.ts";
 import type { World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
 import { tessellateSolid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
-import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
+import { fixture } from "../🧰️support/🧰️.ts";
 
 type Solid = { region: string; kind: "tube"; outerRadiusM: number; innerRadiusM: number; segments: number; from: number; to: number } | { region: string; kind: "box"; min: number[]; max: number[] };
 type Case = { name: string; hand: string; solids: Solid[]; target: string; areaM2: number; unfloodedM2?: number; transparent?: string[]; seenM2?: number; opaqueSeenM2?: number };
@@ -25,7 +23,6 @@ type Vectors = { featureM: number; cellM: number; probeM: number; seamM: number;
 
 const vectors = fixture<Vectors>("🧊️volumes-flood");
 const sample: Asset = fixture<{ asset: Asset }>("👤️sample-figure").asset;
-const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/🧊️volumes-flood/🐍️.py");
 const quality = { chordM: 0.002, minSegments: 32, maxSegments: 64 };
 const circle = (r: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]);
 const kernel = (id: string, solid: Record<string, unknown>): World => {
@@ -56,113 +53,148 @@ const unflooded = (c: Case): number => {
   return exposedArea(own, own, [], () => false, vectors.probeM, vectors.seamM);
 };
 const within = (value: number, hand: number): boolean => Math.abs(value - hand) <= Math.max(vectors.toleranceFraction * hand, vectors.toleranceM2);
+const nm = (metres: number): number => Math.round(metres * 1e9);
+const rawOf = (document: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(document));
+const named = (names: readonly string[]): Case[] => names.map((name) => vectors.cases.find((c) => c.name === name)!);
 
-describe("🌊️ C31 and E3: the outer area is the surface the air from outside reaches, or the whole surface of the contents of a closed cavity", () => {
-  it("uses a quarter feature as cell and half a feature as cover, as the fixture states", () => {
-    expect(FLOOD_FEATURES * vectors.featureM).toBeCloseTo(vectors.cellM, 12);
-    expect(COVER_FEATURES * vectors.featureM).toBeCloseTo(vectors.coverM, 12);
-  });
+const CLOSED = ["a tube capped at both ends", "an open tube", "a tube capped at one end", "a casing of six panels", "a casing with a slot of 20 mm", "a casing with a slit of 1 mm"];
+const COVERS = ["a tube closed by caps of another region", "the caps that close a tube of another region", "a block on a slab of another region", "a block 1 mm above a slab of another region", "a casing around a core of another region"];
+const THROUGH = ["a casing with a bar of another region reaching in over its floor"];
+const GLAZED = vectors.cases.map((c) => c.name).filter((name) => ![...CLOSED, ...COVERS, ...THROUGH].includes(name));
 
-  it.each(vectors.cases)("$name: the flooded outer area equals the hand value", (c) => {
-    const area = flooded(c);
-    expect(within(area, c.areaM2), `${c.name}: ${area} against ${c.areaM2} (${c.hand})`).toBe(true);
-    if (c.unfloodedM2 !== undefined) {
-      expect(within(unflooded(c), c.unfloodedM2), `${c.name} without the flood: ${unflooded(c)} against ${c.unfloodedM2}`).toBe(true);
-      if (c.unfloodedM2 !== c.areaM2) expect(within(c.unfloodedM2, c.areaM2)).toBe(false);
-    }
-  });
-
-  it.each(vectors.cases.filter((c) => c.seenM2 !== undefined))("$name: the area seen from outside through the glazing equals the hand value (E3)", (c) => {
-    expect(within(seen(c, c.transparent ?? []), c.seenM2!), `${c.name}: seen ${seen(c, c.transparent ?? [])} against ${c.seenM2}`).toBe(true);
-    if (c.opaqueSeenM2 !== undefined) expect(within(seen(c, []), c.opaqueSeenM2), `${c.name}: seen with the glazing opaque`).toBe(true);
-  });
-
-  it("equals the voxel flood of trimesh and scipy on the same triangles", { timeout: 600_000 }, () => {
-    requireTool("uv");
-    const directory = mkdtempSync(join(tmpdir(), "staffage-flood-"));
-    try {
-      const cases = vectors.cases.map((c) => ({ name: c.name, target: c.target, transparent: c.transparent ?? [], solids: built(c).worlds.map((w, k) => ({ region: c.solids[k]!.region, positions: [...w.positions], indices: [...w.indices] })) }));
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ pitch: vectors.cellM, eps: vectors.probeM, cover: vectors.coverM, seam: vectors.seamM, cases }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number; seen: number }>;
-      for (const c of vectors.cases) {
-        expect(within(reference[c.name]!.area, c.areaM2), `${c.name} (oracle): ${reference[c.name]!.area} against ${c.areaM2}`).toBe(true);
-        expect(within(flooded(c), reference[c.name]!.area), `${c.name} (owned against oracle)`).toBe(true);
-        if (c.seenM2 !== undefined) expect(within(reference[c.name]!.seen, c.seenM2), `${c.name} (oracle seen): ${reference[c.name]!.seen} against ${c.seenM2}`).toBe(true);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  });
-
-  it("raises the cell when the grid would exceed its budget and still closes the cavity", () => {
-    const c = vectors.cases.find((x) => x.name === "a casing of six panels")!;
-    const { worlds } = built(c);
-    const coarse = floodOutside(worlds, vectors.cellM, () => {}, { fineBlocks: 2000, coarseBlocks: FLOOD_LIMITS.coarseBlocks });
-    expect(coarse.cellM).toBeGreaterThan(vectors.cellM);
-    expect(coarse.reaches([0, 0, 0.12], [0, 0, 1])).toBe(true);
-    expect(coarse.reaches([0, 0, 0.0899], [0, 0, -1])).toBe(false);
-    expect(coarse.reaches([0, 0, 0], [0, 0, 1])).toBe(false);
-    expect(coarse.firstHit([0, 0, 0], [0, 0, 0.2])).toBe(1);
-    expect(coarse.firstHit([0, 0, 0], [0, 0, 0.05])).toBe(-1);
-  });
-
-  it("stops when its tick throws", () => {
-    const { worlds } = built(vectors.cases[0]!);
-    expect(() => floodOutside(worlds, vectors.cellM, () => { throw new Error("cancelled"); })).toThrow("cancelled");
-  });
-});
-
-describe("🌊️ the thermal rule on the sample figure with a hollow arm", () => {
-  const s = vectors.sample;
-  const variant = (solids: readonly unknown[]): Asset => {
-    const copy = structuredClone(sample) as any;
-    const list = copy.volumes[String(s.scale)].thermal as { id: string }[];
-    list.splice(list.findIndex((x) => x.id === s.remove), 1, ...(solids as { id: string }[]));
-    return copy as Asset;
-  };
-  const measured = (asset: Asset, operation = {}) => measureVolumes(asset, { scale: s.scale, rules: ["volumes-thermal-coverage"] }, operation);
-  const outer = (asset: Asset): number => measured(asset).find((m) => m.name === `info:outerAreaM2:${s.region}`)!.value;
-  const rod = variant([s.rod]);
-  const closed = variant([s.tube, ...s.caps]);
-  const open = variant([s.tube, ...s.caps.filter((cap) => cap.id !== s.open)]);
-
-  it("measures the arm closed by two discs like the solid rod and counts the bore once a disc is removed", () => {
-    expect(Math.abs(outer(closed) / outer(rod) - 1)).toBeLessThan(s.toleranceFraction);
-    expect(Math.abs((outer(open) - outer(closed)) / s.openGainM2 - 1)).toBeLessThan(3 * s.toleranceFraction);
-  });
-
-  it("fails when the budget of the flood cannot keep a third of the declared air passage as cell", () => {
-    const narrow = { ...closed, thermal: { ...closed.thermal, minimumAirPassageM: s.unresolvedPassageM } } as Asset;
-    const cell = measured(narrow).find((m) => m.name === "airPassageCellM")!;
-    expect(cell.limit).toBeCloseTo(s.unresolvedPassageM / 3, 9);
-    expect(cell.value).toBeGreaterThan(cell.limit);
-    expect(cell.ok).toBe(false);
-    const wide = { ...closed, thermal: { ...closed.thermal, minimumAirPassageM: s.resolvedPassageM } } as Asset;
-    const kept = measured(wide).find((m) => m.name === "airPassageCellM")!;
-    expect(kept.value).toBeCloseTo(s.resolvedPassageM / 3, 9);
-    expect(kept.ok).toBe(true);
-  });
-
-  it("reports the cell of the flood and stops when the signal is aborted", () => {
-    expect(measured(closed).find((m) => m.name === "info:floodCellM")!.value).toBeCloseTo(vectors.cellM, 12);
-    const controller = new AbortController();
-    controller.abort();
-    expect(() => measured(closed, { signal: controller.signal })).toThrow();
-  });
-});
-
-it("resolves a 14 mm air passage through the lid at 1:500", () => {
-  const box = (min: number[], max: number[]): Solid => ({ kind:"box", region:"casing", min,max });
-  const walls = [box([-.15,-.15,0],[.15,.15,.006]),box([-.15,-.15,0],[-.144,.15,.3]),box([.144,-.15,0],[.15,.15,.3]),
-    box([-.15,-.15,0],[.15,-.144,.3]),box([-.15,.144,0],[.15,.15,.3])];
-  for (const width of [.014,0]) {
-    const solids = [...walls,box([-.15,-.15,.294],[-width/2,.15,.3]),box([width/2,-.15,.294],[.15,.15,.3])];
-    const ray = new Ray(new Vector3(0,0,.007),new Vector3(0,0,1));
-    const blocked = solids.some(s => s.kind === "box" && ray.intersectsBox(new Box3(new Vector3().fromArray(s.min),new Vector3().fromArray(s.max))));
-    expect(blocked).toBe(width === 0);
-    const worlds = solids.map(worldOf);
-    const reach = seenFromOutside(worlds,() => false,.075,.0015,undefined,.014);
-    expect(reach([0,0,.006],[0,0,1]) === "air").toBe(!blocked);
-    expect(outsideOf(worlds,.075,.0015,undefined,.014).reach([0,0,.006],[0,0,1],() => true) === "air").toBe(!blocked);
+function judged(c: Case): Record<string, unknown> {
+  const area = flooded(c);
+  expect(within(area, c.areaM2), `${c.name}: ${area} against ${c.areaM2} (${c.hand})`).toBe(true);
+  const row: Record<string, unknown> = { name: c.name, area: within(area, c.areaM2) };
+  if (c.unfloodedM2 !== undefined) {
+    const without = unflooded(c);
+    expect(within(without, c.unfloodedM2), `${c.name} without the flood: ${without} against ${c.unfloodedM2}`).toBe(true);
+    if (c.unfloodedM2 !== c.areaM2) expect(within(c.unfloodedM2, c.areaM2)).toBe(false);
+    row.unflooded = within(without, c.unfloodedM2);
+    row.floodChangesArea = !within(c.unfloodedM2, c.areaM2);
   }
+  if (c.seenM2 !== undefined) {
+    const through = seen(c, c.transparent ?? []);
+    expect(within(through, c.seenM2), `${c.name}: seen ${through} against ${c.seenM2}`).toBe(true);
+    row.seen = within(through, c.seenM2);
+    if (c.opaqueSeenM2 !== undefined) {
+      const opaque = seen(c, []);
+      expect(within(opaque, c.opaqueSeenM2), `${c.name}: seen with the glazing opaque`).toBe(true);
+      row.opaqueSeen = within(opaque, c.opaqueSeenM2);
+    }
+  }
+  return row;
+}
+
+const s = vectors.sample;
+const variant = (solids: readonly unknown[]): Asset => {
+  const copy = structuredClone(sample) as any;
+  const list = copy.volumes[String(s.scale)].thermal as { id: string }[];
+  list.splice(list.findIndex((x) => x.id === s.remove), 1, ...(solids as { id: string }[]));
+  return copy as Asset;
+};
+const measured = (asset: Asset, operation = {}) => measureVolumes(asset, { scale: s.scale, rules: ["volumes-thermal-coverage"] }, operation);
+const outer = (asset: Asset): number => measured(asset).find((m) => m.name === `info:outerAreaM2:${s.region}`)!.value;
+const arms = () => {
+  const closed = variant([s.tube, ...s.caps]);
+  return { rod: variant([s.rod]), closed, open: variant([s.tube, ...s.caps.filter((cap) => cap.id !== s.open)]) };
+};
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "closed-cavities": { subject: () => ({ projection: named(CLOSED).map(judged) }) },
+    "other-region-covers": { subject: () => ({ projection: named(COVERS).map(judged) }) },
+    "passes-through-shell": { subject: () => ({ projection: named(THROUGH).map(judged) }) },
+    "glazed-cavities": { subject: () => ({ projection: named(GLAZED).map(judged) }) },
+    "independent-flood": {
+      subject: () => {
+        const cases = vectors.cases.map((c) => {
+          const { worlds } = built(c);
+          return { name: c.name, target: c.target, transparent: c.transparent ?? [], solids: worlds.map((w, k) => ({ region: c.solids[k]!.region, positions: [...w.positions], indices: [...w.indices] })), ownedAreaM2: flooded(c) };
+        });
+        return {
+          raw: rawOf({ pitch: vectors.cellM, eps: vectors.probeM, cover: vectors.coverM, seam: vectors.seamM, cases }),
+          projection: vectors.cases.map((c) => ({ name: c.name, oracleAreaWithinHand: true, ownedAgreesWithOracle: true, ...(c.seenM2 === undefined ? {} : { oracleSeenWithinHand: true }) })),
+        };
+      },
+    },
+    "hollow-arm": {
+      subject: () => {
+        const { rod, closed, open } = arms();
+        const likeRod = Math.abs(outer(closed) / outer(rod) - 1) < s.toleranceFraction;
+        expect(Math.abs(outer(closed) / outer(rod) - 1)).toBeLessThan(s.toleranceFraction);
+        const grows = Math.abs((outer(open) - outer(closed)) / s.openGainM2 - 1) < 3 * s.toleranceFraction;
+        expect(Math.abs((outer(open) - outer(closed)) / s.openGainM2 - 1)).toBeLessThan(3 * s.toleranceFraction);
+        const cell = measured(closed).find((m) => m.name === "info:floodCellM")!.value;
+        expect(cell).toBeCloseTo(vectors.cellM, 12);
+        const controller = new AbortController();
+        controller.abort();
+        let stops = false;
+        try {
+          measured(closed, { signal: controller.signal });
+        } catch {
+          stops = true;
+        }
+        expect(stops).toBe(true);
+        return { projection: { closedLikeSolidRod: likeRod, openGrowsByTheBore: grows, floodCellNm: nm(cell), abortedStops: stops } };
+      },
+    },
+    "flood-budget": {
+      subject: () => {
+        expect(FLOOD_FEATURES * vectors.featureM).toBeCloseTo(vectors.cellM, 12);
+        expect(COVER_FEATURES * vectors.featureM).toBeCloseTo(vectors.coverM, 12);
+        const { worlds } = built(vectors.cases.find((x) => x.name === "a casing of six panels")!);
+        const coarse = floodOutside(worlds, vectors.cellM, () => {}, { fineBlocks: 2000, coarseBlocks: FLOOD_LIMITS.coarseBlocks });
+        expect(coarse.cellM).toBeGreaterThan(vectors.cellM);
+        const reaches = [coarse.reaches([0, 0, 0.12], [0, 0, 1]), coarse.reaches([0, 0, 0.0899], [0, 0, -1]), coarse.reaches([0, 0, 0], [0, 0, 1])];
+        expect(reaches).toEqual([true, false, false]);
+        const firstHit = [coarse.firstHit([0, 0, 0], [0, 0, 0.2]), coarse.firstHit([0, 0, 0], [0, 0, 0.05])];
+        expect(firstHit).toEqual([1, -1]);
+        let stops = false;
+        try {
+          floodOutside(built(vectors.cases[0]!).worlds, vectors.cellM, () => { throw new Error("cancelled"); });
+        } catch (error) {
+          stops = (error as Error).message === "cancelled";
+        }
+        expect(stops).toBe(true);
+        return { projection: { cellNm: nm(FLOOD_FEATURES * vectors.featureM), coverNm: nm(COVER_FEATURES * vectors.featureM), budgetRaisesCell: coarse.cellM > vectors.cellM, reaches, firstHit, tickStops: stops } };
+      },
+    },
+    "narrow-lid": {
+      subject: () => {
+        const box = (min: number[], max: number[]): Solid => ({ kind: "box", region: "casing", min, max });
+        const walls = [box([-.15, -.15, 0], [.15, .15, .006]), box([-.15, -.15, 0], [-.144, .15, .3]), box([.144, -.15, 0], [.15, .15, .3]), box([-.15, -.15, 0], [.15, -.144, .3]), box([-.15, .144, 0], [.15, .15, .3])];
+        return {
+          projection: [.014, 0].map((width) => {
+            const solids = [...walls, box([-.15, -.15, .294], [-width / 2, .15, .3]), box([width / 2, -.15, .294], [.15, .15, .3])];
+            const ray = new Ray(new Vector3(0, 0, .007), new Vector3(0, 0, 1));
+            const blocked = solids.some((x) => x.kind === "box" && ray.intersectsBox(new Box3(new Vector3().fromArray(x.min), new Vector3().fromArray(x.max))));
+            expect(blocked).toBe(width === 0);
+            const worlds = solids.map(worldOf);
+            const reach = seenFromOutside(worlds, () => false, .075, .0015, undefined, .014);
+            expect(reach([0, 0, .006], [0, 0, 1]) === "air").toBe(!blocked);
+            const flood = outsideOf(worlds, .075, .0015, undefined, .014).reach([0, 0, .006], [0, 0, 1], () => true) === "air";
+            expect(flood).toBe(!blocked);
+            return { slitUm: Math.round(width * 1e6), blocked, seenAir: reach([0, 0, .006], [0, 0, 1]) === "air", floodAir: flood };
+          }),
+        };
+      },
+    },
+    "air-passage": {
+      subject: () => {
+        const { closed } = arms();
+        const narrow = { ...closed, thermal: { ...closed.thermal, minimumAirPassageM: s.unresolvedPassageM } } as Asset;
+        const cell = measured(narrow).find((m) => m.name === "airPassageCellM")!;
+        expect(cell.limit).toBeCloseTo(s.unresolvedPassageM / 3, 9);
+        expect(cell.value).toBeGreaterThan(cell.limit);
+        expect(cell.ok).toBe(false);
+        const wide = { ...closed, thermal: { ...closed.thermal, minimumAirPassageM: s.resolvedPassageM } } as Asset;
+        const kept = measured(wide).find((m) => m.name === "airPassageCellM")!;
+        expect(kept.value).toBeCloseTo(s.resolvedPassageM / 3, 9);
+        expect(kept.ok).toBe(true);
+        return { projection: { unresolved: { limitNm: nm(cell.limit), cellAboveLimit: cell.value > cell.limit, ok: cell.ok }, resolved: { cellNm: nm(kept.value), ok: kept.ok } } };
+      },
+    },
+  },
 });

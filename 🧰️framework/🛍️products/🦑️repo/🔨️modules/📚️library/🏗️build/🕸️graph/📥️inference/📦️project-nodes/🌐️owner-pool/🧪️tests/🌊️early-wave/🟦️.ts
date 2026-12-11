@@ -155,7 +155,7 @@ test("optional HEAD does not block an accepted manifest from publishing its poin
   }) as typeof fetch});
   const stored=await publishOwnerPoolV1({client,owner:"fixture",manifest,onRefused:refusal=>refusals.push(refusal)});
   const expected=database.query("select ?1 is null as stored, ?1 is null as usable, ?1 is null as pointerRead, case when ?1 is null then null else 'no-answer' end as refusal").get(row.requiredTimeout) as {stored:number;usable:number;pointerRead:number;refusal:string|null};
-  expect<unknown>({stored,usable:client.usable(),pointerRead:methods.includes("GET ac"),refusal:refusals[0]?.code??null},row.id).toEqual({stored:Boolean(expected.stored),usable:Boolean(expected.usable),pointerRead:Boolean(expected.pointerRead),refusal:expected.refusal});
+  expect<unknown>({stored,usable:!client.open(),pointerRead:methods.includes("GET ac"),refusal:refusals[0]?.code??null},row.id).toEqual({stored:Boolean(expected.stored),usable:Boolean(expected.usable),pointerRead:Boolean(expected.pointerRead),refusal:expected.refusal});
   expect(methods.filter(method=>method==="PUT ac")).toHaveLength(row.requiredTimeout==="cas"?0:row.requiredTimeout==="ac"?1:2);
   if(row.headTimeout)expect(headTimedOut).toBe(true);
   if(row.requiredTimeout!==null)expect(refusals).toMatchObject([{stage:"manifest",code:"no-answer",status:null,transient:true}]);

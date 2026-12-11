@@ -1,0 +1,7 @@
+# Shared Process Tree Accounting
+
+The current machine ledger has an `edit-health rust` grant `i9tikfi1ZvyXI_KSYmIGDg` and a `test-file rust-gate:check` grant `EnO_BBVRiK5gnLdBYrNmRA`, both PID 76337 and the same start, boot and 64-hex observation scope. Their observation sidecars report 2,241 MB and 2,091 MB respectively; their independent reservations are 768 MB and 1,056 MB. The sidecar readings have separate sample ages and are not additive evidence of physical memory.
+
+The TypeScript admission reducer `📏️decision/👁️observation/🟦️.ts` accepts a tree key only when PID, start, boot, scope and measured value match the grant and the grant is local. `observedTreeCreditsV1` takes the largest observed size for a matching identity and allocates that footprint once in grant-ID order. The decision reducer excludes `nestedIn` loans from its top-level ledger and uses those credits in calculating the physical and managed-budget projections. Separate reservations and retained commitments remain distinct: physical deduplication does not establish that the two jobs have identical future peak funding needs. Exact PID alone must not merge unrelated trees.
+
+This snapshot establishes matching tree proofs and the current source behavior, not an admission-time trace of the deployed binary's decisions. No actual duplicate physical charge or safe policy correction is established; verify a correlated deployed reducer trace before changing accounting or floors.

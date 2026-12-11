@@ -1,0 +1,9 @@
+# Post-Fix Cut Provenance
+
+The checkout snapshot entry point supports capturing a stable live workspace, verifying and holding an existing cut, and pruning. Its published API and CLI inspected here do not expose a retained-parent-plus-authored-replacements operation. A scratch preparation overlay is not itself an immutable managed checkout receipt. Editing a retained cut or its rows would break its identity and is not a supported derivation.
+
+The best supported candidate is a fresh, held managed cut captured after the DIN 16798 correction. Rebuild Base from that cut. For each already signed other component, run the existing source-cohort verifier against the new cut: it requires one active browser module and compares the receipt-bound source list with actual bytes under that cut. The private replay stages only components whose source verdict is current and rechecks receipt bytes, staged module and support digests. A different whole-cut digest alone does not make an unchanged component closure stale. If any component reports missing or changed source, rebuild it from the new cut; never relabel its receipt.
+
+For stronger assurance, verify the managed snapshot's own rows and actual files, and use `checkoutSnapshotProvesV1` against every receipt-bound source row as well as `readComponentSourceVerdictV1`; the latter hashes actual cut files but is not by itself a proof that the full checkout or live Play host equals the old cut. Keep the new cut leased through all builds, full replay and profile comparison. Prototype models must independently pass their source verdict against that same cut. Concurrent workspace changes may cause additional components to become stale, so reuse is conditional on the actual results, not assumed from the scope of the intended fix.
+
+No cut was captured or changed and no receipts were modified for this review.

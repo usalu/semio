@@ -1,0 +1,9 @@
+# Sourcing Catalog Member Footprint
+
+The Curation snapshot and diff validate the owned `catalog` artifact as exact `s.stdio.semio@v1/kit`. Editor, Viewer, their Hub components and their Curation harnesses previously instantiated the full `SemioMembers` union. Its declaration covers 18 artifact types. The observed React build spent time compiling many of the unrelated member backends before running the final Sourcing component.
+
+The Curation consumers now use the existing `SemioKitMember`, which instantiates the same typed Kit backend, exact `stdio.semio` wire schema and history limits. Other plugins can still use the full registry. This changes the Sourcing dependency boundary while retaining the catalog member's canonical format.
+
+The dependency test reproduced the full registry edge before the change. Independent Python reachability and a SQLite recursive query agree after it. The Hub lock graph falls from 922 to 803 reachable package names for its Sourcing component. All 17 unrelated `*-member` backends leave that closure and the Kit member remains. The Curation lock now contains 689 packages and the mutation bridge lock contains 665. No external package version changed during those lock refreshes. The resolver also recognized the existing local durable group commit dependency in the refreshed lockfiles.
+
+The pinned Cargo tool passed locked `wasm32-wasip2` metadata for the Hub, Curation, Bridge and fixture-sweep workspaces. The last workspace needed four already-pinned archives from the registry cache. Ten affected Rust files passed pinned AST parsing. The actual Rust catalog opening declaration law is queued in session 91078 and a new retained React attempt with this source is queued in session 3836. No build-time or binary-size improvement has yet been measured for the new cut.

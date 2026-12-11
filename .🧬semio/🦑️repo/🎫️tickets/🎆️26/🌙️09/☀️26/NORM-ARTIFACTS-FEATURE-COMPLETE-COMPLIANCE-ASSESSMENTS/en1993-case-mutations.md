@@ -1,0 +1,7 @@
+# EN 1993 Case Mutations
+
+The EN 1993 case delta uses the shared compliance `CaseRowDelta` and participates in apply, absorb, emptiness and inverse. Seven semantic mutations insert and remove case rows and change labels, entry IDs, numeric inputs and text inputs. Insertion validates through `En1993Cases`. The editor resolves `cases`, `cases[].labelEn`, `cases[].labelDe`, `cases[].entryId`, `cases[].numbers[].value` and `cases[].texts[].value`; case removal resolves by stable ID. JSON Schema, TypeScript, GraphQL and protobuf schema facets include the new delta and mutation variants.
+
+A Rust unit test checks application and inversion of a keyed numeric edit. Python JSON parsing verified the case delta and all seven mutation branches. The repository test-file and repo cargo checks were requested; both were still in bootstrap at the time of this report.
+
+The binary mutation protocol declares unique tags 697–703 for the seven operations. Native mutation text and binary codecs use generic value conversion and protocol records; the TypeScript IO leaves expose wire types while the mutation schema supplies the typed runtime parsers. A mutation unit test covers seeded editor insertion, numeric editing, removal and native text/binary round-trips. The repository build and test commands stalled in generated-source bootstrap and were stopped without a test verdict. Ajv independently validated representative payloads against all seven leaf schemas; a separate protocol record check verified their names and tags are unique.

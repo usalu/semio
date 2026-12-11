@@ -1,0 +1,17 @@
+# DIN EN 16798 hourly room temperature integration
+
+The German national annex requires a documented occupied-zone reference point. In a stratified room it specifies 0.60 m above the floor, with justification for a different planning reference point. NA.4.1.2 defines the hourly comfort band and its applicability to occupants who can adapt their clothing. NA.4.1.3 evaluates the separate cold and warm effects from a dynamic simulation based on a DWD test reference year. The DWD hourly reference-year series has 8,760 hours. [DIN EN 16798-1:2022-03 NA.4.1](https://www.normsplash.com/Samples/DIN/366818232/DIN-EN-16798-1-2022-de.pdf#page=8) [DWD reference-year series](https://www.dwd.de/DE/leistungen/klimastatusbericht/publikationen/ksb2008_pdf/a6_2008.pdf?__blob=publicationFile&v=1#page=5)
+
+## Assessment and data
+
+The room snapshot records simulation validation, the reference-year identifier, the occupied-zone reference point and its height, clothing adaptability and 8,760 ordered hourly readings. Each reading contains the outdoor mean, operative temperature and occupied fraction. The German Category II report shows duration, degree-hours and greatest excursion separately for cold and warm conditions. It uses each direction’s 1% occupied-time and 2 K excursion limits. The published example calibrates the degree-hour allowance to 73 K·h for 3,650 occupied hours. At exactly 1% duration with no other breach, the result records the need to resolve the standard’s differing boundary wording.
+
+The implemented scope is the stated 0.3–1.0 clo band and 1.2 met activity at a documented reference point. The evidence identifies a validated simulation and the climate year used. The plugin does not generate dynamic simulation data or verify the source of a supplied series. NA.4.1.4 air-speed corrections and other open VE-04 requirements remain separate work.
+
+## Verification
+
+The standalone compiler build of the production arithmetic and an independent SQLite calculation agreed on seven hourly accumulation scenarios and nine Category II decisions. The JSON schema accepted the complete series and rejected five invalid shapes or bounds in Ajv. The TypeScript wire reader preserved the entire sample series. A normal report regression targets the missing, complete, failing, unoccupied-extreme, alternate-height and incomplete-series cases. The isolated compiled production report passed the evidence-gating, direction, unoccupied time and bilingual explanation cases. The native report and packed-example tests exited at the stale capacity-contract gate before compilation. The bundled DSL examples include the new optional column. Their packed twins need regeneration with the current codec and exact byte comparison. The browser edit workflow and signed Play build still need execution.
+
+The German diagram now draws the hourly comfort band of Figure NA.2 and can link a supplied occupied reading to the hourly report. The EN diagram continues to draw the Figure B.1 running-mean reference. The scene’s independent Python oracle distinguishes the two annexes. The DIN catalogue traces the new check to VE-23 in Thermal comfort, with VE-04 remaining open for its broader criteria.
+
+The SQLite suite passed all 24 cases, including exact binary64 preservation and an independent 8,760-row round trip. The formatted native Rust archive source and mutation laws still need workspace compilation. [Snapshot archive findings](norm-nav.md) [Mutation contract and checks](hourly-comfort-mutations.md) [Play input audit](din16798-hourly-editor-audit.md)

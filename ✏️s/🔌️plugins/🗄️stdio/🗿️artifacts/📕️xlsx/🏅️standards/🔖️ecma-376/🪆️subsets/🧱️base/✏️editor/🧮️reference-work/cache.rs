@@ -38,6 +38,10 @@ impl ScalarCacheRows {
     }
     fn literal(&self)->Option<&'static str>{if let NumericEvaluationStatus::Failure(NumericScalarFailure::Excel(error))=self.answer{Some(error)}else{None}}
     fn incomplete(&self)->bool{matches!(self.answer,NumericEvaluationStatus::Failure(NumericScalarFailure::Unsupported|NumericScalarFailure::Unresolved))}
+    /// ✅ Reports a completed cache handoff.
+    pub fn is_published(&self) -> bool { self.settled && self.published }
+    /// 🔎 Reports an unpublished owned cache allocation for cancellation accounting.
+    pub fn has_unpublished_storage(&self) -> bool { !self.published && (self.rows.is_some() || self.error.is_some()) }
     /// 📏 Quotes one actual allocation, byte transfer, row insertion or cache handoff.
     pub fn demand(&self)->Result<RetirementDemand,ValueError>{
         if !self.settled||self.closing{return Err(ValueError::invariant("scalar cache requires retirement"))}

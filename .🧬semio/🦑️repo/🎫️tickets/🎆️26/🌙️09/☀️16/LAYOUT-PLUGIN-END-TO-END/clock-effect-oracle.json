@@ -1,0 +1,252 @@
+{
+  "schema": "original-effect-clock-oracle/v1",
+  "clockUnit": "us",
+  "maximumCadenceUs": 512,
+  "cases": [
+    {
+      "id": "nested-valid",
+      "clock": [
+        100,
+        120,
+        160
+      ],
+      "deadline": 300,
+      "innerDeadline": 200,
+      "fuel": 3,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 2,
+          "scope": "outer"
+        },
+        {
+          "bytes": 3,
+          "scope": "inner"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          true,
+          true
+        ],
+        "work": 3,
+        "bytes": 6
+      }
+    },
+    {
+      "id": "missing-clock-refuses",
+      "clock": [
+        null
+      ],
+      "deadline": 300,
+      "innerDeadline": 200,
+      "fuel": 1,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          false
+        ],
+        "work": 0,
+        "bytes": 0
+      }
+    },
+    {
+      "id": "backward-clock-refuses",
+      "clock": [
+        100,
+        99
+      ],
+      "deadline": 300,
+      "innerDeadline": 200,
+      "fuel": 2,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false
+        ],
+        "work": 1,
+        "bytes": 1
+      }
+    },
+    {
+      "id": "inner-deadline",
+      "clock": [
+        100,
+        201,
+        220
+      ],
+      "deadline": 300,
+      "innerDeadline": 200,
+      "fuel": 3,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "inner"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false,
+          false
+        ],
+        "work": 1,
+        "bytes": 1
+      }
+    },
+    {
+      "id": "exact-deadline",
+      "clock": [
+        299,
+        300
+      ],
+      "deadline": 300,
+      "innerDeadline": 300,
+      "fuel": 2,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false
+        ],
+        "work": 1,
+        "bytes": 1
+      }
+    },
+    {
+      "id": "capacity-and-fuel",
+      "clock": [
+        100,
+        120,
+        130
+      ],
+      "deadline": 300,
+      "innerDeadline": 300,
+      "fuel": 3,
+      "capacity": 3,
+      "effects": [
+        {
+          "bytes": 2,
+          "scope": "outer"
+        },
+        {
+          "bytes": 2,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false,
+          false
+        ],
+        "work": 1,
+        "bytes": 2
+      }
+    },
+    {
+      "id": "cancel-at-boundary",
+      "clock": [
+        100,
+        120
+      ],
+      "deadline": 300,
+      "innerDeadline": 300,
+      "fuel": 2,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer",
+          "cancelled": true
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false
+        ],
+        "work": 1,
+        "bytes": 1
+      }
+    },
+    {
+      "id": "wall-cap-after-slow-unit",
+      "clock": [
+        100,
+        620
+      ],
+      "deadline": 600,
+      "innerDeadline": 600,
+      "fuel": 2,
+      "capacity": 8,
+      "effects": [
+        {
+          "bytes": 1,
+          "scope": "outer"
+        },
+        {
+          "bytes": 1,
+          "scope": "outer"
+        }
+      ],
+      "expected": {
+        "admitted": [
+          true,
+          false
+        ],
+        "work": 1,
+        "bytes": 1
+      }
+    }
+  ]
+}

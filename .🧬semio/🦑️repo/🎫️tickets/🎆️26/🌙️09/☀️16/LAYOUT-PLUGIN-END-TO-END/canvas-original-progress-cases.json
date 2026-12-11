@@ -1,0 +1,9 @@
+[
+  { "name": "first-progress", "verified": 1, "total": 3, "schema": true, "codec": true },
+  { "name": "zero-progress", "verified": 0, "total": 3, "schema": true, "codec": true },
+  { "name": "complete", "verified": 3, "total": 3, "schema": true, "codec": true },
+  { "name": "over-total", "verified": 4, "total": 3, "schema": true, "codec": false },
+  { "name": "negative", "verified": -1, "total": 3, "schema": false, "codec": false },
+  { "name": "fractional", "verified": 0.5, "total": 3, "schema": false, "codec": false },
+  { "name": "missing-total", "verified": 1, "schema": false, "codec": false }
+]

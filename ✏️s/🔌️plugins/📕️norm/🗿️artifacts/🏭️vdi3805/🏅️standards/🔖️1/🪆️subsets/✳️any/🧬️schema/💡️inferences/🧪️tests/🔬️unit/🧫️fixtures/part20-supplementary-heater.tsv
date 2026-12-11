@@ -1,0 +1,12 @@
+case	family	date	count	edits	expected
+before	710.04	201812	13	12=9	scope
+vertical	710.04	201901	13	3=25;4=2;5=30;7=25;8=2.5;9=3;10=50;11=3/N/PE400V;12=1;13=3	-
+horizontal	710.04	201901	13	4=1;12=2;13=1	-
+unknown-orientation	710.04	201901	5	5=30	-
+invalid-condition	710.04	201901	5	4=1;5=30	5
+invalid-leading-zero	710.04	201901	5	4=01;5=30	5
+invalid-codes	710.04	201901	13	4=3;12=0;13=4	4,12,13
+invalid-numbers	710.04	201901	10	3=NaN;5=x;7=inf;8=x;9=x;10=1.5	3,5,7,8,9,10
+invalid-index	710.04	201901	2	2=1000	2
+last-index	710.04	201901	2	2=999	-
+untyped-power	710.04	201901	6	6=vendor-defined	-

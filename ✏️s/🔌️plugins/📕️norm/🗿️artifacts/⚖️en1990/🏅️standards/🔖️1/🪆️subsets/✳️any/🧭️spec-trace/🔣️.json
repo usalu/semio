@@ -508,5 +508,100 @@
     "de": "Versuchsgestützte Bemessung (Anhang D), umgesetzt als Nachweis nach Anhang D"
    }
   }
+ ],
+ "sections": [
+  {
+   "id": "basis",
+   "title": {
+    "en": "Basis of design",
+    "de": "Grundlagen der Tragwerksplanung"
+   },
+   "specIds": [
+    "E90.01",
+    "E90.02",
+    "E90.03",
+    "E90.04",
+    "E90.05",
+    "E90.06"
+   ]
+  },
+  {
+   "id": "actions-and-properties",
+   "title": {
+    "en": "Actions, materials and geometry",
+    "de": "Einwirkungen, Baustoffe und Geometrie"
+   },
+   "specIds": [
+    "E90.07",
+    "E90.08",
+    "E90.09",
+    "E90.10",
+    "E90.11"
+   ]
+  },
+  {
+   "id": "analysis",
+   "title": {
+    "en": "Structural analysis",
+    "de": "Tragwerksberechnung"
+   },
+   "specIds": [
+    "E90.12",
+    "E90.13"
+   ]
+  },
+  {
+   "id": "verification",
+   "title": {
+    "en": "Limit state verification",
+    "de": "Grenzzustandsnachweise"
+   },
+   "specIds": [
+    "E90.14",
+    "E90.15",
+    "E90.16",
+    "E90.17",
+    "E90.18",
+    "E90.19",
+    "E90.20",
+    "E90.21"
+   ]
+  },
+  {
+   "id": "buildings",
+   "title": {
+    "en": "Annex A1 · Buildings",
+    "de": "Anhang A1 · Hochbauten"
+   },
+   "specIds": [
+    "E90.22",
+    "E90.23",
+    "E90.24"
+   ]
+  },
+  {
+   "id": "bridges",
+   "title": {
+    "en": "Annex A2 · Bridges",
+    "de": "Anhang A2 · Brücken"
+   },
+   "specIds": [
+    "E90.25",
+    "E90.26",
+    "E90.27"
+   ]
+  },
+  {
+   "id": "reliability-and-testing",
+   "title": {
+    "en": "Annexes B–D · Reliability and testing",
+    "de": "Anhänge B–D · Zuverlässigkeit und Versuche"
+   },
+   "specIds": [
+    "E90.28",
+    "E90.29",
+    "E90.30"
+   ]
+  }
  ]
 }

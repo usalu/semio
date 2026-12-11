@@ -14,6 +14,8 @@ from CoolProp.CoolProp import PropsSI
 from scipy.constants import Stefan_Boltzmann as SIGMA, g as GRAVITY
 from scipy.optimize import brentq
 
+from semio_repo_test import Adapter, Outcome
+
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🍃️leaf-transpiration" / "🔣️.json"
 PR, SC, CP = 0.71, 0.6, 1006.0
 LEAVES = [
@@ -138,6 +140,98 @@ def build():
         "asset": asset(),
         "cases": cases,
     }
+
+
+STORED = json.loads(FIXTURE.read_text(encoding="utf-8"))
+TOLERANCE = 1e-6
+
+
+def case(name):
+    return next(c for c in CASES if c["id"] == name)
+
+
+def leaf(name):
+    return next(l for l in LEAVES if l["id"] == name)
+
+
+def live(c):
+    return {l["id"]: solve(l, c["env"], c["sunlit"]) for l in LEAVES}
+
+
+def oracle_agreement(ctx):
+    rows = []
+    for c, ref in zip(CASES, STORED["cases"]):
+        for lid, values in live(c).items():
+            e = ref["expected"][lid]
+            rows.append({"case": c["id"], "leaf": lid, "withinTolerance": all(abs(values[k] - e[k]) < TOLERANCE * max(1.0, abs(e[k])) for k in ("surfaceTempC", "netRadiativeWM2", "sensibleWM2", "latentWM2", "absorbedSolarWM2", "moistureGM2H"))})
+    return Outcome(rows)
+
+
+def penman_monteith_closed_form(ctx):
+    rows = []
+    for c, ref in zip(CASES, STORED["cases"]):
+        for lid, values in live(c).items():
+            e = ref["expected"][lid]["pmLinearised"]
+            if values["pmLinearised"] is None:
+                rows.append({"case": c["id"], "leaf": lid, "linearised": False, "withinTolerance": e is None})
+            else:
+                rows.append({"case": c["id"], "leaf": lid, "linearised": True, "withinTolerance": e is not None and abs(values["pmLinearised"] - e) < TOLERANCE * max(1.0, abs(e))})
+    return Outcome(rows)
+
+
+def energy_closure(ctx):
+    return Outcome([{"case": c["id"], "closes": all(abs(v["absorbedSolarWM2"] - (v["netRadiativeWM2"] + v["sensibleWM2"] + v["latentWM2"])) < 5e-7 for v in live(c).values())} for c in CASES])
+
+
+def vapour_flux(ctx):
+    v = live(CASES[0])["c3-leaf"]
+    return Outcome({"transpiresMoreThan100": v["moistureGM2H"] > 100, "latentFromVapour": abs(v["moistureGM2H"] / 3.6e6 * (2.501e6 - 2361 * v["surfaceTempC"]) - v["latentWM2"]) < 5e-7, "sensibleDistinct": abs(v["sensibleWM2"] - v["latentWM2"]) > 20})
+
+
+def conductance(l, solar, air_c, rh):
+    env = {"solarWM2": solar, "diffuseFraction": 0.0, "airTempC": air_c, "relativeHumidity": rh}
+    return stomata(l, env, 1.0)
+
+
+def stomata_rules(ctx):
+    cam, c3 = leaf("cam-leaf"), leaf("c3-leaf")
+    return Outcome({
+        "camOpensAtNight": conductance(cam, 0, 15, 0.7) > 10 * conductance(cam, 1200, 15, 0.7),
+        "dryAirCloses": conductance(c3, 1200, 32, 0.3) < conductance(c3, 1200, 32, 0.9),
+        "darkCloses": conductance(c3, 0, 20, 0.6) < 0.05 * c3["gmax"],
+        "boundedByMaximum": conductance(c3, 1200, 20, 0.9) <= c3["gmax"],
+    })
+
+
+def sun_shade_dry_humid(ctx):
+    sunny = case("hot-sunny-dry")
+    c3 = leaf("c3-leaf")
+    sun, shade = solve(c3, sunny["env"], 1.0), solve(c3, sunny["env"], 0.0)
+    at = lambda rh: solve(c3, {**sunny["env"], "relativeHumidity": rh}, sunny["sunlit"])
+    return Outcome({
+        "sunTranspiresMore": sun["latentWM2"] > shade["latentWM2"],
+        "sunAbsorbsMore": sun["absorbedSolarWM2"] > shade["absorbedSolarWM2"],
+        "dryAirTranspiresMore": at(0.2)["latentWM2"] > at(0.8)["latentWM2"],
+        "hotDryAirClosesStomata": conductance(c3, 800, 32, 0.2) < conductance(c3, 800, 32, 0.8),
+    })
+
+
+def dew(ctx):
+    v = live(case("clear-night"))["c4-leaf"]
+    return Outcome({"latentNegative": v["latentWM2"] < 0, "moistureNegative": v["moistureGM2H"] < 0})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("oracle-agreement", oracle_agreement)
+        .oracle("penman-monteith-closed-form", penman_monteith_closed_form)
+        .oracle("energy-closure", energy_closure)
+        .oracle("vapour-flux", vapour_flux)
+        .oracle("stomata-rules", stomata_rules)
+        .oracle("sun-shade-dry-humid", sun_shade_dry_humid)
+        .oracle("dew", dew)
+    )
 
 
 if __name__ == "__main__":

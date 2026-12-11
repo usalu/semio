@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Layout Image Picker Intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "instance",
+    "operation",
+    "generation",
+    "revisionByte",
+    "action",
+    "wire",
+    "importAction",
+    "requestId",
+    "accept",
+    "multiple",
+    "work"
+  ],
+  "properties": {
+    "document": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "operation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "revisionByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "action": {
+      "const": "pickImage"
+    },
+    "wire": {
+      "const": "pick-image"
+    },
+    "importAction": {
+      "const": "import-media"
+    },
+    "requestId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "accept": {
+      "type": "string",
+      "minLength": 1
+    },
+    "multiple": {
+      "const": false
+    },
+    "work": {
+      "type": "integer",
+      "minimum": 1030
+    }
+  }
+}

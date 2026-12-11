@@ -1,0 +1,57 @@
+[
+  {
+    "name": "invalid-request-settles-before-refusal",
+    "event": "closed",
+    "pending": "invalid",
+    "deny": false,
+    "active": false,
+    "cancelled": false,
+    "settled": 41,
+    "expected_pending": null,
+    "reply": "invalid"
+  },
+  {
+    "name": "cleanup-failure-beats-original-refusal",
+    "event": "unavailable",
+    "pending": "invalid",
+    "deny": false,
+    "active": false,
+    "cancelled": false,
+    "settled": null,
+    "expected_pending": null,
+    "reply": "unavailable"
+  },
+  {
+    "name": "publication-refusal-keeps-worker",
+    "event": "progress",
+    "pending": null,
+    "deny": true,
+    "active": true,
+    "cancelled": true,
+    "settled": null,
+    "expected_pending": "stale",
+    "reply": null
+  },
+  {
+    "name": "end-without-terminal-does-not-confirm-release",
+    "event": null,
+    "pending": "invalid",
+    "deny": false,
+    "active": false,
+    "cancelled": false,
+    "settled": null,
+    "expected_pending": null,
+    "reply": "unavailable"
+  },
+  {
+    "name": "ordinary-close-is-recorded",
+    "event": "closed",
+    "pending": null,
+    "deny": false,
+    "active": false,
+    "cancelled": false,
+    "settled": 41,
+    "expected_pending": null,
+    "reply": "closed"
+  }
+]

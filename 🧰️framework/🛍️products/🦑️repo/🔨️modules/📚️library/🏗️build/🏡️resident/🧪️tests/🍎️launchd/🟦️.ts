@@ -48,6 +48,13 @@ test("the environment of a job is an allow-list: a variable named like a token, 
   expect(plistOracle(text).EnvironmentVariables).toEqual(allowed);
 });
 
+test("the variables of one client run never reach a job that outlives it: its capacity requester, grant, plan, handover, phase marks and re-exec channel are absent, the machine settings stay",()=>{
+  const perRun={SEMIO_HOST_CAPACITY_REQUESTER:"88810:1796874117444",SEMIO_HOST_CAPACITY_GRANT:"/g",SEMIO_HOST_CAPACITY_PLAN:"/p",SEMIO_HOST_CAPACITY_HANDOVER:"/h",SEMIO_HOST_CAPACITY_PHASE_MARKS:"/m",SEMIO_STALE_REEXEC_CHANNEL:"/c.json"};
+  const allowed=allowedEnvironmentV1({HOME:home,SEMIO_LANGUAGE:"de",SEMIO_GRAPH_MEMORY_MB:"2048",...perRun});
+  expect(Object.keys(allowed)).toEqual(["HOME","SEMIO_GRAPH_MEMORY_MB","SEMIO_LANGUAGE"]);
+  for(const name of Object.keys(perRun))expect(allowed).not.toHaveProperty(name);
+});
+
 test("the property list parses with plistlib to exactly the job: no RunAtLoad (the demand start follows), never restarted by launchd, children kept",()=>{
   const text=launchAgentPlistV1({label:"tech.semio.repo.service.abc",program:identity,arguments:command.slice(1),workingDirectory:base.cwd,environment:{HOME:home,SPECIAL:"x",SEMIO_NOTE:`a<b>&"c' ü`,"BAD=NAME":"x"},log:"/var/log/s.log"});
   expect(plistOracle(text)).toEqual({Label:"tech.semio.repo.service.abc",ProgramArguments:[identity,...command.slice(1)],WorkingDirectory:base.cwd,EnvironmentVariables:{HOME:home,SEMIO_NOTE:`a<b>&"c' ü`},StandardOutPath:"/var/log/s.log",StandardErrorPath:"/var/log/s.log",KeepAlive:false,AbandonProcessGroup:true});

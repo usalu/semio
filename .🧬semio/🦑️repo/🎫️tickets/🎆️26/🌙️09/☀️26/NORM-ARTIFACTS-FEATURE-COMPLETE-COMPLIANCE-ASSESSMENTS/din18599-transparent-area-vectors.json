@@ -1,0 +1,10 @@
+{
+  "basis": "DIN V 18599-2:2018-09 section 6.4.1, measured transparent-area ratio; all other solar reduction factors fixed at 1 except Fc",
+  "units": {"area": "m2", "irradiation": "kWh/m2", "gain": "kWh"},
+  "cases": [
+    {"id":"ordinary-window", "area":10, "irradiation":100, "g":0.6, "fc":0.8, "ratio":0.7, "gain":336},
+    {"id":"rooflight", "area":10, "irradiation":100, "g":0.6, "fc":0.8, "ratio":0.9, "gain":432},
+    {"id":"zero-transparent", "area":10, "irradiation":100, "g":0.6, "fc":0.8, "ratio":0, "gain":0},
+    {"id":"fully-transparent", "area":10, "irradiation":100, "g":0.6, "fc":0.8, "ratio":1, "gain":480}
+  ]
+}

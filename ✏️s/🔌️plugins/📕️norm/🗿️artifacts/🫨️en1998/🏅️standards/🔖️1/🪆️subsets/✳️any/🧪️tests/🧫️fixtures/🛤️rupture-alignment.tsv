@@ -1,0 +1,6 @@
+case	pipe_alignment_basis	pipe_alignment_route	pipe_alignment_fittings	expected
+unknown	unconfirmed	unconfirmed	unconfirmed	U
+consistent	confirmed	aligned	avoided	II
+route-concern	confirmed	concern	avoided	WI
+fittings-concern	confirmed	aligned	concern	IW
+partial	confirmed	unconfirmed	unconfirmed	UU

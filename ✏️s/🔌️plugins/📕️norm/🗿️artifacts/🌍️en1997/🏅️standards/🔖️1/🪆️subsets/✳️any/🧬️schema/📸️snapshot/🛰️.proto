@@ -62,6 +62,8 @@ message SpreadFoundation {
   double base_inclination_deg = 5;
   double settlement_limit = 6;
   repeated FoundationLoadCase load_cases = 7;
+  optional double base_interface_friction_deg = 8;
+  optional string base_interface_reference = 9;
 }
 enum SoilType {
   SOIL_TYPE_SAND = 0;
@@ -147,6 +149,9 @@ message FoundationLoadCase {
   double horizontal_variable = 6;
   double moment_permanent = 7;
   double moment_variable = 8;
+  optional string precaution_reference = 9;
+  optional string precaution_assessment = 10;
+  optional string precaution_conclusion = 11;
 }
 message PileTestProfile {
   string id = 1;

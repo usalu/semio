@@ -1,0 +1,57 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@
+ enum Work {Element {node:SvgNode,style:Style,id:String},Children {children:std::vec::IntoIter<SvgNode>,style:Style,id:String,index:usize}}
++enum IndexWork {Node(SvgNode),Children {name:String,attrs:Vec<SvgAttr>,children:std::vec::IntoIter<SvgNode>,output:Vec<SvgNode>}}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+-pub struct SvgImportProgress {pub completed:usize,pub pending:usize,pub done:bool}
+-pub struct SvgImportJob {gradients:BTreeMap<String,SvgNode>,user_viewport:[f64;2],pending:Vec<Work>,groups:Vec<DrawingGroupBody>,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool}
++pub struct SvgImportProgress {pub indexed:usize,pub completed:usize,pub pending:usize,pub done:bool}
++pub struct SvgImportJob {gradients:BTreeMap<String,SvgNode>,user_viewport:[f64;2],index_pending:Vec<IndexWork>,pending:Vec<Work>,groups:Vec<DrawingGroupBody>,indexed:usize,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool}
+@@
+-        let mut gradients=BTreeMap::new();let mut nodes=vec![&root];
+-        while let Some(node)=nodes.pop(){if let SvgNode::Element {name,attrs,children}=node{
+-            if ["linearGradient","radialGradient"].contains(&local(name)){if let Some(id)=text_attr(attrs,"id"){if gradients.insert(id.to_owned(),node.clone()).is_some(){return Err("Duplicate SVG gradient id".into());}}}
+-            nodes.extend(children.iter());
+-        }}
+-        Ok(Self {gradients,user_viewport,pending:vec![Work::Element {node:root,style:Style::new(),id:"svg".into()}],groups:Vec::new(),completed:0,document:Some(document),cancelled:false,failed:false})
++        Ok(Self {gradients:BTreeMap::new(),user_viewport,index_pending:vec![IndexWork::Node(root)],pending:Vec::new(),groups:Vec::new(),indexed:0,completed:0,document:Some(document),cancelled:false,failed:false})
+@@
+-    pub fn cancel(&mut self){self.cancelled=true;self.pending.clear();self.groups.clear();self.gradients.clear();self.document=None;}
++    pub fn cancel(&mut self){self.cancelled=true;self.index_pending.clear();self.pending.clear();self.groups.clear();self.gradients.clear();self.document=None;}
+@@
+-            let Some(work)=self.pending.pop() else{break;};
+-            if let Err(error)=self.visit(work){self.failed=true;self.pending.clear();self.groups.clear();self.gradients.clear();self.document=None;return Err(error);}
++            let result=if let Some(work)=self.index_pending.pop(){self.index(work)}else if let Some(work)=self.pending.pop(){self.visit(work)}else{break;};
++            if let Err(error)=result{self.failed=true;self.index_pending.clear();self.pending.clear();self.groups.clear();self.gradients.clear();self.document=None;return Err(error);}
+@@
+-        Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len(),done:self.pending.is_empty()})
++        let pending=self.index_pending.len()+self.pending.len();
++        Ok(SvgImportProgress {indexed:self.indexed,completed:self.completed,pending,done:pending==0})
+@@
+-        if self.cancelled||self.failed||!self.pending.is_empty(){return Err("SVG import is incomplete".into());}
++        if self.cancelled||self.failed||!self.index_pending.is_empty()||!self.pending.is_empty(){return Err("SVG import is incomplete".into());}
+@@
+     fn append(&mut self,layer:DrawingLayerNode){if let Some(group)=self.groups.last_mut(){group.children.push(layer);}else{self.document.as_mut().unwrap().layers.push(layer);}}
++    fn index(&mut self,work:IndexWork)->Result<(),String>{
++        match work {
++            IndexWork::Node(SvgNode::Element {name,attrs,children})=>{self.indexed+=1;self.index_pending.push(IndexWork::Children {name,attrs,children:children.into_iter(),output:Vec::new()});}
++            IndexWork::Node(node)=>self.index_append(node)?,
++            IndexWork::Children {name,attrs,mut children,output}=>{
++                if let Some(node)=children.next(){self.index_pending.push(IndexWork::Children {name,attrs,children,output});self.index_pending.push(IndexWork::Node(node));}
++                else {
++                    let gradient=["linearGradient","radialGradient"].contains(&local(&name));
++                    let key=if gradient{text_attr(&attrs,"id").map(str::to_owned)}else{None};
++                    let placeholder=key.as_ref().map(|_|SvgNode::Element {name:name.clone(),attrs:Vec::new(),children:Vec::new()});
++                    let node=SvgNode::Element {name,attrs,children:output};
++                    if let Some(key)=key {if self.gradients.insert(key,node).is_some(){return Err("Duplicate SVG gradient id".into());}self.index_append(placeholder.unwrap())?;}else{self.index_append(node)?;}
++                }
++            }
++        }
++        Ok(())
++    }
++    fn index_append(&mut self,node:SvgNode)->Result<(),String>{
++        match self.index_pending.last_mut(){Some(IndexWork::Children {output,..})=>output.push(node),None=>self.pending.push(Work::Element {node,style:Style::new(),id:"svg".into()}),_=>return Err("Invalid SVG index cursor".into())}
++        Ok(())
++    }
+*** End Patch

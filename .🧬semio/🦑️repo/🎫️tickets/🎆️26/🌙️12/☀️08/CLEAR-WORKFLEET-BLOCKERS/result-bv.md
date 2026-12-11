@@ -1,0 +1,24 @@
+# Result BV: plain `bun` must be the pinned bun (12/10)
+
+## Findings
+- Pin: `package.json` `packageManager` bun@1.4.2, binary `.cache/b/t/m/bun/<sha>/bun`. PATH has `~/.local/bin` first, then `~/.bun/bin/bun` 1.3.14.
+- Root cause of the phantom failures: the runtime guard (`bunfig.toml` preload `📌️runtime-pin`) exists and works, but Bun reads `bunfig.toml` only in the directory it starts in. Measured: `bun test ./x.test.ts` from a subdirectory ran 1.3.14 (`process.execPath` = `~/.bun/bin/bun`). Everything started through `repo` (test-file, run, scripts, MCP) already runs 1.4.2 (measured with `repo test-file`: `bun test v1.4.2`); no checked-in shell/ps1/cmd script calls a bare `bun`.
+
+## Done
+1. Both 1.3.14 bug workarounds removed (verified on the pinned 1.4.2 with standalone probes first):
+   - `Transpiler.scan/scanImports` non-ASCII specifiers: 1.3.14 returns `"../ð¦ï¸.ts"`, 1.4.2 returns `"../🟦️.ts"`. Removed the repair and the probe `unmangledSpecifierV1` from `🔨️modules/⚙️runtime/🍞️bun/🧩️tooling/🟦️.ts` (the adapter passes the engine through again). Test `⚙️runtime/🧪️tests/🔬️specifier-bytes` kept as regression test (comment says so): 8 pass on 1.4.2.
+   - sticky bit: `chmod(dir, 0o1777)` keeps `1777` on 1.4.2 (async and sync), 1.3.14 gave `777`. Removed the system-`chmod` fallback and the `execFile` import from `🤝️shared-worktree/🎣️tiers/🟦️.ts` (`ensureHintsV1`); the existing mode assertion test stays: 168 pass on 1.4.2 when run bare (under `repo test-file` 167/1, the one failure is unrelated: the snapshot copy of `.claude/settings.json` has no `hooks`, the test reads the nearest `.claude/settings.json`).
+2. Drift-proof plain `bun` (cross-platform, no new runtime dependency):
+   - `🚀️launcher/🚪️shims/bun` (POSIX sh) and `bun.cmd` (Windows, ASCII, wildcard match of the `*project.json` marker): inside a checkout (nearest ancestor with `package.json` declaring `workspaces` and a `*project.json`, or `SEMIO_WORKSPACE_ROOT`/`REPO_ROOT`) pick the candidate under `.cache/b/t/m/bun/*/` whose `--version` equals the `packageManager` pin, put its directory first on PATH and exec it with the arguments; not provisioned: `repo tools exec --light bun -- ...` (provisions); no repo either: bilingual refusal with the installer command, exit 2; outside a checkout: next `bun` on PATH (own directory removed), so other projects keep their bun. Cost about 8 ms per start.
+   - `🚪️shims/🟨️.mjs`: `publishBunShimV1(dir)` publishes the entry atomically next to `repo` only over nothing or an earlier copy of itself (marker text); a foreign `bun` file or link is refused and stays. The seed installer (`📥️install/🟨️.mjs`) calls it after the `repo` command is published (both the fresh and the already-prepared branch) with a bilingual say.
+   - `repo doctor`: new rule `tools.path-shadow` (warn, EN/DE, schema `PathShadowFacts`, policy `tools.pathShadowed: ["bun"]`, probe `path_shadows` in `🩺️doctor/🔎️probes/🦀️.rs`: first `bun` on PATH vs the pinned executable by canonical path, then its `--version` against the pin; none when it is the pin or answers the pin). TS types updated (`PathShadowFactsV1`). READMEs (doctor, launcher) updated EN/DE.
+3. Tests: `🚀️launcher/🧪️tests/🚪️bun-shim/` (`🔣️.json` shared cases, `🟦️.ts`, independent Python judge `🐍️.py`): 8 cases (root, deep dir with spaces in args, stale generation ignored, launcher fallback, bilingual refusal, PATH head, outside checkout, SEMIO_WORKSPACE_ROOT) + Windows batch parity + publish rules: 4 pass under `repo test-file`. Doctor: fixture case 72 + hand-built oracle entry (byte-identical to the Rust render): Rust `--test oracle` 8 pass, TS doctor tests 10 pass, new Rust unit test `a_plain_runtime_on_the_path_that_is_not_the_pin...` passes (`repo cargo test -p semio-framework-repo-cli --lib`), `cargo check -p semio-framework-repo-cli` ok. Install tests 7 pass.
+
+## Not done / open
+- Windows `bun.cmd` was written to mirror the POSIX entry and checked textually (parity test), never executed on Windows.
+- The native installer (`repo run repo-mcp:install`) and `repo tools setup` do not yet publish the entry; only the seed installer/`node 🚪️shims/🟨️.mjs <dir>` does (Rust change, not made).
+- Rust unit test `bun` oracles in `🗣️dsl/.../record.rs` use `Command::new("bun")`: they get the pinned bun only through the repo-provided PATH.
+- Nothing installed.
+
+## INSTALL REQUEST (BV)
+(a) Native: doctor `tools.path-shadow` (probes + analysis + embedded policy/rules/texts) needs the next repo binary build. (b) Machine step, safe now: `node "<checkout>/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🚪️shims/🟨️.mjs" ~/.local/bin` publishes `~/.local/bin/bun` (that directory is first on PATH here, no `bun` there today); until then agents must use `repo test-file`/`repo tools exec --light bun` or the pinned binary path.

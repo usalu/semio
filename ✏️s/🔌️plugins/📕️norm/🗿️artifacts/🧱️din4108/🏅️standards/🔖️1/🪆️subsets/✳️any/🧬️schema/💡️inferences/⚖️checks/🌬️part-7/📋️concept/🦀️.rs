@@ -2,9 +2,14 @@
 
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, CaseValues, DesignCase, InputSpec};
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef};
+use std::sync::OnceLock;
+
+#[path = "✅️quality/🦀️.rs"]
+mod quality;
 
 const STANDARD: &str = "DIN 4108-7:2026-04";
 pub(crate) const PLAN_ENTRY: &str = "DINL-01";
+pub(crate) const QUALITY_ENTRY: &str = quality::ENTRY.id;
 const KEYS: &[&str] = &["plan_layer", "plan_interfaces", "plan_materials", "plan_assurance"];
 const INPUTS: &[InputSpec] = &[
     InputSpec::text("plan_layer", "Route or drawing of the continuous airtight layer", "Verlauf oder Zeichnung der durchgehenden Luftdichtheitsebene").scope(PLAN_ENTRY),
@@ -30,12 +35,18 @@ impl CaseCatalogue for Din4108AirtightnessPlans {
         vec![CaseEntry {
             id: PLAN_ENTRY, part: STANDARD, clause: "4 / Annex B",
             en: "Airtightness concept", de: "Luftdichtheitskonzept", inputs: KEYS, geometry: None,
-        }]
+        }, quality::ENTRY]
     }
 
-    fn vocabulary() -> &'static [InputSpec] { INPUTS }
+    fn vocabulary() -> &'static [InputSpec] {
+        static VOCABULARY: OnceLock<Vec<InputSpec>> = OnceLock::new();
+        VOCABULARY.get_or_init(|| INPUTS.iter().chain(quality::INPUTS).copied().collect())
+    }
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
+        if entry.id == QUALITY_ENTRY {
+            return quality::evaluate(annex, case);
+        }
         INPUTS.iter().zip(documentation_missing(plan_records(&case.values))).map(|(input, missing)| {
             let title = LocalizedCopy::new(input.en, input.de);
             let subject = SubjectRef::new(&case.id, format!("cases[id={}].{}", case.id, input.key), title.clone());

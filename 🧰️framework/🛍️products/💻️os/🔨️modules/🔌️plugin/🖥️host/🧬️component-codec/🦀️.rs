@@ -14,6 +14,11 @@ use std::sync::{Arc, OnceLock};
 /// carries no retained authority.
 pub const GUEST_CODEC_BUDGET: semio_framework::kernel::Budget = semio_framework::kernel::Budget { retained: semio_framework_actor::RetainedTurnInput { operation: 0, generation: 0, epoch: 0, work: semio_framework_actor::OriginalActorTurnWork { clock_binding: 0, absolute_deadline_us: 0, fuel: 0 }, grant: semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 0 } }, retained_policy: semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 0 }, work_fuel: 0, fuel: 4_000_000_000, deadline_us: 30_000_000, max_effects: 0, max_patch_bytes: 0, max_frames: 0 };
 
+/// 🎫️ [`GUEST_CODEC_BUDGET`]'s shape issued now: the interpreter's deadline is an absolute reading of the process clock, so a call's wall is that reading plus `wall_us`, never the bare duration, which a process older than it has already passed.
+pub fn issued_codec_budget(fuel: u64, wall_us: u64) -> semio_framework::kernel::Budget {
+    semio_framework::kernel::Budget { fuel, deadline_us: semio_framework_job::default_now_us().unwrap_or(0).saturating_add(wall_us), ..GUEST_CODEC_BUDGET }
+}
+
 /// 🧬️ A compiled component and the schema it owns. The fingerprint is asked of the component once
 /// and kept: it is a pure function of the component and the schema.
 pub struct OwnedComponentDocumentCodec {
@@ -55,14 +60,14 @@ impl ComponentDocumentCodec for OwnedComponentDocumentCodec {
             if let Some(hash) = self.pack_schema_hash.get() {
                 return Ok(*hash);
             }
-            let hash = self.owned().codec_pack_schema_hash(&self.compiled, &self.schema, GUEST_CODEC_BUDGET).await.map_err(|fault| VcsError::ValidationFailed(format!("component codec.pack-schema-hash({}): {fault}", self.schema)))?;
+            let hash = self.owned().codec_pack_schema_hash(&self.compiled, &self.schema, issued_codec_budget(GUEST_CODEC_BUDGET.fuel, GUEST_CODEC_BUDGET.deadline_us)).await.map_err(|fault| VcsError::ValidationFailed(format!("component codec.pack-schema-hash({}): {fault}", self.schema)))?;
             Ok(*self.pack_schema_hash.get_or_init(|| hash))
         })
     }
 
     fn print_mirror<'a>(&'a self, pack: &'a [u8], spr: &'a [u8]) -> ComponentDocumentCodecFuture<'a, ArtifactTextFiles> {
         Box::pin(async move {
-            let mirror = self.owned().codec_print_mirror(&self.compiled, &self.schema, pack, spr, GUEST_CODEC_BUDGET).await.map_err(|fault| VcsError::Deserialize(format!("component codec.print-mirror({}): {fault}", self.schema)))?;
+            let mirror = self.owned().codec_print_mirror(&self.compiled, &self.schema, pack, spr, issued_codec_budget(GUEST_CODEC_BUDGET.fuel, GUEST_CODEC_BUDGET.deadline_us)).await.map_err(|fault| VcsError::Deserialize(format!("component codec.print-mirror({}): {fault}", self.schema)))?;
             Ok(ArtifactTextFiles { dsl: mirror.dsl, ops: mirror.ops })
         })
     }

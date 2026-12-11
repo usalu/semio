@@ -1,0 +1,7 @@
+# Layout Original Replay Owner Frontier
+
+`LayoutOriginalActorJob` owns only the typed pair body and pair failure reservation. Its envelope branch deliberately refuses; no call site currently admits or places this job. `LayoutOriginalBody::admit_envelope` requires the actual hydration identity, document owners, schema, actor, and expiry, all of which must be acquired under the original Source and paid admission. The replay initializer needs an independently owned actor and must receive the hydrated envelope before stepping.
+
+The typed hydration can output either Store or Envelope; callers must retain and retire every output and every structured hydration refusal, including on cancellation, before treating the initializer as complete. A real semantic result additionally requires the completed candidate snapshot and the original link query, with result publication and paid retirement. No WIT route or success result can safely be mounted before those owners and the original Source are connected.
+
+The typed body now offers a source-bound, paid output transfer. It reserves one item and the output enum extent before stepping, intersects the caller grant with the live wallet, refuses cancellation or a turn that cannot also advance hydration, and passes the Store or Envelope to one ownership-taking recipient. The body then marks the output transferred; the recipient is responsible for replay or funded retirement. Portable funding and cancellation cases are in `🔣️hydration-handoff.json`. This does not create the missing actor, catalog, or mounted route.

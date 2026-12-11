@@ -1,0 +1,8 @@
+case	basis	selected	practical	friction	expected
+unknown	unconfirmed	1	1	unconfirmed	U
+minimized	confirmed	1	1	reduced	II
+deeper	confirmed	1.5	1	reduced	WI
+friction-review	confirmed	1	1	concern	IW
+friction-unknown	confirmed	1	1	unconfirmed	IU
+inconsistent	confirmed	0.5	1	reduced	UI
+negative	confirmed	-1	1	reduced	UI

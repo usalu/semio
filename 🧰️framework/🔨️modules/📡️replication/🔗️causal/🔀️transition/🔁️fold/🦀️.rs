@@ -29,6 +29,16 @@ impl Drop for FoldRetirementGuard<'_>{fn drop(&mut self){self.0.locked.store(fal
 mod original_backing_birth;
 pub use original_backing_birth::copy_history_trunk;
 
+pub(crate) const FOLD_BODY_WORK: u64 = 1 << 12;
+/// 📦️ Declared by `📦️batch/batch.json`: the physical floor one batched item is quoted, because a later await's demand is unknown until it is polled.
+pub(crate) const FOLD_BATCH_ITEM_COPY_BYTES: usize = 4096;
+/// 📦️ Declared by `📦️batch/batch.json`.
+pub(crate) const FOLD_BATCH_ITEM_CAPACITY_BYTES: usize = 4096;
+/// 📦️ Declared by `📦️batch/batch.json`.
+pub(crate) const FOLD_BATCH_ITEM_RELEASE_BYTES: usize = 1024;
+/// 📦️ Declared by `📦️batch/batch.json`: the most retained items one original fold step is ever quoted.
+pub(crate) const FOLD_BATCH_MAXIMUM_ITEMS: usize = 1024;
+
 struct FoldControlState {
     cancelled: AtomicBool,
     completed: AtomicU64,
@@ -55,8 +65,14 @@ struct FoldControlState {
 
 /// 🏦️ Cold entry for a genuinely turn-less caller: the host retirement pump issues one owner-less turn and the step runs as its original producer invocation.
 pub(crate) fn authored<R>(grant:RetainedCloneGrant,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->Result<(R,u128),ValueError>{
-    let work=1u64<<16;
+    let work=(1u64<<16).saturating_add(FOLD_BODY_WORK.saturating_mul(u64::try_from(grant.maximum_items).unwrap_or(u64::MAX)));
     match semio_framework_job_context::OriginalRetirementPump::new().turn(work,u64::MAX,||Some(0),grant)?.with_effect(operation)?{Some(done)=>Ok(done),None=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"fold authoring work quote was not admitted"))}
+}
+
+/// 🧮️ Runs one primitive with an empty allocation marker and adds its fresh allocation to what earlier primitives of the same receiving step already recorded, so one step may allocate more than once.
+fn summed_marker<R>(effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->R{
+    let carried=effect.actual().take();let output=operation(effect);let fresh=effect.actual().take();
+    *effect.actual()=match(carried,fresh){(None,None)=>None,(before,now)=>Some(before.unwrap_or(0)+now.unwrap_or(0))};output
 }
 
 /// ⛽️ Records owed work on the effect lent to `slot`; no lend or an unfunded unit is a typed refusal.
@@ -71,7 +87,7 @@ fn owe_split(control:&HistoryFoldControl,slot:&semio_framework_value::retained_c
 /// 🪢️ Runs one primitive on the lent effect through the live control, or through the job's own slot once the control is freed.
 fn charged_split<R>(control:&HistoryFoldControl,slot:&semio_framework_value::retained_clone::LentEffectSlot,closed:bool,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->(R,u128))->Result<R,ValueError>{
     if !closed{return control.charged(operation)}
-    let (output,reported,done)=slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=operation(effect);(output,reported,effect.performed_work().saturating_sub(before))})?;
+    let (output,reported,done)=slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=summed_marker(effect,operation);(output,reported,effect.performed_work().saturating_sub(before))})?;
     owe_on(slot,reported.saturating_sub(done))?;Ok(output)
 }
 
@@ -97,13 +113,13 @@ impl HistoryFoldControl {
     fn charge_work(&self,work:u128)->Result<(),ValueError>{self.record_shared_work(work);self.owe(work)}
     /// 🪢️ Runs one primitive on the lent effect and charges any work it reported beyond what its receipt already recorded.
     fn charged<R>(&self,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->(R,u128))->Result<R,ValueError>{
-        let (output,reported,done)=self.0.slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=operation(effect);(output,reported,effect.performed_work().saturating_sub(before))})?;
+        let (output,reported,done)=self.0.slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=summed_marker(effect,operation);(output,reported,effect.performed_work().saturating_sub(before))})?;
         self.record_shared_work(reported.max(done));
         self.owe(reported.saturating_sub(done))?;Ok(output)
     }
     /// 🪢️ Like `charged`, but local retirement frames are not shared admission work and stay out of `shared_work`.
     fn charged_local<R>(&self,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->(R,u128))->Result<R,ValueError>{
-        let (output,reported,done)=self.0.slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=operation(effect);(output,reported,effect.performed_work().saturating_sub(before))})?;
+        let (output,reported,done)=self.0.slot.with_effect(|effect|{let before=effect.performed_work();let (output,reported)=summed_marker(effect,operation);(output,reported,effect.performed_work().saturating_sub(before))})?;
         self.owe(reported.saturating_sub(done))?;Ok(output)
     }
     fn record_shared_work(&self,actual:impl Into<u128>){let actual=u64::try_from(actual.into()).unwrap_or(u64::MAX);let _=self.0.shared_work.fetch_update(Ordering::Relaxed,Ordering::Relaxed,|before|Some(before.saturating_add(actual)));}
@@ -128,7 +144,7 @@ impl HistoryFoldControl {
         let bytes=owned_retirement_birth_bytes::<T>();let copy=admission_copy::<T>();
         self.0.retirement_capacity.try_update(Ordering::Relaxed,Ordering::Relaxed,|remaining|remaining.checked_sub(bytes)).expect("fold transfer requires admitted retirement capacity");
         self.0.retirement_items.try_update(Ordering::Relaxed,Ordering::Relaxed,|remaining|remaining.checked_sub(1)).expect("fold transfer requires admitted retirement item");
-        let mut holder=Some(value);let turn=self.charged_local(|effect|{let carried=effect.actual().take();let turn=admit_owned_retirement(&mut holder,&mut effect.nested(admission_grant(bytes,copy)));let fresh=effect.actual().take();*effect.actual()=match(carried,fresh){(None,None)=>None,(before,now)=>Some(before.unwrap_or(0)+now.unwrap_or(0))};let work=turn.work;(turn.result,work)}).unwrap_or_else(|error|panic!("admitted fold owner has no lent effect: {error}"));let (owner,progress)=turn.unwrap_or_else(|error|panic!("admitted fold owner refused retirement: {error}")).expect("admitted fold owner is present");
+        let mut holder=Some(value);let turn=self.charged_local(|effect|{let turn=admit_owned_retirement(&mut holder,&mut effect.nested(admission_grant(bytes,copy)));let work=turn.work;(turn.result,work)}).unwrap_or_else(|error|panic!("admitted fold owner has no lent effect: {error}"));let (owner,progress)=turn.unwrap_or_else(|error|panic!("admitted fold owner refused retirement: {error}")).expect("admitted fold owner is present");
         let mut queue=self.0.retirements.lock();assert!(queue.len()<queue.capacity(),"fold retirement queue requires a reserved slot");queue.push_back(owner);
         self.0.admitted_retirement_capacity.fetch_add(progress.retained_capacity_bytes,Ordering::Relaxed);
         self.0.admitted_retirement_items.fetch_add(progress.copied_items,Ordering::Relaxed);
@@ -249,11 +265,17 @@ impl Wake for FoldWake { fn wake(self: Arc<Self>) {} }
 /// 💼️ One granted step of a history fold, including the retirement required before handoff.
 pub enum HistoryFoldJobStep<T = HistoryFold> { Pending { completed: u64, released_bytes: usize, progress: RetainedCloneProgress }, Ready { value: T, progress: RetainedCloneProgress }, Rejected { progress: RetainedCloneProgress } }
 
+/// ➕️ Adds two progress receipts without overflow.
+fn sum_progress(a:RetainedCloneProgress,b:RetainedCloneProgress)->RetainedCloneProgress{RetainedCloneProgress{copied_items:a.copied_items.saturating_add(b.copied_items),copied_bytes:a.copied_bytes.saturating_add(b.copied_bytes),retained_capacity_bytes:a.retained_capacity_bytes.saturating_add(b.retained_capacity_bytes),released_bytes:a.released_bytes.saturating_add(b.released_bytes)}}
+/// ➖️ Spends a progress receipt from a grant; depth is a per-action ceiling and never spent.
+fn debit_progress(g:RetainedCloneGrant,p:RetainedCloneProgress)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:g.maximum_items.saturating_sub(p.copied_items),maximum_copy_bytes:g.maximum_copy_bytes.saturating_sub(p.copied_bytes),maximum_capacity_bytes:g.maximum_capacity_bytes.saturating_sub(p.retained_capacity_bytes),maximum_release_bytes:g.maximum_release_bytes.saturating_sub(p.released_bytes),maximum_depth:g.maximum_depth}}
+
 /// 🧮️ A pinned fold state machine; its immutable input is captured by the caller-owned runner.
 pub struct HistoryFoldJob<'a, T: RetireOwned = HistoryFold> {
     last_work: u64,
     lent: bool,
     cancelling: bool,
+    stalled: bool,
     control: ManuallyDrop<HistoryFoldControl>,
     closed_slot: semio_framework_value::retained_clone::LentEffectSlot,
     native_binding: Option<(semio_framework_value::retained_clone::NativeAllocationIdentity,Option<u64>)>,
@@ -272,7 +294,7 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
     pub fn new<F: Future<Output = Result<T, semio_framework_replication_error::ProtocolError>> + Send + 'a>(runner: impl FnOnce(HistoryFoldControl) -> F) -> Self {
         let control = HistoryFoldControl::new();
         let future = Box::pin(runner(control.clone()));
-        Self { last_work:0, lent:false, cancelling:false, control:ManuallyDrop::new(control), closed_slot:Default::default(), native_binding:None, original_output:None, future: Some(future), result: None, waker: Some(Waker::from(Arc::new(FoldWake))), future_finished:false,control_closed:false,completed_final:0,terminal: false }
+        Self { last_work:0, lent:false, cancelling:false, stalled:false, control:ManuallyDrop::new(control), closed_slot:Default::default(), native_binding:None, original_output:None, future: Some(future), result: None, waker: Some(Waker::from(Arc::new(FoldWake))), future_finished:false,control_closed:false,completed_final:0,terminal: false }
     }
     /// 🪙️ Work performed by the latest call, including a refused performed prefix.
     pub fn last_turn_work(&self)->u64{self.last_work}
@@ -303,24 +325,51 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
     pub fn step(&mut self,grant:RetainedCloneGrant,body:usize,should_yield:&mut impl FnMut()->bool)->Result<HistoryFoldJobStep<T>,ValueError>{
         let (step,_)=authored(grant,|effect|self.step_effect(effect,body,should_yield))?;step
     }
+    /// 🧹️ Whether the next action retires one waiting owner or closes the control rather than polls the coroutine.
+    fn cleaning(&self)->bool{self.future_finished||self.future.is_none()||!self.control.empty()}
+    /// ⛽️ Work still unspent on the lent effect; zero when none is lent.
+    fn work_left(&self)->u64{let read=|slot:&semio_framework_value::retained_clone::LentEffectSlot|slot.with_effect(|effect|effect.remaining_work_units()).and_then(|left|left).unwrap_or(0);if self.control_closed{read(&self.closed_slot)}else{read(&self.control.0.slot)}}
+    /// ⛽️ The work the next retirement action performs: the waiting owner's own quote, or one page for closing a retained output.
+    fn next_cleanup_work(&self,body:usize)->u64{if self.original_output.is_some()||self.control_closed{return FOLD_BODY_WORK}let queue=self.control.0.retirements.lock();queue.front().map_or(4,|owner|owner.next_computational_work(body).unwrap_or(FOLD_BODY_WORK).saturating_add(2))}
+    /// 🔁️ Chains actions within one grant until it is spent, the work or yield budget ends, or nothing more can progress.
     fn step_granted_result(&mut self,grant:RetainedCloneGrant,body:usize,should_yield:&mut impl FnMut()->bool)->Result<HistoryFoldJobStep<T>,ValueError>{
+        let(mut total,mut left)=(RetainedCloneProgress::default(),grant);
+        loop{
+            match self.step_action(left,body,should_yield)?{
+                HistoryFoldJobStep::Pending{progress,..}=>{
+                    total=sum_progress(total,progress);left=debit_progress(left,progress);
+                    let work=if self.cleaning(){self.next_cleanup_work(body)}else{FOLD_BODY_WORK};
+                    if std::mem::take(&mut self.stalled)||progress==RetainedCloneProgress::default()||left.maximum_items==0||self.cancelling||should_yield()||self.work_left()<work{return Ok(HistoryFoldJobStep::Pending{completed:self.completed(),released_bytes:total.released_bytes,progress:total})}
+                }
+                HistoryFoldJobStep::Ready{value,progress}=>return Ok(HistoryFoldJobStep::Ready{value,progress:sum_progress(total,progress)}),
+                HistoryFoldJobStep::Rejected{progress}=>return Ok(HistoryFoldJobStep::Rejected{progress:sum_progress(total,progress)}),
+            }
+        }
+    }
+    fn step_action(&mut self,grant:RetainedCloneGrant,body:usize,should_yield:&mut impl FnMut()->bool)->Result<HistoryFoldJobStep<T>,ValueError>{
         let pending=|completed,progress:RetainedCloneProgress|HistoryFoldJobStep::Pending{completed,released_bytes:progress.released_bytes,progress};
         if grant.maximum_items==0||should_yield(){return Ok(pending(self.completed(),Default::default()));}
         if self.cancelling||!self.control_closed&&self.control.0.cancelled.load(Ordering::Acquire){let step=self.close_inner(body,grant)?;return Ok(pending(self.completed(),step.progress()))}
         if self.control_closed&&matches!(self.result,Some(Ok(_))){let demand=Self::output_handoff_demand();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(pending(self.completed(),Default::default()))}let Some(Ok(value))=self.result.take()else{unreachable!()};owe_split(&self.control,&self.closed_slot,self.control_closed,1u64)?;self.terminal=true;return Ok(HistoryFoldJobStep::Ready{value,progress:RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}})}
         if self.control_closed && matches!(self.result, Some(Err(_))) { return Ok(HistoryFoldJobStep::Rejected { progress: Default::default() }); }
         
-        if self.future_finished||self.future.is_none()||!self.control.empty(){let step=self.cleanup_one(body,grant,false)?;let progress=step.progress();if self.control_closed&&matches!(self.result,Some(Err(_))){return Ok(HistoryFoldJobStep::Rejected{progress})}return Ok(pending(self.completed(),progress));}
+        if self.cleaning(){let(mut total,mut left)=(RetainedCloneProgress::default(),grant);loop{let progress=self.cleanup_one(body,left,false)?.progress();total=sum_progress(total,progress);left=debit_progress(left,progress);if self.control_closed&&matches!(self.result,Some(Err(_))){return Ok(HistoryFoldJobStep::Rejected{progress:total})}if progress==RetainedCloneProgress::default()||left.maximum_items==0||self.control_closed||!self.cleaning()||should_yield()||self.work_left()<self.next_cleanup_work(body){break}}return Ok(pending(self.completed(),total));}
         if grant.maximum_depth==0{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"fold work requires admitted depth"));}
         let birth=self.control.0.pending_retirement_birth.load(Ordering::Relaxed);if grant.maximum_capacity_bytes<birth||grant.maximum_items<self.control.0.pending_retirement_items.load(Ordering::Relaxed){return Ok(pending(self.completed(),Default::default()));}
         self.control.0.page_bytes.store(body.clamp(1,4096),Ordering::Relaxed);
         self.control.0.original_copy.store(grant.maximum_copy_bytes,Ordering::Relaxed);self.control.0.original_depth.store(grant.maximum_depth,Ordering::Relaxed);self.control.0.original_release.store(grant.maximum_release_bytes,Ordering::Relaxed);self.control.0.admitted_original_copy.store(0,Ordering::Relaxed);self.control.0.admitted_original_release.store(0,Ordering::Relaxed);
         self.control.0.retirement_capacity.store(grant.maximum_capacity_bytes,Ordering::Relaxed);self.control.0.admitted_retirement_capacity.store(0,Ordering::Relaxed);self.control.0.retirement_items.store(grant.maximum_items,Ordering::Relaxed);self.control.0.admitted_retirement_items.store(0,Ordering::Relaxed);
-        let mut items=0;while items<grant.maximum_items{if should_yield(){break;}self.control.0.retirement_items.store(grant.maximum_items-items,Ordering::Relaxed);let before=self.control.0.admitted_retirement_items.load(Ordering::Relaxed);owe_split(&self.control,&self.closed_slot,self.control_closed,1u64)?;let polled=self.future.as_mut().unwrap().as_mut().poll(&mut Context::from_waker(self.waker.as_ref().unwrap()));items+=(self.control.0.admitted_retirement_items.load(Ordering::Relaxed)-before).max(1);if let Poll::Ready(result)=polled{self.result=Some(result);self.future_finished=true;break;}if !self.control.empty(){break;}}
+        let(mut items,mut idle)=(0,0);while items<grant.maximum_items{if should_yield()||items!=0&&self.work_left()<FOLD_BODY_WORK{break;}self.control.0.retirement_items.store(grant.maximum_items-items,Ordering::Relaxed);let before=self.control.0.admitted_retirement_items.load(Ordering::Relaxed);let done=self.control.completed();owe_split(&self.control,&self.closed_slot,self.control_closed,1u64)?;let polled=self.future.as_mut().unwrap().as_mut().poll(&mut Context::from_waker(self.waker.as_ref().unwrap()));let admitted=self.control.0.admitted_retirement_items.load(Ordering::Relaxed)-before;items+=admitted.max(1);if let Poll::Ready(result)=polled{self.result=Some(result);self.future_finished=true;break;}if !self.control.empty(){break;}idle=if admitted==0&&self.control.completed()==done{idle+1}else{0};if idle>=2{self.stalled=true;break;}}
         let progress=RetainedCloneProgress{copied_items:items,copied_bytes:self.control.0.admitted_original_copy.load(Ordering::Relaxed),retained_capacity_bytes:self.control.0.admitted_retirement_capacity.load(Ordering::Relaxed),released_bytes:self.control.0.admitted_original_release.load(Ordering::Relaxed)};semio_framework_value::retained_clone::admit_retained_clone_progress(grant,progress,"fold cooperative work")?;Ok(pending(self.completed(),progress))
     }
     /// 🔏️ Publishes every waiting original frame item before atomic coroutine destruction.
     pub fn next_local_admission_item_demand(&self)->usize{if self.control_closed{0}else{self.control.0.pending_retirement_items.load(Ordering::Relaxed)}}
+    /// 📦️ Quotes `items` consecutive actions at once: copy, capacity and release scale with the item count, depth stays the per-action ceiling.
+    pub fn batched_step_grant(&self,items:usize,logical_copy:usize)->Result<RetainedCloneGrant,ValueError>{
+        let one=self.next_step_grant(1,logical_copy)?;if items<=1{return Ok(one)}
+        let scale=|bytes:usize,floor:usize|bytes.max(floor).checked_mul(items).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"fold batched quote overflows"));
+        Ok(RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:scale(one.maximum_copy_bytes,FOLD_BATCH_ITEM_COPY_BYTES)?,maximum_capacity_bytes:scale(one.maximum_capacity_bytes,FOLD_BATCH_ITEM_CAPACITY_BYTES)?,maximum_release_bytes:scale(one.maximum_release_bytes,FOLD_BATCH_ITEM_RELEASE_BYTES)?,maximum_depth:one.maximum_depth})
+    }
     /// 📏️ Explicit cold admission preserves all independent currencies.
     pub fn next_step_grant(&self,maximum_items:usize,logical_copy:usize)->Result<RetainedCloneGrant,ValueError>{
         let demand=self.next_demand(logical_copy)?;

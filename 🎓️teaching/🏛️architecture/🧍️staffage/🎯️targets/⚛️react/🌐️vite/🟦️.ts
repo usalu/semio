@@ -7,7 +7,7 @@ import type { OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨�
 // #endregion 🔌️Adapters
 import type { Issue } from "../../../🔨️modules/🗂️catalog/🟦️.ts";
 import type { Asset, Text } from "../../../🧬️schema/🟦️.ts";
-import { CHECK_THREW, StaffageFindings, type FindingsOptions } from "./🩺️findings/🟦️.ts";
+import { CHECK_THREW, StaffageFindings, defaultFindingsThreads, type FindingsOptions } from "./🩺️findings/🟦️.ts";
 
 /** 🔖️ The import query under which a catalog asset file is served as its shipped payload; `import.meta.glob` needs it as a literal, so the loader spells it out. */
 export const STAFFAGE_ASSET_QUERY = "?staffage-asset";
@@ -34,7 +34,14 @@ export type WatchContext = { readonly addWatchFile: (file: string) => void };
 /** ♻️ What the development server appends to an asset module: the module takes its own updates, so a change to an authored file reloads only the pages that loaded that asset instead of every open page. */
 export const STAFFAGE_ASSET_REFRESH = "\nif (import.meta.hot) import.meta.hot.accept(() => globalThis.location?.reload());";
 
+/** 🔖️ The import query under which a catalog rendition file is served as a module the plugin itself reads, so every catalog read of a build goes through one gate. */
+export const STAFFAGE_RENDITION_QUERY = "?staffage-rendition";
+
+/** 🧱️ The id prefix of the virtual modules the plugin serves; a release build leaves chunks made only of them unminified. */
+export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", "\0staffage-rendition:"] as const;
+
 const PREFIX = "\0staffage-asset:";
+const RENDITION_PREFIX = "\0staffage-rendition:";
 const SUFFIX = ".mjs";
 
 function compact(value: unknown): string {
@@ -86,8 +93,14 @@ function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues:
   }
   if (Object.keys(drawings).length) text = compact(header);
   const served: StaffageServedPayload = { drawings, ...metadata, ...verdict, header: pack(text), ...(scales && { scales }) };
-  return `export default ${JSON.stringify(served)};`;
+  return JSON.stringify(served);
 }
+
+/** 🏷️ The literal a deferred module exports in place of its payload: Rollup keeps about six copies of every string literal it parses, so a release build hands it this short marker and {@link staffageAssetVitePlugin} swaps the payload in once the chunks are rendered. */
+const DEFERRED = /"STAFFAGE_DEFERRED:([0-9a-f]{64})"/gu;
+
+/** 📦️ The options of {@link staffageAssetVitePlugin}: those of the findings service, and `deferred` to keep payloads out of Rollup's module graph. */
+export type StaffageAssetOptions = FindingsOptions & { readonly deferred?: boolean };
 
 /** 🧍️ Serves a revisioned asset module and never checks an asset on the thread that serves: the findings come from {@link StaffageFindings}.
  *
@@ -96,7 +109,7 @@ function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues:
  * - A build and a test wait for the findings and carry them in the module; several modules are checked at once.
  * - A release rejects a module with findings, naming the authored file and every finding in English and German.
  * @see {@link staffageAssetPayload} */
-export function staffageAssetVitePlugin(release = false, options: FindingsOptions = {}): OwnedBuildPlugin {
+export function staffageAssetVitePlugin(release = false, options: StaffageAssetOptions = {}): OwnedBuildPlugin {
   let root = process.cwd();
   let route: string | null = null;
   let service: StaffageFindings | undefined;
@@ -106,6 +119,20 @@ export function staffageAssetVitePlugin(release = false, options: FindingsOption
     service = undefined;
     await closing?.close();
   };
+  const waiting: (() => void)[] = [];
+  let running = 0;
+  const limit = (options.threads ?? defaultFindingsThreads()) + 1;
+  const admitted = async <T>(work: () => Promise<T>): Promise<T> => {
+    if (running >= limit) await new Promise<void>((resume) => waiting.push(resume));
+    running++;
+    try {
+      return await work();
+    } finally {
+      running--;
+      waiting.shift()?.();
+    }
+  };
+  const pending = new Map<string, () => string>();
   const files = new Map<string, string>();
   const revisions = new Map<string, string>();
   return {
@@ -151,29 +178,56 @@ export function staffageAssetVitePlugin(release = false, options: FindingsOption
       });
     },
     resolveId(id, importer) {
-      if (!id.endsWith(STAFFAGE_ASSET_QUERY)) return null;
-      const path = id.slice(0, -STAFFAGE_ASSET_QUERY.length);
+      const query = id.endsWith(STAFFAGE_ASSET_QUERY) ? STAFFAGE_ASSET_QUERY : id.endsWith(STAFFAGE_RENDITION_QUERY) ? STAFFAGE_RENDITION_QUERY : null;
+      if (query === null) return null;
+      const path = id.slice(0, -query.length);
       const from = importer === undefined ? root : dirname(importer.split("?")[0]!);
       const file = path.startsWith(".") ? resolve(from, path) : existsSync(path) ? path : resolve(root, `.${path}`);
-      return `${PREFIX}${file}${SUFFIX}`;
+      return query === STAFFAGE_ASSET_QUERY ? `${PREFIX}${file}${SUFFIX}` : `${RENDITION_PREFIX}${file.replace(/\.json$/u, "")}${SUFFIX}`;
     },
     load(this: WatchContext | void, id: string) {
+      if (id.startsWith(RENDITION_PREFIX)) {
+        const rendition = `${id.slice(RENDITION_PREFIX.length, -SUFFIX.length)}.json`;
+        this?.addWatchFile(rendition);
+        const document = (): string => `JSON.parse(${JSON.stringify(JSON.stringify(JSON.parse(readFileSync(rendition, "utf8"))))})`;
+        if (!options.deferred) return admitted(async () => `export default ${document()};`);
+        return admitted(async () => {
+          const marker = createHash("sha256").update(readFileSync(rendition)).digest("hex");
+          pending.set(marker, document);
+          return `export default "STAFFAGE_DEFERRED:${marker}";`;
+        });
+      }
       if (!id.startsWith(PREFIX)) return null;
       const file = id.slice(PREFIX.length, -SUFFIX.length);
       this?.addWatchFile(file);
-      const text = readFileSync(file, "utf8");
-      const payload = payloadOfText(text);
       if (route !== null) {
+        const payload = payloadOfText(readFileSync(file, "utf8"));
         const previous = revisions.get(file);
         if (previous !== undefined) files.delete(previous);
         revisions.set(file, payload.revision);
         files.set(payload.revision, file);
-        return servedModule(payload, { findings: `${route}${payload.revision.slice("sha256:".length)}` }) + STAFFAGE_ASSET_REFRESH;
+        return `export default ${servedModule(payload, { findings: `${route}${payload.revision.slice("sha256:".length)}` })};` + STAFFAGE_ASSET_REFRESH;
       }
-      return findings().ask(payload.revision, text).findings.catch((): readonly Issue[] => [CHECK_THREW]).then((issues) => {
+      return admitted(async () => {
+        const text = readFileSync(file, "utf8");
+        const issues = await findings().ask(staffageRevision(text), text).findings.catch((): readonly Issue[] => [CHECK_THREW]);
         if (release && issues.length) throw new Error([file, ...issues.map(({ code, path, message }) => `${path} [${code}] ${message.en} / ${message.de}`)].join("\n"));
-        return servedModule(payload, { issues });
+        const module = (): string => servedModule(payloadOfText(readFileSync(file, "utf8")), { issues });
+        if (!options.deferred) return `export default ${servedModule(payloadOfText(text), { issues })};`;
+        const marker = createHash("sha256").update(staffageRevision(text) + JSON.stringify(issues)).digest("hex");
+        pending.set(marker, module);
+        return `export default "STAFFAGE_DEFERRED:${marker}";`;
       });
+    },
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== "chunk" || chunk.code === undefined || !chunk.code.includes("STAFFAGE_DEFERRED:")) continue;
+          chunk.code = chunk.code.replace(DEFERRED, (_marker, hash: string) => pending.get(hash)!());
+        }
+        pending.clear();
+      },
     },
     closeBundle: close,
   };

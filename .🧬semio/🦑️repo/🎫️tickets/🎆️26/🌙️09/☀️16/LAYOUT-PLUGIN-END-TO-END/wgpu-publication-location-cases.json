@@ -1,0 +1,17 @@
+[
+  {
+    "name": "prepared",
+    "value": "prepared",
+    "accepted": true
+  },
+  {
+    "name": "relative",
+    "value": "relative",
+    "accepted": false
+  },
+  {
+    "name": "absent",
+    "value": "absent",
+    "accepted": false
+  }
+]

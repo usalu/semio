@@ -29,6 +29,8 @@ export {
   pythonSeriesV1,
   pythonEnvironmentV1,
   pythonEnvironmentOfProjectV1,
+  type PythonOracleEnvironmentV1,
+  pythonOracleEnvironmentV1,
   provisionedPythonV1,
   pythonEnvironmentMissingV1,
   dotnetGlobalJsonV1,

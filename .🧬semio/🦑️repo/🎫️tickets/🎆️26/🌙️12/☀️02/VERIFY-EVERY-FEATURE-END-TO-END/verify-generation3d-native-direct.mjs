@@ -7,7 +7,7 @@ const workspace = resolve("✏️s/🔌️plugins/🌀️procedural/🗿️artif
 const output = await mkdtemp(fileURLToPath(new URL("./🗑️generated/gen3d-direct-", import.meta.url)));
 console.log(JSON.stringify({ output }));
 const rustc = "C:/Users/Ueli/.rustup/toolchains/nightly-2026-07-20-x86_64-pc-windows-msvc/bin/rustc.exe";
-const env = { ...process.env, SEMIO_TEST_ARTIFACT_DIR: output, SEMIO_BUILD_MODE: "prototype", CARGO_HOME: "J:/t/codex-fem-camera/cargo", CARGO_TARGET_DIR: "E:/t/gen3d-native-direct/target", CARGO_BUILD_BUILD_DIR: "E:/t/gen3d-native-direct/build", CARGO_BUILD_RUSTC: rustc, RUSTC: rustc, CARGO_CACHE_AUTO_CLEAN_FREQUENCY: "never", TEMP: output, TMP: output };
+const env = { ...process.env, SEMIO_TEST_ARTIFACT_DIR: output, SEMIO_BUILD_MODE: "prototype", CARGO_HOME: "J:/t/codex-fem-camera/cargo", CARGO_TARGET_DIR: "E:/t/gen3d-native-direct/target", CARGO_BUILD_BUILD_DIR: "E:/t/gen3d-native-direct/build", RUSTC: rustc, CARGO_CACHE_AUTO_CLEAN_FREQUENCY: "never", TEMP: output, TMP: output };
 const law = "gltf_prepared_export_retains_rich_channels_and_role_sampling";
 const log = (leaf) => Bun.file(resolve(output, leaf));
 async function execute(args, cwd, leaf) {

@@ -1,0 +1,7 @@
+# Sourcing Narrow Table Journey Extension
+
+The existing responsive step name and bilingual ordered roster are unchanged. At both 768 and 390 widths, after the mobile role switch has returned to Editor, the step now uses the existing Pool row locator for the steel IPE and KVH rows. It first establishes a distinct selection, then checks Enter selects KVH and Space replaces it with IPE via the mounted row's `data-active` state. Keyboard checks do not skip when a row is missing or unfocusable.
+
+The step finds the row's nearest `data-slot=scroll-area`. If its measured horizontal content exceeds its client width by more than one pixel, it requires native horizontal overflow, moves to the measured right edge and verifies the reached offset. It always resets the inner scroll offset to zero before the journey continues, and records the measurements. Non-overflowing tables remain valid and report a zero maximum.
+
+The isolated scroll probe's jsdom test checks nearest-host selection, successful edge/reset, refusal of hidden overflow and no-overflow reset. The focused DOM suite passed nine tests, the existing journey-roster suite passed eight tests/35 assertions, and Bun parsed both changed TypeScript files. These checks do not execute the mounted browser journey or prove real layout, focus, selection or scrolling; the exact owned Sourcing browser run remains required. No Vite service or product build was started.

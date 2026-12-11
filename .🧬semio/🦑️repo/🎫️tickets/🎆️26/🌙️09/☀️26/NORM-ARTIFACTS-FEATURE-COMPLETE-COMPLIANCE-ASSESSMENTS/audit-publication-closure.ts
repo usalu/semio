@@ -1,0 +1,21 @@
+import {readFile} from "node:fs/promises";
+import {resolve,join} from "node:path";
+import {pathToFileURL} from "node:url";
+const root=process.cwd();
+const {readRustSourceClosureV1}=await import(pathToFileURL(join(root,"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts")).href);
+const entry=resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/🦀️.rs");
+const cfg=["target_arch=wasm32","target_os=unknown","target_env=","target_pointer_width=32","target_family=wasm","debug_assertions","panic=abort"];
+const rows=await readRustSourceClosureV1([entry],root,cfg,async p=>readFile(p).catch(e=>e.code==="ENOENT"?null:Promise.reject(e)));
+console.log("TOTAL",rows.length,rows.reduce((n,r)=>n+r.bytes,0),rows.reduce((n,r)=>n+r.activeLines,0));for(const row of rows.sort((a,b)=>b.bytes-a.bytes)) console.log(row.bytes,row.path);
+
+const assert=(await import("node:assert/strict")).default;
+const {effectiveCargoSourceBoundaryV1,cargoSourceBoundaryExcessV1}=await import(pathToFileURL(join(root,"🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts")).href);
+const manifest="🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust/Cargo.toml";
+const doc=Bun.TOML.parse(await Bun.file(manifest).text()) as any;
+const policy=(await Bun.file(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json")).json()).storage.sourceBoundary;
+const identity={manifest,packageName:doc.package.name,target:"semio_os_store_one_item_publication",kind:"library"};
+const boundary=doc.package.metadata.semio["rust-source-boundary"];
+const observed={files:rows.length,bytes:rows.reduce((n,r)=>n+r.bytes,0),lines:rows.reduce((n,r)=>n+r.activeLines,0)};
+const selected=effectiveCargoSourceBoundaryV1(policy,boundary,identity);assert.equal(selected.maxSourceBytes,270336);assert.deepEqual(cargoSourceBoundaryExcessV1(selected,observed),[]);
+for(const variant of [{...identity,kind:"test"},{...identity,target:"other"},{...identity,packageName:"other"},{...identity,manifest:manifest+".other"}])assert.equal(effectiveCargoSourceBoundaryV1(policy,undefined,variant).maxSourceBytes,262144);
+assert.equal(policy.maxSourceBytes,262144);console.log("EXACT BOUNDARY",JSON.stringify({observed,selected}));

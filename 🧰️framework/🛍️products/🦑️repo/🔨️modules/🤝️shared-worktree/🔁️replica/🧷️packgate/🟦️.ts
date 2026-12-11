@@ -1,6 +1,6 @@
 import {spawn} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {chmod,lstat,mkdir,open,opendir,readdir,rename,rm,stat,unlink,writeFile} from "node:fs/promises";
+import {lstat,mkdir,open,opendir,readdir,rename,rm,stat,unlink,writeFile} from "node:fs/promises";
 import {createWriteStream,readFileSync,statSync} from "node:fs";
 import {join} from "node:path";
 import {devNull} from "node:os";
@@ -73,11 +73,22 @@ export function packLocalV1(path:string,known:(packPath:string)=>boolean,fleetHa
  return fleetHasPacks();
 }
 
-async function remove(file:string):Promise<void>{
- try{await unlink(file);}
+/** 🧹️ Removes a pack file, recovering Windows read-only files without changing directories or symlink targets. */
+export async function removePackFileV1(file:string):Promise<void>{
+ try{await unlink(file);return;}
  catch(error){
-  if((error as {code?:string}).code==="ENOENT")return;
-  await chmod(file,0o666).catch(()=>{});
+  const code=(error as {code?:string}).code;
+  if(code==="ENOENT")return;
+  if(process.platform!=="win32"||code!=="EPERM"&&code!=="EACCES")throw error;
+  const before=await lstat(file,{bigint:true}).catch(()=>undefined);
+  if(before===undefined||!before.isFile())throw error;
+  const handle=await open(file,"r").catch(()=>undefined);
+  if(handle===undefined)throw error;
+  try{
+   const held=await handle.stat({bigint:true});
+   if(!held.isFile()||held.dev!==before.dev||held.ino!==before.ino)throw error;
+   await handle.chmod(0o666).catch(()=>{});
+  }finally{await handle.close();}
   await rm(file,{force:true});
  }
 }
@@ -171,7 +182,7 @@ export async function rescueLocalPacksV1(worktree:string,known:(packPath:string)
   }
   const newest=Math.max(...group.values());
   if(complete){if(now-newest>=minAge)locals.push(stem);}
-  else if(now-newest>=3_600_000){for(const extension of ["idx",...extensions])await remove(join(directory,`${stem}.${extension}`));await remove(join(directory,`${stem}.pack`));retired++;}
+  else if(now-newest>=3_600_000){for(const extension of ["idx",...extensions])await removePackFileV1(join(directory,`${stem}.${extension}`));await removePackFileV1(join(directory,`${stem}.pack`));retired++;}
  }
  signal?.throwIfAborted();
  if(locals.length===0)return {examined:0,objects,retired,kept};
@@ -203,7 +214,7 @@ export async function rescueLocalPacksV1(worktree:string,known:(packPath:string)
    else for(const name of missing){const item=found.get(name);if(item===undefined||!await writeLoose(worktree,name,item.type,item.content)){complete=false;break;}objects++;}
   }
   if(!complete){kept++;continue;}
-  for(const extension of ["idx","rev","bitmap","mtimes","keep","promisor","pack"])await remove(join(directory,`${stem}.${extension}`));
+  for(const extension of ["idx","rev","bitmap","mtimes","keep","promisor","pack"])await removePackFileV1(join(directory,`${stem}.${extension}`));
   retired++;
  }
  return {examined:locals.length,objects,retired,kept};

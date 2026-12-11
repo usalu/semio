@@ -556,7 +556,7 @@ pub fn active_request_cancel_requested() -> bool {
 //#region 🔖️Pagination
 
 /// 📄️ The default page every `*/list` method serves when the client names no `cursor`. Large enough
-/// that today's 28 tools and small resource roster are one page (no client sees a behaviour change),
+/// that today's 29 tools and small resource roster are one page (no client sees a behaviour change),
 /// small enough that a spec-strict client's paging code is genuinely exercised by a grown catalog.
 pub const DEFAULT_PAGE_SIZE: usize = 100;
 

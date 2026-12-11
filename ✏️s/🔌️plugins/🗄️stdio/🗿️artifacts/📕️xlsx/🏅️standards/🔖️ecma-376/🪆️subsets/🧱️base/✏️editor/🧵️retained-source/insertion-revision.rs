@@ -83,7 +83,25 @@ pub type InsertionRevisionParts=(InsertionRevisionTarget,OriginalWorksheetRead,B
 
 /// 🔒 Holds the computed stream with the exact source and immutable staged node until paid handback.
 pub struct InsertionRevisionOutput { parts:InsertionRevisionParts, published:bool }
+/// 🪪 Identifies the exact source, staged node and revision across an owned proof loan.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct InsertionRevisionIdentity {
+    target: InsertionRevisionTarget,
+    node: usize,
+    hash: u64,
+}
+
 impl InsertionRevisionOutput {
+    /// 🔐 Reports the identity of a successful published proof, including after staleness.
+    pub fn identity(&self) -> Option<InsertionRevisionIdentity> {
+        if !self.published || self.parts.2.as_ref().is_none() { return None; }
+        Some(InsertionRevisionIdentity {
+            target: self.parts.0,
+            node: std::ptr::from_ref(self.parts.2.as_ref()) as usize,
+            hash: self.parts.4.as_ref().ok()?.hash_value(),
+        })
+    }
+
     /// 🔎 Reports whether the original driver published a forward proof.
     pub fn is_published(&self)->bool{self.published}
 

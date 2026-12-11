@@ -1,0 +1,118 @@
+{
+  "title": "Fleet SSH Mesh and Self-Healing",
+  "emoji": "🕸️",
+  "status": "closed",
+  "description": "Make the semio fleet one self-healing machine without human intervention (child of 26/12/08 CLEAR-WORKFLEET-BLOCKERS). (1) SSH mesh: fleet-managed per-machine keys, fleet known_hosts + authorized roster through the replica store, forced fleet command entry point, rotation/revocation, typed en/de notices, schema-first policy, repo doctor check. (2) Self-healing: each worker watches peers' attest/health and resumes paused agents, restarts stuck/old-code daemons, frees disk below floor, kills zombies; CAS/lease-guarded, bounded, jsonl-audited, policy-refused. Done: mesh verified from g1-server, one stuck old-code worker restarted remotely onto new code, paused-process detector verified live, results markdown.",
+  "summary": "Fleet SSH mesh and self-healing. Built schema-first in TS, Rust and a Python oracle: fleet-managed keys, roster and known_hosts through the replica store, a forced gate command, rotation/revocation, typed en/de notices, doctor rules replica.mesh-*, the healer sidecar (resume paused, restart stuck or old code, free disk, kill zombies; lease-guarded, bounded, jsonl-audited). Code seals include the code-sidecar scripts. New topology field onRetired (stop|run) lets fleet-mesh run on retired (parked) workers: wired in TS and Rust sidecars and in the native daemon, which now reads retired.json, parks sync and passes retirement to supervise. MeshState.sshd reports pid, serve age, the sshd log and the service log (service.log on all platforms). Live: mesh status verified from g1-server to m01, m06 and m08 (and m08 back to g1-server); healer runs parked on m12 and m15; directed restarts worked on g1-server and m18; pause/resume proven on g1-server. Tests: Rust sidecars 11/11 and daemon supervise 8/8; TS mesh+healer 16/16 and sidecars 28/28. Open: m12/m15 serve never starts sshd (the cause becomes visible after the next snapshot); m10 gate unhealthy; m02/m16/m18 still on old code, and m16 needs local disk cleanup; 3 daemon two-daemon timeouts and 2 topology expectations belong to other lanes. Details in result-mesh.md.",
+  "goal": "🎯runningrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-10 13:36:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Make the semio fleet one self-healing machine without human intervention (child of 26/12/08 CLEAR-WORKFLEET-BLOCKERS). (1) SSH mesh: fleet-managed per-machine keys, fleet known_hosts + authorized roster through the replica store, forced fleet command entry point, rotation/revocation, typed en/de notices, schema-first policy, repo doctor check. (2) Self-healing: each worker watches peers' attest/health and resumes paused agents, restarts stuck/old-code daemons, frees disk below floor, kills zombies; CAS/lease-guarded, bounded, jsonl-audited, policy-refused. Done: mesh verified from g1-server, one stuck old-code worker restarted remotely onto new code, paused-process detector verified live, results markdown.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 05:07:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "summary": "Fleet SSH mesh and self-healing. Built schema-first in TS, Rust and a Python oracle: fleet-managed keys, roster and known_hosts through the replica store, a forced gate command, rotation/revocation, typed en/de notices, doctor rules replica.mesh-*, the healer sidecar (resume paused, restart stuck or old code, free disk, kill zombies; lease-guarded, bounded, jsonl-audited). Code seals include the code-sidecar scripts. New topology field onRetired (stop|run) lets fleet-mesh run on retired (parked) workers: wired in TS and Rust sidecars and in the native daemon, which now reads retired.json, parks sync and passes retirement to supervise. MeshState.sshd reports pid, serve age, the sshd log and the service log (service.log on all platforms). Live: mesh status verified from g1-server to m01, m06 and m08 (and m08 back to g1-server); healer runs parked on m12 and m15; directed restarts worked on g1-server and m18; pause/resume proven on g1-server. Tests: Rust sidecars 11/11 and daemon supervise 8/8; TS mesh+healer 16/16 and sidecars 28/28. Open: m12/m15 serve never starts sshd (the cause becomes visible after the next snapshot); m10 gate unhealthy; m02/m16/m18 still on old code, and m16 needs local disk cleanup; 3 daemon two-daemon timeouts and 2 topology expectations belong to other lanes. Details in result-mesh.md.",
+      "files": [
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧬️daemon.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧷️sidecars.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/result-mesh.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/live-resume-g1-server.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/🧰️scripts/make-fixtures.mjs"
+        }
+      ]
+    }
+  ]
+}

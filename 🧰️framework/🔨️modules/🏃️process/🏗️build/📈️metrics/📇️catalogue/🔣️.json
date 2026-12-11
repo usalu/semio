@@ -1055,6 +1055,204 @@
       }
     },
     {
+      "id": "exec.decline.no-endpoint",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: no execution endpoint is configured",
+        "de": "Auslagerung abgelehnt: kein Ausführungsendpunkt ist eingerichtet"
+      }
+    },
+    {
+      "id": "exec.decline.no-credential",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: no fleet credential is available",
+        "de": "Auslagerung abgelehnt: kein Flottenzugang ist verfügbar"
+      }
+    },
+    {
+      "id": "exec.decline.inputs-too-large",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: its inputs are too large to ship",
+        "de": "Auslagerung abgelehnt: ihre Eingaben sind zu groß zum Versenden"
+      }
+    },
+    {
+      "id": "exec.decline.unreadable-input",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: an input could not be read",
+        "de": "Auslagerung abgelehnt: eine Eingabe war nicht lesbar"
+      }
+    },
+    {
+      "id": "exec.decline.no-compatible-worker",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: no worker advertises what it requires (compiler, linker, SDK or target)",
+        "de": "Auslagerung abgelehnt: kein Worker bietet, was sie verlangt (Compiler, Linker, SDK oder Ziel)"
+      }
+    },
+    {
+      "id": "exec.decline.toolchain-missing",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the compiler identity is unknown",
+        "de": "Auslagerung abgelehnt: die Identität des Compilers ist unbekannt"
+      }
+    },
+    {
+      "id": "exec.decline.path-dependent-output",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the result depends on the path of the other machine",
+        "de": "Auslagerung abgelehnt: das Ergebnis hängt vom Pfad der anderen Maschine ab"
+      }
+    },
+    {
+      "id": "exec.decline.remote-failed-local-redo",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the other machine failed in a way only it can explain, compiled again here",
+        "de": "Auslagerung abgelehnt: die andere Maschine scheiterte auf eine Weise, die nur sie erklärt, hier erneut kompiliert"
+      }
+    },
+    {
+      "id": "exec.decline.crate-type",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: its crate type is linked here",
+        "de": "Auslagerung abgelehnt: sein Crate-Typ wird hier gelinkt"
+      }
+    },
+    {
+      "id": "exec.decline.source-kind",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: its source is not a Rust file",
+        "de": "Auslagerung abgelehnt: seine Quelle ist keine Rust-Datei"
+      }
+    },
+    {
+      "id": "exec.decline.final-wait",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: it is expensive but no other machine had the memory for it in time",
+        "de": "Auslagerung abgelehnt: sie ist teuer, aber keine andere Maschine hatte rechtzeitig den Speicher dafür"
+      }
+    },
+    {
+      "id": "exec.decline.beyond-host-local",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: it is beyond the memory a compile unit may use on this machine and no larger machine claimed it in time, so it compiles here alone",
+        "de": "Auslagerung abgelehnt: sie liegt über dem Speicher, den eine Kompiliereinheit auf dieser Maschine nutzen darf, und keine größere Maschine hat sie rechtzeitig übernommen, daher wird sie hier allein gebaut"
+      }
+    },
+    {
+      "id": "exec.decline.deadline",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the deadline of the offloaded action passed",
+        "de": "Auslagerung abgelehnt: die Frist der ausgelagerten Aktion ist abgelaufen"
+      }
+    },
+    {
+      "id": "exec.decline.silent",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the worker fell silent",
+        "de": "Auslagerung abgelehnt: der Worker ist verstummt"
+      }
+    },
+    {
+      "id": "exec.decline.requeue",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the action was handed back to the queue",
+        "de": "Auslagerung abgelehnt: die Aktion wurde an die Warteschlange zurückgegeben"
+      }
+    },
+    {
+      "id": "exec.decline.operation-lost",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the operation was lost on the scheduler",
+        "de": "Auslagerung abgelehnt: die Operation ging im Scheduler verloren"
+      }
+    },
+    {
+      "id": "exec.decline.breaker-open",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the circuit breaker of the fleet is open",
+        "de": "Auslagerung abgelehnt: der Schutzschalter der Flotte ist offen"
+      }
+    },
+    {
+      "id": "exec.decline.unreadable-result",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload declined: the result of the worker could not be read",
+        "de": "Auslagerung abgelehnt: das Ergebnis des Workers war nicht lesbar"
+      }
+    },
+    {
       "id": "exec.decline.other",
       "kind": "counter",
       "unit": "count",
@@ -1074,6 +1272,105 @@
       "label": {
         "en": "Remote cache requests refused",
         "de": "Abgelehnte Remote-Cache-Anfragen"
+      }
+    },
+    {
+      "id": "cache.refused.unauthorized",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: no credential accepted (401)",
+        "de": "Remote-Cache abgelehnt: keine Berechtigung angenommen (401)"
+      }
+    },
+    {
+      "id": "cache.refused.forbidden",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: origin retired or role missing (403)",
+        "de": "Remote-Cache abgelehnt: Herkunft ausgemustert oder Rolle fehlt (403)"
+      }
+    },
+    {
+      "id": "cache.refused.throttled",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: asked to slow down (429)",
+        "de": "Remote-Cache abgelehnt: Verlangsamung verlangt (429)"
+      }
+    },
+    {
+      "id": "cache.refused.busy",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: server busy or restarting (503)",
+        "de": "Remote-Cache abgelehnt: Server ausgelastet oder startet neu (503)"
+      }
+    },
+    {
+      "id": "cache.refused.full",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: store full (507)",
+        "de": "Remote-Cache abgelehnt: Speicher voll (507)"
+      }
+    },
+    {
+      "id": "cache.refused.gateway",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: gateway error (502, 504)",
+        "de": "Remote-Cache abgelehnt: Gateway-Fehler (502, 504)"
+      }
+    },
+    {
+      "id": "cache.refused.timeout",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: no answer within the deadline",
+        "de": "Remote-Cache abgelehnt: keine Antwort innerhalb der Frist"
+      }
+    },
+    {
+      "id": "cache.refused.unreachable",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: no connection to the server",
+        "de": "Remote-Cache abgelehnt: keine Verbindung zum Server"
+      }
+    },
+    {
+      "id": "cache.refused.other",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "remote-cache-refusals",
+      "label": {
+        "en": "Remote cache refused: any other reason",
+        "de": "Remote-Cache abgelehnt: jeder andere Grund"
       }
     }
   ]

@@ -55,3 +55,6 @@ Locks already contained the new crates, so no lock rewrite was needed.
   in snapshot 01832131724a.
 - NOT DONE: `repo verify cargo-members` end to end (`repo run` waited for a graph rebuild); it is exercised by the unit tests and a direct probe.
 - Existing suites (`🧪️tests/🟦️.ts` live-tree, `🪆️ownership`) were not re-run after the tree fix; the live-tree one failed only on the drift fixed here.
+
+### Update 12/10 after INSTALL LANDED 05:57 (lane VP)
+`repo verify cargo-members` still fails to start: "SyntaxError: Export named 'defaultPlaygroundSourceCutArgumentsV1' not found" in `🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts`. No file of the live tree imports that name (grep over `🧰️framework` is empty), so the pinned tool code of the installed generation 80beca077db0 is out of step with the tree; a reinstall is needed, not a source fix.

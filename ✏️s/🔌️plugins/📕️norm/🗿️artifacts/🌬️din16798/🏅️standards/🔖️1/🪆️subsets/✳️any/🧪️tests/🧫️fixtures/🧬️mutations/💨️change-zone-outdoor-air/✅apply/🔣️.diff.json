@@ -28,7 +28,7 @@
           "clothingClo": null,
           "metabolicRateMet": null,
           "rhPercent": null,
-          "outdoorAirSuppliedM3H": 1200.0,
+          "outdoorAirSuppliedM3H": 1200,
           "co2Ppm": null,
           "illuminanceLx": null,
           "noiseDb": null,
@@ -36,7 +36,11 @@
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": null
+          "clearUnoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

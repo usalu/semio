@@ -1,0 +1,72 @@
+{
+  "cleanup": {
+    "retained": {
+      "maximumItems": 32768,
+      "maximumCopyBytes": 16777216,
+      "maximumCapacityBytes": 67108864,
+      "maximumReleaseBytes": 536870912,
+      "maximumDepth": 64
+    },
+    "workFuel": 1000000,
+    "executionFuel": 10000000,
+    "maximumMicroseconds": 500000
+  },
+  "transit": {
+    "retained": {
+      "maximumItems": 65536,
+      "maximumCopyBytes": 16777216,
+      "maximumCapacityBytes": 67108864,
+      "maximumReleaseBytes": 67108864,
+      "maximumDepth": 64
+    },
+    "workFuel": 10000000
+  },
+  "infrastructure": {
+    "retained": {
+      "maximumItems": 4194304,
+      "maximumCopyBytes": 536870912,
+      "maximumCapacityBytes": 536870912,
+      "maximumReleaseBytes": 536870912,
+      "maximumDepth": 64
+    },
+    "workFuel": 2000000000,
+    "maximumCleanupMicroseconds": 100000
+  },
+  "turnFuel": 262144,
+  "operationFuel": 6011000000,
+  "turnExecutionFuel": 1000000,
+  "operationExecutionFuel": 4010000000,
+  "maximumTurnMicroseconds": 2000000,
+  "maximumLifetimeMicroseconds": 30000000,
+  "maxEffects": 256,
+  "maxPatchBytes": 1048576,
+  "maxFrames": 256,
+  "admission": {
+    "maximumItems": 128,
+    "maximumCopyBytes": 1048576,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "drive": {
+    "maximumItems": 16384,
+    "maximumCopyBytes": 1048576,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "wake": {
+    "maximumItems": 128,
+    "maximumCopyBytes": 1048576,
+    "maximumCapacityBytes": 134217728,
+    "maximumReleaseBytes": 536870912,
+    "maximumDepth": 64
+  },
+  "operation": {
+    "maximumItems": 480000000,
+    "maximumCopyBytes": 2147483648,
+    "maximumCapacityBytes": 2147483648,
+    "maximumReleaseBytes": 2147483648,
+    "maximumDepth": 64
+  }
+}

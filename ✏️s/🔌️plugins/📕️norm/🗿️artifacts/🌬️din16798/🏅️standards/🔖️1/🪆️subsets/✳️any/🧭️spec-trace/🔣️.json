@@ -24,7 +24,12 @@
   "VE-19",
   "VE-20",
   "VE-21",
-  "VE-22"
+  "VE-22",
+  "VE-23",
+  "VE-24",
+  "VE-25",
+  "VE-26",
+  "VE-27"
  ],
  "items": [
   {
@@ -88,13 +93,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Seasonal and hourly thermal criteria, occupancy profiles, dwelling airflow, ventilation effectiveness, pre-occupancy flushing, local discomfort and contaminant evidence require individual modelling.",
-     "de": "Saisonale und stündliche Temperaturkriterien, Belegungsprofile, Wohnungslüftung, Lüftungseffektivität, Spülbetrieb, lokale Unbehaglichkeit und Schadstoffnachweise erfordern eigene Modelle."
+     "en": "Occupancy profiles, general dwelling design airflow, ventilation effectiveness, contaminant evidence and the remaining thermal criteria beyond the documented applicability of VE-22 to VE-24 require further models.",
+     "de": "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Lüftungseffektivität, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle."
     }
    },
    "description": {
-    "en": "Seasonal and hourly thermal criteria, occupancy profiles, dwelling airflow, ventilation effectiveness, pre-occupancy flushing, local discomfort and contaminant evidence require individual modelling.",
-    "de": "Saisonale und stündliche Temperaturkriterien, Belegungsprofile, Wohnungslüftung, Lüftungseffektivität, Spülbetrieb, lokale Unbehaglichkeit und Schadstoffnachweise erfordern eigene Modelle."
+    "en": "Remaining indoor-environment criteria for comfort, occupancy and air quality.",
+    "de": "Übrige Innenraumkriterien für Komfort, Belegung und Luftqualität."
    }
   },
   {
@@ -145,8 +150,8 @@
     ]
    },
    "description": {
-    "en": "The report computes the implemented fan input and setback checks.",
-    "de": "Der Bericht berechnet die implementierten Prüfgrößen für Ventilatorleistung und Absenkbetrieb."
+    "en": "The report estimates annual fan electricity at the documented operating point and shows the fan-flow and setback comparisons. Method 1 distribution and generation require time-step inputs.",
+    "de": "Der Bericht schätzt den jährlichen Ventilatorstrombedarf am erfassten Betriebspunkt und zeigt die Vergleiche zu Ventilatorvolumenstrom und Absenkbetrieb. Verteilung und Erzeugung nach Methode 1 erfordern Zeitschritteingaben."
    }
   },
   {
@@ -156,13 +161,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The separate Method 2 calculation for ventilation distribution and generation needs coverage.",
-     "de": "Das gesonderte Verfahren 2 für Verteilung und Erzeugung der Lüftung muss abgedeckt werden."
+     "en": "A Slovenian national simplified monthly installed-fan-power estimate is available when explicitly evidenced. The complete EN Method 2 distribution and generation calculation remains unverified.",
+     "de": "Eine slowenische nationale vereinfachte Monatsabschätzung der installierten Ventilatorleistung ist bei ausdrücklichem Nachweis verfügbar. Das vollständige EN-Verfahren 2 für Verteilung und Erzeugung bleibt ungeprüft."
     }
    },
    "description": {
-    "en": "The separate Method 2 calculation for ventilation distribution and generation needs coverage.",
-    "de": "Das gesonderte Verfahren 2 für Verteilung und Erzeugung der Lüftung muss abgedeckt werden."
+    "en": "A Slovenian national simplified monthly installed-fan-power estimate is available when explicitly evidenced. The complete EN Method 2 distribution and generation calculation remains unverified.",
+    "de": "Eine slowenische nationale vereinfachte Monatsabschätzung der installierten Ventilatorleistung ist bei ausdrücklichem Nachweis verfügbar. Das vollständige EN-Verfahren 2 für Verteilung und Erzeugung bleibt ungeprüft."
    }
   },
   {
@@ -170,16 +175,15 @@
    "clause": "DIN EN 16798-7",
    "entity": "Zone / Envelope",
    "realisation": {
-    "kind": "check",
-    "checks": [
-     "din16798-7.n50",
-     "din16798-7.cellar",
-     "din16798-7.infiltration"
-    ]
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The applicable airtightness measurement and limit, infiltration method and exposure, and cellar design basis are not documented. The report explicitly marks these outcomes unverified.",
+     "de": "Anwendbare Luftdichtheitsmessung und Grenzwert, Infiltrationsverfahren und Exposition sowie die Auslegungsgrundlage des Kellers sind nicht dokumentiert. Der Bericht weist diese Ergebnisse ausdrücklich als ungeprüft aus."
+    }
    },
    "description": {
-    "en": "The report reaches the modeled air infiltration and cellar branches.",
-    "de": "Der Bericht führt die modellierten Zweige für Infiltration und Keller aus."
+    "en": "Air infiltration and cellar ventilation require an evidenced method and applicability.",
+    "de": "Infiltration und Kellerlüftung erfordern ein belegtes Verfahren und einen Anwendungsnachweis."
    }
   },
   {
@@ -200,18 +204,18 @@
   },
   {
    "id": "VE-11",
-   "clause": "DIN EN 16798-17",
+   "clause": "EN 16798-3:2017 Table 19 / DIN EN 16798-17",
    "entity": "VentilationSystem",
    "realisation": {
     "kind": "check",
     "checks": [
-     "din16798-17.duct.",
+     "din16798-3.duct.",
      "din16798-17.inspection-age."
     ]
    },
    "description": {
-    "en": "The report compares the recorded duct leakage and reports inspection age as information. Mandatory inspection frequency is set nationally.",
-    "de": "Der Bericht vergleicht die erfasste Kanalleckage und weist die Zeit seit der Inspektion als Information aus. Die Häufigkeit vorgeschriebener Inspektionen wird national festgelegt."
+    "en": "Compares the entered duct air leakage factor in SI units against the pressure-dependent Part 3:2017 class limit and records the Part 17 inspection age.",
+    "de": "Vergleicht den eingegebenen Kanalleckagefaktor in SI-Einheiten mit dem druckabhängigen Klassengrenzwert nach Teil 3:2017 und erfasst die Zeit seit der Inspektion nach Teil 17."
    }
   },
   {
@@ -221,13 +225,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Inspection procedures, on-site measurements and reporting evidence need a dedicated assessment.",
-     "de": "Inspektionsabläufe, Vor-Ort-Messungen und Berichtsnachweise erfordern eine eigene Bewertung."
+     "en": "The technical and site-measurement procedures still require a dedicated assessment.",
+     "de": "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung."
     }
    },
    "description": {
-    "en": "Inspection procedures, on-site measurements and reporting evidence need a dedicated assessment.",
-    "de": "Inspektionsabläufe, Vor-Ort-Messungen und Berichtsnachweise erfordern eine eigene Bewertung."
+    "en": "The technical and site-measurement procedures still require a dedicated assessment.",
+    "de": "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung."
    }
   },
   {
@@ -384,6 +388,167 @@
     "en": "Checks a documented non-residential purge, reduced room airflow or residential reduced flow using the selected Annex B basis, separately from occupied design flow.",
     "de": "Prüft die dokumentierte Vorspülung in Nichtwohngebäuden, abgesenkte Raumlüftung oder abgesenkte Wohnungslüftung nach Anhang B getrennt vom Auslegungsvolumenstrom bei Belegung."
    }
+  },
+  {
+   "id": "VE-23",
+   "clause": "DIN EN 16798-1:2022-03 §NA.4.1",
+   "entity": "Zone",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-1.temperature.hourly."
+    ]
+   },
+   "description": {
+    "en": "Checks annual thermal comfort evidence from an ordered series of 8,760 hourly records within the documented German Category II applicability.",
+    "de": "Prüft den Jahresnachweis des thermischen Komforts anhand einer geordneten Reihe von 8.760 Stundenwerten im dokumentierten deutschen Anwendungsbereich der Kategorie II."
+   }
+  },
+  {
+   "id": "VE-24",
+   "clause": "DIN EN 16798-1:2022-03 Table NA.4",
+   "entity": "Zone",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-1.local-comfort."
+    ]
+   },
+   "description": {
+    "en": "For a documented German Category II comfort design, checks head–ankle air-temperature increase, floor surface temperature and four directional radiant asymmetries separately.",
+    "de": "Prüft für den dokumentierten deutschen Komfortentwurf der Kategorie II die Lufttemperaturzunahme zwischen Fußgelenk und Kopf, die Fußbodenoberflächentemperatur und vier gerichtete Strahlungsasymmetrien getrennt."
+   }
+  },
+  {
+   "id": "VE-25",
+   "clause": "DIN EN 16798-17 §§3.2, 5.3.1, 6.4.2",
+   "entity": "Inspection",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.pre-inspection-documents.",
+     "din16798-17.inspection-evidence.",
+     "din16798-17.filter-findings."
+    ]
+   },
+   "description": {
+    "en": "Records the review of original and alteration documents, minimum inspection evidence and separately cited air-filter findings. Filter performance and the complete inspection remain unverified.",
+    "de": "Erfasst die Prüfung der Ursprungs- und Änderungsunterlagen, die Mindestnachweise der Inspektion und separat belegte Luftfilterfeststellungen. Filterleistung und vollständige Inspektion bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "VE-26",
+   "clause": "EN 16798-17:2017 §§6.2, 6.4.2.3 · report evidence",
+   "entity": "Inspection",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.recorded-airflow.",
+     "din16798-17.recorded-fan-power."
+    ]
+   },
+   "description": {
+    "en": "Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed.",
+    "de": "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen."
+   }
+  },
+  {
+   "id": "VE-27",
+   "clause": "EN 16798-17:2017 §6.4.2.8 · report evidence",
+   "entity": "Inspection",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.operating-period-comparison."
+    ]
+   },
+   "description": {
+    "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.",
+    "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil."
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "thermal-comfort",
+   "title": {
+    "en": "Thermal comfort",
+    "de": "Thermischer Komfort"
+   },
+   "specIds": [
+    "VE-01",
+    "VE-16",
+    "VE-17",
+    "VE-20",
+    "VE-23",
+    "VE-24"
+   ]
+  },
+  {
+   "id": "indoor-air",
+   "title": {
+    "en": "Indoor air and ventilation design",
+    "de": "Raumluft und Lüftungsauslegung"
+   },
+   "specIds": [
+    "VE-02",
+    "VE-04",
+    "VE-13",
+    "VE-14",
+    "VE-15",
+    "VE-18",
+    "VE-19",
+    "VE-22"
+   ]
+  },
+  {
+   "id": "lighting-noise",
+   "title": {
+    "en": "Lighting and acoustics",
+    "de": "Beleuchtung und Akustik"
+   },
+   "specIds": [
+    "VE-03",
+    "VE-21"
+   ]
+  },
+  {
+   "id": "ventilation-systems",
+   "title": {
+    "en": "Ventilation systems and energy",
+    "de": "Lüftungsanlagen und Energie"
+   },
+   "specIds": [
+    "VE-05",
+    "VE-06",
+    "VE-07",
+    "VE-08",
+    "VE-09"
+   ]
+  },
+  {
+   "id": "cooling",
+   "title": {
+    "en": "Cooling systems",
+    "de": "Kühlanlagen"
+   },
+   "specIds": [
+    "VE-10"
+   ]
+  },
+  {
+   "id": "inspection",
+   "title": {
+    "en": "Inspection and leakage",
+    "de": "Inspektion und Leckage"
+   },
+   "specIds": [
+    "VE-11",
+    "VE-12",
+    "VE-25",
+    "VE-26",
+    "VE-27"
+   ]
   }
  ]
 }

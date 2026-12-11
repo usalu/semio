@@ -1,0 +1,7 @@
+# Retained CAD Overlay Image Lease Order
+
+Run 09 entered `withRetainedPlaygroundPreparationOverlayV1`, which holds the short writable overlay’s exclusive lane through its callback. The callback then entered `withRepositoryCargoPreparationV1` and `withRepositoryCompilerStoreV1`, which opened the shared Rust fixed image. Waiting over 15 seconds while the overlay lane was held caused the enforced `LeaseOrderErrorV1` (hold-and-wait); this is not a source/provenance refusal.
+
+`withRetainedRepositoryCompilerStoreV1` can acquire the image first and make nested compiler store calls reuse it. Wrapping the whole current overlay callback would retain the image and toolchain through component compilation and the long-lived serve, so its release and maintenance implications require a separate scoped design. A bounded retry around overlay preparation could unwind the overlay before retrying only this precise hold-and-wait before externally visible work starts, but no such retry has been implemented or verified.
+
+At the immediate `repo leases status --all` observation after the failure there was no holder or waiter for the Rust fixed image. An unchanged retry can proceed if the contention remains absent; this does not repair the race. Run 09 also reported that six live changes were not in its sealed implementation, so the intended implementation must be promoted and verified for any retry. No global lease policy or active process was changed.

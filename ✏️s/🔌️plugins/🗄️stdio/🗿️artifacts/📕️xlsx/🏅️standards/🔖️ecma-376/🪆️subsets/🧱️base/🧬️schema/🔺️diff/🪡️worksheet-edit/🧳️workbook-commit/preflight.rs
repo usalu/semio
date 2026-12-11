@@ -30,6 +30,11 @@ impl WorkbookPhysicalCommit {
         }
     }
 
+    /// 📦 Quotes item receipts for the selected workbook preflight action.
+    pub fn preflight_item_demand<S:WorkbookPartStorage,D>(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,body:usize,maximum:u64,metadata:&WorksheetMetadataDrive,rejection:&WorksheetMetadataRejectionDrive)->Result<usize,ValueError>{
+        if self.stage()==WorkbookCommitStage::Candidate{if self.candidate_is_ready(){self.post_preflight_item_demand(original,post,body,maximum)}else{self.candidate_view(metadata,rejection).candidate_preflight_item_demand(diff,body,maximum)}}else{Ok(1)}
+    }
+
     /// 🎛 Quotes only a direct native control action; it does not borrow Post.
     pub fn preflight_control_demand<D>(&self,diff:RetainedCloneRef<'_,D>,body:usize,maximum:u64,metadata:&WorksheetMetadataDrive,rejection:&WorksheetMetadataRejectionDrive)->Result<Option<(RetirementDemand,u64)>,ValueError>{
         if self.stage()!=WorkbookCommitStage::Candidate{return Ok(None)}

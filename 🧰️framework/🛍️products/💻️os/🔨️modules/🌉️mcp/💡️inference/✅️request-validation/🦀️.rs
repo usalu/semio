@@ -95,7 +95,7 @@ pub(super) fn inference_field_invalid(field: &str, message: impl Into<String>) -
 pub(super) fn resolve_inference_artifact_document(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: Option<&str>, job_id: &str, cancel: &semio_framework_async::CancelToken) -> Result<Option<ArtifactDocumentBinding>, GatewayError> {
     let Some(artifact_id) = artifact_id else { return Ok(None) };
     if item.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()).is_none() {
-        return Err(inference_field_invalid("artifactId", format!("`{}` publishes no artifact binding, so naming `artifactId` cannot change what it computes — send `payload` instead", item.inference_schema)));
+        return Ok(None);
     }
     let job_id = job_id.to_string();
     let scope = ActivationScope::new(cancel.clone(), move |phase, fraction| {

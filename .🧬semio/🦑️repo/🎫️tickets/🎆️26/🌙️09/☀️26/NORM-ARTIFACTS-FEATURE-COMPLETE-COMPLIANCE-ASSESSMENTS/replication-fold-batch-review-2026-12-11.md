@@ -1,0 +1,5 @@
+# Replication fold batch review
+
+The proposed original fold batch wraps the existing retained-effect poll and quotes a bounded per-item allowance. The observed implementation initially added those allowances to cleanup, cancellation and closed-result handoff, even though those paths perform one transition; this could refuse a necessary close or ready handoff under otherwise sufficient original budgets. The implementing agent is correcting the phase guard and adding tests.
+
+Additional review points sent to the owner: distinguish a requested zero batch size from a zero-item grant; exercise clamping at 1, 64, 256, 1,024 and above; test a wallet that funds one turn but not the conservative 64/256-item quote; account for fixed single-step cleanup when asserting speedup; and ensure the referenced neutral batch fixture exists. The current native witness multiplies stock capacity by 16 and therefore does not prove ordinary-budget liveness. The existing per-step effect measures admitted items, copy, capacity, release and work; actual batch receipt and refusal behavior still require the managed native witness. No production changes or compiler were run in this review.

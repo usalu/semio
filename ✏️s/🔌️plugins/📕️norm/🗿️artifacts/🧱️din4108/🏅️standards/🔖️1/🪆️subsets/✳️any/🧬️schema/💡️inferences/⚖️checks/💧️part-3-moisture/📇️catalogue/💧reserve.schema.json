@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Drying reserve exemption evidence",
+  "type": "object",
+  "properties": {
+    "method": {"enum": ["temperature", "airtight", "balance", "unconfirmed"]},
+    "element": {"type": "string"},
+    "basis": {"enum": ["confirmed", "unconfirmed"]},
+    "justification": {"type": "string"},
+    "coldest": {"type": "number"},
+    "dew": {"type": "number"},
+    "panel": {"enum": ["roof", "wall", "unconfirmed"]},
+    "condensation": {"enum": ["present", "none", "unconfirmed"]},
+    "plane": {"type": "string"},
+    "mc": {"type": "number", "minimum": 0},
+    "mev": {"type": "number", "minimum": 0},
+    "exempt": {"type": "boolean"}
+  },
+  "required": ["method", "element", "basis", "justification"],
+  "additionalProperties": false
+}

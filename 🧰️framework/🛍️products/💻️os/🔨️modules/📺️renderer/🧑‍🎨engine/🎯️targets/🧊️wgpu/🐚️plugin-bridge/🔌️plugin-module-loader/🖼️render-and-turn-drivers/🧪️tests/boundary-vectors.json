@@ -1,0 +1,20 @@
+[
+  {
+    "name": "matching",
+    "sameOwner": true,
+    "expected": [
+      "wake",
+      "original-ack",
+      "cancel",
+      "original"
+    ]
+  },
+  {
+    "name": "stale",
+    "sameOwner": false,
+    "expected": [
+      "original-ack",
+      "original"
+    ]
+  }
+]

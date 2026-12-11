@@ -8,7 +8,7 @@ const [locale = "en", serve = "http://127.0.0.1:6072/"] = process.argv.slice(2) 
 const out = join(import.meta.dir, "🗑️generated/e2e/features-" + locale);
 const s = await session(locale, serve, out);
 const {page, record, waitFor, shot} = s;
-const {value, sheetLabels, openSheet, setCell, stagedAction, editDetails, partIndex, save, cachedValue, gridSnapshot} = workbook(s);
+const {value, sheetLabels, openSheet, setCell, command, editDetails, partIndex, save, cachedValue, gridSnapshot} = workbook(s);
 const num = (text: string) => locale === "de" ? text.replace(".", ",") : text;
 const strict = join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🔒️strict/🧪️tests/🧫️fixtures/🔒️reuse-marketplaces-strict.xlsx");
 const owners = () => page.evaluate(() => (window as unknown as {__semioOsCatalogProbe?: {spawned: {appId: string}[]}}).__semioOsCatalogProbe?.spawned.map(x => x.appId) ?? []);
@@ -30,7 +30,6 @@ const at = (ref: string) => ({row: [...new Set([...placed].map(rowOf))].sort((a,
 const put = (ref: string, text: string, shown = text) => { placed.add(ref); return setCell("Calc", ref, text, shown); };
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const press = async (chord: string) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined)); await page.keyboard.press(chord); };
-const sheetJson = (name: string) => JSON.stringify({kind: "element", name: "sheet", attrs: [{name: "name", value: name}], children: []});
 const calculationSource = readFileSync(join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🦀️.rs"), "utf8");
 const implemented = [...new Set([...calculationSource.matchAll(/^\s+("[A-Z][A-Z0-9.]*"(?: \| "[A-Z][A-Z0-9.]*")*) =>/gm)].flatMap(m => [...m[1]!.matchAll(/"([A-Z0-9.]+)"/g)].map(x => x[1]!)))];
 const same = (a: unknown, b: unknown) => typeof b === "number" ? near(a, b) : typeof b === "boolean" || typeof a === "boolean" ? String(a).toUpperCase() === String(b).toUpperCase() : String(a) === String(b);
@@ -94,7 +93,7 @@ try {
   record("sheet:rename-rewrites-references", !!c16, `C16=${await value("Calc", "C16")}`);
   await shot("02-renamed");
 
-  const insertVia = await stagedAction("insertSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/-`, value: sheetJson("Scratch"), valueEncoding: "json"});
+  const insertVia = await command("add-worksheet", {name: "Scratch"});
   await waitFor(30_000, async () => (await sheetLabels()).includes("Scratch"));
   const insertedLabels = await sheetLabels(), scratchOpen = await openSheet("Scratch");
   await page.waitForTimeout(1_500);
@@ -108,7 +107,7 @@ try {
     record("saved:inserted-sheet", JSON.stringify(o.sheetNames) === '["Calc","Other Data","Scratch"]' && parts.length === 3 && empty.length === 1 && Object.keys(o.sheets.Scratch?.cells ?? {}).length === 0, `sheets=${JSON.stringify(o.sheetNames)} sheet parts=${parts.length} parts without cells=${empty.map(([name]) => name).join(",")} Scratch cells=${Object.keys(o.sheets.Scratch?.cells ?? {}).length}`);
     record("saved:reference-to-inserted-sheet", near(g3?.cached, 1) && near(o.recalculated["CALC!G3"], 1), `G3=${g3?.value} cached=${JSON.stringify(g3?.cached)} formulas lib=${JSON.stringify(o.recalculated["CALC!G3"])}`);
   }
-  const removeVia = await stagedAction("removeSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/2`});
+  const removeVia = await command("remove-worksheet", {name: "Scratch"});
   await waitFor(30_000, async () => !(await sheetLabels()).includes("Scratch"));
   record("sheet:remove", JSON.stringify(await sheetLabels()) === '["Calc","Other Data"]', `${removeVia} → ${JSON.stringify(await sheetLabels())}`);
   await openSheet("Calc");

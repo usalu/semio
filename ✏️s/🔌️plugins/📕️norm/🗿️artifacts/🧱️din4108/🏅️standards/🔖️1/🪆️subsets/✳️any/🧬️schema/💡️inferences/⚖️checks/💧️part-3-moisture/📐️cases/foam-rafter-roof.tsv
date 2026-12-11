@@ -1,0 +1,11 @@
+figure	material	exterior_sd_m	foam_sd_m	foam_m	cavity_r	cavity_share_percent	cover	visible_rafters	exterior	thickness	cavity	colour
+8	mineral-wool	0.5		0.08	5.7	35	medium-dark	unknown	pass	pass	pass	pass
+8	wood-fibre	25	1500	0.08	5.2	20	light	unknown	pass	pass	pass	pass
+8	wood-fibre	25.1	1500	0.079	5.21	20.01	light	visible	fail	fail	fail	fail
+9	mineral-wool	0.51	1499	0.1	5.2	26	light	unknown	fail	pass	pass	fail
+9	wood-fibre	0.51		0.1	4		light	unknown	unverified	pass	pass	unverified
+9	wood-fibre	0.1		0.08	4.1	20	unknown	unknown	pass	pass	fail	pass
+10	mineral-wool	0.5	0	0.08	4	99	light	visible	pass	pass	pass	pass
+10	wood-fibre	0.5	0	0.08	4.01	50	light	concealed	pass	pass	fail	fail
+10	unknown		1500		4	50	light	unknown	unverified	unverified	unverified	unverified
+7	mineral-wool	0.5	1500	0.08	4	20	medium-dark	visible	unverified	unverified	unverified	unverified

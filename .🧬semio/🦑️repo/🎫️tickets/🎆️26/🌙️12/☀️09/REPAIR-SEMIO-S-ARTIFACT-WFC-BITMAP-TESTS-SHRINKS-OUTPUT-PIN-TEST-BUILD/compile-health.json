@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-bitmap-tests-shrinks-output-pin",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785275727,
+ "digest": "6ac2bf4f533f231c",
+ "firstError": {
+  "code": "E0616",
+  "target": "lib:semio_s_artifact_wfc_bitmap_tests_shrinks_output_pin",
+  "message": "field `stage` of struct `semio_s_artifact_wfc_bitmap_inferences::host::inferences::BitmapInferenceJob` is private",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️resize-output/🧪️tests/🖼️shrinks/📦️packages/🦀️rust/🪞️mirror/././../../../../../../../../../../../../🔨️modules/🏠️host/💡️inferences/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 405
+ }
+}

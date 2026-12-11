@@ -40,7 +40,16 @@ export async function serve(options: RuntimeServeOptionsV1): Promise<RuntimeServ
 
 export function transpiler(options: RuntimeTranspilerOptionsV1 = {}): RuntimeTranspilerV1 {
   const engine = new (bun().Transpiler)({ loader: options.loader, target: target(options.target), define: options.define, deadCodeElimination: options.deadCodeElimination });
-  return { transformSync: (source, loader) => engine.transformSync(source, loader), scan: source => engine.scan(source), scanImports: source => engine.scanImports(source) };
+  const repair = <T extends { path: string }>(rows: T[]): T[] => rows.map(row => ({ ...row, path: unmangledSpecifierV1(engine, row.path) }));
+  return { transformSync: (source, loader) => engine.transformSync(source, loader), scan: source => { const found = engine.scan(source); return { ...found, imports: repair(found.imports) }; }, scanImports: source => repair(engine.scanImports(source)) };
+}
+
+let utf8AsLatin1: boolean | undefined;
+/** 🩹 Bun's `Transpiler.scan` and `scanImports` return every non-ASCII specifier as its UTF-8 bytes read as Latin-1 (`"./é.ts"` arrives as `"./Ã©.ts"`, `"../🟦️.ts"` as `"../ð\u009f\u009f¦ï¸\u008f.ts"`), so an emoji or accented path of the taxonomy named a file that does not exist; the engine is probed once with a non-ASCII specifier and, where it answers the bytes, each path is decoded back from them (a path that is no valid UTF-8 byte sequence stays as it is, and an engine that answers correctly is left alone). */
+export function unmangledSpecifierV1(engine: { scanImports(source: string): { path: string }[] }, path: string): string {
+  utf8AsLatin1 ??= engine.scanImports('import "\u00e9";')[0]?.path !== "\u00e9";
+  if (!utf8AsLatin1 || /^[\0-\x7f]*$/u.test(path) || /[^\0-\xff]/u.test(path)) return path;
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(path, "latin1")); } catch { return path; }
 }
 
 export async function bundle(options: RuntimeBundleOptionsV1): Promise<RuntimeBundleResultV1> {

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-norm-en1993-mut-connections",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796810392838,
+ "digest": "a7232c158e7b7b2a",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_norm_en1993_mut_connections",
+  "message": "the trait bound `SteelJoint: serde::Serialize` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔩️connections/📦️packages/🦀️rust/../../../➕️insert-joint/🦀️.rs",
+  "line": 5
+ }
+}

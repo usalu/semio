@@ -562,5 +562,6 @@
       "tensionForce": 0.0,
       "shearResistance": 0.0
     }
-  ]
+  ],
+  "cases": []
 }

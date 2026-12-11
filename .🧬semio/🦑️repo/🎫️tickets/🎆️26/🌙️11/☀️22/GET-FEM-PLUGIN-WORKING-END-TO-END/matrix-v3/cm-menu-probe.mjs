@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const [key, out] = [process.argv[2], process.argv[3]]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const a = APPS[key]; const x = new Ctx(a, browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(180000);
+await x.btn("Command").first().click(); await sleep(2500);
+console.log("cats", JSON.stringify(await x.page.evaluate(() => [...document.querySelectorAll('[id^="command.category."]')].map(e => e.id + " | " + (e.innerText||"").slice(0,40)))));
+const mark = x.mark();
+console.log("logs", JSON.stringify(x.logs.filter(l => /error|warn/i.test(l.type)).slice(0,10).map(l=>l.text.slice(0,300))));
+console.log("TEXT", (await x.text()).slice(0,1500));
+await browser.close();

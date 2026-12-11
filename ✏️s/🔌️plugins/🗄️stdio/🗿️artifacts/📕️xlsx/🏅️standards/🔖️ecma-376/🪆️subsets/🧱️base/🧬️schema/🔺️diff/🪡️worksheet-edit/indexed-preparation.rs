@@ -30,6 +30,9 @@ impl WorksheetCandidateFrontier {
         })
     }
 
+    /// 📦 Quotes items for the selected indexed candidate action.
+    pub fn indexed_preparation_item_demand(&self)->Result<usize,ValueError>{Ok(match self.indexed_preparation()?{IndexedPreparation::Insertion=>WorksheetIndexedEdit::birth_item_demand(),IndexedPreparation::Ready=>0,_=>1})}
+
     /// ⏭️ Drives one funded immutable preflight action against the resident source aliases.
     pub fn prepare_indexed_candidate(&mut self,sources:&WorksheetCommitSources,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
         let before=effect.performed_work();

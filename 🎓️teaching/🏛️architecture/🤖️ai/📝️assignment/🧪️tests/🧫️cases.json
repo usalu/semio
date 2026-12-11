@@ -1,0 +1,196 @@
+{
+ "version": 1,
+ "locales": [
+  "en",
+  "de"
+ ],
+ "sentences": [
+  {
+   "id": "A1",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": false,
+   "body": "E and not D",
+   "group": "conjecture"
+  },
+  {
+   "id": "A2",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": true,
+   "body": "not (E and not D)",
+   "group": "conjecture"
+  },
+  {
+   "id": "A3",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": true,
+   "body": "not E or D",
+   "group": "conjecture"
+  },
+  {
+   "id": "A4",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": true,
+   "body": "D or not E",
+   "group": "conjecture"
+  },
+  {
+   "id": "A5",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": false,
+   "body": "not (not E or D)",
+   "group": "conjecture"
+  },
+  {
+   "id": "A6",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": true,
+   "body": "not E or D",
+   "group": "conjecture"
+  },
+  {
+   "id": "B1",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": true,
+   "body": "E and not D",
+   "group": "negation"
+  },
+  {
+   "id": "B2",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not (E and not D)",
+   "group": "negation"
+  },
+  {
+   "id": "B3",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not E or D",
+   "group": "negation"
+  },
+  {
+   "id": "B4",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "D or not E",
+   "group": "negation"
+  },
+  {
+   "id": "B5",
+   "domain": "H",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not E or D",
+   "group": "negation"
+  },
+  {
+   "id": "B6",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": true,
+   "body": "not (not E or D)",
+   "group": "negation"
+  },
+  {
+   "id": "C1",
+   "domain": "K",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not (E and not D) or not B",
+   "group": "negation"
+  },
+  {
+   "id": "C2",
+   "domain": "K",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not (B and not D) or not E",
+   "group": "negation"
+  },
+  {
+   "id": "C3",
+   "domain": "K",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not (B and E) or D",
+   "group": "negation"
+  },
+  {
+   "id": "C4",
+   "domain": "K",
+   "quantifier": "forall",
+   "negated": false,
+   "body": "not B or not E or D",
+   "group": "negation"
+  },
+  {
+   "id": "N1",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": false,
+   "body": "not D and not E",
+   "group": "neither"
+  },
+  {
+   "id": "N2",
+   "domain": "H",
+   "quantifier": "exists",
+   "negated": false,
+   "body": "E and D",
+   "group": "neither"
+  }
+ ],
+ "pages": {
+  "en": [
+   "Neutral",
+   "Positive",
+   "Negative"
+  ],
+  "de": [
+   "Neutral",
+   "Positiv",
+   "Negativ"
+  ]
+ },
+ "required": {
+  "en": [
+   "Oulu",
+   "reinforced concrete",
+   "without thermal insulation",
+   "Logic Digression",
+   "\\LlmPromptPage",
+   "\\makeassignmentcover",
+   "cover-content={\\LlmCoverAxonometry}",
+   "Anything goes"
+  ],
+  "de": [
+   "Oulu",
+   "Stahlbeton",
+   "ohne Wärmedämmung",
+   "Logikexkurs",
+   "\\LlmPromptPage",
+   "\\makeassignmentcover",
+   "cover-content={\\LlmCoverAxonometry}",
+   "Alles ist erlaubt"
+  ]
+ },
+ "forbidden": {
+  "en": [],
+  "de": [
+   " Sie ",
+   " Ihr ",
+   " Euch ",
+   "Euer"
+  ]
+ }
+}

@@ -1,32 +1,192 @@
-"""🎭️ Oracle of the style schema: python-jsonschema validates documents against `semio.staffage-style/v1` and `semio.staffage/v2` without sharing code with ajv.
+"""🎭️ Oracle of the style schema: python-jsonschema validates the vectors, the style registry, the rendition files and the manifest against `semio.staffage-style/v1` and `semio.staffage/v2` without sharing code with ajv or with the owned validator.
 
-Input: the path of a JSON document written by the test: `schemas` {"main": path, "style": path} and `cases` [{name, target (a $defs name of the style schema or of the main schema, prefixed `main:`), document}].
-Output: JSON {name: {"valid": bool, "errors": [first error paths]}}.
+The patches of the vectors are applied here with their own code, the structure of the schemas is read here and the files of the catalog are walked here.
+
+@see https://python-jsonschema.readthedocs.io/en/stable/validate/
+@see ./🥒️.feature
 """
+import copy
 import json
-import sys
+import math
+import os
+import tempfile
+from pathlib import Path
 
 from jsonschema import Draft7Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7
 
+from semio_repo_test import Adapter, Outcome
 
-def main():
-    with open(sys.argv[1], encoding="utf-8") as handle:
-        job = json.load(handle)
-    schemas = {}
-    for key in ("main", "style"):
-        with open(job["schemas"][key], encoding="utf-8") as handle:
-            schemas[key] = json.load(handle)
-    registry = Registry().with_resources([(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT7)) for schema in schemas.values()])
-    output = {}
-    for case in job["cases"]:
-        owner, name = ("main", case["target"][5:]) if case["target"].startswith("main:") else ("style", case["target"])
-        validator = Draft7Validator({"$ref": f"{schemas[owner]['$id']}#/$defs/{name}"}, registry=registry)
-        errors = sorted(validator.iter_errors(case["document"]), key=lambda error: list(map(str, error.path)))
-        output[case["name"]] = {"valid": not errors, "errors": ["/".join(map(str, error.absolute_path)) + ": " + error.message[:120] for error in errors[:3]]}
-    json.dump(output, sys.stdout, allow_nan=False)
+ROOT = Path(__file__).resolve().parent.parent.parent
+CATALOG = ROOT / "🗂️catalog"
+MAIN = json.loads((ROOT / "🧬️schema/🔣️.json").read_text(encoding="utf-8"))
+STYLE = json.loads((ROOT / "🧬️schema/🎭️style/🔣️.json").read_text(encoding="utf-8"))
+VECTOR_DIR = ROOT / "🧫️fixtures/🎭️style-schema"
+VECTORS = json.loads((VECTOR_DIR / "🔣️.json").read_text(encoding="utf-8"))
+REGISTRY = Registry().with_resources([(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT7)) for schema in (MAIN, STYLE)])
+TARGETS = {"style": (STYLE, "StyleDocument"), "rendition": (STYLE, "RenditionDocument"), "asset": (MAIN, "AssetDocument"), "manifest": (MAIN, "Manifest")}
 
 
-if __name__ == "__main__":
-    main()
+def valid(target, document):
+    schema, name = TARGETS[target]
+    return not list(Draft7Validator({"$ref": "%s#/$defs/%s" % (schema["$id"], name)}, registry=REGISTRY).iter_errors(document))
+
+
+def step(node, segment):
+    if not isinstance(node, list):
+        return segment
+    if segment == "-":
+        return len(node)
+    if segment.startswith("id="):
+        for index, item in enumerate(node):
+            if item["id"] == segment[3:]:
+                return index
+        raise KeyError(segment)
+    return int(segment)
+
+
+def patched(document, operations):
+    root = copy.deepcopy(document)
+    for operation in operations:
+        segments = operation["path"].split("/")[1:]
+        node = root
+        for segment in segments[:-1]:
+            node = node[step(node, segment)]
+        key = step(node, segments[-1])
+        value = copy.deepcopy(operation.get("value"))
+        if operation["op"] == "remove":
+            node.pop(key) if isinstance(node, list) else node.pop(key, None)
+        elif operation["op"] == "add" and isinstance(node, list):
+            node.insert(key, value)
+        else:
+            node[key] = value
+    return root
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def catalog_files():
+    styles = sorted(folder.name for folder in (CATALOG / "🎭️styles").iterdir() if folder.is_dir())
+    renditions = []
+    for category in sorted(CATALOG.iterdir()):
+        if not category.is_dir() or category.name == "🎭️styles":
+            continue
+        for asset in sorted(category.iterdir()):
+            folder = asset / "🎭️styles"
+            if asset.is_dir() and folder.is_dir():
+                renditions += [(asset.name, style.name, style / "🔣️.json") for style in sorted(folder.iterdir()) if style.is_dir()]
+    return styles, renditions
+
+
+def by_name(rows):
+    return sorted(rows, key=lambda row: row["name"])
+
+
+def schema_contract(ctx):
+    defs = STYLE["$defs"]
+    shapes = MAIN["$defs"]["Shape"]["oneOf"]
+    solids = MAIN["$defs"]["VolumeSolid"]["oneOf"]
+    optional = lambda branches: all(branch["properties"].get("swatch", {}).get("$ref") == "#/$defs/Slug" and "swatch" not in branch["required"] for branch in branches)
+    return Outcome({
+        "sameDraft": STYLE["$schema"] == MAIN["$schema"],
+        "versionOfId": STYLE["$id"] + "/v1",
+        "styleIds": MAIN["$defs"]["StyleId"]["enum"],
+        "fileStyleIds": defs["FileStyle"]["properties"]["id"]["enum"],
+        "renditionStyleIds": defs["Rendition"]["properties"]["style"]["enum"],
+        "documentVersions": [defs["StyleDocument"]["properties"]["version"]["const"], defs["RenditionDocument"]["properties"]["version"]["const"]],
+        "allObjectsClosed": all(not (d.get("type") == "object" and "properties" in d) or d.get("additionalProperties") is False for d in defs.values()),
+        "shapeKinds": [branch["properties"]["kind"]["const"] for branch in shapes],
+        "shapeSwatchOptional": optional(shapes),
+        "solidKinds": [branch["properties"]["kind"]["const"] for branch in solids],
+        "solidSwatchOptional": optional(solids),
+        "bodySwatchRequired": defs["StyleVolumeSolid"]["allOf"][1]["required"],
+        "looksRequired": "look" in defs["FileStyle"]["required"],
+        "volumesRequired": "volumes" in defs["Rendition"]["required"],
+        "volumeScales": list(defs["Rendition"]["properties"]["volumes"]["properties"]),
+        "representationScales": list(defs["Rendition"]["properties"]["representations"]["properties"]),
+        "volumeOptionalFacets": ["thermal" in defs["StyleVolume"]["required"], "structure" in defs["StyleVolume"]["required"]],
+        "manifestStylesRequired": "styles" in MAIN["$defs"]["ManifestEntry"]["required"],
+    })
+
+
+def vector_verdicts(ctx):
+    bases = {target: load(VECTOR_DIR / path) for target, path in VECTORS["bases"].items()}
+    rows = []
+    for target in ("style", "rendition", "asset", "manifest"):
+        for vector in VECTORS.get(target, []):
+            document = patched(bases[target], vector["patch"])
+            rows.append({"name": "%s: %s" % (target, vector["name"]), "schemaValid": valid(target, document["manifest"] if target == "manifest" else document)})
+    styles, renditions = catalog_files()
+    rows += [{"name": "style file %s" % style, "schemaValid": valid("style", load(CATALOG / "🎭️styles" / style / "🔣️.json"))} for style in styles]
+    rows += [{"name": "rendition file %s/%s" % (asset, style), "schemaValid": valid("rendition", load(path))} for asset, style, path in renditions]
+    return Outcome(by_name(rows))
+
+
+def catalog_documents(ctx):
+    styles, renditions = catalog_files()
+    rows = []
+    for style in styles:
+        document = load(CATALOG / "🎭️styles" / style / "🔣️.json")
+        rows.append({"folder": style, "id": document["style"]["id"], "rendition": document["style"]["rendition"], "valid": valid("style", document)})
+    drawn = []
+    for asset, style, path in renditions:
+        document = load(path)
+        drawn.append({"name": "%s/%s" % (asset, style), "asset": document["rendition"]["asset"], "style": document["rendition"]["style"], "valid": valid("rendition", document)})
+    return Outcome({"styles": sorted(rows, key=lambda row: row["folder"]), "renditions": sorted(drawn, key=lambda row: row["name"])})
+
+
+def manifest_styles(ctx):
+    manifest = load(CATALOG / "🔣️.json")
+    _, renditions = catalog_files()
+    on_disk = {}
+    for asset, style, _ in renditions:
+        on_disk.setdefault(asset, []).append(style)
+    rows = [{"id": entry["id"], "styles": sorted(["realistic"] + on_disk.get(entry["id"], []))} for entry in manifest["entries"]]
+    return Outcome({"valid": valid("manifest", manifest), "rows": sorted(rows, key=lambda row: row["id"])})
+
+
+def loader_envelope(ctx):
+    realistic = {"x0": 0, "x1": 2, "y0": 0, "y1": 4}
+
+    def deviation(box):
+        extents = {"x": realistic["x1"] - realistic["x0"], "y": realistic["y1"] - realistic["y0"]}
+        edges = [abs(box["x0"] - realistic["x0"]) / extents["x"], abs(box["x1"] - realistic["x1"]) / extents["x"], abs(box["y0"] - realistic["y0"]) / extents["y"], abs(box["y1"] - realistic["y1"]) / extents["y"]]
+        return max(edges)
+
+    bases = {target: load(VECTOR_DIR / path) for target, path in VECTORS["bases"].items()}
+    with tempfile.TemporaryDirectory() as root:
+        styles = Path(root, "🎭️styles", "goofy")
+        styles.mkdir(parents=True)
+        (styles / "🔣️.json").write_text(json.dumps(bases["style"]), encoding="utf-8")
+        folder = Path(root, "👤️humans", "sample-figure", "🎭️styles", "goofy")
+        folder.mkdir(parents=True)
+        (folder / "🔣️.json").write_text(json.dumps(bases["rendition"]), encoding="utf-8")
+
+        def listed(category, asset):
+            base = Path(root, category, asset, "🎭️styles")
+            return ["realistic"] + (sorted(item.name for item in base.iterdir() if (item / "🔣️.json").is_file()) if base.is_dir() else [])
+
+        rendition = Path(root, "👤️humans", "sample-figure", "🎭️styles", "manga", "🔣️.json")
+        result = {
+            "styles": sorted(item.name for item in Path(root, "🎭️styles").iterdir()),
+            "rendition": json.loads(Path(folder, "🔣️.json").read_text(encoding="utf-8"))["rendition"]["asset"],
+            "missingRendition": json.loads(rendition.read_text(encoding="utf-8")) if rendition.is_file() else None,
+            "available": listed("👤️humans", "sample-figure"),
+            "unknownAsset": listed("👤️humans", "nobody"),
+            "emptyRegistry": sorted(item.name for item in Path(root, "nowhere", "🎭️styles").iterdir()) if Path(root, "nowhere", "🎭️styles").is_dir() else [],
+        }
+    return Outcome({"deviations": [round(deviation(realistic), 12), round(deviation({"x0": -0.5, "x1": 2, "y0": 0, "y1": 4}), 12), round(deviation({"x0": 0, "x1": 2, "y0": 0, "y1": 5}), 12)], "loader": result})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("schema-contract", schema_contract)
+        .oracle("vector-verdicts", vector_verdicts)
+        .oracle("catalog-documents", catalog_documents)
+        .oracle("manifest-styles", manifest_styles)
+        .oracle("loader-envelope", loader_envelope)
+    )

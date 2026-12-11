@@ -1,0 +1,21 @@
+height_m	share_percent	cover	absorptance	layer2_sd	layer4_sd	layer3_sd	layer3_record	height_status	share_status	layer2_status	layer4_status
+10	50	present	0.4	100	100			pass	pass	pass	pass
+8	60	absent	0.9	100	100			pass	pass	pass	pass
+8.01	60	absent	1	100	100			pass	fail	pass	pass
+8	50.01	absent	0.899	100	100			pass	fail	pass	pass
+8	50.01	present	0.95	100	100			pass	fail	pass	pass
+8	58	unknown	0.95	100	100			pass	unverified	pass	pass
+8	58	absent		100	100			pass	unverified	pass	pass
+8	61	unknown		100	100			pass	fail	pass	pass
+10.01	45	present	0.7	100	100			fail	pass	pass	pass
+	57	absent	0.91	100	100			unverified	unverified	pass	pass
+8	101	absent	1	100	100			pass	unverified	pass	pass
+8	57	absent	1.01	100	100			pass	unverified	pass	pass
+8	40	present	0.9	99.9	100	1500	proof	pass	pass	pass	pass
+8	40	present	0.9	100	99.9	1500	proof	pass	pass	pass	pass
+8	40	present	0.9	99.9	99.9	1499.9	proof	pass	pass	fail	fail
+8	40	present	0.9	99.9	100	1500		pass	pass	unverified	pass
+8	40	present	0.9	100	99.9		proof	pass	pass	pass	unverified
+8	40	present	0.9		100	1500	proof	pass	pass	unverified	pass
+8	40	present	0.9	-1	100	1500	proof	pass	pass	unverified	pass
+8	40	present	0.9	100	100			pass	pass	pass	pass

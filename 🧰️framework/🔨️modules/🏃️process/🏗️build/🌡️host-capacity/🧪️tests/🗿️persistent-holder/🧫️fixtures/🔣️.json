@@ -1,0 +1,44 @@
+{
+  "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, floor 2048 MB, 7000 MB held by processes the gate does not own, a resident service (2000 MB, never releases by design) and one command grant (1000 MB). The head (6000 MB) fits only if the service ended: with the service counted as reachable it freezes the stream behind it, without it the head is unreachable and holds nothing.",
+  "totalMegabytes": 16384,
+  "floorMegabytes": 2048,
+  "unmanagedMegabytes": 7000,
+  "grants": [
+    {
+      "operation": "interactive-service",
+      "megabytes": 2000
+    },
+    {
+      "operation": "command",
+      "megabytes": 1000
+    }
+  ],
+  "headMegabytes": 6000,
+  "stream": [
+    700,
+    700,
+    700
+  ],
+  "cases": [
+    {
+      "name": "an aged head that fits only once the service ended holds no line: the whole stream that fits runs",
+      "headWaitedSeconds": 1200
+    },
+    {
+      "name": "a head just beyond the reachable memory without the service holds no line either, while the classic count lets nothing through (the grants admitted since the head arrived eat the far-head share)",
+      "headWaitedSeconds": 1200,
+      "headMegabytes": 5800
+    },
+    {
+      "name": "a reachable head that is not far keeps the strict line under both counts",
+      "headWaitedSeconds": 1200,
+      "headMegabytes": 5300
+    },
+    {
+      "name": "a head that fits right now runs",
+      "headWaitedSeconds": 1200,
+      "headMegabytes": 4300
+    }
+  ],
+  "farBasisPoints": 7500
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "initial": 1,
+    "delta": "9223372036854775807",
+    "expected": 8
+  },
+  {
+    "initial": 1,
+    "delta": "-9223372036854775808",
+    "expected": 0
+  },
+  {
+    "initial": 3,
+    "delta": "2",
+    "expected": 5
+  },
+  {
+    "initial": 3,
+    "delta": "-2",
+    "expected": 1
+  }
+]

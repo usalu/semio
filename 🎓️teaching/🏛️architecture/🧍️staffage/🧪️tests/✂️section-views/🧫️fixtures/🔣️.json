@@ -1,0 +1,13 @@
+{
+  "description": "Evaluated extents in metres (minX, minY, maxX, maxY) of the two catalog objects whose markers the side view and the plan draw, at the two scales that draw markers. Read once from the evaluator at the default pose; shapely places the cut lines from them.",
+  "extents": {
+    "curtain-wall-bay": {
+      "100": { "minX": 0, "minY": 0, "maxX": 1.4, "maxY": 3.3 },
+      "50": { "minX": 0, "minY": 0, "maxX": 1.4, "maxY": 3.3 }
+    },
+    "cooking-pot": {
+      "100": { "minX": -0.125, "minY": 0, "maxX": 0.125, "maxY": 0.1 },
+      "50": { "minX": -0.125, "minY": 0, "maxX": 0.125, "maxY": 0.1 }
+    }
+  }
+}

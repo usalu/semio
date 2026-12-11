@@ -29,7 +29,10 @@
       "noiseDb": -32.75,
       "turbulenceIntensityPercent": 40.25,
       "ventMethod": "arbitrary method",
-      "ventSystemId": "same system 世界"
+      "ventSystemId": "same system 世界",
+      "unoccupiedVentilation": null,
+      "hourlyComfort": null,
+      "localThermalComfort": null
     },
     {
       "id": "same zone 世界",
@@ -52,7 +55,10 @@
       "noiseDb": 32.75,
       "turbulenceIntensityPercent": -40.25,
       "ventMethod": "",
-      "ventSystemId": "missing system"
+      "ventSystemId": "missing system",
+      "unoccupiedVentilation": null,
+      "hourlyComfort": null,
+      "localThermalComfort": null
     }
   ],
   "ventSystems": [
@@ -73,7 +79,8 @@
       "ductClass": "arbitrary duct",
       "ductTestPressurePa": 400.25,
       "ductLeakageM3SM2": -0.01,
-      "designAirflowM3H": 900.5
+      "designAirflowM3H": 900.5,
+      "inspectionEvidence": null
     },
     {
       "id": "same system 世界",
@@ -92,7 +99,8 @@
       "ductClass": "",
       "ductTestPressurePa": -400.25,
       "ductLeakageM3SM2": 0.01,
-      "designAirflowM3H": -900.5
+      "designAirflowM3H": -900.5,
+      "inspectionEvidence": null
     }
   ]
 }

@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@ -179,14 +179,19 @@
+ impl SvgImportJob {
+     pub fn new(source:&str,id:&str)->Result<Self,String> {
+         if id.is_empty(){return Err("SVG import needs a document id".into());}
+-        let root=parse_svg_xml(source)?.root.ok_or("Invalid SVG document")?;
+-        let SvgNode::Element {name,attrs,children}=&root else{return Err("Invalid SVG document".into());};
++        let mut root=parse_svg_xml(source)?.root;
++        Self::from_svg_root(&mut root,id)
++    }
++    /// 📥️ Adopts a bound SVG root only after its document metadata validates.
++    pub fn from_svg_root(root:&mut Option<SvgNode>,id:&str)->Result<Self,String> {
++        if id.is_empty(){return Err("SVG import needs a document id".into());}
++        let Some(SvgNode::Element {name,attrs,children})=root.as_ref() else{return Err("Invalid SVG document".into());};
+         if local(name)!="svg"{return Err("Invalid SVG document".into());}
+         let (width,height,_)=viewport(attrs)?;
+         let title=children.iter().find_map(|child|match child{SvgNode::Element {name,children,..} if local(name)=="title"=>Some(children.iter().filter_map(|child|match child{SvgNode::Text {text}|SvgNode::CData {text}=>Some(text.as_str()),_=>None}).collect::<String>()),_=>None}).filter(|value|!value.trim().is_empty()).unwrap_or_else(||"SVG".into());
+         let document=DrawingSnapshot {id:id.into(),title:Some(title.trim().into()),layers:semio_framework_value_persistent::list::PagedList::new(),artboard:Some(semio_s_artifact_draw_drawing_model::DrawingArtboard {width,height}),..Default::default()};
+         let user_viewport=if let Some(SvgAttributeValue::ViewBox(value))=attr(attrs,"viewBox"){[value.width,value.height]}else{[width,height]};
+-        Ok(Self {gradients:BTreeMap::new(),user_viewport,index_pending:vec![IndexWork::Node(root)],pending:Vec::new(),groups:Vec::new(),indexed:0,completed:0,document:Some(document),cancelled:false,failed:false})
++        Ok(Self {gradients:BTreeMap::new(),user_viewport,index_pending:vec![IndexWork::Node(root.take().expect("validated SVG root"))],pending:Vec::new(),groups:Vec::new(),indexed:0,completed:0,document:Some(document),cancelled:false,failed:false})
+     }
+     pub fn cancel(&mut self){self.cancelled=true;self.index_pending.clear();self.pending.clear();self.groups.clear();self.gradients.clear();self.document=None;}
+     pub fn step(&mut self,budget:usize)->Result<SvgImportProgress,String> {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs
+@@ -100,3 +100,11 @@
+     }
+ }
+ 
++#[test]
++fn prepared_svg_root_handoff_preserves_the_original_until_admitted(){
++ let mut invalid=Some(semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::schema::snapshot::SvgNode::Element{name:"other".into(),attrs:Vec::new(),children:Vec::new()});assert!(super::SvgImportJob::from_svg_root(&mut invalid,"import").is_err());assert!(invalid.is_some());
++ let cases:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
++ for case in cases.as_array().unwrap().iter().filter(|case|!case["after"].is_null()){
++  let source=case["source"].as_str().unwrap();let mut intake=semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::SvgXmlInput::new(source.to_owned());while !intake.advance(7).unwrap().ready{}let mut svg=intake.bind().unwrap();let mut root=svg.root.take();assert!(super::SvgImportJob::from_svg_root(&mut root,"").is_err());assert!(root.is_some());let mut job=super::SvgImportJob::from_svg_root(&mut root,"import").unwrap();assert!(root.is_none());assert!(job.take().is_err());while !job.step(1).unwrap().done{}assert_eq!(job.take().unwrap(),serde_json::from_value::<semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot>(case["after"].clone()).unwrap(),"{}",case["name"]);
++ }
++}

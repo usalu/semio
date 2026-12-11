@@ -29,14 +29,18 @@
           "metabolicRateMet": null,
           "rhPercent": null,
           "outdoorAirSuppliedM3H": null,
-          "co2Ppm": 800.0,
+          "co2Ppm": 800,
           "illuminanceLx": null,
           "noiseDb": null,
           "turbulenceIntensityPercent": null,
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": null
+          "clearUnoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

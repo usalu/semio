@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-semio",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796773390756,
+ "digest": "6e50e9d09f82580e",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_os_semio",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧬️semio/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 7
+ }
+}

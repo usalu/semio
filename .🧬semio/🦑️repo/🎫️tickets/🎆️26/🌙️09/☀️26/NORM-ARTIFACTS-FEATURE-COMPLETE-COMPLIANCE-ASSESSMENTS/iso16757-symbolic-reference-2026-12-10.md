@@ -1,0 +1,7 @@
+# ISO 16757 symbolic geometry references
+
+[ISO 16757-5:2025 §5.3](https://standards.iteh.ai/catalog/standards/iso/11cac163-1770-4de9-b913-b5642ae60766/iso-16757-5-2025) places graphical-symbol geometry on the XY plane. The existing model explicitly resolves a geometry reference to the referenced object's shape. The symbolic assessment now follows that same relationship, carrying the consumer's frame into the referenced shape; the earlier assessment stopped at every reference.
+
+The existing 10,000-node traversal budget also bounds cyclic references. Missing targets, references to parameter-bound shapes, cycles, unsupported primitives and unsupported Boolean operations remain UnverifiedBasis. The 1e-12 m numerical round-off tolerance is an implementation convention, not a normative tolerance. The check does not establish the symbolic identity or complete IFC representation of a product.
+
+The neutral fixture includes a flat referenced box, the same reference lifted and tilted, an unresolved reference, a parameter-bound target, and a cycle. `verify-iso16757-symbolic-references.py` compiled the actual production geometry module with a lightweight model harness; its six resulting verdicts agreed with NumPy 2.5.0 homogeneous-coordinate geometry and the fixture. The report-level in-crate test consumes the same fixture but was not run while consolidated native builds are active. ISO-15's bilingual trace was updated and the Rust twin regenerated using the canonical generator.

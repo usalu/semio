@@ -1,0 +1,7 @@
+[
+  {"path":".fseventsd/no_log","error":"EACCES","expected":true},
+  {"path":".fseventsd/no_log","error":"EPERM","expected":false},
+  {"path":".metadata_never_index","error":"EACCES","expected":true},
+  {"path":".semio-overlay-volume","error":"EACCES","expected":false},
+  {"path":".semio-overlay-volume","error":"ENOENT","expected":false}
+]

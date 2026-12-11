@@ -1,0 +1,5 @@
+# WGPU Browser Closure Repair
+
+The managed Sourcing WGPU browser build refused two newly imported modules: the actor wire-turn host receipt and the WGPU attributed-document-effect helper. The checked-in closure generator derived the complete current bundler graph and updated the WGPU generator taxonomy and project input declarations, admitting both files and removing one no-longer-read generated ui-axes module. No authored import or runtime implementation was changed.
+
+The real closure check failed before generation and passed afterward. The production in-memory browser projection then rendered all three entries without unowned or unused inputs: frame-worker 420 inputs, browser-boot 390, renderer-boot 393, 504 distinct captured inputs and three outputs. The existing SQLite-oracled concurrent closure projection unit passed. Ticket scripts `wgpu-browser-closure-preflight.ts` and `wgpu-projection-preflight.ts` repeat these checks without writing generated browser assets. No full WGPU build, server, or browser acceptance was run.

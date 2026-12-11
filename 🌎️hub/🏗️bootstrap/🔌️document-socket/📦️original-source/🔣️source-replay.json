@@ -1,0 +1,41 @@
+{
+  "length": 11,
+  "cases": [
+    {
+      "offset": 0,
+      "length": 5,
+      "end": 5,
+      "passes": 0
+    },
+    {
+      "offset": 0,
+      "length": 5,
+      "end": null,
+      "passes": 0
+    },
+    {
+      "offset": 5,
+      "length": 6,
+      "end": 11,
+      "passes": 1
+    },
+    {
+      "offset": 5,
+      "length": 6,
+      "end": null,
+      "passes": 1
+    },
+    {
+      "offset": 0,
+      "length": 11,
+      "end": 11,
+      "passes": 2
+    },
+    {
+      "offset": 0,
+      "length": 11,
+      "end": null,
+      "passes": 2
+    }
+  ]
+}

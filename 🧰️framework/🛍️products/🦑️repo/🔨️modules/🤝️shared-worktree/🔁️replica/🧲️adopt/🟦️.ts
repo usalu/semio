@@ -8,7 +8,7 @@ import {compileIgnoreV1,hashFileV1,linkRefusalV1,refusePathV1,scanSharedV1,share
 import {diffTreeV1,gitStateV1,indexRealmV1,readTreeV1,requestRebaseV1,resolveGitV1,updateIndexV1,writeTreeV1} from "../../🌿️git/🟦️.ts";
 import {normaliseNamesV1} from "../🥾️bootstrap/🟦️.ts";
 import {tendBlobsV1} from "../🛬️materialise/🟦️.ts";
-import {applyQueue,closeReplicaV1,CompactTableV1,enqueueId,filesKey,queueKey,foldInto,foldStoreV1,guarded,localPathsV1,openReplicaV1,persist,publishOnceV1,settle,storeReachableV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1} from "../🟦️.ts";
+import {applyQueue,closeReplicaV1,CompactTableV1,enqueueId,filesKey,queueKey,foldInto,foldStoreV1,storeHeldFoldV1,guarded,localPathsV1,openReplicaV1,persist,publishOnceV1,settle,storeReachableV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1} from "../🟦️.ts";
 
 /** 🧲️ What one local path becomes when an existing repository is adopted into the fleet, decided from the content and never from a modification time: `same` is adopted as it is, `materialise` is missing locally and comes from the store, `publish` is local work at a path the fleet does not hold (or deleted while the repository's base never had it), `edit` is local work on top of a fleet version that has not changed since the repository's base and is published as a new edit, `stale` is an older version of what the fleet holds or a file the fleet deleted since, so the fleet wins and nothing is published, `conflict` was changed here and in the fleet since the base, so the fleet's version stays and the local one is kept in `lost/`, `nested` is the root of a nested repository and is left alone. */
 export type AdoptCategoryV1="same"|"materialise"|"publish"|"edit"|"stale"|"conflict"|"nested";
@@ -385,7 +385,7 @@ async function ignoreOf(worktree:string,manifest:CompactTableV1,storeRoot:string
 export async function planAdoptV1(options:ReplicaOptionsV1,adopt:Pick<AdoptOptionsV1,"sample">,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<AdoptPlanV1>{
  const settings=settle(options);
  if(!await storeReachableV1(settings.storeRoot))throw Error(`Replica store not found: ${settings.storeRoot}`);
- const folded=await foldStoreV1(settings.storeRoot,signal,sink,settings.now),{ignore}=await ignoreOf(settings.worktree,folded.manifest,settings.storeRoot);
+ const folded=await foldStoreV1(settings.storeRoot,storeHeldFoldV1(settings.storeRoot),signal,sink,settings.now),{ignore}=await ignoreOf(settings.worktree,folded.manifest,settings.storeRoot);
  const result=await survey(settings.worktree,settings.storeRoot,folded.manifest,guarded(ignore),adopt.sample,settings.concurrency,settings.modeless,sink,signal);
  return {...result.plan,dryRun:true};
 }
@@ -455,6 +455,10 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
  try{
   let marker:Marker|undefined;
   try{marker=JSON.parse(await readFile(markerFile(worktree),"utf8")) as Marker;}catch{marker=undefined;}
+  if(marker?.step==="reported"){
+   const done=JSON.parse(await readFile(`${join(paths.lost,`adopt-${marker.stamp}`)}.json`,"utf8")) as AdoptReportV1;
+   return {plan:{...emptyPlan(marker),renamed:done.renamed,dryRun:false},report:done,files:replica.files.size+replica.queue.size,adopted:marker.counts.same,queued:replica.queue.size};
+  }
   if(marker===undefined){
    if(replica.files.size>0)throw new AdoptRefusedV1("already-joined");
    marker={version:1,step:"begin",stamp:stampOf(settings.now()),startedMs:settings.now(),force:adopt.force,fleetTip:null,preTree:null,stageLost:null,counts:empty(),nested:[]};
@@ -465,7 +469,7 @@ export async function adoptV1(options:ReplicaOptionsV1,adopt:AdoptOptionsV1,sign
   const {manifest,files,book}=replica;
   let plan:Survey|undefined;
   if(!reached("files")){
-   const folded=await foldInto(storeRoot,manifest,signal,sink,settings.now);
+   const folded=await foldInto(storeRoot,manifest,signal,sink,settings.now,storeHeldFoldV1(storeRoot));
    Object.assign(replica.cursors,folded.cursors);
    if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,settings.now());}catch{}}
    const {ignore,localText}=await ignoreOf(worktree,manifest,storeRoot);

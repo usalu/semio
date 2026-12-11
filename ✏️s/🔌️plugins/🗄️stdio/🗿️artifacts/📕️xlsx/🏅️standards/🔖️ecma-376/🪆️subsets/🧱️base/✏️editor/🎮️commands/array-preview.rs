@@ -40,6 +40,7 @@ pub use semio_s_artifact_stdio_xlsx_base_numeric::lexer;
 #[path = "array-formula-loan.rs"]
 pub mod formula_loan;
 pub use semio_s_artifact_stdio_xlsx_base_numeric::parser;
+pub use semio_s_artifact_stdio_xlsx_base_numeric::range_expression;
 #[path = "numeric-parser-owner.rs"]
 pub mod parser_owner;
 #[path = "numeric-parser-storage.rs"]
@@ -50,6 +51,8 @@ pub mod program_ingress;
 pub mod numeric_evaluator;
 #[path = "numeric-reference.rs"]
 pub mod numeric_reference;
+#[path = "range-expression-work.rs"]
+pub mod range_expression_work;
 
 /// 🔤 Owns one preview while reading its original expression incrementally.
 pub struct NumericPreview {
@@ -116,6 +119,12 @@ impl NumericPreview {
         Ok(self.preview.as_ref().and_then(ArrayCreationPreview::formula).ok_or_else(||ValueError::invariant("numeric preview formula absent"))?.len())
     }
 
+    /// 📐 Reports the original validated destination rectangle on its issued source.
+    pub fn destination_bounds(&self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,cx:&StepContext<'_>)->Result<(u32,u32,u32,u32),ValueError>{
+        self.reference_preview(read,generation,revision,owner,cx)?.inverse_source(read.snapshot()).map(|(_,bounds)|bounds).map_err(ValueError::invariant)
+    }
+
+    /// 🔐 Borrows the exact formula while its original worksheet source remains current.
     pub(crate) fn reference_formula<'a>(&'a self, read: &OriginalWorksheetRead, generation: u64, revision: [u8; 32], owner: &Arc<XlsxSnapshot>, cx: &StepContext<'_>) -> Result<&'a str, ValueError> {
         self.parser_source(read, generation, revision, owner, cx)?;
         self.preview.as_ref().and_then(ArrayCreationPreview::formula).ok_or_else(|| ValueError::invariant("numeric preview formula absent"))
@@ -461,6 +470,9 @@ pub struct ArrayVacancyScan {
 enum VacancyAction { Scan, Clear, Select(OverlapStorage), Grow, Release }
 
 impl ArrayVacancyScan {
+    /// 🚫 Reports an expected unavailable rectangle without consuming its retirement owner.
+    pub fn unavailable(&self) -> bool { matches!(self.outcome, Some(Err("array rectangle contains an occupied cell" | "array rectangle overlaps merged cells" | "array rectangle overlaps an existing array formula"))) }
+
     /// 📏 Quotes the current scan, result handoff, growth or scratch release step.
     pub fn demand(&self, numeric: &NumericPreview) -> Result<RetirementDemand, ValueError> {
         Ok(match self.action(numeric)? {

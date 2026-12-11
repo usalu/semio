@@ -54,6 +54,16 @@ impl WorkbookPostCompare {
         Ok((demand,child_work.checked_add(projection_work).and_then(|n|n.checked_add(2)).ok_or_else(changed)?))
     }
 
+    /// 📦 Quotes the paid workbook projection and selected equality child items.
+    pub fn item_demand<S:WorkbookPartStorage>(&self,path:&WorkbookPostPathProof,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,workbook:&StoreWorkbookSource,body:usize,maximum:u64)->Result<usize,ValueError>{
+        if self.quote(path,original,post,workbook,body,maximum)?.1==0{return Ok(0)}
+        let(projection,work)=projection_quote::<S>()?;
+        let child_body=body.saturating_sub(projection.copy_bytes.saturating_add(2*size_of::<Option<PendingProjection>>()));
+        let child_maximum=maximum.saturating_sub(work.saturating_add(2));
+        let child=workbook.with_quote_part(original,|part|path.with_quote_roots(original,post,&part,|left,right|self.equality.advance_item_demand(left,right,child_body,child_maximum)))?;
+        1usize.checked_add(child).ok_or_else(changed)
+    }
+
     /// ⏭ Drives or exactly recovers the resident XML comparison without repaying projections.
     pub fn advance_into<'r,S:WorkbookPartStorage>(&mut self,path:&WorkbookPostPathProof,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,workbook:&StoreWorkbookSource,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r,RetainedCloneStep>,recover:bool)->Result<Done<'r,RetainedCloneStep>,ValueError>{
         let base=effect.performed_work();let mut work=0u128;
@@ -61,7 +71,7 @@ impl WorkbookPostCompare {
             if recover {if self.flight.idle()||self.projection.is_none(){return Err(changed().into())}}
             else {
                 let(demand,needed)=self.quote(path,original,post,workbook,body,maximum)?;
-                if needed==0||needed>maximum||body<demand.copy_bytes||effect.remaining_work_units()?<needed||!retained_clone_grant_admits(effect.grant(),demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
+                if needed==0||needed>maximum||body<demand.copy_bytes||effect.grant().maximum_items<self.item_demand(path,original,post,workbook,body,maximum)?||effect.remaining_work_units()?<needed||!retained_clone_grant_admits(effect.grant(),demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
             }
             let(projection_demand,projection_work)=projection_quote::<S>()?;
             let header=2*size_of::<Option<PendingProjection>>();
@@ -86,9 +96,10 @@ impl WorkbookPostCompare {
                 (left,right)
             };
             let receipt=self.projection.ok_or_else(changed)?.progress;
+            let mut child_grant=effect.grant();child_grant.maximum_items=child_grant.maximum_items.checked_sub(receipt.copied_items).ok_or_else(changed)?;
             let child=semio_framework_replication_retained::retained_routed!(self.flight,effect,recover,1,child_body,child_maximum,None,work,
-                |r| self.equality.advance_into(left,right,child_body,child_maximum,effect,r,false),
-                self.equality.advance_into(left,right,child_body,child_maximum,effect,r,true));
+                |r| self.equality.advance_into(left,right,child_body,child_maximum,&mut effect.nested_within(child_grant,child_maximum),r,false),
+                self.equality.advance_into(left,right,child_body,child_maximum,&mut effect.nested_within(child_grant,child_maximum),r,true));
             let child_progress=match &child{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};
             let mut progress=receipt.checked_add(child_progress)?;
             if !effect.performed(1).map_err(|error|add_progress(error,progress))?{return Err(changed().with_retained_progress(progress).into())}

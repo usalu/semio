@@ -6,10 +6,10 @@ use semio_plugin::PanelTabDefinition;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, verification_catalogue_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, verification_catalogue_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_en1993_model::rolled_heb_catalogue;
-use semio_s_artifact_norm_en1993_checks::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_artifact_norm_en1993_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases;
 use semio_s_artifact_norm_en1993_checks::AnnexParams;
 use semio_s_plugin_norm_compliance::AnnexChoice;
@@ -26,7 +26,9 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables — same γ_M and rolled HEB properties `evaluate()` reads.
 pub fn reference_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
-    vec![partial_factor_table(), section_property_table(), spec_trace_table(&SPEC_TRACE), verification_catalogue_table::<En1993Cases>("EN 1993", AnnexChoice::En, "", locale)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([partial_factor_table(), section_property_table(), verification_catalogue_table::<En1993Cases>("EN 1993", AnnexChoice::En, "", locale)]);
+    tables
 }
 
 fn partial_factor_table() -> CatalogueTable {
@@ -78,7 +80,20 @@ fn section_property_table() -> CatalogueTable {
 }
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(locale), locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow], report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<En1993Cases>(&examples, &reference_tables(locale), rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
+
+#[cfg(test)]
+mod overview_tests {
+    use super::*;
+
+    #[test]
+    fn fire_workflow_retains_the_unmodelled_case() {
+        let tables = reference_tables(semio_ui_locale::Locale::En);
+        let fire = tables.iter().find(|table| table.id == "spec-trace-fire").unwrap();
+        assert!(fire.rows.iter().any(|row| row.id == "V-609"));
+        assert!(fire.rows.iter().any(|row| row.id == "V-901"));
+    }
+}

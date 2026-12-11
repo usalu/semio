@@ -1,0 +1,5 @@
+# Relink TypeScript Parity — 2026-12-10
+
+The TypeScript mutation type and native JSON codec carry optional original history metadata; the cold evaluator revokes hash and state for changed paths, restores them for an inverse, and preserves true no-ops. The retained decision compares the restoration hash and nullable state. ImageLinkPatch parsing and application, GraphQL definitions, JSON Schema and protobuf declarations now include hash and state. These fields are document state, not authorization for a payload read.
+
+relink-ts-check.ts executes the actual TypeScript evaluator and diff application against the four neutral cases and compares result and exact undo with Lodash. It also checks native JSON roundtrips, actual retained decisions, and same-path metadata restoration. All checks passed through repo tools exec --light bun. No full TypeScript typecheck or Rust compilation has run. The separate Hub original query remains an unmounted internal operation and has not run an actual trusted codec/session integration test.

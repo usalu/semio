@@ -1,0 +1,63 @@
+
+const ownSha=(()=>{try{return sha(readFileSync(fileURLToPath(import.meta.url)));}catch{return undefined;}})();
+const directedFile=root=>join(root,".cache","f","boot","directed-restart.json");
+const handledFile=root=>join(root,".cache","f","boot","directed-handled.json");
+const envMs=(environment,name,fallback,minimum)=>{const value=Number(environment[name]);return Number.isFinite(value)&&value>=minimum?value:fallback;};
+const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs"];
+
+/** 🔎️ The verdict on the content of an order file for the boot stage (`SupervisorDirective` of the supervisor schema; twin of `directiveVerdictV1` in `../🛟️supervisor/🟦️.ts` and `directive_verdict` of its Rust crate, all three play the same fixture rows): `idle` when there is no file or its sequence was handled, `refused` when it is no closed order (`shape`) or names another origin (`origin`), else `due`.
+ * @see ../🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json `directive` */
+export function directiveVerdictV1(value,originId,handled){
+ if(value===undefined)return {kind:"idle"};
+ if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
+ const count=(item,low,high)=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
+ if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000)))return {kind:"refused",why:"shape"};
+ if(value.originId!==originId)return {kind:"refused",why:"origin"};
+ return value.sequence<=handled?{kind:"idle"}:{kind:"due",directive:value};
+}
+
+/** 🗣️ The bilingual words of one outcome of an order. */
+export function directedMessageV1(state,sequence,by,why){
+ if(state==="refused")return {en:`The boot stage ignores the order of ${by}: ${why==="origin"?"it names another origin":"it is not a closed order"}`,de:`Die Boot-Stufe ignoriert den Auftrag von ${by}: ${why==="origin"?"er nennt einen anderen Ursprung":"er ist kein geschlossener Auftrag"}`};
+ if(state==="restarted")return {en:`The boot stage restarted after the directed restart ${sequence} of ${by}`,de:`Die Boot-Stufe wurde nach dem angewiesenen Neustart ${sequence} von ${by} neu gestartet`};
+ return {en:`The boot stage stopped the daemon on the directed restart ${sequence} of ${by} and exits for its respawn (not a watchdog kill)`,de:`Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart ${sequence} von ${by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)`};
+}
+
+const originOf=root=>{const machine=readJson(join(root,".cache","f","machine.json"));return typeof machine?.originId==="string"&&typeof machine.storeRoot==="string"?{originId:machine.originId,store:machine.storeRoot}:undefined;};
+const handledSequence=root=>{const value=readJson(handledFile(root));return Number.isInteger(value?.sequence)&&value.sequence>=0?value.sequence:0;};
+
+/** 📣️ Records one outcome of an order locally (`.cache/f/boot/directed-restart.json`) and publishes it as `supervisor-outcome.json` into the origin folder of the store, bounded by `storeMs`; never throws. */
+async function publishDirected(root,outcome,storeMs){
+ const body=JSON.stringify(outcome);
+ try{writeAtomic(directedFile(root),body);}catch{}
+ const where=originOf(root);
+ if(where===undefined)return;
+ try{
+  const directory=join(where.store,"v1","origins",where.originId),temporary=join(directory,`.supervisor-outcome.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
+  await timed((async()=>{try{await fs.writeFile(temporary,body);await fs.rename(temporary,join(directory,"supervisor-outcome.json"));}catch(error){await fs.rm(temporary,{force:true}).catch(()=>{});throw error;}})(),storeMs);
+ }catch{}
+}
+
+async function readDirective(root,storeMs){
+ const where=originOf(root);
+ if(where===undefined)return undefined;
+ let raw;
+ try{raw=await timed(fs.readFile(join(where.store,"v1","origins",where.originId,"supervisor-restart.json"),"utf8"),storeMs);}catch{return undefined;}
+ let value=null;
+ try{value=JSON.parse(raw);}catch{}
+ const verdict=directiveVerdictV1(value,where.originId,handledSequence(root)),found=typeof value==="object"&&value!==null?value:{};
+ return {verdict,digest:sha(raw),by:typeof found.by==="string"&&/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)?found.by:"unknown",sequence:Number.isInteger(found.sequence)?found.sequence:0};
+}
+
+async function confirmDirected(root,storeMs){
+ const earlier=readJson(directedFile(root));
+ if(earlier?.state!=="stopping"||earlier.pid===process.pid)return;
+ await publishDirected(root,{...earlier,state:"restarted",pid:process.pid,atMs:Date.now(),message:directedMessageV1("restarted",earlier.sequence,earlier.by)},storeMs);
+}
+
+/** 🔄️ Whether the installed boot program is newer than the one this process runs: the manifest names a higher `bootVersion` and a `boot.mjs` of another hash, and the installed files are intact. Only the installed `boot.mjs` itself refreshes (never `boot.prev.mjs`, the fallback), so a failing new program cannot make the old one restart in a loop. */
+export function bootRefreshDueV1(entry,running=ownSha,runningVersion=bootVersionV1,runningFile=fileURLToPath(import.meta.url)){
+ if(running===undefined||basename(runningFile)!=="boot.mjs")return false;
+ const manifest=readJson(join(entry,"entry.json")),installed=manifest?.files?.["boot.mjs"]?.sha256;
+ return typeof installed==="string"&&installed!==running&&Number.isInteger(manifest.bootVersion)&&manifest.bootVersion>runningVersion&&verifyV1(entry).length===0;
+}

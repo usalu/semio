@@ -47,3 +47,15 @@ test("a ready worker writes nothing on the timer, and the timer stops",async()=>
   expect(world.read().updatedMs).toBe(written);
  }finally{world.liveness.stop();rmSync(world.store,{recursive:true,force:true});}
 });
+
+test("a write the closed store gate skipped is retried by the next beat and does not use up the heartbeat slot, whatever the state",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"ready-liveness-gate-")),w={clock:1_000_000};
+ try{
+  const status=createReadyStatusV1({store,origin:"g1-m94",platform:"linux",now:()=>w.clock}),file=join(store,"v1","origins","g1-m94","ready.json");
+  status.update({state:"ready",ready:true});
+  expect(()=>readFileSync(file,"utf8")).toThrow();
+  expect(await storeGateV1.settle(store)).toBe("ok");
+  status.heartbeat();
+  expect(JSON.parse(readFileSync(file,"utf8")).state).toBe("ready");
+ }finally{rmSync(store,{recursive:true,force:true});}
+});

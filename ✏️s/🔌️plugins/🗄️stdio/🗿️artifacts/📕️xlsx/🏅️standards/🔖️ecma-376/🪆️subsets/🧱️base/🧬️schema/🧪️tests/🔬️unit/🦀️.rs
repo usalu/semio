@@ -13,6 +13,52 @@ use semio_s_artifact_stdio_zip::opc::{self, OpcPackage, RELS_CONTENT_TYPE, REL_T
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxWorkbook;
 
+#[test]
+fn worksheet_window_validates_offscreen_values_and_resolves_offscreen_formula_master() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet, project_worksheet_index};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("projection.json")).unwrap();
+    let xml = fixture["worksheet"].as_str().unwrap();
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], ..Default::default() });
+    let path = snapshot.worksheet_part_paths().remove(0);
+    snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(xml).unwrap();
+    let id = project_worksheet_index(&snapshot).unwrap()[0].0.clone();
+    let sheet = prepare_selected_worksheet(&snapshot, &id).unwrap();
+    let cells = sheet.project_window(0..1, 1..2).unwrap();
+    assert_eq!(sheet.project_matching(|_| true, |row, column| row == 1 && column == 1).unwrap(), cells);
+    assert_eq!(cells.len(), 1);
+    assert_eq!(cells[0].value, XlsxCellValue::Formula { expr: fixture["visibleFormula"].as_str().unwrap().into(), cached: Some(Box::new(XlsxCellValue::Number(fixture["visibleCached"].as_f64().unwrap()))) });
+    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(encode_xlsx(&snapshot).unwrap())).unwrap();
+    assert_eq!(oracle.worksheet_range("Sheet1").unwrap().get_value((0, 1)), Some(&calamine::Data::Float(fixture["visibleCached"].as_f64().unwrap())));
+    for key in ["badNumber", "badSharedString"] {
+        let invalid = xml.replace("</row>", &format!("{}</row>", fixture[key].as_str().unwrap()));
+        snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&invalid).unwrap();
+        assert!(prepare_selected_worksheet(&snapshot, &id).is_err(), "{key}");
+    }
+    let invalid = xml.replace("</row>", &format!("{}{}</row>", fixture["badNumber"].as_str().unwrap(), fixture["badAddress"].as_str().unwrap()));
+    snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&invalid).unwrap();
+    let expected = snapshot.project_workbook().unwrap_err().to_string();
+    let actual = match prepare_selected_worksheet(&snapshot, &id) { Ok(_) => panic!("expected malformed address"), Err(error) => error.to_string() };
+    assert_eq!(actual, expected);
+}
+
+/// 🪟️ A bounded row projection retains physical order, duplicates and offscreen dependencies.
+#[test]
+fn worksheet_window_skips_offscreen_row_cells_after_full_validation(){
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet,project_worksheet_index};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::visit_worksheet_cells;
+    let law:serde_json::Value=serde_json::from_str(include_str!("projection-rows.json")).unwrap();let xml=law["worksheet"].as_str().unwrap();
+    let mut snapshot=build_minimal_xlsx(XlsxWorkbook{sheets:vec![XlsxSheet{name:"Sheet1".into(),cells:Vec::new()}],..Default::default()});let path=snapshot.worksheet_part_paths().remove(0);snapshot.xml_part_mut(&path).unwrap().document=xml_document_from_text(xml).unwrap();
+    let id=project_worksheet_index(&snapshot).unwrap()[0].0.clone();let sheet=prepare_selected_worksheet(&snapshot,&id).unwrap();
+    for window in law["windows"].as_array().unwrap(){let start=window["start"].as_u64().unwrap() as usize;let end=window["end"].as_u64().unwrap() as usize;let left=window["columns"][0].as_u64().unwrap() as usize;let right=window["columns"][1].as_u64().unwrap() as usize;
+        let actual=sheet.project_window(start..end,left..right).unwrap();let full=sheet.project_matching(|_| true, |row,col|(start..end).contains(&((row-1) as usize))&&(left..right).contains(&(col as usize))).unwrap();assert_eq!(actual,full);assert_eq!(actual.iter().map(|cell|cell.row).collect::<Vec<_>>(),window["rows"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u32).collect::<Vec<_>>());
+        let cached=|cell:&XlsxCell|match &cell.value{XlsxCellValue::Number(n)=>*n,XlsxCellValue::Formula{cached:Some(value),..}=>match &**value{XlsxCellValue::Number(n)=>*n,_=>panic!("numeric cached value")},_=>panic!("numeric value")};assert_eq!(actual.iter().map(cached).collect::<Vec<_>>(),window["values"].as_array().unwrap().iter().map(|v|v.as_f64().unwrap()).collect::<Vec<_>>());}
+    let follower=sheet.project_window(2..3,2..3).unwrap();assert!(matches!(&follower[0].value,XlsxCellValue::Formula{expr,..} if expr == "C3+1"));
+    let doc=xml_document_from_text(xml).unwrap();let mut visited=0;visit_worksheet_cells(doc.root.as_ref().unwrap(),std::convert::identity,|row|row==2,|_,_,_,_|{visited+=1;Ok(())}).unwrap();assert_eq!(visited,2);
+    let broken=xml.replace("<c r=\"A4\">","<c r=\"A3\">");let doc=xml_document_from_text(&broken).unwrap();assert!(visit_worksheet_cells(doc.root.as_ref().unwrap(),std::convert::identity,|row|row==2,|_,_,_,_|Ok(())).is_ok());assert!(visit_worksheet_cells(doc.root.as_ref().unwrap(),std::convert::identity,|_|true,|_,_,_,_|Ok(())).is_err());
+    let bad=xml.replace("</sheetData>",&format!("<row r=\"2\">{}</row></sheetData>",law["badCell"].as_str().unwrap()));snapshot.xml_part_mut(&path).unwrap().document=xml_document_from_text(&bad).unwrap();assert!(prepare_selected_worksheet(&snapshot,&id).is_err());
+}
+
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
 fn cell(row: u32, col: u32, value: XlsxCellValue) -> XlsxCell {
     XlsxCell { row, col, value }
@@ -265,6 +311,7 @@ async fn decode_recognizes_strict_office_document_and_shared_strings_relationshi
 /// this artifact's OWN early-warning, plus direct coverage of the mutations/diff facets the
 /// framework's `m5` auto-discovery does not reach at all.
 mod conformance_laws {
+    use super::demo_xlsx_snapshot;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::*;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::refusal::XlsxError;
@@ -479,4 +526,46 @@ fn insertion_history_inputs_preserve_identity_and_reject_forged_namespace() {
     leaf.address.worksheet.namespace_uri = "http://purl.oclc.org/ooxml/spreadsheetml/main".into();
     assert!(!apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty());
     assert_eq!(snapshot, unchanged);
+}
+
+/// 📄️ The demo `stdio.xlsx` document — a genuinely non-trivial `XlsxSnapshot` with `SharedString`, `Number`, `Boolean`,
+/// `Formula` (with a cached value) and `InlineString` cells on two sheets, plus one unmodeled XML part (`xl/styles.xml`)
+/// carried verbatim in the XML authority lane. Stated in the package
+/// normal form (XML parts path-ascending), so it is a fixed point of `encode_xlsx`/`decode_xlsx`. The single source of truth
+/// for `📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio`/`🎒️.pack.semio` (literally this snapshot's `print_dsl`/`encode_pack`
+/// output, asserted by `fixture_honesty_law`).
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn demo_xlsx_snapshot() -> XlsxSnapshot {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxSheet};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    use semio_s_artifact_stdio_xml::schema::snapshot::{XmlDocument, XmlNode};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart;
+    const STYLES_PART: &str = "xl/styles.xml";
+    const STYLES_CONTENT_TYPE: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml";
+    let workbook = XlsxWorkbook {
+        sheets: vec![
+            XlsxSheet {
+                name: "Sheet1".into(),
+                cells: vec![
+                    XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) },
+                    XlsxCell { row: 1, col: 1, value: XlsxCellValue::SharedString(1) },
+                    XlsxCell { row: 2, col: 0, value: XlsxCellValue::SharedString(2) },
+                    XlsxCell { row: 2, col: 1, value: XlsxCellValue::Number(95.5) },
+                    XlsxCell { row: 3, col: 0, value: XlsxCellValue::Boolean(true) },
+                    XlsxCell { row: 3, col: 1, value: XlsxCellValue::Formula { expr: "SUM(B2:B2)".into(), cached: Some(Box::new(XlsxCellValue::Number(95.5))) } },
+                ],
+            },
+            XlsxSheet { name: "Totals".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Total Score".into()) }] },
+        ],
+        shared_strings: vec!["Name".into(), "Score".into(), "Alice".into()],
+    };
+    let mut snap = build_minimal_xlsx(workbook);
+    snap.opc.content_types.set_override(STYLES_PART, STYLES_CONTENT_TYPE);
+    snap.xml_parts.push(XlsxXmlPart {
+        path: STYLES_PART.into(),
+        content_type: STYLES_CONTENT_TYPE.into(),
+        document: XmlDocument { root: Some(XmlNode::Element { name: "styleSheet".into(), attrs: vec![semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::attr("xmlns", semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS)], children: Vec::new() }), ..XmlDocument::default() },
+    });
+    snap.xml_parts.sort_by(|left, right| left.path.cmp(&right.path));
+    snap
 }

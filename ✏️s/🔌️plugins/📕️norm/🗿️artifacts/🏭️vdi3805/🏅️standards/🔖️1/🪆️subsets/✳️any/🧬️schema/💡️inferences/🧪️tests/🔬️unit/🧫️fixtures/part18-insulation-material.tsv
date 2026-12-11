@@ -1,0 +1,10 @@
+case	family	date	count	edits	expected
+before	710.51	201308	10	10=2	scope
+basic	710.51	201309	2		-
+corrected-order	710.51	201309	10	3=10;4=20;5=0.25;6=42;7=30;8=0.1;9=1;10=1	-
+invalid-article-and-flag	710.51	201309	10	5=0.25;6=0;7=42;8=1;9=1;10=2	6,10
+invalid-index	710.51	201309	2	2=2147483648	2
+invalid-references	710.51	201309	9	3=x;4=x;6=0;7=x;9=x	3,4,6,7,9
+invalid-numerics	710.51	201309	10	5=NaN;8=inf;10=2	5,8,10
+optional-empty	710.51	201309	10		-
+article-max	710.51	201309	6	6=2147483647	-

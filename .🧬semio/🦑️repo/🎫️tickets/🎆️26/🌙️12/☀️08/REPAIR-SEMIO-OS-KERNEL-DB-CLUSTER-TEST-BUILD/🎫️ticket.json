@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Os Kernel Db Cluster Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-os-kernel-db-cluster` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0308 mismatched types (🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🌐️cluster/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:173). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-services-tests -p semio-os-kernel-db-cli -p semio-os-kernel-db-conflict -p semio-os-kernel-db-engine-handle -p semio-os-kernel-db-engine-catalog-create -p semio-os-kernel-db-engine-catalog-read -p semio-os-kernel-db-engine -p semio-os-kernel-db-engine-capability-open -p semio-os-kernel-db-engine-catalog-bootstrap -p semio-os-kernel-db-engine-base -p semio-os-kernel-db-ids -p semio-os-kernel-db-cluster -p semio-os-kernel-db-policy -p semio-os-kernel-db-actor -p semio-os-kernel-db-observe -p semio-os-kernel-db-durability -p semio-os-kernel-db-wal -p semio-os-kernel-db-wal-log -p semio-os-kernel-db -p semio-os-kernel-db-snapshot -p semio-os-kernel-db-projection -p semio-os-kernel-db-sync -p semio-os-kernel-db-sync-laws -p semio-os-kernel-db-query`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 23:25:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-os-kernel-db-cluster` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0308 mismatched types (🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🌐️cluster/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:173). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-services-tests -p semio-os-kernel-db-cli -p semio-os-kernel-db-conflict -p semio-os-kernel-db-engine-handle -p semio-os-kernel-db-engine-catalog-create -p semio-os-kernel-db-engine-catalog-read -p semio-os-kernel-db-engine -p semio-os-kernel-db-engine-capability-open -p semio-os-kernel-db-engine-catalog-bootstrap -p semio-os-kernel-db-engine-base -p semio-os-kernel-db-ids -p semio-os-kernel-db-cluster -p semio-os-kernel-db-policy -p semio-os-kernel-db-actor -p semio-os-kernel-db-observe -p semio-os-kernel-db-durability -p semio-os-kernel-db-wal -p semio-os-kernel-db-wal-log -p semio-os-kernel-db -p semio-os-kernel-db-snapshot -p semio-os-kernel-db-projection -p semio-os-kernel-db-sync -p semio-os-kernel-db-sync-laws -p semio-os-kernel-db-query`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

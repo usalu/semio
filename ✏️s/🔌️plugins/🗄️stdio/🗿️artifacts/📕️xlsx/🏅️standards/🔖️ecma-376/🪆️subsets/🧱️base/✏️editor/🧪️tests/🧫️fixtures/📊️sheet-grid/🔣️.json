@@ -69,6 +69,22 @@
       }
     },
     {
+      "id": "worksheet-boundary",
+      "sheetName": "Boundary",
+      "cells": [
+        {
+          "row": 1048576,
+          "column": 16383,
+          "value": { "kind": "number", "value": 7 }
+        }
+      ],
+      "expectedRows": 1048576,
+      "expectedColumns": 16384,
+      "expectedEditorRows": 1048576,
+      "expectedEditorColumns": 16384,
+      "vacancy": { "row": 1, "column": 0, "draft": "42" }
+    },
+    {
       "id": "formula-sheet",
       "sheetName": "Formula",
       "cells": [

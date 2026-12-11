@@ -4,7 +4,7 @@ name = "semio-framework-replica-sidecars"
 version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
-description = "The sidecars of the replica daemon: the topology rules, the adoption protocol (record and lease) and the supervisor of the children"
+description = "The sidecars of the replica daemon: the topology rules, the adoption protocol (record and lease), the supervisor of the children and the pure rules of the fleet mesh and healer"
 
 [package.metadata.semio]
 role = "framework"
@@ -26,5 +26,6 @@ semio-framework-process-identity = { path = "../../../../../../../../🔨️modu
 semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
 semio-framework-process-machine-state = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-schema-validator.workspace = true
 serde_json = { workspace = true }

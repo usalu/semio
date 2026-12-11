@@ -1,6 +1,6 @@
 //! 🧭️ The leaf edits of the EN1993 editor: the typed rule table is the crate `semio-s-artifact-norm-en1993-mutations-edit-rules`. See [`semio_s_artifact_norm_en1993_mutations_edit_rules`].
 
-pub use semio_s_artifact_norm_en1993_mutations_edit_rules::EDIT_RULES;
+pub use semio_s_artifact_norm_en1993_mutations_edit_rules::{EDIT_RULES, ID_REMOVALS};
 
 //#region 🧭️LeafEdits
 use semio_framework_value::DslValue;
@@ -29,6 +29,6 @@ pub fn resolve(document: &En1993Snapshot, edit: &NormEdit) -> Result<Vec<En1993M
             return choose_section(document, path, height.as_f64());
         }
     }
-    EDIT_RULES.resolve(document, edit)
+    EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit)
 }
 //#endregion 🧭️LeafEdits

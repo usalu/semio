@@ -1,0 +1,86 @@
+[
+  {
+    "name": "stationary",
+    "start": [
+      10,
+      10
+    ],
+    "moves": [],
+    "release": [
+      10,
+      10
+    ],
+    "click": true
+  },
+  {
+    "name": "within slop",
+    "start": [
+      10,
+      10
+    ],
+    "moves": [
+      [
+        14,
+        14
+      ]
+    ],
+    "release": [
+      14,
+      14
+    ],
+    "click": true
+  },
+  {
+    "name": "drag to endpoint",
+    "start": [
+      10,
+      10
+    ],
+    "moves": [
+      [
+        30,
+        30
+      ]
+    ],
+    "release": [
+      30,
+      30
+    ],
+    "click": false
+  },
+  {
+    "name": "excursion back",
+    "start": [
+      10,
+      10
+    ],
+    "moves": [
+      [
+        30,
+        10
+      ],
+      [
+        10,
+        10
+      ]
+    ],
+    "release": [
+      10,
+      10
+    ],
+    "click": false
+  },
+  {
+    "name": "release only",
+    "start": [
+      10,
+      10
+    ],
+    "moves": [],
+    "release": [
+      15,
+      10
+    ],
+    "click": false
+  }
+]

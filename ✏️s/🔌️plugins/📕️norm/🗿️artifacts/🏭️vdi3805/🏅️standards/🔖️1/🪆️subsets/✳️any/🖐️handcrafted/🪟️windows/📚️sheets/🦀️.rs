@@ -12,7 +12,34 @@ fn count(locale: Locale, number: usize, en: &str, de: &str) -> String {
 }
 
 fn detail(row: &SheetRow, locale: Locale) -> String {
-    format!("{} · {} · {} {} · {}", row.status, row.domains, chrome("edition", "Ausgabe", locale), row.edition, if row.products == 1 { count(locale, 1, "product", "Produkt") } else { count(locale, row.products, "products", "Produkte") })
+    let mut parts = vec![row.status.to_owned(), row.domains.clone()];
+    if let Some(edition) = &row.edition {
+        parts.push(format!("{} {edition}", chrome("edition", "Ausgabe", locale)));
+    }
+    if let Some(draft) = &row.related_draft {
+        parts.push(format!("{}: {draft}", chrome("Related draft", "Zugehöriger Entwurf", locale)));
+    }
+    parts.push(if row.products == 1 { count(locale, 1, "product", "Produkt") } else { count(locale, row.products, "products", "Produkte") });
+    parts.join(" · ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sheet_detail_distinguishes_project_and_related_draft() {
+        for locale in [Locale::En, Locale::De] {
+            let mut row = SheetRow { id: 34, title: String::new(), status: projection::status_term(semio_s_artifact_norm_vdi3805_model::SchemaStatus::Project, locale), domains: String::new(), edition: None, related_draft: None, products: 0, first_product: None };
+            let project = detail(&row, locale);
+            assert!(!project.contains("edition") && !project.contains("Ausgabe"));
+            row.edition = Some("2011-11".into());
+            row.related_draft = Some("2022-11".into());
+            let published = detail(&row, locale);
+            assert!(published.contains("2011-11") && published.contains("2022-11"));
+            assert!(published.contains(chrome("Related draft", "Zugehöriger Entwurf", locale)));
+        }
+    }
 }
 
 fn summary(rows: &[SheetRow], focus: &projection::Focus, locale: Locale) -> String {

@@ -19,7 +19,7 @@ import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
 import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
-import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import {reflogEntriesV1,attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,sweepDeferredV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
 import identity from "./🧫️fixtures/daemon-identity.json" with {type:"json"};
 import {incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 
@@ -269,7 +269,7 @@ test("the readiness sidecar starts while a later replication turn is waiting",as
  let rounds=0;
  const who=runner("a1",store,{gitView:async()=>null,storeGate:async()=>{if(++rounds>1)await gate.promise;},sidecars:{
   enabled:true,startAfterSeconds:2,graceSeconds:1,restart:{initialMilliseconds:60,maximumMilliseconds:240,stableMilliseconds:60_000},
-  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true}],
+  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop"}],
  }});
  const script=join(import.meta.dir,"../../🔁️replica/🧷️sidecars/🧪️tests/🧬️child.ts");
  writeFileSync(join(who.options.worktree,"child.ts"),readFileSync(script));
@@ -306,6 +306,18 @@ test("nothing is written while the store is unreachable and the attestation is w
  expect(asked).toBeLessThanOrEqual(3);
  expect((await readAttestationV1(store,"a1"))!.files).toBe(3);
 });
+
+test("the attestation carries the local reflog without identity and no porcelain count while the view is not observed",async()=>{
+ const store=temp("store"),clock=1_000_000,text=`${"a".repeat(40)} ${"b".repeat(40)} Some One <one@example.test> 1796860000 +0100\tcheckout: moving from main to old\n`;
+ const attester=createAttesterV1({storeRoot:store,originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:5000,stableMilliseconds:5000,codeRoot:code("probe"),git,reachable:async()=>true,reflog:()=>reflogEntriesV1(text)});
+ await attester.start();
+ expect(await attester.tick({sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"})).toBe("written");
+ const written=(await readAttestationV1(store,"a1"))!;
+ expect(written.localGit).toEqual({porcelain:null,reflog:["aaaaaaaaaaaa bbbbbbbbbbbb 1796860000 checkout: moving from main to old"]});
+ expect(JSON.stringify(written)).not.toContain("one@example.test");
+});
+
+for(const row of fixture.reflogs)test(`reflog vector: ${row.name}`,()=>{expect(reflogEntriesV1(row.text,row.limit)).toEqual(row.expect);});
 
 test("a self-check that only timed out is repeated after a pause and the machine restarts once it passes, while a check that blames the code is never repeated",async()=>{
  const snapshot={sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"};
@@ -1145,6 +1157,27 @@ test("the independent Python model of the reload coalescing agrees with the fixt
  const modelled=JSON.parse(oracle.stdout.toString()) as (number|null)[];
  expect(modelled).toEqual(reloadFixture.cases.map(item=>item.reloadAtSeconds));
  expect(await Promise.all(reloadFixture.cases.map(reloadSecond))).toEqual(modelled);
+});
+
+test("a reload that is due waits for a sweep in progress, at most the policy limit, as the Python model says",()=>{
+ const rows=reloadFixture.sweepDeferral;
+ expect(rows.map(row=>sweepDeferredV1(row.sweeping,row.dueSeconds*1000,row.limitSeconds*1000))).toEqual(rows.map(row=>row.deferred));
+ const oracle=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️reload.py"),"sweep"],{stdin:new TextEncoder().encode(JSON.stringify(reloadFixture)),stdout:"pipe",stderr:"pipe"});
+ expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
+ expect(JSON.parse(oracle.stdout.toString())).toEqual(rows.map(row=>row.deferred));
+});
+
+test("an attester with a sweep in progress does not restart until it ends or the limit passes",async()=>{
+ const root=code("sweep"),snapshot={sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"};
+ let clock=1_000_000,sweeping=true;
+ const attester=createAttesterV1({storeRoot:temp("store"),originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:1000,stableMilliseconds:1000,minimumUptimeMilliseconds:0,jitterSpanMilliseconds:0,sweeping:()=>sweeping,sweepDeferLimitMilliseconds:60_000,codeRoot:root,git:async()=>git,reachable:async()=>true});
+ await attester.start();
+ writeFileSync(join(root,"x","🟦️.ts"),"export const a=22;\n");
+ const seen:string[]=[];
+ for(let second=0;second<=90;second+=2){clock=1_000_000+second*1000;seen.push(`${second}:${await attester.tick(snapshot)}`);if(second===40)sweeping=false;if(seen.at(-1)!.endsWith("restart"))break;}
+ const at=Number(seen.at(-1)!.split(":")[0]);
+ expect(seen.at(-1)!.endsWith("restart")&&at>40&&at<=46).toBe(true);
+ sweeping=true;
 });
 
 test("a burst of edits that ends is adopted once the tree is quiet again",async()=>{

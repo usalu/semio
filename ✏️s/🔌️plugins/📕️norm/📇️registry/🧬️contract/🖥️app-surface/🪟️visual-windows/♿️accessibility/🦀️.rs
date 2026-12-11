@@ -16,10 +16,6 @@ pub mod screen_reader;
 #[path = "📡️published-nodes/🦀️.rs"]
 pub mod published_nodes;
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-
 /// 🎛️ Accessibility-relevant user and system preferences.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct A11yPrefs {

@@ -47,9 +47,11 @@ test("a large request of a heavy session behind a saturating stream of a light s
  expect(scenario({},false),"the stream and the saturated room starve the request for the whole horizon").toBeNull();
 });
 
-test("the shipped policy sets the times the starvation bound is proved for",()=>{
- const wait=(shipped as unknown as {hostCapacity:{wait:{agingMilliseconds:number;headOfLineMilliseconds:number}}}).hostCapacity.wait;
- expect([wait.agingMilliseconds,wait.headOfLineMilliseconds]).toEqual([fixture.agingSeconds*1000,fixture.headOfLineSeconds*1000]);
+test("the shipped times keep the head of the line between aging and the reduced start, the bound the scenarios prove",()=>{
+ const wait=(shipped as unknown as {hostCapacity:{wait:{agingMilliseconds:number;headOfLineMilliseconds:number;starvedMilliseconds:number}}}).hostCapacity.wait;
+ expect(wait.agingMilliseconds).toBe(fixture.agingSeconds*1000);
+ expect(wait.headOfLineMilliseconds,"the head forms after aging and before the reduced start").toBeGreaterThanOrEqual(wait.agingMilliseconds);
+ expect(wait.headOfLineMilliseconds).toBeLessThanOrEqual(wait.starvedMilliseconds);
 });
 
 const keyed=(id:string,megabytes:number,session:string):HostWaiterV1=>({request:{...request(id,megabytes),exclusiveKey:"competitor"},arrivedAtMs:origin,pid:1,startMs:1,session}),occupant=():HostGrantV1=>({...grant("occupant","light",100),exclusiveKey:"competitor"}) as never;

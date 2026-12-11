@@ -64,6 +64,25 @@ const mutate=(value:Record<string,unknown>):Record<string,unknown>=>{
 const ndjson=(items:readonly unknown[]):string=>items.map(item=>JSON.stringify(item)).join("\n")+"\n";
 const accepts=(run:()=>unknown):boolean=>{try{run();return true;}catch{return false;}};
 
+describe("every event shape the daemons write is admitted by exactly one branch of the closed event schema",()=>{
+ const sha="a".repeat(64),hlc="1796863234265-000058-g1-server",base={version:1,hlc,path:"a/b.txt"};
+ const shapes:Record<string,unknown>={
+  "put":{...base,operation:"put",sha256:sha,bytes:3,executable:false,base:null},
+  "put with a base":{...base,operation:"put",sha256:sha,bytes:3,executable:true,base:sha},
+  "put with a kind":{...base,operation:"put",sha256:sha,bytes:3,executable:false,kind:"file",base:null},
+  "delete":{...base,operation:"delete",base:null},
+  "delete of a file":{...base,operation:"delete",kind:"file",executable:false,base:sha},
+  "delete of a link":{...base,operation:"delete",kind:"link",target:"x",base:null},
+  "link":{...base,operation:"link",target:"x",base:null},
+ };
+ for(const [name,event] of Object.entries(shapes))test(`${name}`,()=>{
+  const branches=(generic("Event") as unknown as {validate(value:unknown):unknown[]}).validate(event).length;
+  expect(isEventV1(event)).toBe(true);
+  expect(ajvOf("Event")(event)).toBe(true);
+  expect(branches).toBe(0);
+ });
+});
+
 describe("hand validators have the verdict of the schema",()=>{
  const eventAjv=ajvOf("Event"),eventGeneric=generic("Event"),entryAjv=ajvOf("ManifestEntry"),entryGeneric=generic("ManifestEntry"),headAjv=ajvOf("Head"),headGeneric=generic("Head"),pathAjv=ajvOf("Path"),pathGeneric=generic("Path");
  const cases=[...Array.from({length:30000},()=>random()<0.1?makeEvent():mutate(makeEvent())),...(fixture as unknown as {valid:{value:unknown}[];invalid:{value:unknown}[]}).valid.map(row=>row.value),...(fixture as unknown as {invalid:{value:unknown}[]}).invalid.map(row=>row.value),null,[],"x",1,true] as unknown[];

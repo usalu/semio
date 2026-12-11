@@ -2,7 +2,7 @@
 
 use super::{XlsxEditor, XlsxMutation, XlsxSnapshot, install_mounted_row, mounted_dispatch, mounted_edits, mounted_history_action, mounted_laws, mounted_load_workbook_with, mounted_settle, mounted_xlsx};
 use calamine::{Data, Reader};
-use semio_plugin::{ArtifactEditor, PluginApp as _, app::TypedOperationResultLane};
+use semio_plugin::{ArtifactEditor, app::TypedOperationResultLane};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_address;
 use serde_json::Value;
@@ -18,11 +18,16 @@ fn typed(value: &Value) -> XlsxCellValue {
 }
 
 fn check_saved(snapshot: &XlsxSnapshot, sheet: &str, part: &str, expected_row: &str, value: &Value) {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
     let bytes = XlsxEditor::encode_natural_file(snapshot).unwrap();
     let mut members = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
     let mut raw = String::new();
     members.by_name(part).unwrap().read_to_string(&mut raw).unwrap();
-    assert!(raw.contains(expected_row), "missing {expected_row} in {raw}");
+    let expected = xml_document_from_text(expected_row).unwrap().root;
+    let Some(XmlNode::Element { children, .. }) = xml_document_from_text(&raw).unwrap().root else { panic!("missing worksheet") };
+    assert!(children.iter().any(|node| matches!(node, XmlNode::Element { name, children, .. }
+        if name == "sheetData" && children.iter().any(|row| Some(row) == expected.as_ref()))), "missing {expected_row} in {raw}");
     let mut workbook: calamine::Xlsx<_> = calamine::open_workbook_from_rs(Cursor::new(&bytes)).unwrap();
     let cells = workbook.worksheet_range(sheet).unwrap();
     assert_eq!(cells.get_value((0, 0)), Some(&Data::Float(11.0)));

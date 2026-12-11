@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mounted Document Original Image Selector",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "linkId",
+    "hash"
+  ],
+  "properties": {
+    "linkId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "At most 256 UTF-8 bytes; resolved only inside the mounted document"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^blake3:[0-9a-f]{64}$",
+      "description": "Expected committed content address; not a fetch URL"
+    }
+  }
+}

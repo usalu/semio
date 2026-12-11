@@ -54,7 +54,7 @@ pub(super) fn checkout(start: &Path) -> Option<PathBuf> {
 }
 
 pub(super) fn runtime(implementation: &str, checkout: &Path, env: Environment<'_>) -> Option<Runtime> {
-    let state = machine_state::declared(env).unwrap_or_default();
+    let state = machine_state::identity(checkout, env).unwrap_or_default();
     let tag = sha256_hex(format!("semio-repo-host-v2\0{implementation}\0{}\0{}", checkout.to_str()?, state.to_str()?).as_bytes())[..12].to_owned();
     #[cfg(unix)]
     let (directory, endpoint) = {

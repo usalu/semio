@@ -196,8 +196,8 @@ export type UseAgentBridgeResult = {
  * effect redials it, while an unchanged offer keeps the exact same object identity and redials
  * nothing. */
 export function useAgentBridge(options: UseAgentBridgeOptions = {}): UseAgentBridgeResult {
-  const { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall } = useDiscoveredState({ options });
-  usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags });
+  const { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall } = useDiscoveredState({ options });
+  usePart2({ setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags });
   usePart3({ status, send, instances });
   return { status, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall };
 }

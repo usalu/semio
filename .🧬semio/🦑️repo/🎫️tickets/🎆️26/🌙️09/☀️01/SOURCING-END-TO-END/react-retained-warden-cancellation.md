@@ -1,0 +1,15 @@
+# React Retained Warden Cancellation
+
+The captured React owner failed because the native build's `prototype-00-lean` Cargo pass was terminated, not because the recorded Cargo log shows a Rust diagnostic. The native report `.cache/b/r/m/components/runs/wP9PMsU/r/report.md` reports exit 143 for `semio-hub-sourcing-component`; its units record shows `semio-plugin-actor-input-decoder` started at **2026-12-10 17:43:50.251 UTC**, ended at **17:44:10.193 UTC**, exit 143, with peak RSS 1,197,000,600 bytes. The owner log reports 686 units finished before Cargo SIGTERM; the other three component passes subsequently completed, and 3 of 4 components were staged. The scheduler records the enclosing capacity job `23fd2cdb-1deb-486b-81ce-1b23d32acd26` as failed with exit 1 at 18:06:22.314 UTC, not as a scheduler cancellation.
+
+The host capacity status warden `lastAlarms` contains the following contemporaneous records:
+
+- **17:44:10.072 UTC:** `suspend`, subject `granted` PID 96439, 4,115 MiB against a 4,096 MiB grant, `danger`, trigger `swap-churn`.
+- **17:44:10.110 UTC:** `cancel`, subject `cargo` PID 77190, 1,156 MiB against the 4,096 MiB grant, `danger`, trigger `swap-churn`. The record says the Cargo subject was within grant and selected because the host was in danger. The sample reports pressure `warn`, available 2,976 MiB, swap-out 104.46 MiB/s, and 2,998 MiB swap.
+- **17:44:11.470 UTC:** `suspend`, granted PID 96439, under the same swap-churn trigger; **17:44:11.501 UTC** also reports suspension of slice worker PID 68192. The Cargo cancel precedes the failed unit's recorded end by 83 ms.
+
+This explicitly identifies the warden as the canceller of the Cargo subject at the failed pass's termination time. The owner diagnostic's generic possible-sender list is not evidence that the kernel, a terminal, or a scheduler issued this cancellation.
+
+`🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts` creates a retryable warden cancellation only for an authenticated exact child signal with a matching timed record and the eligibility condition `retryWarm && plan.passes.length === 1 && jobs.length === 0 && linked.size === 0` (1293–1295 in the inspected source). The recorded plan contains four passes, so this condition is false regardless of the independently observed warden record. The final typed failure also requires no linked or staged components and only permitted bookkeeping stages (around line 1621); this run staged three extensions. The outer `retryComponentPassWardenV1` therefore receives the ordinary aggregate failure. The accepted gate retries a fully unwound driver attempt, not an already partially published four-pass plan's one failed pass; the inspected gate does not authorize an automatic per-pass retry in this case.
+
+The supported recovery is a new managed official run against the same held source cut, allowing the ordinary provenance and cache gates to decide reuse; the independently queued one-core 4,608 MiB retry supplies that route. It does not guarantee success under renewed host pressure. No process was signalled, no build was started, and no storage was modified during this diagnosis.

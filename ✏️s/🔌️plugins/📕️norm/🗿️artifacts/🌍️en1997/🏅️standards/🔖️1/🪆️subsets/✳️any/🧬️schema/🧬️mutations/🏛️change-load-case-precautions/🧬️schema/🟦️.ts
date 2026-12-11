@@ -1,0 +1,4 @@
+/** 🧾️ Wire contract for replacing one load case's precaution evidence. */
+import { normWireLiteral, normWireNullable, normWireObject, normWireOptional, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+export interface ChangeLoadCasePrecautions { mutation: "changeLoadCasePrecautions"; footingId: string; id: string; reference?: string | null; assessment?: string | null; conclusion?: string | null }
+export const parseChangeLoadCasePrecautions: NormWireReader<ChangeLoadCasePrecautions> = normWireObject<ChangeLoadCasePrecautions>({ mutation: normWireRequired(normWireLiteral("changeLoadCasePrecautions")), footingId: normWireRequired(normWireString), id: normWireRequired(normWireString), reference: normWireOptional(normWireNullable(normWireString)), assessment: normWireOptional(normWireNullable(normWireString)), conclusion: normWireOptional(normWireNullable(normWireString)) });

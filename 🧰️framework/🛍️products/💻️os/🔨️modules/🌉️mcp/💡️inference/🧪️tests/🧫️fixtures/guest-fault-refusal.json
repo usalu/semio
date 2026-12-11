@@ -1,0 +1,6 @@
+[
+  {"faultCode":"inference.gateway.refusal", "code":"PRECONDITION_FAILED", "message":"original inference service is not registered"},
+  {"faultCode":"app.command.rejected", "code":"SIDE_EFFECT_REJECTED", "message":"Gitter ungültig: 源"},
+  {"faultCode":"budget.exceeded", "code":"BUDGET_EXCEEDED", "message":"guest work budget spent"},
+  {"faultCode":"capability.not-found", "code":"NOT_FOUND", "message":"guest declares no such capability"}
+]

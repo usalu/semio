@@ -1,5 +1,10 @@
-/** 🍃️ Penman–Monteith: the combination equation with the FAO-56 reference-crop resistances against the published example 18 and pyet `pm_fao56`. */
-import { describe, expect, it } from "vitest";
+/** 🍃️ Penman–Monteith: the combination equation with the FAO-56 reference-crop resistances against the published example 18 and pyet `pm_fao56` (the oracle, 🐍️.py).
+ *
+ * @see ./🥒️.feature — the scenarios
+ * @see https://pyet.readthedocs.io
+ */
+import assert from "node:assert/strict";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import fixture from "../../🧫️fixtures/🍃️penman-monteith/🔣️.json" with { type: "json" };
 import { penmanMonteith } from "../../🔨️modules/🌡️thermal/🟦️.ts";
 
@@ -13,21 +18,36 @@ function etMmPerDay(c: Case, surfaceResistance = 70): number {
   return (le * 86400) / FAO_LAMBDA;
 }
 
-describe("🍃️ Penman–Monteith", () => {
-  it.each(fx.cases.map((c) => c.id))("matches pyet pm_fao56 for %s", (id) => {
-    const c = fx.cases.find((x) => x.id === id)!;
-    expect(Math.abs(etMmPerDay(c) / c.pyet - 1)).toBeLessThan(fx.tolerances.relative);
-  });
+const example = (): Case => fx.cases.find((x) => x.id === "fao56-example-18")!;
 
-  it("reproduces the published FAO-56 example 18 (3.88 mm/day)", () => {
-    const c = fx.cases.find((x) => x.id === "fao56-example-18")!;
-    expect(Math.abs(etMmPerDay(c) / c.published! - 1)).toBeLessThan(fx.tolerances.publishedRelative);
-  });
-
-  it("falls with the surface resistance and tends to the energy-limited bound when the surface is free water", () => {
-    const c = fx.cases[0]!;
-    expect(etMmPerDay(c, 200)).toBeLessThan(etMmPerDay(c, 70));
-    expect(etMmPerDay(c, 70)).toBeLessThan(etMmPerDay(c, 0));
-    expect(etMmPerDay(c, 1e6)).toBeLessThan(0.05);
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "pyet-agreement": {
+      subject: () => ({
+        projection: fx.cases.map((c) => {
+          const et = etMmPerDay(c);
+          assert.ok(Math.abs(et / c.pyet - 1) < fx.tolerances.relative, `${c.id} within pyet tolerance`);
+          return { id: c.id, withinTolerance: true };
+        }),
+      }),
+    },
+    "published-example": {
+      subject: () => {
+        const c = example();
+        assert.ok(Math.abs(etMmPerDay(c) / c.published! - 1) < fx.tolerances.publishedRelative, "published FAO-56 example 18");
+        return { projection: { id: c.id, withinPublished: true } };
+      },
+    },
+    "surface-resistance": {
+      subject: () => {
+        const c = fx.cases[0]!;
+        const [free, reference, dense, closed] = [0, 70, 200, 1e6].map((r) => etMmPerDay(c, r));
+        assert.ok(dense! < reference!);
+        assert.ok(reference! < free!);
+        assert.ok(closed! < 0.05);
+        return { projection: { id: c.id, fallsWithResistance: true, closedBelowBound: true } };
+      },
+    },
+  },
 });

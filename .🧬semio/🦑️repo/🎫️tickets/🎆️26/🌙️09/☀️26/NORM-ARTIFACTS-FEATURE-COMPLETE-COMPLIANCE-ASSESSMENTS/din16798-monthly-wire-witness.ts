@@ -1,0 +1,26 @@
+import { pathToFileURL } from "node:url";
+const root = "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema";
+const mutation = await import(pathToFileURL(`${process.cwd()}/${root}/🧬️mutations/🟦️.ts`).href);
+const diff = await import(pathToFileURL(`${process.cwd()}/${root}/🔺️diff/🟦️.ts`).href);
+const snapshot = await import(pathToFileURL(`${process.cwd()}/${root}/📸️snapshot/🟦️.ts`).href);
+const scenario = `${process.cwd()}/${root}/../🧪️tests/🧫️fixtures/🧬️mutations/📅️change-vent-monthly-fan-evidence/✅apply`;
+const base = snapshot.parseDin16798Snapshot(await Bun.file(`${scenario}/🔣️.before.json`).json());
+const recorded = snapshot.parseDin16798Snapshot(await Bun.file(`${scenario}/🔣️.after.json`).json());
+if (base.ventSystems[0]?.monthlyFanEvidence !== null || recorded.ventSystems[0]?.monthlyFanEvidence?.m04Hours !== 720) throw Error("snapshot evidence lost");
+
+const evidence = {scope:"slovenianSimplified", reference:"plan A", year:2024, ...Object.fromEntries(Array.from({length:12},(_,i)=>[`m${String(i+1).padStart(2,"0")}Hours`,i===3?720:null])), supplyPowerKw:0.4, extractPowerKw:0.2, controlFactor:0.85};
+const event = mutation.parseDin16798Mutation({ChangeVentMonthlyFanEvidence:{ventId:"vent-central",newMonthlyFanEvidence:evidence}});
+if (event.ChangeVentMonthlyFanEvidence?.newMonthlyFanEvidence.m04Hours !== 720) throw Error("event evidence lost");
+const patch = diff.parseDin16798VentSystemPatch({monthlyFanEvidence:evidence,clearMonthlyFanEvidence:null});
+if (patch.monthlyFanEvidence?.m04Hours !== 720 || patch.monthlyFanEvidence.m03Hours !== null) throw Error("patch evidence lost");
+const clear = mutation.parseDin16798Mutation({ClearVentMonthlyFanEvidence:{ventId:"vent-central"}});
+if (!clear.ClearVentMonthlyFanEvidence) throw Error("clear event missing");
+console.log("Snapshot evidence, change/clear events and sparse diff wire readers preserve the documented month.");
+const inspectionPath = `${process.cwd()}/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🗂️inspection.json`;
+const inspection = {...await Bun.file(inspectionPath).json(),fanPowerKw:1.25,fanPowerReference:"meter A",filterFindings:"Missing extract filter and blocked supply filter"};
+const inspectionEvent = mutation.parseDin16798Mutation({ChangeVentInspectionEvidence:{ventId:"vent-central",newInspectionEvidence:inspection}});
+if (inspectionEvent.ChangeVentInspectionEvidence?.newInspectionEvidence.fanPowerKw !== 1.25) throw Error("inspection power lost");
+const inspectionPatch = diff.parseDin16798VentSystemPatch({inspectionEvidence:inspection});
+if (inspectionPatch.inspectionEvidence?.filterFindings !== "Missing extract filter and blocked supply filter") throw Error("filter findings lost");
+if (inspectionPatch.inspectionEvidence?.fanPowerReference !== "meter A") throw Error("inspection power reference lost");
+console.log("Inspected fan power and its reference survive mutation and diff wire readers.");

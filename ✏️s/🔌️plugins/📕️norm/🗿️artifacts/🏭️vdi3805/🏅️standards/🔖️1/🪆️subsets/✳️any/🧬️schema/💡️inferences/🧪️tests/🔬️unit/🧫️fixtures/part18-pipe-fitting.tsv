@@ -1,0 +1,10 @@
+case	family	date	count	edits	expected
+before	710.12	201903	7	3=x	scope
+basic	710.12	201904	2		-
+complete	710.12	201904	7	2=2147483647;3=42;4=NIPP;5=2999;6=DN;7=25	-
+custom-text	710.12	201904	7	3=99;4=custom;5=vendor;6=custom;7=nominal	-
+zero-index	710.12	201904	2	2=0	2
+index-overflow	710.12	201904	2	2=2147483648	2
+bad-reference	710.12	201904	3	3=abc	3
+reference-overflow	710.12	201904	3	3=2147483648	3
+signed-reference	710.12	201904	3	3=-1	-

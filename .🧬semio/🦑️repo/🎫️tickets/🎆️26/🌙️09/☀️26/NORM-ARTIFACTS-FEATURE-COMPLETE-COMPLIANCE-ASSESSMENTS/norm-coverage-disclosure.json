@@ -1,0 +1,47 @@
+[
+  {
+    "family": "din4108",
+    "id": "D-05",
+    "clause": "DIN 4108-2:2026-05",
+    "section": "thermal-envelope",
+    "description": {
+      "en": "The publication changes thermal requirements and verification methods. The 2026 tables and method branches need a clause-level comparison.",
+      "de": "Die neue Ausgabe ändert Anforderungen und Nachweisverfahren. Die Tabellen und Verfahrenszweige von 2026 müssen abschnittsweise abgeglichen werden."
+    },
+    "reason": {
+      "en": "Case DINM-01 records room applicability; revised thermal requirements and verification methods still need a clause-level comparison.",
+      "de": "Fall DINM-01 erfasst die Raumanwendbarkeit; überarbeitete wärmetechnische Anforderungen und Nachweisverfahren müssen weiterhin abschnittsweise abgeglichen werden."
+    },
+    "closed": true
+  },
+  {
+    "family": "vdi3805",
+    "id": "VD-05-CURVE-ORDER",
+    "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0005",
+    "section": "air-terminal-records",
+    "description": {
+      "en": "Order curve points from highest to lowest airflow.",
+      "de": "Kennlinienpunkte vom größten zum kleinsten Volumenstrom anordnen."
+    },
+    "reason": {
+      "en": "Curve order needs a verified association between the individual points and their parent ventilator or air terminal.",
+      "de": "Die Kennlinienreihenfolge erfordert die verifizierte Zuordnung der einzelnen Punkte zu ihrem Falzlüfter oder Luftdurchlass."
+    },
+    "closed": true
+  },
+  {
+    "family": "din4108",
+    "id": "D-10",
+    "clause": "DIN/TS 4108-8:2022-09",
+    "section": "mould",
+    "description": {
+      "en": "A complete mould assessment incorporates the construction, room use and moisture sources. The linked cases cover measured exposure duration and the steady humidity limit for documented surface conditions.",
+      "de": "Eine vollständige Schimmelbewertung berücksichtigt Baukonstruktion, Raumnutzung und Feuchtequellen. Die verknüpften Fälle erfassen die gemessene Belastungsdauer und die stationäre Feuchtegrenze für dokumentierte Oberflächenbedingungen."
+    },
+    "reason": {
+      "en": "A complete mould assessment incorporates the construction, room use and moisture sources. The linked cases cover measured exposure duration and the steady humidity limit for documented surface conditions.",
+      "de": "Eine vollständige Schimmelbewertung berücksichtigt Baukonstruktion, Raumnutzung und Feuchtequellen. Die verknüpften Fälle erfassen die gemessene Belastungsdauer und die stationäre Feuchtegrenze für dokumentierte Oberflächenbedingungen."
+    },
+    "closed": true
+  }
+]

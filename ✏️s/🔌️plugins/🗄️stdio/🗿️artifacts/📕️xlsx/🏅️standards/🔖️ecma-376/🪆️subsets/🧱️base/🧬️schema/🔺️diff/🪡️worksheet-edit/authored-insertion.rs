@@ -589,6 +589,7 @@ impl WorksheetPartBinding {
         capture: &mut RetainedXmlChildrenClone, candidate: &mut Option<WorksheetCandidateAllocation>,
         output: &mut Option<WorksheetIndexedEdit>, effect: &mut RetainedAllocationEffect<'_>,
     ) -> RetainedWorkOutcome<Option<RetainedCloneProgress>> {
+        if effect.grant().maximum_items < WorksheetIndexedEdit::birth_item_demand() { return RetainedWorkOutcome { result: Ok(None), work: 0 }; }
         self.advance_with_sources(snapshot, diff, Self::stage_demand::<S, D>(), Self::stage_work::<S, D>(), effect, |sources, effect| {
             WorksheetIndexedEdit::receive(sources.parent, sources.node, capture, candidate, sources.index, output, effect).result
         })

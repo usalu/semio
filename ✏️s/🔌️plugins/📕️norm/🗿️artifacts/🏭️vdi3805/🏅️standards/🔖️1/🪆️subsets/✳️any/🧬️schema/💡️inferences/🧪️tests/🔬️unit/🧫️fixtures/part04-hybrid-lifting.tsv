@@ -1,0 +1,13 @@
+case	family	date	count	edits	expected
+before-history-date	710.11	202206	6	3=9	scope
+first-valid	710.11	202207	6	2=1;3=1;4=0;5=0;6=0	-
+upper-bounds	710.11	202207	6	2=2147483647;3=3;4=7;5=2;6=1	-
+wrong-index	710.11	202207	6	2=0	2
+index-overflow	710.11	202207	6	2=2147483648	2
+sewage-invalid	710.11	202207	6	3=0	3
+valve-invalid	710.11	202207	6	4=8	4
+emergency-invalid	710.11	202207	6	5=3	5
+pipe-invalid	710.11	202207	6	6=2	6
+invalid-fields	710.11	202207	6	2=x;3=x;4=x;5=x;6=x	2,3,4,5,6
+blank-fields	710.11	202207	2		-
+other-record	710.03	202207	2		scope

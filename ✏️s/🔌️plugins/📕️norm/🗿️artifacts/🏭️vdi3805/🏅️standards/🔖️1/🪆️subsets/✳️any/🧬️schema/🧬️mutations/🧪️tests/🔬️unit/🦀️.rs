@@ -246,3 +246,215 @@ fn a_curve_point_edit_replaces_the_typed_points_and_undoes() {
     assert_eq!(points, &expected.new_points);
     assert_eq!(points[fixture.index].y, fixture.value);
 }
+
+#[test]
+fn product_record_event_round_trips_and_appends_fields() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = Vdi3805Snapshot::default();
+    let product = &base.catalog.products[0];
+    let record = &product.records[0];
+    let path = format!("catalog.products[id={}].records[0].fields[{}]", product.id, record.fields.len());
+    let steps = resolve_edit(&base, &NormEdit::SetField { path, value: DslValue::String("extra".into()) }).expect("append record field");
+    let [Vdi3805Mutation::ChangeProductRecords(payload)] = steps.as_slice() else { panic!("record mutation") };
+    assert_eq!(payload.record_index, 0);
+    assert_eq!(payload.new_fields.last().map(String::as_str), Some("extra"));
+    let changed = round_trip(&base, &steps[0]);
+    assert_eq!(changed.catalog.products[0].records[0].fields.last().map(String::as_str), Some("extra"));
+}
+
+#[test]
+fn edits_to_different_source_records_preserve_each_other() {
+    let mut base = Vdi3805Snapshot::default();
+    let product = &mut base.catalog.products[0];
+    let record = product.records[0].clone();
+    product.records.push(record.clone());
+    let id = product.id.clone();
+    let mut first = record.fields.clone();
+    let mut second = record.fields.clone();
+    first.push("first".into());
+    second.push("second".into());
+    let left = Vdi3805Mutation::ChangeProductRecords(change_product_records::ChangeProductRecords { id: id.clone(), record_index: 0, new_fields: first.clone() });
+    let right = Vdi3805Mutation::ChangeProductRecords(change_product_records::ChangeProductRecords { id, record_index: product.records.len() - 1, new_fields: second.clone() });
+    let (after_left, _) = protocol::apply_mutation(&base, &left).expect("first record edit");
+    let (after_both, _) = protocol::apply_mutation(&after_left, &right).expect("second record edit");
+    assert_eq!(after_both.catalog.products[0].records[0].fields, first);
+    assert_eq!(after_both.catalog.products[0].records.last().unwrap().fields, second);
+}
+
+#[test]
+fn a_missing_native_record_can_be_created_and_undone() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = Vdi3805Snapshot::default();
+    let product = &base.catalog.products[0];
+    let path = format!("catalog.products[id={}].records[{}].fields[0]", product.id, product.records.len());
+    let steps = resolve_edit(&base, &NormEdit::SetField { path, value: DslValue::String("710.52".into()) }).expect("create source record");
+    let [Vdi3805Mutation::ChangeProductRecords(payload)] = steps.as_slice() else { panic!("record mutation") };
+    assert_eq!(payload.record_index, product.records.len());
+    let changed = round_trip(&base, &steps[0]);
+    let record = changed.catalog.products[0].records.last().unwrap();
+    assert_eq!(record.family.0, "710.52");
+    assert_eq!(record.fields, ["710.52"]);
+    assert_eq!(changed.catalog.file.record_count, base.catalog.file.record_count + 1);
+    let path = format!("catalog.products[id={}].records[{}].fields[1]", product.id, product.records.len());
+    let steps = resolve_edit(&changed, &NormEdit::SetField { path, value: DslValue::String("123".into()) }).expect("populate new source record");
+    let populated = round_trip(&changed, &steps[0]);
+    assert_eq!(populated.catalog.products[0].records.last().unwrap().fields, ["710.52", "123"]);
+}
+
+#[test]
+fn author_part18_pipe_fitting_record_sequentially() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let index = document.catalog.products[0].records.len();
+    for (field, value) in ["710.12", "1", "42", "NIPP", "2999", "DN", "25"].into_iter().enumerate() {
+        let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+        let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String(value.into()) }).expect("author pipe fitting field");
+        document = round_trip(&document, &steps[0]);
+    }
+    assert_eq!(document.catalog.products[0].records[index].fields, ["710.12", "1", "42", "NIPP", "2999", "DN", "25"]);
+}
+
+#[test]
+fn author_part18_insulation_record_in_published_order() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let index = document.catalog.products[0].records.len();
+    let values = ["710.51", "1", "10", "20", "0.25", "42", "30", "0.1", "1", "1"];
+    for (field, value) in values.iter().enumerate() {
+        let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+        let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String((*value).into()) }).expect("author insulation field");
+        document = round_trip(&document, &steps[0]);
+    }
+    assert_eq!(document.catalog.products[0].records[index].fields, values);
+}
+
+#[test]
+fn author_sparse_part18_floor_covering_record() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let index = document.catalog.products[0].records.len();
+    let values = ["710.82", "1", "", "999", "0.12", "10", "Cork"];
+    for (field, value) in values.iter().enumerate() {
+        let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+        let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String((*value).into()) }).expect("author floor-covering field");
+        document = round_trip(&document, &steps[0]);
+    }
+    assert_eq!(document.catalog.products[0].records[index].fields, values);
+}
+
+#[test]
+fn author_sparse_part18_performance_references() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let index = document.catalog.products[0].records.len();
+    let mut values = vec![""; 23];
+    values[0] = "710.21"; values[1] = "1"; values[21] = "42"; values[22] = "43";
+    for (field, value) in values.iter().enumerate() {
+        let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+        let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String((*value).into()) }).expect("author performance field");
+        document = round_trip(&document, &steps[0]);
+    }
+    assert_eq!(document.catalog.products[0].records[index].fields, values);
+}
+
+#[test]
+fn author_sparse_part18_panel_capabilities() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let index = document.catalog.products[0].records.iter().position(|record| record.family.0 == "700").unwrap();
+    let initial = document.catalog.products[0].records[index].fields.len();
+    for field in initial..19 {
+        let value = match field { 15 => "2", 16 => "1", 17 => "0", 18 => "1", _ => "" };
+        let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+        let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String(value.into()) }).expect("author panel capability field");
+        document = round_trip(&document, &steps[0]);
+    }
+    assert_eq!(&document.catalog.products[0].records[index].fields[15..19], ["2", "1", "0", "1"]);
+}
+
+#[test]
+fn author_part18_operating_mode_and_sparse_register() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(18);
+    let id = document.catalog.products[0].id.clone();
+    let mut register = vec![""; 18];
+    register[0] = "710.07"; register[1] = "1"; register[13] = "0.85"; register[16] = "0"; register[17] = "42";
+    for values in [vec!["400", "2"], register, vec!["800", "example"]] {
+        let index = document.catalog.products[0].records.len();
+        for (field, value) in values.iter().enumerate() {
+            let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+            let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String((*value).into()) }).expect("author operating record field");
+            document = round_trip(&document, &steps[0]);
+        }
+        assert_eq!(document.catalog.products[0].records[index].fields, values);
+    }
+}
+
+#[test]
+fn author_part20_installation_and_construction() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut document = semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(20);
+    let id = document.catalog.products[0].id.clone();
+    for values in [vec!["300", "4"], vec!["400", "3"], vec!["970.01", "opaque"]] {
+        let index = document.catalog.products[0].records.len();
+        for (field, value) in values.iter().enumerate() {
+            let path = format!("catalog.products[id={id}].records[{index}].fields[{field}]");
+            let steps = resolve_edit(&document, &NormEdit::SetField { path, value: DslValue::String((*value).into()) }).expect("author storage variant field");
+            document = round_trip(&document, &steps[0]);
+        }
+        assert_eq!(document.catalog.products[0].records[index].fields, values);
+    }
+}
+
+#[test]
+fn source_record_edits_reject_colliding_product_identities() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut base = Vdi3805Snapshot::default();
+    let id = base.catalog.products[0].id.clone();
+    base.catalog.products[0].identity.article_number = "different".into();
+    base.catalog.products[1].identity.article_number = id.clone();
+    let before = serde_json::to_value(&base).unwrap();
+    for (record, field) in [(0, 1), (base.catalog.products[0].records.len(), 0)] {
+        let path = format!("catalog.products[id={id}].records[{record}].fields[{field}]");
+        assert!(resolve_edit(&base, &NormEdit::SetField { path, value: DslValue::String("710.15".into()) }).is_err());
+    }
+    let mutation = Vdi3805Mutation::ChangeProductRecords(change_product_records::ChangeProductRecords { id, record_index: 0, new_fields: vec!["100".into(), "wrong".into()] });
+    if let Ok((after, _)) = protocol::apply_mutation(&base, &mutation) {
+        assert_eq!(serde_json::to_value(after).unwrap(), before);
+    }
+}
+
+#[test]
+fn source_record_identity_fixture_matches_editor_resolution() {
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧾️change-product-records/✅apply/🔣️.identity-collision.json")).unwrap();
+    let mut base = Vdi3805Snapshot::default();
+    let template = base.catalog.products[0].clone();
+    base.catalog.products = fixture["products"].as_array().unwrap().iter().map(|row| {
+        let mut product = template.clone();
+        product.id = row["id"].as_str().unwrap().into();
+        product.identity.article_number = row["articleNumber"].as_str().unwrap().into();
+        product
+    }).collect();
+    for case in fixture["cases"].as_array().unwrap() {
+        let path = format!("catalog.products[id={}].records[0].fields[1]", case["id"].as_str().unwrap());
+        let edit = NormEdit::SetField { path, value: DslValue::String("changed".into()) };
+        assert_eq!(resolve_edit(&base, &edit).is_ok(), case["allowed"].as_bool().unwrap());
+    }
+}

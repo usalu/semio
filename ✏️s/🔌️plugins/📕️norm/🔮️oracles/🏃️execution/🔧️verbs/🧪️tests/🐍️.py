@@ -35,3 +35,23 @@ def test_valid_rows_are_declared():
         {"artifact": "x", "kind": "plain"},
     ])
     assert set(module.SETS) == {"change-a"} and set(module.DECLARED) == {"insert-a"}
+
+
+def test_declared_optional_set_clear_and_inverse_keep_wire_payloads():
+    module = verbs()
+    selectors = [{"kind": "id", "key": "ventId"}]
+    module.declare_kinds([
+        {"artifact": "x", "kind": "change-vent-evidence", "edit": {"rule": "set-field", "path": "ventSystems[].evidence", "selectors": selectors, "value": "newEvidence"}},
+        {"artifact": "x", "kind": "clear-vent-evidence", "edit": {"rule": "set-field", "path": "ventSystems[].evidence", "selectors": selectors, "value": ""}},
+    ])
+    kinds = ["change-vent-evidence", "clear-vent-evidence"]
+    base = {"ventSystems": [{"id": "v", "evidence": None}]}
+    change = {"ventId": "v", "newEvidence": {"hours": 720}}
+    changed = module.apply_mutation(base, kinds[0], change)
+    assert changed["ventSystems"][0]["evidence"] == {"hours": 720}
+    assert module.inverse_mutation(kinds, base, kinds[0], change) == [(kinds[1], {"ventId": "v"})]
+    clear = {"ventId": "v"}
+    cleared = module.apply_mutation(changed, kinds[1], clear)
+    assert cleared["ventSystems"][0].get("evidence") is None
+    assert module.inverse_mutation(kinds, changed, kinds[1], clear) == [(kinds[0], change)]
+    assert module.inverse_mutation(kinds, base, kinds[1], clear) == []

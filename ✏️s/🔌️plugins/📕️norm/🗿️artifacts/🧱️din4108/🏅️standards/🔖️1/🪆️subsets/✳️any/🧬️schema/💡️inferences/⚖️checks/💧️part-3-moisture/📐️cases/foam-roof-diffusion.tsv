@@ -1,0 +1,11 @@
+figure	mode	airtight_sd_m	lining_sd_m	room_share_percent	airtight	lining	share
+8	constant	2			pass	-	-
+8	constant	10			pass	-	-
+8	constant	10.01			fail	-	-
+8	variable	3			info	-	-
+8	unknown	3			unverified	-	-
+9		2	0.1		pass	pass	-
+9		1.99	10.01		fail	fail	-
+10		2	10	20	pass	pass	pass
+10		10	0.1	20.01	pass	pass	fail
+10			-1	101	unverified	unverified	unverified

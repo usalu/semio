@@ -24,7 +24,7 @@ async fn renders_declared_examples_in_the_catalogue_panel() {
 fn renders_reference_tables_with_examples() {
     let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let windows = TreeWindows::for_body(&view, BODY_CATALOGUE);
-    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows).expect("catalogue");
+    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows, None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("norm-catalogue.examples") || json.contains("Examples") || json.contains("Beispiele") || json.contains("catalogue"), "{json}");
     let tables = reference_tables();
@@ -48,4 +48,33 @@ fn reference_tables_cells_match_evaluate_sources() {
     let report = evaluate_document(&doc);
     let check = report.checks.iter().find(|c| c.id == "din18599.geg.ht-prime").expect("ht-prime check");
     assert_eq!(Some(check.limit.value), geg_ht_prime_limit(&doc));
+}
+
+#[test]
+fn overview_sections_partition_authored_trace_and_render_last_rows() {
+    let source: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧭️spec-trace/🔣️.json"))).expect("authored trace JSON");
+    let sections = source["sections"].as_array().expect("overview sections");
+    let tables = reference_tables();
+    assert!(!tables.iter().any(|table| table.id == "spec-trace"));
+    let mut ids = Vec::new();
+    for section in sections {
+        let key = format!("spec-trace-{}", section["id"].as_str().expect("section id"));
+        let table = tables.iter().find(|table| table.id == key).expect("section table");
+        let expected = section["specIds"].as_array().expect("section ids");
+        assert_eq!(table.title_en, section["title"]["en"].as_str().expect("English title"));
+        assert_eq!(table.title_de, section["title"]["de"].as_str().expect("German title"));
+        assert_eq!(table.rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), expected.iter().map(|id| id.as_str().expect("row id")).collect::<Vec<_>>());
+        ids.extend(table.rows.iter().map(|row| row.id.clone()));
+        for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+            let mut view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: BODY_CATALOGUE.into(), node_key: format!("norm-catalogue.table-{key}"), open: Some(true), offset: (table.rows.len() - 1) as u32, rows: 1 });
+            let node = render(Vec::new(), locale, "norm.catalogue", &TreeWindows::for_body(&view, BODY_CATALOGUE), None).expect("catalogue");
+            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+            assert!(json.contains(&format!("norm-catalogue.table-{key}.{}", table.rows.last().expect("last row").id)), "missing last overview row: {json}");
+        }
+    }
+    ids.sort();
+    let mut expected = source["specIds"].as_array().expect("spec ids").iter().map(|id| id.as_str().expect("id").to_owned()).collect::<Vec<_>>();
+    expected.sort();
+    assert_eq!(ids, expected);
 }

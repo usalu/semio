@@ -5,7 +5,9 @@ async fn primary_asset_decodes_and_evaluates_claimed_verdict() {
     let text = crate::compliant_detached::PRIMARY_TEXT;
     let doc = <semio_s_artifact_norm_din18599_model::Din18599Snapshot as ArtifactDsl>::parse_dsl(text).expect("parse compliant-detached");
     let report = evaluate_document(&doc);
-    assert!(report.complies(), "failed: {:?}, unverified: {:?}", report.failing().map(|check| &check.id).collect::<Vec<_>>(), report.unverified().map(|check| &check.id).collect::<Vec<_>>());
+    assert!(!report.complies());
+    assert!(report.failing().next().is_none());
+    assert!(report.unverified().any(|check| check.id == "din18599.2.transparent-area-basis"));
 }
 
 #[semio_framework_async_macros::async_test]

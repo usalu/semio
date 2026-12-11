@@ -14,6 +14,7 @@ struct Metadata {
 struct CargoPackage {
     id: String,
     name: String,
+    manifest_path: Option<String>,
     targets: Vec<CargoTarget>,
 }
 
@@ -27,6 +28,14 @@ pub struct Package {
     name: String,
     lib: String,
     tests: Vec<String>,
+    directory: Option<String>,
+}
+
+impl Package {
+    /// 🔎 Whether a crate name (with `_` or `-`) names this package or its library.
+    pub fn knows(&self, name: &str) -> bool {
+        self.lib == name || normalize(&self.name) == name
+    }
 }
 
 pub fn packages(bytes: &[u8]) -> Option<Vec<Package>> {
@@ -45,7 +54,8 @@ pub fn packages(bytes: &[u8]) -> Option<Vec<Package>> {
                 lib = Some(target.name);
             }
         }
-        output.push(Package { lib: lib.unwrap_or_else(|| normalize(&package.name)), name: package.name, tests });
+        let directory = package.manifest_path.map(|path| path.replace(char::from(92), "/")).and_then(|path| path.rsplit_once('/').map(|(head, _)| head.to_owned()));
+        output.push(Package { lib: lib.unwrap_or_else(|| normalize(&package.name)), name: package.name, tests, directory });
     }
     output.sort_unstable_by(|left, right| left.name.cmp(&right.name));
     Some(output)
@@ -87,6 +97,189 @@ pub fn select(path: &str, workspace: &[Package]) -> Result<Selection, &'static s
     Ok(Selection { package: owner.name.to_owned(), binary: test.map_or_else(|| owner.lib.clone(), normalize), test: test.map(str::to_owned), filter: tail[usize::from(test.is_some())..].join("::") })
 }
 
+/// 🧭 A test of the `--list` output of the workspace tests: its package, its integration test target (`None` for the library) and its name inside the binary.
+pub struct Listed {
+    pub package: String,
+    pub test: Option<String>,
+    pub name: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refusal {
+    NoMatch { query: String, scope: &'static str },
+    Ambiguous { query: String, paths: Vec<String> },
+}
+
+impl Refusal {
+    pub fn key(&self) -> &'static str {
+        match self {
+            Self::NoMatch { .. } => "noMatch",
+            Self::Ambiguous { .. } => "ambiguous",
+        }
+    }
+}
+
+/// 🔎 A path is a file (a directory separator or the `.rs` suffix), a qualified path (its first segment names a crate) or a bare test name.
+pub fn is_file(query: &str) -> bool {
+    query.contains(['/', char::from(92)]) || query.ends_with(".rs")
+}
+
+pub fn is_qualified(query: &str, workspace: &[Package]) -> bool {
+    let name = normalize(query.split("::").next().unwrap_or_default());
+    !is_file(query) && query.contains("::") && workspace.iter().any(|row| row.lib == name || normalize(&row.name) == name)
+}
+
+fn directory_of<'a>(file: &str, workspace: &'a [Package]) -> Option<&'a Package> {
+    let path = file.replace(char::from(92), "/");
+    workspace.iter().filter(|row| row.directory.as_ref().is_some_and(|directory| path.starts_with(&format!("{directory}/")))).max_by_key(|row| row.directory.as_ref().map_or(0, String::len))
+}
+
+/// 🧺 The `repo cargo` arguments of the listing run: the owners of the files when every query is a file, else the whole workspace.
+pub fn list_arguments(queries: &[&str], workspace: &[Package]) -> Vec<String> {
+    let mut args = CARGO.prefix.clone();
+    args.push(CARGO.verb.clone());
+    let owners: Option<Vec<&str>> = if queries.iter().all(|query| is_file(query)) { queries.iter().map(|query| directory_of(query, workspace).map(|row| row.name.as_str())).collect() } else { None };
+    match owners {
+        Some(names) => {
+            let mut seen = HashSet::new();
+            for name in names.into_iter().filter(|name| seen.insert(*name)) {
+                args.extend(["-p".to_owned(), name.to_owned()]);
+            }
+        }
+        None => args.push(CARGO.list.workspace.clone()),
+    }
+    args.extend(CARGO.list.targets.iter().cloned());
+    args.extend(CARGO.always.iter().cloned());
+    args.extend(["--".to_owned(), CARGO.list.flag.clone()]);
+    args
+}
+
+/// 📜 The tests of `cargo test -- --list` output: `name: test` lines below the `Running` line of a library or integration test binary of a workspace package.
+pub fn listing(output: &[String], workspace: &[Package]) -> Vec<Listed> {
+    let mut rows = Vec::new();
+    let mut owners: Vec<(String, Option<String>)> = Vec::new();
+    for line in output {
+        if let Some(header) = line.trim_start().strip_prefix("Running ") {
+            let binary = harness_name(header).map(normalize);
+            owners = binary.map_or_else(Vec::new, |binary| {
+                let mut found: Vec<(String, Option<String>)> = workspace.iter().filter(|row| row.lib == binary).map(|row| (row.name.clone(), None)).collect();
+                found.extend(workspace.iter().flat_map(|row| row.tests.iter().filter(|test| normalize(test) == binary).map(|test| (row.name.clone(), Some(test.clone())))));
+                found
+            });
+        } else if line.trim_start().starts_with("Doc-tests ") {
+            owners.clear();
+        } else if let Some(name) = line.strip_suffix(": test").filter(|name| !name.is_empty() && !name.starts_with(char::is_whitespace)) {
+            rows.extend(owners.iter().map(|(package, test)| Listed { package: package.clone(), test: test.clone(), name: name.to_owned() }));
+        }
+    }
+    rows
+}
+
+fn qualified(row: &Listed, workspace: &[Package]) -> String {
+    let lib = workspace.iter().find(|value| value.name == row.package).map_or_else(|| normalize(&row.package), |value| value.lib.clone());
+    row.test.as_ref().map_or_else(|| format!("{lib}::{}", row.name), |test| format!("{lib}::{}::{}", normalize(test), row.name))
+}
+
+/// 🧭 The qualified paths a bare test name (equal to a test's full name or its tail) or a source file (the tests of its module, crate or integration test) names; no match and several matches of a name are refusals.
+pub fn resolve(query: &str, listed: &[Listed], workspace: &[Package]) -> Result<Vec<String>, Refusal> {
+    if is_qualified(query, workspace) {
+        return Ok(vec![query.to_owned()]);
+    }
+    let none = |scope| Refusal::NoMatch { query: query.to_owned(), scope };
+    let mut paths: Vec<String> = if is_file(query) {
+        let owner = directory_of(query, workspace).ok_or_else(|| none("file"))?;
+        let path = query.replace(char::from(92), "/");
+        let inside: Vec<&str> = path[owner.directory.as_ref().map_or(0, String::len) + 1..].split('/').collect();
+        let strip = |name: &str| name.strip_suffix(".rs").unwrap_or(name).to_owned();
+        let rows: Vec<&Listed> = match inside.as_slice() {
+            ["src", rest @ ..] if !rest.is_empty() => {
+                let mut modules: Vec<String> = rest.iter().map(|name| strip(name)).collect();
+                if modules.last().is_some_and(|last| matches!(last.as_str(), "lib" | "main" | "mod")) {
+                    modules.pop();
+                }
+                let prefix = modules.join("::");
+                listed.iter().filter(|row| row.package == owner.name && row.test.is_none() && (prefix.is_empty() || row.name.starts_with(&format!("{prefix}::")))).collect()
+            }
+            ["tests", target, ..] => {
+                let target = strip(target);
+                listed.iter().filter(|row| row.package == owner.name && row.test.as_ref().is_some_and(|test| normalize(test) == normalize(&target))).collect()
+            }
+            _ => Vec::new(),
+        };
+        rows.into_iter().map(|row| qualified(row, workspace)).collect()
+    } else {
+        listed.iter().filter(|row| row.name == query || row.name.ends_with(&format!("::{query}"))).map(|row| qualified(row, workspace)).collect()
+    };
+    paths.sort();
+    paths.dedup();
+    match paths.len() {
+        0 => Err(none(if is_file(query) { "file" } else { "name" })),
+        1 => Ok(paths),
+        _ if is_file(query) => Ok(paths),
+        _ => Err(Refusal::Ambiguous { query: query.to_owned(), paths }),
+    }
+}
+
+fn package_name(text: &str) -> Option<String> {
+    let mut inside = false;
+    for line in text.lines().map(str::trim) {
+        if line.starts_with('[') {
+            inside = line == "[package]";
+        } else if inside {
+            if let Some(rest) = line.strip_prefix("name") {
+                let value = rest.trim_start().strip_prefix('=')?.trim();
+                return value.strip_prefix('"')?.split('"').next().map(str::to_owned);
+            }
+        }
+    }
+    None
+}
+
+fn has_workspace(text: &str) -> bool {
+    text.lines().any(|line| line.strip_prefix("[workspace").is_some_and(|rest| rest.starts_with([']', '.'])))
+}
+
+/// 🗂 The standalone workspaces the root manifest declares in `[workspace] exclude` (entries without wildcards, each read once); the tree is never walked.
+pub fn declared_crates(root: &str, read: &dyn Fn(&str) -> Option<String>) -> Vec<(String, String)> {
+    let mut entries = Vec::new();
+    let (mut inside, mut listing) = (false, false);
+    for line in root.lines().map(str::trim) {
+        if line.starts_with('[') {
+            (inside, listing) = (line == "[workspace]", false);
+            continue;
+        }
+        let opens = inside && !listing && line.strip_prefix("exclude").is_some_and(|rest| rest.trim_start().starts_with('='));
+        if opens || (inside && listing) {
+            let body = if opens { line.split_once('[').map_or("", |(_, rest)| rest) } else { line };
+            entries.extend(body.split(']').next().unwrap_or_default().split('"').skip(1).step_by(2).map(str::to_owned));
+            listing = !body.contains(']');
+        }
+    }
+    let mut rows: Vec<(String, String)> = entries.into_iter().filter(|entry| !entry.contains('*')).filter_map(|entry| {
+        let directory = entry.trim_end_matches('/').to_owned();
+        let name = package_name(&read(&directory)?)?;
+        Some((name, format!("{directory}/Cargo.toml")))
+    }).collect();
+    rows.sort();
+    rows
+}
+
+/// 🧭 The workspace manifest of a source file: its nearest ancestor package, standalone when the root declares it, else the nearest ancestor `[workspace]`, else the root manifest; only ancestors are read.
+pub fn file_workspace(file: &str, read: &dyn Fn(&str) -> Option<String>, declared: &[(String, String)]) -> String {
+    let directories: Vec<&str> = file.split('/').collect::<Vec<_>>().into_iter().rev().skip(1).rev().collect();
+    let mut chain: Vec<String> = (1..=directories.len()).rev().map(|count| directories[..count].join("/")).collect();
+    chain.push(String::new());
+    let Some(crate_at) = chain.iter().position(|directory| read(directory).and_then(|text| package_name(&text)).is_some()) else { return "Cargo.toml".into() };
+    let name = package_name(&read(&chain[crate_at]).unwrap_or_default()).unwrap_or_default();
+    if let Some((_, workspace)) = declared.iter().find(|(declared_name, _)| *declared_name == name) {
+        return workspace.clone();
+    }
+    match chain[crate_at..].iter().find(|directory| read(directory).is_some_and(|text| has_workspace(&text))) {
+        Some(directory) if !directory.is_empty() => format!("{directory}/Cargo.toml"),
+        _ => "Cargo.toml".into(),
+    }
+}
+
 /// 🧩 One package and harness contribution to a scheduled test.
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -114,12 +307,16 @@ pub fn parts(selections: &[Selection]) -> Vec<Part> {
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CargoPolicy {
+    list: ListPolicy,
     prefix: Vec<String>,
     verb: String,
     always: Vec<String>,
     artifact_format: String,
     exact: String,
 }
+
+#[derive(serde::Deserialize)]
+struct ListPolicy { workspace: String, targets: Vec<String>, flag: String }
 
 #[derive(serde::Deserialize)]
 struct TestPolicy { cargo: CargoPolicy }
@@ -186,12 +383,13 @@ pub struct HarnessEvidence<'a> {
     limit: usize,
     discard: bool,
     active: bool,
+    ran: bool,
 }
 
 impl<'a> HarnessEvidence<'a> {
     pub fn new(binary: &'a str, filters: &[&'a str]) -> Self {
         let longest = filters.iter().map(|name| name.len()).max().unwrap_or_default();
-        Self { binary, results: filters.iter().map(|&name| (name, None)).collect(), line: Vec::new(), limit: longest.saturating_add(128).max(65536), discard: false, active: false }
+        Self { binary, results: filters.iter().map(|&name| (name, None)).collect(), line: Vec::new(), limit: longest.saturating_add(128).max(65536), discard: false, active: false, ran: false }
     }
 
     pub fn observe(&mut self, bytes: &[u8]) {
@@ -218,6 +416,7 @@ impl<'a> HarnessEvidence<'a> {
                 let line = line.trim_end_matches('\r');
                 if let Some(header) = line.trim_start().strip_prefix("Running ") {
                     self.active = harness_name(header).is_some_and(|name| normalize(name) == self.binary);
+                    self.ran |= self.active;
                 } else if line.trim_start().starts_with("Doc-tests ") {
                     self.active = false;
                 } else if self.active {
@@ -237,6 +436,14 @@ impl<'a> HarnessEvidence<'a> {
         }
         self.discard = false;
         self.line.clear();
+    }
+
+    /// 🚫️ The filters of a binary that ran without one test of that exact name: a filter matching zero tests is a failure, never a pass.
+    pub fn unmatched(&self) -> Vec<&'a str> {
+        if !self.ran { return Vec::new(); }
+        let mut names: Vec<&'a str> = self.results.iter().filter(|(_, result)| result.is_none()).map(|(name, _)| *name).collect();
+        names.sort_unstable();
+        names
     }
 
     pub fn result(&self, name: &str) -> Option<bool> {

@@ -23,6 +23,9 @@ pub(super) fn evaluate_zone(doc: &semio_s_artifact_norm_din16798_model::Din16798
     }
     check_zone_humidity(doc, zone, linked, &mut out, cat, &path);
     check_zone_light_noise_and_draught(doc, zone, &mut out, cat, usage, &path);
+    if doc.annex == AnnexChoice::De && (zone.local_thermal_comfort.is_some() || ComfortModel::parse(&zone.comfort_model) == ComfortModel::FixedHvac) {
+        local_comfort_report::extend(zone, &mut out);
+    }
     out
 }
 
@@ -173,19 +176,15 @@ fn check_zone_clothing_insulation(
                 "Adaptives Modell gewählt; PMV/PPD (ISO 7730) werden unter Anhang B.2 nicht bewertet.",
             )).build());
         }
-        let target = zone_subject(zone, path("tOpSummerC"));
-        let clause = if doc.annex == AnnexChoice::De { "NA.4.1" } else { "B.2.2 / Figure B.1" };
-        let b = CheckResult::assess(
-            format!("din16798-1.adaptive.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", clause, "θ_c"),
-            target.clone(), loc("Adaptive comfort (running-mean)", "Adaptiver Komfort (Außenluftmittel)"),
-        ).annex(doc.annex);
         if doc.annex == AnnexChoice::De {
-            out.push(b.status(CheckStatus::UnverifiedBasis).explanation(loc(
-                "The German occupied-temperature assessment requires hourly outdoor and indoor data under NA.4.1.",
-                "Für die deutsche Temperaturbewertung während der Nutzung werden nach NA.4.1 stündliche Außen- und Innendaten benötigt.",
-            )).build());
+            out.push(hourly_comfort_report::check(zone));
             return;
         }
+        let target = zone_subject(zone, path("tOpSummerC"));
+        let b = CheckResult::assess(
+            format!("din16798-1.adaptive.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "B.2.2 / Figure B.1", "θ_c"),
+            target.clone(), loc("Adaptive comfort (running-mean)", "Adaptiver Komfort (Außenluftmittel)"),
+        ).annex(doc.annex);
         let Some((lower, upper)) = adaptive_operative_bounds(doc.theta_rm_c, cat) else {
             out.push(b.status(CheckStatus::UnverifiedBasis).explanation(loc(
                 "Figure B.1 defines categories I to III for a running-mean outdoor temperature strictly between 10 and 30 °C.",
@@ -216,15 +215,19 @@ fn check_zone_clothing_insulation(
         };
         out.push(assessment.explanation(explanation).build());
     } else {
-        out.push(CheckResult::assess(
-            format!("din16798-1.adaptive.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "Annex B.2", "θ_c"),
-            zone_subject(zone, path("comfortModel")),
-            loc("Adaptive comfort (running-mean)", "Adaptiver Komfort (Außenluftmittel)"),
-        ).annex(doc.annex)
-        .not_applicable(loc(
-            "Fixed HVAC comfort model selected; Annex B.2 adaptive comfort does not apply.",
-            "Festes HVAC-Komfortmodell gewählt; adaptiver Komfort nach Anhang B.2 gilt nicht.",
-        )).build());
+        if doc.annex == AnnexChoice::De && zone.hourly_comfort.is_some() {
+            out.push(hourly_comfort_report::check(zone));
+        } else {
+            out.push(CheckResult::assess(
+                format!("din16798-1.adaptive.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "Annex B.2", "θ_c"),
+                zone_subject(zone, path("comfortModel")),
+                loc("Adaptive comfort (running-mean)", "Adaptiver Komfort (Außenluftmittel)"),
+            ).annex(doc.annex)
+            .not_applicable(loc(
+                "Fixed HVAC comfort model selected; Annex B.2 adaptive comfort does not apply.",
+                "Festes HVAC-Komfortmodell gewählt; adaptiver Komfort nach Anhang B.2 gilt nicht.",
+            )).build());
+        }
 
         let lim = pmv_limit(cat);
         let plim = ppd_limit(cat);

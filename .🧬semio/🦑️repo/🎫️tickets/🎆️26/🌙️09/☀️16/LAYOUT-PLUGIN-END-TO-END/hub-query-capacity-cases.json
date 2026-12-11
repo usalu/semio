@@ -1,0 +1,65 @@
+{
+  "capacity": 4,
+  "cases": [
+    {
+      "name": "immediate",
+      "freeAt": 0,
+      "parked": 0,
+      "failAt": null,
+      "failure": null,
+      "result": "permit",
+      "sleeps": 0,
+      "checks": 1
+    },
+    {
+      "name": "active-then-release",
+      "freeAt": 2,
+      "parked": 0,
+      "failAt": null,
+      "failure": null,
+      "result": "permit",
+      "sleeps": 2,
+      "checks": 3
+    },
+    {
+      "name": "all-parked",
+      "freeAt": null,
+      "parked": 4,
+      "failAt": null,
+      "failure": null,
+      "result": "capacity",
+      "sleeps": 0,
+      "checks": 1
+    },
+    {
+      "name": "cancel-active",
+      "freeAt": null,
+      "parked": 0,
+      "failAt": 2,
+      "failure": "cancelled",
+      "result": "cancelled",
+      "sleeps": 2,
+      "checks": 3
+    },
+    {
+      "name": "stall-active",
+      "freeAt": null,
+      "parked": 0,
+      "failAt": 3,
+      "failure": "stalled",
+      "result": "stalled",
+      "sleeps": 3,
+      "checks": 4
+    },
+    {
+      "name": "cancel-before-parked",
+      "freeAt": null,
+      "parked": 4,
+      "failAt": 0,
+      "failure": "cancelled",
+      "result": "cancelled",
+      "sleeps": 0,
+      "checks": 1
+    }
+  ]
+}

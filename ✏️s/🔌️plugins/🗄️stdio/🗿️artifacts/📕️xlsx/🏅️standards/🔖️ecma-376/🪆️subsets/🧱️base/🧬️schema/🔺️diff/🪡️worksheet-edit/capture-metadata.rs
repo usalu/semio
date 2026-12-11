@@ -97,7 +97,34 @@ impl WorksheetCaptureMetadataAction{
  pub fn payout_demand(&self)->Result<RetirementDemand,ValueError>{Ok(self.payout_request.ok_or_else(fault)?.1)}
  /// ⛽ Resumes the same original Work and physical grant actions without substituting a payout.
  pub fn advance_payout_admission(&mut self,control:&mut NativeDecodeControl<'_>)->Result<WorksheetMetadataPayoutAdmission,ValueError>{self.advance_payout_admission_on(control)}
- fn advance_payout_admission_on<C:MetadataControl>(&mut self,control:&mut C)->Result<WorksheetMetadataPayoutAdmission,ValueError>{if control.original_work_source_turn()?!=self.source||self.grant_refusal.is_some(){return Err(fault())}let demand=self.payout_demand()?;control.with_original_work_and_construction(|work,loan|{if self.payout.is_none(){match work.prepare(1,&mut self.work)?{None=>return Ok(WorksheetMetadataPayoutAdmission::Pending),Some(false)=>return Ok(WorksheetMetadataPayoutAdmission::Denied),Some(true)=>{}}loan.begin(demand,&mut self.payout,work)?}let action=self.payout.as_mut().ok_or_else(fault)?;if action.demand()!=demand{return Err(fault())}match action.phase(){OriginalConstructionPhase::Fresh=>{loan.quote(action)?;Ok(WorksheetMetadataPayoutAdmission::Pending)},OriginalConstructionPhase::GrantStarted=>match loan.recover_grant(action)?{None=>Ok(WorksheetMetadataPayoutAdmission::Pending),Some(Ok(_))=>Ok(WorksheetMetadataPayoutAdmission::Granted),Some(Err(error))=>{self.grant_refusal=Some(error);Ok(WorksheetMetadataPayoutAdmission::Refused)}},OriginalConstructionPhase::Granted=>Ok(WorksheetMetadataPayoutAdmission::Granted),OriginalConstructionPhase::GrantRefused=>Ok(WorksheetMetadataPayoutAdmission::Refused),_=>Err(fault())}})}
+ fn advance_payout_admission_on<C:MetadataControl>(&mut self,control:&mut C)->Result<WorksheetMetadataPayoutAdmission,ValueError>{
+  use WorksheetMetadataPayoutAdmission::{Denied,Granted,Pending,Refused};
+  if control.original_work_source_turn()?!=self.source||self.grant_refusal.is_some(){return Err(fault())}
+  let demand=self.payout_demand()?;
+  control.with_original_work_and_construction(|work,loan|{
+   if self.payout.is_none(){
+    match work.prepare_resident_receiving(1,&mut self.work)?{
+     None=>return Ok(Pending),
+     Some(false)=>return Ok(Denied),
+     Some(true)=>{}
+    }
+    loan.begin(demand,&mut self.payout,work)?;
+   }
+   let action=self.payout.as_mut().ok_or_else(fault)?;
+   if action.demand()!=demand{return Err(fault())}
+   match action.phase(){
+    OriginalConstructionPhase::Fresh=>{loan.quote(action)?;Ok(Pending)},
+    OriginalConstructionPhase::GrantStarted=>match loan.recover_grant(action)?{
+     None=>Ok(Pending),
+     Some(Ok(_))=>Ok(Granted),
+     Some(Err(error))=>{self.grant_refusal=Some(error);Ok(Refused)}
+    },
+    OriginalConstructionPhase::Granted=>Ok(Granted),
+    OriginalConstructionPhase::GrantRefused=>Ok(Refused),
+    _=>Err(fault()),
+   }
+  })
+ }
  /// 📏 Quotes release of an unperformed payout selection and its native admission slots.
  pub fn cancel_payout_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<(WorksheetMetadataPayout,RetirementDemand)>>()+size_of::<Option<OriginalConstructionAction>>()+size_of::<Option<OriginalWorkActionIdentity>>(),depth:1,..Default::default()}}
  /// 🛑 Cancels only an unperformed payout after its original grant callback has settled.

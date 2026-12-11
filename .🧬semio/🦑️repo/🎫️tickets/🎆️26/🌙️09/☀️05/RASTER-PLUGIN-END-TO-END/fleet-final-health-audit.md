@@ -1,0 +1,5 @@
+# Fleet Final Health Audit
+
+At the sampled 00:31–00:32 UTC state, the scheduler was reachable, had restarted at 00:26:05 UTC, reported 11 queued operations and zero executing across workers with recent heartbeats. The component timeline continued to report zero local rustc and one held token, while the build log counted one on the fleet. Aggregate status does not identify this operation or its worker; wqmiqnv units.json was not yet materialized. A global offload-declined record showed queue-timeout/requeue, but cannot be attributed to this build.
+
+The current offload policy calculates linked final deadline as twice recorded local duration, bounded to 30 seconds–20 minutes; an unmeasured linked final uses 20 minutes. The deadline starts on EXECUTING and is not reset on requeue. A requeued operation has a 20-second limit; a silent stream reattaches, and scheduler restart is handled by reconnect/resubmit. Ordinary declined offloads fall back locally, subject to remote-required or pinned semantics. Exact start and predicted duration of this operation were not found, so no exact expiry can be asserted. No processes were signaled and no build was started.

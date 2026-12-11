@@ -1,6 +1,16 @@
 {
   "tabSeparated": [
     {
+      "id": "mixed-record-separators-and-carriage-return-inside-field",
+      "text": "a\tb\r\"c\rd\"\te\r\nf\tg\nh\ti\r",
+      "rows": [
+        ["a", "b"],
+        ["c\rd", "e"],
+        ["f", "g"],
+        ["h", "i"]
+      ]
+    },
+    {
       "id": "plain-grid",
       "text": "a\tb\nc\td",
       "rows": [
@@ -91,8 +101,44 @@
       ]
     }
   ],
+  "tabSeparatedCapacity": {
+    "record": "left\tright\r\n",
+    "allowedRecords": 8192
+  },
+  "tabSeparatedOutputCapacity": {
+    "recordCount": 32,
+    "fieldToken": "\"",
+    "acceptedTokenCount": 16382,
+    "rejectedTokenCount": 16383,
+    "acceptedBytes": 1048543,
+    "rejectedBytes": 1048607
+  },
+  "arrayCopyByRelationship": {
+    "worksheetName": "Repeated",
+    "parts": [
+      {
+        "path": "xl/worksheets/sheet1.xml",
+        "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"array\" ref=\"A1:A2\">1+1</f><v>2</v></c></row><row r=\"2\"><c r=\"A2\"><v>2</v></c></row></sheetData></worksheet>"
+      },
+      {
+        "path": "xl/worksheets/sheet2.xml",
+        "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><v>22</v></c></row></sheetData></worksheet>"
+      }
+    ],
+    "protectedPick": "rId1!A1",
+    "selectedPick": "rId2!A1",
+    "cutPicks": ["rId2!A1", "rId2!A2"],
+    "pasteTarget": [2, 1, 1],
+    "expectedText": "22"
+  },
+  "disjointPick": {
+    "selected": ["rId1!B1", "rId1!B3"],
+    "selectedWithDuplicate": ["rId1!B1", "rId1!B1", "rId1!B3"],
+    "worksheet": "Sheet1",
+    "unselectedCell": { "row": 2, "column": 1, "value": 20 }
+  },
   "paste": {
-    "text": "1\t2\n=B2+C2\tTRUE\nx\t'7",
+    "text": "1\t2\r=B2+C2\tTRUE\r\nx\t'7",
     "at": "B2",
     "cells": {
       "B2": {
@@ -194,6 +240,9 @@
     "destination": "D6:E8",
     "sourceFormula": "A2:A4*2",
     "destinationFormula": "D6:D8*2",
+    "replacementFormula": "A2:A4*3",
+    "replacementRange": "B2:B4",
+    "replacementCached": [3, 6, 9],
     "text": "1\t2\n2\t4\n3\t6",
     "cached": [
       2,

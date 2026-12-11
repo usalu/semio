@@ -50,6 +50,9 @@ impl WorksheetIndexedEdit {
         demand
     }
 
+    /// 📦 Quotes the captured vector and indexed owner moves.
+    pub const fn birth_item_demand() -> usize { 2 }
+
     pub const fn birth_work() -> u64 { 3 }
 
     /// 🌱 Takes the original clone into the Store's stable candidate slot and binds the authored addition.
@@ -83,7 +86,7 @@ impl WorksheetIndexedEdit {
         let before = effect.performed_work();
         let result = (|| {
             let demand = Self::birth_demand();
-            if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < Self::birth_work() { return Ok(None); }
+            if effect.grant().maximum_items < Self::birth_item_demand() || !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < Self::birth_work() { return Ok(None); }
             if !effect.performed(1)? { return Ok(None); }
             let issuer = issuer(effect)?;
             let XmlNode::Element { children, .. } = parent.get() else { return Err(changed()); };

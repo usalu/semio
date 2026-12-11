@@ -1,0 +1,3 @@
+import { defineConfig } from "vitest/config";
+import { resolve } from "node:path";
+export default defineConfig({ resolve: { alias: { "@semio-tech/framework-renderer-wgpu/accessibility-mirror": resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/♿️accessibility-mirror/🟦️.ts"), "@semio-tech/framework-renderer-wgpu/input-wire": resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🟦️.ts") } }, test: { include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️browser-keyboard-scope/🟦️.ts"], maxWorkers: 1 } });

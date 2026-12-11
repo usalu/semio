@@ -1,0 +1,16 @@
+[
+  {
+    "name": "encoded-document",
+    "space": "room 1",
+    "document": "doc:ä",
+    "path": "/spaces/room%201",
+    "row": "artifact:doc:ä"
+  },
+  {
+    "name": "unsafe-origin-path",
+    "space": "a/b",
+    "document": "d",
+    "path": "/spaces/a%2Fb",
+    "row": "artifact:d"
+  }
+]

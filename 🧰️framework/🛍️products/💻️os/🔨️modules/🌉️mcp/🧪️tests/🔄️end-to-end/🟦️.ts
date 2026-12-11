@@ -49,6 +49,7 @@ const GATEWAY_TOOL_NAMES = [
   "inference_approve",
   "ui_focus",
   "ui_reveal",
+  "ui_dialog_open",
   "conversation_reply",
   "job_get",
   "job_cancel",
@@ -163,7 +164,7 @@ describe("semio-os-mcp — end to end", () => {
   });
 
   //#region 🔖️Surface
-  it("tools/list is the full 28-tool gateway surface", async () => {
+  it("tools/list is the full 29-tool gateway surface", async () => {
     const proc = await openServer();
     const response = await proc.request("tools/list", {});
     expect(response.error).toBeUndefined();

@@ -1,0 +1,7 @@
+# BIM Native House Queued Under Warden
+
+Repository run `20261210T003127016Z-36342-l8lfsf` (terminal session 87576) verified the four live BIM pins and the required capacity protocol field, then submitted exactly one native House launch with normal `repo capacity run`, 4,608 MB initial allowance, one CPU slot and one job. This is the initial allowance from the earlier renderer history, not evidence that the final linker fits. The normal native command selects its own held source cut after admission. The environment selects House, explicit English locale, and renderer diagnostics. No second native process existed in the immediate preflight.
+
+The process is live in Warden's queue. Initial admission declined because 5,846 MB additional headroom was needed. No native build or window is running. The native run will require a matching host and guest publication, then visible Plan, World and close/reopen verification.
+
+The browser pass reached 455 completed units, including 340 reused and eight active fleet units in that sample. The live log recorded real per-unit grant growth and four waiting units. This is evidence that the already admitted BIM component pass uses per-unit controls. It doesn't validate the separate Wasm-engine wiring added later, which isn't on the held browser cut. The final BIM publication and smoke outcomes are pending. The 3,409 MB Stdio request is still in the live capacity queue. [Local fallback and link distinction](codex-2026-12-10-component-local-fallback.md)

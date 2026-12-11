@@ -1,7 +1,7 @@
 /** 🏭️ Laws of the closure walk farm: the farm answers exactly what the in-process deriver answers (differential over 240 closures, several children used), every message on the wire conforms to the schema, a child that dies, fails or is cancelled never fails a read (the settler walks the question itself and the result equals the run without a farm), no child outlives its farm, and the size follows granted processors and memory. */
 import{expect,test}from"bun:test";
 import{spawn}from"node:child_process";
-import{mkdtempSync,rmSync}from"node:fs";
+import{mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{fileURLToPath}from"node:url";
@@ -157,4 +157,21 @@ test("the request timer of a walk child is the authored time times the speed fac
  const plain=await timed(1),slow=await timed(2.5);
  expect(plain.code).toBe("WALK_FARM_REQUEST_TIMEOUT");expect(plain.milliseconds).toBeGreaterThanOrEqual(250);expect(plain.milliseconds).toBeLessThan(700);
  expect(slow.code).toBe("WALK_FARM_REQUEST_TIMEOUT");expect(slow.milliseconds).toBeGreaterThanOrEqual(700);
+});
+
+test("captured walk children receive the snapshot and cannot silently start a file module",()=>{
+ const launch={command:"runtime",arguments:["loader","digest"],environment:{CAPTURED_TEST:"1"},implementation:"test",text:()=>"snapshot evidence"};
+ const starts:{command:string;args:string[];options:any;text:string}[]=[];
+ const spawn=((command:string,args:string[],options:any)=>{
+  const child:any={pid:1,stdin:{on(){},end(){}},stdout:{setEncoding(){},on(){}},unref(){},on(){},kill(){}};
+  starts.push({command,args,options,text:readFileSync(options.env.SEMIO_GRAPH_WORKER_SNAPSHOT,"utf8")});return child;
+ }) as never;
+ const farm=createWalkFarmV1({root:"/farm",size:1,launch,spawn});
+ try{farm.warm();expect(starts).toHaveLength(1);expect(starts[0].command).toBe("runtime");expect(starts[0].args).toEqual(["loader","digest","--semio-role=walk-farm-child"]);expect(starts[0].text).toBe("snapshot evidence");expect(JSON.parse(starts[0].options.env.SEMIO_WALK_FARM_CHILD)).toEqual({root:"/farm",module:null});expect(starts[0].options.env.CAPTURED_TEST).toBe("1");}
+ finally{farm.close();}
+ expect(()=>createWalkFarmV1({root:"/farm",size:1,launch,module:"/live.mjs"})).toThrow();
+ const owners=createWalkFarmV1({root:"/farm",size:1,launch,moduleName:"owner-deriver",spawn});
+ try{owners.warm();expect(JSON.parse(starts.at(-1)!.options.env.SEMIO_WALK_FARM_CHILD)).toEqual({root:"/farm",module:"owner-deriver"});}
+ finally{owners.close();}
+ expect(()=>createWalkFarmV1({root:"/farm",size:1,launch,moduleName:"unknown-deriver"})).toThrow();
 });

@@ -1,0 +1,25 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/build/resident/consent/identity/v1",
+ "title": "Stable code identity of the repo binaries",
+ "description": "macOS binds a consent (Files & Folders) to the designated requirement of the binary. An ad-hoc signed binary has only its code directory hash as requirement, so every rebuild is a new identity and asks again. A binary signed with the fixed identifier and the fixed requirement of `Policy` keeps one identity across rebuilds: the requirement does not name the bytes.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "identifier": "semio.repo",
+    "requirement": "designated => identifier \"semio.repo\"",
+    "platforms": ["darwin"],
+    "tool": "codesign",
+    "timeoutMilliseconds": 20000,
+    "environment": "SEMIO_REPO_SIGNING",
+    "modes": ["auto", "off"]
+   }
+  },
+  "Class": {
+   "description": "`stable` the fixed requirement of the policy, `certificate` a requirement bound to a certificate (survives rebuilds as well), `cdhash` bound to the bytes (every rebuild asks again), `unsigned`, `unknown` (not readable or not a platform with signatures).",
+   "type": "string",
+   "enum": ["stable", "certificate", "cdhash", "unsigned", "unknown"]
+  }
+ }
+}

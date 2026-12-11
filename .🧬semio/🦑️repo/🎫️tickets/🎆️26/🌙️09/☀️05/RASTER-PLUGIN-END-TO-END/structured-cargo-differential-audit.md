@@ -1,0 +1,5 @@
+# Structured Cargo Differential Audit
+
+Run 20261209T220823604Z-18604-sdb9xp captured c8f00d1f8db4 and reported 47 Python passes, parity 0/0 and Rust host preparation exit 101. Live, repo-3 and repo-4 CargoHostStreamV1 source are identical and contain the structured stdout parser. Its stderr handler only appends a bounded rolling tail; firstError is populated only from JSON compiler-message on stdout. The warning-only report does not establish which stream carried the original error or whether the installed native binary forwarded it.
+
+The retained 22:16:29 UTC subject host manifest is .cache/b/o/m/tests/e2885f2bbe3d7a8b08e328b9/f27215a6e24f6cec/hosts/test-s-plugins-raster-artifacts-raster-standards-1-subsets-any-800d3c-🖨️mutate-raster-1-subject-rust/Cargo.toml. Its dependencies reference /Users/ueli/.lv/o/3f08/s/repo-3, which may be recycled after the run. The matching preparation is repo cargo --store=shared --configuration=prototype -- build --quiet --manifest-path <manifest> -p semio-test-host--mutate-raster-1 --bin host --message-format json --features sut. Capture stdout and stderr separately, and omit --hold. No repro was started.

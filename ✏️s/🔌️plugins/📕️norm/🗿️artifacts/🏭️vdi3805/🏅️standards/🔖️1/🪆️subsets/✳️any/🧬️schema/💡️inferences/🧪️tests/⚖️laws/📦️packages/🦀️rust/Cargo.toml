@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "published-record-corrections"
+path = "../../../🔬️published-record-corrections/🦀️.rs"
+
 [dependencies]
 semio-os-kernel = { workspace = true }
 semio-s-artifact-norm-vdi3805-inferences = { workspace = true }

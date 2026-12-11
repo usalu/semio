@@ -5,11 +5,11 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use crate::standards::v1_0::subsets::base::io::sqlite::snapshot::{XmlNodeList, XmlDocumentOwner};
 use semio_os_kernel::{sqlite_snapshot::{SqliteSnapshotControl, SqliteSnapshotPhase, SqliteDatabaseLimits}, io_schema::IoPayload};
 
-struct Reader<'a, 'c, 'p> { bytes: &'a [u8], position: usize, binary: bool, rows: usize, limits: SqliteDatabaseLimits, control: &'c mut NativeDecodeControl<'p> }
+struct Reader<'a, 'c, 'p> { bytes: &'a [u8], source: Option<&'a dyn semio_framework_value::ByteReadSource>, position: usize, binary: bool, rows: usize, limits: SqliteDatabaseLimits, control: &'c mut NativeDecodeControl<'p> }
 impl Reader<'_, '_, '_> {
     fn rows(&mut self, count: usize) -> Result<(), ValueError> { self.rows = self.rows.checked_add(count).filter(|count| *count <= self.limits.max_rows).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"XML native rows exceed caller ceiling"))?; Ok(()) }
     fn take(&mut self, count: usize) -> Result<&[u8], ValueError> { let end = self.position.checked_add(count).filter(|end| *end <= self.bytes.len()).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"XML native input is truncated"))?; let start = self.position; while self.position < end { let next = self.position.saturating_add(256).min(end); self.control.advance(next - self.position)?; self.position = next; } Ok(&self.bytes[start..end]) }
-    fn byte(&mut self) -> Result<u8, ValueError> { Ok(self.take(1)?[0]) }
+    fn byte(&mut self) -> Result<u8, ValueError> { if let Some(source) = self.source { let byte = source.byte_at(self.position).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"XML native input is truncated"))?; self.position += 1; self.control.advance(1)?; Ok(byte) } else { Ok(self.take(1)?[0]) } }
     fn expected(&mut self, expected: u8) -> Result<(), ValueError> { if self.byte()? != expected { return Err(ValueError::new(ValueRefusalKind::InvalidValue,"XML native literal delimiter differs")); } Ok(()) }
     fn delimiter(&mut self, expected: u8) -> Result<(), ValueError> { if !self.binary { self.expected(expected)?; } Ok(()) }
     fn peek(&self) -> Option<u8> { self.bytes.get(self.position).copied() }
@@ -20,6 +20,7 @@ impl Reader<'_, '_, '_> {
     fn string(&mut self) -> Result<String, ValueError> {
         if self.binary {
             let count = usize::try_from(self.varint()?).map_err(|_|ValueError::new(ValueRefusalKind::InvalidValue,"XML string length exceeds platform width"))?;
+            if let Some(source) = self.source { let end = self.position.checked_add(count).filter(|end| *end <= source.byte_len()).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"XML string is truncated"))?; let mut bytes = self.control.allocate_vec::<u8>(count)?; bytes.resize(count, 0); for (index, chunk) in bytes.chunks_mut(256).enumerate() { if source.read_bytes(self.position + index * 256, chunk) != chunk.len() { return Err(ValueError::new(ValueRefusalKind::InvalidValue,"XML string is truncated")); } self.control.advance(chunk.len())?; } self.position = end; self.control.borrow_text(&bytes)?; return String::from_utf8(bytes).map_err(|_|ValueError::new(ValueRefusalKind::InvalidValue,"XML native text is not UTF-8")); }
             let end = self.position.checked_add(count).filter(|end| *end <= self.bytes.len()).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"XML string is truncated"))?; let start = self.position; self.take(count)?;
             let text = self.control.borrow_text(&self.bytes[start..end])?; return self.control.copy_text(text);
         }
@@ -102,7 +103,7 @@ pub(crate) fn decode(payload: &IoPayload, control: &mut SqliteSnapshotControl<'_
     if length > limits.max_file_bytes { return semio_framework_value::RetainedWorkOutcome { result: Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(ValueError::new(ValueRefusalKind::OwnershipLimit,"XML native file exceeds caller ceiling"))), work: 0 }; }
     store::space_history::io::sqlite::snapshot::settlement::decode_typed(control, native_owner, output, |native| {
         let (bytes, binary) = match payload { IoPayload::Binary(bytes) => (store::semio_format::unwrap_binary_controlled(bytes, "stdio.xml", store::semio_format::Component::Pack, 1, native)?, true), IoPayload::Text(text) => (store::semio_format::split_text_preamble_controlled(text, "stdio.xml", store::semio_format::Component::Dsl, 1, native).map_err(|error|match error{store::semio_format::SemioError::DecodingControl(error)=>error,error=>ValueError::new(ValueRefusalKind::InvalidValue,error.to_string())})?.as_bytes(), false) };
-        native.begin_stage(bytes.len())?; Reader { bytes, position: 0, binary, rows: 0, limits, control: native }.snapshot()
+        native.begin_stage(bytes.len())?; Reader { bytes, source: None, position: 0, binary, rows: 0, limits, control: native }.snapshot()
     })
 }
 
@@ -111,14 +112,22 @@ pub struct XmlNativeInput<'a,'p,'i>{pub bytes:&'i[u8],pub position:&'a mut usize
 /// 📰️ Constructs one owned XML document component without consuming enclosing fields.
 pub fn read_xml_native_document(state:XmlNativeInput<'_, '_, '_>)->Result<XmlDocument, ValueError>{
  if state.bytes.len()>state.limits.max_file_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"XML enclosing native input exceeds caller ceiling"));}
- let mut reader=Reader{bytes:state.bytes,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};
+ let mut reader=Reader{bytes:state.bytes,source:None,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};
  let result=(||{reader.delimiter(b'[')?;let mut owner=reader.document()?;reader.delimiter(b']')?;Ok(owner.0.take().ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"XML native document owner is empty"))?)})();
  *state.position=reader.position;*state.rows=reader.rows;result
 }
 
 /// 🌱️ Constructs one actual XML node under the enclosing cumulative cursor.
-pub fn read_xml_native_node(state:XmlNativeInput<'_, '_, '_>)->Result<XmlNode, ValueError>{if state.bytes.len()>state.limits.max_file_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"XML enclosing native input exceeds caller ceiling"));}let mut reader=Reader{bytes:state.bytes,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};let result=reader.node();*state.position=reader.position;*state.rows=reader.rows;result}
+pub fn read_xml_native_node(state:XmlNativeInput<'_, '_, '_>)->Result<XmlNode, ValueError>{if state.bytes.len()>state.limits.max_file_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"XML enclosing native input exceeds caller ceiling"));}let mut reader=Reader{bytes:state.bytes,source:None,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};let result=reader.node();*state.position=reader.position;*state.rows=reader.rows;result}
 
 #[path="🪆️fields/🦀️.rs"]
 mod fields;
 pub use fields::read_xml_native_snapshot_fields;
+
+/// 📄️ Reads an XML document from a borrowed paged native stream.
+pub fn read_xml_native_document_source(source:&dyn semio_framework_value::ByteReadSource, position:&mut usize, rows:&mut usize, limits:SqliteDatabaseLimits, control:&mut NativeDecodeControl<'_>)->Result<XmlDocument,ValueError>{
+ if source.byte_len()>limits.max_file_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"XML enclosing native input exceeds caller ceiling"));}
+ let mut reader=Reader{bytes:&[],source:Some(source),position:*position,binary:true,rows:*rows,limits,control};
+ let result=(||{let mut owner=reader.document()?;Ok(owner.0.take().ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"XML native document owner is empty"))?)})();
+ *position=reader.position;*rows=reader.rows;result
+}

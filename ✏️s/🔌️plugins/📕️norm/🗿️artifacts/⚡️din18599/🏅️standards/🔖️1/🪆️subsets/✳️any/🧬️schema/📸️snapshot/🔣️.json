@@ -13,6 +13,7 @@
     "heatedVolumeM3",
     "gegQpFactor",
     "deltaUWbWM2k",
+    "thermalBridgeCorrection",
     "automationClass",
     "zones",
     "elements",
@@ -204,6 +205,17 @@
         },
         "solarThermalKwhA": {
           "type": "number"
+        },
+        "pvMonthly": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PvMonthlyEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       }
     },
@@ -307,9 +319,147 @@
         }
       },
       "x-semio-child-kind": "s.stdio.semio"
+    },
+    "thermalBridgeCorrection": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "category",
+            "coverageConfirmed",
+            "bridges"
+          ],
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            },
+            "coverageConfirmed": {
+              "type": "boolean"
+            },
+            "bridges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "source",
+                  "lengthM",
+                  "actualPsiWMk",
+                  "referencePsiWMk"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "lengthM": {
+                    "type": "number"
+                  },
+                  "actualPsiWMk": {
+                    "type": "number"
+                  },
+                  "referencePsiWMk": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "airTreatmentEvidence": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "period",
+            "process",
+            "indicatorKwhPerM3H",
+            "airflowM3H",
+            "indicatorReference",
+            "airflowReference",
+            "scope"
+          ],
+          "properties": {
+            "period": {
+              "enum": [
+                "annual",
+                "01",
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07",
+                "08",
+                "09",
+                "10",
+                "11",
+                "12"
+              ]
+            },
+            "process": {
+              "enum": [
+                "heating",
+                "cooling",
+                "humidification",
+                "dehumidification"
+              ]
+            },
+            "indicatorKwhPerM3H": {
+              "type": "number",
+              "minimum": 0
+            },
+            "airflowM3H": {
+              "type": "number",
+              "minimum": 0
+            },
+            "indicatorReference": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "airflowReference": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "scope": {
+              "const": "nonResidentialMechanicalOutsideAir"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
+    "FanOperatingSchedule": {
+      "type": "string",
+      "enum": [
+        "individualOffice2018",
+        "groupOffice2018",
+        "classroomOrKindergarten2018"
+      ]
+    },
     "Renewables": {
       "title": "Renewables",
       "type": "object",
@@ -360,6 +510,17 @@
             "precision": 0,
             "step": 10
           }
+        },
+        "pvMonthly": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PvMonthlyEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "x-semio-formats": [
@@ -902,6 +1063,17 @@
             "precision": 0,
             "step": 5
           }
+        },
+        "fanSchedule": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FanOperatingSchedule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "x-semio-formats": [
@@ -1010,6 +1182,7 @@
         "tiltDeg",
         "gValue",
         "fc",
+        "transparentAreaRatio",
         "adjacency"
       ],
       "properties": {
@@ -1140,6 +1313,28 @@
             "widget": "stepper",
             "unit": "1",
             "precision": 2,
+            "step": 0.01
+          }
+        },
+        "transparentAreaRatio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Transparent area ratio",
+              "de": "Transparenter Flächenanteil"
+            },
+            "description": {
+              "en": "Transparent area divided by gross element area, from the project geometry or product data.",
+              "de": "Transparente Fläche geteilt durch die gesamte Bauteilfläche aus Projektgeometrie oder Produktdaten."
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
             "step": 0.01
           }
         },
@@ -1432,6 +1627,31 @@
       "x-semio-formats": [
         "🔣️jsonschema"
       ]
+    },
+    "PvMonthlyEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meanPeakPowerKw",
+        "performanceFactor",
+        "planeIrradiationKwhM2"
+      ],
+      "properties": {
+        "meanPeakPowerKw": {
+          "type": "number"
+        },
+        "performanceFactor": {
+          "type": "number"
+        },
+        "planeIrradiationKwhM2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 12,
+          "maxItems": 12
+        }
+      }
     }
   }
 }

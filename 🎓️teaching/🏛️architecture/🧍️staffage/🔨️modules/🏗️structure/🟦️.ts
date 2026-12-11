@@ -16,6 +16,7 @@
  */
 import type { Anchor, Bone, Slug, SupportType, Text } from "../../🧬️schema/🟦️.ts";
 import type { DiagramStation, DisplayRange, EvaluatedState, ForceQuantity, JointLoad, Legend, MemberDiagram, Point, Reaction, StructuralResult, Vec3, WorldForce } from "../🔗️contracts/🟦️.ts";
+import { type FrameMember, type FrameRow, type MemberInput, type MemberRow, solveFrame, solveMember } from "./🧵️compatibility/🟦️.ts";
 import * as portable from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
 //#region 🔢️Constants
@@ -436,6 +437,295 @@ function reactionSolution(supports: readonly Support[], external: readonly World
 }
 //#endregion 🧷️Reactions
 
+//#region 🧵️Compatibility
+type Compatible = { readonly solved: Map<Slug, Solved>; readonly bones: Set<Slug>; readonly fields: Map<Slug, (s: number) => number>; readonly refused: string[]; determinate?: boolean };
+
+/** 🧵️ Reactions of the members that are statically indeterminate in their plane: a bone with a section and a modulus that carries pins, rollers or fixed supports on one line along its axis and has more than the three rigid-body restraints (clamped to its parent plus a support, hinged plus two supports, or three supports). The parent is a clamp only when a bone of its ancestor chain is itself supported; otherwise the member's own supports carry everything and global equilibrium stays exact.
+ *
+ * The bone is loaded by its own weights and loads and by what its child subtrees put on it, solved by {@link solveMember} with the parent as a rigid clamp; the rest of the body is then solved for the other supports with these reactions as known forces. Determinate members and bones with contacts or with supports further out the tree keep the rigid-body solution.
+ *
+ * @see ./🧵️compatibility/🟦️.ts — the stiffness method
+ */
+function compatibleMembers(state: EvaluatedState, frames: Frames, supports: readonly Support[], loads: readonly Piece[]): Compatible {
+  const out: Compatible = { solved: new Map(), bones: new Set(), fields: new Map(), refused: [] };
+  const bones = state.asset.rig.bones;
+  const children = new Map<Slug, Bone[]>();
+  for (const b of bones) if (b.parent) children.set(b.parent, [...(children.get(b.parent) ?? []), b]);
+  const own = new Map<Slug, Piece[]>();
+  for (const p of loads) own.set(p.force.bone, [...(own.get(p.force.bone) ?? []), p]);
+  const sums = new Map<Slug, Sums>();
+  const subtree = (id: Slug): Sums => {
+    const cached = sums.get(id);
+    if (cached) return cached;
+    let f: V3 = ZERO;
+    let m0: V3 = ZERO;
+    for (const p of own.get(id) ?? []) {
+      f = add(f, forceOf(p.force));
+      m0 = add(m0, moment0(p.force));
+    }
+    for (const c of children.get(id) ?? []) {
+      const t = subtree(c.id);
+      f = add(f, t.f);
+      m0 = add(m0, t.m0);
+    }
+    const total: Sums = { f, m0 };
+    sums.set(id, total);
+    return total;
+  };
+  const parentOf = new Map(bones.map((b) => [b.id, b.parent] as const));
+  const ancestors = (id: Slug): Slug[] => {
+    const up = parentOf.get(id);
+    return up ? [up, ...ancestors(up)] : [];
+  };
+  const below = (id: Slug): Slug[] => (children.get(id) ?? []).flatMap((c) => [c.id, ...below(c.id)]);
+  for (const bone of bones) {
+    const mine = supports.filter((s) => s.bone === bone.id);
+    const section = bone.section;
+    const modulus = state.asset.materials.find((x) => x.id === section?.material)?.elasticModulusPa;
+    if (mine.length === 0 || !section || !modulus || !(section.secondMomentM4 > 0) || !(section.areaM2 > 0) || !(bone.lengthM > 0) || !frames[bone.id]) continue;
+    const reasons: string[] = [];
+    let rigid = mine.some((s) => s.type === "contact");
+    if (below(bone.id).some((id) => supports.some((s) => s.bone === id))) reasons.push("a bone below it carries supports");
+    const { u, v } = frames[bone.id]!;
+    const normal = cross(u, v);
+    const locals = mine.map((s) => localOf(frames, bone.id, s.at));
+    if (locals.some((l) => Math.abs(l.z - locals[0]!.z) > 1e-6)) rigid = true;
+    const rows: MemberRow[] = [];
+    const owner: number[] = [];
+    const push = (index: number, row: MemberRow): void => {
+      rows.push(row);
+      owner.push(index);
+    };
+    const held = ancestors(bone.id).some((id) => supports.some((s) => s.bone === id));
+    const inside = new Set([bone.id, ...below(bone.id)]);
+    if (!held) {
+      const mine3 = loads.filter((p) => inside.has(p.force.bone));
+      if (loads.some((p) => !inside.has(p.force.bone))) rigid = true;
+      if (mine3.some((p) => Math.abs(p.force.fzN) + Math.abs(p.force.mxNm) + Math.abs(p.force.myNm) > 1e-9 || Math.abs(posOf(p.force)[2] - mine[0]!.at[2]) > 1e-6)) rigid = true;
+    }
+    const clampRows: MemberRow[] =
+      bone.parent === null || !held
+        ? []
+        : bone.joint.type === "fixed"
+          ? [{ s: 0, y: 0, ds: 1, dv: 0, rotation: false }, { s: 0, y: 0, ds: 0, dv: 1, rotation: false }, { s: 0, y: 0, ds: 0, dv: 0, rotation: true }]
+          : [{ s: 0, y: 0, ds: 1, dv: 0, rotation: false }, { s: 0, y: 0, ds: 0, dv: 1, rotation: false }];
+    clampRows.forEach((r) => push(-1, r));
+    mine.forEach((s, i) => {
+      const { s: at, y } = locals[i]!;
+      const row = (ds: number, dv: number): MemberRow => ({ s: at, y, ds, dv, rotation: false });
+      if (s.type === "roller") {
+        const [ds, dv] = [dot(s.n, u), dot(s.n, v)];
+        const length = Math.hypot(ds, dv);
+        if (length > 1e-3) push(i, row(ds / length, dv / length));
+        else reasons.push(`roller ${s.anchor} does not act in its plane`);
+      } else {
+        push(i, row(1, 0));
+        push(i, row(0, 1));
+        if (s.type === "fixed") push(i, { s: at, y, ds: 0, dv: 0, rotation: true });
+      }
+    });
+    if (rows.length <= 3 || rigid) continue;
+    if (reasons.length > 0) {
+      out.refused.push(`${bone.id}: ${reasons.join("; ")}`);
+      continue;
+    }
+    const lines: MemberInput["lines"][number][] = [];
+    const points: MemberInput["points"][number][] = [];
+    for (const piece of own.get(bone.id) ?? []) {
+      const force = piece.force;
+      const [fs, fv, couple] = [dot(forceOf(force), u), dot(forceOf(force), v), dot(coupleOf(force), normal)];
+      const place = localOf(frames, bone.id, posOf(force));
+      if (piece.span) {
+        const [s0, s1] = piece.span;
+        lines.push({ s0, s1, qs: fs / (s1 - s0), qv: fv / (s1 - s0) });
+        points.push({ s: place.s, y: 0, fs: 0, fv: 0, m: couple - place.y * fs });
+      } else points.push({ s: place.s, y: place.y, fs, fv, m: couple });
+    }
+    for (const child of children.get(bone.id) ?? []) {
+      const t = subtree(child.id);
+      const o = frames[child.id]!.o;
+      const place = localOf(frames, bone.id, o);
+      points.push({ s: place.s, y: place.y, fs: dot(t.f, u), fv: dot(t.f, v), m: dot(sub(t.m0, cross(o, t.f)), normal) });
+    }
+    const solved = solveMember({ length: bone.lengthM, ea: modulus * section.areaM2, ei: modulus * section.secondMomentM4, lines, points, rows });
+    if (!solved) {
+      out.refused.push(`${bone.id}: its supports leave a mechanism that a load drives`);
+      continue;
+    }
+    if (solved.rank <= 3) continue;
+    mine.forEach((s, i) => {
+      let f: V3 = ZERO;
+      let m: V3 = ZERO;
+      rows.forEach((row, j) => {
+        if (owner[j] !== i) return;
+        const q = solved.reactions[j]!;
+        if (row.rotation) m = add(m, scaled(normal, q));
+        else f = add(f, add(scaled(u, q * row.ds), scaled(v, q * row.dv)));
+      });
+      out.solved.set(s.anchor, { f, m, normal: dot(f, s.n), ml: 0, mw: 0, active: true });
+    });
+    out.bones.add(bone.id);
+    out.fields.set(bone.id, solved.deflectionAt);
+  }
+  return out;
+}
+/** 🖼️ The whole rig as one planar frame, for the rigs the member-by-member solve cannot balance (supports on bones below, or a clamp the rest of the body cannot carry): every bone that is, or carries, a supported bone is one body of the frame (a beam where it has a section and a modulus, a rigid body else), every other bone is a rigid appendage of the nearest such bone, and the joints are frozen as in the rigid-body solve. Supports and joints are exact constraint rows, so the frame balances by construction; supports that push only (contacts, and rollers a pose names as contacts, such as slings) are released where they would pull or push the wrong way and the frame is solved again; they carry no friction. Refused with a reason where the rig is not planar or a load drives a mechanism.
+ *
+ * @see ./🧵️compatibility/🟦️.ts — {@link solveFrame}
+ */
+function pushesOnly(state: EvaluatedState, s: Support): boolean {
+  return s.type === "contact" || (state.contacts.includes(s.anchor) && (s.type === "roller" || (s.type === "pin" && !!s.def.footprintLengthM && !!s.def.footprintWidthM)));
+}
+
+function wholeRig(state: EvaluatedState, frames: Frames, supports: readonly Support[], loads: readonly Piece[]): Compatible {
+  const out: Compatible = { solved: new Map(), bones: new Set(), fields: new Map(), refused: [] };
+  const refuse = (reason: string): Compatible => {
+    out.refused.push(reason);
+    return out;
+  };
+  const bones = state.asset.rig.bones.filter((b) => frames[b.id]);
+  const children = new Map<Slug, Slug[]>();
+  for (const b of bones) if (b.parent) children.set(b.parent, [...(children.get(b.parent) ?? []), b.id]);
+  const holders = new Set(supports.map((x) => x.bone));
+  const carries = (id: Slug): boolean => holders.has(id) || (children.get(id) ?? []).some(carries);
+  const members = bones.filter((b) => carries(b.id));
+  const modulusOf = (b: Bone): number => state.asset.materials.find((x) => x.id === b.section?.material)?.elasticModulusPa ?? 0;
+  const elastic = (b: Bone): boolean => !!b.section && modulusOf(b) > 0 && b.section.secondMomentM4 > 0 && b.section.areaM2 > 0 && b.lengthM > 0;
+  const root = members.find(elastic);
+  if (!root) return out;
+  const index = new Map(members.map((b, i) => [b.id, i] as const));
+  const host = (id: Slug): number | null => {
+    const at = index.get(id);
+    if (at !== undefined) return at;
+    const up = bones.find((b) => b.id === id)?.parent;
+    return up ? host(up) : null;
+  };
+  const { u: u0, v: v0, o: o0 } = frames[root.id]!;
+  const normal = cross(u0, v0);
+  const e2 = cross(normal, u0);
+  const flat = (v: V3): [number, number] => [dot(v, u0), dot(v, e2)];
+  const plane = (p: V3): [number, number] => flat(sub(p, o0));
+  const scale = 1 + sumOf(loads.map((p) => norm(forceOf(p.force))));
+  for (const b of members) {
+    const { u, v } = frames[b.id]!;
+    if (elastic(b) && Math.abs(dot(cross(u, v), normal)) < 1 - 1e-9) return refuse(`${b.id} is a spatial member (its bending plane differs from the plane of ${root.id}; a planar frame cannot carry it, a spatial frame needs the lateral second moment and the torsion constant that the section does not state)`);
+  }
+  const place = (id: Slug, p: V3): { s: number; y: number } => {
+    const member = members[index.get(id)!]!;
+    const [d0, d1] = direction(member);
+    const [x, y] = [plane(p)[0] - plane(frames[id]!.o)[0], plane(p)[1] - plane(frames[id]!.o)[1]];
+    return { s: x * d0 + y * d1, y: -x * d1 + y * d0 };
+  };
+  const direction = (b: Bone): [number, number] => {
+    if (!elastic(b)) return [1, 0];
+    const [x, y] = flat(frames[b.id]!.u);
+    const length = Math.hypot(x, y);
+    return [x / length, y / length];
+  };
+  const lines: FrameMember["lines"][number][][] = members.map(() => []);
+  const points: FrameMember["points"][number][][] = members.map(() => []);
+  for (const piece of loads) {
+    const force = piece.force;
+    const at = host(force.bone);
+    const f = forceOf(force);
+    const couple = coupleOf(force);
+    if (at === null) {
+      if (norm(f) + norm(couple) > 0) return refuse(`load ${force.id} sits on a bone that no supported bone carries`);
+      continue;
+    }
+    const b = members[at]!;
+    const [d0, d1] = direction(b);
+    const [fx, fy] = flat(f);
+    const [fs, fv] = [fx * d0 + fy * d1, -fx * d1 + fy * d0];
+    const m = dot(couple, normal);
+    const where = place(b.id, posOf(force));
+    if (piece.span && force.bone === b.id && elastic(b)) {
+      const [s0, s1] = piece.span;
+      lines[at]!.push({ s0, s1, qs: fs / (s1 - s0), qv: fv / (s1 - s0) });
+      points[at]!.push({ s: where.s, y: 0, fs: 0, fv: 0, m: m - where.y * fs });
+    } else points[at]!.push({ s: where.s, y: where.y, fs, fv, m });
+  }
+  const frameMembers: FrameMember[] = members.map((b, i) => ({ direction: direction(b), length: elastic(b) ? b.lengthM : 0, ea: elastic(b) ? modulusOf(b) * b.section!.areaM2 : 0, ei: elastic(b) ? modulusOf(b) * b.section!.secondMomentM4 : 0, lines: lines[i]!, points: points[i]! }));
+  const joints: FrameRow[] = [];
+  for (const b of members) {
+    if (!b.parent) continue;
+    const [me, up] = [index.get(b.id)!, index.get(b.parent)!];
+    const at = place(b.parent, frames[b.id]!.o);
+    const link = (dx: number, dy: number, rotation: number): FrameRow => ({ terms: [{ member: me, s: 0, y: 0, dx, dy, rotation }, { member: up, s: at.s, y: at.y, dx: -dx, dy: -dy, rotation: -rotation }] });
+    joints.push(link(1, 0, 0), link(0, 1, 0), link(0, 0, 1));
+  }
+  const dropped = new Set<number>();
+  const rowsOf = (): { rows: FrameRow[]; owner: number[]; directions: [number, number, number][]; normalRow: boolean[] } => {
+    const rows: FrameRow[] = [...joints];
+    const owner: number[] = joints.map(() => -1);
+    const directions: [number, number, number][] = joints.map(() => [0, 0, 0]);
+    const normalRow: boolean[] = joints.map(() => false);
+    supports.forEach((s, k) => {
+      const me = index.get(s.bone)!;
+      const at = place(s.bone, s.at);
+      const row = (dx: number, dy: number, rotation: number, unilateral = false): void => {
+        rows.push({ terms: [{ member: me, s: at.s, y: at.y, dx, dy, rotation }] });
+        owner.push(k);
+        directions.push([dx, dy, rotation]);
+        normalRow.push(unilateral);
+      };
+      const [x, y] = flat(s.n);
+      const length = Math.hypot(x, y);
+      const push = pushesOnly(state, s);
+      if (s.type === "contact" || s.type === "roller") {
+        if (length > 1e-3 && !dropped.has(k)) row(x / length, y / length, 0, push);
+      } else if (push && s.type === "pin" && length > 1e-3) {
+        if (!dropped.has(k)) row(x / length, y / length, 0, true);
+        row(-y / length, x / length, 0);
+      } else {
+        row(1, 0, 0);
+        row(0, 1, 0);
+        if (s.type === "fixed") row(0, 0, 1);
+      }
+    });
+    return { rows, owner, directions, normalRow };
+  };
+  for (let round = 0; round <= supports.length; round++) {
+    const { rows, owner, directions, normalRow } = rowsOf();
+    const solved = solveFrame({ members: frameMembers, rows, merge: 2e-3 });
+    if (!solved) return refuse("its supports leave a mechanism that a load drives");
+    let worst = -1;
+    let most = -1e-9 * scale;
+    owner.forEach((k, j) => {
+      if (k >= 0 && normalRow[j] && solved.reactions[j]! < most) [worst, most] = [k, solved.reactions[j]!];
+    });
+    if (worst >= 0) {
+      dropped.add(worst);
+      continue;
+    }
+    if (solved.rank - joints.length <= 3 && dropped.size === 0) {
+      out.determinate = true;
+      return out;
+    }
+    supports.forEach((s, k) => {
+      let f: V3 = ZERO;
+      let m: V3 = ZERO;
+      owner.forEach((o, j) => {
+        if (o !== k) return;
+        const q = solved.reactions[j]!;
+        const [dx, dy, rotation] = directions[j]!;
+        f = add(f, add(scaled(u0, q * dx), scaled(e2, q * dy)));
+        if (rotation !== 0) m = add(m, scaled(normal, q * rotation));
+      });
+      out.solved.set(s.anchor, { f, m, normal: dot(f, s.n), ml: 0, mw: 0, active: !dropped.has(k) || norm(f) > 1e-9 * scale });
+    });
+    members.forEach((b, i) => {
+      if (!elastic(b)) return;
+      const sign = dot(cross(frames[b.id]!.u, frames[b.id]!.v), normal) > 0 ? 1 : -1;
+      out.bones.add(b.id);
+      out.fields.set(b.id, (x: number) => sign * solved.deflectionAt[i]!(x));
+    });
+    return out;
+  }
+  return refuse("the contacts of the rig do not settle");
+}
+//#endregion 🧵️Compatibility
+
 //#region 📈️Members
 type Cut = { f: V3; m: V3 };
 
@@ -469,7 +759,8 @@ function distalCut(frames: Frames, bone: Slug, own: Map<Slug, Piece[]>, attach: 
   return { f, m };
 }
 
-function deflectionLine(state: EvaluatedState, bone: Bone, momentAt: (s: number) => number, restraints: readonly { s: number; fixed: boolean }[], hasParent: boolean): Point[] | null {
+function deflectionLine(state: EvaluatedState, bone: Bone, momentAt: (s: number) => number, restraints: readonly { s: number; fixed: boolean }[], hasParent: boolean, field: ((s: number) => number) | null): Point[] | null {
+  if (field) return Array.from({ length: DEFLECTION_INTERVALS + 1 }, (_, i) => ({ x: (i * bone.lengthM) / DEFLECTION_INTERVALS, y: field((i * bone.lengthM) / DEFLECTION_INTERVALS) }));
   const section = bone.section;
   const modulus = state.asset.materials.find((x) => x.id === section?.material)?.elasticModulusPa;
   if (!section || !modulus || !(section.secondMomentM4 > 0)) return null;
@@ -515,7 +806,7 @@ function deflectionLine(state: EvaluatedState, bone: Bone, momentAt: (s: number)
   return w.map((value, i) => ({ x: i * h, y: value + a + b * i * h }));
 }
 
-function memberDiagram(state: EvaluatedState, frames: Frames, bone: Bone, own: Map<Slug, Piece[]>, attach: { s: number; sums: Sums }[], active: readonly Support[]): MemberDiagram {
+function memberDiagram(state: EvaluatedState, frames: Frames, bone: Bone, own: Map<Slug, Piece[]>, attach: { s: number; sums: Sums }[], active: readonly Support[], field: ((s: number) => number) | null): MemberDiagram {
   const L = bone.lengthM;
   const { u, v, w } = frames[bone.id]!;
   const special: number[] = [];
@@ -563,7 +854,7 @@ function memberDiagram(state: EvaluatedState, frames: Frames, bone: Bone, own: M
     else if (Math.abs(dot(s.n, v)) > 1e-3) restraints.push({ s: local, fixed: false });
   }
   const moment = (s: number): number => dot(distalCut(frames, bone.id, own, attach, s, false).m, w);
-  return { bone: bone.id, stations, deflection: deflectionLine(state, bone, moment, restraints, bone.parent !== null) };
+  return { bone: bone.id, stations, deflection: deflectionLine(state, bone, moment, restraints, bone.parent !== null, field) };
 }
 //#endregion 📈️Members
 
@@ -598,8 +889,62 @@ export function solveStructure(state: EvaluatedState): StructuralResult {
   const collected: string[][] = [];
   const weightSumN = sumOf(weights.map((p) => -p.force.fyN));
   const comProjection: V3 = weightSumN > 0 ? [sumOf(weights.map((p) => -p.force.fyN * p.force.at.x)) / weightSumN, 0, sumOf(weights.map((p) => -p.force.fyN * p.force.z)) / weightSumN] : ZERO;
-  const solution = reactionSolution(supports, nonReaction, comProjection, collected);
-  if (![...solution.values()].some((r) => r.active)) collected.push(["Unsupported: no active support (flight phase / ballistic motion or no contact); reactions are zero and the residual is the unbalanced weight plus inertia.", "Ungestützt: kein aktives Auflager (Flugphase / ballistische Bewegung oder kein Kontakt); Reaktionen sind null und das Residuum ist Gewicht plus Trägheit ohne Gegenkraft."]);
+  const spread = [...nonReaction.map(posOf), ...supports.map((s) => s.at)];
+  const reach = Math.max(1, ...[0, 1, 2].map((axis) => Math.max(...spread.map((p) => p[axis]!)) - Math.min(...spread.map((p) => p[axis]!))));
+  const external = (m: Compatible, whole: boolean): { solution: Map<Slug, Solved>; notes: string[][]; imbalance: number } => {
+    const known = supports.filter((s) => m.solved.has(s.anchor)).map((s) => {
+      const r = m.solved.get(s.anchor)!;
+      return worldForce(s.anchor, s.bone, "reaction", text(`Reaction: ${s.def.title.en}`, `Reaktion: ${s.def.title.de}`), s.at, r.f, r.m);
+    });
+    const notes: string[][] = [];
+    const solution = reactionSolution(
+      whole ? supports : supports.filter((s) => !m.solved.has(s.anchor)),
+      [...nonReaction, ...known],
+      comProjection,
+      notes,
+    );
+    for (const [anchor, solved] of m.solved) {
+      const rest = solution.get(anchor);
+      if (!whole || !rest) solution.set(anchor, solved);
+      else {
+        const support = supports.find((s) => s.anchor === anchor)!;
+        const f = add(solved.f, rest.f);
+        solution.set(anchor, { f, m: add(solved.m, rest.m), normal: dot(f, support.n), ml: rest.ml, mw: rest.mw, active: (solved.active || rest.active) && norm(f) > 1e-9 * loadScale });
+      }
+    }
+    const total = supports.reduce<{ f: V3; m: V3 }>(
+      (a, s) => {
+        const r = solution.get(s.anchor)!;
+        return { f: add(a.f, r.f), m: add(a.m, add(cross(s.at, r.f), r.m)) };
+      },
+      nonReaction.reduce<{ f: V3; m: V3 }>((a, f) => ({ f: add(a.f, forceOf(f)), m: add(a.m, moment0(f)) }), { f: ZERO, m: ZERO }),
+    );
+    return { solution, notes, imbalance: norm(total.f) + norm(total.m) / reach };
+  };
+  const loadsOf = [...weights, ...inertials, ...applied.map((force) => ({ force, span: null }))];
+  const loadScale = 1 + sumOf(nonReaction.map((f) => norm(forceOf(f))));
+  let member = compatibleMembers(state, frames, supports, loadsOf);
+  let chosen = external(member, false);
+  let wholeFrame = false;
+  const pulled = supports.some((s) => pushesOnly(state, s) && chosen.solution.get(s.anchor)!.active && chosen.solution.get(s.anchor)!.normal < -1e-6 * loadScale);
+  if (member.refused.length > 0 || pulled || (member.solved.size > 0 && chosen.imbalance > 1e-6 * loadScale)) {
+    const members = member.refused;
+    const stated = member.refused.length > 0 || member.solved.size > 0;
+    const rig = wholeRig(state, frames, supports, loadsOf);
+    const whole = rig.solved.size > 0 ? external(rig, true) : null;
+    if (rig.determinate) {
+      member = { solved: new Map(), bones: new Set(), fields: new Map(), refused: [] };
+      chosen = external(member, false);
+    } else if (whole && whole.imbalance <= 1e-6 * loadScale) [member, chosen, wholeFrame] = [rig, whole, true];
+    else {
+      member = { solved: new Map(), bones: new Set(), fields: new Map(), refused: stated ? [...members, ...rig.refused, ...(whole ? ["the whole rig as one frame does not balance"] : [])] : [] };
+      chosen = external(member, false);
+    }
+  }
+  const solution = chosen.solution;
+  collected.push(...chosen.notes);
+  const airborne = ![...solution.values()].some((r) => r.active);
+  if (airborne) collected.push(["Airborne (no supports): flight phase or ballistic motion without contact; reactions are zero and the residual is weight plus inertia, which is not a lack of equilibrium.", "Flugphase (keine Auflager): ballistische Bewegung ohne Kontakt; Reaktionen sind null und das Residuum ist Gewicht plus Trägheit, was kein fehlendes Gleichgewicht ist."]);
   const reactions: Reaction[] = supports.map((s) => {
     const r = solution.get(s.anchor)!;
     const area = s.def.footprintLengthM && s.def.footprintWidthM ? s.def.footprintLengthM * s.def.footprintWidthM : null;
@@ -685,7 +1030,7 @@ export function solveStructure(state: EvaluatedState): StructuralResult {
     }
     if (b.lengthM > 0) {
       const attach = (children.get(b.id) ?? []).map((c) => ({ s: localOf(frames, b.id, frames[c.id]!.o).s, sums: subtree(c.id) }));
-      members[b.id] = memberDiagram(state, frames, b, own, attach, activeSupports);
+      members[b.id] = memberDiagram(state, frames, b, own, attach, activeSupports, member.fields.get(b.id) ?? null);
     }
   }
 
@@ -708,14 +1053,16 @@ export function solveStructure(state: EvaluatedState): StructuralResult {
     text("Sign conventions: N > 0 tension; shear V = -Σ distal F·v in the rig plane and Vz = -Σ distal F·w laterally; bending M > 0 sagging about the bone's lateral axis w, lateral bending about the bone normal v, torsion about the bone axis; joint force is what the parent transmits to the child, the joint moment vector is the moment of the child subtree's external loads about the joint; a positive moment about axis k turns i towards j for the cyclic order (i, j, k); the components are those of M = r × F and the frame is left-handed, so a moment arrow follows the left-hand rule (positive mz is counter-clockwise in the side elevation, positive mx clockwise in the front elevation, positive my clockwise in the plan).", "Vorzeichen: N > 0 Zug; Querkraft V = -Σ distale F·v in der Skelettebene und Vz = -Σ distale F·w seitlich; Biegemoment M > 0 Feldmoment um die Stabquerachse w, seitliche Biegung um die Stabnormale v, Torsion um die Stabachse; Gelenkkraft ist die vom Elternteil auf das Kind übertragene Kraft, der Gelenkmomentvektor ist das Moment der äußeren Lasten des Kind-Teilbaums um das Gelenk; ein positives Moment um die Achse k dreht i nach j in der zyklischen Reihenfolge (i, j, k); die Komponenten sind die von M = r × F und das Koordinatensystem ist linkshändig, ein Momentenpfeil folgt daher der Linke-Hand-Regel (positives mz dreht in der Seitenansicht gegen den Uhrzeigersinn, positives mx in der Vorderansicht und positives my in der Draufsicht im Uhrzeigersinn)."),
     text("Deflection: Euler-Bernoulli double integration of M/EI (bending about the lateral axis w, in the rig plane) for members with section and elastic modulus that are clamped, or supported at two points; shear, axial and lateral deformation are neglected; the section is treated as isotropic in bending, the extreme-fibre stress uses the resultant of both bending components.", "Durchbiegung: Euler-Bernoulli-Doppelintegration von M/EI (Biegung um die Querachse w, in der Skelettebene) für Stäbe mit Querschnitt und Elastizitätsmodul, die eingespannt oder an zwei Punkten gelagert sind; Schub-, Längs- und Seitenverformung vernachlässigt; der Querschnitt gilt als biegeisotrop, die Randfaserspannung nutzt die Resultierende beider Biegekomponenten."),
     ...(asset.rig.kind === "anatomical" ? [text("Anatomical rig: joint values are simplified rigid-segment resultants, not clinically validated bone, muscle or joint forces.", "Anatomisches Skelett: Gelenkwerte sind vereinfachte Starrkörper-Resultierende, keine klinisch validierten Knochen-, Muskel- oder Gelenkkräfte.")] : []),
+    ...(wholeFrame ? [text(`Whole rig solved as one frame (${[...member.bones].join(", ")}): every bone that carries a support is a body of one planar Euler-Bernoulli frame (direct stiffness method; axial and bending stiffness, rigid arms), the other bones are rigid appendages, the joints are frozen as in the rigid-body solve, supports are exact constraints (contacts and slings push only, without friction), so the frame balances by construction.`, `Gesamtes Tragwerk als ein Rahmen gelöst (${[...member.bones].join(", ")}): jedes Bein, das ein Auflager trägt, ist ein Körper eines ebenen Euler-Bernoulli-Rahmens (Steifigkeitsverfahren; Dehn- und Biegesteifigkeit, starre Arme), die übrigen Beine sind starre Anhänge, die Gelenke sind wie im Starrkörperlöser eingefroren, die Auflager sind exakte Bindungen (Kontakte und Anschlagmittel nur in Wirkrichtung, ohne Reibung); der Rahmen ist daher von Konstruktion im Gleichgewicht.`)] : member.bones.size > 0 ? [text(`Statically indeterminate members (${[...member.bones].join(", ")}): the reactions of their supports follow from the compatibility of the Euler-Bernoulli frame (direct stiffness method, axial and bending stiffness, rigid arms for off-axis points, the parent a rigid clamp); the other supports carry the rest of the body.`, `Statisch unbestimmte Stäbe (${[...member.bones].join(", ")}): die Auflagerkräfte folgen aus der Verträglichkeit des Euler-Bernoulli-Rahmens (Steifigkeitsverfahren, Dehn- und Biegesteifigkeit, starre Arme für Punkte neben der Achse, das Elternteil als starre Einspannung); die übrigen Auflager tragen den Rest des Körpers.`)] : []),
+    ...member.refused.map((reason) => text(`Statically indeterminate member not solved by compatibility (${reason}); its support reactions follow the equal-stiffness rigid-body assumption.`, `Statisch unbestimmter Stab nicht über die Verträglichkeit gelöst (${reason}); seine Auflagerkräfte folgen der Annahme gleicher Steifigkeit am starren Körper.`)),
     ...model.assumptions,
     ...collected.map(([en, de]) => text(en!, de!)),
   ];
   const scale = 1 + sumOf(everything.map((f) => norm(forceOf(f))));
   const line = planLine(activeSupports.map((s) => [s.at[0], s.at[2]] as const));
-  const tipping = line !== null && Math.abs(residual.mxNm * line[0] + residual.mzNm * line[1]) > 1e-6 * scale;
+  const tipping = line !== null && Math.abs(residual.mxNm * line[0] + residual.mzNm * line[1]) > 1e-6 * scale * reach;
   if (tipping) notes.push(text("Collinear supports: every active support lies on one line in plan, so a moment about that line cannot be carried and the body tips about it (castors, wheels or feet on one axis need lateral positions `z` to stand).", "Kollineare Auflager: alle aktiven Auflager liegen im Grundriss auf einer Geraden, ein Moment um diese Gerade kann nicht aufgenommen werden und der Körper kippt um sie (Rollen, Räder oder Füße auf einer Achse brauchen seitliche Positionen `z`, um zu stehen)."));
-  if (portable.hypot(residual.fxN, residual.fyN, residual.fzN) > 1e-6 * scale || portable.hypot(residual.mxNm, residual.myNm, residual.mzNm) > 1e-6 * scale) notes.push(text("Unbalanced: the active supports cannot equilibrate the loads (tipping, sliding or no support); the residual is reported unchanged.", "Nicht im Gleichgewicht: die aktiven Auflager können die Lasten nicht aufnehmen (Kippen, Gleiten oder kein Auflager); das Residuum wird unverändert ausgewiesen."));
+  if (!airborne && (portable.hypot(residual.fxN, residual.fyN, residual.fzN) > 1e-6 * scale || portable.hypot(residual.mxNm, residual.myNm, residual.mzNm) > 1e-6 * scale * reach)) notes.push(text("Unbalanced: the active supports cannot equilibrate the loads (tipping, sliding or no support); the residual is reported unchanged.", "Nicht im Gleichgewicht: die aktiven Auflager können die Lasten nicht aufnehmen (Kippen, Gleiten oder kein Auflager); das Residuum wird unverändert ausgewiesen."));
 
   return { gravityMS2: model.gravityMS2, dynamics: model.dynamics, centreOfMass, totalMassKg, segmentWeights: massed, inertialForces: inertials.map((p) => p.force), applied, reactions, joints, members, residual, notes };
 }

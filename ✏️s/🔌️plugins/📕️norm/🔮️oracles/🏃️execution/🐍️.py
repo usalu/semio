@@ -81,9 +81,11 @@ def _load(alias, folder):
 _load("semio_norm_vocabulary_document", "📄️document")
 _load("semio_norm_vocabulary_verbs", "🔧️verbs")
 _load("semio_norm_vocabulary_carrier", "📝️carrier")
+_load("semio_norm_vocabulary_catalogue", "📚️catalogue")
 
 from semio_norm_vocabulary_document import unwrap, derived_view, Refused
-from semio_norm_vocabulary_verbs import apply_mutation, declare_kinds, declare_settlers, inverse_mutation
+from semio_norm_vocabulary_verbs import apply_mutation, declare_catalogue, declare_kinds, declare_settlers, inverse_mutation
+from semio_norm_vocabulary_catalogue import section_catalogue
 from semio_norm_vocabulary_carrier import parse_dsl, carrier_projection, print_dsl
 # endregion 🔖️Imports
 
@@ -103,7 +105,7 @@ class Subset:
     are the same document for all fifteen, so implementing them fifteen times would be fifteen copies
     of one reading, not fifteen readings."""
 
-    def __init__(self, standard, kinds, vectors, dsl_asset, envelope, vector_root=None, schemas=None, documents=(), settle=()):
+    def __init__(self, standard, kinds, vectors, dsl_asset, envelope, vector_root=None, schemas=None, documents=(), settle=(), snapshot_schema=None, catalogue=None):
         self.standard = standard
         self.kinds = list(kinds)
         self.vectors = {row: tuple(vector[-2:]) for row, vector in dict(vectors).items()}
@@ -113,6 +115,8 @@ class Subset:
         self.vector_root = vector_root or VECTOR_ROOT
         self.schemas = dict(schemas or {})
         self.settle = tuple(settle)
+        self.snapshot_schema = snapshot_schema
+        self.catalogue = catalogue or {}
         self.documents = {document["$id"]: document for document in [*documents, *self.schemas.values()] if "$id" in document}
 
 
@@ -204,14 +208,38 @@ def read_json(ctx, uri):
     return json.loads(ctx.input_bytes(uri).decode("utf-8"))
 
 
+def canonical_snapshot(value, schema):
+    """🧬️ Fill declared schema defaults so independent projections match typed snapshot ownership."""
+    if schema is None:
+        return value
+    def visit(value, node):
+        if "$ref" in node:
+            target = schema
+            for part in node["$ref"].removeprefix("#/").split("/"):
+                target = target[part.replace("~1", "/").replace("~0", "~")]
+            node = target
+        if isinstance(value, dict):
+            result = dict(value)
+            for key, child in node.get("properties", {}).items():
+                if key not in result and "default" in child:
+                    result[key] = copy.deepcopy(child["default"])
+                if key in result:
+                    result[key] = visit(result[key], child)
+            return result
+        if isinstance(value, list):
+            return [visit(item, node.get("items", {})) for item in value]
+        return value
+    return visit(value, schema)
+
+
 def vector(subset, ctx, row):
     """🧫️ The committed `(before, mutation, after, outcome)` quintet of one vector row."""
     directory, fixture = subset.vectors[row]
     stem = "%s/%s/%s" % (subset.vector_root, directory, fixture)
     return (
-        read_json(ctx, "%s/🔣️.before.json" % stem),
+        canonical_snapshot(read_json(ctx, "%s/🔣️.before.json" % stem), subset.snapshot_schema),
         read_json(ctx, "%s/🔣️.mutation.json" % stem),
-        read_json(ctx, "%s/🔣️.after.json" % stem),
+        canonical_snapshot(read_json(ctx, "%s/🔣️.after.json" % stem), subset.snapshot_schema),
         read_json(ctx, "%s/🔣️.outcome.json" % stem),
     )
 
@@ -233,7 +261,7 @@ def mutate_handler(subset, row):
             broken = broken_bound(subset.schemas.get(kind), arguments, subset.documents)
             if broken is not None:
                 raise Refused("%s: %s" % (kind, broken), "mutation.invariant")
-            current = apply_mutation(base, kind, arguments)
+            current = canonical_snapshot(apply_mutation(base, kind, arguments), subset.snapshot_schema)
         except Refused as reason:
             current, refusal, code = copy.deepcopy(base), str(reason), reason.code
         status = outcome.get("status")
@@ -264,7 +292,7 @@ def inverse_handler(subset, kind):
         base, wire, _expected, outcome = vector(subset, ctx, kind)
         _tag, arguments = unwrap(wire)
         try:
-            mutated = apply_mutation(base, kind, arguments)
+            mutated = canonical_snapshot(apply_mutation(base, kind, arguments), subset.snapshot_schema)
         except Refused as reason:
             if outcome.get("status") == "applied":
                 raise AssertionError("inverse-%s: the forward mutation could not be applied to its own committed before-snapshot: %s" % (kind, reason))
@@ -275,7 +303,7 @@ def inverse_handler(subset, kind):
         restored, view = mutated, derived_view(base)
         for step, payload in steps:
             try:
-                restored = apply_mutation(restored, step, payload, view)
+                restored = canonical_snapshot(apply_mutation(restored, step, payload, view), subset.snapshot_schema)
             except Refused as reason:
                 raise AssertionError("inverse-%s: an inverse step was refused: %s" % (kind, reason))
         restores(kind, restored, base)
@@ -331,6 +359,7 @@ def build_adapter(subset):
     its own subject and manufacture a guaranteed-green self-comparison."""
     declare_edit_rules(subset)
     declare_settlers(subset.settle)
+    declare_catalogue(subset.catalogue)
     built = Adapter("python")
     for kind in subset.kinds:
         built = built.oracle("mutate-" + kind, mutate_handler(subset, kind)).oracle("inverse-" + kind, inverse_handler(subset, kind))

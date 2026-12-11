@@ -1,0 +1,7 @@
+# Journey Step Roster Verification
+
+`journey-step-roster.json` lists the reviewed source-declared local steps in execution order; history includes the 12 `chain` calls. The six baseline suites have 18, 27, 31, 42, 4 and 8 steps per language, respectively: 130 per locale and 260 bilingual verdicts. `journey-hub-step-roster.json` lists the separate optional Hub sequence; trusted-module and relay entries are included only when their corresponding runtime mode requires them. The generic validator remains available without a suite name. Strict runner and managed watcher source now provide the suite name and validate all titles in order.
+
+The red run of `journey-step-roster.test.ts` failed all six omitted-step checks against the prior validator; after implementation, that test and `journey-portable.test.ts` passed 10 tests and 88 assertions. Cases cover missing, duplicate, reordered and unknown suites, plus generic and configured Hub validation. The portable runner now changes to repository root after resolving the requested output path, and the subprocess tests invoke it from another directory.
+
+An already-running watcher retains its prior imported validator. Independently validate each of its six verdict files after success, with `functional-artifact-binding.ts verdicts <file> <suite>` and the same Hub environment; do not infer this post-check from the existing watcher exit status.

@@ -5,20 +5,21 @@
 
 Run `uv run --project 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python --group test python -I 🐍️.py [--write]`.
 """
-import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
-from scipy.constants import Stefan_Boltzmann as SIGMA
+from CoolProp.CoolProp import PropsSI
+from scipy.constants import Stefan_Boltzmann as SIGMA, g as GRAVITY
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from semio_repo_test import Adapter, Outcome
+
 HERE = Path(__file__).resolve()
+ROOT = HERE.parents[2]
 FIXTURE = HERE.parents[2] / "🧫️fixtures" / "🚰️hydronic-coupling" / "🔣️.json"
-_spec = importlib.util.spec_from_file_location("transient_oracle", HERE.parents[1] / "⏳️thermal-transient" / "🐍️.py")
-transient = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(transient)
 
 K = 273.15
 ENV = {"airTempC": 21, "meanRadiantTempC": 21, "relativeHumidity": 0.5, "windMS": 0.1, "windDirectionDeg": 0, "solarWM2": 0, "diffuseFraction": 0.1, "pressurePa": 101325}
@@ -34,8 +35,20 @@ COUPLED = {
 }
 
 
+def convection(ts, ta, p, speed, length):
+    tf = (ts + ta) / 2 + 273.15
+    k, mu, rho, pr, cp = (PropsSI(x, "T", tf, "P", p, "Air") for x in ("L", "V", "D", "Prandtl", "C"))
+    nu, alpha = mu / rho, k / (rho * cp)
+    ra = GRAVITY * abs(ts - ta) * length**3 / (tf * nu * alpha)
+    psi = (1 + (0.492 / pr) ** (9 / 16)) ** (8 / 27)
+    natural = 0.0 if ra <= 0 else (0.825 + 0.387 * ra ** (1 / 6) / psi) ** 2 * k / length
+    re = speed * length / nu
+    forced = 0.0 if re <= 0 else (0.664 * math.sqrt(re) if re < 5e5 else 0.037 * re**0.8 - 871) * pr ** (1 / 3) * k / length
+    return (natural**3 + forced**3) ** (1 / 3)
+
+
 def out(ts, length, eps):
-    hc = transient.convection(ts, ENV["airTempC"], ENV["pressurePa"], ENV["windMS"], length)
+    hc = convection(ts, ENV["airTempC"], ENV["pressurePa"], ENV["windMS"], length)
     return eps * SIGMA * ((ts + K) ** 4 - (ENV["meanRadiantTempC"] + K) ** 4) + hc * (ts - ENV["airTempC"])
 
 
@@ -140,6 +153,94 @@ def build():
         "plates": plates,
         "coupled": {"timesS": COUPLED["timesS"], "pointC": COUPLED["pointC"], "wetFraction": s["wet"], "asset": coupled, "expected": coupled_case()},
     }
+
+
+def stored():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def plate_raw(ctx):
+    return json.loads(ctx.subject_raw_bytes("typescript"))
+
+
+def live_plates():
+    return {name: plate_case(name, level, position) for name, level, position in PLATE_CASES}
+
+
+def plate_circuit_water(ctx):
+    ours, live = plate_raw(ctx), live_plates()
+    return Outcome({name: abs(ours[name]["water"] - live[name]["waterC"]) < 5e-10 for name in live})
+
+
+def plate_response(ctx):
+    ours, live, tol = plate_raw(ctx), live_plates(), stored()["tolerances"]
+    return Outcome({name: all(abs(a - b) < tol["plateK"] for a, b in zip(ours[name]["response"], live[name]["responseC"])) for name in live})
+
+
+def plate_steady(ctx):
+    ours, live, tol = plate_raw(ctx), live_plates(), stored()["tolerances"]
+    return Outcome({name: {"steadyOk": abs(ours[name]["steady"] - live[name]["steadyC"]) < tol["steadyK"], "belowWater": ours[name]["steady"] < live[name]["waterC"], "belowSupply": ours[name]["steady"] <= live[name]["supplyC"], "neverAboveSupply": all(t <= live[name]["supplyC"] for t in ours[name]["response"])} for name in live})
+
+
+def live_coupled():
+    return coupled_case()
+
+
+def coupled_rows(ctx):
+    ours, live, tol = plate_raw(ctx), live_coupled(), stored()["tolerances"]
+    return Outcome([{"timeS": t, "waterOk": abs(row["water"] - exp["waterC"]) < tol["waterK"], "wallOk": abs(row["wall"] - exp["wallC"]) < tol["wallK"]} for t, row, exp in zip(COUPLED["timesS"], ours["rows"], live["rows"])])
+
+
+def coupled_plateau(ctx):
+    ours, live, tol = plate_raw(ctx), live_coupled(), stored()["tolerances"]
+    return Outcome({"waterAtPoint": ours["water"] == COUPLED["pointC"], "wallWithinGap": COUPLED["pointC"] - ours["wall"] < tol["wetGapK"], "steadyOk": abs(ours["wallSteady"] - live["wallSteadyC"]) < tol["steadyK"]})
+
+
+def coupled_conversion(ctx):
+    ours, live, tol = plate_raw(ctx), live_coupled(), stored()["tolerances"]
+    return Outcome({"conversionOk": abs(ours["phaseChangeW"] - live["plateauW"]) / live["plateauW"] < tol["plateauRel"]})
+
+
+def wall_below_water(ctx):
+    return Outcome({"holds": all(wall <= water + 1e-9 for water, wall in plate_raw(ctx))})
+
+
+def radiator_supply():
+    path = ROOT / "🗂️catalog/🧱️components/panel-radiator/🔣️.json"
+    regions = json.loads(path.read_text(encoding="utf-8"))["asset"]["thermal"]["regions"]
+    return max(row["supplyTempC"] for region in regions for row in (region.get("hydronic") or {}).get("rows", []))
+
+
+def radiator_below_supply(ctx):
+    supply = radiator_supply()
+    ours = plate_raw(ctx)
+    return Outcome({pose: all(f["surface"] <= supply and f["steady"] <= supply for f in regions.values()) for pose, regions in ours.items()})
+
+
+def radiator_output(ctx):
+    ours = plate_raw(ctx)
+    return Outcome({"upperWarmerThanMid": ours["upper"] > ours["mid"], "midWarmerThanLower": ours["mid"] > ours["lower"], "upperBelow75": ours["upper"] < 75, "watts": 1050 < ours["watts"] < 1300})
+
+
+def vessels(ctx):
+    tol = stored()["tolerances"]
+    return Outcome({name: {"waterAtBoiling": v["water"] == 100, "wallBelowWater": 0 < 100 - v["wall"] < tol["wetGapK"]} for name, v in plate_raw(ctx).items()})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("plate-circuit-water", plate_circuit_water)
+        .oracle("plate-response", plate_response)
+        .oracle("plate-steady", plate_steady)
+        .oracle("coupled-rows", coupled_rows)
+        .oracle("coupled-plateau", coupled_plateau)
+        .oracle("coupled-conversion", coupled_conversion)
+        .oracle("wall-below-water", wall_below_water)
+        .oracle("radiator-below-supply", radiator_below_supply)
+        .oracle("radiator-output", radiator_output)
+        .oracle("vessels", vessels)
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+{
+  "text": "hello",
+  "offset": 1,
+  "length": 3,
+  "expected": "ell",
+  "corrupt": "hullo"
+}

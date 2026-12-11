@@ -77,6 +77,8 @@ message SpreadFoundation {
   double base_inclination_deg = 5;
   double settlement_limit = 6;
   repeated FoundationLoadCase load_cases = 7;
+  optional double base_interface_friction_deg = 8;
+  optional string base_interface_reference = 9;
 }
 enum PileType {
   PILE_TYPE_BORED = 0;

@@ -14,7 +14,7 @@ extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 pub mod demo;
 #[path = "🏛️bestest-600/🦀️.rs"]
 pub mod bestest_600;
-#[path = "🏛️bestest-600FF/🦀️.rs"]
+#[path = "🏛️bestest-600ff/🦀️.rs"]
 pub mod bestest_600ff;
 #[path = "🏛️bestest-610/🦀️.rs"]
 pub mod bestest_610;
@@ -28,7 +28,7 @@ pub mod bestest_640;
 pub mod bestest_650;
 #[path = "🏛️bestest-900/🦀️.rs"]
 pub mod bestest_900;
-#[path = "🏛️bestest-900FF/🦀️.rs"]
+#[path = "🏛️bestest-900ff/🦀️.rs"]
 pub mod bestest_900ff;
 #[path = "🏛️bestest-910/🦀️.rs"]
 pub mod bestest_910;

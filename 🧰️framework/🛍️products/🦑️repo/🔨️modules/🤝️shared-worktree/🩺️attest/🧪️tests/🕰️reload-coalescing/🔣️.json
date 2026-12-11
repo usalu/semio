@@ -9,5 +9,12 @@
   {"name": "the minimum interval holds a quiet tree back", "policy": {"quietSeconds": 10, "minimumIntervalSeconds": 300, "maximumDeferSeconds": 600}, "editsAtSeconds": [5], "reloadAtSeconds": 300},
   {"name": "the minimum interval does not shorten the quiet time", "policy": {"quietSeconds": 400, "minimumIntervalSeconds": 100, "maximumDeferSeconds": 3600}, "editsAtSeconds": [20], "reloadAtSeconds": 425},
   {"name": "no edit never reloads", "policy": {"quietSeconds": 60, "minimumIntervalSeconds": 0, "maximumDeferSeconds": 600}, "editsAtSeconds": [], "reloadAtSeconds": null}
- ]
+ ],
+  "sweepDeferral": [
+   {"sweeping": true, "dueSeconds": 0, "limitSeconds": 3600, "deferred": true},
+   {"sweeping": true, "dueSeconds": 3599, "limitSeconds": 3600, "deferred": true},
+   {"sweeping": true, "dueSeconds": 3600, "limitSeconds": 3600, "deferred": false},
+   {"sweeping": false, "dueSeconds": 0, "limitSeconds": 3600, "deferred": false},
+   {"sweeping": false, "dueSeconds": 5000, "limitSeconds": 3600, "deferred": false}
+  ]
 }

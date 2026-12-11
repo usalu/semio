@@ -35,7 +35,7 @@
           "fanTRunH": null,
           "ductClass": null,
           "ductTestPressurePa": null,
-          "ductLeakageM3SM2": 0.0625,
+          "ductLeakageM3SM2": 0.0000625,
           "designAirflowM3H": null
         }
       }

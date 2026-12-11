@@ -1,0 +1,3 @@
+# Admission Memo Seal Leaf Audit
+
+Read-only 2026-12-11. The d170 seal names three admission-memo files. The live main importer `🧠️admission-memo/🟦️.ts` matches sealed SHA-256 `ce4a723334b61853386bd6d37127fe516979fcfc3f35e0ba9f0e6c25c9181eae`; its json-stream sibling matches `16176877b7df21ccb758a2428c2e93c3aaba87f973d3f5d6f9d10916faa017db`. The sole missing file within this sealed immediate directory is `🧩️segments/🟦️.ts`, 4096 bytes, SHA-256 `943057e6572095544cbec29be217e2f0d12c54963aa763459a2506558d3e5f8a`; a fresh read of physical d170 bytes matches. Its two relative imports resolve to existing live paths. This establishes only this bounded closure, not future promotion success. No file was written or overwritten.

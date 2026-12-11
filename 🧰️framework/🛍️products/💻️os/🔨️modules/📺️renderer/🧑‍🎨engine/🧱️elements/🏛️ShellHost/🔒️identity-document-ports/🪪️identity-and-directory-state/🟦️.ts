@@ -19,7 +19,7 @@ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/
 import { reduceArtifactCreationProgressUiV1, type ArtifactCreationProgressUiStateV1 } from "../../🌱️artifact-creation/🟦️.tsx";
 import { closeDirectoryHomeOwnerV1, type DirectoryBootstrapUiState, type DirectoryHomeOwnerV1 } from "../../📇️directory-bootstrap/🟦️.tsx";
 import { useAgentBridge, type AgentBridgeOfferScopeV1 } from "../../../🔗️AgentBridge/🟦️.tsx";
-import { type AgentAppCommandHandler } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
+import { type AgentAppCommandHandler, type AgentShellCommandPortV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import { shellAppFault } from "@semio-tech/framework/mcp/channel";
 import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
 import type { ReduceResult, ShellCommand } from "@semio-tech/framework/shell";
@@ -61,7 +61,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
    * before `dispatch`/`dock` exist, so the seam is a ref the effect below fills — without it the
    * bridge reduces `ui_reveal`/`ui_focus` against its private mirror, answers the gateway `ok: true`
    * and nothing on screen moves, which is exactly what slice M7's live transcript measured. */
-  const applyAgentShellCommandRef = useRef<(command: ShellCommand) => void>(() => {});
+  const applyAgentShellCommandRef = useRef<AgentShellCommandPortV1>({ admit: () => null, apply: () => {} });
   /** 🗿️ Executes one agent artifact command against THIS host's live plugin instance. Same ref
    * rationale as {@link applyAgentShellCommandRef} — `useAgentBridge` runs thousands of lines before
    * `onAction`/`historyProjection` exist. Until the effect below fills it, the honest answer is a
@@ -107,8 +107,9 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
     offerScope: useCallback((signal: AbortSignal) => agentBridgeOfferScopeRef.current(signal), []),
     instances: agentBridgeInstances,
     onCommandApplied: useCallback((command: ShellCommand | null, result: ReduceResult | null) => {
-      if (command && result?.ok) applyAgentShellCommandRef.current(command);
+      if (command && result?.ok) applyAgentShellCommandRef.current.apply(command);
     }, []),
+    admitShellCommand: useCallback((command: ShellCommand) => applyAgentShellCommandRef.current.admit(command), []),
     onAppCommand: useCallback<AgentAppCommandHandler>((request) => agentArtifactRouteRef.current(request), []),
   });
   /** 🪪️ §C3 identity bootstrap — `null` until `DirectoryClient.me()`/`mintSession` resolves (or forever,

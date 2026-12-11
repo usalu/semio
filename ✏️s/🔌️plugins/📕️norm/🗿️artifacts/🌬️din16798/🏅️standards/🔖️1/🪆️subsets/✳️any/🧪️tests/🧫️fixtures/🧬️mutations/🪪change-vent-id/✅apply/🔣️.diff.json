@@ -39,7 +39,7 @@
           "fanTRunH": 2500.0,
           "ductClass": "C",
           "ductTestPressurePa": 400.0,
-          "ductLeakageM3SM2": 0.08,
+          "ductLeakageM3SM2": 0.00008,
           "designAirflowM3H": 1008.0
         }
       }

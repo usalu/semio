@@ -1,0 +1,5 @@
+# Original Source Cleanup Review
+
+The current cooperative `OriginalCancel` calls `DocumentOriginalWork::cancel` and waits for the worker's terminal response, allowing `serve_original` to close an opened source. Other active-work termination paths still set the work to `None` or drop it: repeated same-ID `OriginalOpen`, invalid `OriginalRead`, publication failure, and socket loop exit in `🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs`. `DocumentOriginalWork::drop` in `📦️original-source/🦀️.rs` aborts its task. An abort after `proof.open_payload` but before the explicit `source.close().await` can therefore bypass that settlement path. A fix needs to retain cleanup custody across these paths, including socket teardown, and only publish a terminal result consistent with completed settlement.
+
+At the observed run snapshot PID 70907 was absent. The active target process chain had reached Nx dispatch for `os-hub-ts:two-client-e2e`; that alone did not establish execution of Vitest, Hub, or the fixture. The disk warden reported a hard state and a collector already running. No build, cleanup, process cancellation, or product edits were performed.

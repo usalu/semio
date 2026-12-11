@@ -1,0 +1,20 @@
+{
+  "pageBytes": 16384,
+  "cases": [
+    {
+      "id": "between-pages",
+      "length": "page-plus-one",
+      "copiedPages": 1
+    },
+    {
+      "id": "before-seal",
+      "length": "page",
+      "copiedPages": 1
+    },
+    {
+      "id": "empty-before-seal",
+      "length": "empty",
+      "copiedPages": 0
+    }
+  ]
+}

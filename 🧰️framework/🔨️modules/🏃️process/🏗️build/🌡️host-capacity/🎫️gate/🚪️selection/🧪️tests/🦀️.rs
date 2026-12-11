@@ -308,3 +308,38 @@ fn stable_contract_refuses_only_readable_matching_observations() {
     assert!(!stable_contract_mismatch(&schema,&policy,mismatch));
     std::fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn small_fixed_requests_the_light_lane_admits_are_never_left_waiting_for_the_exact_reservation() {
+    let build: Value=serde_json::from_str(include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+    assert!(build["hostCapacity"]["lightLane"].is_object(), "the shipped policy declares the lane");
+    let gate=GatePolicy::from_host_policy(build["hostCapacity"].to_string().as_bytes()).unwrap();
+    let policy=Policy::from_build_policy(build.to_string().as_bytes()).unwrap();
+    let fixture: Value=serde_json::from_str(include_str!("../../../🧪️tests/🧰️small-queries/🧫️fixtures/🔣️.json")).unwrap();
+    let root=std::env::temp_dir();
+    let now=fixture["nowMs"].as_u64().unwrap();
+    let total=fixture["totalMegabytes"].as_u64().unwrap();
+    let owner=HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, observed_megabytes: None };
+    let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":fixture["availableMegabytes"],"pressure":"normal",
+        "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":0});
+    for row in fixture["cases"].as_array().unwrap() {
+        let request=policy.fixed_tool("pending-1234",row["operation"].as_str().unwrap(),row["kind"].as_str().unwrap(),
+            Some(OsStr::new(row["priority"].as_str().unwrap())),total).unwrap();
+        assert_eq!(request.fixed_megabytes,row["fixedMegabytes"].as_u64().unwrap(),"{}: the fixture books what the shipped policy books",row["name"]);
+        let mut command=std::process::Command::new("tool");
+        command.current_dir(&root);
+        let prepared=Prepared::for_tool(request,&command).unwrap();
+        let pending=Pending::new(&root,&prepared,owner,None).unwrap();
+        let mut grants: Vec<Value>=fixture["grants"].as_array().unwrap().clone();
+        for grant in &mut grants { grant["revision"]=1.into(); grant["priority"]="batch".into(); grant["retainReservation"]=true.into(); }
+        let roster=Roster { grants, waiters: vec![fixture["queued"].clone(), pending.waiter.clone()] };
+        match policy::pick(&gate,&pending,&host,&roster,now,&||false).unwrap() {
+            policy::Choice::Admit { memory, reason, .. } => {
+                assert_eq!(memory,row["memory"].as_u64().unwrap(),"{}",row["name"]);
+                assert_eq!(reason,row["reason"].as_str().unwrap(),"{}",row["name"]);
+            }
+            policy::Choice::Wait(wait) => panic!("{}: waits for {wait:?}",row["name"]),
+            policy::Choice::Unreachable { capacity, .. } => panic!("{}: unreachable {}",row["name"],capacity.reason),
+        }
+    }
+}

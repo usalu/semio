@@ -14,7 +14,19 @@
   "ISO-09",
   "ISO-10",
   "ISO-11",
-  "ISO-12"
+  "ISO-12",
+  "ISO-13",
+  "ISO-14",
+  "ISO-15",
+  "ISO-16",
+  "ISO-17",
+  "ISO-18",
+  "ISO-19",
+  "ISO-20",
+  "ISO-21",
+  "ISO-22",
+  "ISO-23",
+  "ISO-24"
  ],
  "items": [
   {
@@ -209,9 +221,251 @@
     ]
    },
    "description": {
-    "en": "IFC4 library projection preserves eligible scalar product and series values, including explicit external dictionary GUID links.",
-    "de": "Die IFC4-Bibliotheksprojektion erhält geeignete skalare Produkt- und Serienwerte einschließlich ausdrücklicher externer Wörterbuch-GUID-Verknüpfungen."
+    "en": "IFC4 library projection preserves eligible scalar product and series values, including length, area, volume, mass and duration values converted to SI with explicit IFC units and external dictionary GUID links.",
+    "de": "Die IFC4-Bibliotheksprojektion erhält geeignete skalare Produkt- und Serienwerte, einschließlich in SI umgerechneter Längen-, Flächen-, Volumen-, Masse- und Dauerwerte mit ausdrücklichen IFC-Einheiten und externer Wörterbuch-GUID-Verknüpfungen."
    }
+  },
+  {
+   "id": "ISO-13",
+   "clause": "ISO 16757-5:2025 §5.4",
+   "entity": "Geometry / Primitive occurrences",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.geometry.occurrences."
+    ]
+   },
+   "description": {
+    "en": "The report counts represented primitive occurrences in each shape, including references. This informational count does not establish type 5 recognition or IFC view conformance; incomplete traversal remains unverified.",
+    "de": "Der Bericht zählt dargestellte Primitivvorkommen jeder Form einschließlich Verweisen. Diese informative Anzahl belegt weder Typ-5-Erkennbarkeit noch IFC-Sichtkonformität; eine unvollständige Traversierung bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "ISO-14",
+   "clause": "ISO 16757-5:2025 §5.4",
+   "entity": "Product / Variant Type 5 evidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.type5.recognition."
+    ]
+   },
+   "description": {
+    "en": "Records a class-recognition assessment for an explicit Type 5 shape and checks that it matches the current product class and referenced geometry. Missing, stale or unresolved evidence remains unverified.",
+    "de": "Erfasst die Beurteilung der Klassenerkennung für eine ausdrücklich zugeordnete Typ-5-Form und prüft sie gegen die aktuelle Produktklasse und referenzierte Geometrie. Fehlende, veraltete oder nicht auflösbare Nachweise bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "ISO-15",
+   "clause": "ISO 16757-5:2025 §5.3",
+   "entity": "Symbolic geometry / XY plane",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.geometry.symbolicPlane."
+    ]
+   },
+   "description": {
+    "en": "The editor imports and clears an explicit symbolic geometry node. The report checks that supported static primitives and unions, including resolved unbound shape references, lie on the XY plane after placement. Unresolved, cyclic, bound and other representations remain unverified.",
+    "de": "Der Editor importiert und entfernt einen ausdrücklich angegebenen Symbolgeometrieknoten. Der Bericht prüft, ob unterstützte statische Primitive und Vereinigungen einschließlich aufgelöster ungebundener Formverweise nach der Platzierung in der XY-Ebene liegen. Nicht aufgelöste, zyklische, gebundene und andere Darstellungen bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "ISO-16",
+   "clause": "ISO 16757-5:2025 §5.4",
+   "entity": "Product / Variant Type 5 geometric elements",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.type5.elements."
+    ]
+   },
+   "description": {
+    "en": "Assess the three-element limit for declared Type 5 views represented as supported static solids and unions, expanding references. Other representations remain unverified; recognition is assessed separately.",
+    "de": "Den Grenzwert von drei Elementen für deklarierte Typ-5-Darstellungen aus unterstützten statischen Körpern und Vereinigungen unter Auflösung von Verweisen prüfen. Andere Darstellungen bleiben ungeprüft; die Erkennbarkeit wird gesondert beurteilt."
+   }
+  },
+  {
+   "id": "ISO-17",
+   "clause": "ISO 16757-5:2025 §6.2 / IFC4 ADD2 TC1",
+   "entity": "Catalogue project / Library / Manufacturer",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.ifc4.catalogueProjection"
+    ]
+   },
+   "description": {
+    "en": "The IFC4 export declares its type library and manufacturer in the catalogue project and records the manufacturer's identifier and preferred name in an organization.",
+    "de": "Der IFC4-Export deklariert die Typbibliothek und den Hersteller im Katalogprojekt und führt die Herstellerkennung und den bevorzugten Namen als Organisation."
+   }
+  },
+  {
+   "id": "ISO-18",
+   "clause": "ISO 16757-5:2025 §5.5",
+   "entity": "Port position and direction",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.5.5.portPlacement"
+    ]
+   },
+   "description": {
+    "en": "Checks finite port positions and finite nonzero directions. Independent symbolic and shape placements remain unverified.",
+    "de": "Prüft endliche Anschlusspositionen und endliche Richtungen ungleich null. Unabhängige symbolische und Formpositionen bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "ISO-19",
+   "clause": "ISO 16757-4:2025 §§4.3.1, 4.4.1",
+   "entity": "Product subject / inherited properties",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.4.1.inherited."
+    ]
+   },
+   "description": {
+    "en": "Reviews inherited product-class properties through recorded isSubtypeOf links and flags more than one supertype. Missing, cyclic, ambiguous or over-budget data remains unverified; complete data-template and ISO 12006 mapping conformance remain open.",
+    "de": "Prüft geerbte Produktklasseneigenschaften über erfasste isSubtypeOf-Beziehungen und meldet mehr als ein Obersubjekt. Fehlende, zyklische, mehrdeutige oder budgetüberschreitende Daten bleiben ungeprüft; die vollständige Konformität der Datenvorlage und ISO-12006-Abbildung bleibt offen."
+   }
+  },
+  {
+   "id": "ISO-20",
+   "clause": "ISO 16757-4:2025 §4.4.3",
+   "entity": "Dictionary hasBlock endpoints",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.4.3.blockLink."
+    ]
+   },
+   "description": {
+    "en": "Reviews the explicitly mapped product or catalogue source and block target of recorded hasBlock relationships. Missing, duplicate and ambiguously mapped subjects remain unverified. Complete dictionary and data-template exchange remains open.",
+    "de": "Prüft die ausdrücklich zugeordneten Produkt- oder Katalogquellen und Blockziele erfasster hasBlock-Beziehungen. Fehlende, doppelte und mehrdeutig zugeordnete Subjekte bleiben ungeprüft. Der vollständige Wörterbuch- und Datenvorlagenaustausch bleibt offen."
+   }
+  },
+  {
+   "id": "ISO-21",
+   "clause": "ISO 16757-4:2025 §4.4.2",
+   "entity": "Dictionary hasPart endpoints",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.4.2.partLink."
+    ]
+   },
+   "description": {
+    "en": "Reviews the same-kind requirement for recorded hasPart links between explicitly mapped product-class, catalogue and property-block subjects. Missing, duplicate or ambiguous mappings remain unverified; complete dictionary exchange remains open.",
+    "de": "Prüft die Gleichartigkeit erfasster hasPart-Beziehungen zwischen ausdrücklich zugeordneten Produktklassen-, Katalog- und Eigenschaftsblocksubjekten. Fehlende, doppelte oder mehrdeutige Zuordnungen bleiben ungeprüft; der vollständige Wörterbuchaustausch bleibt offen."
+   }
+  },
+  {
+   "id": "ISO-22",
+   "clause": "ISO 16757-4:2025 §4.5.2",
+   "entity": "Catalogue / runtime property values",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.4.5.runtimeValue."
+    ]
+   },
+   "description": {
+    "en": "Reviews recorded series, product and variant values against static, dynamic and external property kinds; dynamic and external catalogue values fail. Missing, duplicate or conflicting definitions and selection kinds remain unverified. Complete dictionary exchange remains open.",
+    "de": "Prüft erfasste Serien-, Produkt- und Variantenwerte anhand statischer, dynamischer und externer Eigenschaftsarten; dynamische und externe Katalogwerte verletzen die Anforderung. Fehlende, doppelte oder widersprüchliche Definitionen und Auswahlarten bleiben ungeprüft. Der vollständige Wörterbuchaustausch bleibt offen."
+   }
+  },
+  {
+   "id": "ISO-23",
+   "clause": "ISO 16757-4:2025 §4.5.2; ISO 16757-5:2025 §4.1",
+   "entity": "Catalogue / dictionary property kind",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.4.5.propertyKind."
+    ]
+   },
+   "description": {
+    "en": "Reviews consistency of static, dynamic and external kinds on explicitly linked catalogue and dictionary property definitions. Missing, duplicate and Selection mappings remain unverified; complete dictionary exchange remains open.",
+    "de": "Prüft die Übereinstimmung statischer, dynamischer und externer Arten ausdrücklich verknüpfter Katalog- und Wörterbucheigenschaften. Fehlende, doppelte und Auswahlzuordnungen bleiben ungeprüft; der vollständige Wörterbuchaustausch bleibt offen."
+   }
+  },
+  {
+   "id": "ISO-24",
+   "clause": "ISO 16757-4:2025 §6.3",
+   "entity": "Explicit controlled catalogue values",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "iso16757.4.6.3.2.explicitValue."
+    ]
+   },
+   "description": {
+    "en": "Reviews each stored controlled value against its explicitly referenced list. Missing or duplicate lists and contextual applicability remain unverified; complete dictionary and template exchange remain open.",
+    "de": "Prüft jeden gespeicherten kontrollierten Wert anhand seiner ausdrücklich referenzierten Liste. Fehlende oder doppelte Listen und die kontextuelle Anwendbarkeit bleiben ungeprüft; der vollständige Wörterbuch- und Vorlagenaustausch bleibt offen."
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "catalogue",
+   "title": {
+    "en": "Catalogue and properties",
+    "de": "Katalog und Eigenschaften"
+   },
+   "specIds": [
+    "ISO-01",
+    "ISO-02",
+    "ISO-03"
+   ]
+  },
+  {
+   "id": "geometry",
+   "title": {
+    "en": "Geometry and clearance",
+    "de": "Geometrie und Freiraum"
+   },
+   "specIds": [
+    "ISO-04",
+    "ISO-05",
+    "ISO-11",
+    "ISO-13",
+    "ISO-14",
+    "ISO-15",
+    "ISO-16",
+    "ISO-18"
+   ]
+  },
+  {
+   "id": "dictionary",
+   "title": {
+    "en": "Dictionary and vocabulary",
+    "de": "Wörterbuch und Vokabular"
+   },
+   "specIds": [
+    "ISO-06",
+    "ISO-07",
+    "ISO-19",
+    "ISO-20",
+    "ISO-21",
+    "ISO-22",
+    "ISO-23",
+    "ISO-24"
+   ]
+  },
+  {
+   "id": "exchange",
+   "title": {
+    "en": "Exchange and IFC projection",
+    "de": "Austausch und IFC-Abbildung"
+   },
+   "specIds": [
+    "ISO-08",
+    "ISO-09",
+    "ISO-10",
+    "ISO-12",
+    "ISO-17"
+   ]
   }
  ]
 }

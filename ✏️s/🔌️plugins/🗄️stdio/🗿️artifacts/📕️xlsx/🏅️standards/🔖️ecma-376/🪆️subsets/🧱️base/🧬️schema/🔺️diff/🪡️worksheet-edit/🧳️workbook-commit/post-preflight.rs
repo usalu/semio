@@ -22,6 +22,12 @@ impl WorkbookPhysicalCommit {
         }
     }
 
+    /// 📦 Quotes the selected original/Post equality receipt items.
+    pub fn post_preflight_item_demand<S:WorkbookPartStorage>(&self,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,body:usize,maximum:u64)->Result<usize,ValueError>{
+        if self.post_preflight_quote(original,post,body,maximum)?.1==0{return Ok(0)}
+        if self.post_gate.stage()==WorkbookPostGateStage::Equality{self.post_gate.comparison_item_demand(original,post,self.workbook.as_ref().ok_or_else(changed)?,body,maximum)}else{Ok(1)}
+    }
+
     /// 🎛 Reports original-control requirements for the selected equality close.
     pub fn post_preflight_control(&self)->WorkbookPostControl{
         let (original_birth,original_control)=if self.post_gate.stage()==WorkbookPostGateStage::Close {self.post_gate.equality_close_control()}else{(false,false)};

@@ -168,7 +168,14 @@ pub(super) fn check_monthly_heating_demand(doc: &Din18599Snapshot, report: &mut 
             &format!("Q_H,nd = {q_h:.0} kWh/a vs reference building Q_H,nd,Ref = {q_h_ref:.0} kWh/a (H_T={:.1} W/K, H_V={:.1} W/K).", derived.h_t, derived.h_v),
             &format!("Q_H,nd = {q_h:.0} kWh/a gegenüber Referenzgebäude Q_H,nd,Ref = {q_h_ref:.0} kWh/a (H_T={:.1} W/K, H_V={:.1} W/K).", derived.h_t, derived.h_v),
         ));
-        if q_h > q_h_ref {
+        let missing_solar = missing_transparent_area_basis(doc);
+        if missing_solar {
+            b = b.status(CheckStatus::UnverifiedBasis).explanation(copy(
+                &format!("Indicative Q_H,nd = {q_h:.0} kWh/a; reference = {q_h_ref:.0} kWh/a. The transparent-area ratio is not recorded."),
+                &format!("Überschlägiger Q_H,nd = {q_h:.0} kWh/a; Referenz = {q_h_ref:.0} kWh/a. Das Verhältnis der transparenten Fläche wird nicht erfasst."),
+            ));
+        }
+        if !missing_solar && q_h > q_h_ref {
             for el in &doc.elements {
                 let reference = energy_reference_element(doc, el);
                 let target = reference.u_value_w_m2k;

@@ -20,11 +20,29 @@ relative_kernel = Path("../" * len(generated.relative_to(workspace).parts)) / ke
 runner.write_text(
     f'#[path = "{relative_kernel.as_posix()}"]\nmod comfort;\n'
     + r"""
-use comfort::{OccupiedHour, hourly_comfort};
+use comfort::{CategoryIiTemperatureLimits, Deviation, HourlyComfort, OccupiedHour, hourly_comfort};
 use std::io::{self, BufRead};
 
 fn main() {
     let source = io::stdin().lock();
+    if std::env::args().nth(1).as_deref() == Some("category-ii") {
+        for line in source.lines() {
+            let line = line.unwrap();
+            let values: Vec<f64> = line.split('\t').map(|value| value.parse().unwrap()).collect();
+            let deviation = |offset: usize| Deviation {
+                hours: values[offset], degree_hours: values[offset + 1], greatest_k: values[offset + 2],
+            };
+            let assessment = HourlyComfort {
+                occupied_hours: values[0], colder: deviation(1), warmer: deviation(4),
+            };
+            match assessment.category_ii_temperature_limits() {
+                CategoryIiTemperatureLimits::Within => println!("within-limits"),
+                CategoryIiTemperatureLimits::Outside => println!("outside-limits"),
+                CategoryIiTemperatureLimits::DurationBoundary => println!("duration-boundary"),
+            }
+        }
+        return;
+    }
     let hours = source.lines().flat_map(|line| {
         let line = line.unwrap();
         let fields: Vec<_> = line.split('\t').collect();
@@ -50,7 +68,7 @@ fn main() {
     encoding="utf-8",
 )
 subprocess.run(
-    ["repo", "tools", "exec", "--light", "rustup", "--", "run", "stable", "rustc",
+    ["repo", "tools", "exec", "--light", "rustc", "--",
      "--edition", "2024", str(runner), "-o", str(binary)],
     check=True, cwd=workspace,
 )
@@ -105,3 +123,33 @@ with sqlite3.connect(":memory:") as db:
     assert not scenarios, scenarios
 
 print("[DEBUG] Production hourly comfort kernel and SQLite matched all seven DIN EN 16798-1 vectors.")
+
+category_ii_fixtures = artifact / "🧪️tests/🧫️fixtures/⏱️hourly-comfort/📋️category-ii.tsv"
+with category_ii_fixtures.open(newline="", encoding="utf-8") as f, sqlite3.connect(":memory:") as db:
+    inputs = []
+    expected = []
+    for case, *row in list(csv.reader(f, delimiter="\t"))[1:]:
+        *inputs_row, expected_status = row
+        inputs.append("\t".join(inputs_row))
+        expected.append(expected_status)
+        evaluation, = db.execute(
+            '''
+            WITH measured(occupied, cold_h, cold_kh, cold_k, warm_h, warm_kh, warm_k) AS (
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            )
+            SELECT CASE
+                WHEN max(cold_h,warm_h) > occupied / 100
+                    OR max(cold_kh,warm_kh) > occupied / 50
+                    OR max(cold_k,warm_k) > 2 THEN 'outside-limits'
+                WHEN max(cold_h,warm_h) = occupied / 100 THEN 'duration-boundary'
+                ELSE 'within-limits'
+            END FROM measured
+            ''',
+            tuple(map(float, inputs_row)),
+        ).fetchone()
+        assert evaluation == expected_status, (case, evaluation, expected_status)
+    rust = subprocess.check_output(
+        [binary, "category-ii"], text=True, input="\n".join(inputs) + "\n"
+    ).splitlines()
+    assert rust == expected, (rust, expected)
+    print(f"Production hourly comfort limits and SQLite agreed on {len(expected)} Category II vectors.")

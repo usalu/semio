@@ -1,0 +1,7 @@
+{
+  "name": "the work lane disappears before the worker requests a restart",
+  "command": ["repo", "run", "repo-mcp:install"],
+  "workerAttempts": [0, 1, 2, 3],
+  "trampolines": 1,
+  "exitCode": 7
+}

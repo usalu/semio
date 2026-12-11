@@ -1,0 +1,37 @@
+[
+  {
+    "name": "original",
+    "proof": "original",
+    "redirect": "",
+    "requests": true,
+    "reason": "Worker digest mismatch"
+  },
+  {
+    "name": "replacement",
+    "proof": "replacement",
+    "redirect": "",
+    "requests": false,
+    "reason": "Layout module proof digest mismatch"
+  },
+  {
+    "name": "root-redirect",
+    "proof": "original",
+    "redirect": "root",
+    "requests": true,
+    "reason": "HTTP Error 302"
+  },
+  {
+    "name": "worker-redirect",
+    "proof": "original",
+    "redirect": "worker",
+    "requests": true,
+    "reason": "HTTP Error 302"
+  },
+  {
+    "name": "module-redirect",
+    "proof": "original",
+    "redirect": "module",
+    "requests": true,
+    "reason": "HTTP Error 302"
+  }
+]

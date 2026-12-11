@@ -81,8 +81,8 @@ pub fn catalogue_markdown() -> String {
 
 /// 📚️ Normative materials tables (EN 1992-1-1 Table 3.1 + B500).
 pub fn reference_tables() -> Vec<semio_s_plugin_norm_app_surface::CatalogueTable> {
-    use semio_s_artifact_norm_en1992_checks::spec_trace::TABLE as SPEC_TRACE;
-    use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+    use semio_s_artifact_norm_en1992_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
+    use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
     use semio_s_plugin_norm_compliance::ClauseId;
     let concrete_cols = vec![
         CatalogueColumn { id: "class", label_en: "Class", label_de: "Klasse", unit: None },
@@ -122,7 +122,7 @@ pub fn reference_tables() -> Vec<semio_s_plugin_norm_app_surface::CatalogueTable
             ],
         })
         .collect();
-    vec![
+    spec_trace_section_tables(&SPEC_TRACE, SECTIONS).into_iter().chain([
         CatalogueTable {
             id: "table-3-1-concrete",
             title_en: "Table 3.1 — Concrete strength classes",
@@ -139,8 +139,7 @@ pub fn reference_tables() -> Vec<semio_s_plugin_norm_app_surface::CatalogueTable
             columns: steel_cols,
             rows: steel_rows,
         },
-        spec_trace_table(&SPEC_TRACE),
-    ]
+    ]).collect()
 }
 
 //#region 🔖️Render
@@ -149,11 +148,13 @@ pub fn render(
     locale: semio_ui_locale::Locale,
     controller_id: &'static str,
     windows: &semio_plugin::TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow],
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut tables = reference_tables();
     tables.push(semio_s_plugin_norm_app_surface::case_catalogue_table("en1992", &<semio_s_artifact_norm_en1992_checks::En1992Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::entries(), "", locale));
     tables.push(semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1992_checks::En1992Cases>("EN 1992", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows)
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1992_checks::En1992Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

@@ -98,7 +98,7 @@ pub fn check_uplift_catalogue(doc: &En1997Snapshot, uplift: &UpliftCase, report:
     reference(report, "UPL-01", &c, "upliftCases", &uplift.id, &label);
 }
 
-/// 🏛️ Base sliding of one footing load case as the catalogue entry GEO-F04 (base friction `delta` = φ′ or the undrained shear strength over the base area; the passive share is left out).
+/// 🏛️ Base sliding of one footing load case as the catalogue entry GEO-F04 (the supplied interface angle or soil-friction estimate, or the undrained shear strength over the base area; the passive share is left out).
 pub fn footing_sliding_catalogue(doc: &En1997Snapshot, footing: &SpreadFoundation, lc: &FoundationLoadCase, situation: &str, phi_deg: f64, undrained: Option<f64>, report: &mut CheckReport) {
     let label = loc(&format!("Footing {}", footing.id), &format!("Fundament {}", footing.id));
     let mut c = case(doc, &footing.id).with_s("situation", situation).with_n("h_g", lc.horizontal_permanent).with_n("h_q", lc.horizontal_variable).with_n("v_k", lc.vertical_permanent).with_n("delta_deg", phi_deg);

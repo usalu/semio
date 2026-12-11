@@ -1,6 +1,9 @@
 //! 📚️ DIN 4108 play app panel — examples plus design-λ, Table 3 R_min, and 4108-10 application classes.
 
-use semio_s_plugin_norm_app_surface::{CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+#[path = "../../../🧭️spec-trace/🦀️.rs"]
+mod spec_trace;
+use spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_s_artifact_norm_din4108_checks::{part_3::catalogue::Din4108PeriodCases, part_7::pressure_test::catalogue::Din4108PressureCases};
 use semio_s_artifact_norm_din4108_checks::{part_2, part_4, part_10};
@@ -24,7 +27,9 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples (DIN 4108-4 λ, DIN 4108-2 Table 3, DIN 4108-10 Table 1).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![design_lambda_table(), table3_r_min_table(), application_property_table()]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([design_lambda_table(), table3_r_min_table(), application_property_table()]);
+    tables
 }
 
 fn design_lambda_table() -> CatalogueTable {
@@ -108,12 +113,7 @@ fn application_property_table() -> CatalogueTable {
 //#endregion 🔖️Tables
 
 //#region 🔖️Render
-pub fn render(
-    examples: Vec<semio_plugin::ExampleSource>,
-    locale: semio_ui_locale::Locale,
-    controller_id: &'static str,
-    windows: &TreeWindows<'_>,
-) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn catalogue_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
     let mut tables = reference_tables();
     tables.push(CatalogueTable {
         id: "verification-pressure-tests",
@@ -127,7 +127,28 @@ pub fn render(
         title_de: "Feuchteschutznachweise",
         ..semio_s_plugin_norm_app_surface::verification_catalogue_table::<Din4108PeriodCases>("DIN 4108-3 Annex A", AnnexChoice::De, "", locale)
     });
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows)
+    tables
+}
+
+pub fn render(
+    examples: Vec<semio_plugin::ExampleSource>,
+    locale: semio_ui_locale::Locale,
+    controller_id: &'static str,
+    windows: &TreeWindows<'_>,
+ report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows, report)
+}
+
+pub fn render_with_cases(
+    examples: Vec<semio_plugin::ExampleSource>,
+    locale: semio_ui_locale::Locale,
+    controller_id: &'static str,
+    windows: &TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow],
+ report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

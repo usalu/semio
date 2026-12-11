@@ -28,6 +28,10 @@ name = "allowance"
 path = "../../../🧪️tests/🪂️allowance-backfill/🦀️.rs"
 
 [[test]]
+name = "persistent-holder"
+path = "../../../🧪️tests/🗿️persistent-holder/🦀️.rs"
+
+[[test]]
 name = "light-lane"
 path = "../../../🧪️tests/🛤️light-lane/🦀️.rs"
 

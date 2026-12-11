@@ -1,0 +1,16 @@
+id	scope	reference	year	month	hours	supply_kw	extract_kw	factor	energy_kwh
+positive	slovenianSimplified	plan A	2024	4	720	0.4	0.2	0.85	367.2
+zero_hours	slovenianSimplified	plan A	2024	1	0	0.4	0.2	1	0
+supply_only	slovenianSimplified	plan A	2024	2	696	0.4	0	0.95	264.48
+nonleap_excess	slovenianSimplified	plan A	2023	2	673	0.4	0.2	0.85	invalid
+leap_max	slovenianSimplified	plan A	2024	2	696	0.4	0.2	0.85	354.96
+missing_power	slovenianSimplified	plan A	2024	4	720		0.2	0.85	invalid
+unknown_control	slovenianSimplified	plan A	2024	4	720	0.4	0.2		invalid
+unknown_scope	unknown	plan A	2024	4	720	0.4	0.2	0.85	invalid
+missing_reference	slovenianSimplified	 	2024	4	720	0.4	0.2	0.85	invalid
+nan	slovenianSimplified	plan A	2024	4	NaN	0.4	0.2	0.85	invalid
+invalid_month	slovenianSimplified	plan A	2024	13	100	0.4	0.2	0.85	invalid
+negative_hours	slovenianSimplified	plan A	2024	4	-1	0.4	0.2	0.85	invalid
+excess_april	slovenianSimplified	plan A	2024	4	721	0.4	0.2	0.85	invalid
+unsupported_factor	slovenianSimplified	plan A	2024	4	720	0.4	0.2	0.8	invalid
+century_nonleap	slovenianSimplified	plan A	2100	2	673	0.4	0.2	0.85	invalid

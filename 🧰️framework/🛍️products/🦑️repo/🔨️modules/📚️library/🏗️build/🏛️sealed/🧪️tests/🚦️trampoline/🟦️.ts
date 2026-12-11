@@ -212,8 +212,10 @@ test("explicit promotion: a drifted tree that stayed quiet for the settle window
  const young=await run(root,["x"],open);
  expect(young,"the edit is younger than the window").toMatchObject({code:0,out:"DOOR A x\n"});expect(young.err).not.toContain("Promoted the sealed snapshot");
  await new Promise(accept=>setTimeout(accept,50));
- const settled=await run(root,["x"],quiet);
- expect(settled,"the drift was seen and the window is over, so the check is not skipped by the notice window").toMatchObject({code:0,out:"DOOR B x\n"});expect(settled.err).toContain("Promoted the sealed snapshot");
+ const before=readSealedPointerV1(entry)!.digest,settled=await run(root,["x"],quiet);
+ expect(settled,"the drift was seen and the window is over: the command runs the promoted snapshot and does not wait").toMatchObject({code:0,out:"DOOR A x\n"});expect(settled.err).toContain("background-promotion");expect(settled.err).toContain("Grund: background-promotion");
+ expect(await waitForV1(()=>readSealedPointerV1(entry)?.digest!==before)).toBe(true);
+ expect(await run(root,["x"],quiet)).toMatchObject({code:0,out:"DOOR B x\n"});
  expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 

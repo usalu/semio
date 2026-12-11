@@ -1,9 +1,12 @@
 //! 📚️ DIN EN 16798 play app panel — examples plus SFP, draught, and Annex B reference tables.
 
-use semio_s_plugin_norm_app_surface::{CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+#[path = "../../../🧭️spec-trace/🦀️.rs"]
+mod spec_trace;
+use spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_din16798_checks::part_1::{co2_above_outdoor_ppm, draught_limit_percent, outdoor_air_per_area_l_s_m2, outdoor_air_per_person_l_s};
 use semio_s_artifact_norm_din16798_checks::part_3::sfp_bound;
-use semio_s_artifact_norm_din16798_checks::{ComfortCategory, PollutionClass};
+use semio_s_artifact_norm_din16798_checks::{ComfortCategory, LocalComfortDesign, PollutionClass};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -25,7 +28,9 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples (Table 10 SFP, ISO 7730 DR, Annex B.6/B.7, annex CO₂).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![sfp_class_bounds(), draught_rate_limits(), co2_design_deltas(), table_b6_b7_outdoor_air()]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([local_thermal_comfort_design(), draught_rate_limits(), co2_design_deltas(), table_b6_b7_outdoor_air(), sfp_class_bounds()]);
+    tables
 }
 
 fn sfp_class_bounds() -> CatalogueTable {
@@ -44,6 +49,71 @@ fn sfp_class_bounds() -> CatalogueTable {
                 cells: vec![CatalogueCell::text(format!("SFP {class}")), CatalogueCell::number(sfp_bound(class), 0)],
             })
             .collect(),
+    }
+}
+
+/// 🏠️ Presents the published local-comfort design rows with their units and conditions.
+fn local_thermal_comfort_design() -> CatalogueTable {
+    use semio_s_artifact_norm_din16798_checks::german_local_comfort_design;
+
+    let categories = [ComfortCategory::I, ComfortCategory::II, ComfortCategory::III];
+    let design = categories.map(|category| german_local_comfort_design(category).expect("published Table NA.4 row"));
+    let number = CatalogueCell::number;
+    let strict = |limit| CatalogueCell::text(format!("< {limit}"));
+    let limits = |en, de, values: [CatalogueCell; 3]| {
+        let mut cells = vec![CatalogueCell::localized(en, de)];
+        cells.extend(values);
+        cells
+    };
+    let numeric = |id, en, de, value: fn(&LocalComfortDesign) -> f64, decimals| CatalogueRow {
+        id: String::from(id),
+        cells: limits(en, de, design.each_ref().map(|row| number(value(row), decimals))),
+    };
+    let radiant = |id, en, de, index| CatalogueRow {
+        id: String::from(id),
+        cells: limits(en, de, design.map(|row| strict(row.radiant_limits_k[index]))),
+    };
+    CatalogueTable {
+        id: "local-thermal-comfort-na4",
+        title_en: "Local thermal comfort design criteria",
+        title_de: "Auslegungskriterien für lokale thermische Behaglichkeit",
+        clause: ClauseId::new("DIN EN 16798-1:2022-03", "Table NA.4", "NA.4"),
+        columns: vec![
+            CatalogueColumn { id: "criterion", label_en: "Criterion", label_de: "Kriterium", unit: None },
+            CatalogueColumn { id: "I", label_en: "Category I", label_de: "Kategorie I", unit: None },
+            CatalogueColumn { id: "II", label_en: "Category II", label_de: "Kategorie II", unit: None },
+            CatalogueColumn { id: "III", label_en: "Category III", label_de: "Kategorie III", unit: None },
+        ],
+        rows: vec![
+            numeric("draught", "Draught rate (%)", "Zugluftrate (%)", |row| row.draught_limit_percent, 0),
+            numeric("winter-speed", "Winter air speed (m/s)", "Luftgeschwindigkeit Winter (m/s)", |row| row.winter_speed_limit_m_s, 2),
+            numeric("summer-speed", "Summer air speed (m/s)", "Luftgeschwindigkeit Sommer (m/s)", |row| row.summer_speed_limit_m_s, 2),
+            numeric("vertical-pd", "Vertical difference PD (%)", "PD der vertikalen Temperaturdifferenz (%)", |row| row.vertical_discomfort_percent, 0),
+            numeric("vertical-difference", "Head–ankle air-temperature difference (K)", "Lufttemperaturdifferenz Kopf–Fußgelenk (K)", |row| row.vertical_difference_limit_k, 0),
+            numeric("floor-pd", "Floor temperature PD (%)", "PD der Fußbodentemperatur (%)", |row| row.floor_discomfort_percent, 0),
+            CatalogueRow {
+                id: "floor-range".into(),
+                cells: limits("Floor surface range (°C)", "Fußbodenoberflächentemperatur (°C)", design.map(|row| {
+                    let [min, max] = row.floor_range_c;
+                    CatalogueCell::text(format!("{min}–{max}"))
+                })),
+            },
+            numeric("radiant-pd", "Radiant asymmetry PD (%)", "PD der Strahlungsasymmetrie (%)", |row| row.radiant_discomfort_percent, 0),
+            radiant("warm-ceiling", "Warm ceiling (K)", "Warme Decke (K)", 0),
+            radiant("cool-wall", "Cool wall (K)", "Kühle Wand (K)", 1),
+            radiant("cool-ceiling", "Cool ceiling (K)", "Kühle Decke (K)", 2),
+            radiant("warm-wall", "Warm wall (K)", "Warme Wand (K)", 3),
+            CatalogueRow {
+                id: "conditions".into(),
+                cells: vec![
+                    CatalogueCell::localized(
+                        "The speed values assume 1.2 met, 40% turbulence and air and operative temperatures of about 20 °C in winter or 26 °C in summer. The vertical difference is measured at 1.1 and 0.1 m.",
+                        "Die Luftgeschwindigkeiten gelten bei 1,2 met, 40 % Turbulenz und gleicher Luft- und operativer Temperatur von etwa 20 °C im Winter oder 26 °C im Sommer. Die vertikale Differenz wird bei 1,1 und 0,1 m erfasst.",
+                    ),
+                    CatalogueCell::Empty, CatalogueCell::Empty, CatalogueCell::Empty,
+                ],
+            },
+        ],
     }
 }
 
@@ -143,9 +213,10 @@ pub fn render(
     locale: semio_ui_locale::Locale,
     controller_id: &'static str,
     windows: &TreeWindows<'_>,
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let tables = reference_tables();
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows)
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

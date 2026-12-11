@@ -1,0 +1,13 @@
+id	basis	source	anchor	structure	foundation	structure_status	foundation_status
+boundary	confirmed	calc-A	100	125	125	pass	pass
+structure-short	confirmed	calc-A	100	124	150	fail	pass
+foundation-short	confirmed	calc-A	100	150	124	pass	fail
+both-short	confirmed	calc-A	100	100	100	fail	fail
+unconfirmed	unconfirmed	calc-A	100	200	200	unverified	unverified
+missing-source	confirmed	-	100	200	200	unverified	unverified
+missing-foundation	confirmed	calc-A	100	150	-	pass	unverified
+invalid-anchor	confirmed	calc-A	0	150	150	unverified	unverified
+negative-connection	confirmed	calc-A	100	-1	150	unverified	pass
+overflow	confirmed	calc-A	1.5e308	1.5e308	1.5e308	unverified	unverified
+zero-connection	confirmed	calc-A	100	0	125	fail	pass
+missing-anchor	confirmed	calc-A	-	150	150	unverified	unverified

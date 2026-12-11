@@ -12,6 +12,8 @@
     "recycleBytes": 1610612736,
     "heavyRows": 50000,
     "heavyChildBytes": 4294967296,
+    "maximumHeavyChildren": 3,
+    "heavyIdleMilliseconds": 600000,
     "batch": 1,
     "requestTimeoutMilliseconds": 1800000,
     "startTimeoutMilliseconds": 180000,
@@ -31,6 +33,7 @@
     "inputs": {"type": "array", "items": {"type": "string"}},
     "selection": {},
     "registryDigest": {"type": "string"},
+    "projectSource": {"type": "object", "additionalProperties": false, "required": ["workspace", "sourceRoot"], "properties": {"workspace": {"type": "string", "minLength": 1}, "sourceRoot": {"type": "string", "minLength": 1}}, "description": "The projection of the parent when it reads a held snapshot (the original workspace and the snapshot folder): the child opens the same projection, so the paths of the implementation that live in the original workspace (the library root, the provider designation) map to the snapshot and no command import of the walk escapes it."},
     "registrySource": {"type": "string", "description": "The owner registry text a read of a held snapshot settled to in the parent (absent while the registry file of the workspace stands as it is): the child answers every registry read with it, so its digest is the digest of the parent."},
     "format": {"type": "string", "description": "The admission format of the parent: a child whose own format differs refuses, so no child discovers with another implementation than the parent holds."},
     "epoch": {"type": "string", "description": "The caches of one attempt (the native manifests and closures) live for one epoch: a child drops them when the epoch changes, as the parent creates them again for every attempt."}

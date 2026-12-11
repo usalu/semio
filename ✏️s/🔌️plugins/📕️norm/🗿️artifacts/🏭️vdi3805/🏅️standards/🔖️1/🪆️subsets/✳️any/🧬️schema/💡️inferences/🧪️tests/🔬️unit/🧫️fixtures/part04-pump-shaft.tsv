@@ -1,0 +1,19 @@
+case	family	date	count	edits	expected
+shaft-before	710.04	202206	2		scope
+shaft-basic	710.04	202207	21	3=2;4=1;5=2;7=3;8=2;9=1;10=0;11=20.5;12=2;13=1;14=0;15=1;16=3;17=2;18=50;19=100;20=1;21=7	-
+shaft-custom-missing	710.04	202207	6	5=99	6
+shaft-custom-present	710.04	202207	6	5=99;6=Steel	-
+shaft-codes-invalid	710.04	202207	21	3=0;4=2;5=3;7=x;8=0;9=2;10=3;12=3;15=2;20=2	3,4,5,7,8,9,10,12,15,20
+shaft-numerics-invalid	710.04	202207	21	11=NaN;13=x;14=inf;16=x;17=x;18=x;19=x;21=x	11,13,14,16,17,18,19,21
+shaft-no-optionals	710.04	202207	2		-
+shaft-index-overflow	710.04	202207	2	2=2147483648	2
+sewage-before	710.01	202107	30	29=x	scope
+sewage-first-correction	710.01	202108	30	3=1;4=2;29=3;30=4	-
+sewage-old-bad-numeric	710.01	202108	30	4=x;29=x;30=NaN	4,29,30
+sewage-gap	710.01	202206	10	9=9	-
+sewage-revised-codes	710.01	202207	36	5=1;7=S9;9=4;10=2;11=3;12=2;18=2;19=99;20=Custom;21=1;22=4;23=2;24=2;25=99;26=Custom;27=2;28=1;31=2	-
+sewage-revised-invalid	710.01	202207	36	5=2;7=S7;9=5;10=3;11=4;12=3;18=3;19=8;21=2;22=6;23=3;24=3;25=4;27=3;28=2;31=3	5,7,9,10,11,12,18,19,21,22,23,24,25,27,28,31
+sewage-revised-numeric	710.01	202207	36	6=x;13=x;14=x;15=x;16=x;17=x;32=x;33=x;34=x;35=x;36=x	6,13,14,15,16,17,32,33,34,35,36
+sewage-custom-missing	710.01	202207	26	19=99;25=99	20,26
+sewage-custom-present	710.01	202207	26	19=99;20=x;25=99;26=x	-
+sewage-withdrawn-alarm	710.01	202207	22	22=5	22

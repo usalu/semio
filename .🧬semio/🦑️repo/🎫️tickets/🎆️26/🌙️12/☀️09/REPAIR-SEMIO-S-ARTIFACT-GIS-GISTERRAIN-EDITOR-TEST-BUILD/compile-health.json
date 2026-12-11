@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-gis-gisterrain-editor",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796798176990,
+ "digest": "c636d012d0117278",
+ "firstError": {
+  "code": "E0624",
+  "target": "test:history",
+  "message": "associated function `new` is private",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🧪️tests/🧬️history/🦀️.rs",
+  "line": 84
+ }
+}

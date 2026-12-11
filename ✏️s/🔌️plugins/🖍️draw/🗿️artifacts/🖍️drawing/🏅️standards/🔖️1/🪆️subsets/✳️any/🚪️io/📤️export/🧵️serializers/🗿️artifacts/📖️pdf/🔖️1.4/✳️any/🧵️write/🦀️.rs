@@ -50,11 +50,13 @@ semio_framework_value::artifact_retire_leaf!(Span,Record,StreamDictionary);
 #[derive(semio_framework_value::RetireOwned)]
 #[doc(hidden)]
 pub struct Owners{plan:DocumentScenePlan,objects:PagedList<Option<Body>,{usize::MAX}>,records:PagedList<Record,{usize::MAX}>,offsets:PagedList<usize,{usize::MAX}>,output:Body,spare:Vec<u8>}
-pub struct PdfWriteJob{owners:Owners,failure:Option<&'static str>,limits:PdfWriteLimits,pending:Fragment,destination:usize,phase:u8,node:usize,part:usize,search:usize,work:u64,bytes:usize,object:usize,object_page:usize,xref:usize,next_free:usize,cancelled:bool,pen:[f64;2],start:[f64;2],open:bool,arc:Option<ArcGeometry>,arc_piece:usize,arc_pieces:usize,arc_to:[f64;2],stroke_pass:bool,function_alpha:bool,resource_part:usize,source_at:usize}
+pub struct PdfWriteJob{owners:Owners,failure:Option<&'static str>,limits:PdfWriteLimits,pending:Fragment,destination:usize,phase:u8,xref_record_at:usize,node:usize,part:usize,search:usize,work:u64,bytes:usize,object:usize,object_page:usize,xref:usize,next_free:usize,cancelled:bool,pen:[f64;2],start:[f64;2],open:bool,arc:Option<ArcGeometry>,arc_piece:usize,arc_pieces:usize,arc_to:[f64;2],stroke_pass:bool,function_alpha:bool,resource_part:usize,source_at:usize}
 impl RetireOwned for PdfWriteJob{type RetirementCursor = <Owners as RetireOwned>::RetirementCursor;
     fn retirement_seed(self) -> Self::RetirementCursor { self.owners.retirement_seed() }
     fn retirement_ready(&self) -> bool { self.owners.retirement_ready() }fn retirement_birth_bytes(&self)->Option<usize>{self.owners.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
 semio_framework_2d::physical_work_retirement!(PdfWriteRetirement,PdfWriteJob);
+const DEFAULT_STATE: usize = 4;
+const XREF_RECORD_BYTES: usize = 20;
 fn base(node:usize)->usize{7+node*11}
 fn paint(node:&DocumentSceneNode)->(Option<&FillStyle>,Option<&StrokeStyle>,&str){match &node.content{DocumentSceneContent::Path{fill,stroke,fill_rule,..}|DocumentSceneContent::Glyphs{fill,stroke,fill_rule,..}=>(fill.as_ref(),stroke.as_ref(),fill_rule.as_str()),_=>(None,None,"nonzero")}}
 fn stops(fill:&FillStyle)->&PagedList<GradientStop,{usize::MAX}>{match fill{FillStyle::LinearGradient{stops,..}|FillStyle::RadialGradient{stops,..}=>stops,_=>unreachable!()}}
@@ -62,16 +64,22 @@ fn color(out:&mut Fragment,c:[f64;4],alpha:bool)->std::fmt::Result{if alpha{writ
 fn blend(value:&str)->&str{match value{"normal"=>"Normal","multiply"=>"Multiply","screen"=>"Screen","overlay"=>"Overlay","darken"=>"Darken","lighten"=>"Lighten","colorDodge"=>"ColorDodge","colorBurn"=>"ColorBurn","hardLight"=>"HardLight","softLight"=>"SoftLight","difference"=>"Difference","exclusion"=>"Exclusion","hue"=>"Hue","saturation"=>"Saturation","color"=>"Color","luminosity"=>"Luminosity",_=>"Normal"}}
 fn create(objects:&mut PagedList<Option<Body>,{usize::MAX}>,destination:&mut usize,id:usize,dict:Option<StreamDictionary>){let slot=objects.get_mut(id).unwrap();assert!(slot.is_none());*slot=Some(Body::new(dict));*destination=id;}
 impl PdfWriteJob{
- pub fn new(plan:DocumentScenePlan,limits:PdfWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)||plan.nodes.len()>1024).then_some("Invalid PDF writer limits");Self{owners:Owners{plan,objects:PagedList::new(),records:PagedList::new(),offsets:PagedList::new(),output:Body::new(None),spare:Vec::new()},failure,limits,pending:Fragment::default(),destination:0,phase:0,node:0,part:0,search:0,work:0,bytes:0,object:0,object_page:0,xref:0,next_free:0,cancelled:false,pen:[0.0;2],start:[0.0;2],open:false,arc:None,arc_piece:0,arc_pieces:0,arc_to:[0.0;2],stroke_pass:false,function_alpha:false,resource_part:0,source_at:0}}
- fn stage(&self)->&'static str{match self.phase{0=>"init",1=>"node",2=>"parent",3=>"call",4=>"layerState",5=>"preparePaint",6=>"spans",7=>"paintState",8=>"shade",9=>"functionStart",10=>"functionPieces",11=>"functionBounds",12=>"functionEncode",13=>"maskForm",14=>"maskState",15=>"bodyStart",16=>"stroke",17=>"dash",18=>"fill",19=>"path",20=>"pathPaint",30=>"asset",31=>"leafEnd",32=>"imageRgb",33=>"imageData",34=>"imageAlpha",39=>"next",40=>"catalog",41=>"pages",42=>"page",44=>"resources",45=>"resourceEntries",46=>"fileHeader",47=>"objectHeader",48=>"objectData",50=>"freeChain",51=>"xref",60=>"complete",_=>"refused"}}
+ pub fn new(plan:DocumentScenePlan,limits:PdfWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)||plan.nodes.len()>1024).then_some("Invalid PDF writer limits");Self{owners:Owners{plan,objects:PagedList::new(),records:PagedList::new(),offsets:PagedList::new(),output:Body::new(None),spare:Vec::new()},failure,limits,pending:Fragment::default(),destination:0,phase:0,xref_record_at:0,node:0,part:0,search:0,work:0,bytes:0,object:0,object_page:0,xref:0,next_free:0,cancelled:false,pen:[0.0;2],start:[0.0;2],open:false,arc:None,arc_piece:0,arc_pieces:0,arc_to:[0.0;2],stroke_pass:false,function_alpha:false,resource_part:0,source_at:0}}
+ fn stage(&self)->&'static str{match self.phase{0=>"init",1=>"node",2=>"parent",3=>"call",4=>"layerState",5=>"preparePaint",6=>"spans",7=>"paintState",8=>"shade",9=>"functionStart",10=>"functionPieces",11=>"functionBounds",12=>"functionEncode",13=>"maskForm",14=>"maskState",15=>"bodyStart",16=>"stroke",17=>"dash",18=>"fill",19=>"path",20=>"pathPaint",30=>"asset",31=>"leafEnd",32=>"imageRgb",33=>"imageData",34=>"imageAlpha",39=>"next",40=>"catalog",41=>"pages",42=>"page",43=>"defaultState",44=>"resources",45=>"resourceEntries",46=>"fileHeader",47=>"objectHeader",48=>"objectData",50=>"freeChain",51=>"xref",60=>"complete",_=>"refused"}}
  fn done(&self)->bool{self.phase==60&&self.pending.at==self.pending.len}
+ fn xref_record_pending(&self) -> bool {
+     self.pending.at == self.pending.len && self.phase == 51 && self.object < self.owners.objects.len()
+ }
  fn reset_path(&mut self){self.part=0;self.pen=[0.0;2];self.start=[0.0;2];self.open=false;self.arc=None;}
- fn next_demand(&self) -> Result<RetirementDemand, ValueError> {
+ /// 📋️ Quotes the next retained PDF operation for scheduling and diagnostics.
+ pub(crate) fn next_demand(&self) -> Result<RetirementDemand, ValueError> {
     let slot_error = ValueError::invariant;
-    if self.pending.at < self.pending.len {
+    let direct_xref = self.xref_record_pending();
+    if direct_xref || self.pending.at < self.pending.len {
         let target = if self.destination == 0 { &self.owners.output } else { self.owners.objects[self.destination].as_ref().unwrap() };
         if let Some(page) = target.pages.last().filter(|page| page.len() < PAGE) {
-            let copy_bytes = (self.pending.len - self.pending.at).min(PAGE - page.len());
+            let remaining = if direct_xref { XREF_RECORD_BYTES - self.xref_record_at } else { self.pending.len - self.pending.at };
+            let copy_bytes = remaining.min(PAGE - page.len());
             return Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() });
         }
         let mut demand = RetainedWorkLedger::slot_demand(&target.pages).map_err(slot_error)?;
@@ -94,7 +102,9 @@ impl PdfWriteJob{
     Ok(RetirementDemand { depth: 1, ..Default::default() })
  }
  fn step(&mut self, storage: &mut Storage<'_, '_>) -> WriteResult<bool> {
-    if self.pending.at < self.pending.len {
+    let direct_xref = self.xref_record_pending();
+    if direct_xref || self.pending.at < self.pending.len {
+        let xref = direct_xref.then(|| (self.owners.offsets[self.object], self.owners.objects[self.object].is_some()));
         let target = if self.destination == 0 { &mut self.owners.output } else { self.owners.objects[self.destination].as_mut().unwrap() };
         if target.pages.last().is_none_or(|page| page.len() == PAGE) {
             if !storage.slot(&mut target.pages, "PDF paged list allocation refused")? { return Ok(true); }
@@ -106,13 +116,32 @@ impl PdfWriteJob{
             return Ok(true);
         }
         let page = target.pages.last_mut().unwrap();
-        let count = (self.pending.len - self.pending.at).min(PAGE - page.len());
+        let remaining = if direct_xref { XREF_RECORD_BYTES - self.xref_record_at } else { self.pending.len - self.pending.at };
+        let count = remaining.min(PAGE - page.len());
         if (if self.destination == 0 { target.length } else { self.bytes }) + count > self.limits.max_output_bytes {
             return Err("PDF output or private body byte limit exceeded");
         }
         if !storage.copy(count) { return Ok(false); }
-        page.extend_from_slice(&self.pending.bytes[self.pending.at..self.pending.at + count]);
-        self.pending.at += count;
+        if let Some((mut offset, in_use)) = xref {
+            let mut record = *b"0000000000 00000 f \n";
+            for digit in record[..10].iter_mut().rev() {
+                if offset == 0 { break; }
+                *digit += (offset % 10) as u8;
+                offset /= 10;
+            }
+            if in_use { record[17] = b'n'; }
+            let end = self.xref_record_at + count;
+            page.extend_from_slice(&record[self.xref_record_at..end]);
+            if end == XREF_RECORD_BYTES {
+                self.object += 1;
+                self.xref_record_at = 0;
+            } else {
+                self.xref_record_at = end;
+            }
+        } else {
+            page.extend_from_slice(&self.pending.bytes[self.pending.at..self.pending.at + count]);
+            self.pending.at += count;
+        }
         target.length += count;
         if self.destination != 0 { self.bytes += count; }
         return Ok(true);
@@ -125,10 +154,27 @@ impl PdfWriteJob{
   (||->std::fmt::Result{match self.phase{
    2=>{let n=node.unwrap();let r=record.unwrap();if let Some(group)=n.groups.last(){if self.search==self.owners.plan.nodes.len(){self.phase=61;return Ok(());}if self.owners.plan.nodes[self.search].id!=group.id{self.search+=1;return Ok(());}r.parent=Some(self.search);}create(objects,destination,id,Some(StreamDictionary::Form([x,y,x+width,y+height])));self.phase=3;},
    3=>{let n=node.unwrap();let isolated=matches!(n.content,DocumentSceneContent::Group{isolation:true,..})||n.opacity!=1.0||n.blend_mode!="normal";if n.visible&&n.opacity>0.0&&(!matches!(n.content,DocumentSceneContent::Group{..})||isolated){*destination=record.unwrap().parent.map_or(6,base);write!(out,"q /L{} gs /Fm{} Do Q\n",self.node,self.node)?;}self.phase=4;},
-   4=>{let n=node.unwrap();create(objects,destination,id+1,None);write!(out,"<< /Type /ExtGState /ca {} /CA {} /BM /{} >>",n.opacity,n.opacity,blend(&n.blend_mode))?;self.phase=5;self.part=0;},
+   4=>{
+     let n=node.unwrap();
+     let mode=blend(&n.blend_mode);
+     if n.opacity!=1.0||mode!="Normal"{
+      create(objects,destination,id+1,None);
+      write!(out,"<< /Type /ExtGState /ca {} /CA {} /BM /{mode} >>",n.opacity,n.opacity)?;
+     }
+     self.phase=5;self.part=0;
+    },
    5=>{let r=record.unwrap();let Some(fill)=paint(node.unwrap()).0 else{self.phase=7;return Ok(());};if let FillStyle::Solid{color}=fill{r.constant=Some(*color);self.phase=7;return Ok(());}let stops=stops(fill);if stops.len()>64{self.phase=62;return Ok(());}if self.part<stops.len(){let index=self.part;self.part+=1;let mut at=r.stop_count;while at>0&&stops[r.stops[at-1]].offset>stops[index].offset{r.stops[at]=r.stops[at-1];at-=1;}r.stops[at]=index;r.stop_count+=1;return Ok(());}let degenerate=match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>x1==x2&&y1==y2,FillStyle::RadialGradient{r,..}=>*r==0.0,_=>false};if r.stop_count<=1||degenerate{r.constant=Some(if r.stop_count==0{[0.0;4]}else{stops[r.stops[if degenerate{r.stop_count-1}else{0}]].color});self.phase=7;}else{r.gradient=true;self.part=0;self.phase=6;}},
    6=>{let r=record.unwrap();let stops=stops(paint(node.unwrap()).0.unwrap());let span=if self.part==0{self.part+=1;let first=r.stops[0];(stops[first].offset>0.0).then_some(Span{from:0.0,to:stops[first].offset,left:first,right:first})}else if self.part<r.stop_count{let a=r.stops[self.part-1];let b=r.stops[self.part];self.part+=1;(stops[b].offset>stops[a].offset).then_some(Span{from:stops[a].offset,to:stops[b].offset,left:a,right:b})}else{self.phase=7;let last=r.stops[r.stop_count-1];(stops[last].offset<1.0).then_some(Span{from:stops[last].offset,to:1.0,left:last,right:last})};if let Some(span)=span{r.spans[r.span_count]=span;r.span_count+=1;}},
-   7=>{let r=record.unwrap();let stroke=paint(node.unwrap()).1;create(objects,destination,id+2,None);write!(out,"<< /Type /ExtGState /ca {} /CA {} /BM /Normal >>",r.constant.map_or(1.0,|c|c[3]),stroke.map_or(1.0,|s|s.color[3]))?;self.phase=if r.gradient{8}else{15};self.function_alpha=false;},
+   7=>{
+     let r=record.unwrap();
+     let fill_alpha=r.constant.map_or(1.0,|c|c[3]);
+     let stroke_alpha=paint(node.unwrap()).1.map_or(1.0,|s|s.color[3]);
+     if fill_alpha!=1.0||stroke_alpha!=1.0{
+      create(objects,destination,id+2,None);
+      write!(out,"<< /Type /ExtGState /ca {fill_alpha} /CA {stroke_alpha} /BM /Normal >>")?;
+     }
+     self.phase=if r.gradient{8}else{15};self.function_alpha=false;
+    },
    8=>{let fill=paint(node.unwrap()).0.unwrap();let alpha=self.function_alpha;create(objects,destination,id+if alpha{7}else{3},None);write!(out,"<< /ShadingType {} /ColorSpace /Device{} /Coords [",if matches!(fill,FillStyle::LinearGradient{..}){2}else{3},if alpha{"Gray"}else{"RGB"})?;match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>write!(out,"{x1} {y1} {x2} {y2}")?,FillStyle::RadialGradient{cx,cy,r,..}=>write!(out,"{cx} {cy} 0 {cx} {cy} {r}")?,_=>unreachable!()};write!(out,"] /Function {} 0 R /Extend [true true] >>",id+if alpha{8}else{4})?;self.phase=9;},
    9=>{create(objects,destination,id+if self.function_alpha{8}else{4},None);out.write_str("<< /FunctionType 3 /Domain [0 1] /Functions [")?;self.part=0;self.phase=10;},
    10=>{let r=record.unwrap();let stops=stops(paint(node.unwrap()).0.unwrap());if self.part<r.span_count{let span=r.spans[self.part];self.part+=1;out.write_str("<< /FunctionType 2 /Domain [0 1] /C0 [")?;color(out,stops[span.left].color,self.function_alpha)?;out.write_str("] /C1 [")?;color(out,stops[span.right].color,self.function_alpha)?;out.write_str("] /N 1 >> ")?;}else{out.write_str("] /Bounds [")?;self.part=0;self.phase=11;}},
@@ -145,18 +191,19 @@ impl PdfWriteJob{
    30=>{let DocumentSceneContent::Image{asset,width,height}=&node.unwrap().content else{unreachable!()};let Some(source)=self.owners.plan.assets.get(self.search)else{self.phase=63;return Ok(());};if &source.id!=asset{self.search+=1;return Ok(());}record.unwrap().asset=Some(self.search);write!(out,"q {width} 0 0 {} 0 {height} cm /Img{} Do Q\n",-height,self.node)?;self.phase=31;},
    31=>{out.write_str("Q\n")?;self.phase=if record.unwrap().asset.is_some(){32}else{39};},
    32|34=>{let image=&self.owners.plan.assets[record.unwrap().asset.unwrap()].image;let alpha=self.phase==34;create(objects,destination,id+if alpha{6}else{5},Some(StreamDictionary::Image{width:image.width,height:image.height,mask:(!alpha).then_some(id+6)}));self.source_at=0;self.function_alpha=alpha;self.phase=33;},
-   33=>{let image=&self.owners.plan.assets[record.unwrap().asset.unwrap()].image;let channels=if self.function_alpha{1}else{3};let total=image.width as usize*image.height as usize*channels;if self.source_at<total{let count=PAGE.min(total-self.source_at);for at in 0..count{let index=self.source_at+at;out.bytes[at]=image.pixels[if self.function_alpha{index*4+3}else{index/3*4+index%3}];}out.len=count;self.source_at+=count;}else{self.phase=if self.function_alpha{39}else{34};}},
+   33=>{let image=&self.owners.plan.assets[record.unwrap().asset.unwrap()].image;let channels=if self.function_alpha{1}else{3};let total=image.width as usize*image.height as usize*channels;if self.source_at<total{let count=PAGE.min(total-self.source_at);for at in 0..count{let index=self.source_at+at;let pixel=if self.function_alpha{index}else{index/3};let channel=if self.function_alpha{3}else{index%3};out.bytes[at]=image.samples.get(pixel).ok_or(std::fmt::Error)?[channel];}out.len=count;self.source_at+=count;}else{self.phase=if self.function_alpha{39}else{34};}},
    39=>{self.node+=1;self.part=0;self.search=0;self.phase=1;},
    40=>{create(objects,destination,1,None);out.write_str("<< /Type /Catalog /Pages 2 0 R >>")?;self.phase=41;},
    41=>{create(objects,destination,2,None);out.write_str("<< /Type /Pages /Count 1 /Kids [3 0 R] >>")?;self.phase=42;},
-   42=>{create(objects,destination,3,None);write!(out,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Resources 5 0 R /Contents 6 0 R >>")?;self.phase=44;},
+   42=>{create(objects,destination,3,None);write!(out,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Resources 5 0 R /Contents 6 0 R >>")?;self.phase=43;},
+   43=>{create(objects,destination,DEFAULT_STATE,None);out.write_str("<< /Type /ExtGState /ca 1 /CA 1 /BM /Normal >>")?;self.phase=44;},
    44=>{create(objects,destination,5,None);out.write_str("<< /XObject << ")?;self.node=0;self.resource_part=0;self.phase=45;},
-   45=>{if let Some(r)=record{let i=self.node;let b=base(i);self.node+=1;match self.resource_part{0=>{write!(out,"/Fm{i} {b} 0 R ")?;if r.asset.is_some(){write!(out,"/Img{i} {} 0 R ",b+5)?;}},1=>{write!(out,"/L{i} {} 0 R /P{i} {} 0 R ",b+1,b+2)?;if r.gradient{write!(out,"/A{i} {} 0 R ",b+10)?;}},_=>{if r.gradient{write!(out,"/Sh{i} {} 0 R /ShA{i} {} 0 R ",b+3,b+7)?;}}}}else{out.write_str(match self.resource_part{0=>">> /ExtGState << ",1=>">> /Shading << ",_=>">> >>"})?;self.node=0;self.resource_part+=1;if self.resource_part==3{self.phase=46;}}},
+   45=>{if let Some(r)=record{let i=self.node;let b=base(i);self.node+=1;match self.resource_part{0=>{write!(out,"/Fm{i} {b} 0 R ")?;if r.asset.is_some(){write!(out,"/Img{i} {} 0 R ",b+5)?;}},1=>{let layer=if objects[b+1].is_some(){b+1}else{DEFAULT_STATE};let paint=if objects[b+2].is_some(){b+2}else{DEFAULT_STATE};write!(out,"/L{i} {layer} 0 R /P{i} {paint} 0 R ")?;if r.gradient{write!(out,"/A{i} {} 0 R ",b+10)?;}},_=>{if r.gradient{write!(out,"/Sh{i} {} 0 R /ShA{i} {} 0 R ",b+3,b+7)?;}}}}else{out.write_str(match self.resource_part{0=>">> /ExtGState << ",1=>">> /Shading << ",_=>">> >>"})?;self.node=0;self.resource_part+=1;if self.resource_part==3{self.phase=46;}}},
    46=>{*destination=0;out.write_str("%PDF-1.4\n%\u{e2}\u{e3}\u{cf}\u{d3}\n")?;self.object=1;self.phase=47;},
    47=>{if self.object==objects.len(){self.object=objects.len()-1;self.phase=50;return Ok(());}let Some(body)=objects.get(self.object).unwrap()else{self.object+=1;return Ok(());};*self.owners.offsets.get_mut(self.object).unwrap()=self.owners.output.length;*destination=0;write!(out,"{} 0 obj\n",self.object)?;if let Some(dict)=body.dict{out.write_str("<< ")?;dict.write(out)?;write!(out," /Length {} >>\nstream\n",body.length)?;}self.object_page=0;self.phase=48;},
    48=>{let body=objects.get(self.object).unwrap().as_ref().unwrap();if let Some(page)=body.pages.get(self.object_page){out.write_bytes(page)?;self.object_page+=1;}else{write!(out,"{}endobj\n",if body.dict.is_some(){"\nendstream\n"}else{"\n"})?;self.object+=1;self.phase=47;}},
    50=>{if self.object>0{if objects.get(self.object).unwrap().is_none(){*self.owners.offsets.get_mut(self.object).unwrap()=self.next_free;self.next_free=self.object;}self.object-=1;}else{self.xref=self.owners.output.length;write!(out,"xref\n0 {}\n{:010} 65535 f \n",objects.len(),self.next_free)?;self.object=1;self.phase=51;}},
-   51=>{if self.object<objects.len(){let index=self.object;self.object+=1;write!(out,"{:010} 00000 {} \n",self.owners.offsets[index],if objects.get(index).unwrap().is_some(){"n"}else{"f"})?;}else{write!(out,"trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{}\n%%EOF\n",objects.len(),self.xref)?;self.phase=60;}},
+   51=>{write!(out,"trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{}\n%%EOF\n",objects.len(),self.xref)?;self.phase=60;},
    _=>{},
   }Ok(())})() .map_err(|_|"PDF scalar fragment or embedded font authority refused")?;
   match self.phase{61=>Err("Missing PDF isolated ancestry"),62=>Err("PDF retained paint stop capacity exceeded"),63=>Err("Missing authoritative PDF image"),_=>Ok(true)}
@@ -199,7 +246,7 @@ impl PdfWriteJob{
         } else {
             self.next_demand().and_then(|demand| cx.admit_work_step(demand))
         };
-        if matches!(demand, Ok(false)) { return Ok(idle); }
+        if matches!(demand, Ok(false)) { cx.note_silent_gate(idle.phase, None); return Ok(idle); }
         let before = cx.fuel_remaining();
         advance_original_scene(cx, idle, |work, effect| {
             if let Err(error) = &demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error.clone())), cpu: 0, semantic: 0, stop: true }; }

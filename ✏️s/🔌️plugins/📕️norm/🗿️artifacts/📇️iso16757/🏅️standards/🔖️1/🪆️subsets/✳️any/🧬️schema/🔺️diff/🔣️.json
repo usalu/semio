@@ -7,6 +7,7 @@
  "properties": {
   "catalogueName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
   "manufacturerName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
+  "manufacturerId": {"anyOf": [{"type": "string"}, {"type": "null"}], "x-semio-state": "artifact"},
   "productGroups": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductGroupsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "productClasses": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductClassesRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "productSeries": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductSeriesRows"}, {"type": "null"}], "x-semio-state": "artifact"},
@@ -133,7 +134,9 @@
   "Iso16757ProductsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Product"}}},
   "Iso16757ProductsModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductsPatch"}}},
   "Iso16757ProductsMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
-  "Iso16757ProductsPatch": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}}},
+  "Iso16757Type5Update": {"type":"object", "additionalProperties":false, "required":["value"], "properties":{"value":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Type5Evidence"},{"type":"null"}]}}},
+  "Iso16757VariantType5Update": {"type":"object", "additionalProperties":false, "required":["id","evidence"], "properties":{"id":{"type":"string"},"evidence":{"$ref":"#/$defs/Iso16757Type5Update"}}},
+  "Iso16757ProductsPatch": {"type": "object", "additionalProperties": false, "required": ["name", "type5", "variantType5"], "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}, "type5":{"anyOf":[{"$ref":"#/$defs/Iso16757Type5Update"},{"type":"null"}]}, "variantType5":{"type":"array","items":{"$ref":"#/$defs/Iso16757VariantType5Update"}}}},
   "Iso16757ProductsRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductsRows": {
    "type": "object",

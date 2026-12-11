@@ -1,4 +1,7 @@
 @capability-staffage-multiview-coverage
+@oracle-shapely-svgelements-scipy-staffage-multiview-coverage
+@oracle-input-subject-raw
+@comparison-ordered-json-v1
 Feature: Every staffage is covered in the side elevation, the front elevation and the plan for every scale, mode, pose, clip instant and transition
   The coverage matrix enumerates asset × scale (the four presets, the ends of every valid range, every declared key, every alternative) × viewpoint (elevation, front, plan) × mode
   (dark line, dark solid, light line, light solid, thermal, forces, moments). Every cell is ok, declared unavailable with a complete reason, or fail. A cell that no runner produced is a failure.
@@ -7,139 +10,338 @@ Feature: Every staffage is covered in the side elevation, the front elevation an
 
   THE REFERENCES are third-party: svgelements recomputes the bounds of exported SVG paths and of hatched areas, scipy the Hausdorff distance of derived-view detection, shapely the gap of the printability vector, the distance of an anchor to drawn shapes and the extents of bone shapes.
 
-  Scenario: The universe of cells follows the declarations
-    Given an asset with presets, valid ranges and alternatives
-    When the universe is enumerated
-    Then it holds every scale entry times three viewpoints times seven modes
+  @id-universe-of-cells
+  @level-quick
+  @mode-differential
+  Scenario: The coverage enumerates the universe from the declarations: four presets, band edges, alternatives, three viewpoints, seven modes
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then enumerates the universe from the declarations: four presets, band edges, alternatives, three viewpoints, seven modes
 
-  Scenario: A cell nobody produced fails
-    Given an empty set of produced cells
-    When the matrix is assembled
-    Then every cell is a failure named cell-missing
+  @id-missing-cell-fails
+  @level-quick
+  @mode-differential
+  Scenario: The coverage reports a cell no runner produced as the failure cell-missing
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then reports a cell no runner produced as the failure cell-missing
 
-  Scenario: Clips and transitions are sampled with their extremes
-    Given a clip with keyframes and a long clip
-    When the instants are chosen
-    Then they contain start, keyframes, mid-transitions, extremes, at least eight uniform instants (sixteen for clips longer than 600 s) and the end
-    And every pose goes to the rest pose plus three seeded random pairs at 0, 0.25, 0.5, 0.75 and 1
+  @id-clip-instants
+  @level-quick
+  @mode-differential
+  Scenario: The coverage samples clips at keyframes, mid-transitions, extremes, start, end and at least eight uniform instants, sixteen for long clips
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then samples clips at keyframes, mid-transitions, extremes, start, end and at least eight uniform instants, sixteen for long clips
 
-  Scenario: Missing and half-available scales are named failures
-    Given a figure with an undecided scale, an empty front view and a declared unavailable scale
-    When the matrix is built
-    Then the undecided scale is representation-missing, the empty front is unavailable-view-missing for the front only
+  @id-pose-pairs
+  @level-quick
+  @mode-differential
+  Scenario: The coverage pairs every pose with the rest pose and three seeded random pairs, identically in every run
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then pairs every pose with the rest pose and three seeded random pairs, identically in every run
 
-  Scenario: Known dimensions reach the paper in all three views
-    Given a rectangle 0.25 m by 1.80 m in every view
-    When it is drawn at 1:50 and 1:200
-    Then it measures 5 by 36 mm and 1.25 by 9 mm in all three views and sits at the handed positions about the origin
+  @id-mutated-sample-figure
+  @level-quick
+  @mode-differential
+  Scenario: The coverage classifies a mutated sample figure: declared unavailable, undecided scale, missing front view
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then classifies a mutated sample figure: declared unavailable, undecided scale, missing front view
 
-  Scenario: A held object sits on the side of its hand
-    Given the left and right hand anchors of catalog assets
-    When the front and plan are drawn
-    Then a right-hand object is left of the origin in the front and below it in the plan, a left-hand object the opposite
+  @id-known-dimensions
+  @level-quick
+  @mode-differential
+  Scenario: The coverage projects known dimensions to the paper at 1:50 and 1:200 in the three views with the handed camera bases
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then projects known dimensions to the paper at 1:50 and 1:200 in the three views with the handed camera bases
 
-  Scenario: Contact and root motion are one state
-    Given a planting walk cycle
-    When its end and loop cycles are evaluated
-    Then planted anchors do not move, the root advances by the authored distance, timeS is absolute and clipTimeS the phase
+  @id-catalog-dimensions
+  @level-quick
+  @mode-differential
+  Scenario: The coverage keeps the real dimensions of catalog assets on the paper in every view (mm = m · 1000 / denominator)
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then keeps the real dimensions of catalog assets on the paper in every view (mm = m · 1000 / denominator)
 
-  Scenario: Thermal emitters move with the body and the transport persists
-    Given a walking figure with respiratory emitters
-    When the transport is solved at several times and scrubbed
-    Then the emitters follow the root and the same time gives the same field
+  @id-held-object-side
+  @level-quick
+  @mode-differential
+  Scenario: The coverage places an asymmetric held object on the side of its hand in every view (left is +z: paper right in the front, up in the plan)
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then places an asymmetric held object on the side of its hand in every view (left is +z: paper right in the front, up in the plan)
 
-  Scenario: Magnitudes do not depend on the view
-    Given thermal, forces and moments of one pose
-    When the three viewpoints are drawn
-    Then every region and member carries the same peak value and the legends are identical
+  @id-planted-contacts
+  @level-quick
+  @mode-differential
+  Scenario: The coverage keeps planted contacts still and advances the root as one state in the three views
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then keeps planted contacts still and advances the root as one state in the three views
 
-  Scenario: Out-of-plane force and moment are carried
-    Given a load with fz and a moment about x
-    When the state is evaluated and the force view drawn
-    Then the world force carries them and the front and plan differ from the unloaded drawing
+  @id-loop-time
+  @level-quick
+  @mode-differential
+  Scenario: The coverage continues the loop with an absolute time and the clip phase: the same pose per cycle, the root advanced by whole cycles
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then continues the loop with an absolute time and the clip phase: the same pose per cycle, the root advanced by whole cycles
 
-  Scenario: Coarse scales are measured against the print profile
-    Given two bars with an ink gap of 0.10 mm at 1:200
-    When the profile requires 0.15 mm
-    Then the representation is unsuitable with the measured gap, and authored at 1:50
+  @id-thermal-emitters
+  @level-quick
+  @mode-differential
+  Scenario: The coverage moves thermal emitters with the body and persists the transport as one analysis across the three views
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then moves thermal emitters with the body and persists the transport as one analysis across the three views
 
-  Scenario: Switching views and scrubbing are stateless
-    Given a clip drawn at many times in many orders
-    When the views are switched repeatedly
-    Then every scene is identical to its first rendering
+  @id-analysis-magnitudes
+  @level-quick
+  @mode-differential
+  Scenario: The coverage reads one magnitude per region and member across the three views for thermal, forces and moments
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then reads one magnitude per region and member across the three views for thermal, forces and moments
 
-  Scenario: Exports are deterministic
-    Given two independent runs of one instant
-    When SVG, PDF and DXF of the three viewpoints are written
-    Then the bytes are identical and the viewpoints differ
+  @id-analysis-cue
+  @level-quick
+  @mode-differential
+  Scenario: The coverage gives every analysis mode a colour-independent cue (hatch pattern or dash) in every viewpoint under the default options
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then gives every analysis mode a colour-independent cue (hatch pattern or dash) in every viewpoint under the default options
 
-  Scenario: A distance at the threshold is decided in whole millionths
-    Given a front elevation whose gusset tip lies exactly 0.03 of the longest side from the side elevation, once computed just above and once just below 0.03 in binary floating point
-    When derived-view detection runs
-    Then neither is flagged, and the same tip one millionth of the longest side lower is flagged
+  @id-thermal-legend
+  @level-quick
+  @mode-differential
+  Scenario: The coverage states in the thermal legend that a value within 35 % of the centre is drawn unhatched, so the unhatched state is itself the cue
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then states in the thermal legend that a value within 35 % of the centre is drawn unhatched, so the unhatched state is itself the cue
 
-  Scenario: A derived view is detected
-    Given a front that is a copy, mirror, 90 degree rotation or scaled copy of the elevation
-    When derived-view detection runs
-    Then it is flagged unless it is allowlisted with a reason, and handcrafted outlines are not
+  @id-out-of-plane-load
+  @level-quick
+  @mode-differential
+  Scenario: The coverage carries an out-of-plane force and moment through the state to the front and plan force views
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then carries an out-of-plane force and moment through the state to the front and plan force views
 
-  Scenario: The paper box reads fills and outline runs
-    Given a view whose outermost part is drawn unfilled
-    When the paper box of the view is measured
-    Then it spans the fills and the outline runs of the shapes and equals the dimensions on the paper
-    And an independent SVG parser finds the same box
+  @id-printable-gap
+  @level-quick
+  @mode-differential
+  Scenario: The coverage measures the minimum printable gap against the print profile at 1:200 and reports it honestly
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then measures the minimum printable gap against the print profile at 1:200 and reports it honestly
 
-  Scenario: An anchor may lie on a descendant bone
-    Given a contact bound to the frame that carries a wheel drawn on its own bone below it
-    When the anchor landmarks are tested
-    Then the anchor passes on the shapes of its bone and of its descendant bones
-    And an anchor on an ancestor, on another branch or in the air is a finding with its distance
+  @id-coarse-pen-scan
+  @level-quick
+  @mode-differential
+  Scenario: The coverage never draws a coarse view whose pen is below the profile: the resolver and an independent stroke scan agree
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then never draws a coarse view whose pen is below the profile: the resolver and an independent stroke scan agree
 
-  Scenario: The hard per-bone tier holds for a shape and its twin
-    Given a bone whose single shapes in two views carry the same id, and one whose single shapes carry different ids
-    When their extents along the shared axis disagree
-    Then the twin is a sync-bone failure and the two different parts are reported as group-drift
+  @id-stateless-switching
+  @level-quick
+  @mode-differential
+  Scenario: The coverage switches views repeatedly and scrubs in any order without changing a pixel of a time or a view
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then switches views repeatedly and scrubs in any order without changing a pixel of a time or a view
 
-  Scenario: A strong member diagram is never colour-only
-    Given the bending-moment, shear and axial diagrams of a loaded figure
-    When they are drawn with patterns on
-    Then the area and the line-of-sight ring of a member above 15 % of the ordinate maximum are hatched by sign, diagonal for negative and dots for positive
-    And an unhatched thermal, forces or moments scene passes only when its legend states the unhatched share in English and German
+  @id-deterministic-exports
+  @level-quick
+  @mode-differential
+  Scenario: The coverage exports deterministic bytes: SVG, PDF and DXF of two independent runs are identical in every viewpoint
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then exports deterministic bytes: SVG, PDF and DXF of two independent runs are identical in every viewpoint
 
-  Scenario: The generator survives a long run
-    Given a run folder with one record per finished asset
-    When the run is cut and started again
-    Then the finished assets are skipped, an asset whose document changed is run again and shards of separate invocations merge
-    And an asset that crashed or timed out fails its cells by name with the message, never as cell-missing
+  @id-export-file-names
+  @level-quick
+  @mode-differential
+  Scenario: The coverage names and writes the export files of the three viewpoints uniquely and identically in two CLI runs
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then names and writes the export files of the three viewpoints uniquely and identically in two CLI runs
 
-  Scenario: The generator never holds the catalog
-    Given a catalog of asset documents and a run folder with a finished, a failed and a missing asset
-    When an asset is asked for by its id and the run folder is merged
-    Then one document is read for the asset, the heads of the assets carry only id, category, digest and scale entries
-    And the merge written asset by asset is byte for byte the matrix of all cells at once, with the same summary
+  @id-svg-bounds
+  @level-quick
+  @mode-differential
+  Scenario: The coverage matches an independent SVG parser: svgelements bounds equal the scene bounds of every viewpoint
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then matches an independent SVG parser: svgelements bounds equal the scene bounds of every viewpoint
 
-  Scenario: The authors' gate checks one asset in seconds
-    Given one asset and the check functions of the matrix
-    When it is scanned
-    Then every finding names its code, pose, scale, views and, where it has one, bone, anchor and delta
-    And a row counts the findings per family, synchrony at rest and in other poses, and anchors by the place they lie
+  @id-paper-box
+  @level-quick
+  @mode-differential
+  Scenario: The coverage measures the paper box from the fills and the outline runs of the shapes, as an independent SVG parser does
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then measures the paper box from the fills and the outline runs of the shapes, as an independent SVG parser does
 
-  Scenario: A difference that equals the tolerance has one verdict
-    Given a drawing whose height differs from the declared height by exactly the D18 tolerance
-    When the height is checked in metres and on the paper of several scales
-    Then it is within the tolerance everywhere, and one micrometre more is a finding everywhere
+  @id-unfilled-catalog-asset
+  @level-quick
+  @mode-differential
+  Scenario: The coverage finds the catalog asset whose outermost part is unfilled at its dimensions on the paper
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then finds the catalog asset whose outermost part is unfilled at its dimensions on the paper
 
-  Scenario: An unfilled outline is a drawn shape
-    Given a view or a symbol whose only shape is drawn as an unfilled outline
-    When the scene is asked whether it draws a shape of the view
-    Then the outline run counts as drawn, and a shape without pen and fill is named with its role and the pen of its representation or symbol
+  @id-d18-tie
+  @level-quick
+  @mode-differential
+  Scenario: The coverage decides a difference that equals the D18 tolerance in whole micrometres: one verdict in metres and on the paper of every scale, as exact rational arithmetic gives it
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then decides a difference that equals the D18 tolerance in whole micrometres: one verdict in metres and on the paper of every scale, as exact rational arithmetic gives it
 
-  Scenario: A view that cannot differ in a band is allowlisted for that band
-    Given a view that equals another view of its own band in some bands for a physical reason
-    When the allowlist names the asset, the view and those bands
-    Then the in-band equality is no finding in the named bands and still one in every other band
+  @id-blank-outline
+  @level-quick
+  @mode-differential
+  Scenario: The coverage counts a shape drawn as an unfilled outline as drawn in every line, solid and thermal mode, as svgelements finds its outline, and names a shape without pen
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then counts a shape drawn as an unfilled outline as drawn in every line, solid and thermal mode, as svgelements finds its outline, and names a shape without pen
 
-  Scenario: A truthful band copy is allowlisted with its reason
-    Given a view that is the same drawing in two bands because the part is prismatic or plain
-    When the allowlist names the asset, the view and those bands with a physical reason in English and German
-    Then a band copy between two of the named bands is no finding, every other band and view still is, and an entry without both texts allows nothing
+  @id-blank-symbol
+  @level-quick
+  @mode-differential
+  Scenario: The coverage finds the catalog symbol drawn as an unfilled outline drawn in all three views and reads the pen of the symbol
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then finds the catalog symbol drawn as an unfilled outline drawn in all three views and reads the pen of the symbol
+
+  @id-anchor-landmarks
+  @level-quick
+  @mode-differential
+  Scenario: The coverage accepts an anchor on the shapes of its bone or of a descendant bone and reports one on an ancestor, on another branch or in the air, at shapely's distance
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then accepts an anchor on the shapes of its bone or of a descendant bone and reports one on an ancestor, on another branch or in the air, at shapely's distance
+
+  @id-bone-sync
+  @level-quick
+  @mode-differential
+  Scenario: The coverage holds the hard per-bone tier for a shape and its twin of the same id and reports different parts and groups as group-drift, at shapely's extents
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then holds the hard per-bone tier for a shape and its twin of the same id and reports different parts and groups as group-drift, at shapely's extents
+
+  @id-catalog-landmarks
+  @level-quick
+  @mode-differential
+  Scenario: The coverage clears the catalog assets whose contacts are bound to the frame above a wheel or whose bone draws two different parts
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then clears the catalog assets whose contacts are bound to the frame above a wheel or whose bone draws two different parts
+
+  @id-member-diagram-hatch
+  @level-quick
+  @mode-differential
+  Scenario: The coverage hatches the area and the line-of-sight ring of every strong member diagram by its sign, in the bending-moment, shear and axial diagrams, as svgelements finds them
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then hatches the area and the line-of-sight ring of every strong member diagram by its sign, in the bending-moment, shear and axial diagrams, as svgelements finds them
+
+  @id-unhatched-legend
+  @level-quick
+  @mode-differential
+  Scenario: The coverage applies one unhatched-legend rule to the thermal, forces and moments modes
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then applies one unhatched-legend rule to the thermal, forces and moments modes
+
+  @id-moments-catalog-assets
+  @level-quick
+  @mode-differential
+  Scenario: The coverage pins one catalog asset of each kind in the moments mode: a strong diagram that is hatched, and a figure without a strong member whose legend states the unhatched share
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then pins one catalog asset of each kind in the moments mode: a strong diagram that is hatched, and a figure without a strong member whose legend states the unhatched share
+
+  @id-generator-crash
+  @level-quick
+  @mode-differential
+  Scenario: The coverage names a crash and a timeout inside one asset as failures of every cell with the message, never as cell-missing
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then names a crash and a timeout inside one asset as failures of every cell with the message, never as cell-missing
+
+  @id-generator-records
+  @level-quick
+  @mode-differential
+  Scenario: The coverage writes one record per asset, resumes past finished assets, reruns a changed asset and merges the shards of separate invocations, readable by an independent JSON parser
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then writes one record per asset, resumes past finished assets, reruns a changed asset and merges the shards of separate invocations, readable by an independent JSON parser
+
+  @id-generator-streaming
+  @level-quick
+  @mode-differential
+  Scenario: The coverage reads single documents instead of the whole catalog and merges asset by asset into the matrix of all cells at once, readable by an independent JSON parser
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then reads single documents instead of the whole catalog and merges asset by asset into the matrix of all cells at once, readable by an independent JSON parser
+
+  @id-scan-findings
+  @level-quick
+  @mode-differential
+  Scenario: The coverage reports every finding of one asset with its code, pose, scale, views, bone, anchor and delta, and counts them per family
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then reports every finding of one asset with its code, pose, scale, views, bone, anchor and delta, and counts them per family
+
+  @id-scan-clean-asset
+  @level-quick
+  @mode-differential
+  Scenario: The coverage finds the catalog asset with the unfilled outermost part clean
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then finds the catalog asset with the unfilled outermost part clean
+
+  @id-derived-views
+  @level-quick
+  @mode-differential
+  Scenario: The coverage flags a copied, mirrored, rotated or scaled elevation as front or plan and keeps handcrafted outlines
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then flags a copied, mirrored, rotated or scaled elevation as front or plan and keeps handcrafted outlines
+
+  @id-derived-tie
+  @level-quick
+  @mode-differential
+  Scenario: The coverage decides a distance at the threshold in whole millionths of the longest side: a tie is two drawings whatever the binary rounding, one millionth less is a copy (D55)
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then decides a distance at the threshold in whole millionths of the longest side: a tie is two drawings whatever the binary rounding, one millionth less is a copy (D55)
+
+  @id-allowlists
+  @level-quick
+  @mode-differential
+  Scenario: The coverage allows a band copy for one asset, view and named bands and an in-band view for one asset and view, each only with a reason in English and German
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then allows a band copy for one asset, view and named bands and an in-band view for one asset and view, each only with a reason in English and German
+
+  @id-allowlist-fixture
+  @level-quick
+  @mode-differential
+  Scenario: The coverage keeps the allowlists of the fixture well-formed: catalog assets, authored bands and a reason in both languages
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then keeps the allowlists of the fixture well-formed: catalog assets, authored bands and a reason in both languages
+
+  @id-hausdorff-transforms
+  @level-quick
+  @mode-differential
+  Scenario: The coverage matches scipy: the Hausdorff distance under every candidate transform
+    Given the declarations, vectors and catalog assets of the case
+    When the matrix engine, the checks or the writers run
+    Then matches scipy: the Hausdorff distance under every candidate transform

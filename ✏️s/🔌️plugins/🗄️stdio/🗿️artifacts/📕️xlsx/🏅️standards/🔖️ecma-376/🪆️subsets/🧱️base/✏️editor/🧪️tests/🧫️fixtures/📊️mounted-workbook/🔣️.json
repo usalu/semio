@@ -53,6 +53,7 @@
     1
   ],
   "formula": "=1",
+  "constantCachedValues": [1, 1, 1],
   "requiredLookupTurns": 2,
   "cancelAfterCompletedUnits": 2,
   "deferredArrayFormula": "=TRANSPOSE(A2:A4)",

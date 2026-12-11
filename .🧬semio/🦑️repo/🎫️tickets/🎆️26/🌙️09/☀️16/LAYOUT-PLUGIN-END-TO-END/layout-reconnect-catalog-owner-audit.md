@@ -1,0 +1,7 @@
+# Layout Reconnect Catalog Owner Audit
+
+The isolated harness selects `stdio,stdio-text,layout`, uses `withMaterializedTrustedCatalogBundleV1` to obtain the verified immutable generation, stages it with `stageTrustedBootstrapCandidateCurrent` into an independent `withLocalHubHostCandidateV1` data root, and waits for artifact authority readiness before launching the two-client candidate. The staging owner requires stdio and checks the retained bundle digest and package identities. The development Hub default omits Layout.
+
+The shipped trusted-catalog command runs selection preflight before descriptor preflight; the ticket harness now does the same. The selection preflight verifies the generated registry and committed owner descriptors, bounded identities, and codec ownership. Syntax verification of the changed harness passed with `repo tools exec --light node -- --check` (run 20261210T141405681Z-68427-jzt9dy). This is syntax evidence only; the new selection preflight and live route have not been executed.
+
+Prior component preflight found the release components or receipts for all three packages absent. A genuine materialization and its release builds, ready isolated Hub, live Layout renderer, creation catalog exposing `layout.layout`, authentication and the browser collaboration assertions remain prerequisites. No trust, receipt, Hub or collaboration result was fabricated. No heavy build was started during this audit.

@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const fixture = JSON.parse(readFileSync(new URL("./wgpu-owner-sample-fixture.json", import.meta.url), "utf8"));
+for (const row of fixture.cases) assert.equal(row.tick > 0 && row.tick <= 65536 && row.tick % 1024 === 0, row.sample);
+const source = readFileSync(process.argv[2], "utf8");
+assert.match(source, /fn frame_owner_diagnostic_sample\(tick: u64\) -> bool \{ tick > 0 && tick <= 65_536 && tick % 1_024 == 0 \}/);
+assert.match(source, /runtime_diagnostics_enabled\(\)/);
+assert.match(source, /presentation_gate_shape\(\)/);
+assert.match(source, /frame_owner_diagnostic_sample\(tick\)/);
+console.log("bounded frame-owner sample contract passed");

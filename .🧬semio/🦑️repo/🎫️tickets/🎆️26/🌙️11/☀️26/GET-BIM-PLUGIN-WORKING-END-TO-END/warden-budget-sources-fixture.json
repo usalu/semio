@@ -1,0 +1,24 @@
+{
+  "sourceSchema": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json",
+  "base": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop",
+  "anchor": "\"../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts\"",
+  "paths": [
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🟦️.ts",
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts",
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧬️schema/🔣️.json",
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+    "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🚦️headroom/🟦️.ts"
+  ],
+  "baselineSha256": "c68d31a3bc814af27314d41f765a1e0a5655b1c9e6c00204dcafd0c9c3979557",
+  "candidateSha256": "383a903503c12197e7d26755e72e22c050163a569b109f6258c5eef72723b8a2",
+  "patchSha256": "80be226c47ca9353ec0688284f747919915473810a273cc6ded0f063d8d49edc",
+  "eachFileSha256": {
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🟦️.ts": "d9d08b0190017be5cfb4471176155b48e7fd5f529b3805e21d4e519a45aa29d4",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts": "38867cd23e6275580f5341e798ec5ce691c6db08e818976f16394da67db7c7cf",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json": "2e1313a2533ab305f20416e75106eaecac3abcf5c3e23d148c6986789294e740",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧬️schema/🔣️.json": "19718b4eb6131db87a4e37c2fd949c30b5316ad37684cc102cc3c9ae6c21735e",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts": "768a39130ebe126891bab60a65cab67e5bc238bae06d4fc48ead0d49ff774d1a",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🚦️headroom/🟦️.ts": "00909949f4e687020e57b1054b77f09bf7b90f6dee1532684850dfd50b1f7bbf"
+  }
+}

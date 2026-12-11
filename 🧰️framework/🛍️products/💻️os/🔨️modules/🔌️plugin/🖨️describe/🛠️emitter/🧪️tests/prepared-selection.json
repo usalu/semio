@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "variant": "cad",
+      "profile": "prototype",
+      "pin": true,
+      "digest": true,
+      "selected": true
+    },
+    {
+      "variant": "cad",
+      "profile": "prototype",
+      "pin": true,
+      "digest": false,
+      "selected": false
+    },
+    {
+      "variant": "cad",
+      "profile": "prototype",
+      "pin": false,
+      "digest": false,
+      "selected": true
+    },
+    {
+      "variant": "cad",
+      "profile": "release",
+      "pin": true,
+      "digest": true,
+      "selected": false
+    },
+    {
+      "variant": "generation3d",
+      "profile": "prototype",
+      "pin": true,
+      "digest": true,
+      "selected": false
+    },
+    {
+      "variant": "generation3d",
+      "profile": "prototype",
+      "pin": false,
+      "digest": true,
+      "selected": true
+    },
+    {
+      "variant": "raster",
+      "profile": "prototype",
+      "pin": true,
+      "digest": true,
+      "selected": false
+    }
+  ]
+}

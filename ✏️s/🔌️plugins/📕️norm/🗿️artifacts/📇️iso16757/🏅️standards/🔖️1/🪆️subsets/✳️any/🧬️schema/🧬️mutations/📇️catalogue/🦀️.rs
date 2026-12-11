@@ -45,4 +45,13 @@ pub mod rename_manufacturer {
     #[path = "../🏭️rename-manufacturer/🦠️mutation/🦀️.rs"]
     pub mod mutation;
 }
+#[path = "."]
+pub mod change_manufacturer_id {
+    #[path = "../🏭️change-manufacturer-id/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "../🏭️change-manufacturer-id/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+    #[path = "../🏭️change-manufacturer-id/🦠️mutation/🦀️.rs"]
+    pub mod mutation;
+}
 //#endregion 🪢️Mounts

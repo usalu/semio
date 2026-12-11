@@ -1,7 +1,7 @@
 //! 📚️ EN 1996 play app panel — examples plus DE/EN masonry reference tables.
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1996_schema::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1996_schema::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_en1996_schema::checks::masonry::{f_vlt_mpa, fire_min_thickness_m, fk_factors, psi0_imposed};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_s_artifact_norm_en1996_model::{MasonryClass, MortarType, UnitGroup, UnitMaterial};
@@ -27,14 +27,15 @@ fn column(id: &'static str, label_en: &'static str, label_de: &'static str, unit
 
 /// 📚️ Normative reference tables (the browser table of the design-case catalogue is appended by [`render`]) sourced from the same helpers `evaluate()` reads.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([
         gamma_m_de_table(),
         fk_factors_table(),
         fire_min_thickness_rei90_table(),
         psi0_imposed_table(),
         f_vk_de_cap_table(),
-        spec_trace_table(&SPEC_TRACE),
-    ]
+    ]);
+    tables
 }
 
 fn gamma_m_de_table() -> CatalogueTable {
@@ -196,11 +197,22 @@ fn f_vk_de_cap_table() -> CatalogueTable {
 }
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn catalogue_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
     let mut tables = reference_tables();
     tables.push(semio_s_plugin_norm_app_surface::case_catalogue_table("en1996", &<semio_s_artifact_norm_en1996_schema::checks::masonry::En1996Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::entries(), "", locale));
     tables.push(semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1996_schema::checks::masonry::En1996Cases>("EN 1996", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+    tables
+}
+
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows, report)
+}
+
+pub fn render_with_cases(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow], report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1996_schema::checks::masonry::En1996Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

@@ -1,4 +1,6 @@
-@capability-staffage-catalog
+@capability-staffage-asset-validation
+@oracle-numpy-staffage-asset-validation
+@comparison-ordered-json-v1
 Feature: Assets and the manifest are validated semantically
   Beyond the JSON Schema an asset must mean something: ids are unique, the rig is one tree with a single root, every reference resolves (shape bone, region and
   material; anchor bone; pose bones, contacts, thermal keys and loads; clip key poses, contact anchors, track targets; emitter anchors; structure supports;
@@ -7,41 +9,43 @@ Feature: Assets and the manifest are validated semantically
   width within 10 % of the evaluated default pose, phases and contact spans lie within the clip, planted looping clips advance as far as they plant, and every
   text has a non-empty English and German version. Every finding carries a path, a stable code and an English and German message.
 
+  THE REFERENCE of the lateral ambiguity is numpy: it solves the bone chain with its full rest placement and maps the rest drawing to the pose. The python side applies the patches of the fixture with its own code. The semantic findings of the owned validator are stated by the subject as the codes the fixture names; the oracle restates the defects of the fixture from its own reading.
+
+  @id-reference-walker-valid
+  @level-quick
+  @mode-differential
   Scenario: The reference walker is valid
     Given the reference walker asset
     When it is validated
     Then there are no issues
 
-  Scenario Outline: A broken variant raises the matching code
-    Given the reference walker with one defect applied
+  @id-broken-variants
+  @level-quick
+  @mode-differential
+  Scenario: A broken variant raises the matching code
+    Given the reference walker with one defect of the fixture applied
     When it is validated
-    Then the issues contain the code of the defect
+    Then the issues contain every expected code, none of the absent codes, and each issue has a path and an English and German message
 
+  @id-manifest-agreement
+  @level-quick
+  @mode-differential
   Scenario: The manifest must agree with the assets
-    Given a manifest entry whose height differs by more than 5 percent
+    Given the manifest of the fixture and its patched variants, among them an entry whose height differs by more than 5 percent
     When the manifest is validated against the assets
-    Then a manifest-mismatch issue is reported
+    Then the codes contain every expected code, and a manifest-mismatch issue is reported for the wrong height
 
-  Scenario: A flat elevation shape on a bone that rests inclined is placed by the rig
-    Given the reference walker whose arm rests 12 degrees out of the paper and swings 25 degrees about its own inclined axis
-    When it is validated
-    Then no lateral-ambiguous issue is reported, because the rest placement defines the plane of the shape and the solid of the bone bounds the part to 0.04365 m beside it (0.08 mm on paper at 1:50)
+  @id-lateral-findings
+  @level-quick
+  @mode-differential
+  Scenario: A flat elevation shape is ambiguous only where neither the rest placement nor a solid places it
+    Given the reference walker whose arm rests 12 degrees out of the paper and swings 25 degrees, the same arm without a 3D model at 1:50, an arm resting 90 degrees out and an arm spread 30 degrees in one pose
+    When each is validated
+    Then lateral-ambiguous is reported only for the bones, bands, tilts and paper errors of the fixture, with 0.04365 m beside the plane for a solid, 1.246 mm on paper at 1:50 without one and the reach limit at 90 degrees
 
-  Scenario: Without a solid nothing bounds the part beside its plate
-    Given the same arm without a 3D model at 1:50
-    When it is validated
-    Then lateral-ambiguous reports 0.6776 m x 0.091919 = 1.246 mm on paper at 1:50
-
-  Scenario: A plane that rests edge-on cannot hold a flat shape
-    Given the reference walker whose arm rests 90 degrees out of the paper
-    When it is validated
-    Then lateral-ambiguous reports the arm at 90 degrees for every scale at which its solid is wider than the print minimum
-
-  Scenario: A pose that turns a bone out of the paper is measured as before
-    Given the reference walker whose arm is spread 30 degrees in one pose
-    When it is validated
-    Then lateral-ambiguous reports the arm at 30 degrees with sin 30 of the reach of its solid
-
+  @id-lean-recomputed
+  @level-quick
+  @mode-differential
   Scenario: A third-party library recomputes the lean
     Given the arms of the vectors
     When numpy solves the chain with its rest placement and maps the rest drawing to the pose

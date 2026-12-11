@@ -10,7 +10,7 @@ import {offloadBuildScriptRunV1} from "../../../../⚡️caching/🦀️cargo/�
 import {isBuildScriptUnitV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/🟦️.ts";
 import {linkedUnitV1,parseRustcUnitV1,parseDepInfoV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import finalsMode from "./finals-mode.json" with {type:"json"};
-import {OFFLOAD_POLICY_V1,offloadUnitModeAllowsV1,extractOffloadFlagV1,offloadLinksNativelyV1,offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextV1} from "../📐️policy/🟦️.ts";
+import {OFFLOAD_REASONS_V1,OFFLOAD_POLICY_V1,offloadUnitModeAllowsV1,extractOffloadFlagV1,offloadLinksNativelyV1,offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextV1} from "../📐️policy/🟦️.ts";
 import {offloadRustcCommandV1,offloadPlatformV1,parseRustcIdentityV1} from "../📜️action/🟦️.ts";
 import {placementIdleCountV1,RemoteExecutionLoadTableV1,type PlacementWorkerV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
@@ -22,7 +22,8 @@ import {availableParallelism,tmpdir} from "node:os";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {fleetHeadroomV1,localUnitAdmissionV1,offloadFanOutJobsV1,readUnitCostV1,workspaceRootFromV1,worthARoundTripV1,writeUnitCostV1,readOffloadMemoV1,slotQueueMillisecondsV1,writeOffloadMemoV1} from "../🚦️admission/🟦️.ts";
-import {declineOffloadV1,detectWorkerRustcV1} from "../🟦️.ts";
+import {declineOffloadV1,detectWorkerRustcV1,offloadRecorderV1} from "../🟦️.ts";
+import {METRICS_CATALOGUE_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 import {offloadSdkIdentityV1} from "../🧰️toolchain/🟦️.ts";
 import {bumpOffloadCountersV1,readOffloadCountersV1,readOffloadReasonCountersV1} from "../📊️counters/🟦️.ts";
 import {tryClaimV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts";
@@ -244,7 +245,7 @@ test("text from the other machine is translated back in one pass, longest names 
  expect(readdirSync(".").length).toBeGreaterThan(0);
 });
 
-const probeOf=(name:"critical-pressure-gigabyte-swap"|"quiet-no-swap")=>testHostProbeV1(name,name==="quiet-no-swap");
+const probeOf=(name:"critical-pressure-gigabyte-swap"|"quiet-no-swap")=>testHostProbeV1(name,name==="quiet-no-swap",0.25);
 
 test("the machine's single admission decision says wait under critical pressure and admit on a calm host, through the injected probe",async()=>{
  const roomy={...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:100000}};
@@ -252,8 +253,13 @@ test("the machine's single admission decision says wait under critical pressure 
  expect(pressured.verdict).toBe("wait");expect(["pressure-critical","swap","swap-activity"]).toContain(pressured.reason);
  const calm=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:roomy,warden:()=>"calm"});
  expect(calm.verdict).toBe("admit");
- const loaded=await localUnitAdmissionV1({probe:probeOf("quiet-no-swap"),policy:{...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:0}},warden:()=>"calm"});
- expect(loaded.verdict).toBe("wait");expect(loaded.reason).toBe("load");
+ const noCeiling={...BUILD_HOST_CAPACITY_POLICY_V1,load:{...BUILD_HOST_CAPACITY_POLICY_V1.load,perCoreCeiling:0}};
+ for(const load of [0.25,500]){
+  const loaded=await localUnitAdmissionV1({probe:testHostProbeV1("quiet-no-swap",true,load),policy:noCeiling,warden:()=>"calm"});
+  expect(loaded,"a unit is a small request: it runs in the light lane that only memory limits, whatever the injected load sample says").toMatchObject({verdict:"admit",reason:"light-lane"});
+ }
+ const guarded=await localUnitAdmissionV1({probe:testHostProbeV1("quiet-no-swap",true,0.25),policy:roomy,warden:()=>"guard"});
+ expect(guarded).toMatchObject({verdict:"wait",reason:"warden"});
 });
 
 test("a host warden at guard or danger holds the machine: the verdict is wait for warden whatever the memory sample says, calm leaves it to the capacity decision",async()=>{
@@ -624,3 +630,28 @@ test("include_* (plain, raw, concat, include_wgsl) reaches every file rustc read
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+
+test("the reasons are one closed list: every reason has an English and a German text and a metric, the counters drop any other name, and an unlisted cause cannot hide in `other`",()=>{
+ expect(new Set(OFFLOAD_REASONS_V1).size).toBe(OFFLOAD_REASONS_V1.length);
+ for(const reason of OFFLOAD_REASONS_V1){
+  expect(offloadTextV1("en","reason."+reason),reason).not.toContain("reason.");expect(offloadTextV1("de","reason."+reason),reason).not.toContain("reason.");
+  expect(schema.messages.en["reason."+reason as keyof typeof schema.messages.en],reason).toBeTruthy();expect(schema.messages.de["reason."+reason as keyof typeof schema.messages.de],reason).toBeTruthy();
+  if(reason!=="cancelled")expect(METRICS_CATALOGUE_V1.some(row=>row.id==="exec.decline."+reason),"metric of "+reason).toBe(true);
+ }
+ const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-closed-")));
+ for(const reason of ["deadline","requeue","operation-lost","breaker-open","silent","unreadable-result","pin-failed","made-up"])bumpOffloadCountersV1(root,{},reason);
+ expect(readOffloadReasonCountersV1(root)).toEqual({deadline:1,requeue:1,"operation-lost":1,"breaker-open":1,silent:1,"unreadable-result":1,"pin-failed":1});
+});
+
+test("a pinned fall-back counts its inner cause as its own reason, an unpinned one counts the reason itself, and the outcome and event keep saying pin-failed with the cause in the detail",()=>{
+ const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-pin-")));
+ const recorder=(pin:boolean)=>offloadRecorderV1({root,crate:"c",key:null,environment:{SEMIO_UNIT_CACHE_WORKSPACE_ROOT:root,...pin?{SEMIO_OFFLOAD:"pin:wZ"}:{}}});
+ const pinned=recorder(true);
+ const first=pinned.settle(pinned.local("infrastructure","deadline 5 s"));
+ expect(first).toMatchObject({kind:"local",reason:"pin-failed"});expect(String((first as {detail:string}).detail)).toContain("infrastructure deadline 5 s");
+ pinned.settle(pinned.local("no-idle-machine"));pinned.settle(pinned.local("infrastructure"));
+ const plain=recorder(false);plain.settle(plain.local("cheap"));
+ expect(readOffloadReasonCountersV1(root)).toEqual({infrastructure:2,"no-idle-machine":1,cheap:1,deadline:1});
+ expect(readOffloadReasonCountersV1(root)).not.toHaveProperty("pin-failed");
+ expect(readOffloadCountersV1(root)).toMatchObject({fellBack:3});
+});

@@ -1,0 +1,18 @@
+underlay_sd_m	boards_m	mineral_wool_m	rafters_m	cover	above_material	above_thickness_m	continuous_compression	status
+0.5	0.024	0.12	0.2	medium-dark	fibre		yes	pass
+0.2	0.02	0.2	0.12	medium-dark	fibre		yes	pass
+0.501	0.024	0.15	0.15	medium-dark	fibre		yes	fail
+0.5	0.0241	0.15	0.15	medium-dark	fibre		yes	fail
+0.5	0.024	0.119	0.15	medium-dark	fibre		yes	fail
+0.5	0.024	0.15	0.201	medium-dark	fibre		yes	fail
+0.5	0.024	0.15	0.15	light	fibre		yes	fail
+0.5	0.024	0.15	0.15	unknown	fibre		yes	unverified
+0.5		0.15	0.15	medium-dark	fibre		yes	unverified
+0.5		0.15	0.15	light	fibre		yes	fail
+0.5	0	0.15	0.15	medium-dark	fibre		yes	unverified
+0.5	0.024	0.15	0.15	medium-dark	foam	0.05	yes	pass
+0.5	0.024	0.15	0.15	medium-dark	foam	0.049	yes	fail
+0.5	0.024	0.15	0.15	medium-dark	foam		yes	unverified
+0.5	0.024	0.15	0.15	medium-dark	fibre		no	fail
+0.5	0.024	0.15	0.15	medium-dark	fibre		unknown	unverified
+0.5	0.024	0.15	0.15	medium-dark	unknown		yes	unverified

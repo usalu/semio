@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-dsl-tests",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796771983993,
+ "digest": "ba9e909fb22944f1",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_os_dsl_tests",
+  "message": "cannot find module or crate `semio_os_store_test_support` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🧪️tests/🥪️companion/📦️packages/🦀️rust/../../../🔬️unit/🧱️dsl-field-and-derived-document-laws/🦀️.rs",
+  "line": 255
+ }
+}

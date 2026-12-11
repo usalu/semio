@@ -1,0 +1,12 @@
+{
+ "_comment": "Hand-computed, language-agnostic (growSpareJobs is 1). room = floor((ceiling - busy) / cpuPerJob); room - 1 > 0 grows by room - 1, room < -1 shrinks by -room - 1, the answer stays within [booked, preferred] and current is first clamped into that range.",
+ "cases": [
+  {"name": "free cores grow a one-job grant to everything it asked for", "booked": 1, "preferred": 10, "current": 1, "busy": 8, "ceiling": 20, "cpuPerJob": 1, "expected": 10},
+  {"name": "room within the spare margin keeps the tokens", "booked": 1, "preferred": 10, "current": 4, "busy": 19, "ceiling": 20, "cpuPerJob": 1, "expected": 4},
+  {"name": "an overdrawn host takes tokens back", "booked": 1, "preferred": 10, "current": 10, "busy": 24, "ceiling": 20, "cpuPerJob": 1, "expected": 7},
+  {"name": "a saturated host never goes under the booked jobs", "booked": 2, "preferred": 10, "current": 3, "busy": 40, "ceiling": 20, "cpuPerJob": 1, "expected": 2},
+  {"name": "a grant that got everything it asked for stays", "booked": 4, "preferred": 4, "current": 4, "busy": 0, "ceiling": 20, "cpuPerJob": 1, "expected": 4},
+  {"name": "tokens below the booked jobs are lifted first", "booked": 3, "preferred": 6, "current": 0, "busy": 5, "ceiling": 8, "cpuPerJob": 1, "expected": 5},
+  {"name": "a job that books two cores counts double", "booked": 1, "preferred": 10, "current": 1, "busy": 4, "ceiling": 20, "cpuPerJob": 2, "expected": 8}
+ ]
+}

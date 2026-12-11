@@ -64,6 +64,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-usage-profile/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-fan-schedule/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-occupants/schema.json"
     },
     {
@@ -121,6 +124,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-element-fc/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-element-transparent-area-ratio/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-element-adjacency/schema.json"
     },
     {
@@ -128,6 +134,12 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/update-climate/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-thermal-bridge-correction/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-air-treatment-evidence/schema.json"
     }
   ]
 }

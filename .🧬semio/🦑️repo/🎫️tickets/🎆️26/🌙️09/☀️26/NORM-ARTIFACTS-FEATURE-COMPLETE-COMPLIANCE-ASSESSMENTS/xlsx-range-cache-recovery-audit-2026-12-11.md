@@ -1,0 +1,7 @@
+# XLSX range-cache recovery audit
+
+The hub path audit using the cached Python 3.14 interpreter reports the missing `✏️editor/🧮️range-cache/📦️packages/🦀️rust/Cargo.toml` from the XLSX base package. The owner directory and its separately registered `✏️editor/🧪️tests/🔬️range-cache/🦀️.rs` do not exist. Current Rust source has no range-cache crate or symbol reference. The base manifest entry is a staged, uncommitted dev-dependency; the adjacent lost test registration is also staged. The lockfile records the crate name and its six dependencies, but neither a library path nor implementation or test semantics, so it is insufficient to reconstruct the owner.
+
+Read-only Git history for the missing path under HEAD returned no entries. A scan of `.cache/f/lost` and local `conflicts.json` found no range-cache path. Two read-only `repo replica conflicts --json` attempts did not return after more than 30 seconds and were interrupted, so this is not a fleet-wide history conclusion. Existing `reference-work/cache.rs` is a scalar cache owner, not evidence that the separate range-cache crate was moved. No stub was added and no dev-dependency or missing test was removed. The hub audit reported two unresolved physical manifests at the time: range-cache and workbook-formulas. The latter is owned by a separate agent.
+
+Restoration requires the real owner source and test from a retained fleet copy or a documented implementation specification. A manifest alone would leave the library source absent; an empty crate or deleting the test would hide the missing behavior.

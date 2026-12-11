@@ -331,7 +331,7 @@ impl ArtifactViewer for DrawingViewer {
 
 
     fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
-        semio_plugin::MountedSnapshotReadPreparation { ready: semio_s_artifact_draw_drawing_scene_mounted::prepare(operation, snapshot), progress: Default::default() }
+        semio_plugin::MountedSnapshotReadPreparation { ready: semio_s_artifact_draw_drawing_scene_mounted::prepare_viewer(operation, snapshot), progress: Default::default() }
     }
     fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_pending(instance).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance) }
     fn mounted_job_maintenance_demands(instance: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance, body) }
@@ -345,7 +345,17 @@ impl ArtifactViewer for DrawingViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let root = match body_key {
-            canvas::BODY_KEY => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, revision, _fresh| canvas::render_with_camera(prepared.map(|scene| &scene.plan), Some(revision), doc.snapshot, &canvas::config::current(cfg), view_state.locale)),
+            canvas::BODY_KEY => {
+                let mounted = doc.render_operation().and_then(|operation| {
+                    semio_s_artifact_draw_drawing_scene_mounted::with_viewer_lane(operation, |lane, bounds| {
+                            canvas::render_mounted_pages(lane.lane, lane.digest, lane.segments, bounds, &canvas::config::current(cfg), view_state)
+                    })
+                });
+                match mounted {
+                    Some(result) => result,
+                    None => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, revision, _fresh, _, _| canvas::render_with_camera(prepared.map(|scene| &scene.plan), Some(revision), doc.snapshot, &canvas::config::current(cfg), view_state.locale)),
+                }
+            },
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}")))
                 .map_err(|_| semio_plugin::PluginAssemblyError::new("drawing.viewer.body.label", "the fixed Drawing viewer label exceeds its UI bound")),
         }?;

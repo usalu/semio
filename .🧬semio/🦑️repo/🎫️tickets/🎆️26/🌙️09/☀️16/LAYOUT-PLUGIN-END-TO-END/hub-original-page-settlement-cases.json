@@ -1,0 +1,23 @@
+[
+  {
+    "name": "ok",
+    "missing": false,
+    "closeFails": false,
+    "expected": "ok",
+    "closeCalls": 1
+  },
+  {
+    "name": "missing-page-retired",
+    "missing": true,
+    "closeFails": false,
+    "expected": "missing",
+    "closeCalls": 1
+  },
+  {
+    "name": "close-failure-wins",
+    "missing": true,
+    "closeFails": true,
+    "expected": "close",
+    "closeCalls": 1
+  }
+]

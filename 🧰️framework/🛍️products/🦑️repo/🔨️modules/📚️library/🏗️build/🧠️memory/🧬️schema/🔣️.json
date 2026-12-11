@@ -27,6 +27,9 @@
         "serviceHostShare": 0.6,
         "serviceMinimumMegabytes": 2048,
         "initialOwnerMegabytes": 256,
+        "observedRampMilliseconds": 20000,
+        "observedSlackBasisPoints": 5000,
+        "observedMarginMegabytes": 64,
         "kindLimits": {
           "language:rust": 2
         },

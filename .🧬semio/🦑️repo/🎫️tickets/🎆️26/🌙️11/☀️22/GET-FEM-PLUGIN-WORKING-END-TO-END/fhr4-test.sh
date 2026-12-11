@@ -13,5 +13,5 @@ export CARGO_UNSTABLE_BUILD_DIR_NEW_LAYOUT=false CARGO_UNSTABLE_FINE_GRAIN_LOCKI
 export TMP='C:\t\hr4tmp' TEMP='C:\t\hr4tmp' TMPDIR='C:\t\hr4tmp' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 G="$T/🗑️generated"
 if [ "$target" = --lib ]; then sel="--lib"; else sel="--test $target"; fi
-cargo test --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' $FHR4_EXTRA -j 3 -p semio-s-artifact-fem-$dim-editor $sel --no-fail-fast --message-format short -- "$@" > "$G/fhr4-$dim-$tag.log" 2>&1 </dev/null
+cargo test $FHR4_EXTRA -j 3 -p semio-s-artifact-fem-$dim-editor $sel --no-fail-fast --message-format short -- "$@" > "$G/fhr4-$dim-$tag.log" 2>&1 </dev/null
 echo "rc=$?" >> "$G/fhr4-$dim-$tag.log"

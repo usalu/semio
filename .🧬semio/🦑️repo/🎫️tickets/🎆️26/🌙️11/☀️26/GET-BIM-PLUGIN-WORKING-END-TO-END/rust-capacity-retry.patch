@@ -1,0 +1,36 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts
+@@ -254,6 +254,10 @@
+     else outcome=ports.grant===undefined?await run():await ports.grant(`edit-health ${lane}`,run,controller.signal);
+    }catch(error){
+     if(controller.signal.aborted)return;
++    if(lane==="rust"&&(error as {code?:unknown}|null)?.code==="capacity-wait-expired"&&!burst.has(lane)){
++     const queued=pending.get(lane)??new Set<string>();for(const file of fresh)queued.add(file);
++     if(queued.size>limits.maximumPaths){queued.clear();burst.add(lane);}else if(queued.size)pending.set(lane,queued);
++    }
+     agent=editor();
+     outcome={status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};
+    }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🧪️tests/🟦️.ts
+@@ -228,6 +228,20 @@
+  const db=new Database(":memory:");try{const oracle=db.query("select distinct value from json_each(?) order by value").all(JSON.stringify([...rustAdmission.initial,...rustAdmission.newer])).map(row=>(row as {value:string}).value);expect(oracle).toEqual(rustAdmission.expected);expect(calls).toEqual([rustAdmission.initial,oracle]);}finally{db.close();await h.checker.close();}
+ });
+ 
++test("rust capacity timeout retains the original batch without an immediate retry",async()=>{
++ let attempts=0;const batches:string[][]=[];const h=harness({check:async(_lane,files)=>{batches.push([...files]);if(++attempts===1)throw Object.assign(Error("capacity-wait-expired"),{code:"capacity-wait-expired"});return ok;}});
++ h.checker.note(rustAdmission.initial);await h.advance(policy.debounceMilliseconds);expect(h.published.at(-1)?.status).toBe("unchecked");
++ await h.advance(policy.lanes.rust.minimumGapMilliseconds-1);expect(batches).toEqual([rustAdmission.initial]);
++ await h.advance(1);expect(batches).toEqual([rustAdmission.initial,rustAdmission.initial]);await h.checker.close();
++});
++
++test("capacity retry respects the pending path ceiling during newer edits",async()=>{
++ const started=Promise.withResolvers<void>(),finish=Promise.withResolvers<void>(),batches:string[][]=[];
++ const h=harness({check:async(_lane,files)=>{batches.push([...files]);started.resolve();await finish.promise;throw Object.assign(Error("capacity-wait-expired"),{code:"capacity-wait-expired"});}});
++ h.checker.note(rustAdmission.initial);const first=h.advance(policy.debounceMilliseconds);await started.promise;h.checker.note(Array.from({length:policy.maximumPaths},(_,index)=>`fresh/${index}.rs`));finish.resolve();await first;await h.advance(policy.lanes.rust.minimumGapMilliseconds);
++ expect(batches).toEqual([rustAdmission.initial]);expect(h.published.at(-1)?.lanes.find(row=>row.lane==="rust")?.reason).toBe("burst");await h.checker.close();
++});
++
+ test("rust capacity timeout applies only to inner admission",async()=>{
+  const {rustLocalGrantedV1}=await import("../../../../📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts");let received:unknown,spawned=0;
+  const capacity=async(_suite:unknown,_environment:unknown,_body:unknown,_args:unknown,wait:unknown)=>{received=wait;throw Object.assign(Error("capacity-wait-expired"),{code:"capacity-wait-expired"});};

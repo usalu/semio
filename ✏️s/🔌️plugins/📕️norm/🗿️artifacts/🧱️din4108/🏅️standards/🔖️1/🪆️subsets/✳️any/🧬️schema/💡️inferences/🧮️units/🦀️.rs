@@ -26,7 +26,7 @@ impl UnitSource for Din4108Units {
             rows = rows.row("elements", "elements", index, &element.id, CostTier::T1, &["elements", "thermalBridges", "cases"], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("elements", index)).checks);
         }
         rows = rows.part_reading("elements-none", &["elements"], run(Scope::Part("elements-none")));
-        rows = rows.part_reading("airtightness", &["airtightnessN50", "hasMechanicalVentilation"], run(Scope::Part("airtightness")));
+        rows = rows.part_reading("airtightness", &["airtightnessN50"], run(Scope::Part("airtightness")));
         for (index, bridge) in document.thermal_bridges.iter().enumerate() {
             rows = rows.row("thermalBridges", "thermalBridges", index, &bridge.id, CostTier::T0, &[], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("thermalBridges", index)).checks);
         }

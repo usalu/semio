@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "columns": [
+    {
+      "id": "name",
+      "label": "Name"
+    },
+    {
+      "id": "count",
+      "label": "Curated"
+    }
+  ],
+  "rows": [
+    {
+      "id": "beam",
+      "name": "Glulam",
+      "count": "2"
+    },
+    {
+      "id": "panel",
+      "name": "Panel",
+      "count": "0"
+    }
+  ],
+  "selection": {
+    "selectedIds": [
+      "beam"
+    ]
+  },
+  "visibleRowIds": [
+    "beam"
+  ],
+  "expected": [
+    {
+      "role": "table",
+      "key": "host::readonly-table",
+      "depth": 0
+    },
+    {
+      "role": "row",
+      "key": "host::readonly-header",
+      "depth": 1
+    },
+    {
+      "role": "columnheader",
+      "key": "host.header.name",
+      "depth": 2,
+      "label": "Name"
+    },
+    {
+      "role": "columnheader",
+      "key": "host.header.count",
+      "depth": 2,
+      "label": "Curated"
+    },
+    {
+      "role": "row",
+      "key": "host.row.beam",
+      "depth": 1,
+      "selected": true
+    },
+    {
+      "role": "cell",
+      "key": "host.row.beam.cell.name",
+      "depth": 2,
+      "label": "Glulam"
+    },
+    {
+      "role": "cell",
+      "key": "host.row.beam.cell.count",
+      "depth": 2,
+      "label": "2"
+    }
+  ],
+  "german": {
+    "columns": [
+      {
+        "id": "name",
+        "label": "Name"
+      },
+      {
+        "id": "count",
+        "label": "Kuratiert"
+      }
+    ],
+    "rows": [
+      {
+        "id": "beam",
+        "name": "Brettschichtholz",
+        "count": "2"
+      }
+    ],
+    "expectedCells": [
+      "Brettschichtholz",
+      "2"
+    ]
+  },
+  "retirement": {
+    "staged": "successor",
+    "accepted": "predecessor",
+    "afterAcknowledgment": "successor",
+    "afterDiscard": "predecessor"
+  },
+  "selectionAddress": {
+    "domain": "fixture.rows",
+    "granularity": "fixture.kind"
+  },
+  "expectedPick": {
+    "rowId": "beam",
+    "domainId": "fixture.rows",
+    "granularityId": "fixture.kind"
+  }
+}

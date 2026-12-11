@@ -18,6 +18,7 @@
         "recordAgeSeconds": 120,
         "heartbeatAgeSeconds": 92,
         "refusal": null,
+        "fault": null,
         "tree": {
           "reference": "g1-m02",
           "files": 110,
@@ -39,6 +40,7 @@
         "recordAgeSeconds": null,
         "heartbeatAgeSeconds": null,
         "refusal": null,
+        "fault": null,
         "tree": null
       },
       {
@@ -53,6 +55,7 @@
         "recordAgeSeconds": 120,
         "heartbeatAgeSeconds": 92,
         "refusal": null,
+        "fault": null,
         "disk": {
           "ageSeconds": 1801,
           "freeBytes": 10737418240,
@@ -93,6 +96,7 @@
         "recordAgeSeconds": 120,
         "heartbeatAgeSeconds": 92,
         "refusal": null,
+        "fault": null,
         "tree": {
           "reference": "g1-m01",
           "files": 0,
@@ -118,6 +122,7 @@
           "en": "Disk delayed > 90 s",
           "de": "Platte verzögert > 90 s"
         },
+        "fault": null,
         "recent": {
           "hours": 12,
           "ok": 1,
@@ -189,6 +194,7 @@
         "recordAgeSeconds": 120,
         "heartbeatAgeSeconds": 92,
         "refusal": null,
+        "fault": null,
         "hostName": {
           "state": "named-as",
           "label": "semio-g1-m01",

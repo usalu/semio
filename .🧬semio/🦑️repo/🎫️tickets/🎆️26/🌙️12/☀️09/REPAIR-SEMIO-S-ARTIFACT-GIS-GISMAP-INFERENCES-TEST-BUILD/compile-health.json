@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-gis-gismap-inferences",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796799314367,
+ "digest": "632433bab991877f",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_s_artifact_gis_gismap_inferences",
+  "message": "mismatched types",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 123
+ }
+}

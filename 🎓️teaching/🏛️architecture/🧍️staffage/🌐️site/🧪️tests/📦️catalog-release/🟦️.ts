@@ -12,7 +12,7 @@ const fixture = resolve(import.meta.dirname, "../../../🧫️fixtures/👤️sa
 async function load(file: string, release: boolean) {
   const plugin = staffageAssetVitePlugin(release);
   const module = await plugin.resolveId?.(file + STAFFAGE_ASSET_QUERY);
-  if (!module) throw new Error("Expected an asset module for " + file);
+  if (typeof module !== "string") throw new Error("Expected an asset module for " + file);
   const loadAsset = plugin.load;
   return loadAsset?.(module);
 }

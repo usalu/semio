@@ -1,0 +1,138 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/grouped-norm-replay.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/grouped-norm-replay.ts
+@@ -1,9 +1,15 @@
+ import type {ChildProcess} from "node:child_process";
+ import {setTimeout as delay} from "node:timers/promises";
++import {normBatchVerdictV1,normFullBatchesV1} from "./grouped-norm-verdict.ts";
+ 
+-export type GroupedReplayV1=Readonly<{source:string;cohort:string;routes:readonly string[];port:number;root:string;server:string;suite:string;browserPath:string;environment:NodeJS.ProcessEnv;signal:AbortSignal;readyMs?:number;cleanupMs?:number}>;
++export type GroupedReplayV1=Readonly<{source:string;cohort:string;routes:readonly string[];port:number;root:string;server:string;suite:string;browserPath:string;environment:NodeJS.ProcessEnv;signal:AbortSignal;readyMs?:number;cleanupMs?:number;fullGate?:boolean}>;
+ export type GroupedReplayPortsV1=Readonly<{start:(args:readonly string[],environment:NodeJS.ProcessEnv)=>ChildProcess;stop:(child:ChildProcess)=>Promise<void>;probe:(url:string,signal:AbortSignal)=>Promise<boolean>;write:(text:string)=>void}>;
+ 
++/** 🌐️ Checks that the replay serves an HTML document. */
++export async function probeGroupedReplayV1(url:string,owner:AbortSignal):Promise<boolean>{
++ try{const response=await fetch(url,{headers:{accept:"text/html"},signal:AbortSignal.any([owner,AbortSignal.timeout(3000)])});await response.body?.cancel();return response.status===200&&/^text\/html(?:\s*;|\s*$)/iu.test(response.headers.get("content-type")??"");}catch{return false;}
++}
++
+ /** 🧵️ Holds one admitted replay server and its browser suite as a single cancellable operation. */
+ export async function groupedNormReplayV1(options:GroupedReplayV1,ports:GroupedReplayPortsV1):Promise<number>{
+  const {source,cohort,routes,port,server,suite,browserPath,environment,signal}=options;
+@@ -11,7 +17,7 @@
+  const origin=`http://127.0.0.1:${port}/`,marker=`Standards replay listening on ${origin}`;
+  const {NORM_PLAY_HANDOFF_READY:_ready,NORM_PLAY_HANDOFF_RELEASE:_release,...inherited}=environment;
+  const common={...inherited,SEMIO_OFFLOAD:"never",SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_TECH_PLAY_SCOPE:"standards",SEMIO_TECH_PLAY_PORT:String(port),NORM_PLAY_REPLAY_PROFILE:"release",NORM_PLAY_REPLAY_COHORT:cohort,NORM_PLAY_REPLAY_SOURCE:source,NORM_PLAY_SUPERVISED:"1"};
+- let serverChild:ChildProcess|undefined,testChild:ChildProcess|undefined,serverClosed=false,testClosed=false,seen=false,line="";
++ let serverChild:ChildProcess|undefined,testChild:ChildProcess|undefined,serverClosed=false,testClosed=false,seen=false,line="",serverExit:Promise<{code:number|null;signal:NodeJS.Signals|null;error?:Error}>|undefined;
+  const completion=(child:ChildProcess,closed:()=>void)=>new Promise<{code:number|null;signal:NodeJS.Signals|null;error?:Error}>(done=>{
+   let settled=false;const finish=(value:{code:number|null;signal:NodeJS.Signals|null;error?:Error})=>{if(settled)return;settled=true;closed();done(value);};
+   child.once("error",error=>finish({code:null,signal:null,error}));child.once("close",(code,exitSignal)=>finish({code,signal:exitSignal}));
+@@ -22,7 +28,7 @@
+  try{
+   signal.throwIfAborted();
+   serverChild=ports.start([server],common);
+-  const serverExit=completion(serverChild,()=>{serverClosed=true;});
++  serverExit=completion(serverChild,()=>{serverClosed=true;});
+   serverChild.stdout?.on("data",chunk=>{const text=String(chunk);ports.write(text);line+=text;let end;while((end=line.indexOf("\n"))>=0){const value=line.slice(0,end).replace(/\r$/u,"");line=line.slice(end+1);if(value===marker)seen=true;}if(line.length>65536)line=line.slice(-65536);});
+   serverChild.stderr?.on("data",chunk=>ports.write(String(chunk)));
+   const deadline=Date.now()+(options.readyMs??900000);
+@@ -35,21 +41,34 @@
+    if(seen&&await Promise.race([ports.probe(origin,signal),serverExit.then(()=>false),abort.promise])){if(Date.now()>=deadline)throw Error("Replay server readiness timed out");break;}
+   }
+   signal.throwIfAborted();
+-  testChild=ports.start(["tools","exec","--light","bun","--","test",suite],{...common,PLAYWRIGHT_BASE_URL:origin,NORM_ROUTE_IDS:routes.join(","),PLAYWRIGHT_BROWSERS_PATH:browserPath});
+-  testChild.stdin?.on("error",()=>{});testChild.stdin?.end();
+-  testChild.stdout?.on("data",chunk=>ports.write(String(chunk)));testChild.stderr?.on("data",chunk=>ports.write(String(chunk)));
+-  const testExit=completion(testChild,()=>{testClosed=true;});
+-  const outcome=await Promise.race([testExit.then(value=>({kind:"test" as const,value})),serverExit.then(value=>({kind:"server" as const,value})),abort.promise]);
+-  if(outcome.kind==="server")throw Error(`Replay server exited during tests: ${outcome.value.error?.message??outcome.value.code??outcome.value.signal}`);
+-  if(outcome.value.error)throw outcome.value.error;
+-  return outcome.value.code??1;
++  for(const batch of options.fullGate?normFullBatchesV1:[routes]){
++   let passed=false,lastCode=1;
++   for(let attempt=1;attempt<=(options.fullGate?3:1);attempt++){
++    signal.throwIfAborted();testClosed=false;
++    const verdict=options.fullGate?normBatchVerdictV1(batch):undefined;
++    if(verdict)ports.write(`\nNorm batch ${batch.join(",")} attempt ${attempt}/3\n`);
++    testChild=ports.start(["tools","exec","--light","bun","--","test",suite],{...common,PLAYWRIGHT_BASE_URL:origin,NORM_ROUTE_IDS:batch.join(","),PLAYWRIGHT_BROWSERS_PATH:browserPath});
++    testChild.stdin?.on("error",()=>{});testChild.stdin?.end();
++    testChild.stdout?.on("data",chunk=>{const text=String(chunk);ports.write(text);verdict?.push(0,text);});testChild.stderr?.on("data",chunk=>{const text=String(chunk);ports.write(text);verdict?.push(1,text);});
++    const testExit=completion(testChild,()=>{testClosed=true;});
++    const outcome=await Promise.race([testExit.then(value=>({kind:"test" as const,value})),serverExit.then(value=>({kind:"server" as const,value})),abort.promise]);
++    if(outcome.kind==="server")throw Error(`Replay server exited during tests: ${outcome.value.error?.message??outcome.value.code??outcome.value.signal}`);
++    if(outcome.value.error)throw outcome.value.error;
++    lastCode=outcome.value.code??1;
++    const checked=verdict?.finish();passed=lastCode===0&&(checked?.ok??true);
++    if(checked)ports.write(`Norm batch ${batch.join(",")} attempt ${attempt}: ${passed?"PASS":"FAIL"} (exit ${lastCode}; missing/invalid: ${checked.missing.join(" | ")||"none"}; unexpected: ${checked.unexpected.join(" | ")||"none"})\n`);
++    if(passed)break;
++   }
++   if(!passed)return lastCode||1;
++  }
++  return 0;
+  }finally{
+   signal.removeEventListener("abort",cancel);
+   try{if(testChild&&!testClosed)await ports.stop(testChild);}
+   finally{if(serverChild&&!serverClosed){
+    serverChild.stdin?.on("error",()=>{});serverChild.stdin?.end();
+    await Promise.race([new Promise<void>(done=>serverChild!.once("close",()=>done())),delay(options.cleanupMs??10000)]);
+-   if(!serverClosed)await ports.stop(serverChild);
+-  }}
++   if(!serverClosed){await ports.stop(serverChild);if(options.fullGate)throw Error("Replay server required forced cleanup");}
++  }if(options.fullGate&&serverExit&&serverClosed){const result=await serverExit;if(result.error||result.code!==0)throw Error(`Replay server cleanup failed: ${result.error?.message??result.code??result.signal}`);}}
+  }
+ }
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/grouped-norm-replay.test.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/grouped-norm-replay.test.ts
+@@ -3,8 +3,14 @@
+ import {PassThrough} from "node:stream";
+ import type {ChildProcess} from "node:child_process";
+ import cases from "./grouped-norm-replay-cases.json";
+-import {groupedNormReplayV1} from "./grouped-norm-replay.ts";
++import {groupedNormReplayV1,probeGroupedReplayV1} from "./grouped-norm-replay.ts";
+ 
++test("readiness requests a successful HTML document",async()=>{
++ let status=200,contentType="text/html; charset=utf-8",accept="";
++ const server=Bun.serve({hostname:"127.0.0.1",port:0,fetch(request){accept=request.headers.get("accept")??"";if(accept==="text/x-vite-ping")return new Response(null,{status:204});return new Response(status===204?null:"document",{status,headers:{"content-type":contentType}});}});
++ try{const url=`http://127.0.0.1:${server.port}/`,signal=new AbortController().signal;expect(await probeGroupedReplayV1(url,signal)).toBe(true);expect(accept).toBe("text/html");status=204;expect(await probeGroupedReplayV1(url,signal)).toBe(false);status=200;contentType="application/json";expect(await probeGroupedReplayV1(url,signal)).toBe(false);}finally{server.stop(true);}
++});
++
+ for(const row of cases)test(`grouped replay ${row.name}`,async()=>{
+  const children:ChildProcess[]=[],calls:{args:readonly string[];env:NodeJS.ProcessEnv}[]=[],controller=new AbortController();let probes=0,stopped=0,ended=0;
+  if(row.cancelBeforeStart)controller.abort(Error("Cancelled"));
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/run-grouped-norm-replay.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/run-grouped-norm-replay.ts
+@@ -4,11 +4,11 @@
+ import {terminateOwnedChildTreeGracefullyV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts";
+ import {repoPlaywrightBrowsersPath} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
+ import {selectNormReplayCohortV1} from "./norm-replay-cohort.ts";
+-import {groupedNormReplayV1,probeGroupedReplayV1} from "./grouped-norm-replay.ts";
+-import {normFullBatchesV1} from "./grouped-norm-verdict.ts";
++import {loadGroupedNormReplayV1} from "./grouped-norm-loader.ts";
+ 
+ const root=resolve(import.meta.dirname,"../../../../../../.."),[source,cohort,portText,...routes]=process.argv.slice(2),port=Number(portText);
+ if(!source||!cohort||!Number.isInteger(port)||port<1||port>65535)throw Error("Expected source snapshot, cohort, port and route IDs");
++const {core:{groupedNormReplayV1,probeGroupedReplayV1},verdict:{normFullBatchesV1}}=await loadGroupedNormReplayV1();
+ const fullGate=cohort==="full"&&routes.length===0;
+ selectNormReplayCohortV1(cohort,fullGate?normFullBatchesV1.flat():routes);
+ const grant=process.env.SEMIO_HOST_CAPACITY_GRANT,plan=JSON.parse(process.env.SEMIO_HOST_CAPACITY_PLAN??"null");
+--- /dev/null
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/grouped-norm-loader.ts
+@@ -0,0 +1,19 @@
++import {createHash} from "node:crypto";
++import {readFile} from "node:fs/promises";
++import {join} from "node:path";
++import {pathToFileURL} from "node:url";
++
++const hashes=["362cd5e27380bf894cc39a2f436152608e55e91be8559f253f91c29b0c0a5220","ac18312318b0844805bc74176a192a7c7a597096f154a4536f4c167e56d5925d"];
++const names=["grouped-norm-replay.ts","grouped-norm-verdict.ts"];
++
++/** 🔐️ Loads the verified local release copy when present, otherwise the live ticket modules. */
++export async function loadGroupedNormReplayV1(held=join(import.meta.dirname,"🗑️generated/gate")){
++ const paths=names.map(name=>join(held,name));
++ const contents=await Promise.all(paths.map(async path=>{try{return await readFile(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}}));
++ const present=contents.some(Boolean);
++ if(present&&contents.some((bytes,index)=>!bytes||createHash("sha256").update(bytes).digest("hex")!==hashes[index]))throw Error("Grouped Norm replay held copy failed integrity validation");
++ const directory=present?held:import.meta.dirname;
++ const core=await import(pathToFileURL(join(directory,names[0]!)).href) as typeof import("./grouped-norm-replay.ts");
++ const verdict=await import(pathToFileURL(join(directory,names[1]!)).href) as typeof import("./grouped-norm-verdict.ts");
++ return {core,verdict,held:present};
++}

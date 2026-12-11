@@ -1711,6 +1711,76 @@
     "intent-aaaaaa": 0,
     "intent-bbbbbb": 4
    }
+  },
+  {
+   "name": "a revert intent covers its path once and never a delete intent's paths",
+   "cover": "revert",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "revert-rrrrrr",
+     "origin": "m1",
+     "prefix": "a/b.ts",
+     "maximum": 1,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "restore the owner content",
+     "kind": "revert"
+    },
+    {
+     "version": 1,
+     "id": "intent-dddddd",
+     "origin": "m1",
+     "prefix": "a",
+     "maximum": 5,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "tidy"
+    }
+   ],
+   "paths": [
+    "a/b.ts",
+    "a/b.ts",
+    "a/c.ts"
+   ],
+   "covered": [
+    "a/b.ts"
+   ],
+   "uncovered": [
+    "a/b.ts",
+    "a/c.ts"
+   ],
+   "remaining": {
+    "revert-rrrrrr": 0
+   }
+  },
+  {
+   "name": "a revert intent never covers a delete",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "revert-rrrrrr",
+     "origin": "m1",
+     "prefix": "a",
+     "maximum": 5,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "restore the owner content",
+     "kind": "revert"
+    }
+   ],
+   "paths": [
+    "a/x"
+   ],
+   "covered": [],
+   "uncovered": [
+    "a/x"
+   ],
+   "remaining": {}
   }
  ],
  "vacantCases": [
@@ -1768,6 +1838,38 @@
    "rootPresent": true,
    "tracked": 1000,
    "deleting": 500,
+   "vacant": false
+  },
+  {
+   "name": "an emptied tiny tree with only the daemon directories left is a local fault",
+   "rootPresent": true,
+   "rootEmpty": true,
+   "tracked": 3,
+   "deleting": 3,
+   "vacant": true
+  },
+  {
+   "name": "an emptied tree of one file is below the empty minimum",
+   "rootPresent": true,
+   "rootEmpty": true,
+   "tracked": 1,
+   "deleting": 1,
+   "vacant": false
+  },
+  {
+   "name": "a root holding other entries is not empty and a small delete passes",
+   "rootPresent": true,
+   "rootEmpty": false,
+   "tracked": 3,
+   "deleting": 3,
+   "vacant": false
+  },
+  {
+   "name": "an empty root deleting fewer files than are tracked is judged by the survivor rule",
+   "rootPresent": true,
+   "rootEmpty": true,
+   "tracked": 5,
+   "deleting": 3,
    "vacant": false
   }
  ]

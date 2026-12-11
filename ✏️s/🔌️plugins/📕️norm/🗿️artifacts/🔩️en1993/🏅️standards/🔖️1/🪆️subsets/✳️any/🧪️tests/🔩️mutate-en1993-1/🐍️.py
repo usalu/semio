@@ -38,6 +38,13 @@ KINDS = [
     "remove-section",
     "insert-member",
     "remove-member",
+    "insert-case",
+    "remove-case",
+    "change-case-number",
+    "change-case-text",
+    "change-case-label-en",
+    "change-case-label-de",
+    "change-case-entry-id",
     "insert-load-case",
     "remove-load-case",
     "insert-member-action",
@@ -729,6 +736,13 @@ KINDS = [
 #: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each refusal row
 #: `<kind>-<slug>` as (kind, triad directory, fixture).
 VECTORS = {
+    "insert-case": ("➕️insert-case", "✅apply"),
+    "remove-case": ("➖️remove-case", "✅apply"),
+    "change-case-number": ("🔢️change-case-number", "✅apply"),
+    "change-case-text": ("🔤️change-case-text", "✅apply"),
+    "change-case-label-en": ("🏷️change-case-label-en", "✅apply"),
+    "change-case-label-de": ("🏷️change-case-label-de", "✅apply"),
+    "change-case-entry-id": ("📇️change-case-entry-id", "✅apply"),
     "change-annex": ("🌍️change-annex", "✅apply"),
     "change-reliability-class": ("🎯change-reliability-class", "✅apply"),
     "change-member-warping-support": ("📏️change-member-warping-support", "✅apply"),

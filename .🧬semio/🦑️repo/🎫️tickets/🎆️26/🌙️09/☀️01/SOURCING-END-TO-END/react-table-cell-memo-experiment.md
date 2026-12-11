@@ -1,0 +1,7 @@
+# Desktop Table Cell Memoization Experiment
+
+The generic `TableColumn<T>.accessor` contract is only `(row: T) => ReactNode`; it declares no purity, immutable row, dependency vector, output revision or render invalidation guarantee. Table currently invokes the accessor on each row render. Referentially stable column/accessor and row identities therefore do not establish that the generated content is unchanged: a stable accessor may read a mutable external value or mutable row. Its returned element may also capture current closures. Caching by the two references would silently retain stale text, labels or callbacks.
+
+A focused Testing Library/jsdom test keeps the same data, row, column and accessor objects, changes an external value, and rerenders the table with updated selection. The existing table presents the new value and invokes the accessor again. The test and the preceding payload/selection tests passed (3 tests); this characterizes the existing API, not an actual Sourcing browser run. No production memoization was made.
+
+A future safe optimization needs an explicit owner-provided invalidation or pure cell contract, or a more specific Sourcing-owned cell representation whose output and event dependencies are known. Any opt-in must also handle mutable row data and current committed event callbacks, context/locale, selection, peer presence, sorting and both drag paths. Such a contract is wider than memoizing arbitrary existing accessor results and must be designed and tested first.

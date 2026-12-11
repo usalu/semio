@@ -3,7 +3,7 @@
 T="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END"; G="$T/🗑️generated"; mkdir -p "$G" /c/t/desc /c/t/desctmp
 export TMP='C:\t\desctmp' TEMP='C:\t\desctmp' CARGO_TARGET_DIR='C:\t\desc' CARGO_INCREMENTAL=0 RUST_MIN_STACK=134217728
 M="/c/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml"
-[ -x /c/t/desc/release/semio-plugin-describe.exe ] && [ -z "$REBUILD" ] || cargo build -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --manifest-path "$(cygpath -m "$M")" --release --bin semio-plugin-describe > "$G/describe-build.log" 2>&1 || { echo "build rc=$?"; tail -20 "$G/describe-build.log"; exit 1; }
+[ -x /c/t/desc/release/semio-plugin-describe.exe ] && [ -z "$REBUILD" ] || cargo build -j 3 --manifest-path "$(cygpath -m "$M")" --release --bin semio-plugin-describe > "$G/describe-build.log" 2>&1 || { echo "build rc=$?"; tail -20 "$G/describe-build.log"; exit 1; }
 W='C:\t\wd\wasm32-wasip2\prototype\semio_hub_fem_component.wasm'
 OWN="/c/semio/🌎️hub/🧩️compositions/🏗️fem/🧩️component"
 /c/t/desc/release/semio-plugin-describe.exe describe "$W" --out "$(cygpath -w "$OWN")" > "$G/describe-run.log" 2>&1 || { echo "describe rc=$?"; tail -5 "$G/describe-run.log"; exit 1; }

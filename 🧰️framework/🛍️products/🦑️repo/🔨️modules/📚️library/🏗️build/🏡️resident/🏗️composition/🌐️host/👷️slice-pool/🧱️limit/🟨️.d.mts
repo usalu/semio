@@ -16,9 +16,13 @@ export function sliceAdmissionV1(input:{requestedMegabytes:number;availableMegab
 export function sliceConcurrencyV1(input?:{hostMegabytes?:number;floorMegabytes?:number;peakMegabytes?:number;unlearnedMegabytes?:number;minimumMegabytes?:number;maximum?:number;availableMegabytes?:number;heldMegabytes?:number;largestMegabytes?:number}):number;
 export function sliceRunAloneV1(input:{peakMegabytes?:number;hostMegabytes?:number;runningLoads?:number;reserveMegabytes?:number;ceilingBasisPoints?:number;headroomBasisPoints?:number}):{alone:boolean;reason:"unmeasured"|"busy"|"above-ceiling"|"alone";ceilingMegabytes:number;wantedMegabytes:number};
 export function sliceClosureMegabytesV1(input:{projects?:number;baseMegabytes?:number;megabytesPerProject?:number;floorMegabytes?:number;fallbackMegabytes?:number}):number;
+/** 📐️ The up-front booking of a load never measured and of unknown size: the guess or the share of the measured available memory beyond the reserve, whichever is larger. */
+export function sliceUnmeasuredShareV1(input:{unmeasuredMegabytes:number;availableMegabytes?:number;reserveMegabytes?:number;shareBasisPoints?:number}):number;
 export const SLICE_WARM_SCOPE_SUFFIX_V1:string;
 export function sliceWarmBookingV1(input:{coldMegabytes?:number;warmMegabytes?:number}):{warm:boolean;measuredMegabytes:number};
 export function sliceShrinkVerdictV1(input:{needMegabytes?:number;reachableMegabytes?:number;headroomBasisPoints?:number;level?:number;levels?:number}):Readonly<{shrink:boolean;level:number}>;
 
 /** ✂️ The booking of a cut level. */
 export function sliceCutBookingV1(input:{megabytes?:number;level?:number;from?:number;floorMegabytes?:number}):number;
+
+export function sliceShrinkKeepV1(input:{keepMegabytes:number;learnedPeakMegabytes?:number;grantedMegabytes:number;minimumGivenMegabytes?:number}):number|undefined;

@@ -1,6 +1,7 @@
 {
   "catalogueName": null,
   "manufacturerName": null,
+  "manufacturerId": null,
   "productGroups": null,
   "productClasses": null,
   "productSeries": null,
@@ -12,7 +13,9 @@
       {
         "id": "product.pr600",
         "patch": {
-          "name": "PR-600 Compact"
+          "name": "PR-600 Compact",
+          "type5": null,
+          "variantType5": []
         }
       }
     ]

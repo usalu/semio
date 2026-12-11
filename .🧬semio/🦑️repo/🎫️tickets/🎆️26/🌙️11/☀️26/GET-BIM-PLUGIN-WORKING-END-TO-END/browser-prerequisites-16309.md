@@ -1,0 +1,5 @@
+# Browser Prerequisites For Port 16309
+
+The watcher for `20261209T234234108Z-60299-bvwysi` remains live and reports it is waiting for publication of cut `62431105116a`. The pinned harness imports Playwright through the repository browser adapter and sets its repository cache path. Installed `playwright-core/browsers.json` specifies Chromium revision 1248, and the corresponding repository cache contains `INSTALLATION_COMPLETE` and the macOS arm64 Chrome for Testing executable. No browser was launched.
+
+The watcher's explicitly configured workspace Python 3.14 site-packages directory exists. A read-only import using that managed environment reported IfcOpenShell distribution and module both `0.8.4.post1`, `lxml 6.1.3`, and `pypdf 6.19.0`; the House gbXML XSD is present. The watcher passes this `PYTHONPATH` and `--ifc-reader installed` to the runner. Earlier `browser-followon-preflight.md` records that the registered repo Python route resolves the same exact pin with this path. This establishes current prerequisite presence, not a browser launch, independent export verdict, or publication freshness.

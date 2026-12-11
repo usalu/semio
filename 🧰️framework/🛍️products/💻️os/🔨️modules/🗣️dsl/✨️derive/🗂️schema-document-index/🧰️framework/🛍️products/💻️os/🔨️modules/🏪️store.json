@@ -27,6 +27,7 @@
     "https://json.schemas.assets.semio-tech.com/os/store/persistence-data-class/v1.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/persistence-data-class/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/presence/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/store/signed-original-media-loan.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/space-history/authors.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🧬️schema/✍️authors/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/testing/demo/mutation/add-n/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧬️mutations/🧮️demo/🧬️mutations/➕️add-n/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/testing/demo/mutation/assign-n/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧬️mutations/🧮️demo/🧬️mutations/↩️assign-n/🧬️schema/🔣️.json",

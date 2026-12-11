@@ -13,7 +13,7 @@ export type TestRustSelectionV1=Readonly<{path:string;package:string;binary:stri
 export type TestRustPartV1=Readonly<{package:string;binary:string;filters:readonly string[]}>;
 export type TestRustVerdictV1="ok"|"failed"|"split";
 /** 📦️ A workspace package as the resolver sees it: its name, the crate name of its library, the names of its integration test targets and the manifest of its Cargo workspace (absent for the root workspace). */
-export type TestRustPackageV1=Readonly<{package:string;lib:string;tests:readonly string[];workspace?:string}>;
+export type TestRustPackageV1=Readonly<{package:string;lib:string;tests:readonly string[];workspace?:string;directory?:string}>;
 /** 🗺️ A crate of the checkout as the Rust ownership graph knows it: its package name and the manifest of the Cargo workspace that owns it. */
 export type TestRustCrateV1=Readonly<{name:string;workspace:string}>;
 
@@ -21,7 +21,7 @@ export const TEST_RUST_POLICY_V1:TestRustPolicyV1=policy;
 if(validateJsonSchemaSubset(schema.definitions.Policy,policy,schema).length)throw refuseBuildV1("failed","test-rust.test-rust-policy-violates-its-schema");
 
 const crateName=(name:string):string=>name.replaceAll("-","_");
-const failure=(key:"unknownCrate"|"noFilter",values:Readonly<Record<string,string>>):Error=>Object.assign(Error(testRustTextV1("en",key,values)+"\n"+testRustTextV1("de",key,values)),{code:key});
+const failure=(key:"unknownCrate"|"noFilter"|"noMatch"|"ambiguous",values:Readonly<Record<string,string|number>>):Error=>Object.assign(Error(testRustTextV1("en",key,values)+"\n"+testRustTextV1("de",key,values)),{code:key});
 
 /** 🗣️ One text of the policy in one language. */
 export function testRustTextV1(language:TestRustLanguageV1,key:keyof TestRustPolicyV1["texts"],values:Readonly<Record<string,string|number>>={}):string{
@@ -91,7 +91,7 @@ export function testRustGroupV1(target:TestRustTargetV1,workspace:string,environ
 }
 
 /** ⚖️ The verdict of every part from the output of one run: the lines between a `Running` line and the next one belong to the binary it names; a part is `ok` when every filter of it ran in its binary and passed (or is ignored), `failed` when one failed, `split` when one did not run (no test of that exact name, or the binary was not built because a neighbour failed to compile), so it asks again alone. Each part keeps the lines of its own binary. */
-export function testRustVerdictsV1(output:readonly string[],parts:readonly TestRustPartV1[],rules:TestRustPolicyV1=policy,packages:ReadonlyMap<string,string>=new Map()):readonly Readonly<{verdict:TestRustVerdictV1;lines:readonly string[]}>[]{
+export function testRustVerdictsV1(output:readonly string[],parts:readonly TestRustPartV1[],rules:TestRustPolicyV1=policy,packages:ReadonlyMap<string,string>=new Map()):readonly Readonly<{verdict:TestRustVerdictV1;lines:readonly string[];unmatched:readonly string[]}>[]{
  const running=new RegExp(rules.patterns.running,"u"),test=new RegExp(rules.patterns.test,"u"),declared=binaryOwners(parts);
  const artifacts=new Map<string,string>(),sections=new Map<string,string[]>(),results=new Map<string,Map<string,string>>();
  const key=(owner:string,binary:string)=>owner+"\0"+binary;
@@ -131,18 +131,123 @@ export function testRustVerdictsV1(output:readonly string[],parts:readonly TestR
  return Object.freeze(parts.map(part=>{
   const id=key(part.package,part.binary),seen=results.get(id),states=part.filters.map(filter=>seen?.get(filter));
   const verdict:TestRustVerdictV1=states.some(state=>state==="FAILED")?"failed":states.some(state=>state===undefined)?"split":"ok";
-  return Object.freeze({verdict,lines:Object.freeze([...sections.get(id)??[]])});
+  const ran=sections.has(id),unmatched=ran?part.filters.filter((_,index)=>states[index]===undefined):[];
+  return Object.freeze({verdict,lines:Object.freeze([...sections.get(id)??[]]),unmatched:Object.freeze(unmatched)});
  }));
 }
 
 /** 🦀️ Projects Cargo's resolved workspace members, library crate names and integration test targets. */
-export function testRustPackagesV1(metadata:Readonly<{workspace_members:readonly string[];packages:readonly Readonly<{id:string;name:string;targets:readonly Readonly<{name:string;kind:readonly string[]}>[]}>[]}>,workspace?:string):readonly (TestRustPackageV1 & {id:string})[]{
+export function testRustPackagesV1(metadata:Readonly<{workspace_members:readonly string[];packages:readonly Readonly<{id:string;name:string;manifest_path?:string;targets:readonly Readonly<{name:string;kind:readonly string[]}>[]}>[]}>,workspace?:string):readonly (TestRustPackageV1 & {id:string})[]{
  const members=new Set(metadata.workspace_members);
  const libraries=new Set(["lib","rlib","dylib","cdylib","staticlib","proc-macro"]);
  return metadata.packages.filter(row=>members.has(row.id)).map(row=>({
-  id:row.id,package:row.name,
+  id:row.id,package:row.name,...row.manifest_path===undefined?{}:{directory:row.manifest_path.replaceAll("\\","/").replace(/\/[^/]*$/u,"")},
   lib:row.targets.find(target=>target.kind.some(kind=>libraries.has(kind)))?.name??crateName(row.name),
   tests:row.targets.filter(target=>target.kind.includes("test")).map(target=>target.name).sort(),
   ...workspace===undefined?{}:{workspace},
  })).sort((a,b)=>a.package<b.package?-1:a.package>b.package?1:0);
+}
+
+/** 🧭️ A test of the `--list` output of the workspace tests: its package, its target and its name inside the binary. */
+export type TestRustListedV1=Readonly<{package:string;target:TestRustTargetV1;name:string}>;
+export type TestRustQueryKindV1="qualified"|"file"|"name";
+
+/** 🔎️ What a command line path is: a file (it has a directory separator or ends in `.rs`), a qualified path (its first segment names a crate) or a bare test name (anything else). */
+export const testRustIsFileV1=(query:string):boolean=>/[\\/]/u.test(query)||query.endsWith(".rs");
+export function testRustQueryKindV1(query:string,packages:readonly TestRustPackageV1[]):TestRustQueryKindV1{
+ if(testRustIsFileV1(query))return"file";
+ const crate=crateName(query.split("::")[0]??"");
+ return query.includes("::")&&packages.some(row=>row.lib===crate||crateName(row.package)===crate)?"qualified":"name";
+}
+
+const directoryOf=(file:string,packages:readonly TestRustPackageV1[])=>{
+ const path=file.replaceAll("\\","/");
+ return packages.filter(row=>row.directory!==undefined&&path.startsWith(row.directory+"/")).sort((a,b)=>b.directory!.length-a.directory!.length)[0];
+};
+
+/** 🧺️ The packages the listing run has to build: the owners of the given files when every query is a file, else the whole workspace (`workspace`). */
+export function testRustListArgumentsV1(queries:readonly string[],packages:readonly TestRustPackageV1[],rules:TestRustPolicyV1=policy):readonly string[]{
+ const files=queries.every(query=>testRustQueryKindV1(query,packages)==="file"),owners=files?queries.map(query=>directoryOf(query,packages)?.package):[undefined];
+ const scope=owners.some(owner=>owner===undefined)?[rules.cargo.list.workspace]:[...new Set(owners as string[])].flatMap(name=>["-p",name]);
+ return Object.freeze([...rules.cargo.prefix,rules.cargo.verb,...scope,...rules.cargo.list.targets,...rules.cargo.always,"--",rules.cargo.list.flag]);
+}
+
+/** 📜️ The tests of the output of `cargo test -- --list`: the lines `name: test` below the `Running` line of a library or integration test binary of a workspace package; doc tests and unknown binaries are skipped. */
+export function testRustListingV1(output:readonly string[],packages:readonly TestRustPackageV1[],rules:TestRustPolicyV1=policy):readonly TestRustListedV1[]{
+ const running=new RegExp(rules.patterns.running,"u"),rows:TestRustListedV1[]=[];
+ let owners:{package:string;target:TestRustTargetV1}[]=[];
+ for(const line of output){
+  const launch=running.exec(line);
+  if(launch){
+   const binary=crateName(launch[2]!);
+   owners=[...packages.filter(row=>row.lib===binary).map(row=>({package:row.package,target:{kind:"lib"} as TestRustTargetV1})),...packages.filter(row=>row.tests.some(name=>crateName(name)===binary)).map(row=>({package:row.package,target:{kind:"test",name:row.tests.find(name=>crateName(name)===binary)!} as TestRustTargetV1}))];
+   continue;
+  }
+  if(/^\s*Doc-tests /u.test(line)){owners=[];continue;}
+  const listed=/^(\S.*): test$/u.exec(line);
+  if(listed)for(const owner of owners)rows.push(Object.freeze({...owner,name:listed[1]!}));
+ }
+ return Object.freeze(rows);
+}
+
+const qualified=(row:TestRustListedV1,packages:readonly TestRustPackageV1[])=>{
+ const lib=packages.find(value=>value.package===row.package)?.lib??crateName(row.package);
+ return row.target.kind==="lib"?lib+"::"+row.name:lib+"::"+crateName(row.target.name)+"::"+row.name;
+};
+
+/** 🧭️ The qualified test paths a bare test name (a test whose full name is or ends with it) or a source file (the tests of its module, or of the integration test it is) names in the listing; no match and several matches of a bare name are typed failures (`noMatch`, `ambiguous`) in both languages. */
+export function testRustResolveV1(query:string,listed:readonly TestRustListedV1[],packages:readonly TestRustPackageV1[]):readonly string[]{
+ const kind=testRustQueryKindV1(query,packages);
+ if(kind==="qualified")return[query];
+ const none=(scope:string)=>failure("noMatch",{query,scope});
+ if(kind==="name"){
+  const found=listed.filter(row=>row.name===query||row.name.endsWith("::"+query)),paths=[...new Set(found.map(row=>qualified(row,packages)))].sort();
+  if(paths.length===0)throw none("name");
+  if(paths.length>1)throw failure("ambiguous",{query,count:paths.length,candidates:paths.slice(0,8).join(", ")+(paths.length>8?", …":"")});
+  return paths;
+ }
+ const owner=directoryOf(query,packages);
+ if(owner===undefined)throw none("file");
+ const inside=query.replaceAll("\\","/").slice(owner.directory!.length+1).split("/"),stem=(name:string)=>name.replace(/\.rs$/u,"");
+ let rows:readonly TestRustListedV1[]=[];
+ if(inside[0]==="src"&&inside.length>1){
+  const modules=inside.slice(1).map(stem);
+  if(["lib","main","mod"].includes(modules.at(-1)!))modules.pop();
+  const prefix=modules.join("::");
+  rows=listed.filter(row=>row.package===owner.package&&row.target.kind==="lib"&&(prefix===""||row.name.startsWith(prefix+"::")));
+ }else if(inside[0]==="tests"&&inside.length>1){
+  const target=stem(inside[1]!);
+  rows=listed.filter(row=>row.package===owner.package&&row.target.kind==="test"&&crateName(row.target.name)===crateName(target));
+ }
+ const paths=[...new Set(rows.map(row=>qualified(row,packages)))].sort();
+ if(paths.length===0)throw none("file");
+ return paths;
+}
+
+const manifestName="Cargo.toml";
+const hasWorkspace=(text:string)=>/^\[workspace[\].]/mu.test(text);
+const packageName=(text:string):string|undefined=>/^\[package\][^\[]*?^name\s*=\s*"([^"]+)"/mu.exec(text)?.[1];
+
+/** 🗂️ The standalone Cargo workspaces the root manifest declares: its `[workspace] exclude` entries without wildcards, each read once as `<entry>/Cargo.toml` (its package name and itself as workspace). No walk of the tree: only what the declaration names is read. */
+export function testRustDeclaredCratesV1(rootManifest:string|undefined,read:(directory:string)=>string|undefined,rules:TestRustPolicyV1=policy):readonly TestRustCrateV1[]{
+ const section=/^\[workspace\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/mu.exec(rootManifest??"")?.[1]??"",list=/^exclude\s*=\s*\[([\s\S]*?)\]/mu.exec(section)?.[1]??"";
+ const rows:TestRustCrateV1[]=[];
+ for(const entry of list.matchAll(/"([^"]+)"/gu)){
+  const directory=entry[1]!.replaceAll("\\","/").replace(/\/$/u,"");
+  if(directory.includes("*"))continue;
+  const text=read(directory),name=text===undefined?undefined:packageName(text);
+  if(name!==undefined)rows.push(Object.freeze({name,workspace:directory+"/"+manifestName}));
+ }
+ return Object.freeze(rows.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0));
+}
+
+/** 🧭️ The manifest of the Cargo workspace of a source file (relative to the root, forward slashes): the nearest ancestor with a package gives the crate, which is its own workspace when the root manifest declares it standalone, else the nearest ancestor manifest with `[workspace]`, else the root manifest. Only ancestors of the file are read. */
+export function testRustFileWorkspaceV1(file:string,read:(directory:string)=>string|undefined,declared:readonly TestRustCrateV1[],rules:TestRustPolicyV1=policy):string{
+ const parts=file.replaceAll("\\","/").split("/").slice(0,-1),chain=parts.map((_,index)=>parts.slice(0,parts.length-index).join("/")).concat([""]);
+ const crate=chain.find(directory=>{const text=read(directory);return text!==undefined&&packageName(text)!==undefined;});
+ if(crate===undefined)return rules.rootManifest;
+ const name=packageName(read(crate)!)!,standalone=declared.find(row=>row.name===name);
+ if(standalone!==undefined)return standalone.workspace;
+ const owner=chain.slice(chain.indexOf(crate)).find(directory=>{const text=read(directory);return text!==undefined&&hasWorkspace(text);});
+ return owner===undefined||owner===""?rules.rootManifest:owner+"/"+manifestName;
 }

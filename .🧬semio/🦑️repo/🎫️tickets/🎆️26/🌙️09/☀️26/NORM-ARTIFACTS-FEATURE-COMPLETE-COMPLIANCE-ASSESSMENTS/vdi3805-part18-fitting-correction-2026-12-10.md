@@ -1,0 +1,7 @@
+# VDI 3805 Part 18 pipe-fitting correction
+
+[Correction 18-0017](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_18_flaechenheizungkuehlung_042019.pdf#page=15) adds record 710.12 for pipe fittings from April 2019 to Part 18:2013-09. Its table gives a positive 32-bit record index, an integer article reference, and text connection fields. The report checks the record and index and the format of a populated article reference. It does not impose an unstated reference range, resolve the reference to an article, require connection values, or replace the source's examples with an invented closed code list. The Part 18 full record schema and hierarchy remain unverified.
+
+The general record checker recognizes 710.12 for Part 18. The existing native source editor can create it and populate its fields sequentially; an authored mutation test exercises that path. The correction registry and canonical trace identify 18-0017. A native text test preserves all seven fields through export and reopen.
+
+Nine neutral vectors cover the date boundary, both index limits, integer reference format and open connection text. The actual Rust correction dispatcher matched independent SQLite on all nine. The report, authoring, registry and native round-trip tests were authored but await the consolidated native VDI package; the standalone witness does not establish full editor or package integration.

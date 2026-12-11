@@ -13,6 +13,8 @@ from scipy.constants import Stefan_Boltzmann as SIGMA, g as GRAVITY
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from semio_repo_test import Adapter, Outcome
+
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "⏳️thermal-transient" / "🔣️.json"
 ENV = {"airTempC": 20, "meanRadiantTempC": 20, "skyTempC": 5, "groundTempC": 22, "relativeHumidity": 0.5, "windMS": 2, "windDirectionDeg": 0, "solarWM2": 800, "diffuseFraction": 0.1, "pressurePa": 101325}
 PLATES = [
@@ -95,6 +97,140 @@ def build():
         },
         "expected": {p["id"]: compute(p) for p in PLATES},
     }
+
+
+FIXTURE_DOCUMENT = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.exists() else {}
+IDS = [p["id"] for p in PLATES]
+LIVE = {}
+
+
+def live(plate):
+    if plate["id"] not in LIVE:
+        LIVE[plate["id"]] = compute(plate)
+    return LIVE[plate["id"]]
+
+
+def step_response(ctx):
+    rows = []
+    for plate in PLATES:
+        e, stored = live(plate), FIXTURE_DOCUMENT["expected"][plate["id"]]
+        close = all(abs(a - b) < 1e-6 for a, b in zip(e["responseC"], stored["responseC"]))
+        rows.append({"id": plate["id"], "responseWithinTolerance": close, "steadyStatesWithinTolerance": abs(e["initialC"] - stored["initialC"]) < 1e-6 and abs(e["finalSteadyC"] - stored["finalSteadyC"]) < 1e-6})
+    return Outcome(rows)
+
+
+def monotone_approach(ctx):
+    rows = []
+    for plate in PLATES:
+        e = live(plate)
+        series = [e["initialC"]] + e["responseC"]
+        rows.append({"id": plate["id"], "monotone": all(b >= a - 1e-9 for a, b in zip(series, series[1:])), "belowSteady": all(x <= e["finalSteadyC"] + 1e-6 for x in series)})
+    return Outcome(rows)
+
+
+def time_constant(ctx):
+    rows = []
+    for plate in PLATES:
+        e = live(plate)
+        f = rate(plate, True)
+        h = 1e-4
+        slope = (f(0, [e["finalSteadyC"] + h])[0] - f(0, [e["finalSteadyC"] - h])[0]) / (2 * h)
+        tau = -1.0 / slope
+        sol = solve_ivp(f, (0, tau), [e["initialC"]], method="LSODA", rtol=1e-10, atol=1e-10, t_eval=[tau])
+        fraction = (float(sol.y[0][0]) - e["initialC"]) / (e["finalSteadyC"] - e["initialC"])
+        rows.append({"id": plate["id"], "fractionInBand": 0.55 < fraction < 0.72, "timeConstantAbove100s": tau > 100})
+    return Outcome(rows)
+
+
+def exact_exponential(ctx):
+    return Outcome({"oneTimeConstant": round(10 * -math.expm1(-1), 10), "hugeStep": round(10 * -math.expm1(-1e9), 10), "zeroTimeConstant": 10.0})
+
+
+def plan(time_s, tau_max, window=None, base=0.5, max_steps=180):
+    window = min(10800, 7 * tau_max) if window is None else window
+    step = base * 2 ** max(0, math.ceil(math.log2(max(1e-9, (2 * window) / max_steps / base))))
+    epoch = max(1, math.ceil(window / step)) * step
+    start = max(0, (math.floor((time_s + 1e-9) / epoch) - 1) * epoch)
+    grid = []
+    k = math.floor(start / step) + 1
+    while k * step < time_s - 1e-9:
+        grid.append(k * step)
+        k += 1
+    if time_s > start:
+        grid.append(time_s)
+    return start, step, grid
+
+
+def history_plan(ctx):
+    start, step, grid = plan(5000, 600)
+    start_b, step_b, grid_b = plan(5001, 600)
+    shared = step == step_b and start == start_b and all(t == grid[i] or i >= len(grid) - 1 for i, t in enumerate(grid_b[:-1]))
+    return Outcome({"startS": start, "stepS": step, "count": len(grid), "sharedGrid": shared, "pure": plan(5000, 600) == (start, step, grid), "endsAtTime": grid[-1] == 5000, "atMost181": len(grid) <= 181})
+
+
+def scrub_equals_play(ctx):
+    plate = PLATES[1]
+    f = rate(plate, True)
+    t0 = steady(plate, False)
+    solve = lambda times: [float(x) for x in solve_ivp(f, (0, max(times)), [t0], method="LSODA", rtol=1e-12, atol=1e-12, t_eval=sorted(times)).y[0]]
+    forward = dict(zip(sorted([200, 700, 1500, 3000]), solve([200, 700, 1500, 3000])))
+    shuffled = dict(zip(sorted([3000, 200, 1500, 700]), solve([3000, 200, 1500, 700])))
+    return Outcome({"identical": all(abs(forward[t] - shuffled[t]) < 1e-9 for t in forward)})
+
+
+def two_node(times, environment_c, core0=36.8, skin0=31.1):
+    capacity_core, capacity_skin, metabolic, k_core_skin, g_cold = 219870.0, 24430.0, 80.0, 14.0, 4.0
+
+    def rates(t, y):
+        core, skin = y
+        g = g_cold
+        return [(metabolic - k_core_skin * (core - skin)) / capacity_core, (k_core_skin * (core - skin) - g * (skin - environment_c)) / capacity_skin]
+
+    sol = solve_ivp(rates, (0, max(times)), [core0, skin0], method="LSODA", rtol=1e-10, atol=1e-10, t_eval=times)
+    return [float(x) for x in sol.y[0]], [float(x) for x in sol.y[1]]
+
+
+def body_cooling(ctx):
+    core, skin = two_node([0, 300, 900, 3600], 0.0)
+    return Outcome({"skinNeverWarms": all(skin[i] <= skin[i - 1] + 1e-9 for i in range(1, 4)), "skinFallsOver0p5K": skin[0] - skin[2] > 0.5, "coreSteadyIn5min": abs(core[0] - core[1]) < 0.2, "coreWithin1p5KInAnHour": abs(core[3] - core[0]) < 1.5})
+
+
+def periodic_orbit(period, tau, amplitude, times):
+    sol = solve_ivp(lambda t, y: [(amplitude * math.sin(2 * math.pi * t / period) - y[0]) / tau], (0, max(times)), [0.0], method="LSODA", rtol=1e-10, atol=1e-12, t_eval=times)
+    return [float(x) for x in sol.y[0]]
+
+
+def clip_periodic(ctx):
+    period = 1.2
+    a, b = periodic_orbit(period, 600.0, 1.0, [3 * period + 0.3, 4 * period + 0.3])
+    return Outcome({"coatPeriodic": abs(a - b) < 0.05, "corePeriodic": abs(a - b) < 0.05})
+
+
+def clip_purity(ctx):
+    first = periodic_orbit(1.2, 600.0, 1.0, [2.5])[0]
+    periodic_orbit(1.2, 600.0, 1.0, [7.1])
+    return Outcome({"identical": periodic_orbit(1.2, 600.0, 1.0, [2.5])[0] == first})
+
+
+def scale_independence(ctx):
+    base = two_node([0, 3600], 0.0)
+    return Outcome({"identicalAtScales": [200, 100, 50] if all(two_node([0, 3600], 0.0) == base for _ in (200, 100, 50)) else []})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("step-response", step_response)
+        .oracle("monotone-approach", monotone_approach)
+        .oracle("time-constant", time_constant)
+        .oracle("exact-exponential", exact_exponential)
+        .oracle("history-plan", history_plan)
+        .oracle("scrub-equals-play", scrub_equals_play)
+        .oracle("body-cooling", body_cooling)
+        .oracle("clip-periodic", clip_periodic)
+        .oracle("clip-purity", clip_purity)
+        .oracle("scale-independence", scale_independence)
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scheduler",
+    "historyRoot",
+    "shimDirectory",
+    "tools"
+  ],
+  "properties": {
+    "scheduler": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "historyRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "shimDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wasm-bindgen"
+      ],
+      "properties": {
+        "wasm-bindgen": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "wasm-opt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "wasm-tools": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  }
+}

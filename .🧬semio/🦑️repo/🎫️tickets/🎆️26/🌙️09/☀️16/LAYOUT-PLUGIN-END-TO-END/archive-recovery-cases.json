@@ -1,0 +1,145 @@
+{
+  "cases": [
+    {
+      "name": "unchanged original",
+      "before": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "after": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "unexpected owner",
+      "before": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "after": {
+        "owner": "source",
+        "owners": [
+          "imported",
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "changed page",
+      "before": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "after": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "b"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "owner switched",
+      "before": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "after": {
+        "owner": "other",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "changed frame",
+      "before": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "f"
+        ]
+      },
+      "after": {
+        "owner": "source",
+        "owners": [
+          "source"
+        ],
+        "pages": [
+          "a"
+        ],
+        "frames": [
+          "g"
+        ]
+      },
+      "expected": false
+    }
+  ]
+}

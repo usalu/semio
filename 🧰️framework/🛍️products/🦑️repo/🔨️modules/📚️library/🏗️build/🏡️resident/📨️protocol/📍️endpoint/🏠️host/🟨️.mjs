@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
 import {tmpdir,userInfo} from "node:os";
 import {dirname,join} from "node:path";
-import {machineStateDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {machineStateIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {canonicalRootV1,worktreeIdV1} from "../🟨️.mjs";
 
 /** 🔢 The workspace identity of a checkout: the twelve hex digits of its canonical root. */
@@ -24,7 +24,7 @@ export function checkoutRootOfV1(directory=process.cwd()){
 /** 🪵 How many host logs the machine state directory keeps. */
 export const HOST_LOG_KEEP_V1=16;
 
-/** 🪵 Where the log of the host service lives: `<machine state>/f/host-log/host-<tag>.log`, beside the slice logs, because the runtime directory sits below the temporary directory, which a cleaner may empty while the service still writes to it; without a machine state directory the log stays in the runtime directory. */
+/** 🪵 Where the log of the host service lives: `<machine state>/f/host-log/host-<tag>.log` (the machine state is the `.cache` of the checkout when none is declared, so the log never sits in a temporary folder the system sweeps) (the machine state is the `.cache` of the checkout when none is declared, so the log never sits in a temporary folder that the system sweeps), beside the slice logs, because the runtime directory sits below the temporary directory, which a cleaner may empty while the service still writes to it; without a machine state directory the log stays in the runtime directory. */
 export function hostLogPathV1(state,directory,tag){return state===""?join(directory,"host-"+tag+".log"):join(state,"f","host-log","host-"+tag+".log");}
 
 /** 🪵 Creates the directory of a host log and removes all but the newest `keep-1` other host logs there (by modification time), so the log about to be opened is one of the newest `keep`. */
@@ -47,13 +47,13 @@ export class HostRuntimePathErrorV1 extends Error{
 
 /** 📍 Runtime directory, socket or pipe, key, descriptor and start lock of the host service of one identity (implementation digest, checkout root, machine state root); the socket path is derived below the per-user runtime base in at most two spellings and never moves to a shared folder: when neither fits it raises `HostRuntimePathErrorV1`. See https://pkg.go.dev/os#TempDir */
 export function hostEndpointsV1(implementation,environment=process.env,platform=process.platform,user=undefined,root=undefined){
- const owner=user??(()=>{try{return String(userInfo().uid);}catch{return"0";}})(),checkout=checkoutRootOfV1(root),state=machineStateDirectoryV1(environment)??"",tag=createHash("sha256").update("semio-repo-host-v2\0"+implementation+"\0"+checkout+"\0"+state).digest("hex").slice(0,12),identity={implementation,root:checkout,state};
+ const owner=user??(()=>{try{return String(userInfo().uid);}catch{return"0";}})(),checkout=checkoutRootOfV1(root),state=machineStateIdentityV1(checkout,environment)??"",logState=state===""?join(checkout,".cache"):state,tag=createHash("sha256").update("semio-repo-host-v2\0"+implementation+"\0"+checkout+"\0"+state).digest("hex").slice(0,12),identity={implementation,root:checkout,state};
  if(platform==="win32"){
   const directory=join(environment.LOCALAPPDATA||tmpdir(),"semio","repo","host");
-  return{tag,identity,directory,endpoint:"\\\\.\\pipe\\semio-repo-host-"+owner+"-"+tag,key:join(directory,"key-"+tag),descriptor:join(directory,"host-"+tag+".json"),lock:join(directory,"start-"+tag+".lock"),log:hostLogPathV1(state,directory,tag),exits:dirname(hostLogPathV1(state,directory,tag))};
+  return{tag,identity,directory,endpoint:"\\\\.\\pipe\\semio-repo-host-"+owner+"-"+tag,key:join(directory,"key-"+tag),descriptor:join(directory,"host-"+tag+".json"),lock:join(directory,"start-"+tag+".lock"),log:hostLogPathV1(logState,directory,tag),exits:dirname(hostLogPathV1(logState,directory,tag))};
  }
  const base=environment.XDG_RUNTIME_DIR||(environment.TMPDIR||"/tmp").replace(/\/+$/u,""),socket="h-"+tag+".sock";
  const directory=[join(base,"semio-repo",owner),join(base,"sr"+owner)].find(candidate=>Buffer.byteLength(join(candidate,socket))<=HOST_SOCKET_BYTES_V1);
  if(directory===undefined)throw new HostRuntimePathErrorV1(base,Buffer.byteLength(join(base,"sr"+owner,socket)));
- return{tag,identity,directory,endpoint:join(directory,socket),key:join(directory,"key-"+tag),descriptor:join(directory,"host-"+tag+".json"),lock:join(directory,"start-"+tag+".lock"),log:hostLogPathV1(state,directory,tag),exits:dirname(hostLogPathV1(state,directory,tag))};
+ return{tag,identity,directory,endpoint:join(directory,socket),key:join(directory,"key-"+tag),descriptor:join(directory,"host-"+tag+".json"),lock:join(directory,"start-"+tag+".lock"),log:hostLogPathV1(logState,directory,tag),exits:dirname(hostLogPathV1(logState,directory,tag))};
 }

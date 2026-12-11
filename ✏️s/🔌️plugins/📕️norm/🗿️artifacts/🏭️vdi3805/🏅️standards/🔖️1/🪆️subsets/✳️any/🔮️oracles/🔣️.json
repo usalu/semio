@@ -200,6 +200,17 @@
           ]
         },
         {
+          "mutationId": "change-product-records",
+          "sourceMutationDirectoryName": "🧾️change-product-records",
+          "mutationDirectoryName": "🧾️change-product-records",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "add-geometry",
           "sourceMutationDirectoryName": "🧊️add-geometry",
           "mutationDirectoryName": "🧊️add-geometry",
@@ -310,6 +321,7 @@
         "remove-product",
         "rename-product",
         "change-product-configuration",
+        "change-product-records",
         "add-geometry",
         "remove-geometry",
         "resize-geometry",

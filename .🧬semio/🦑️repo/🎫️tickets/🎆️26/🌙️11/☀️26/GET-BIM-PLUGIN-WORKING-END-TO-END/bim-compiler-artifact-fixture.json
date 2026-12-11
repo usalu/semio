@@ -1,0 +1,176 @@
+{
+  "strings": [
+    "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm",
+    "/proof/other.wasm"
+  ],
+  "cases": [
+    {
+      "name": "exact",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "name": "wrong-component",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "another_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "wrong-digest",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": false
+    },
+    {
+      "name": "wrong-file",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "staged-copy-changed",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ]
+        }
+      ],
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "ambiguous",
+      "units": [
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        {
+          "message": {
+            "reason": "compiler-artifact",
+            "target": {
+              "name": "semio_hub_bim_component"
+            },
+            "filenames": [
+              "/proof/wasm32-wasip2/prototype/semio_hub_bim_component.wasm"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": 0,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    }
+  ]
+}

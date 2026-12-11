@@ -1,0 +1,38 @@
+\usepackage{amsmath}
+\usepackage{amssymb}
+\newcommand{\LlmFormula}[1]{\csname LlmFormula@#1\endcsname}
+\newcommand{\LlmDefine}[2]{\expandafter\def\csname LlmFormula@#1\endcsname{#2}}
+\LlmDefine{C}{C:=\exists h\in H:\;E(h)\land\neg D(h)}
+\LlmDefine{p}{p(h):=E(h)\land\neg D(h)}
+\LlmDefine{A1}{\exists h\in H:\;E(h)\land\neg D(h)}
+\LlmDefine{A1short}{\exists h\in H:\;p(h)}
+\LlmDefine{A2}{\neg\forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)}
+\LlmDefine{A2short}{\neg\forall h\in H:\;\neg p(h)}
+\LlmDefine{A3}{\neg\forall h\in H:\;\bigl(E(h)\rightarrow D(h)\bigr)}
+\LlmDefine{A4}{\neg\forall h\in H:\;\bigl(\neg D(h)\rightarrow\neg E(h)\bigr)}
+\LlmDefine{A5}{\exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)}
+\LlmDefine{A5why}{\neg\bigl(E(h)\rightarrow D(h)\bigr)\;\equiv\;E(h)\land\neg D(h)}
+\LlmDefine{A6}{\neg\forall h\in H:\;\bigl(\neg E(h)\lor D(h)\bigr)}
+\LlmDefine{B1}{\neg\exists h\in H:\;E(h)\land\neg D(h)}
+\LlmDefine{B1short}{\neg\exists h\in H:\;p(h)}
+\LlmDefine{B2}{\forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)}
+\LlmDefine{B2short}{\forall h\in H:\;\neg p(h)}
+\LlmDefine{B3}{\forall h\in H:\;E(h)\rightarrow D(h)}
+\LlmDefine{B4}{\forall h\in H:\;\neg D(h)\rightarrow\neg E(h)}
+\LlmDefine{B34why}{E(h)\rightarrow D(h)\;\equiv\;\neg D(h)\rightarrow\neg E(h)}
+\LlmDefine{B5}{\forall h\in H:\;\neg E(h)\lor D(h)}
+\LlmDefine{B6}{\neg\exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)}
+\LlmDefine{CK}{C\equiv\exists h\in K:\;B(h)\land E(h)\land\neg D(h)}
+\LlmDefine{C1}{\forall h\in K:\;\bigl(E(h)\land\neg D(h)\bigr)\rightarrow\neg B(h)}
+\LlmDefine{C2}{\forall h\in K:\;\bigl(B(h)\land\neg D(h)\bigr)\rightarrow\neg E(h)}
+\LlmDefine{C3}{\forall h\in K:\;\bigl(B(h)\land E(h)\bigr)\rightarrow D(h)}
+\LlmDefine{C4}{\forall h\in K:\;\neg B(h)\lor\neg E(h)\lor D(h)}
+\LlmDefine{N1}{\exists h\in H:\;\neg D(h)\land\neg E(h)}
+\LlmDefine{N2}{\exists h\in H:\;E(h)\land D(h)}
+\LlmDefine{Achain}{\begin{aligned}C&\equiv \exists h\in H:\;E(h)\land\neg D(h)\\&\equiv \neg\forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(\neg D(h)\rightarrow\neg E(h)\bigr)\\&\equiv \exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(\neg E(h)\lor D(h)\bigr)\end{aligned}}
+\LlmDefine{Bchain}{\begin{aligned}\neg C&\equiv \neg\exists h\in H:\;E(h)\land\neg D(h)\\&\equiv \forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(\neg D(h)\rightarrow\neg E(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(\neg E(h)\lor D(h)\bigr)\\&\equiv \neg\exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)\end{aligned}}
+\newcommand{\LlmShow}[1]{\[\LlmFormula{#1}.\]}
+\newcommand{\LlmShowBoxed}[1]{\[\boxed{\LlmFormula{#1}.}\]}
+\newcommand{\LlmShowChain}[1]{\[\boxed{\LlmFormula{#1}}\]}
+\newcommand{\LlmTarget}[2]{\paragraph{#1}\textbf{#2}\par}
+\newcommand{\LlmSentence}[3]{\LlmTarget{#3}{#1}#2\LlmShow{#3}}

@@ -82,7 +82,7 @@ def advance(world, index):
         if world.lock is None or MUTATION == "no-lock":
             world.lock = index
             proc["gate"] = "capture" if MUTATION == "skip-reread" else "reread"
-        elif world.current is not None and world.current == world.tree and world.current != state["current"]:
+        elif world.current is not None and world.current != state["current"]:
             proc["gate"] = "unlock"
             state["outcome"] = None
         else:
@@ -128,7 +128,7 @@ def advance(world, index):
         if outcome is None:
             if world.current is None:
                 world.finish(index, "none", None)
-            elif world.current == world.tree:
+            elif world.current == world.tree or world.current != state["current"]:
                 world.finish(index, "served", world.current)
             else:
                 world.finish(index, "busy", world.current)

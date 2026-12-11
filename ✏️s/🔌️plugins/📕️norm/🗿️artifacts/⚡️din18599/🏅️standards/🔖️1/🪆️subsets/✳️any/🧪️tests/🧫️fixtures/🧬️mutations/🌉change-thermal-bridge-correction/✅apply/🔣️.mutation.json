@@ -1,0 +1,16 @@
+{
+  "mutation": "changeThermalBridgeCorrection",
+  "newThermalBridgeCorrection": {
+    "category": "B",
+    "coverageConfirmed": true,
+    "bridges": [
+      {
+        "id": "reveal",
+        "source": "Bavaria guide",
+        "lengthM": 48.3,
+        "actualPsiWMk": 0.18,
+        "referencePsiWMk": 0.07
+      }
+    ]
+  }
+}

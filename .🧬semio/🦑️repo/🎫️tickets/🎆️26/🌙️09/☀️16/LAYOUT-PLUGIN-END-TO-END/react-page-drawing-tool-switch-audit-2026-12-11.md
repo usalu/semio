@@ -1,0 +1,5 @@
+# Page Drawing Tool-Switch Audit
+
+The mounted canvas routes pointer work through the current window input declarations. Layout chooses a child shape route from the current `active_tool_id` for each pointer command, and explicitly cancels the exact window draft on a Blueprint active-page change. The previously focused mounted Canvas test (`20261210T235300956Z-53486-r5ybus`) confirms capture cancellation and teardown deliver a cancelled pointer release to the session.
+
+A possible remaining gap is changing the active tool while a child draft exists: the subsequent pointer command can select the non-shape route, and the examined Layout window work shows explicit page-change cancellation but no corresponding generic tool-switch cancellation. The active-tool update is a framework action; this audit did not establish its complete retirement path or reproduce a retained draft. It is an investigation lead, not a confirmed user-visible defect. No product code was changed in this audit and no actor or browser run was performed.

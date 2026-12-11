@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "sourceRoot": "/source/cut",
+  "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [
+    {
+      "pluginId": "sourcing",
+      "component": "/models/sourcing/component.wasm",
+      "descriptor": "/models/sourcing/descriptor.semio",
+      "receipt": "/models/sourcing/receipt.json"
+    },
+    {
+      "pluginId": "puzzle",
+      "component": "/models/puzzle/component.wasm",
+      "descriptor": "/models/puzzle/descriptor.semio",
+      "receipt": "/models/puzzle/receipt.json"
+    }
+  ]
+}

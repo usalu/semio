@@ -1,0 +1,16 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -1,3 +1,4 @@
++import {processPidLivenessV1} from "../../../../🔖️identity/🫀️pid-existence/🟦️.ts";
+ import {wardenLocaleV1 as wardenLocale,wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
+ export {wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
+ import { publishWardenPauseV1,publishWardenPauseWithRetryV1,retireWardenPauseV1,WARDEN_PAUSE_DIRECTORY_V1 } from "../⏸️pause/🟦️.ts";
+@@ -447,7 +448,7 @@
+   for(let attempt=0;attempt<3;attempt++){
+    try{writeFileSync(lockFile,JSON.stringify({pid:process.pid,start:selfStart}),{flag:"wx"});return undefined;}catch{}
+    const held=readJson(lockFile);
+-   if(isHostWardenV1("Lock",held)){const lock=held as {pid:number;start:string};if(alive(lock.pid)&&(lock.start===""||wardenProcessStartV1(lock.pid,platform)===lock.start))return lock.pid;}
++   if(isHostWardenV1("Lock",held)){const lock=held as {pid:number;start:string},status=processPidLivenessV1(lock.pid);if(status==="unknown")return lock.pid;if(status==="present"){const observed=wardenProcessStartV1(lock.pid,platform);if(lock.start===""||observed===""||observed===lock.start)return lock.pid;}}
+    rmSync(lockFile,{force:true});
+   }
+   return 0;

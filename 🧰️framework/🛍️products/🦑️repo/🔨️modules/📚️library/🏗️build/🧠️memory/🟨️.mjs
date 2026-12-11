@@ -149,12 +149,14 @@ export function createGraphOwnerPeaksFileV1(path){
 
 /**
  * 🧮️ The admission law of one more owner: the first owner always runs, an owner of a kind without a learned peak runs alone, otherwise the measured headroom (usage and safety margin already taken off), less what every in-flight owner is still expected to take (its estimate, never below what it has taken so far, less what it has taken), must cover the estimate of the new owner.
- * @param {{headroom:number;running:number;inflight:readonly {estimate:number;taken:number}[];estimate:number;learned:boolean}} state
+ * An in-flight owner older than `observedRampMilliseconds` is charged what it measurably holds (taken, plus `observedSlackBasisPoints` and `observedMarginMegabytes`, never above its estimate), so summed estimates of owners that hold little never block an owner while the measured headroom fits; a kind without a learned peak runs beside owners that are all observed instead of alone.
+ * @param {{headroom:number;running:number;inflight:readonly {estimate:number;taken:number;ageMilliseconds?:number}[];estimate:number;learned:boolean;policy?:typeof GRAPH_MEMORY_POLICY_V1}} state
  */
-export function graphOwnerAdmissionV1({headroom,running,inflight,estimate,learned}){
+export function graphOwnerAdmissionV1({headroom,running,inflight,estimate,learned,policy=P}){
  if(running===0)return true;
- if(!learned)return false;
- const remaining=inflight.reduce((sum,owner)=>sum+Math.max(0,owner.estimate-owner.taken),0);
+ const observed=owner=>owner.ageMilliseconds!==undefined&&owner.ageMilliseconds>=policy.observedRampMilliseconds,expected=owner=>observed(owner)?Math.min(owner.estimate,Math.ceil(owner.taken*(10000+policy.observedSlackBasisPoints)/10000)+policy.observedMarginMegabytes*MEGABYTE):owner.estimate;
+ if(!learned&&!inflight.every(observed))return false;
+ const remaining=inflight.reduce((sum,owner)=>sum+Math.max(0,expected(owner)-owner.taken),0);
  return headroom-remaining>=estimate;
 }
 
@@ -199,7 +201,7 @@ export function createMemoryGovernorV1({workers,headroom,attributable,measure,co
   enforce();
   return free;
  };
- const inflight=()=>[...owners].map(owner=>({estimate:costOf(owner),taken:owner.taken}));
+ const inflight=()=>[...owners].map(owner=>({estimate:costOf(owner),taken:owner.taken,ageMilliseconds:now()-owner.since}));
  const announce=waiting=>{if(ask===undefined)return;const running=[...owners].find(owner=>owner.limitBytes!==undefined);try{if(running!==undefined)ask.set({key:running.key??running.kind,needMegabytes:megabytes(costOf(running)),alone:true});else if(waiting!==undefined)ask.set({key:waiting.key??waiting.kind,needMegabytes:megabytes(costOf(waiting)),alone:waiting.limitBytes!==undefined});else ask.clear();}catch{}};
  const fail=error=>{for(const waiter of queue.splice(0))waiter.reject(error);announce(undefined);};
  const pump=async()=>{

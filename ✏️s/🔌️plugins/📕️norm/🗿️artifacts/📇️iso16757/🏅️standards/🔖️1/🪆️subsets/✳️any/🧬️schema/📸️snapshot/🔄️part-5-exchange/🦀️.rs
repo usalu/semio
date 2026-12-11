@@ -24,7 +24,7 @@ pub enum ExchangeProcess {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase"))]
-#[value(tag = "kind", rename_all = "camelCase")]
+#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PartNumberRule {
     Literal { value: String },
     Table { rows: Vec<IdMap<String>>, output_column: String },

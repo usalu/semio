@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-mathematical-equation-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796780668297,
+ "digest": "fd937fae1878b792",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_mathematical_equation_mutations",
+  "message": "cannot find `node_drag_history` in `app`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/././././././../../../🧪️tests/🧪️node-drag-history/🦀️.rs",
+  "line": 27
+ }
+}

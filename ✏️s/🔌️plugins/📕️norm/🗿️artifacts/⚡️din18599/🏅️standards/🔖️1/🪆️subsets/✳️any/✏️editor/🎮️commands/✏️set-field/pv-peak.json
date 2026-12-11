@@ -1,0 +1,18 @@
+[
+  {
+    "selection": "mono/2017/100",
+    "mean": 16.38
+  },
+  {
+    "selection": "mono/2016/100",
+    "mean": 12.15
+  },
+  {
+    "selection": "poly/2017/100",
+    "mean": 14.94
+  },
+  {
+    "selection": "poly/2016/100",
+    "mean": 11.25
+  }
+]

@@ -293,9 +293,10 @@ pub async fn render_registered_fixture_app_over<PA:semio_plugin_reactor_app::Plu
     fixture_end_turn(cx)?;
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
         if cx.should_yield(){break}
-        if Box::pin(app.render(body_key,snapshot_override_json,view,cx)).await?.is_some(){
-            let source=app.original_render_tree_source(cx)?;
-            let tree=source.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original fixture render readiness lost its stationary tree"))?;
+        let rendered=match Box::pin(app.render(body_key,snapshot_override_json,view,cx)).await{Ok(rendered)=>rendered,Err(failure)=>{let _=release_fixture_render(app,cx);return Err(failure)}};
+        if rendered.is_some(){
+            let source=match app.original_render_tree_source(cx){Ok(source)=>source,Err(failure)=>{let _=release_fixture_render(app,cx);return Err(failure)}};
+            let Some(tree)=source.as_ref() else {let _=release_fixture_render(app,cx);return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original fixture render readiness lost its stationary tree").into())};
             let mut remaining=FIXTURE_TREE_MAX_NODES;
             let projected:Result<String,semio_framework_job::OriginalTurnFailure>=project_fixture_node(&tree.root,&mut remaining,0).and_then(|value|serde_json::to_string(&value).map_err(|_|"projection-json")).map_err(|source|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,source).into());
             release_fixture_render(app,cx)?;

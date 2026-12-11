@@ -1,0 +1,11 @@
+{
+  "pumps": [
+    { "now": 1, "reads": 0, "delivered": [] },
+    { "now": null, "job": "queued", "reads": 1, "delivered": [] },
+    { "now": 5, "reads": 2, "delivered": ["queued"] },
+    { "now": 6, "timer": 10, "reads": 3, "delivered": ["queued"] },
+    { "now": 9, "reads": 4, "delivered": ["queued"] },
+    { "now": 10, "reads": 5, "delivered": ["queued", "timer"] },
+    { "now": 11, "reads": 5, "delivered": ["queued", "timer"] }
+  ]
+}

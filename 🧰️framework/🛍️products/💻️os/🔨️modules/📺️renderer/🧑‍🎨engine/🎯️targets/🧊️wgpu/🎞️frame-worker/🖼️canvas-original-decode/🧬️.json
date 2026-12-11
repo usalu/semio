@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceBytes",
+    "pageBytes",
+    "pixelBytes",
+    "formats"
+  ],
+  "properties": {
+    "sourceBytes": {
+      "const": 1048576
+    },
+    "pageBytes": {
+      "const": 16384
+    },
+    "pixelBytes": {
+      "const": 1048576
+    },
+    "formats": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "hex",
+          "mediaType",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "gif",
+              "webp"
+            ]
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})+$"
+          },
+          "mediaType": {
+            "enum": [
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

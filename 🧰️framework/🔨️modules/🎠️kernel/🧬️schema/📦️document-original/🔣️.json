@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Paged Document Original Effect",
+  "description": "Each effect has one bounded completion. The socket owner is bound to the mounted document and guest work. Integers in receipts are little endian u64; a page length is little endian u16. Progress responses use repeated poll. One rewind after a full pass is permitted by the owning Hub.",
+  "pageMaximum": 16384,
+  "hashBytes": 32,
+  "receipts": {
+    "pending": {
+      "tag": 0,
+      "fields": [
+        "owner:u64",
+        "verified:u64",
+        "total:u64"
+      ]
+    },
+    "opened": {
+      "tag": 1,
+      "fields": [
+        "owner:u64",
+        "length:u64",
+        "blake3:bytes32"
+      ]
+    },
+    "page": {
+      "tag": 2,
+      "fields": [
+        "owner:u64",
+        "offset:u64",
+        "length:u16",
+        "bytes:length"
+      ]
+    },
+    "missing": {
+      "tag": 3,
+      "fields": [
+        "linkKnown:u8"
+      ]
+    },
+    "closed": {
+      "tag": 4,
+      "fields": [
+        "owner:u64"
+      ]
+    },
+    "failure": {
+      "tag": 5,
+      "fields": [
+        "code:u8"
+      ]
+    }
+  },
+  "commands": {
+    "open": [
+      "req:u64",
+      "link:utf8<=256",
+      "expectedBlake3:bytes32"
+    ],
+    "poll": [
+      "req:u64",
+      "owner:u64"
+    ],
+    "read": [
+      "req:u64",
+      "owner:u64",
+      "offset:u64",
+      "length:u32"
+    ],
+    "close": [
+      "req:u64",
+      "owner:u64"
+    ]
+  },
+  "failureCodes": {
+    "invalidRequest": 0,
+    "staleFrontier": 1,
+    "unavailable": 2,
+    "corrupt": 3,
+    "canceled": 4,
+    "ownerMismatch": 5,
+    "busy": 6,
+    "hashMismatch": 7,
+    "protocol": 8
+  }
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "name": "stable scene across repaint",
+    "sources": [
+      "[{\"kind\":\"rect\",\"x\":1}]",
+      "[{\"kind\":\"rect\",\"x\":1}]",
+      "[{\"kind\":\"rect\",\"x\":1}]",
+      "[{\"kind\":\"line\",\"x\":2}]",
+      "[{\"kind\":\"line\",\"x\":2}]"
+    ],
+    "records": [
+      [
+        {
+          "kind": "rect",
+          "x": 1
+        }
+      ],
+      [
+        {
+          "kind": "rect",
+          "x": 1
+        }
+      ],
+      [
+        {
+          "kind": "rect",
+          "x": 1
+        }
+      ],
+      [
+        {
+          "kind": "line",
+          "x": 2
+        }
+      ],
+      [
+        {
+          "kind": "line",
+          "x": 2
+        }
+      ]
+    ],
+    "parses": 2
+  },
+  {
+    "name": "non-array scene and recovery",
+    "sources": [
+      "null",
+      "null",
+      "{}",
+      "[{\"kind\":\"rect\",\"x\":1}]",
+      "[{\"kind\":\"rect\",\"x\":1}]"
+    ],
+    "records": [
+      [],
+      [],
+      [],
+      [
+        {
+          "kind": "rect",
+          "x": 1
+        }
+      ],
+      [
+        {
+          "kind": "rect",
+          "x": 1
+        }
+      ]
+    ],
+    "parses": 3
+  }
+]

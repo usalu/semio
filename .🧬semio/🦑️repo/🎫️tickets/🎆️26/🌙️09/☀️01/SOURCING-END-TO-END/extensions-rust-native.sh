@@ -2,7 +2,7 @@
 # Host-target native cargo fallback (repo broker queue stalled >10 min); one build at a time, shared target dir.
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END"; OUT="$T/🗑️generated"
 R=/Users/ueli/Documents/semio
-export CARGO_TARGET_DIR=/Users/ueli/t/src-extensions CARGO_BUILD_BUILD_DIR=/Users/ueli/t/src-extensions-b CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 SEMIO_TEST_ARTIFACT_DIR="$OUT/artifacts"
+export CARGO_TARGET_DIR=/Users/ueli/t/src-extensions CARGO_BUILD_BUILD_DIR=/Users/ueli/t/src-extensions-b RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 SEMIO_TEST_ARTIFACT_DIR="$OUT/artifacts"
 mkdir -p "$SEMIO_TEST_ARTIFACT_DIR"
 S="$R/✏️s/🔌️plugins/🪵️sourcing"
 for e in ${EXT:-beams slabs windows oracle hub}; do

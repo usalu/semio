@@ -58,7 +58,7 @@ export type HostAdmissionV1=Readonly<{reason:string;rule:"room"|"grow"|"rebuild"
 export type HostDecisionTraceV1=Readonly<{rule:HostAdmissionV1["rule"];spareMegabytes:number;ahead:number}>;
 export type HostDecisionV1=Readonly<{id:string;verdict:"admit"|"wait";jobs:number;reservedMegabytes:number;reason:HostReasonV1;trace?:HostDecisionTraceV1}>;
 /** 📊️ The whole evaluation: the derived headroom and one decision per waiter in service order. */
-export type HostEvaluationV1=Readonly<{floorMegabytes:number;unrealizedMegabytes:number;headroomMegabytes:number;unmanagedMegabytes?:number;binding:"available"|"budget";loadRoom:number|null;reachableMegabytes:number;decisions:readonly HostDecisionV1[]}>;
+export type HostEvaluationV1=Readonly<{floorMegabytes:number;unrealizedMegabytes:number;headroomMegabytes:number;unmanagedMegabytes?:number;chargedMegabytes?:number;laneMegabytes?:number;binding:"available"|"budget";loadRoom:number|null;reachableMegabytes:number;decisions:readonly HostDecisionV1[]}>;
 /** 🧩️ The tool-neutral resource envelope a build tool renders into its own flags. */
 export type HostPlanV1=Readonly<{version:1;id:string;jobs:number;cpu:number;memoryMegabytes:number;fixedMegabytes:number;floorMegabytes:number}>;
 /** 🏷️ Names of the closed definitions a value can be required to match. */
@@ -337,12 +337,22 @@ export function idleHostGrantReportV1(policy:HostCapacityPolicyV1,grant:HostGran
  return Object.freeze({kind:grant.childlessSinceMs!==undefined&&nowMs-grant.childlessSinceMs>=rules.childlessAfterMilliseconds?"orphaned" as const:"idle" as const,idleMilliseconds:nowMs-grant.lowSinceMs,chargedMegabytes:committedHostMegabytesV1(policy,grant,nowMs)});
 }
 
+/** ♻️ Whether the ledger may take a grant back and why: `dead` when its holder process is gone (the ledger reclaims the row itself), `idle` when it is the orphaned grant of {@link idleHostGrantReportV1} (no job and no compiler under it for `memory.idle.childlessAfterMilliseconds`) that holds at most `memory.idle.keepMegabytes` (0 MB, 0 CPU: the work it funded is gone); a resident service (`interactive-service`) never is, it holds little by design. The holder's own client asks the same question of its grant at every heartbeat and gives it back with the notice `grantReleased`, so the ledger never takes a grant from a live holder. `undefined` for every other grant. A pure function that every language ports as written.
+ * @see ../🧪️tests/♻️reclaim/🔣️.json
+ * @see ./🦀️.rs (`reclaim`) */
+export function reclaimHostGrantV1(policy:HostCapacityPolicyV1,grant:HostGrantV1,nowMs:number,holderAlive:boolean=true):"dead"|"idle"|undefined{
+ if(!holderAlive)return"dead";
+ const rules=policy.memory.idle,report=idleHostGrantReportV1(policy,grant,nowMs);
+ if(rules===undefined||report?.kind!=="orphaned"||grant.operation==="interactive-service"||typeof grant.observedMegabytes!=="number"||grant.observedMegabytes>rules.keepMegabytes)return undefined;
+ return"idle";
+}
+
 /** 🪶️ What a ramping grant is still charged for memory it does not hold: its reservation, except that a farm child (a grant that names a holder or carries the label `graph-farm`, whose memory sits inside the tree of the read and so inside what the host already reports used) is charged `childStartMegabytes` per job from its first second, or what it measurably holds when that is more, never more than it reserved, so an idle or booting child holds only its resident memory; and that a grant which held its ramp slot `rampIdleAfterMilliseconds` while using less than `rampIdleObservedBasisPoints` of it is idle, not growing, and keeps only the larger of `rampIdleKeepMegabytes` and `rampIdleKeepBasisPoints` of what it really holds (never more than it reserved): a reservation is what a job needs, so the unused rest of a worst-case estimate is released to the others; without those two numbers the whole reservation stays charged. A grant that has run `settledAfterMilliseconds` since it was admitted or resumed and has been measured is settled: its estimate is a guess and its measurement is a fact, so it is charged `settledKeepBasisPoints` of what it holds (never under `rampIdleKeepMegabytes`, never more than it reserved), re-read at every heartbeat, so growth is followed within one beat and the unused rest of a worst-case estimate (a read of an eight-hour refresh booked 14.3 GB for 4.3 GB held) is spare for the farm and the pools at once. A grant whose measurements are known (a measured peak, `elastic.minimumObservations` heartbeats, `elastic.warmupMilliseconds` of age) is also reclaimed after its peak, whatever share of its reservation it holds and long before it settles: its charge converges within `elastic.convergeMilliseconds` to what it holds plus its growth margin ({@link hostElasticMarginMegabytesV1}), so a long-running run that booked four jobs and holds a quarter of that goes back to the queue while a job that still rises keeps twice its steepest rise. A pure function of its arguments.
  * @see ../🧪️tests/🟦️.ts
  * @see ../📏️decision/💳️charge/🧪️tests/curve-keep.py */
-export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes">,nowMs:number):number{
- const idle=idleHostMegabytesV1(policy,grant,nowMs);
- return Math.max(idle===undefined?keptBeforeIdleV1(policy,grant,nowMs):Math.min(idle,keptBeforeIdleV1(policy,grant,nowMs)),unitPeakHostMegabytesV1(policy,grant));
+export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes"|"rebuildScopeMode">,nowMs:number):number{
+ const idle=idleHostMegabytesV1(policy,grant,nowMs),before=keptBeforeIdleV1(policy,grant,nowMs);
+ return Math.max(Math.min(idle===undefined?before:Math.min(idle,before),unobservedHostMegabytesV1(policy,grant,nowMs)??Infinity),unitPeakHostMegabytesV1(policy,grant));
 }
 
 /** 🪨️ The least a grant that carries a measured `unitPeakMegabytes` is ever charged: its peak plus `memory.unitPeak.marginBasisPoints`, never more than it reserved; 0 without the rule, without a peak, for a quiet grant. Every shrink (settled, elastic, idle, the resident-only charge after the ramp) stays above it, so a later unit spike (one rustc unit of 3647 MB) never meets a budget a shrink gave away. A pure function that every language ports as written.
@@ -351,6 +361,21 @@ export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostG
 export function unitPeakHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"reservedMegabytes"|"quiet"|"unitPeakMegabytes">):number{
  const rules=policy.memory.unitPeak;
  return rules===undefined||grant.quiet===true||grant.unitPeakMegabytes===undefined?0:Math.min(grant.reservedMegabytes,Math.ceil(grant.unitPeakMegabytes*(10000+rules.marginBasisPoints)/10000));
+}
+
+/** 🎰️ How many grants that were sized below the default (`rampSlot`) may ramp at once: `memory.maximumRamping` or, when the host carries more default cargo reservations (`gates.cargo.megabytes`) above its floor, that many (a 32 GB host: 7, a 16 GB host: 3, a 64 GB host: 15; derived from the memory, never a host list), so the bound on what a wrong estimate may overshoot is the one the default reservation would have had, and a host with idle memory does not serialize every admission behind two ramps.
+ * @see ../🧪️tests/🎢️ramp-slots/🟦️.ts
+ * @see ./🎫️queue/🦀️.rs (`ramp_slots`) */
+export function hostRampSlotsV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes">):number{
+ return Math.max(policy.memory.maximumRamping,Math.floor(Math.max(0,host.totalMegabytes-hostFloorMegabytesV1(policy,host))/Math.max(1,policy.gates.cargo.megabytes)));
+}
+
+/** 🚪️ Whether a ramping grant stops holding its ramp slot: it held it `rampIdleAfterMilliseconds` without using `rampIdleObservedBasisPoints` of what it reserved (an inner gate or a lock, not growth), or it was never measured for `memory.unobserved.afterMilliseconds` (its tree sits inside another grant's: nothing of its own grows). Its unrealized reservation still counts as committed memory, to the bound of {@link unobservedHostMegabytesV1}. A pure function that every language ports as written.
+ * @see ./💳️charge/🦀️.rs (`idle_at_gate`) */
+export function hostIdleAtGateV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"holder"|"label"|"quiet"|"rebuildScopeMode">,nowMs:number):boolean{
+ const rules=policy.memory;
+ if(rules.rampIdleAfterMilliseconds===undefined||rules.rampIdleObservedBasisPoints===undefined||nowMs-(grant.resumedAtMs??grant.admittedAtMs)<rules.rampIdleAfterMilliseconds)return false;
+ return typeof grant.observedMegabytes==="number"?grant.observedMegabytes*10000<grant.reservedMegabytes*rules.rampIdleObservedBasisPoints:unobservedHostMegabytesV1(policy,grant,nowMs)!==undefined;
 }
 
 /** 📉️ The least a settled or idle ramping grant is charged above what it holds: `memory.rampIdleKeepMegabytes`, except that a grant of a class with a measured curve (`curveMegabytes`) keeps only the growth margin of its curve above what it holds (the larger of `elastic.marginMinimumMegabytes` and `elastic.curveKeepBasisPoints` of what the curve still adds), never more than the constant: a cargo job that holds 512 MB of the 4027 MB its class peaks at is charged 1391 MB, not 3072 MB, so the headroom its long ramp over-reserved goes to the waiting requests. The charge never falls under what the grant holds (the ledger books the larger of both) and follows its growth at the next heartbeat. A pure function that every language ports as written.
@@ -372,7 +397,8 @@ const keptByAgeV1=(policy:HostCapacityPolicyV1,grant:HostElasticGrantV1&Pick<Hos
  const settled=rules.settledAfterMilliseconds!==undefined&&rules.settledKeepBasisPoints!==undefined&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=rules.settledAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes>0;
  if(settled)return Math.min(grant.reservedMegabytes,Math.max(hostKeepFloorMegabytesV1(policy,grant),Math.ceil(grant.observedMegabytes!*rules.settledKeepBasisPoints!/10000)));
  const idle=rules.rampIdleAfterMilliseconds!==undefined&&rules.rampIdleObservedBasisPoints!==undefined&&rules.rampIdleKeepMegabytes!==undefined&&rules.rampIdleKeepBasisPoints!==undefined&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=rules.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*rules.rampIdleObservedBasisPoints;
- return idle?Math.min(grant.reservedMegabytes,Math.max(hostKeepFloorMegabytesV1(policy,grant),Math.ceil(grant.observedMegabytes!*rules.rampIdleKeepBasisPoints!/10000))):grant.reservedMegabytes;
+ if(idle)return Math.min(grant.reservedMegabytes,Math.max(hostKeepFloorMegabytesV1(policy,grant),Math.ceil(grant.observedMegabytes!*rules.rampIdleKeepBasisPoints!/10000)));
+ return rules.elastic!==undefined&&rules.rampIdleAfterMilliseconds!==undefined&&typeof grant.curveMegabytes==="number"&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=rules.rampIdleAfterMilliseconds?Math.min(grant.reservedMegabytes,Math.max(grant.curveMegabytes,grant.observedMegabytes??0)):grant.reservedMegabytes;
 };
 
 /** 🫧️ What a grant that retains its reservation is charged once it has settled: a long-running grant (`cargo-orchestration` holds 1536 MB for an hour while its cargo uses 550 MB) is charged what it measurably holds plus a margin, the larger of `memory.retainedKeepBasisPoints` of it and `memory.retainedKeepMegabytes` more, never more than it reserved, so its idle headroom stops counting as unrealized memory against everyone else and a waiting request fits the memory that is really free; unchanged while it is young (`memory.settledAfterMilliseconds` since admission or resume), unobserved, a graph plan (the reservation of its worker is the no-kill guarantee) or a holder of farm children. A grant that grows back into its reservation is seen at its next measurement and the warden protects the host meanwhile.
@@ -443,7 +469,8 @@ export function evaluateHostCapacityV1(policy:HostCapacityPolicyV1,host:HostSamp
  const waiters=hostInstallTopV1(asked),lane=hostLightLaneV1(policy,host,granted.filter(row=>row.nestedIn===undefined),waiters);
  if(lane===undefined)return evaluateWithoutLaneV1(policy,host,granted,waiters,nowMs);
  const started=lane.decisions.map(row=>({id:row.id,operation:"command",jobs:row.jobs,cpu:1,reservedMegabytes:row.reservedMegabytes,admittedAtMs:nowMs,observedMegabytes:row.reservedMegabytes,pid:0,startMs:0,bootAtMs:0}) as unknown as HostGrantV1),rest=evaluateWithoutLaneV1(policy,lane.host,[...granted,...started],lane.waiters,nowMs);
- return Object.freeze({...rest,decisions:Object.freeze([...lane.decisions,...rest.decisions])});
+ const withheld=host.availableMegabytes-lane.host.availableMegabytes;
+ return Object.freeze({...rest,...withheld>0?{laneMegabytes:withheld}:{},decisions:Object.freeze([...lane.decisions,...rest.decisions])});
 }
 
 /** 🛠️ The install class: the waiters of the single-flight rebuild of the repo binary (`request.install`) get the priority `top` (head of the line, never overtaken), and the decision lets them count the reserved-but-unobserved memory of the ledger as reclaimable (`freeObserved`, `freeBudget` of the queue loop). Pure; mirrors `install_top` of the Rust decision library.
@@ -461,7 +488,7 @@ export function hostLightLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,le
  const lane=(policy as HostCapacityPolicyV1&{lightLane?:HostLightLaneV1}).lightLane;
  if(lane===undefined)return undefined;
  const need=(request:HostRequestV1):number=>Math.min(request.minimumMegabytes??Infinity,request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes);
- const small=(waiter:HostWaiterV1):boolean=>{const request=waiter.request;return waiter.upgrade!==true&&waiter.grow!==true&&waiter.rebuild===undefined&&request.elastic!==true&&request.quiet!==true&&request.prerequisite!==true&&request.priority!=="lent"&&request.exclusiveKey===undefined&&request.inherit===undefined&&hostGrowthOfV1(ledger,waiter)===undefined&&need(request)<=lane.maximumRequestMegabytes;};
+ const small=(waiter:HostWaiterV1):boolean=>{const request=waiter.request;return waiter.upgrade!==true&&waiter.grow!==true&&waiter.rebuild===undefined&&request.elastic!==true&&request.quiet!==true&&request.prerequisite!==true&&request.operation!=="cargo-growth"&&request.priority!=="lent"&&request.exclusiveKey===undefined&&request.inherit===undefined&&hostGrowthOfV1(ledger,waiter)===undefined&&need(request)<=lane.maximumRequestMegabytes;};
  const held=ledger.filter(grant=>grant.lentSinceMs===undefined&&grant.quiet!==true&&grant.reservedMegabytes<=lane.maximumRequestMegabytes).reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
  const ceiling=Math.floor(Math.max(0,host.totalMegabytes-hostFloorMegabytesV1(policy,host)-hostInteractiveReserveMegabytesV1(policy,host))*policy.memory.budgetBasisPoints/10000),others=ledger.filter(grant=>grant.lentSinceMs===undefined&&!(grant.quiet!==true&&grant.reservedMegabytes<=lane.maximumRequestMegabytes)).reduce((sum,grant)=>sum+grant.reservedMegabytes,0),room=Math.min(lane.megabytes,Math.max(0,ceiling-others));
  const candidates=waiters.filter(small).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs||(left.request.id<right.request.id?-1:left.request.id>right.request.id?1:0));
@@ -529,7 +556,7 @@ function evaluateLentViewV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger
 export function committedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostGrantV1,nowMs:number,reservation?:number,resident:number|null=grant.observedMegabytes):number{
  const ramping=grant.quiet!==true&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)<(grant.rampMilliseconds??policy.memory.rampMilliseconds),retained=retainsHostReservationV1(grant);
  const booked=reservation??(retained?chargedHostMegabytesV1(policy,grant,nowMs):ramping?keptHostMegabytesV1(policy,grant,nowMs):unitPeakHostMegabytesV1(policy,grant));
- return retained||ramping?Math.max(booked,resident??0):Math.max(resident??grant.reservedMegabytes,unitPeakHostMegabytesV1(policy,grant));
+ return retained||ramping?Math.max(booked,resident??0):Math.max(resident??unobservedHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes,unitPeakHostMegabytesV1(policy,grant));
 }
 
 /** 🧮️ The sample as admission reads it, never more generous than the memory warden (and never more severe than `pressureCharge.maximumBasisPoints` of the physical memory, so parked swap and compressed pages of a long-running host never read as no memory at all): it takes back the memory the sampler credited as available for the compressor's pages beyond what `memory.pressureCharge.compressedBasisPoints` allows (the sampler adds `compressedReclaimBasisPoints` of them while the pressure is normal; counted fully, none of them is spare), and counts the share `swapBasisPoints` of the swap in use above `swapToleratedBasisPoints` of the physical memory as occupied: those pages return as soon as their owners run. The taken megabytes lower the available memory and raise the unmanaged memory alike (never below 0 available); the warden still judges the sampled available memory plus its swap room, so admission refuses before the warden cancels. Unchanged without the policy rule. A pure function that every language ports as written.
@@ -556,9 +583,9 @@ export function hostSwapStopV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV
  * @see ../🧪️tests/🧳️lent-backfill/🐍️.py
  * @see evaluateHostCapacityV1 */
 export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSampleV1,granted:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number,planLoans:boolean=true):HostEvaluationV1{
- const host=admissionHostV1(policy,sampled),ledger=granted.filter(row=>row.nestedIn===undefined),floor=hostFloorMegabytesV1(policy,host),cap=Math.max(0,host.totalMegabytes-floor),unmanaged=Math.max(host.unmanagedMegabytes??0,hostInteractiveReserveMegabytesV1(policy,host)),sessionCap=hostSessionCapMegabytesV1(policy,host),share=Math.max(0,cap-unmanaged);
+ const host=admissionHostV1(policy,sampled),ledger=granted.filter(row=>row.nestedIn===undefined),floor=hostFloorMegabytesV1(policy,host),rampSlots=hostRampSlotsV1(policy,host),cap=Math.max(0,host.totalMegabytes-floor),unmanaged=Math.max(host.unmanagedMegabytes??0,hostInteractiveReserveMegabytesV1(policy,host)),sessionCap=hostSessionCapMegabytesV1(policy,host),share=Math.max(0,cap-unmanaged);
  const ramping=(grant:HostGrantV1)=>grant.quiet!==true&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)<(grant.rampMilliseconds??policy.memory.rampMilliseconds),active=ledger.filter(grant=>grant.lentSinceMs===undefined);
- const idleAtGate=(grant:HostGrantV1)=>policy.memory.rampIdleAfterMilliseconds!==undefined&&policy.memory.rampIdleObservedBasisPoints!==undefined&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=policy.memory.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*policy.memory.rampIdleObservedBasisPoints;
+ const idleAtGate=(grant:HostGrantV1)=>hostIdleAtGateV1(policy,grant,nowMs);
  const pastPeak=(grant:HostGrantV1)=>policy.memory.elastic!==undefined&&typeof grant.peakMegabytes==="number"&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.peakMegabytes*policy.memory.elastic.planPeakKeepBasisPoints;
  const bookedOf=(grant:HostGrantV1,base:number)=>grant.operation==="graph-plan"&&!pastPeak(grant)&&typeof grant.wantedMegabytes==="number"&&grant.wantedMegabytes>grant.reservedMegabytes&&(policy.memory.settledAfterMilliseconds===undefined||nowMs-(grant.resumedAtMs??grant.admittedAtMs)<policy.memory.settledAfterMilliseconds)?Math.max(base,Math.min(grant.wantedMegabytes,share)):base;
  const reservationOf=(grant:HostGrantV1)=>bookedOf(grant,retainsHostReservationV1(grant)?chargedHostMegabytesV1(policy,grant,nowMs):ramping(grant)?keptHostMegabytesV1(policy,grant,nowMs):unitPeakHostMegabytesV1(policy,grant));
@@ -575,7 +602,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
  const observed=host.availableMegabytes-floor-unrealized,budget=Math.floor(share*policy.memory.budgetBasisPoints/10000)-committed,binding=budget<observed?"budget" as const:"available" as const;
  const reclaimBudget=active.filter(grant=>grant.observedMegabytes===null).reduce((sum,grant)=>sum+committedOf(grant),0);
  let roomObserved=observed,roomBudget=budget,unmanagedPending=unmanaged;
- const headroom=Math.min(observed,budget),ledgerCpu=active.reduce((sum,grant)=>sum+grant.cpu,0),ceiling=policy.load.perCoreCeiling*host.cores;
+ const headroom=Math.min(observed,budget),ledgerCpu=active.filter(grant=>idleHostMegabytesV1(policy,grant,nowMs)===undefined).reduce((sum,grant)=>sum+grant.cpu,0),ceiling=policy.load.perCoreCeiling*host.cores;
  let loadRoom=host.load===null&&ledgerCpu===0?Infinity:ceiling-Math.max(host.load??0,ledgerCpu);
  const reportedLoadRoom=loadRoom===Infinity?null:loadRoom;
  const soft=softHostReasonV1(policy,host);
@@ -626,11 +653,11 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
   const credit=booked===undefined&&replaced!==undefined?Math.min(held,unmanagedPending):0,remainingShare=Math.max(0,cap-unmanagedPending),creditedShare=Math.max(0,cap-unmanagedPending+credit),budgetCredit=Math.floor(creditedShare*policy.memory.budgetBasisPoints/10000)-Math.floor(remainingShare*policy.memory.budgetBasisPoints/10000);
   const service=hostServiceWaiterV1(waiter),light=request.light===true&&!service,slack=service?Math.max(0,unmanaged-(host.unmanagedMegabytes??0)):0;
   if(hostMeasuredPlanGrowthV1(ledger,waiter)&&need(request.minimumJobs)>hostGrowthReachMegabytesV1(policy,host)){decisions.push(Object.freeze({id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"growth-exceeds-host" as const}));continue;}
-  const owner=isGrowth(waiter)?active.find(grant=>grant.id===hostGrowthParentV1(request.label)):undefined,freeObserved=roomObserved+(booked?unrealizedOf(booked):0)+(owner?unrealizedOf(owner):0)+(request.install===true?unrealized:0),freeBudget=roomBudget+(booked?committedOf(booked):budgetCredit)+slack+(request.install===true?reclaimBudget:0),freeLoad=loadRoom===Infinity||!booked?loadRoom:loadRoom+Math.max(host.load??0,ledgerCpu)-Math.max(host.load??0,ledgerCpu-booked.cpu),freeRampers=rampers-(booked?.rampSlot===true&&ramping(booked)?1:0);
+  const owner=isGrowth(waiter)?active.find(grant=>grant.id===hostGrowthParentV1(request.label)):undefined,freeObserved=roomObserved+(booked?unrealizedOf(booked):0)+(owner?unrealizedOf(owner):0)+(request.install===true?unrealized:0),freeBudget=roomBudget+(booked?committedOf(booked):budgetCredit)+slack+(request.install===true?reclaimBudget:0),freeLoad=request.install===true?Infinity:loadRoom===Infinity||!booked?loadRoom:loadRoom+Math.max(host.load??0,ledgerCpu)-Math.max(host.load??0,ledgerCpu-booked.cpu),freeRampers=rampers-(booked?.rampSlot===true&&ramping(booked)?1:0);
   const costObserved=(jobs:number)=>Math.max(0,need(jobs)-held),costBudget=(jobs:number)=>Math.max(need(jobs),held),fits=(jobs:number)=>costObserved(jobs)<=freeObserved&&(isGrowth(waiter)||costBudget(jobs)<=freeBudget)||booked!==undefined&&costObserved(jobs)<=unrealizedOf(booked)&&costBudget(jobs)<=committedOf(booked);
   const essential=(request.essential===true&&elastic||request.prerequisite===true)&&replaced===undefined&&!active.some(grant=>grant.label===request.label&&grant.holder===request.holder&&grant.session===waiter.session&&grant.id!==request.id);
   const refuse=(reason:HostReasonV1):void=>{if(essential&&hard===undefined){admit(request.minimumJobs,"override",need(request.minimumJobs));return;}if(request.priority!=="lent"){const least=minimumOf(waiter)??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes;if(least<=Math.floor(cap*policy.memory.budgetBasisPoints/10000)){localWaits=true;localNeed+=Math.min(least,cap);}}if(!grows&&!elastic)waits=true;decisions.push(Object.freeze({id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason}));};
-  const admit=(jobs:number,reason:HostReasonV1,megabytes?:number):void=>{if(key!==undefined)occupied.set(key,request.id);const reserved=megabytes??need(jobs);if(request.priority==="lent")lentTaken+=reserved;if(barrier!==undefined)barrier={...barrier,extra:barrier.extra-reserved};roomObserved=freeObserved-(request.install===true?unrealized:0)-Math.max(0,reserved-held);roomBudget=freeBudget-slack-(request.install===true?reclaimBudget:0)-Math.max(reserved,held);unmanagedPending-=credit;if(resumedTree!==undefined)managedTrees.set(resumedTree,Math.max(replaced?.observedMegabytes??0,managedTrees.get(resumedTree)??0));if(loadRoom!==Infinity)loadRoom=freeLoad-jobs*request.cpuPerJob;own+=jobs*request.cpuPerJob-(booked?.cpu??0);admitted++;if(easyOn&&request.expectedMilliseconds!==undefined)pendingReleases.push({endsAtMs:hostBackfillStretchedEndV1(policy,nowMs,request.expectedMilliseconds),megabytes:reserved});if(waiter.session!==undefined)sessions.add(waiter.session);rampers=freeRampers+(request.rampSlot===true?1:0);if(quiet){quietLeft--;softLeft--;}else if(!backfilling)for(const head of heads){head.bypasses++;if(head.bypasses>=policy.wait.maximumBypasses)blocked=true;}const rule:HostAdmissionV1["rule"]=reason==="override"?"essential":grows?"grow":request.priority==="lent"?(backfilling?"lent-backfill":"lent"):backfilling?"backfill":waiter.rebuild!==undefined?"rebuild":"room";decisions.push(Object.freeze({id:request.id,verdict:"admit",jobs,reservedMegabytes:reserved,reason,trace:Object.freeze({rule,spareMegabytes:Math.floor(Math.min(roomObserved,roomBudget)),ahead:at})}));};
+  const admit=(jobs:number,reason:HostReasonV1,megabytes?:number):void=>{if(key!==undefined)occupied.set(key,request.id);const reserved=megabytes??need(jobs);if(request.priority==="lent")lentTaken+=reserved;if(barrier!==undefined)barrier={...barrier,extra:barrier.extra-reserved};roomObserved=freeObserved-(request.install===true?unrealized:0)-Math.max(0,reserved-held);roomBudget=freeBudget-slack-(request.install===true?reclaimBudget:0)-Math.max(reserved,held);unmanagedPending-=credit;if(resumedTree!==undefined)managedTrees.set(resumedTree,Math.max(replaced?.observedMegabytes??0,managedTrees.get(resumedTree)??0));if(loadRoom!==Infinity)loadRoom=(request.install===true?loadRoom:freeLoad)-jobs*request.cpuPerJob;own+=jobs*request.cpuPerJob-(booked?.cpu??0);admitted++;if(easyOn&&request.expectedMilliseconds!==undefined)pendingReleases.push({endsAtMs:hostBackfillStretchedEndV1(policy,nowMs,request.expectedMilliseconds),megabytes:reserved});if(waiter.session!==undefined)sessions.add(waiter.session);rampers=freeRampers+(request.rampSlot===true?1:0);if(quiet){quietLeft--;softLeft--;}else if(!backfilling)for(const head of heads){head.bypasses++;if(head.bypasses>=policy.wait.maximumBypasses)blocked=true;}const rule:HostAdmissionV1["rule"]=reason==="override"?"essential":grows?"grow":request.priority==="lent"?(backfilling?"lent-backfill":"lent"):backfilling?"backfill":waiter.rebuild!==undefined?"rebuild":"room";decisions.push(Object.freeze({id:request.id,verdict:"admit",jobs,reservedMegabytes:reserved,reason,trace:Object.freeze({rule,spareMegabytes:Math.floor(Math.min(roomObserved,roomBudget)),ahead:at})}));};
   if(slotsLimited(waiter)){refuse("run-slots");continue;}
   if(sessionLimited(waiter)){refuse("session-cap");continue;}
   if(plan&&waiter.grow!==true&&waiter.upgrade!==true&&!isGrowth(waiter)&&active.some(grant=>grant.operation==="graph-plan"&&grant.pid===waiter.pid&&grant.id!==request.id&&(grant.observedMegabytes??0)*10000>=grant.reservedMegabytes*GRAPH_PLAN_GROWING_BASIS_POINTS_V1)){refuse("queue-order");continue;}
@@ -667,7 +694,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
   if(barrierEasy!==undefined)easyCap=Math.min(easyCap,barrierEasy.cap);
   if(quiet&&planGrowthWaits&&replaced===undefined&&waiter.upgrade!==true&&waiter.grow!==true){refuse("queue-order");continue;}
   if(quiet&&quietLeft<=0){refuse("quiet-limit");continue;}
-  if(request.rampSlot===true&&freeRampers>=policy.memory.maximumRamping){refuse("ramp");continue;}
+  if(request.rampSlot===true&&freeRampers>=rampSlots){refuse("ramp");continue;}
   if(minimum!==undefined&&leastMegabytes>limitMegabytes&&replaced===undefined&&!elastic&&!quiet){refuse("never");continue;}
   if(waiter.rebuild!==undefined&&minimum!==undefined&&replaced!==undefined&&!fits(request.minimumJobs)&&(pause===undefined||past)){
    const booking=Math.max(replaced.reservedMegabytes,Math.min(need(request.minimumJobs),held+freeObserved,freeBudget));
@@ -694,7 +721,15 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
    }
   }
  }
- return Object.freeze({floorMegabytes:floor,unrealizedMegabytes:unrealized,headroomMegabytes:headroom,...host.unmanagedMegabytes===undefined?{}:{unmanagedMegabytes:unmanaged},binding,loadRoom:reportedLoadRoom,reachableMegabytes:Math.min(drainedRoom,drainedBudget),decisions:Object.freeze(decisions)});
+ if(active.length===0&&(host.wardenHeldSubjects??0)<=0&&sampled.availableMegabytes>host.availableMegabytes&&!decisions.some(row=>row.verdict==="admit")){
+  const stuck=[...waiters].filter(row=>decisions.some(decision=>decision.id===row.request.id&&decision.verdict==="wait"&&decision.reason==="memory")).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs)[0];
+  if(stuck!==undefined){
+   const megabytes=stuck.request.fixedMegabytes+stuck.request.minimumJobs*stuck.request.perJobMegabytes,at=decisions.findIndex(row=>row.id===stuck.request.id);
+   if(megabytes<=sampled.availableMegabytes-floor)decisions[at]=Object.freeze({id:stuck.request.id,verdict:"admit",jobs:stuck.request.minimumJobs,reservedMegabytes:megabytes,reason:"fits" as const});
+  }
+ }
+ const pressureCharge=sampled.availableMegabytes-host.availableMegabytes;
+ return Object.freeze({floorMegabytes:floor,unrealizedMegabytes:unrealized,headroomMegabytes:headroom,...host.unmanagedMegabytes===undefined?{}:{unmanagedMegabytes:unmanaged},...pressureCharge>0?{chargedMegabytes:pressureCharge}:{},binding,loadRoom:reportedLoadRoom,reachableMegabytes:Math.min(drainedRoom,drainedBudget),decisions:Object.freeze(decisions)});
 }
 
 /** 🪂️ How long a request that holds the line (it waited `wait.bypassMilliseconds`, the barrier of `decideHostCapacityV1`) may be backfilled before it reserves for good: twice the median wait the live grants measured between arrival and admission (a host whose requests wait for minutes does not freeze its small requests after thirty seconds), at least `wait.bypassMilliseconds` (the measured waits of fewer than three grants say nothing: exactly that) and at most `wait.agingMilliseconds` (from then on the request heads the line and drains the rest, see the starvation ticket). While it is backfillable a smaller request that fits the room right now runs ahead of it when its reservation fits beside what the holder needs once everything running has ended (and the grants admitted since the holder arrived stay counted), so a backfilled request can never delay the holder beyond the end of the grants that already ran when it arrived.
@@ -766,11 +801,11 @@ export function hostRequestNeverFitsV1(policy:HostCapacityPolicyV1,host:Pick<Hos
  return request.quiet!==true&&request.elastic!==true&&(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes)>limit;
 }
 
-/** 🪢️ Whether a request waits for itself: the grants of its own ancestors (the enclosing commands that wait for it, so never release before it ends) count as held for ever, hence the most any wait can give it is the budget of the machine less what they hold. It is deadlocked when its least need exceeds that, or when nothing but its ancestors runs and it still waited the override time (the memory it waits for is then held by nobody who can let it go). A pure function the gate applies to every waiting request that has ancestors, so a nested request never queues behind the grant of the command it runs in.
+/** 🪢️ Whether a request waits for itself: the grants of its own ancestors (the enclosing commands that wait for it, so never release before it ends) count as held for ever, hence the most any wait can give it is the budget of the machine less what they hold. It is deadlocked only when its least need exceeds that: contention that is transient (other grants, the floor, foreign memory) keeps it waiting, and a request that fits the reachable ceiling never waits for itself. A pure function the gate applies to every waiting request that has ancestors, so a nested request never queues behind the grant of the command it runs in.
  * @see ../🧪️tests/🪢️ancestors/🟦️.ts */
-export function hostAncestorDeadlockV1(policy:HostCapacityPolicyV1,facts:Readonly<{totalMegabytes:number;floorMegabytes:number;minimumMegabytes:number;ancestors:number;ancestorMegabytes:number;otherRunning:number;waitedMilliseconds:number}>):Readonly<{deadlocked:boolean;possibleMegabytes:number}>{
+export function hostAncestorDeadlockV1(policy:HostCapacityPolicyV1,facts:Readonly<{totalMegabytes:number;floorMegabytes:number;minimumMegabytes:number;ancestors:number;ancestorMegabytes:number}>):Readonly<{deadlocked:boolean;possibleMegabytes:number}>{
  const possible=Math.max(0,Math.floor(Math.max(0,facts.totalMegabytes-facts.floorMegabytes)*policy.memory.budgetBasisPoints/10000)-facts.ancestorMegabytes);
- return Object.freeze({deadlocked:facts.ancestors>0&&(facts.minimumMegabytes>possible||facts.otherRunning===0&&facts.waitedMilliseconds>=policy.load.overrideAfterMilliseconds),possibleMegabytes:possible});
+ return Object.freeze({deadlocked:facts.ancestors>0&&facts.minimumMegabytes>possible,possibleMegabytes:possible});
 }
 
 /** 🪆️ What a request that waits at the machine draws from the grant of an ancestor process instead: the ancestor with the most free memory in its grant (its reservation times `wait.nestedLeaseBasisPoints`, less the leases that rows with `nestedIn` of it already draw) lends the request the memory of its jobs, as many as fit up to the preferred count, when that covers the least the request needs. `undefined` when the policy lends nothing, no ancestor holds a live grant or the free part is too small, so the request keeps waiting at the machine. A pure function.
@@ -901,7 +936,7 @@ export function resolveHostCapacityLanguageV1(environment:Readonly<Record<string
 }
 
 /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"blockerSelf"|"lent"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
+export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"blockerSelf"|"lent"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingCharge"|"waitingLane"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
 }
 
@@ -947,14 +982,14 @@ export type HostBlockerV1=Readonly<{label:string;state:"running"|"growing"|"quie
 export function hostBlockersV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],evaluation:HostEvaluationV1,id:string,nowMs:number,limit:number=3):readonly HostBlockerV1[]{
  const position=evaluation.decisions.findIndex(row=>row.id===id),mine=evaluation.decisions[position];
  if(mine===undefined||mine.verdict!=="wait")return Object.freeze([]);
- const idleAtGate=(grant:HostGrantV1)=>policy.memory.rampIdleAfterMilliseconds!==undefined&&policy.memory.rampIdleObservedBasisPoints!==undefined&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=policy.memory.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*policy.memory.rampIdleObservedBasisPoints;
+ const idleAtGate=(grant:HostGrantV1)=>hostIdleAtGateV1(policy,grant,nowMs);
  const ramping=(grant:HostGrantV1)=>grant.quiet!==true&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)<(grant.rampMilliseconds??policy.memory.rampMilliseconds);
  const active=ledger.filter(grant=>grant.lentSinceMs===undefined),grants=active.filter(grant=>grant.id!==id);
  const booked=(grant:HostGrantV1)=>retainsHostReservationV1(grant)?grant.reservedMegabytes:ramping(grant)?keptHostMegabytesV1(policy,grant,nowMs):0;
  const credits=observedTreeCreditsV1(active,booked);
  const committed=(grant:HostGrantV1)=>{
   const resident=credits.get(grant)??grant.observedMegabytes;
-  return retainsHostReservationV1(grant)||ramping(grant)?Math.max(booked(grant),resident??0):resident??grant.reservedMegabytes;
+  return retainsHostReservationV1(grant)||ramping(grant)?Math.max(booked(grant),resident??0):resident??unobservedHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes;
  };
  const growing=new Set(waiters.filter(waiter=>waiter.upgrade===true).map(waiter=>waiter.request.id));
  const ofGrant=(grant:HostGrantV1,megabytes:number):HostBlockerV1=>Object.freeze({label:grant.label??`${grant.operation} ${grant.id.slice(0,6)}`,state:grant.quiet===true?growing.has(grant.id)?"growing" as const:"quiet" as const:"running" as const,jobs:grant.jobs,megabytes});

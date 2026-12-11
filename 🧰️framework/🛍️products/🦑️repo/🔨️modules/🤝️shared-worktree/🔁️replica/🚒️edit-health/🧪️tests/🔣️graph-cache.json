@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "at": 0,
+      "root": "a",
+      "refresh": false,
+      "expected": 1
+    },
+    {
+      "at": 100,
+      "root": "a",
+      "refresh": false,
+      "expected": 1
+    },
+    {
+      "at": 200,
+      "root": "a",
+      "refresh": true,
+      "expected": 2
+    },
+    {
+      "at": 300,
+      "root": "b",
+      "refresh": false,
+      "expected": 3
+    },
+    {
+      "at": 400,
+      "root": "a",
+      "refresh": false,
+      "expected": 4
+    },
+    {
+      "at": 30400,
+      "root": "a",
+      "refresh": false,
+      "expected": 5
+    }
+  ],
+  "expiredAt": 60400
+}

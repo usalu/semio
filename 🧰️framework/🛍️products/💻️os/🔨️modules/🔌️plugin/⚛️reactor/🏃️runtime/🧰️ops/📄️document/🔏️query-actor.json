@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "hub",
+      "bytes": [
+        104,
+        117,
+        98,
+        46,
+        118,
+        49,
+        46,
+        97,
+        98
+      ],
+      "outcome": "ready",
+      "text": "hub.v1.ab"
+    },
+    {
+      "name": "utf8",
+      "bytes": [
+        195,
+        188
+      ],
+      "outcome": "ready",
+      "text": "ü"
+    },
+    {
+      "name": "invalid",
+      "bytes": [
+        195,
+        40
+      ],
+      "outcome": "invalid"
+    },
+    {
+      "name": "empty",
+      "bytes": [],
+      "outcome": "invalid"
+    }
+  ]
+}

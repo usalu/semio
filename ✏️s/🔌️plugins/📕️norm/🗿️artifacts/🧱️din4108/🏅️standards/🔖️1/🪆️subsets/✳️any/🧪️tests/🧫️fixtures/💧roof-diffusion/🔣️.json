@@ -1,0 +1,127 @@
+{
+  "source": "https://www.din.de/resource/blob/73714/17ac9f70b02840c546fcc97662e50baa/auslegungen-zu-din-4108-3-data.pdf",
+  "cases": [
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "insulation",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": true
+    },
+    {
+      "element": "roof",
+      "figure": "14",
+      "basis": "confirmed",
+      "route": "insulation",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": true
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "insulation",
+      "layer3": 1499.99,
+      "water": "possible",
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "unconfirmed",
+      "route": "insulation",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": false
+    },
+    {
+      "element": " ",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "insulation",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "unconfirmed",
+      "basis": "confirmed",
+      "route": "insulation",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "unconfirmed",
+      "layer3": 1500,
+      "water": "possible",
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 0,
+      "water": "excluded",
+      "layer4": 1500,
+      "expected": true
+    },
+    {
+      "element": "roof",
+      "figure": "14",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 0,
+      "water": "excluded",
+      "layer4": 1500,
+      "expected": true
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 1500,
+      "water": "excluded",
+      "layer4": 1499.99,
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 1500,
+      "water": "possible",
+      "layer4": 1500,
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 1500,
+      "water": "unconfirmed",
+      "layer4": 1500,
+      "expected": false
+    },
+    {
+      "element": "roof",
+      "figure": "13",
+      "basis": "confirmed",
+      "route": "barrier",
+      "layer3": 1500,
+      "water": "excluded",
+      "expected": false
+    }
+  ]
+}

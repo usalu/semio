@@ -1,0 +1,10 @@
+case	family	date	count	edits	expected
+before-first	710.21	201601	23	22=0	scope
+ambiguous-era	710.21	201609	23	11=0;22=0	scope
+empty	710.21	201610	23		scope
+valid	710.21	201610	23	22=1;23=99999	-
+zero-index	710.21	201610	23	22=0	22
+overflow	710.21	201610	23	23=100000	23
+invalid	710.21	201610	23	22=x;23=-1	22,23
+single	710.21	201610	22	22=42	-
+no-misplaced-rule	710.21	201610	23	11=abc;12=xyz;22=42;23=43	-

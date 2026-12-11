@@ -144,13 +144,7 @@
   display: none;
 }
 
-[data-ghost="true"] :not([data-active-interaction]):not([data-active-ancestor]):not(:is([data-active-interaction] *, [data-active-ancestor] *)) {
-  scrollbar-width: none;
-}
-
-[data-ghost="true"] :not([data-active-interaction]):not([data-active-ancestor]):not(:is([data-active-interaction] *, [data-active-ancestor] *))::-webkit-scrollbar {
-  display: none;
-}
+/* 🪶️ No rule here may match every descendant of a ghosted region: a session starts and ends inside a pointer event of a camera drag, and a universal selector (with its ancestor tests) makes the browser recompute and re-lay-out the style of the whole shell twice per drag. Scrollbars of the dimmed panels are hidden above; everything else is not a scroller. */
 
 [data-ghost="true"] [data-dim][data-active-ancestor] {
   opacity: 1 !important;

@@ -2,7 +2,8 @@ import {execFile,spawn} from "node:child_process";
 import {mkdtempSync,readFileSync,realpathSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
 import {readdir} from "node:fs/promises";
 import {promisify} from "node:util";
-import {freemem,homedir,tmpdir} from "node:os";
+import {homedir,tmpdir} from "node:os";
+import {hostAvailableOrFreeBytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
 import toolPolicy from "../🔣️.json" with {type:"json"};
@@ -166,7 +167,7 @@ export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot
     return true;
    }
    if(rule.kind==="tracked-checkout")return trackedCheckoutV1(input.root,toolPolicy.home,input.environment,runGitV1,signal);
-   if(rule.kind==="memory-headroom")return memoryHeadroomMetV1(freemem(),rule as unknown as {megabytes:number;floorMegabytes?:number});
+   if(rule.kind==="memory-headroom")return memoryHeadroomMetV1(hostAvailableOrFreeBytesV1(),rule as unknown as {megabytes:number;floorMegabytes?:number});
    const reference=(rule as {reference?:{file:string;pointer:string}}).reference,needed=reference===undefined?0:pointedV1(input.root,reference.file,reference.pointer);
    if(typeof needed!=="number")return false;
    const volume=statfsSync(tmpdir());

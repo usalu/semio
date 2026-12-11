@@ -1,0 +1,44 @@
+[
+  {
+    "first": "Cancelled",
+    "expected": "cancelled",
+    "phase": "Staged",
+    "retry": "ok",
+    "compiles": 2
+  },
+  {
+    "first": "Stalled",
+    "expected": "stalled",
+    "phase": "Staged",
+    "retry": "ok",
+    "compiles": 2
+  },
+  {
+    "first": "DeadlineExceeded",
+    "expected": "deadline",
+    "phase": "Staged",
+    "retry": "ok",
+    "compiles": 2
+  },
+  {
+    "first": "Catalog",
+    "expected": "catalog",
+    "phase": "Refused",
+    "retry": "catalog",
+    "compiles": 1
+  },
+  {
+    "first": "Other",
+    "expected": "other-catalog",
+    "phase": "Refused",
+    "retry": "other-catalog",
+    "compiles": 1
+  },
+  {
+    "first": "Ok",
+    "expected": "ok",
+    "phase": "Ready",
+    "retry": "ok",
+    "compiles": 1
+  }
+]

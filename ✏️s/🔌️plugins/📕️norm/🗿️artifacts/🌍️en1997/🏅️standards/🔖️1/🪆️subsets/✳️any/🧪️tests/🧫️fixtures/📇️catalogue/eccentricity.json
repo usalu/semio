@@ -1,0 +1,6 @@
+[
+  {"b": 3, "l": 6, "eb": 0.9, "el": 1.8, "b_trigger": false, "l_trigger": false},
+  {"b": 3, "l": 6, "eb": 1, "el": 0, "b_trigger": false, "l_trigger": false},
+  {"b": 3, "l": 6, "eb": 1.01, "el": 0, "b_trigger": true, "l_trigger": false},
+  {"b": 3, "l": 6, "eb": 0, "el": -2.01, "b_trigger": false, "l_trigger": true}
+]

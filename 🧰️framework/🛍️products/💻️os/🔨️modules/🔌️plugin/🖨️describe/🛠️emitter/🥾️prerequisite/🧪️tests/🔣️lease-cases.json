@@ -1,0 +1,30 @@
+[
+  {
+    "id": "initial-lease",
+    "failure": "lease",
+    "at": 1,
+    "publish": 0,
+    "same": true
+  },
+  {
+    "id": "second-lease",
+    "failure": "lease",
+    "at": 2,
+    "publish": 1,
+    "same": true
+  },
+  {
+    "id": "initial-unreadable",
+    "failure": "ordinary",
+    "at": 1,
+    "publish": 1,
+    "same": false
+  },
+  {
+    "id": "second-unreadable",
+    "failure": "ordinary",
+    "at": 2,
+    "publish": 1,
+    "same": false
+  }
+]

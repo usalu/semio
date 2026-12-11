@@ -1,0 +1,7 @@
+[
+  {"name":"idle loan keeps the whole compiler budget","budget":600000,"preparation":3600000,"spent":0,"consumed":0,"compile":600000,"left":3600000},
+  {"name":"a slow preparation leaves the compiler its budget","budget":600000,"preparation":3600000,"spent":3600000,"consumed":3600000,"compile":600000,"left":0},
+  {"name":"the 700 s graph read of the field report fits the preparation","budget":600000,"preparation":3600000,"spent":701000,"consumed":701000,"compile":600000,"left":2899000},
+  {"name":"a listing pass before the preparation still leaves the checking budget","budget":600000,"preparation":3600000,"spent":3600000,"consumed":4200000,"compile":600000,"left":0},
+  {"name":"an overdrawn preparation allowance is never negative","budget":600000,"preparation":1000,"spent":5000,"consumed":5000,"compile":600000,"left":0}
+]

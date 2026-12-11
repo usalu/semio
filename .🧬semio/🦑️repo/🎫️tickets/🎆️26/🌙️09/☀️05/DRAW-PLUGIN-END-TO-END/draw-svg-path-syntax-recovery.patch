@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@ -270,7 +270,7 @@
+             self.append(DrawingLayerNode::Text(DrawingTextBody {font_family:match value("font-family"){Some(family)=>semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::from_catalog_family(family).map_err(str::to_owned)?,None=>semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta},base,x:length(attr(&attrs,"x"),0.0)?,y:length(attr(&attrs,"y"),0.0)?-size,content,size}));
+         }else if tag=="path"{
+             let commands=match attrs.iter_mut().find(|item|item.name=="d"){None=>Vec::new(),Some(item)=>match &mut item.value{SvgAttributeValue::PathData(commands)=>std::mem::take(commands),_=>return Err("SVG path requires decoded commands".into())}};
+-            let paint=value("fill").filter(|paint|paint.starts_with("url(")).map(str::to_owned),alpha=fraction(field("fill-opacity"))?;
++            let paint=value("fill").filter(|paint|paint.starts_with("url(")).map(str::to_owned);let alpha=fraction(field("fill-opacity"))?;
+             self.pending.push(Work::Path {cursor:super::path::EditableSvgPathCursor::new(commands),base,paint,alpha});
+         }else{
+             let segments=geometry(tag,&attrs)?;

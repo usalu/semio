@@ -4,13 +4,15 @@ import {tmpdir} from "node:os";
 import {join,relative,resolve} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {runTopologyCommandV1} from "../⌨️command/🟦️.ts";
-import {readTopologyV1,serverPartsV1,workerPartsV1,mountPartsV1} from "../🟦️.ts";
+import {bindFleetHostsV1,readTopologyV1,serverPartsV1,workerPartsV1,mountPartsV1} from "../🟦️.ts";
 
 const pwsh=Bun.which("pwsh"),here=import.meta.dirname,topologyDirectory=resolve(here,".."),repository=resolve(here,"../../../../../../.."),modules=resolve(here,"../../..");
 const named=(directory:string,suffix:string):string=>join(directory,readdirSync(directory).find(name=>name.endsWith(suffix))!);
 const provisionDirectory=named(topologyDirectory,"provision"),script=named(provisionDirectory,".ps1"),harness=named(here,".ps1");
 const moduleDirectory=resolve(here,"../.."),native=named(named(named(modules,"native"),"bootstrap"),".ps1"),topologyScript=named(topologyDirectory,"script.ts"),replicaScript=named(named(moduleDirectory,"replica"),"script.ts"),entryProgram=named(named(named(moduleDirectory,"replica"),"entry"),".mjs");
 const checkoutFiles=[native,topologyScript,replicaScript,entryProgram].map(file=>relative(repository,file));
+/** 📍️ The committed topology carries no address, so every rendering of a plan binds the resolved address of each store role first (`nfs.<group>.example.test`). */
+const bound=(topology:unknown)=>bindFleetHostsV1(readTopologyV1(topology),Object.fromEntries(fixture.topology.groups.map(group=>[`${group.id}-server`,`nfs.${group.id}.example.test`])));
 const smb=structuredClone(fixture.topology) as any;
 smb.groups[1].server={platform:"linux",protocol:"nfs",network:"10.2.0.0/16"};
 smb.groups[1].nfs.export="/srv/store-b";
@@ -22,7 +24,7 @@ function plansOf(topology:unknown,group:string):Record<string,string>{
  add("env","--group",group,"--shell","powershell");
  for(const part of[undefined,"target","compact-target","mount-target","mount-definition"])add("worker-service","--group",group,"--platform","windows",...part?["--part",part]:[]);
  for(const role of["worker","server"])add("worker-service","--group",group,"--platform","windows","--part","compact-definition","--role",role);
- try{for(const part of Object.keys(serverPartsV1(readTopologyV1(topology),group)))add("server-plan","--group",group,"--part",part);}catch{}
+ try{for(const part of Object.keys(serverPartsV1(bound(topology),group)))add("server-plan","--group",group,"--part",part);}catch{}
  return plans;
 }
 const hex=(bytes:ArrayBuffer):string=>[...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
@@ -71,7 +73,7 @@ const user="DOM\\op",drive="S:";
 run("the provisioning script and every Windows snippet of the plans parse with the PowerShell parser",()=>{
  const snippets:Record<string,string>={};
  for(const [name,topology] of[["nfs",fixture.topology],["smb",smb]] as const){
-  const read=readTopologyV1(topology);
+  const read=bound(topology);
   for(const id of["a1","b2","c3"]){
    for(const [part,text] of Object.entries(mountPartsV1(read,id,"windows")))snippets[`${name}.${id}.mount.${part}`]=text;
   }
@@ -100,14 +102,14 @@ run("the scheduled task XML follows the element order and the limits of the publ
 function snippets():Record<string,string>{
  const all:Record<string,string>={};
  for(const [name,topology] of[["nfs",fixture.topology],["smb",smb]] as const){
-  const read=readTopologyV1(topology);
+  const read=bound(topology);
   for(const id of["a1","b2","c3"])for(const [part,text] of Object.entries(workerPartsV1(read,id,"windows")))all[`${name}.${id}.worker.${part}`]=text;
   for(const [part,text] of Object.entries(serverPartsV1(read,"c3")))all[`${name}.c3.server.${part}`]=text;
  }
  return all;
 }
 
-const TOKENS=`${serverPartsV1(readTopologyV1(fixture.topology),"c3")["cache-environment"]!.replace(/<[a-z-]+>/gu,"secret")}\r\n`;
+const TOKENS=`${serverPartsV1(bound(fixture.topology),"c3")["cache-environment"]!.replace(/<[a-z-]+>/gu,"secret")}\r\n`;
 const fresh=(outcome:Outcome,...forbidden:RegExp[]):Outcome=>{for(const pattern of forbidden)expect(outcome.calls.filter(call=>pattern.test(call)),String(pattern)).toEqual([]);return outcome;};
 const inOrder=(outcome:Outcome,...starts:string[]):void=>{
  let last=-1;
@@ -115,7 +117,7 @@ const inOrder=(outcome:Outcome,...starts:string[]):void=>{
 };
 const task=(read:ReturnType<typeof readTopologyV1>,id:string,part:string,server=false):string=>workerPartsV1(read,id,"windows",server)[part]!.replaceAll("__WORKER_HOME__","C:\\Users\\op");
 const refused=(setup:Setup,message:string,calls:string[]=[]):Outcome=>{const outcome=provision(setup);expect(outcome.error).toContain(message);expect(outcome.calls).toEqual(calls);return outcome;};
-const read=readTopologyV1(fixture.topology),readSmb=readTopologyV1(smb);
+const read=bound(fixture.topology),readSmb=bound(smb);
 const UNC_A="\\\\nfs.a1.example.test\\srv\\store-a";
 const NFS_KEY="HKLM:\\SOFTWARE\\Microsoft\\ClientForNFS\\CurrentVersion\\Users\\Default\\Cache",NFS_VALUES=["RemoteWriteCache","FileAttributeCache"],MARKER="C:\\semio\\.cache\\f\\native-bootstrap.done";
 const NFS_CACHE=[`New-Item -Path ${NFS_KEY}`,...NFS_VALUES.map(name=>`New-ItemProperty -Force True -Name ${name} -Path ${NFS_KEY} -PropertyType DWord -Value 0`),"nfsadmin client stop","nfsadmin client start"],SMB_CACHE="Set-SmbClientConfiguration -DirectoryCacheLifetime 0 -FileInfoCacheLifetime 0 -FileNotFoundCacheLifetime 0 -Force True";

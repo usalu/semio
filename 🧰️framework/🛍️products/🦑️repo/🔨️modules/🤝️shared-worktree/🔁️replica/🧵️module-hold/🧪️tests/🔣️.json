@@ -1,0 +1,1117 @@
+{
+ "version": 1,
+ "parse": [
+  {
+   "name": "named declarations",
+   "source": "export const a=1;export function b(){}export class C{}export type D=1;export interface E{}export enum F{}",
+   "exports": [
+    "C",
+    "D",
+    "E",
+    "F",
+    "a",
+    "b"
+   ],
+   "open": false,
+   "imports": []
+  },
+  {
+   "name": "default and lists",
+   "source": "export default function f(){}\nexport {x as y, z};\nexport type {T};",
+   "exports": [
+    "T",
+    "default",
+    "y",
+    "z"
+   ],
+   "open": false,
+   "imports": []
+  },
+  {
+   "name": "re-exports",
+   "source": "export {a,b as c} from \"./m.ts\";export * from \"./n.ts\";export * as ns from \"./o.ts\";",
+   "exports": [
+    "a",
+    "c",
+    "ns"
+   ],
+   "open": true,
+   "imports": [
+    {
+     "spec": "./m.ts",
+     "names": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "spec": "./n.ts",
+     "names": []
+    },
+    {
+     "spec": "./o.ts",
+     "names": []
+    }
+   ]
+  },
+  {
+   "name": "imports",
+   "source": "import d,{a,type B,c as e}from\"./x.ts\";import*as n from \"./y.ts\";import \"./z.ts\";import type{T}from\"../t.ts\";import fs from\"node:fs\";const m=await import(\"./dyn.ts\");",
+   "exports": [],
+   "open": false,
+   "imports": [
+    {
+     "spec": "./x.ts",
+     "names": [
+      "default",
+      "a",
+      "B",
+      "c"
+     ]
+    },
+    {
+     "spec": "./y.ts",
+     "names": []
+    },
+    {
+     "spec": "./z.ts",
+     "names": []
+    },
+    {
+     "spec": "../t.ts",
+     "names": [
+      "T"
+     ]
+    },
+    {
+     "spec": "node:fs",
+     "names": [
+      "default"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "comments strings and templates hide keywords",
+   "source": "// export const hidden=1\n/* import {x} from \"./no.ts\" */\nconst s=\"export const fake=1; import {a} from './no2.ts'\";\nconst t=`export const tpl=1`;\nexport const real=1;",
+   "exports": [
+    "real"
+   ],
+   "open": false,
+   "imports": []
+  },
+  {
+   "name": "destructured export opens the set",
+   "source": "export const {p,q}=o;export const k=1;",
+   "exports": [
+    "k"
+   ],
+   "open": true,
+   "imports": []
+  },
+  {
+   "name": "modifiers",
+   "source": "export default class{}\nexport async function* g(){}\nexport declare const d:number;\nexport const enum K{A}\nexport abstract class Z{}",
+   "exports": [
+    "K",
+    "Z",
+    "d",
+    "default",
+    "g"
+   ],
+   "open": false,
+   "imports": []
+  }
+ ],
+ "candidates": [
+  {
+   "importer": "a/b/c.ts",
+   "spec": "./x.ts",
+   "paths": [
+    "a/b/x.ts"
+   ]
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "../x.js",
+   "paths": [
+    "a/x.js",
+    "a/x.ts",
+    "a/x.tsx"
+   ]
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "./x",
+   "paths": [
+    "a/b/x",
+    "a/b/x.ts",
+    "a/b/x.tsx",
+    "a/b/x.mts",
+    "a/b/x.js",
+    "a/b/x.mjs",
+    "a/b/x.json",
+    "a/b/x/index.ts",
+    "a/b/x/index.js"
+   ]
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "../../../x.ts",
+   "paths": []
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "node:fs",
+   "paths": []
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "pkg/x",
+   "paths": []
+  },
+  {
+   "importer": "a/b/c.ts",
+   "spec": "./data.json",
+   "paths": [
+    "a/b/data.json"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "a lost export is held until the importer is fixed and then released at once",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 1000,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 61000,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "observe",
+     "path": "user.ts",
+     "source": "import {keep} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 62000,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": true
+     }
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 63000,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a module still inconsistent after the bound is published with a finding that names the importer, and the finding expires",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 119999,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 120000,
+     "exists": [
+      "lib.ts",
+      "user.ts"
+     ],
+     "decision": {
+      "action": "force",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "findings",
+     "path": "",
+     "now": 120001,
+     "findings": [
+      {
+       "version": 1,
+       "kind": "module-inconsistent",
+       "origin": "o",
+       "reason": "lost-export",
+       "count": 1,
+       "sinceMs": 0,
+       "sample": [
+        "lib.ts",
+        "user.ts"
+       ],
+       "en": "lib.ts was published inconsistent: it no longer exports gone, but user.ts still imports it. Fix user.ts or restore the export.",
+       "de": "lib.ts wurde inkonsistent veröffentlicht: es exportiert gone nicht mehr, aber user.ts importiert es noch. user.ts korrigieren oder den Export wiederherstellen."
+      }
+     ]
+    },
+    {
+     "op": "findings",
+     "path": "",
+     "now": 719999,
+     "findings": [
+      {
+       "version": 1,
+       "kind": "module-inconsistent",
+       "origin": "o",
+       "reason": "lost-export",
+       "count": 1,
+       "sinceMs": 0,
+       "sample": [
+        "lib.ts",
+        "user.ts"
+       ],
+       "en": "lib.ts was published inconsistent: it no longer exports gone, but user.ts still imports it. Fix user.ts or restore the export.",
+       "de": "lib.ts wurde inkonsistent veröffentlicht: es exportiert gone nicht mehr, aber user.ts importiert es noch. user.ts korrigieren oder den Export wiederherstellen."
+      }
+     ]
+    },
+    {
+     "op": "findings",
+     "path": "",
+     "now": 720000,
+     "findings": []
+    }
+   ]
+  },
+  {
+   "name": "a relative import without a target is held until the target exists",
+   "steps": [
+    {
+     "op": "gate",
+     "path": "app.ts",
+     "source": "import {a} from \"./new.ts\";",
+     "now": 0,
+     "exists": [
+      "app.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "missing-import",
+      "detail": "./new.ts",
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "gate",
+     "path": "app.ts",
+     "source": "import {a} from \"./new.ts\";",
+     "now": 5,
+     "exists": [
+      "app.ts",
+      "new.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "a javascript spelling resolves to its typescript twin and a package import is never checked",
+   "steps": [
+    {
+     "op": "gate",
+     "path": "app.ts",
+     "source": "import {a} from \"./new.js\";import x from \"pkg\";",
+     "now": 0,
+     "exists": [
+      "app.ts",
+      "new.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "an importer that no longer exists does not hold the module",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a module with an open export set never loses a name",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export * from \"./m.ts\";",
+     "now": 0,
+     "exists": [
+      "lib.ts",
+      "user.ts",
+      "m.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a module nobody imports passes whatever it drops",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const other=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "the importer with the smallest path is named",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "z.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "publish",
+     "path": "b.ts",
+     "source": "import {gone as g} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts",
+      "z.ts",
+      "b.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "b.ts",
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a re-export of a lost name counts as an import",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "index.ts",
+     "source": "export {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts",
+      "index.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "lost-export",
+      "detail": "gone",
+      "importer": "index.ts",
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "an importer moved elsewhere stops holding the module",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {keep} from \"./other.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "lib.ts",
+     "source": "export const keep=1;",
+     "now": 0,
+     "exists": [
+      "lib.ts",
+      "user.ts",
+      "other.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "the delete of a still imported module is held until the importer lets go and then released at once",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 0,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "deleted-module",
+      "detail": null,
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 1000,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "deleted-module",
+      "detail": null,
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "observe",
+     "path": "user.ts",
+     "source": "export const x=1;"
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 2000,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": true
+     }
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 3000,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "the delete of a still imported module is published after the bound with a finding",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 0,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "deleted-module",
+      "detail": null,
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 120000,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "force",
+      "reason": "deleted-module",
+      "detail": null,
+      "importer": "user.ts",
+      "released": false
+     }
+    },
+    {
+     "op": "findings",
+     "path": "",
+     "now": 120001,
+     "findings": [
+      {
+       "version": 1,
+       "kind": "module-inconsistent",
+       "origin": "o",
+       "reason": "deleted-module",
+       "count": 1,
+       "sinceMs": 0,
+       "sample": [
+        "lib.ts",
+        "user.ts"
+       ],
+       "en": "lib.ts was deleted although user.ts still imports it. Restore the module or fix user.ts.",
+       "de": "lib.ts wurde gelöscht, obwohl user.ts es noch importiert. Das Modul wiederherstellen oder user.ts korrigieren."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the delete of a module whose importers are gone or that nobody imports passes",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "lib.ts",
+     "source": "export const keep=1;export const gone=2;"
+    },
+    {
+     "op": "publish",
+     "path": "user.ts",
+     "source": "import {gone} from \"./lib.ts\";"
+    },
+    {
+     "op": "delete",
+     "path": "lib.ts",
+     "now": 0,
+     "exists": [],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "delete",
+     "path": "other.ts",
+     "now": 0,
+     "exists": [
+      "user.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a relative import that was already part of the published content is not held again",
+   "steps": [
+    {
+     "op": "publish",
+     "path": "app.ts",
+     "source": "import {a} from \"./gone.ts\";"
+    },
+    {
+     "op": "gate",
+     "path": "app.ts",
+     "source": "import {a} from \"./gone.ts\";export const b=1;",
+     "now": 0,
+     "exists": [
+      "app.ts"
+     ],
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "gate",
+     "path": "app.ts",
+     "source": "import {a} from \"./gone.ts\";import {c} from \"./newer.ts\";",
+     "now": 1,
+     "exists": [
+      "app.ts"
+     ],
+     "decision": {
+      "action": "hold",
+      "reason": "missing-import",
+      "detail": "./newer.ts",
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file that does not parse is held until it parses and then released at once",
+   "steps": [
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2;\n",
+     "now": 0,
+     "decision": {
+      "action": "hold",
+      "reason": "syntax-error",
+      "detail": "unclosed-delimiter ( at 1:16",
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2;\n",
+     "now": 1000,
+     "decision": {
+      "action": "hold",
+      "reason": "syntax-error",
+      "detail": "unclosed-delimiter ( at 1:16",
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2);\n",
+     "now": 2000,
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": true
+     }
+    },
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2);\n",
+     "now": 3000,
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file that still does not parse after the bound is published with a finding, and is not held again",
+   "steps": [
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2;\n",
+     "now": 0,
+     "decision": {
+      "action": "hold",
+      "reason": "syntax-error",
+      "detail": "unclosed-delimiter ( at 1:16",
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2;\n",
+     "now": 120000,
+     "decision": {
+      "action": "force",
+      "reason": "syntax-error",
+      "detail": "unclosed-delimiter ( at 1:16",
+      "importer": null,
+      "released": false
+     }
+    },
+    {
+     "op": "findings",
+     "path": "",
+     "now": 120001,
+     "findings": [
+      {
+       "version": 1,
+       "kind": "module-inconsistent",
+       "origin": "o",
+       "reason": "syntax-error",
+       "count": 1,
+       "sinceMs": 0,
+       "sample": [
+        "a.ts"
+       ],
+       "en": "a.ts was published although it does not parse (unclosed-delimiter ( at 1:16). Fix the syntax error.",
+       "de": "a.ts wurde veröffentlicht, obwohl es sich nicht lesen lässt (unclosed-delimiter ( at 1:16). Den Syntaxfehler beheben."
+      }
+     ]
+    },
+    {
+     "op": "syntax",
+     "path": "a.ts",
+     "source": "export const a=(1+2;\n\n",
+     "now": 130000,
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file of a family that is not judged passes",
+   "steps": [
+    {
+     "op": "syntax",
+     "path": "a.md",
+     "source": "foo(",
+     "now": 0,
+     "decision": {
+      "action": "pass",
+      "reason": "consistent",
+      "detail": null,
+      "importer": null,
+      "released": false
+     }
+    }
+   ]
+  }
+ ],
+ "syntax": [
+  {
+   "name": "a file of NUL bytes only is torn storage, not a half-written edit, so it is never judged and the torn restore handles it",
+   "path": "a.ts",
+   "source": "\u0000\u0000\u0000\u0000",
+   "error": null
+  },
+  {
+   "name": "a valid script with strings, templates, regular expressions and comments parses",
+   "path": "a.ts",
+   "source": "export const a=(1+2);\nconst s=\"a)\";const t=`x${(1)}y${f(`b${1}`)}`;// )\nconst r=/\\(a[(]/;const d=4/2;\n/* ( */\n",
+   "error": null
+  },
+  {
+   "name": "an unbalanced paren is named by its opener",
+   "path": "a.ts",
+   "source": "export const a=(1+2;\nexport const b=1;\n",
+   "error": "unclosed-delimiter ( at 1:16"
+  },
+  {
+   "name": "an extra closer is unexpected",
+   "path": "a.js",
+   "source": "foo(1,2));\n",
+   "error": "unexpected-delimiter ) at 1:9"
+  },
+  {
+   "name": "a closer of the wrong kind is mismatched",
+   "path": "a.tsx",
+   "source": "const a=(1];\n",
+   "error": "mismatched-delimiter ] at 1:11"
+  },
+  {
+   "name": "an unterminated string is named by its quote",
+   "path": "a.ts",
+   "source": "const s=\"abc;\nconst t=1;\n",
+   "error": "unterminated-string at 1:9"
+  },
+  {
+   "name": "an unterminated block comment is named by its start",
+   "path": "a.ts",
+   "source": "const a=1;/* x\n",
+   "error": "unterminated-comment at 1:11"
+  },
+  {
+   "name": "an unterminated template is named by its backtick",
+   "path": "a.mjs",
+   "source": "const a=`abc ${1} x;\n",
+   "error": "unterminated-string at 1:9"
+  },
+  {
+   "name": "a valid rust file with nested comments, raw strings, characters and lifetimes parses",
+   "path": "a.rs",
+   "source": "fn f<'a>(x:&'a str)->&'a str{let c='x';let e='\\n';let s=\"a}\";/* { /* nested */ } */let r=r#\"}\"#;x}\n",
+   "error": null
+  },
+  {
+   "name": "an unclosed rust brace is named by its opener",
+   "path": "a.rs",
+   "source": "fn main(){\n  let x=1;\n",
+   "error": "unclosed-delimiter { at 1:10"
+  },
+  {
+   "name": "an unterminated rust string is named by its quote",
+   "path": "a.rs",
+   "source": "fn a(){let s=\"abc;}\n",
+   "error": "unterminated-string at 1:14"
+  },
+  {
+   "name": "an unterminated rust block comment is named by its start",
+   "path": "a.rs",
+   "source": "fn a(){} /* x /* y */\n",
+   "error": "unterminated-comment at 1:10"
+  },
+  {
+   "name": "valid json parses",
+   "path": "a.json",
+   "source": "{\"a\":[1,2],\"b\":\"}\"}\n",
+   "error": null
+  },
+  {
+   "name": "json with a mismatched closer is invalid",
+   "path": "a.json",
+   "source": "{\"a\":[1,2}\n",
+   "error": "invalid-json"
+  },
+  {
+   "name": "json with a trailing comma is invalid",
+   "path": "a.json",
+   "source": "{\"a\":1,}\n",
+   "error": "invalid-json"
+  },
+  {
+   "name": "a file of another kind is never judged",
+   "path": "a.md",
+   "source": "foo( [ {\n",
+   "error": null
+  },
+  {
+   "name": "a division after a non-null assertion is not a regular expression",
+   "path": "a.ts",
+   "source": "const w=a[6]!/b(c)*2+d[1]!/e(f);\nexport const x=(w);\n",
+   "error": null
+  }
+ ]
+}

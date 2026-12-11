@@ -1119,6 +1119,102 @@
    ]
   },
   {
+   "id": "truncated-list-of-a-widened-scope-is-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests-widened",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/f00.ts",
+      "other/f01.ts",
+      "other/f02.ts",
+      "other/f03.ts",
+      "other/f04.ts",
+      "other/f05.ts",
+      "other/f06.ts",
+      "other/f07.ts",
+      "other/f08.ts",
+      "other/f09.ts",
+      "other/f10.ts",
+      "other/f11.ts",
+      "other/f12.ts",
+      "other/f13.ts",
+      "other/f14.ts",
+      "other/f15.ts",
+      "other/f16.ts",
+      "other/f17.ts",
+      "other/f18.ts",
+      "other/f19.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "truncated-list-of-a-widened-scope-with-a-reachable-file-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests-widened",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/a.ts",
+      "other/f01.ts",
+      "other/f02.ts",
+      "other/f03.ts",
+      "other/f04.ts",
+      "other/f05.ts",
+      "other/f06.ts",
+      "other/f07.ts",
+      "other/f08.ts",
+      "other/f09.ts",
+      "other/f10.ts",
+      "other/f11.ts",
+      "other/f12.ts",
+      "other/f13.ts",
+      "other/f14.ts",
+      "other/f15.ts",
+      "other/f16.ts",
+      "other/f17.ts",
+      "other/f18.ts",
+      "other/f19.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
    "id": "one-below-the-cap-is-skipped",
    "scope": {
     "version": 1,
@@ -2167,10 +2263,10 @@
    "scope": null
   },
   {
-   "id": "unresolved-import-is-not-proven",
+   "id": "unresolved-import-widens-to-the-members",
    "files": {
     "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
-    "m/x/a.ts": "import {b} from \"./gone.ts\";\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nimport \"./gone.ts\";\nexport const a=b;\n",
     "shared/b.ts": "export const b=1;\n",
     "other/z.ts": "export const z=1;\n"
    },
@@ -2179,13 +2275,29 @@
     "test-file",
     "m/x/🧪️tests/🟦️.ts"
    ],
-   "scope": null
+   "scope": {
+    "version": 1,
+    "proof": "named-tests-widened",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x",
+       "shared"
+      ]
+     }
+    }
+   }
   },
   {
-   "id": "dynamic-import-is-not-proven",
+   "id": "dynamic-import-widens-to-the-members",
    "files": {
     "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
-    "m/x/a.ts": "export const a=await import(process.env.X!);\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b+(await import(process.env.X!)).v;\n",
     "shared/b.ts": "export const b=1;\n",
     "other/z.ts": "export const z=1;\n"
    },
@@ -2194,7 +2306,23 @@
     "test-file",
     "m/x/🧪️tests/🟦️.ts"
    ],
-   "scope": null
+   "scope": {
+    "version": 1,
+    "proof": "named-tests-widened",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x",
+       "shared"
+      ]
+     }
+    }
+   }
   },
   {
    "id": "other-command-is-not-proven",

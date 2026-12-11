@@ -1,0 +1,17 @@
+{
+  "maxBytes": 507904,
+  "cases": [
+    {
+      "length": 0,
+      "accepted": true
+    },
+    {
+      "length": 507904,
+      "accepted": true
+    },
+    {
+      "length": 507905,
+      "accepted": false
+    }
+  ]
+}

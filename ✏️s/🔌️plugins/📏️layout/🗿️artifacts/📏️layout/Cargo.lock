@@ -5527,6 +5527,7 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-io-base64",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-intrinsic",
@@ -9514,6 +9515,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
+ "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -11347,6 +11349,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",

@@ -118,3 +118,64 @@ pub fn frp_shear(q: &Inputs<'_>) -> Outcome {
         format!("min({existing:.3} + {contribution:.3}, {web:.3}, {cyclic:.3}) = {capacity:.3} N")));
     Ok(rows)
 }
+
+/// 🧮️ Applied FRP confinement pressure, without assessing deformation capacity.
+pub fn confinement(q: &Inputs<'_>) -> Outcome {
+    use crate::retrofit::frp_confinement::{pressure, Section};
+    if q.t("conf_basis")? != "confirmed" {
+        return Err("Umschnürung und Dehnungsansatz bestätigen. Confirm the full wrap and the adopted strain.".into());
+    }
+    let section = match q.t("conf_section")? {
+        "circular" => Section::Circular { diameter: q.n("conf_diameter")? },
+        "rectangular" => Section::Rectangular { width: q.n("conf_width")?, height: q.n("conf_height")?, radius: q.n("conf_radius")? },
+        _ => return Err("Select a circular or rounded rectangular section.".into()),
+    };
+    let value = pressure(section, q.n("conf_thickness")?, q.n("conf_modulus")?, q.n("conf_strain")?, q.n("conf_ultimate")?, q.n("conf_gap")?)
+        .ok_or("Enter valid section dimensions, FRP material, strain and clear strip gap.")?;
+    Ok(vec![Row::new("pressure", "Applied FRP confinement pressure (not a deformation-capacity assessment)", "Umschnürungsdruck des Faserverbunds (kein Nachweis der Verformungskapazität)", QuantityKind::Pressure, value * 1e6, 0.0,
+        format!("fl = {value:.6} MPa; EN 1998-3 A.4.4.3(3)–(5)")).status(CheckStatus::Info)])
+}
+
+/// 🧮️ FRP contribution to the cyclic shear reinforcement term of a wrapped plastic hinge.
+pub fn cyclic_frp(q: &Inputs<'_>) -> Outcome {
+    use crate::retrofit::frp_cyclic_shear::HingeWrap;
+    if q.t("cyclic_frp_basis")? != "confirmed" {
+        return Err("Plastisches Gelenk und vollständige Faserverbundumschnürung bestätigen. Confirm the plastic hinge and full FRP wrap.".into());
+    }
+    let hinge = HingeWrap {
+        width: q.n("cyclic_frp_width")?, height: q.n("cyclic_frp_height")?, effective_depth: q.n("cyclic_frp_depth")?,
+        wrap_length: q.n("cyclic_frp_length")?, thickness: q.n("cyclic_frp_thickness")?,
+        ultimate_strength: q.n("cyclic_frp_ultimate")?, partial_factor: q.n("cyclic_frp_factor")?,
+    };
+    let value = hinge.contribution_n().ok_or("Enter positive geometry, FRP strength and factor; wrap length must reach at least the member depth.")?;
+    Ok(vec![Row::new("frp-cyclic-contribution", "FRP contribution to cyclic shear reinforcement (not total resistance)", "Faserverbundanteil an der zyklischen Schubbewehrung (kein Gesamtwiderstand)", QuantityKind::Force, value, 0.0,
+        format!("Vw,f = 0.5 (2 tf / bw) bw d (fu,f / γfd) = {value:.3} N; EN 1998-3 A.4.4.2(9)")).status(CheckStatus::Info)])
+}
+
+/// 🧮️ Required FRP confinement pressure for the entered curvature ductility ratio.
+pub fn confinement_demand(q: &Inputs<'_>) -> Outcome {
+    use crate::retrofit::frp_confinement_demand::ConfinementDemand;
+    if q.t("conf_demand_basis")? != "confirmed" {
+        return Err("Krümmungsduktilitäten und Werkstoffgrundlage bestätigen. Confirm the curvature ductilities and material basis.".into());
+    }
+    let demand = ConfinementDemand {
+        target: q.n("conf_target_ductility")?, available: q.n("conf_available_ductility")?, concrete_mean_mpa: q.n("conf_concrete_mean")?,
+        confidence: q.n("conf_confidence")?, concrete_strain: q.n("conf_concrete_strain")?, adopted_strain: q.n("conf_jacket_strain")?,
+        ultimate_strain: q.n("conf_fibre_strain")?,
+    };
+    let value = demand.pressure_mpa().ok_or("Enter positive ductilities, material data and concrete strain; adopted jacket strain must be below the FRP ultimate strain.")?;
+    Ok(vec![Row::new("required-confinement", "Required FRP confinement pressure (not a deformation-capacity assessment)", "Erforderlicher Faserverbund-Umschnürungsdruck (kein Nachweis der Verformungskapazität)", QuantityKind::Pressure, value * 1e6, 0.0,
+        format!("fl = 0.4 (μtarget / μavailable)² (fc,mean / CF) εcu² / εju^1.5 = {value:.6} MPa; EN 1998-3 A.4.4.3(2)")).status(CheckStatus::Info)])
+}
+
+/// 🪢️ Circular-column FRP lap-splice clamping estimate, equations A.37 and A.38.
+pub fn frp_splice(q: &Inputs<'_>) -> Outcome {
+    use crate::retrofit::FrpSpliceClamp;
+    if q.t("frp_splice_basis")? != "confirmed" { return Err("Kreisstütze und Bemessungsgrundlagen bestätigen. Confirm the circular column and design evidence.".into()); }
+    let input = FrpSpliceClamp { diameter: q.n("frp_splice_diameter")?, bar_area: q.n("frp_splice_bar_area")?, bar_strength: q.n("frp_splice_strength")?, perimeter: q.n("frp_splice_perimeter")?, bar_count: q.n("frp_splice_count")?, bar_diameter: q.n("frp_splice_bar_diameter")?, cover: q.n("frp_splice_cover")?, splice_length: q.n("frp_splice_length")?, existing_pressure: q.n("frp_splice_existing")?, frp_modulus: q.n("frp_splice_modulus")? };
+    let (pressure, thickness) = input.estimate().ok_or("Enter valid circular-column geometry and materials; this estimate requires the required clamping pressure to exceed the documented existing pressure.")?;
+    Ok(vec![
+        Row::new("clamping-pressure", "Required lap-splice clamping pressure", "Erforderlicher Klemmdruck des Bewehrungsstoßes", QuantityKind::Pressure, pressure * 1e6, 0.0, format!("σl = {pressure:.6} MPa; EN 1998-3 A.38")).status(CheckStatus::Info),
+        Row::new("jacket-thickness", "Estimated FRP jacket thickness", "Geschätzte Dicke der Faserverbundumschnürung", QuantityKind::Length, thickness / 1000.0, 0.0, format!("tf = {thickness:.6} mm; EN 1998-3 A.37; clamping estimate only")).status(CheckStatus::Info),
+    ])
+}

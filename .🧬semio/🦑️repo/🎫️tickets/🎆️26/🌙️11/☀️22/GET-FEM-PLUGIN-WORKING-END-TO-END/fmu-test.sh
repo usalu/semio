@@ -11,5 +11,5 @@ else
 fi
 export TMP='C:\t\tmp' TEMP='C:\t\tmp' TMPDIR='C:\t\tmp' CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 G="$T/🗑️generated"
-cargo test --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -j 6 -p semio-s-artifact-fem-$dim-editor --test "$target" --no-fail-fast --message-format short -- "$@" > "$G/fmu-$dim-$tag.log" 2>&1 </dev/null
+cargo test -j 6 -p semio-s-artifact-fem-$dim-editor --test "$target" --no-fail-fast --message-format short -- "$@" > "$G/fmu-$dim-$tag.log" 2>&1 </dev/null
 echo "rc=$?" >> "$G/fmu-$dim-$tag.log"

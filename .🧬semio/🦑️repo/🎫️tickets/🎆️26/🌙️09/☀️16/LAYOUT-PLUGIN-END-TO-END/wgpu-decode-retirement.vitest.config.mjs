@@ -1,0 +1,2 @@
+/** 🧪️ Runs frame-worker asset and static-original tests without the workspace build. */
+export default { test: { environment: 'node', include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📨️browser-frame-transport/🖼️frame-channel-and-asset-isolation/🟦️.ts","🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🧪️tests/🟦️.ts"], maxWorkers: 1, fileParallelism: false } };

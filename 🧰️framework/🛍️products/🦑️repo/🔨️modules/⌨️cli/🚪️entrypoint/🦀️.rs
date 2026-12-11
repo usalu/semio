@@ -25,6 +25,7 @@ fn repository() {
     match profile::phase("boot.installation",None,repo_cli::installation::dispatch_installed) {
         Ok(Some(path)) => {
             profile::discard();
+            if let Some(code) = front(&original) { finish(code); }
             finish(handoff(Some(path), &original, None));
         }
         Ok(None) => {}
@@ -134,6 +135,14 @@ fn repository() {
         _ => repo_cli::run_selected(&argv, root.as_deref()),
     };
     finish(code);
+}
+
+fn front(original: &[OsString]) -> Option<i32> {
+    use semio_framework_repo_mcp_front::launch;
+    let client = std::env::var(semio_framework_repo_mcp::PROFILE_ENVIRONMENT).ok();
+    let plan = launch::plan(original, std::env::var_os(launch::ACTIVE_ENVIRONMENT).is_some(), client.as_deref())?;
+    let resolve = || repo_cli::installation::dispatch_installed().and_then(|path| path.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "No active generation / Keine aktive Generation")));
+    Some(launch::serve(plan, resolve, repo_cli::installation::installation_root()))
 }
 
 fn dispatch_private_worker(original: &[OsString]) {

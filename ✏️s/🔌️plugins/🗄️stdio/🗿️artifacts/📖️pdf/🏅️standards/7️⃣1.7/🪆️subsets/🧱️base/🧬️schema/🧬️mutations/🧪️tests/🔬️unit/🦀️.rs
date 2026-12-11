@@ -159,3 +159,26 @@ fn a_details_edit_dispatches_the_concrete_kind_of_the_field_it_names() {
     assert!(set("/schema", "other".to_string().to_value()).is_err(), "the identity markers are not editable");
     assert!(set("/colorSpaces", Vec::<PdfNamedColorSpace>::new().to_value()).is_err(), "a list lane is edited item by item");
 }
+
+/// 🧳️ A details edit of a typed page lane keeps every other detail of the document, while renaming the trailer's `Root` row deliberately re-projects the typed lanes from the edited graph: the catalog is gone, so the pages go with it.
+#[test]
+fn a_page_edit_preserves_every_other_detail_and_a_root_rename_reprojects_the_pages() {
+    use crate::standards::v1_7::subsets::base::io::export::blank_pdf_snapshot;
+    use semio_framework_value::ToValue;
+    let base = blank_pdf_snapshot();
+    assert_eq!(base.pages.len(), 1);
+    let mut rotated = base.clone();
+    for mutation in resolved(&SnapshotEditEvent::SetValue { path: "/pages/0/rotate".to_string(), value: 90i64.to_value() }, &base).unwrap() {
+        apply_pdf_mutation(&mut rotated, &mutation);
+    }
+    let mut expected = base.clone();
+    expected.pages[0].rotate = 90;
+    assert_eq!(rotated, expected, "only the addressed page rotation changes");
+    let mut renamed = base.clone();
+    for mutation in resolved(&SnapshotEditEvent::SetValue { path: "/trailer/0/key".to_string(), value: "Edited".to_string().to_value() }, &base).unwrap() {
+        apply_pdf_mutation(&mut renamed, &mutation);
+    }
+    assert_eq!(base.trailer[0].key, "Root");
+    assert!(renamed.pages.is_empty(), "a trailer without its Root has no pages");
+    assert_eq!(renamed.trailer[0].key, "Edited");
+}

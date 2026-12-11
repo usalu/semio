@@ -1,0 +1,7 @@
+# Signed Drawing Pointer Candidate
+
+The new browser-react-signed-pointer.mjs is a candidate for signed pointer delivery, not full gesture acceptance. It derives the active Blueprint and page from the mounted publication, requires the real inspector Clear Page Drawing control, and matches down, move and up against guest-applied mailbox replies for the same document, surface, generation and instance as the signed tool activation. The exact same Playwright tab must observe a SocketHelloV1 and a Welcome naming the document on the same socket. It does not prove that the mailbox and socket have a shared transport identity beyond their tab and document scope.
+
+The standalone candidate inherits the existing environment proof assertions; it has not been wired to the owned publication gate, and mere environment values do not verify a publication. No browser, Hub or real guest was run. It does not yet verify held pixels, retired drafts, SVG geometry or persisted socket command acknowledgement. It can change the supplied signed document if run, so use an explicitly designated disposable document containing a Drawing and invoke only under the current-publication gate. The source-defined selectors and actual payloads remain unverified in a signed mounted run.
+
+A red missing-module check preceded implementation (20261211T014556190Z-91711-eg6i6o). Cross-socket and wrong-document unit cases passed (20261211T014633929Z-92455-ukqcld), and Node syntax checking passed (20261211T014633930Z-92456-rc18vi). These are not live acceptance evidence.

@@ -1,6 +1,6 @@
 //! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].
 
-use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};
+use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
 /// 🧭️ Traceability of the EN 1990 target spec: 30 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1990", standard: "EN 1990", spec: "📐️specs/en1990-en1991-target.md", spec_ids: SPEC_IDS, items: ITEMS };
@@ -38,4 +38,15 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("E90.28", "B", "", Realisation::Check(&["en1990.annex-c.beta"]), SpecText::new("Reliability differentiation with recommended minimum reliability index β (Annex B, Table B2), realised as the β check", "Zuverlässigkeitsdifferenzierung mit empfohlenem Mindestwert des Zuverlässigkeitsindex β (Anhang B, Tabelle B2), umgesetzt als β-Nachweis")),
     SpecTrace::new("E90.29", "C", "", Realisation::Check(&["en1990.annex-c.form.", "en1990.annex-c.alpha."]), SpecText::new("Basis for partial factor design and reliability analysis (Annex C), realised as the FORM check", "Grundlagen für die Teilsicherheitsbeiwerte und die Zuverlässigkeitsanalyse (Anhang C), umgesetzt als FORM-Nachweis")),
     SpecTrace::new("E90.30", "D", "", Realisation::Check(&["en1990.annex-d."]), SpecText::new("Design assisted by testing (Annex D), realised as the Annex D check", "Versuchsgestützte Bemessung (Anhang D), umgesetzt als Nachweis nach Anhang D")),
+];
+
+/// 📑️ Ordered overview sections and their associated trace rows.
+pub const SECTIONS: &[SpecTraceSection] = &[
+    SpecTraceSection { id: "spec-trace-basis", designation: None, title: SpecText::new("Basis of design", "Grundlagen der Tragwerksplanung"), rows: &[0, 1, 2, 3, 4, 5] },
+    SpecTraceSection { id: "spec-trace-actions-and-properties", designation: None, title: SpecText::new("Actions, materials and geometry", "Einwirkungen, Baustoffe und Geometrie"), rows: &[6, 7, 8, 9, 10] },
+    SpecTraceSection { id: "spec-trace-analysis", designation: None, title: SpecText::new("Structural analysis", "Tragwerksberechnung"), rows: &[11, 12] },
+    SpecTraceSection { id: "spec-trace-verification", designation: None, title: SpecText::new("Limit state verification", "Grenzzustandsnachweise"), rows: &[13, 14, 15, 16, 17, 18, 19, 20] },
+    SpecTraceSection { id: "spec-trace-buildings", designation: None, title: SpecText::new("Annex A1 · Buildings", "Anhang A1 · Hochbauten"), rows: &[21, 22, 23] },
+    SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Annex A2 · Bridges", "Anhang A2 · Brücken"), rows: &[24, 25, 26] },
+    SpecTraceSection { id: "spec-trace-reliability-and-testing", designation: None, title: SpecText::new("Annexes B–D · Reliability and testing", "Anhänge B–D · Zuverlässigkeit und Versuche"), rows: &[27, 28, 29] },
 ];

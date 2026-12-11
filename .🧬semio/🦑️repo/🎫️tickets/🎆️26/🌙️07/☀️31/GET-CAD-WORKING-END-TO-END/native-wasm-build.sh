@@ -41,7 +41,7 @@ for m in "🌎️hub/Cargo.toml:semio-hub-cad-component" \
   [ -n "${ONLY_HUB:-}" ] && [ "$pkg" != semio-hub-cad-component ] && continue
   echo "== $pkg"
   mkdir -p "$here/🗑️generated/native-wasm"
-  (cd "$root" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b CARGO_BUILD_RUSTC=/Users/ueli/t/cad-bin/rustc-bound CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 SEMIO_BUILD_MODE=prototype \
+  (cd "$root" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b CARGO_BUILD_RUSTC=/Users/ueli/t/cad-bin/rustc-bound CARGO_INCREMENTAL=0 SEMIO_BUILD_MODE=prototype \
     sh "$here/admit.sh" "${WASM_MB:-6144}" "$jobs" cargo "$command" -j "$jobs" --config "$here/native-profile.toml" --config "$root/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧵️plain-cargo/⚙️.toml" --profile prototype --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2 "$@") > "$here/🗑️generated/native-wasm-$pkg.log" 2>&1 || { tail -30 "$here/🗑️generated/native-wasm-$pkg.log" >&2; exit 1; }
   base=$(printf %s "$pkg" | tr - _)
   cp "$tgt/wasm32-wasip2/prototype/$base.wasm" "$here/🗑️generated/native-wasm/$base.wasm"

@@ -3,7 +3,8 @@
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1}from"../../🟦️.ts";
-import{cacheImageAttachedV1,cacheImageHeldV1,cacheImageMissingBytesV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../../🖼️cache-images/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1 as shardProtocol}from"../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{CACHE_IMAGE_POLICY_V1,cacheImageAttachedV1,cacheImageHeldV1,cacheImageMissingBytesV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../../🖼️cache-images/🟦️.ts";
 import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
 import policy from"../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"with{type:"json"};
 
@@ -30,16 +31,16 @@ for t in json.loads(sys.argv[2]):
     a=p["alignBytes"]
     floor=min(p["hostFreeFloorBytes"],max(a,(t*p["hostFreeFloorPercent"]//100//a)*a))
     reserve=max(floor,min(p["hostReserveBytes"],max(a,(t*p["hostReservePercent"]//100//a)*a)))
-    shard=min(103079215104,max(17179869184,t*1000//10000))
-    out.append(max(reserve,shard))
+    h=json.loads(sys.argv[5]);shard=min(h['maximumBytes'],max(h['minimumBytes'],t*h['basisPoints']//10000))
+    out.append(max(reserve,shard,min(int(sys.argv[3]),int(t*float(sys.argv[4])))))
 print(json.dumps(out))`;
- const run=spawnSync("python3",["-I","-c",model,JSON.stringify(policy),JSON.stringify(totals)],{encoding:"utf8"});
+ const run=spawnSync("python3",["-I","-c",model,JSON.stringify(policy),JSON.stringify(totals),String(CACHE_IMAGE_POLICY_V1.floorBytes),String(CACHE_IMAGE_POLICY_V1.floorShareOfVolume),JSON.stringify(shardProtocol.volume.hostFloor)],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout) as number[];
  totals.forEach((total,at)=>expect(cacheImageReserveBytesV1(total)).toBe(expected[at]!));
- expect(cacheImageReserveBytesV1(totals[0]!)).toBeGreaterThan(22*GiB);
+ expect(cacheImageReserveBytesV1(totals[0]!)).toBeGreaterThanOrEqual(24*GiB);
  expect(cacheImageReserveBytesV1(totals[0]!)).toBeLessThan(totals[0]!*0.11);
- expect(cacheImageReserveBytesV1(totals[3]!)).toBe(Math.max(policy.hostReserveBytes,103079215104));
+ expect(cacheImageReserveBytesV1(totals[3]!)).toBe(Math.max(policy.hostReserveBytes,shardProtocol.volume.hostFloor.maximumBytes));
 });
 
 test("a 228 GiB worker with 15 GiB free is below the scaled floor, so the collection starts",async()=>{

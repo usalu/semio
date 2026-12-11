@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { readFileSync, realpathSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, renameSync } from "node:fs";
+import { readFileSync, statSync, realpathSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, renameSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import { assetPathFromRequest, assetTransportUrl, parseAssetDeliveryAuthority, SEMIO_ASSET_DIRECTORY, SEMIO_ASSET_ROUTE } from "@semio-tech/assets/resolver/delivery";
 import { resolveSemioAssetRoot, semioAssetShipsToBrowserV1, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, SEMIO_ASSET_ROOT } from "../../../🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
@@ -17,6 +17,8 @@ import { staticDirVitePlugin, staticDirMountVitePlugins, TILE_PROXY_ASSET_PROVID
 import { createAssetHttpServerV1 } from "@semio-tech/assets/resolver/dispatch";
 import { PassThrough } from "node:stream";
 import { serveFileWithValidatorsV1 } from "../../../🏗️builder/🌐️vite/📤️file-serving/🟦️.ts";
+import { gzipEligibleV1, gzipPrewarmV1, gzipSiblingV1 } from "../../../🏗️builder/🌐️vite/📤️file-serving/🗜️gzip/🟦️.ts";
+import { gunzipSync } from "node:zlib";
 import { parseFontCatalog, fontCatalogSources, resolveFontSource, parseGoogleFontWoff2Map, resolveFontFaceUrl } from "../../../🔤️fonts/🟦️.ts";
 import { ownedServer, paletteCss, repoRoot, uiCss } from "../🧰️suite-build-server/🟦️.ts";
 import tileProxyFixture from "../../🧫️fixtures/🧪️tile-proxy-status.json";
@@ -463,6 +465,71 @@ describe("conditional delivery of dev-served files", () => {
       await new Promise((wait) => setTimeout(wait, 50));
       renameSync(live, moved);
       expect(existsSync(join(moved, "big.bin"))).toBe(true);
+    } finally { rmSync(sandbox, { recursive: true, force: true }); }
+  });
+});
+
+describe("compressed and content-addressed delivery of large dev-served files", () => {
+  const ask = (filePath: string, url: string, headers: Record<string, string>, method = "GET") => new Promise<{ status: number; headers: Record<string, string>; body: Buffer }>((resolveAnswer) => {
+    const answer = { headers: {} as Record<string, string>, body: [] as Buffer[] };
+    const res = Object.assign(new PassThrough(), { statusCode: 200, setHeader(name: string, value: string) { answer.headers[name.toLowerCase()] = value; }, removeHeader(name: string) { delete answer.headers[name.toLowerCase()]; } });
+    res.on("data", (chunk: Buffer) => answer.body.push(Buffer.from(chunk)));
+    res.on("end", () => resolveAnswer({ status: res.statusCode, headers: answer.headers, body: Buffer.concat(answer.body) }));
+    serveFileWithValidatorsV1({ method, url, headers } as unknown as import("node:http").IncomingMessage, res as unknown as import("node:http").ServerResponse, filePath, "application/wasm");
+  });
+
+  it("decides eligibility by size, kind and the accepted encodings", () => {
+    const big = 4n * 1024n * 1024n;
+    expect(gzipEligibleV1("a/core.wasm", big, "gzip, deflate, br")).toBe(true);
+    expect(gzipEligibleV1("a/core.wasm", big, "br;q=1, gzip;q=0.5")).toBe(true);
+    expect(gzipEligibleV1("a/core.wasm", big, "gzip;q=0")).toBe(false);
+    expect(gzipEligibleV1("a/core.wasm", big, undefined)).toBe(false);
+    expect(gzipEligibleV1("a/core.wasm", 1024n, "gzip")).toBe(false);
+    expect(gzipEligibleV1("a/font.woff2", big, "gzip")).toBe(false);
+    expect(gzipEligibleV1("a/photo.png", big, "gzip")).toBe(false);
+  });
+
+  it("answers a large wasm plain while its gzip sibling is made, then gzip-encoded with its own validator, 304 for it, the plain bytes without the encoding, and caches a content-addressed request forever", async () => {
+    const sandbox = realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "gzip-delivery-")));
+    const filePath = join(sandbox, "core.wasm");
+    const content = Buffer.alloc(3 * 1024 * 1024);
+    for (let index = 0; index < content.length; index += 1) content[index] = (index * 31 + (index >> 9)) & 0x3f;
+    writeFileSync(filePath, content);
+    try {
+      const plain = await ask(filePath, "/core.wasm?v=1", {});
+      expect(plain.headers["content-encoding"]).toBeUndefined();
+      expect(plain.headers["content-length"]).toBe(String(content.length));
+      expect(plain.headers["cache-control"]).toBe("no-cache");
+      const first = await ask(filePath, "/core.wasm?v=1", { "accept-encoding": "gzip, br" });
+      expect(first.headers["content-encoding"]).toBeUndefined();
+      expect(first.headers.vary).toBe("Accept-Encoding");
+      expect(Buffer.compare(first.body, content)).toBe(0);
+      const stats = statSync(filePath, { bigint: true });
+      await gzipSiblingV1(filePath, stats.size, stats.mtimeNs);
+      const packed = await ask(filePath, "/core.wasm?v=1", { "accept-encoding": "gzip, br" });
+      expect(packed.headers["content-encoding"]).toBe("gzip");
+      expect(packed.headers.vary).toBe("Accept-Encoding");
+      expect(packed.headers.etag).toMatch(/^W\/"[0-9a-f]+-[0-9a-f]+-gz"$/u);
+      expect(packed.headers.etag).not.toBe(plain.headers.etag);
+      expect(first.headers.etag).toBe(plain.headers.etag);
+      expect(packed.headers["content-length"]).toBe(String(packed.body.length));
+      expect(packed.body.length).toBeLessThan(content.length / 2);
+      expect(Buffer.compare(gunzipSync(packed.body), content)).toBe(0);
+      expect((await ask(filePath, "/core.wasm?v=1", { "accept-encoding": "gzip", "if-none-match": packed.headers.etag! })).status).toBe(304);
+      expect((await ask(filePath, "/core.wasm?v=1", { "accept-encoding": "gzip", "if-none-match": plain.headers.etag! })).status).toBe(200);
+      const head = await ask(filePath, "/core.wasm", { "accept-encoding": "gzip" }, "HEAD");
+      expect(head.body.length).toBe(0);
+      expect(head.headers["content-encoding"]).toBe("gzip");
+      const addressed = await ask(filePath, `/core.wasm?h=${"ab".repeat(16)}`, { "accept-encoding": "gzip" });
+      expect(addressed.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+      const rewritten = Buffer.concat([content, Buffer.alloc(2 * 1024 * 1024, 7)]);
+      writeFileSync(filePath, rewritten);
+      expect((await ask(filePath, "/core.wasm", { "accept-encoding": "gzip" })).body.length).toBe(rewritten.length);
+      expect(await gzipPrewarmV1(sandbox)).toBe(1);
+      const refreshed = await ask(filePath, "/core.wasm", { "accept-encoding": "gzip" });
+      expect(Buffer.compare(gunzipSync(refreshed.body), rewritten)).toBe(0);
+      const concurrent = await Promise.all([1, 2, 3].map(() => ask(filePath, "/core.wasm", { "accept-encoding": "gzip" })));
+      for (const answer of concurrent) expect(Buffer.compare(gunzipSync(answer.body), rewritten)).toBe(0);
     } finally { rmSync(sandbox, { recursive: true, force: true }); }
   });
 });

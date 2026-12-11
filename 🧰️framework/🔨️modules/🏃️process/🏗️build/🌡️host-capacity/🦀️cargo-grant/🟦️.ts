@@ -211,9 +211,33 @@ export function cargoLargestPeakHintV1(directory:string):number|undefined{
   return peaks.length===0?undefined:Math.max(...peaks);
  }catch{return undefined;}
 }
-/** 🔎️ The peak hint of the package an invocation class names, undefined when the class names none or none was remembered. */
-export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly string[]):number|undefined{
- const name=cargoLineagePackageV1(lineage);return name===undefined?undefined:readCargoPeakHintV1(directory,name);
+/** 🔗️ The dependency edges of a `Cargo.lock` text: package name to the names it depends on (versions and sources dropped).
+ * @see ./🧬️schema/🔣️.json (`Policy.peakHints.namedPackage`) */
+export function cargoLockEdgesV1(lock:string):ReadonlyMap<string,readonly string[]>{
+ const edges=new Map<string,string[]>();let name:string|undefined,inside=false;
+ for(const raw of lock.split("\n")){
+  const line=raw.trim();
+  if(line==="[[package]]"){name=undefined;inside=false;continue;}
+  const named=/^name = "([^"]+)"$/u.exec(line);if(named){name=named[1];if(!edges.has(name))edges.set(name,[]);continue;}
+  if(line.startsWith("dependencies = [")){inside=!line.endsWith("]");continue;}
+  if(inside){if(line==="]"){inside=false;continue;}const dependency=/^"([^" ]+)/u.exec(line);if(dependency&&name!==undefined)edges.get(name)!.push(dependency[1]);}
+ }
+ return edges;
+}
+/** 🔗️ The nearest `Cargo.lock` at or above `directory`, undefined when none. */
+export function readCargoLockV1(directory:string):string|undefined{
+ for(let at=directory;;at=dirname(at)){try{return readFileSync(join(at,"Cargo.lock"),"utf8");}catch{if(dirname(at)===at)return undefined;}}
+}
+/** 🔎️ The peak hint an invocation class is priced at: for a named package the largest record over it and its dependency closure, else (a class naming no single package compiles units of any package) the largest record of the directory; undefined when none was remembered.
+ * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
+export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly string[],lock:string|undefined=readCargoLockV1(process.cwd())):number|undefined{
+ const name=cargoLineagePackageV1(lineage);if(name===undefined)return cargoLargestPeakHintV1(directory);
+ const edges=lock===undefined?new Map<string,readonly string[]>():cargoLockEdgesV1(lock),seen=new Set<string>([name]),queue=[name];let best:number|undefined;
+ for(let at=queue.pop();at!==undefined;at=queue.pop()){
+  const hint=readCargoPeakHintV1(directory,at);if(hint!==undefined&&(best===undefined||hint>best))best=hint;
+  for(const next of edges.get(at)??[])if(!seen.has(next)){seen.add(next);queue.push(next);}
+ }
+ return best;
 }
 
 /** 🧱️ The one floor of a Cargo orchestration grant: the memory the orchestrating process of the invocation class needs (`cargoOrchestrationMegabytesV1` of the unit count the class last planned). Every side that sizes, books, advises or checks a grant reads this and nothing else, so a caller can never hold a number the check does not know.

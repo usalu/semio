@@ -7357,6 +7357,7 @@ dependencies = [
  "semio-framework-replica-packgate",
  "semio-framework-replica-state",
  "semio-framework-replica-tiers",
+ "semio-framework-schema-validator",
  "semio-framework-watch-policy",
  "serde_json",
 ]
@@ -7443,6 +7444,7 @@ name = "semio-framework-replica-sidecars"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-io-base64",
  "semio-framework-process-identity",
  "semio-framework-process-machine-state",
  "semio-framework-replica-lock",
@@ -8332,6 +8334,7 @@ dependencies = [
  "semio-framework-repo-limits-command",
  "semio-framework-repo-limits-inventory",
  "semio-framework-repo-mcp",
+ "semio-framework-repo-mcp-front",
  "semio-framework-repo-metrics",
  "semio-framework-repo-model",
  "semio-framework-repo-preflight",
@@ -8452,6 +8455,7 @@ dependencies = [
  "semio-framework-replica-engine",
  "semio-framework-replica-journal",
  "semio-framework-replica-lock",
+ "semio-framework-replica-tiers",
  "semio-framework-replica-undo",
  "semio-framework-repo-cli-command-framework",
  "semio-framework-runtime-language",
@@ -9719,6 +9723,13 @@ dependencies = [
  "semio-framework-repo-build-catalogue",
  "semio-framework-repo-mcp-wire",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-mcp-front"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -15506,10 +15517,13 @@ dependencies = [
  "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-pack",
+ "semio-framework-pack-json",
  "semio-framework-replication",
+ "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
+ "semio-framework-value-testing-admission",
  "semio-os-io",
  "semio-os-pack",
  "semio-os-spr",
@@ -15527,6 +15541,8 @@ dependencies = [
  "semio-os-store-replay",
  "semio-os-store-space-member",
  "semio-os-store-space-schema",
+ "semio-os-store-testing-doubles",
+ "semio-os-store-testing-fixtures",
  "semio-os-store-text-io",
  "semio-os-vcs",
  "serde_json",
@@ -21563,6 +21579,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -22139,6 +22156,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-trace",
  "semio-framework-value",
+ "semio-framework-value-testing-admission",
  "semio-os-kernel",
  "semio-plugin-abi",
  "semio-plugin-actor-host",
@@ -22274,6 +22292,7 @@ dependencies = [
  "semio-framework-action-bus",
  "semio-framework-artifact-reference",
  "semio-framework-async",
+ "semio-framework-composition-admission",
  "semio-framework-diagnostic",
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
@@ -23576,6 +23595,8 @@ dependencies = [
  "semio-framework-value-retirement-queue",
  "semio-framework-value-testing-admission",
  "semio-os-kernel",
+ "semio-os-store-codec-registry",
+ "semio-os-store-operation-wire",
  "semio-plugin",
  "semio-plugin-decl-views",
  "semio-plugin-job",

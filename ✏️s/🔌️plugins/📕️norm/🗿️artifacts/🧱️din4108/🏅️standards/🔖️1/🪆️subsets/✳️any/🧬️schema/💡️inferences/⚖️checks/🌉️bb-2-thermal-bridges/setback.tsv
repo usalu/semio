@@ -1,0 +1,10 @@
+id	figure	evidence	setback_mm	status
+figure375	375	plan A	299.9	Pass
+boundary376	376	plan B	300	Pass
+above	375	plan C	300.1	Fail
+negative	375	plan D	-1	UnverifiedBasis
+missing	375	plan E		UnverifiedBasis
+no_evidence	376	 	300	UnverifiedBasis
+unsupported	374	plan F	300	UnverifiedBasis
+nan	375	plan G	NaN	UnverifiedBasis
+infinity	376	plan H	inf	UnverifiedBasis

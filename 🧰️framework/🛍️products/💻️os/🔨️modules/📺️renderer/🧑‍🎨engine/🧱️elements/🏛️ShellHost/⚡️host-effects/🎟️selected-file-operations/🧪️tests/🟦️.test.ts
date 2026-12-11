@@ -1,0 +1,70 @@
+import { expect, test } from "bun:test";
+import { SelectedFileRegistryV1 } from "../🟦️.ts";
+
+const tick = () => Promise.resolve();
+test("early loads wait for admission; only exact operation and generation claims once", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const owner = {};
+  const lease = registry.begin(plugin, 3, owner, () => true); expect(lease).toBeDefined();
+  let settled = false;
+  const unrelated = registry.claim(plugin, 3, { instanceId: 3, operation: 9n, generation: 1n }).then(value => { settled = true; return value; });
+  const selected = registry.claim(plugin, 3, { instanceId: 3, operation: 10n, generation: 7n });
+  await tick(); expect(settled).toBe(false);
+  lease!.admit({ operation: 10n, generation: 7n });
+  expect(await unrelated).toBeUndefined(); expect(await selected).toBe(owner);
+  expect(await registry.claim(plugin, 3, { instanceId: 3, operation: 10n, generation: 7n })).toBeUndefined();
+});
+test("retirement, generation mismatch and terminal without load cannot persist", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; let live = true;
+  const lease = registry.begin(plugin, 2, {}, () => live)!; lease.admit({ operation: 10n, generation: 3n });
+  await expect(registry.claim(plugin, 2, { instanceId: 2, operation: 10n, generation: 4n })).rejects.toThrow("selected-file.generation-mismatch");
+  live = false; await expect(registry.claim(plugin, 2, { instanceId: 2, operation: 10n, generation: 3n })).rejects.toThrow("selected-file.owner-retired");
+  lease.finish();
+  const next = registry.begin(plugin, 2, {}, () => true)!; next.terminal(11n); next.admit({ operation: 11n, generation: 8n }); next.finish(); await tick();
+  expect(registry.begin(plugin, 2, {}, () => true)).toBeDefined();
+});
+test("pending owners are bounded and unrelated plugins cannot claim", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const lease = registry.begin(plugin, 1, {}, () => true)!;
+  expect(registry.begin(plugin, 1, {}, () => true)).toBeUndefined();
+  expect(await registry.claim({}, 1, { instanceId: 1, operation: 1n, generation: 1n })).toBeUndefined();
+  lease.admit(undefined); lease.finish(); expect(registry.begin(plugin, 1, {}, () => true)).toBeDefined();
+});
+
+test("attached replacement commits after bind and never on load failure or supersession", async () => {
+  const { DocumentAttachmentLaneV1, replaceAttachedDocumentV1 } = await import("../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts");
+  const events: string[] = []; let current = true; const lane = new DocumentAttachmentLaneV1(async () => { events.push("detach"); });
+  const ports = { retired: undefined, load: async () => { events.push("load"); }, bind: async () => { events.push("bind"); }, onCommitted: async () => { events.push("save"); } };
+  await replaceAttachedDocumentV1(lane, "owner", () => current, ports);
+  expect(events).toEqual(["load", "bind", "save"]);
+  events.length = 0;
+  await expect(replaceAttachedDocumentV1(lane, "owner", () => current, { ...ports, load: async () => { events.push("load"); throw new Error("refused"); } })).rejects.toThrow("refused");
+  expect(events).toEqual(["detach", "load", "bind"]);
+  events.length = 0;
+  await replaceAttachedDocumentV1(lane, "owner", () => current, { ...ports, load: async () => { events.push("load"); current = false; } });
+  expect(events).toEqual(["detach", "load"]);
+});
+
+test("an interrupted pre-admission load does not wait for the command", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const lease = registry.begin(plugin, 3, {}, () => true)!;
+  const controller = new AbortController(); const waiting = registry.claim(plugin, 3, { instanceId: 3, operation: 4n, generation: 1n }, controller.signal);
+  controller.abort(new Error("cancelled")); await expect(waiting).rejects.toThrow("cancelled"); lease.admit(undefined); lease.finish();
+});
+test("a retired slot refuses the old load before another owner is admitted", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; let live = true;
+  const old = registry.begin(plugin, 5, {}, () => live)!; const waiting = registry.claim(plugin, 5, { instanceId: 5, operation: 4n, generation: 1n });
+  live = false; expect(registry.begin(plugin, 5, {}, () => true)).toBeUndefined(); old.admit({ operation: 4n, generation: 1n }); await expect(waiting).rejects.toThrow("selected-file.owner-retired"); expect(registry.begin(plugin, 5, {}, () => true)).toBeDefined();
+});
+
+test("terminal delivery may precede its deferred load effect", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const owner = {};
+  const lease = registry.begin(plugin, 3, owner, () => true)!;
+  lease.admit({ operation: 44n, generation: 9n }); lease.finish(); lease.terminal(44n, true);
+  await tick(); await tick();
+  expect(await registry.claim(plugin, 3, { instanceId: 3, operation: 44n, generation: 9n })).toBe(owner);
+});
+
+test("a failed bind never publishes a replacement", async () => {
+  const { DocumentAttachmentLaneV1, replaceAttachedDocumentV1 } = await import("../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts");
+  const events: string[] = []; const lane = new DocumentAttachmentLaneV1(async () => { events.push("detach"); });
+  await expect(replaceAttachedDocumentV1(lane, "owner", () => true, { retired: undefined, load: async () => { events.push("load"); }, bind: async () => { events.push("bind"); throw new Error("bind failed"); }, onCommitted: async () => { events.push("save"); } })).rejects.toThrow("bind failed");
+  expect(events).toEqual(["load", "bind", "detach"]);
+});

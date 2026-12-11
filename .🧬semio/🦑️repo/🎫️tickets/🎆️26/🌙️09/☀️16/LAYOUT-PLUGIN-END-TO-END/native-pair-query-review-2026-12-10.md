@@ -1,0 +1,9 @@
+# Native Pair Query Review — 2026-12-10
+
+Source-only inspection; no test, build, browser, deletion or process termination was performed.
+
+The new resolver checks only nonempty pack and SPR plus bounded nonempty document and link identifiers before calling parse_document_pack. That cold parser decodes history, allocates edit vectors and replays the document before the Layout query checks its 4,096-link limit. The entry accepts no explicit input-byte or operation budget, caller cancellation or progress control. The link bound therefore does not bound hydration work or its allocation. A Hub caller must admit and bound this work independently, or the entry needs a controlled bounded parse/replay route before use on request paths.
+
+The post-parse path checks document ID, schema and exact dialect, queries the borrowed hydrated snapshot, and then converts the parsed owner into its envelope and calls retire_unadopted on success and query/identity refusal. The result is a copied hash, not authorization or frontier proof; callers must retain and revalidate the real document session and replay frontier around subsequent reads. Inspection found no definite type or borrow compilation failure: ArtifactApp supplies the required clone, mutation and text/binary traits, and the test uses the existing public Layout constructor and declared codec binding. No runtime or native compile result is inferred.
+
+At inspection the existing separate core laws, Log native and Hub bounded-body generated logs remain zero bytes, so they are not passing receipts. The prior file-scoped run failed its nested target before compilation and could not discover the core unit directly. Check the owning managed process handles for terminal results; a successful pair-query native proof must run the new Layout test against the current source, not a previously built renderer.

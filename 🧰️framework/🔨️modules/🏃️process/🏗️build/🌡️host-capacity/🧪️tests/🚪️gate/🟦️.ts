@@ -9,6 +9,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {enterScriptProcessWaitV1,liveChildPidsV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {attachHostCapacityProcessV1,hostCapacityNotAdmittedV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import {holderStartV1,readWaiters,requesterOfV1} from "../../🎫️gate/📖️status/🟦️.ts";
+import {hostRampSlotsV1} from "../../📏️decision/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import requesterFixture from "./requester.json" with {type:"json"};
@@ -236,8 +237,8 @@ test("Foreign load never makes a request wait: it scales jobs down, a request wi
  const wide=Date.now();
  await withHostCapacityV1(options(directory,{sample:sampler(()=>({load:1})),write:line=>lines.push(line),request:request({cpuPerJob:25})}),async handle=>expect(handle.jobs).toBe(1));
  expect(Date.now()-wide).toBeGreaterThanOrEqual(140);
- expect(lines.some(line=>line.includes("waiting")&&line.includes("the cores are fully booked by our own running jobs"))).toBe(true);
- expect(lines.at(-1)).toMatch(/admitted run after \d+s although the cores are fully booked by our own running jobs/u);
+ expect(lines.some(line=>line.includes("waiting")&&line.includes("the cores are busy: the processes we observe use them, or our running grants book them"))).toBe(true);
+ expect(lines.at(-1)).toMatch(/admitted run after \d+s although the cores are busy: the processes we observe use them, or our running grants book them/u);
  const controller=new AbortController();setTimeout(()=>controller.abort(Error("gave up")),250);
  await expect(withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({pressure:"critical"}))}),async()=>"never")).rejects.toThrow("gave up");
 },30000);
@@ -462,7 +463,7 @@ test("Law: the grant carries the time to peak and the ramp slot of its request, 
   return handle.id;
  });
  await hold(0);
- const lines:string[]=[],taken=policy.memory.maximumRamping;
+ const lines:string[]=[],taken=hostRampSlotsV1(policy,host());
  const running=Array.from({length:taken},()=>{let release=()=>{};const done=new Promise<void>(accept=>{release=accept;});const started=new Promise<void>(accept=>{void withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk})}),async()=>{accept();await done;});});return {started,release,done};});
  await Promise.all(running.map(row=>row.started));
  const abort=new AbortController(),waiting=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk}),control:control(abort.signal).value,write:line=>lines.push(line)}),async()=>"never").catch(error=>error);

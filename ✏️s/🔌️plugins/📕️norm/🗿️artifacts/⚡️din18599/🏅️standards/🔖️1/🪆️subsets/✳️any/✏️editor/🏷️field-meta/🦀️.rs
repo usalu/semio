@@ -74,6 +74,13 @@ const USAGE_PROFILE: &[NormFieldChoice] = &[
     choice("Office", "Office", "Büro"),
     choice("School", "School", "Schule"),
 ];
+/// 🌀 DIN V 18599-10 named fan schedules and the generic usage estimate.
+const FAN_SCHEDULE: &[NormFieldChoice] = &[
+    choice("generic", "Generic zone estimate", "Allgemeiner Zonenansatz"),
+    choice("individualOffice2018", "Individual office, 13 h/day, 250 days/year", "Einzelbüro, 13 h/Tag, 250 Tage/Jahr"),
+    choice("groupOffice2018", "Group office, 13 h/day, 250 days/year", "Gruppenbüro, 13 h/Tag, 250 Tage/Jahr"),
+    choice("classroomOrKindergarten2018", "Classroom or kindergarten, 9 h/day, 200 days/year", "Klassenraum oder Kindergarten, 9 h/Tag, 200 Tage/Jahr"),
+];
 /// 🧱 DIN V 18599-2 Wärmespeicherklassen (wire codes used in zone.thermalMassClass).
 const THERMAL_MASS_CLASS: &[NormFieldChoice] = &[
     choice("Light", "Light (50 Wh/(m²·K))", "Leicht (50 Wh/(m²·K))"),
@@ -118,6 +125,10 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("renewables", FieldSpec::new("Renewables", "Erneuerbare")),
     ("renewables.pvAreaM2", FieldSpec::quantity("PV area", "PV-Fläche", UnitId::SquareMetre)),
     ("renewables.pvEfficiency", FieldSpec::new("PV efficiency", "PV-Wirkungsgrad")),
+    ("renewables.pvMonthly", FieldSpec::new("Monthly photovoltaic evidence", "Monatlicher Photovoltaiknachweis")),
+    ("renewables.pvMonthly.meanPeakPowerKw", FieldSpec::new("PV mean peak power (kW)", "Mittlere PV-Peakleistung (kW)")),
+    ("renewables.pvMonthly.performanceFactor", FieldSpec::new("PV system performance factor", "PV-Systemleistungsfaktor")),
+    ("renewables.pvMonthly.planeIrradiationKwhM2", FieldSpec::new("Monthly irradiation on the module plane (kWh/m²)", "Monatliche Bestrahlung in Modulebene (kWh/m²)")),
     ("renewables.solarThermalKwhA", FieldSpec::quantity("Solar thermal yield", "Solarthermie-Ertrag", UnitId::KilowattHourPerYear)),
     ("climate", FieldSpec::new("Monthly climate", "Monatsklima")),
     ("climate.thetaEC", FieldSpec::quantity("Monthly mean outdoor temperature θ_e", "Monatsmittelwert der Außentemperatur θ_e", UnitId::Celsius)),
@@ -146,6 +157,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("zones", FieldSpec::new("Zones", "Zonen")),
     ("zones[].id", FieldSpec::new("Zone id", "Zonen-ID")),
     ("zones[].usageProfile", FieldSpec::choice("Usage profile", "Nutzungsprofil", USAGE_PROFILE)),
+    ("zones[].fanSchedule", FieldSpec::choice("Ventilation operating schedule", "Lüftungsbetriebszeit", FAN_SCHEDULE)),
     ("zones[].areaM2", FieldSpec::quantity("Zone area", "Zonenfläche", UnitId::SquareMetre)),
     ("zones[].volumeM3", FieldSpec::quantity("Zone volume", "Zonenvolumen", UnitId::CubicMetre)),
     ("zones[].thetaIHeatC", FieldSpec::quantity("Indoor heating setpoint", "Heizsolltemperatur", UnitId::Celsius)),

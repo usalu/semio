@@ -30,10 +30,30 @@ pub use environment_check_entry::*;
 mod zone_evaluation;
 use zone_evaluation::*;
 
+#[path = "🌡️local-comfort/🦀️.rs"]
+mod local_comfort;
+pub use local_comfort::{LocalComfortDesign, german_local_comfort_design};
+#[path = "🌡️local-comfort/🧾️report/🦀️.rs"]
+mod local_comfort_report;
+#[path = "🌡️local-comfort/📐️scope/🦀️.rs"]
+mod german_comfort_scope;
+use german_comfort_scope::german_category_ii_room;
+
+#[path = "⏱️hourly-comfort/🦀️.rs"]
+mod hourly_comfort;
+pub use hourly_comfort::german_hourly_comfort_temperature_c;
+#[path = "⏱️hourly-comfort/🧾️report/🦀️.rs"]
+mod hourly_comfort_report;
+
 #[path = "🌙️unoccupied-ventilation/🦀️.rs"]
 mod unoccupied_ventilation;
 #[path = "🌙️unoccupied-ventilation/🧾️report/🦀️.rs"]
 mod unoccupied_ventilation_report;
+
+#[path = "🔎️part-17-inspection/🦀️.rs"]
+mod part_17_inspection;
+#[path = "🔎️part-17-inspection/🧾️report/🦀️.rs"]
+mod part_17_inspection_report;
 
 #[path = "🌀️vent-and-envelope-evaluation/🦀️.rs"]
 mod vent_and_envelope_evaluation;

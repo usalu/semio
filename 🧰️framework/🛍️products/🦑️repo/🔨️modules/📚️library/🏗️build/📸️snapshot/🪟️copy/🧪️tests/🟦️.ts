@@ -1,12 +1,12 @@
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {expect,test} from "bun:test";
-import {linkSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {cpSync,linkSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {cp} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {landCloneTreeV1} from "../../../🚉️land/🪟️overlay/🟦️.ts";
-import {snapshotCloneTreeV1} from "../🟦️.ts";
+import {snapshotCloneDirectoryNativeV1,snapshotCloneTreeV1} from "../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const scratch=(run:(root:string)=>Promise<void>)=>async()=>{const root=mkdtempSync(join(tmpdir(),"semio-copy-"));try{await run(root);}finally{rmSync(root,{recursive:true,force:true});}};
@@ -98,3 +98,21 @@ test("cancellation waits for started copies before returning",scratch(async root
  const pending=snapshotCloneTreeV1(source,target,abort.signal,{platform:"win32",copy:async()=>{started++;active++;try{await new Promise<void>(resolve=>held.push(resolve));}finally{active--;}}});
  await new Promise<void>(resolve=>setTimeout(resolve,30));abort.abort(reason);let settled=false;void pending.catch(()=>{settled=true;});await Promise.resolve();expect(settled).toBe(false);for(const release of held)release();await expect(pending).rejects.toBe(reason);expect(active).toBe(0);expect(started).toBe(vectors.parallelism);
 }));
+
+test("on APFS a whole directory is cloned with one clonefile call: same tree, atomic (an existing target is never touched), the port decides, and a refusal falls back to the entry-wise clone",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-dirclone-"));
+ try{
+  const source=join(root,"source");mkdirSync(join(source,"a/b"),{recursive:true});writeFileSync(join(source,"a/b/f.txt"),"one");writeFileSync(join(source,"g.txt"),"two");symlinkSync("g.txt",join(source,"link"));
+  if(process.platform==="darwin"){
+   const target=join(root,"native");expect(await snapshotCloneDirectoryNativeV1(source,target)).toBe(true);
+   expect(readFileSync(join(target,"a/b/f.txt"),"utf8")).toBe("one");expect(readlinkSync(join(target,"link"))).toBe("g.txt");
+   expect(await snapshotCloneDirectoryNativeV1(source,target),"an existing target is refused").toBe(false);
+  }else expect(await snapshotCloneDirectoryNativeV1(source,join(root,"native"))).toBe(false);
+  let asked=0;const viaPort=join(root,"port");
+  await snapshotCloneTreeV1(source,viaPort,undefined,{platform:"darwin",directoryClone:async(from,to)=>{asked++;cpSync(from,to,{recursive:true,verbatimSymlinks:true});return true;}});
+  expect(asked).toBe(1);expect(readFileSync(join(viaPort,"g.txt"),"utf8")).toBe("two");
+  const fallback=join(root,"fallback");
+  await snapshotCloneTreeV1(source,fallback,undefined,{platform:process.platform==="darwin"?"darwin":"linux",directoryClone:async()=>false});
+  expect(readFileSync(join(fallback,"a/b/f.txt"),"utf8")).toBe("one");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

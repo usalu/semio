@@ -1,0 +1,7 @@
+# Native Replay Original Custody
+
+`KernelPoolState::advance_product_replay` runs the original actor while a product replay claim awaits its terminal, then runs verification profiles under a product replay authority. These are different ownership phases: forwarding the latter as user-visible work can duplicate effects. Both the explicit client advance and the pool idle advance currently discard complete `ExchangeOutcome` values.
+
+The existing native frame publication pump accepts only fault, history and UI scope. It has no owner-preserving route for `ExchangeOutcome.effects`, `typed_results`, or operation terminal frames. Native typed pages have already been acknowledged before reaching this point, so dropping them during projection is irreversible. A correct handoff needs admission before the original turn, one bounded slot retaining the full original outcome, an exact actor and instance owner, backpressure before the next original turn, and a frame take that either applies or explicitly retires every page, frame and effect. The verification profile outcomes require a separate non-publishing disposition. The shell must not attach an old instance outcome to a replacement session.
+
+No production code was changed and no test was run in this investigation. Returning the first `advance_product_replay` outcome from `KernelClient` alone would leave idle outcomes lost and can admit verification effects as original.

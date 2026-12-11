@@ -13,6 +13,9 @@ const BASE64_URL_ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm
 #[path = "🎮️cursor/🦀️.rs"]
 mod cursor;
 pub use cursor::{Base64DecodeCursor, Base64DecodeOutcome, Base64DecodeParts, Base64DecodeReceipt, Base64DecodeState, Base64Input, Base64InputRange};
+#[path = "🎮️encode/🦀️.rs"]
+mod encode_cursor;
+pub use encode_cursor::{Base64EncodeCursor,Base64EncodeGrant,Base64EncodeParts,Base64EncodeReceipt};
 
 /// 📍️ Bounded base64 work uses bytes for Encode and ASCII characters for Validate or Decode.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]

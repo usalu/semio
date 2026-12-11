@@ -1,4 +1,11 @@
 import{test,expect}from"bun:test";
+import{readFileSync}from"node:fs";
 import*as owner from"../../../../../../../../🟦️.ts";
 import fixture from"../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json";
+import Ajv from"ajv";
+import addFormats from"ajv-formats";
+import schema from"../../🔣️.json";
+import{parseIso16757Snapshot}from"../../🟦️.ts";
+import type5Snapshot from"../../../../🧪️tests/🧫️fixtures/🧬️mutations/🖼️set-product-type5-evidence/✅apply/🔣️.after.json";
 test("ISO16757 public owner declares complete semantic relational capability",()=>{for(const name of fixture.capabilityExports)expect(Object.hasOwn(owner,name)).toBe(true)});
+test("ISO16757 aggregate Type 5 evidence agrees with independent JSON Schema",()=>{const value:any=structuredClone(type5Snapshot),product=value.catalogue.products[0];product.type5.recognition={result:"recognized",assessedClassId:"class",assessedGeometryFingerprint:"sha256:abc",assessor:"reviewer",assessedAt:"2026-12-10T12:00:00Z"};product.variants.push({id:"variant",parameterValues:{},propertyValues:[],articleNumber:null,geometryId:null,type5:{geometryId:"variant-geometry",recognition:null}});const ajv=new Ajv({strict:false});addFormats(ajv);const validate=ajv.compile(schema);expect(validate(value)).toBe(true);const parsed=parseIso16757Snapshot(value);expect(parsed.catalogue.products[0]!.type5).toEqual(product.type5);expect(parsed.catalogue.products[0]!.variants[0]!.type5).toEqual(product.variants[0].type5);const invalid=structuredClone(value);invalid.catalogue.products[0].type5.recognition.result="unknown";expect(validate(invalid)).toBe(false);expect(()=>parseIso16757Snapshot(invalid)).toThrow();invalid.catalogue.products[0].type5.recognition.result="recognized";for(const line of readFileSync(new URL("./type5-time.tsv",import.meta.url),"utf8").trim().split("\n")){const [timestamp,expected]=line.split("\t");invalid.catalogue.products[0].type5.recognition.assessedAt=timestamp;expect(validate(invalid)).toBe(expected==="1")}});

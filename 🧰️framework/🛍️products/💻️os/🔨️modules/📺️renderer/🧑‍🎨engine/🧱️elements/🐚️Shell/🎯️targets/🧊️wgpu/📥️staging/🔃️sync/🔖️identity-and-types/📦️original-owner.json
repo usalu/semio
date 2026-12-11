@@ -1,0 +1,17 @@
+{
+  "description": "Only the exact current mounted Hub document and plugin generation may open an original.",
+  "plugin": "layout",
+  "instance": 7,
+  "generation": 3,
+  "space": "space-a",
+  "document": "document-a",
+  "link": "drawing",
+  "refuse": [
+    "plugin",
+    "instance",
+    "generation",
+    "actorUri",
+    "documentKey",
+    "local"
+  ]
+}

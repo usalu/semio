@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"label": "a unit restored twice keeps the inode of its output and its hard link", "first": "payload-a", "second": "payload-a", "inodeKept": true},
+    {"label": "an output that holds other bytes is replaced by the cached ones", "first": "payload-a", "second": "payload-b", "inodeKept": false}
+  ]
+}

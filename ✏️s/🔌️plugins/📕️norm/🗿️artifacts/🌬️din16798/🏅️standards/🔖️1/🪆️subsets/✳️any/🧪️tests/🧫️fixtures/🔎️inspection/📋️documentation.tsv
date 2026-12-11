@@ -1,0 +1,13 @@
+case	originalState	originalBasis	alterationState	alterationBasis	design	characteristics	maintenance	survey	report	recommendations	prep	minimum
+reviewed-both	reviewed	archive-A	reviewed	appendix-B	D-1	S-2	M-3	V-4	R-5	R-5-p6	1	1
+no-alterations	reviewed	archive-A	noneKnown	asset-log	D-1	S-2	M-3	V-4	R-5	R-5-p6	1	1
+no-available-documents	noneAvailable	archive-search	noneAvailable	owner-search	walkthrough	S-2	M-3	V-4	R-5	R-5-p6	1	1
+unassessed-alterations	reviewed	archive-A	availableUnassessed	appendix-B	D-1	S-2	M-3	V-4	R-5	R-5-p6	0	0
+unknown-alterations	reviewed	archive-A	unknown		D-1	S-2	M-3	V-4	R-5	R-5-p6	0	0
+original-unconfirmed	unknown		noneKnown	asset-log	D-1	S-2	M-3	V-4	R-5	R-5-p6	0	0
+claimed-absence-without-search	noneAvailable	 	noneKnown	asset-log	D-1	S-2	M-3	V-4	R-5	R-5-p6	0	0
+reviewed-without-reference	reviewed		noneKnown	asset-log	D-1	S-2	M-3	V-4	R-5	R-5-p6	0	0
+missing-site-visit	reviewed	archive-A	noneKnown	asset-log	D-1	S-2	M-3		R-5	R-5-p6	0	0
+missing-maintenance-section	reviewed	archive-A	noneKnown	asset-log	D-1	S-2		V-4	R-5	R-5-p6	0	1
+missing-recommendations	reviewed	archive-A	noneKnown	asset-log	D-1	S-2	M-3	V-4	R-5		1	0
+missing-report	reviewed	archive-A	noneKnown	asset-log	D-1	S-2	M-3	V-4		R-5-p6	1	0

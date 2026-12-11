@@ -18,7 +18,7 @@ use std::{marker::PhantomData, mem::size_of};
 type Command = SnapshotEditingCommand<XlsxEditorCommand>;
 
 const STAGE: &str = "xlsx-create-array-formula";
-const PREVIEW: &[u8] = "{\"en\":\"Preparing array formula\",\"de\":\"Matrixformel wird vorbereitet\"}".as_bytes();
+
 
 /// 🧮 Adapts the original array-creation owner and its paid resources to retained command turns.
 #[derive(Default)]
@@ -36,6 +36,8 @@ where
     >,
 {
     fn tool_id(&self) -> &'static str { "create-array-formula" }
+
+    fn reports_progress(&self) -> bool { false }
 
     fn extent(
         &self,
@@ -77,9 +79,12 @@ where
         let before = cx.retained_progress();
         let step = self.creation.advance(&input.snapshot_read, snapshot, &mut output, cx)?;
         Ok(match step {
-            ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: PREVIEW },
-            ArrayCreationStep::Pending => ArtifactCommandWorkStep::Progress { stage: STAGE, preview: PREVIEW },
+            ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: b"" },
+            ArrayCreationStep::Pending => ArtifactCommandWorkStep::LiveProgress { stage: STAGE },
             ArrayCreationStep::Emitted => ArtifactCommandWorkStep::Complete(output.ok_or_else(|| ValueError::invariant("array creation emitted no mutation pages"))?),
+            ArrayCreationStep::InvalidRange => return Err(super::xlsx_array_create_range_fault(None).into()),
+            ArrayCreationStep::InvalidFormula => return Err(super::xlsx_array_create_formula_fault(None).into()),
+            ArrayCreationStep::Unavailable => return Err(super::xlsx_array_create_unavailable_fault(None).into()),
             ArrayCreationStep::Refused(reason) => return Err(ValueError::invariant(reason).into()),
             ArrayCreationStep::CloseRequired => return Err(ValueError::invariant("array creation requires original retirement").into()),
         })

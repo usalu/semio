@@ -65,8 +65,6 @@ $env:TMPDIR = "$lane/x"
 $env:CARGO_HOME = 'J:/t/codex-fem-camera/cargo'
 $env:CARGO_BUILD_BUILD_DIR = "$lane/b"
 $env:CARGO_TARGET_DIR = "$lane/t"
-$env:CARGO_BUILD_RUSTC = 'C:/Users/Ueli/.rustup/toolchains/nightly-2026-07-20-x86_64-pc-windows-msvc/bin/rustc.exe'
-$env:RUSTC = $env:CARGO_BUILD_RUSTC
 $env:CARGO_CACHE_AUTO_CLEAN_FREQUENCY = 'never'
 $env:CARGO_PROFILE_PROTOTYPE_INCREMENTAL = 'false'
 $env:SEMIO_BUILD_MODE = 'prototype'
@@ -80,7 +78,7 @@ if ($Retirement) {
     $cargoStart += '--config', ('build.build-dir="' + "$lane/b" + '"')
 }
 $metadataOutput = Join-Path $work "fem-wgpu-frozen-$label-metadata.json"
-repo tools exec --light cargo -- @cargoStart --config 'build.rustc-wrapper=""' --config $compilerEnv metadata --offline --format-version 1 --filter-platform wasm32-unknown-unknown --manifest-path $manifest > $metadataOutput
+repo tools exec --light cargo -- @cargoStart --config $compilerEnv metadata --offline --format-version 1 --filter-platform wasm32-unknown-unknown --manifest-path $manifest > $metadataOutput
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 repo tools exec --light bun -- (Join-Path $PSScriptRoot 'verify-detached-cargo-lock.ts') (Join-Path $root 'Cargo.lock') $lock
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -102,5 +100,5 @@ if ($StoreUnoptimized) {
     $storeProfile += '--config', 'profile.prototype.package."semio-os-store-durable-group-wire".opt-level=0'
     $storeProfile += '--config', 'profile.prototype.package."semio-os-store-durable-group-wire".incremental=false'
 }
-repo tools exec cargo -- @cargoStart --config 'build.rustc-wrapper=""' --config $compilerEnv --config $configuration @storeProfile build --offline --locked --jobs 3 --manifest-path $manifest --profile prototype --target wasm32-unknown-unknown -p semio-renderer-wgpu-component --lib *> (Join-Path $work "fem-wgpu-frozen-$label-build.log")
+repo tools exec cargo -- @cargoStart --config $compilerEnv --config $configuration @storeProfile build --offline --locked --jobs 3 --manifest-path $manifest --profile prototype --target wasm32-unknown-unknown -p semio-renderer-wgpu-component --lib *> (Join-Path $work "fem-wgpu-frozen-$label-build.log")
 exit $LASTEXITCODE

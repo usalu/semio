@@ -1,85 +1,60 @@
-/** 🧟️ Contract: an attached cache image of the checkout whose file is gone is detached (politely, then by force), a live image, a held volume and a foreign image are never touched.
- * @see ../🟦️.ts */
-import{expect,test}from"bun:test";
-import{mkdtempSync,rmSync,mkdirSync}from"node:fs";
-import{tmpdir}from"node:os";
-import{join}from"node:path";
-import{orphanImageAttachedV1,orphanImageVerdictV1,realOrphanImagePortsV1,sweepOrphanImagesV1,ORPHAN_IMAGE_POLICY_V1 as P,type OrphanImagePortsV1}from"../🟦️.ts";
+/** 🧟️ Contract: an image attached below the cache directory of the checkout whose file is gone is detached politely, by force only while no process holds it, and kept otherwise; a live or foreign image is never touched. The decision table equals an independent Python model. Scripted ports only: no test touches a real device.
+ * @see ../🧬️schema/🔣️.json */
+import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {ORPHAN_IMAGE_POLICY_V1,orphanImageAttachedV1,orphanImageVerdictV1,sweepOrphanImagesV1,type OrphanImageAttachV1,type OrphanImagePortsV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
-const plist=`<dict><key>images</key><array>
-<dict><key>image-path</key><string>/w/.cache/b/r/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk6</string></dict><dict><key>dev-entry</key><string>/dev/disk7</string><key>mount-point</key><string>/w/.cache/b/r/m</string></dict></array></dict>
-<dict><key>image-path</key><string>/Library/Dev &amp; Sim/x.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk40</string></dict></array></dict>
-</array></dict>`;
+const python=testPythonV1()??"python3",bools=[false,true],holderRows=[null,0,2];
+const facts=bools.flatMap(inScope=>bools.flatMap(exists=>bools.flatMap(device=>holderRows.map(holders=>({inScope,exists,device,holders})))));
 
-test("the attach table gives the image path, the whole disk and the mount points, unescaped",()=>{
- expect(orphanImageAttachedV1(plist)).toEqual([{image:"/w/.cache/b/r/fixed.dmg",device:"/dev/disk6",mounts:["/w/.cache/b/r/m"]},{image:"/Library/Dev & Sim/x.dmg",device:"/dev/disk40",mounts:[]}]);
+test("the policy equals the schema",()=>{expect(ORPHAN_IMAGE_POLICY_V1).toEqual(schema.policy);});
+
+test("the decision table equals an independent Python model on every combination",()=>{
+ const model=`import json,sys
+rows=json.load(sys.stdin)
+def verdict(f):
+    if not f["inScope"]: return ["keep","out-of-scope"]
+    if f["exists"]: return ["keep","image-live"]
+    if not f["device"]: return ["keep","no-device"]
+    if f["holders"] is None: return ["keep","holders-unknown"]
+    if f["holders"]>0: return ["keep","held"]
+    return ["detach","file-gone"]
+print(json.dumps([verdict(row) for row in rows]))
+`;
+ const run=spawnSync(python,["-I","-c",model],{input:JSON.stringify(facts),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const expected=JSON.parse(run.stdout) as string[][];
+ facts.forEach((row,index)=>{const verdict=orphanImageVerdictV1(row);expect([verdict.action,verdict.reason],JSON.stringify(row)).toEqual(expected[index]);});
 });
 
-test("law: the verdict follows the decision table, as an independent model says",()=>{
- const cases:{inScope:boolean;exists:boolean;device:boolean;holders:number|null}[]=[];
- for(const inScope of[true,false])for(const exists of[true,false])for(const device of[true,false])for(const holders of[null,0,2])cases.push({inScope,exists,device,holders});
- const run=Bun.spawnSync(["python3","-I","-c",`import json,sys
-out=[]
-for c in json.loads(sys.stdin.read()):
-    if not c["inScope"]: r="keep:out-of-scope"
-    elif c["exists"]: r="keep:image-live"
-    elif not c["device"]: r="keep:no-device"
-    elif c["holders"] is None: r="keep:holders-unknown"
-    elif c["holders"]>0: r="keep:held"
-    else: r="detach:file-gone"
-    out.append(r)
-print(json.dumps(out))`],{stdin:new TextEncoder().encode(JSON.stringify(cases))});
- const expected=JSON.parse(run.stdout.toString()) as string[];
- expect(cases.map(row=>{const v=orphanImageVerdictV1(row);return`${v.action}:${v.reason}`;})).toEqual(expected);
+test("the attach table yields each image with its whole disk and mount points",()=>{
+ const plist=["<plist><array>",
+  "<dict><key>image-path</key><string>/w/.cache/b/a &amp; b/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk5</string></dict><dict><key>dev-entry</key><string>/dev/disk5s1</string><key>mount-point</key><string>/Volumes/a</string></dict></array></dict>",
+  "<dict><key>image-path</key><string>/x.dmg</string></dict>","</array></plist>"].join("\n");
+ expect(orphanImageAttachedV1(plist)).toEqual([{image:"/w/.cache/b/a & b/fixed.dmg",device:"/dev/disk5",mounts:["/Volumes/a"]},{image:"/x.dmg",device:undefined,mounts:[]}]);
 });
 
-const world=(table:readonly {image:string;device?:string;mounts?:string[]}[],options:{live?:string[];holders?:Record<string,number|null>;polite?:boolean;force?:boolean;holdersAfter?:number|null}={})=>{
- const calls:string[]=[];let probes=0;
- const ports:OrphanImagePortsV1={
-  attached:async()=>table.map(row=>({image:row.image,device:"device" in row?row.device:"/dev/disk"+(table.indexOf(row)+10),mounts:row.mounts??[row.image+".m"]})),
-  exists:path=>options.live?.includes(path)??false,
-  holders:async mounts=>{probes++;return probes>1&&options.holdersAfter!==undefined?options.holdersAfter:(options.holders!==undefined&&mounts[0]! in options.holders?options.holders[mounts[0]!]!:0);},
-  detach:async(device,force)=>{calls.push((force?"force ":"polite ")+device);return force?options.force??true:options.polite??true;},
- };
- return{ports,calls};
-};
-
-test("a gone image is detached politely; a failed polite detach is forced when no holder appeared; live, foreign, held and unreadable-holder images stay",async()=>{
- const root="/w",gone=`${root}/.cache/b/r/fixed.dmg`,live=`${root}/.cache/b/p/fixed.dmg`,foreign="/Library/x.dmg",held=`${root}/.cache/b/g/fixed.dmg`,blind=`${root}/.cache/b/n/fixed.dmg`;
- const a=world([{image:gone},{image:live},{image:foreign},{image:held},{image:blind}],{live:[live],holders:{[held+".m"]:3,[blind+".m"]:null}});
- const rows=await sweepOrphanImagesV1(root,a.ports,{dryRun:false});
- expect(rows.map(row=>`${row.image.split("/").slice(-2,-1)[0]}:${row.result}:${row.reason}`)).toEqual(["r:detached:polite","g:kept:held","n:kept:holders-unknown"]);
- expect(a.calls).toEqual(["polite /dev/disk10"]);
- const b=world([{image:gone}],{polite:false});
- expect((await sweepOrphanImagesV1(root,b.ports,{dryRun:false})).map(row=>row.result)).toEqual(["forced"]);expect(b.calls).toEqual(["polite /dev/disk10","force /dev/disk10"]);
- const c=world([{image:gone}],{polite:false,holdersAfter:2});
- expect((await sweepOrphanImagesV1(root,c.ports,{dryRun:false})).map(row=>`${row.result}:${row.reason}`)).toEqual(["kept:held"]);expect(c.calls).toEqual(["polite /dev/disk10"]);
- const d=world([{image:gone}],{polite:false,force:false});
- expect((await sweepOrphanImagesV1(root,d.ports,{dryRun:false})).map(row=>row.result)).toEqual(["failed"]);
+const attach=(name:string,disk:number):OrphanImageAttachV1=>({image:"/w/.cache/b/"+name+"/fixed.dmg",device:"/dev/disk"+disk,mounts:["/Volumes/"+name]});
+const ports=(table:readonly OrphanImageAttachV1[],over:Partial<OrphanImagePortsV1>&{live?:readonly string[]},calls:string[]):OrphanImagePortsV1=>({
+ attached:async()=>table,exists:path=>(over.live??[]).some(name=>path.includes("/"+name+"/")),
+ holders:over.holders??(async()=>0),detach:over.detach??(async(device,force)=>{calls.push(device+(force?" force":""));return true;}),
 });
 
-test("a dry run detaches nothing, the limit keeps the rest, an unreadable table answers nothing",async()=>{
- const root="/w",table=Array.from({length:P.maximumImages+2},(_,index)=>({image:`${root}/.cache/b/x${index}/fixed.dmg`}));
- const dry=world(table);expect((await sweepOrphanImagesV1(root,dry.ports,{dryRun:true})).filter(row=>row.reason==="dry-run")).toHaveLength(P.maximumImages);expect(dry.calls).toEqual([]);
- const real=world(table);const rows=await sweepOrphanImagesV1(root,real.ports,{dryRun:false});expect(rows.filter(row=>row.result==="detached")).toHaveLength(P.maximumImages);expect(rows.filter(row=>row.reason==="limit")).toHaveLength(2);
- expect(await sweepOrphanImagesV1(root,{...real.ports,attached:async()=>null},{dryRun:false})).toEqual([]);
+test("only attached images below the scope whose file is gone are swept: polite, forced, held",async()=>{
+ const calls:string[]=[],table=[attach("live",2),attach("gone",3),attach("busy",4),attach("held",5),{image:"/elsewhere/fixed.dmg",device:"/dev/disk9",mounts:[]}];
+ const rows=await sweepOrphanImagesV1("/w",ports(table,{live:["live"],detach:async(device,force)=>{calls.push(device+(force?" force":""));return device==="/dev/disk3"||force&&device==="/dev/disk4";},holders:async mounts=>mounts[0]==="/Volumes/held"?1:0},calls),{dryRun:false});
+ expect(rows.map(row=>[row.device,row.result,row.reason])).toEqual([["/dev/disk3","detached","polite"],["/dev/disk4","forced","force"],["/dev/disk5","kept","held"]]);
+ expect(calls).toEqual(["/dev/disk3","/dev/disk4","/dev/disk4 force"]);
 });
 
-const darwin=process.platform==="darwin"?test:test.skip;
-darwin("hdiutil itself: an image whose file was deleted while attached is detached by the sweep and gone from the attach table",async()=>{
- const root=mkdtempSync(join(tmpdir(),"orphan-img-")),dir=join(root,".cache","b","z");mkdirSync(dir,{recursive:true});
- const image=join(dir,"fixed.dmg"),make=Bun.spawnSync(["hdiutil","create","-size","8m","-fs","HFS+","-volname","orphan","-ov",image]);
- try{
-  if(make.exitCode!==0)return;
-  const attach=Bun.spawnSync(["hdiutil","attach","-nobrowse","-mountpoint",join(dir,"m"),image].filter(Boolean) as string[]);
-  if(attach.exitCode!==0)return;
-  rmSync(image,{force:true});
-  const ports=realOrphanImagePortsV1(),rows=await sweepOrphanImagesV1(root,ports,{dryRun:false});
-  expect(rows.map(row=>row.result)).toEqual(["detached"]);
-  const table=await ports.attached();expect((table??[]).some(row=>row.image.startsWith(root))).toBe(false);
- }finally{
-  const info=Bun.spawnSync(["hdiutil","info"]).stdout.toString();const hit=info.split("====").find(block=>block.includes(root));const device=/(\/dev\/disk\d+)/.exec(hit??"")?.[1];
-  if(device)Bun.spawnSync(["hdiutil","detach","-force",device]);
-  rmSync(root,{recursive:true,force:true});
- }
-},120000);
+test("a dry run, an unreadable table, a failed force and the limit keep the image",async()=>{
+ const calls:string[]=[],gone=Array.from({length:18},(_,index)=>attach("g"+index,10+index));
+ expect((await sweepOrphanImagesV1("/w",ports(gone.slice(0,1),{},calls),{dryRun:true})).map(row=>row.reason)).toEqual(["dry-run"]);
+ expect(calls).toEqual([]);
+ expect(await sweepOrphanImagesV1("/w",{...ports([],{},calls),attached:async()=>null},{dryRun:false})).toEqual([]);
+ expect((await sweepOrphanImagesV1("/w",ports(gone.slice(0,1),{detach:async()=>false},calls),{dryRun:false})).map(row=>row.reason)).toEqual(["detach-failed"]);
+ const limited=await sweepOrphanImagesV1("/w",ports(gone,{},calls),{dryRun:false});
+ expect(limited.filter(row=>row.reason==="limit")).toHaveLength(2);expect(calls).toHaveLength(16);
+});

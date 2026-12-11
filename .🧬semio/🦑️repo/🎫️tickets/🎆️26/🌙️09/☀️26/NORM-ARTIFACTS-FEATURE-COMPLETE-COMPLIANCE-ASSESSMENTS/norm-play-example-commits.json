@@ -1,0 +1,90 @@
+[
+ {
+  "name": "initial",
+  "target": "curated",
+  "after": 0,
+  "id": "curated",
+  "sequence": "17",
+  "result": 17
+ },
+ {
+  "name": "pending",
+  "target": "alternate",
+  "after": 17,
+  "id": "curated",
+  "sequence": "17",
+  "result": null
+ },
+ {
+  "name": "wrong-example-new-sequence",
+  "target": "alternate",
+  "after": 17,
+  "id": "curated",
+  "sequence": "18",
+  "result": null
+ },
+ {
+  "name": "duplicate",
+  "target": "alternate",
+  "after": 17,
+  "id": "alternate",
+  "sequence": "17",
+  "result": null
+ },
+ {
+  "name": "out-of-order",
+  "target": "alternate",
+  "after": 17,
+  "id": "alternate",
+  "sequence": "16",
+  "result": null
+ },
+ {
+  "name": "committed-alternate",
+  "target": "alternate",
+  "after": 17,
+  "id": "alternate",
+  "sequence": "20",
+  "result": 20
+ },
+ {
+  "name": "committed-restored",
+  "target": "curated",
+  "after": 20,
+  "id": "curated",
+  "sequence": "24",
+  "result": 24
+ },
+ {
+  "name": "fractional",
+  "target": "curated",
+  "after": 20,
+  "id": "curated",
+  "sequence": "24.5",
+  "result": null
+ },
+ {
+  "name": "overflow",
+  "target": "curated",
+  "after": 20,
+  "id": "curated",
+  "sequence": "9007199254740992",
+  "result": null
+ },
+ {
+  "name": "no-receipt",
+  "target": "curated",
+  "after": 0,
+  "id": null,
+  "sequence": null,
+  "result": null
+ },
+ {
+  "name": "id-without-sequence",
+  "target": "curated",
+  "after": 0,
+  "id": "curated",
+  "sequence": null,
+  "result": null
+ }
+]

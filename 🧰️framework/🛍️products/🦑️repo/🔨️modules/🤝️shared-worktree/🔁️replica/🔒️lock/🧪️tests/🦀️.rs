@@ -82,6 +82,21 @@ fn a_bilingual_finding_of_the_delete_breaker_is_carried_by_the_health_record_and
 }
 
 #[test]
+fn the_heartbeat_of_its_own_timer_renews_the_record_and_says_verifying_like_the_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["healthPulse"].as_array().unwrap() {
+        let got = health::pulse(&case["last"], case["wallMs"].as_u64().unwrap(), case["phase"].as_str().unwrap(), case["minimum"].as_u64().unwrap());
+        let want = case["want"].as_object().map(|fields| { let mut record = case["last"].clone(); for (key, value) in fields { record[key] = value.clone(); } record });
+        assert_eq!(got, want, "{}", case["name"]);
+    }
+    let local = paths(&scratch("pulse"));
+    let health = json!({"version": 1, "wallMs": 1, "pid": 2, "code": "a".repeat(64), "store": "ok", "storeSinceMs": 0, "pending": null, "failures": [], "trust": {"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}});
+    let next = health::pulse(&health, 5000, "walk", 1000).unwrap();
+    health::write(&local, &next).unwrap();
+    assert_eq!(health::read(&local).unwrap()["sweep"], json!({"state": "verifying", "phase": "walk", "sinceMs": 1}));
+}
+
+#[test]
 fn the_health_record_is_validated_on_write_and_read() {
     let local = paths(&scratch("health"));
     let health = json!({"version": 1, "wallMs": 1, "pid": 2, "code": "a".repeat(64), "store": "ok", "storeSinceMs": 0, "pending": null, "failures": [], "trust": {"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}});

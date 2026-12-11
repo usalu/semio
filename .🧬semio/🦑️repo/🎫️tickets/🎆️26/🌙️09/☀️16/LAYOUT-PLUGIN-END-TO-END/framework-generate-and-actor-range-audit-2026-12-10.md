@@ -1,0 +1,5 @@
+# Framework Generate Prerequisite and Actor Range
+
+The live `os-hub-ts:two-client-e2e` target has started the framework Rust `generate` prerequisite, PID 93428. Lease metadata reported `repo:compiler-writer:headroom`, with registry and toolchain leases; no Cargo child was visible at the snapshot. Its script selects the exact `typegen_tests::exports_typescript_bindings` library test to refresh the framework TypeScript manifest. The outer target had not reported a terminal result. No duplicate or bypass was launched.
+
+There is a conditional cross-boundary range mismatch: Hub `original_query_identity_matches` accepts a session actor identity up to 4096 bytes, but `OriginalQueryActorReceiver` rejects any identity over `MOUNTED_ACTOR_TEXT_BYTES = 256`. Thus an otherwise admitted 257–4096-byte actor would fail at the guest boundary. This review did not establish whether the actual socket grant issuer can produce such an identity; do not treat it as a reproduced production failure until issuance limits are checked. The bounded 192-byte guest result buffer is sufficient for the maximum 32-byte array encoded in the available-result JSON.

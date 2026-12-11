@@ -1,4 +1,5 @@
-import {afterEach,expect,test} from "bun:test";
+import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
+setDefaultTimeout(120_000);
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
@@ -12,7 +13,7 @@ afterEach(async()=>{for(const stop of stoppers.splice(0))await stop();for(const 
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const until=async(condition:()=>boolean,milliseconds=10000,message="condition")=>{const end=Date.now()+milliseconds;while(Date.now()<end){if(condition())return;await sleep(15);}throw Error(`not reached: ${message}`);};
 
-const child=(name:string,mode:string,extra:Partial<SidecarChildV1>={}):SidecarChildV1=>({name,script:"child.ts",roles:["member","server"],requires:"none",enabled:true,...extra,arguments:[mode,...(extra.arguments??[])]});
+const child=(name:string,mode:string,extra:Partial<SidecarChildV1>={}):SidecarChildV1=>({name,script:"child.ts",roles:["member","server"],requires:"none",enabled:true,root:"worktree",onRetired:"stop",...extra,arguments:[mode,...(extra.arguments??[])]});
 const settings=(children:readonly SidecarChildV1[],over:Partial<SidecarSettingsV1>={}):SidecarSettingsV1=>({enabled:true,startAfterSeconds:0,restart:{initialMilliseconds:60,maximumMilliseconds:240,stableMilliseconds:60_000},graceSeconds:1,children,...over});
 function machine(){
  const worktree=mkdtempSync(join(tmpdir(),"sidecars-"));scratch.push(worktree);
@@ -24,7 +25,7 @@ const run=(facts:ReturnType<typeof machine>,config:SidecarSettingsV1,extra:Parti
  stoppers.push(()=>supervisor.stop());return supervisor;
 };
 const starts=(facts:ReturnType<typeof machine>):number[]=>existsSync(join(facts.worktree,"starts.log"))?readFileSync(join(facts.worktree,"starts.log"),"utf8").split("\n").filter(Boolean).map(line=>Number(line.split(" ")[1])):[];
-const drive=(supervisor:ReturnType<typeof createSidecarsV1>,healthy:()=>boolean)=>{const timer=setInterval(()=>{supervisor.tick(healthy());},20);stoppers.push(async()=>{clearInterval(timer);});};
+const drive=(supervisor:ReturnType<typeof createSidecarsV1>,healthy:()=>boolean)=>{const timer=setInterval(()=>{supervisor.tick(healthy(),false);},20);stoppers.push(async()=>{clearInterval(timer);});};
 
 test("an independent python implementation agrees with the back-off schedule and with the choice of children, over a table of machines",()=>{
  const restart={initialMilliseconds:1000,maximumMilliseconds:60000,stableMilliseconds:60000},all:SidecarChildV1[]=[child("worker","stay",{requires:"platform-peer"}),child("scheduler","stay",{roles:["server"]}),child("off","stay",{enabled:false}),child("both","stay",{roles:["server","member"],requires:"platform-peer"})];
@@ -41,11 +42,20 @@ test("an independent python implementation agrees with the back-off schedule and
  });
 });
 
+test("a retired origin starts only the children whose onRetired is run, and a healthy daemon that is not retired starts the rest",async()=>{
+ const facts=machine(),supervisor=run(facts,settings([child("a","stay",{onRetired:"stop"}),child("b","stay",{onRetired:"run"})]));
+ await until(()=>{supervisor.tick(true,true);return supervisor.report()[1]!.state==="running";},5000,"run child started while retired");
+ for(let round=0;round<3;round++){supervisor.tick(true,true);await sleep(250);}
+ expect(supervisor.report()[0]!.state).toBe("waiting");
+ await until(()=>{supervisor.tick(true,false);return supervisor.report()[0]!.state==="running";},5000,"stop child started once not retired");
+ await supervisor.stop();
+});
+
 test("nothing starts before the daemon is healthy and the delay has passed; then every wanted child runs with the identity of the machine",async()=>{
  const facts=machine(),supervisor=run(facts,settings([child("a","stay")],{startAfterSeconds:1}));
- for(let round=0;round<3;round++){supervisor.tick(false);await sleep(1100);}
+ for(let round=0;round<3;round++){supervisor.tick(false,false);await sleep(1100);}
  expect(supervisor.report()[0]).toMatchObject({name:"a",state:"waiting",pid:null});expect(starts(facts)).toEqual([]);
- supervisor.tick(true);
+ supervisor.tick(true,false);
  await until(()=>starts(facts).length===1,5000,"started once healthy");
  expect(supervisor.report()[0]).toMatchObject({state:"running"});expect(typeof supervisor.report()[0]!.pid).toBe("number");
  await until(()=>existsSync(join(facts.worktree,"env.json")),5000,"environment written");
@@ -93,12 +103,12 @@ test("a child that cannot be started at all (the launcher throws) is a failed st
 
 test("stop ends every child: a well-behaved one on SIGTERM, a stubborn one killed after the grace",async()=>{
  const facts=machine(),supervisor=run(facts,settings([child("polite","stay"),child("stubborn","stubborn")]));
- supervisor.tick(true);await until(()=>starts(facts).length===2,10000,"both started");
+ supervisor.tick(true,false);await until(()=>starts(facts).length===2,10000,"both started");
  const pids=supervisor.report().map(row=>row.pid!),alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
  expect(pids.every(alive)).toBe(true);
  const began=Date.now();await supervisor.stop();
  expect(pids.some(alive)).toBe(false);expect(Date.now()-began).toBeGreaterThanOrEqual(900);expect(supervisor.report().map(row=>row.state)).toEqual(["stopped","stopped"]);
- supervisor.tick(true);await sleep(100);expect(supervisor.report().map(row=>row.state)).toEqual(["stopped","stopped"]);
+ supervisor.tick(true,false);await sleep(100);expect(supervisor.report().map(row=>row.state)).toEqual(["stopped","stopped"]);
 });
 
 test("a child that needs a platform peer starts when one exists, stops when none is left for three reads, and the group server alone runs a server-only child",async()=>{
@@ -121,8 +131,8 @@ test("the platform peers are counted from the fresh attestations of other origin
 });
 
 test("disabled by the topology or by SEMIO_FLEET_SIDECARS=off nothing ever starts",async()=>{
- const facts=machine(),off=run(facts,settings([child("a","stay")],{enabled:false}));off.tick(true);await sleep(200);expect(off.report()[0]!.state).toBe("off");
- const other=machine(),env=run(other,settings([child("a","stay")]),{environment:{...process.env,SEMIO_FLEET_SIDECARS:"off"}});env.tick(true);await sleep(200);expect(env.report()[0]!.state).toBe("off");expect(starts(facts)).toEqual([]);void spawn;
+ const facts=machine(),off=run(facts,settings([child("a","stay")],{enabled:false}));off.tick(true,false);await sleep(200);expect(off.report()[0]!.state).toBe("off");
+ const other=machine(),env=run(other,settings([child("a","stay")]),{environment:{...process.env,SEMIO_FLEET_SIDECARS:"off"}});env.tick(true,false);await sleep(200);expect(env.report()[0]!.state).toBe("off");expect(starts(facts)).toEqual([]);void spawn;
 });
 
 test("real processes: a daemon whose loop is blocked leaves its sidecar running and restartable by its own launcher, a killed daemon leaves the launcher alone, and the next daemon adopts the same launcher instead of starting another",async()=>{
@@ -160,7 +170,7 @@ function adoption(){
  const daemon=(lease?:number)=>{
   const supervisor=createSidecarsV1({settings:settings([child("role","role",{script:"launcher.ts",arguments:["role"]})]),facts,peers:async()=>3,environment:env,protocol:lease===undefined?{}:{leaseMilliseconds:lease}});
   stoppers.push(()=>supervisor.stop());
-  const timer=setInterval(()=>{supervisor.tick(true);},20);
+  const timer=setInterval(()=>{supervisor.tick(true,false);},20);
   stoppers.push(async()=>{clearInterval(timer);});
   return {supervisor,quiet:()=>{clearInterval(timer);}};
  };

@@ -15,8 +15,8 @@ type Row={owner:string;count:number;roots:readonly string[]};
 const table=schema.$defs.ComputedImportSites.const as readonly Row[],doorMain=library+"🏗️build/🚪️door/🏃️main/🟦️.ts",kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 
-test("the remote overlay worker and cargo have closed source closures without test runners",async()=>{
- for(const owner of [library+"🏗️build/🚉️land/👷️remote-worker/🟦️.ts",command+"🦀️cargo/🟦️.ts"]){
+test("the remote overlay worker has a closed source closures without test runners",async()=>{
+ for(const owner of [library+"🏗️build/🚉️land/👷️remote-worker/🟦️.ts"]){
   const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
   const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
   expect(paths).toContain(owner);

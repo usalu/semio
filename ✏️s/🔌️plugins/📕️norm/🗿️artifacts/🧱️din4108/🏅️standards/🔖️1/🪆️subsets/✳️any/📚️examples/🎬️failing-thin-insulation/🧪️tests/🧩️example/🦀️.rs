@@ -11,7 +11,7 @@ async fn failing_dsl_decodes_with_named_failures() {
     let fails: Vec<_> = report.failing().map(|c| c.id.as_str()).collect();
     assert!(fails.len() >= 2, "fails={fails:?}");
     assert!(fails.iter().any(|id| id.contains("table3") && id.contains("wall-north")), "{fails:?}");
-    assert!(fails.iter().any(|id| *id == "din4108-7.n50" || id.contains("summer") || id.contains("frsi")), "{fails:?}");
+    assert!(fails.iter().any(|id| id.contains("summer") || id.contains("frsi")), "{fails:?}");
     let frsi = report.checks.iter().find(|c| c.id == "din4108-2.frsi.wall-north").expect("frsi");
     assert_eq!(frsi.status, CheckStatus::Fail);
     for check in report.failing() {

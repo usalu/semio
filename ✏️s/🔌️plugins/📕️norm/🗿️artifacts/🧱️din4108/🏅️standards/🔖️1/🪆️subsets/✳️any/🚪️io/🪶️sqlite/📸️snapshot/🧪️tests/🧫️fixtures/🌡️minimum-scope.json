@@ -1,0 +1,167 @@
+[
+  {
+    "id": "below-12",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 11.99,
+    "connected": null,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "NotApplicable"
+  },
+  {
+    "id": "at-12",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 12,
+    "connected": null,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "Info"
+  },
+  {
+    "id": "below-19",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 18.99,
+    "connected": null,
+    "occupied": "yes",
+    "section": "6",
+    "expected": "NotApplicable"
+  },
+  {
+    "id": "at-19",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 19,
+    "connected": null,
+    "occupied": "yes",
+    "section": "6",
+    "expected": "Info"
+  },
+  {
+    "id": "connected-cold",
+    "room": "room-a",
+    "mode": "connected",
+    "heatedRoom": "room-b",
+    "direct": 25,
+    "connected": 11,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "NotApplicable"
+  },
+  {
+    "id": "connected-hot",
+    "room": "room-a",
+    "mode": "connected",
+    "heatedRoom": "room-b",
+    "direct": 5,
+    "connected": 19,
+    "occupied": "yes",
+    "section": "6",
+    "expected": "Info"
+  },
+  {
+    "id": "connected-reference-missing",
+    "room": "room-a",
+    "mode": "connected",
+    "heatedRoom": "",
+    "direct": 20,
+    "connected": 20,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "temperature-missing",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": null,
+    "connected": null,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "room-missing",
+    "room": "",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 20,
+    "connected": null,
+    "occupied": "yes",
+    "section": "5",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "occupied",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 20,
+    "connected": null,
+    "occupied": "yes",
+    "section": "8",
+    "expected": "Info"
+  },
+  {
+    "id": "nonoccupied",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 20,
+    "connected": null,
+    "occupied": "no",
+    "section": "8",
+    "expected": "NotApplicable"
+  },
+  {
+    "id": "occupation-unknown",
+    "room": "room-a",
+    "mode": "direct",
+    "heatedRoom": "",
+    "direct": 20,
+    "connected": null,
+    "occupied": "unknown",
+    "section": "8",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "explicitly-unheated",
+    "room": "room-a",
+    "mode": "unheated",
+    "heatedRoom": "",
+    "direct": null,
+    "connected": null,
+    "occupied": "unknown",
+    "section": "5",
+    "expected": "NotApplicable"
+  },
+  {
+    "id": "heating-unknown",
+    "room": "room-a",
+    "mode": "unknown",
+    "heatedRoom": "",
+    "direct": null,
+    "connected": null,
+    "occupied": "unknown",
+    "section": "5",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "connected-setpoint-missing",
+    "room": "room-a",
+    "mode": "connected",
+    "heatedRoom": "room-b",
+    "direct": null,
+    "connected": null,
+    "occupied": "unknown",
+    "section": "5",
+    "expected": "UnverifiedBasis"
+  }
+]

@@ -18,12 +18,14 @@ def in_scope(path):
 
 def classify(key):
     head,sep,rest=key.partition(":")
-    if head.startswith("git-broken-") or head in ("attest","skipped","watch","seal","entry-boot","skew","scan","compaction","unsupported"): return "neutral"
+    if head.startswith("git-broken-") or head in ("attest","skipped","watch","seal","entry-boot","skew","scan","compaction","unsupported","publish-held","stale-put-held","stale-base-write"): return "neutral"
     scoped=lambda: "manifest" if in_scope(rest) else "neutral"
+    if head=="blocked" and (rest=="publish-lag" or rest.endswith(":store-ahead")): return "wait"
     if head=="blocked":
         if rest.startswith("journal:"): return "manifest"
         if rest.startswith("objects:"): return "neutral"
         return scoped()
+    if head=="refused" and rest.endswith(":ignored"): return "neutral"
     if head in ("blocked-long","blob-wanted","entry-guard","refused","unstable"): return scoped()
     if head=="error":
         if rest.startswith("git:"): return "neutral"
@@ -50,10 +52,16 @@ def kind_of(key):
 def run(tracker):
     clean={"file":None,"directory":None,"walk":None}
     lost=[None,None]
+    waits={}
     for i,s in enumerate(tracker["steps"]):
         at=s["at"]
         if s["do"]=="failure":
-            if classify(s["key"])=="manifest": lost=[at,kind_of(s["key"])]
+            c=classify(s["key"])
+            if c=="manifest": lost=[at,kind_of(s["key"])]
+            elif c=="wait":
+                first=waits.setdefault(s["key"],at)
+                if at-first>=300000: lost=[at,"blocked-long"]
+        elif s["do"]=="resolved": waits.pop(s["key"],None)
         elif s["do"]=="lost": lost=[at,s["kind"]]
         elif s["do"]=="verified":
             old=clean[s["part"]]
@@ -69,6 +77,10 @@ def run(tracker):
 
 for item in FX["scopes"]:
     if in_scope(item["path"])!=item["inScope"]: bad.append("scope "+item["path"])
+for item in FX["drift"]:
+    age=item["ageMs"]
+    got="live" if item["hot"] or (age is not None and age<30000) else "outside-scope" if not in_scope(item["path"]) else "case-pair" if item["caseTwin"] else "drift"
+    if got!=item["expected"]: bad.append("drift "+item["name"])
 for item in FX["failures"]:
     if classify(item["key"])!=item["class"]: bad.append("failure "+item["name"])
 for item in FX["tiers"]:

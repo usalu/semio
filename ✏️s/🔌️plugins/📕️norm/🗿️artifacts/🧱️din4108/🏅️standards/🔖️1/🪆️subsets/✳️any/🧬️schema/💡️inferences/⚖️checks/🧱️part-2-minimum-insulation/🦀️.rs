@@ -4,6 +4,9 @@
 // #region 🔖️Part2
 use crate::*;
 
+#[path = "📋️scope/🦀️.rs"]
+pub(crate) mod scope;
+
 /// 🧱 Area-weighted surface mass m′ = Σ(ρ·d) [kg/m²] for Table 3 light/heavy columns.
 pub fn surface_mass_kg_m2(layers: &[LayerDocument]) -> f64 {
     layers.iter().map(layer_surface_mass_kg_m2).sum()

@@ -1,0 +1,9 @@
+# Retained React Unit Health — 2026-12-10
+
+Owner PID 46844 was running in cargo phase in repo fleet status, age 419 seconds, with current implementation marked progressing. Its owner log advanced from 10 compiled, 31 reused and 7 fleet units at 3.6–5.1 minutes to 10 compiled, 32 reused and 6 fleet units at 5.6 minutes. This is observed progress; it does not establish local fallback. No component had staged yet; the component-job log says it waits for a fleet slot.
+
+The remote execution capabilities probe answered, with six actions executing and four queued fleet-wide. These counts are not attributable solely to this owner. Compatible macOS workers reported no headroom. This suggests placement pressure but does not prove a deadlock or identify the six units.
+
+The authored rustc offload schema sets execution fallback to twice recorded local cost, bounded 30 seconds to 15 minutes for ordinary units; unknown ordinary units use 90 seconds. Linked units have a 20-minute cap and unknown deadline. These apply from execution, not owner elapsed time. Queue waits are independently bounded by 10 times measured p90, 60–300 seconds with at least 20 samples, otherwise 120 seconds. Beyond-host offers use an initial 20-second claim window extended by expected local wait up to 30 minutes; an unclaimed unit then attempts locally under the memory warden. Other phase bounds and retry behavior also apply. Actual unit type, recorded cost, phase, and effective deadline were not established.
+
+Supported automatic recovery is the built-in queue timeout or execution deadline and local compile fallback; the client also reattaches after 20 seconds of silence. Continue observing the existing owner and receipt counts. If a specific unit remains unchanged beyond its applicable phase deadline, inspect its offload event and worker/queue evidence via repo status before diagnosing timeout failure. No supported live manual intervention was established or performed.

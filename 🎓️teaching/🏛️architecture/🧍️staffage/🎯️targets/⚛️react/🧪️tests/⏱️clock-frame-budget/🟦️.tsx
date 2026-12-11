@@ -81,12 +81,12 @@ describe("⏱️ frame budget", () => {
     const first = preview.querySelector("svg")!.outerHTML;
     const count = commits;
     act(() => clock.step(4));
-    const expected = pipeline.figureFrame(walker, { kind: "clip", clip: walker.presentation.defaultClip, timeS: 4 / clock.state.fps }, {
+    const options = pipeline.depictionOptions({
       view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en", transparent: true,
       annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: true },
     });
     const reference = document.createElement("template");
-    reference.innerHTML = pipeline.inlineSvg(expected.scene);
+    reference.innerHTML = drawFigure(walker, options, { kind: "clip", clip: walker.presentation.defaultClip, timeS: 4 / clock.state.fps }).markup;
     expect(preview.querySelector("svg")!.outerHTML).not.toBe(first);
     expect(preview.querySelector("svg")!.outerHTML).toBe(reference.content.querySelector("svg")!.outerHTML);
     expect(commits).toBe(count);

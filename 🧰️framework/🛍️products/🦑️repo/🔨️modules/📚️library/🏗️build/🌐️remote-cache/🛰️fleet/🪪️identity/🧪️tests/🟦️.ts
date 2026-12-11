@@ -111,14 +111,15 @@ test("an admin signature is only accepted from the admin origin, and a registrat
  expect(await verifier(store).verify(request(member,"cache-write")),"edited registration breaks its own signature").toMatchObject({ok:false});
 });
 
-test("retiring an origin revokes it at once, re-admitting restores it, and a role key rotation retires only that role",async()=>{
+test("retiring an origin revokes its writes at once, keeps its cache reads, re-admitting restores it, and a role key rotation retires only that role",async()=>{
  const store=directory("store"),a=machine(store,"g1-m01"),b=machine(store,"g1-m02");await registration(a,store);await registration(b,store);
  const live=registry(store);
  const check=createFleetVerifierV1({registry:live,audience:"cache",startedAtMs:0});
  expect(await check.verify(request(a,"cache-read"))).toMatchObject({ok:true});
  writeFileSync(join(store,"v1","origins","g1-m01","retired.json"),JSON.stringify({version:1,originId:"g1-m01",by:"g1-m02",hlc:"1",wallMs:Date.now(),reason:"gone",retired:true}));
  await new Promise(done=>setTimeout(done,1100));
- expect(await check.verify(request(a,"cache-read")),"retired").toMatchObject({ok:false,reason:"retired"});
+ expect(await check.verify(request(a,"cache-write")),"retired writes").toMatchObject({ok:false,reason:"retired"});
+ expect(await check.verify(request(a,"cache-read")),"a paused origin keeps reading the content-addressed cache").toMatchObject({ok:true});
  expect(await check.verify(request(b,"cache-read")),"others unaffected").toMatchObject({ok:true});
  writeFileSync(join(store,"v1","origins","g1-m01","retired.json"),JSON.stringify({version:1,originId:"g1-m01",by:"g1-m02",hlc:"2",wallMs:Date.now(),reason:"back",retired:false}));
  await new Promise(done=>setTimeout(done,1100));

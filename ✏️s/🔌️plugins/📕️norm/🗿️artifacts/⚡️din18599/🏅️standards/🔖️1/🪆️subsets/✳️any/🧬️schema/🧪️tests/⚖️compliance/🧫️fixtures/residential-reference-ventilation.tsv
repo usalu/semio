@@ -1,0 +1,10 @@
+case	net_m3	gross_m3	eta	reference_hv_w_k	evidence_status
+exhaust-reference	240	300	0	61.2	info
+recovery-60-percent	240	300	0.6	61.2	info
+recovery-80-percent	240	300	0.8	61.2	info
+unit-upper-bound	240	300	1	61.2	info
+below-zero	240	300	-0.01	61.2	unverified
+above-unit	240	300	1.01	61.2	unverified
+unknown	240	300	NaN	61.2	unverified
+infinite	240	300	inf	61.2	unverified
+larger-geometry	400	500	0.6	102.0	info

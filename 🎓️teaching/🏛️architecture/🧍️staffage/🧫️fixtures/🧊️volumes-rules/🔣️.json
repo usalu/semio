@@ -113,7 +113,8 @@
     "volumes-copied",
     "volumes-slender",
     "volumes-views-disagree",
-    "volumes-connected"
+    "volumes-connected",
+    "volumes-drawing-cut"
   ],
   "limits": {
     "silhouetteIouElevation": 0.9,
@@ -485,6 +486,28 @@
           "op": "replace",
           "path": "/representations/100/geometry/front/id=head/ry",
           "value": 1.2
+        }
+      ]
+    },
+    {
+      "name": "a floor plan that cuts the figure at 0.5 m and marks nothing as cut",
+      "rule": "volumes-drawing-cut",
+      "scale": 100,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/representations/100/drawings",
+          "value": [
+            {
+              "id": "cut-plan",
+              "kind": "floor-plan",
+              "title": { "en": "Cut plan", "de": "Schnittplan" },
+              "viewpoint": "plan",
+              "facing": "forward",
+              "section": { "plane": 0.5, "label": { "en": "P-P", "de": "P-P" } },
+              "geometry": []
+            }
+          ]
         }
       ]
     }

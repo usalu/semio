@@ -1,0 +1,7 @@
+# Canvas Original Close Settlement
+
+The Store canvas-original worker keeps the exact socket owner until the Hub actually returns a terminal frame after cancellation, for both public and private-sink requests. Progress, opened and page frames already in flight are ignored during that close. A real error remains a failure. Invalid reads and corrupt pages report their failure once, send cancellation, and silently retain the ownership fence until terminal or disconnect; a new request cannot race the old Hub loan.
+
+The real signed Package consumer can finish its second pass before it issues its close effect. The worker now remembers a real `OriginalClosed` received after two complete sequential passes, or an empty source, and acknowledges the later close without sending a redundant cancel. An early close while a page is outstanding still fails. This protects the last page from being overwritten by an early terminal in the consumer's single-slot mailbox.
+
+The actual Store worker Vitest first reproduced three failures (`20261210T222631430Z-84928-w84mkz`). After the fix, nine tests passed (`20261210T222907011Z-87954-6jifsp`) through the ticket's light config. The cases cover public and sink cancellation, in-flight frame suppression, real cancellation failure, fence retention after invalid and corrupt input, premature close, both single- and multi-page two-pass completion, and empty-source close. The fixture's failure cases are language-neutral JSON. This is a focused Store-worker test, not a live Hub or browser acceptance run.

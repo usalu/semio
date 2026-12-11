@@ -1,0 +1,6 @@
+const {readRustSourceClosureV1}=await import(process.cwd()+"/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts");
+import {readdir,readFile} from "node:fs/promises";
+import {resolve,dirname,join} from "node:path";
+const root=process.cwd(),base=join(root,"✏️s/🔌️plugins/📕️norm/🗿️artifacts");
+async function walk(p){let out=[]; for(const e of await readdir(p,{withFileTypes:true})){if(e.isDirectory()){if(!["target","node_modules","🧪️tests"].includes(e.name))out.push(...await walk(join(p,e.name)));}else if(e.name==="Cargo.toml")out.push(join(p,e.name));}return out;}
+for(const file of await walk(base)){const t=await readFile(file,"utf8"),name=/^name\s*=\s*"([^"]+)"/m.exec(t)?.[1],path=/^\[lib\][\s\S]*?^path\s*=\s*"([^"]+)"/m.exec(t)?.[1];if(!name||!path)continue;const entry=resolve(dirname(file),path);try{const inputs=await readRustSourceClosureV1([entry],root,[],async p=>{try{return await readFile(p)}catch{return null}},undefined,undefined,false);let bytes=inputs.reduce((a,x)=>a+x.bytes,0);if(inputs.length>=30||bytes>=240000)console.log(JSON.stringify({name,files:inputs.length,bytes,entry:entry.slice(root.length+1)}));}catch(e){console.log(JSON.stringify({name,error:String(e).slice(0,200)}));}}

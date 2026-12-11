@@ -1,0 +1,7 @@
+# Held 5eab WGPU Build
+
+Retained cut `4f61b91476383c388a426c965b591a353a53e809a5b90067f6628951162051e0` could not be resumed: the first-party held snapshot lookup returned ENOENT for `/Users/ueli/.lv/o/3f08/c/4f61b9147638`. A fresh managed `--source-cut` captured `5eab37c6b486675242b085b477f8ca3dd12badedefb6cc2a2fd7b2d1ea80ae76`, with the renderer published and accepted before browser support. The descriptor emitter was stale and was rebuilt and published through its owned lane `q7134ea`.
+
+The matched guest failed before linking. Its managed component build reported E0599 in `✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/🦀️.rs:61:83`: `ArtifactExecutableIdentity::from_function_pointer` does not exist in that cut, whose identity type provides `named`. Component `semio-hub-raster-component` was not linked; run `20261209T210551735Z-72541-ywcqvr` exited 1. No browser smoke ran and no conclusion about scene paint is drawn. The independent source comparison recorded in run `20261209T212600210Z-36968-dpebtj` showed eight current scene-progress paths match 5eab, but this does not replace execution.
+
+The live stdio callsites were corrected by the concurrent owner. After the failed run released its leases, fresh managed WGPU `--source-cut` run `20261209T222135547Z-43780-0nh4kj` was started to capture those changes and the archive Work loan fix. Existing compiler caches were retained.

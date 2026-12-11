@@ -1,0 +1,15 @@
+[
+  {"op":"seal", "id":10, "closed":true, "expected":"idle"},
+  {"op":"admit", "expected":"awaiting"},
+  {"op":"seal", "id":11, "closed":false, "expected":"awaiting"},
+  {"op":"seal", "id":12, "closed":true, "expected":"candidate:12"},
+  {"op":"ack", "id":11, "expected":"candidate:12"},
+  {"op":"seal", "id":13, "closed":true, "expected":"candidate:13"},
+  {"op":"ack", "id":12, "expected":"candidate:13"},
+  {"op":"ack", "id":13, "expected":"idle"},
+  {"op":"ack", "id":13, "expected":"idle"},
+  {"op":"admit", "expected":"awaiting"},
+  {"op":"seal", "id":14, "closed":true, "expected":"candidate:14"},
+  {"op":"admit", "expected":"awaiting"},
+  {"op":"ack", "id":14, "expected":"awaiting"}
+]

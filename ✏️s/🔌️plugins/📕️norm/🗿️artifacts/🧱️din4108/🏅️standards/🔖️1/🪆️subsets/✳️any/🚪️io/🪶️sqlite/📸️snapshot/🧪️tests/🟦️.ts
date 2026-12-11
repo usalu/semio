@@ -3,6 +3,10 @@ import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import fixture from"./🧫️fixtures/🔣️.json";
 import pressureCases from "./🧫️fixtures/📏️pressure-cases.json";
+import minimumCases from "./🧫️fixtures/🌡️minimum-cases.json";
+import minimumScope from "./🧫️fixtures/🌡️minimum-scope.json";
+import bondRouting from "./🧫️fixtures/🧷️bond-routing.json";
+import bondCases from "./🧫️fixtures/🧷️bond-cases.json";
 import moistureCases from "./🧫️fixtures/💧annex-a-cases.json";
 import {parseDin4108Snapshot} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
 import schema from"../../../../🧬️schema/📸️snapshot/🔣️.json";
@@ -88,4 +92,27 @@ test("DIN4108 preserves period inputs and prescriptive construction cases in the
   try {
    expect(open.query("SELECT n.value FROM din4108_case_number n JOIN din4108_case c ON n.case_id=c.id WHERE c.entry_id='DINA-01' AND n.logical_id='site_elevation'").get()).toEqual({value:700});
   } finally {open.close()}
+});
+
+test("DIN4108 bonded assembly laboratory evidence survives independent SQLite",async()=>{
+ const neutral={...fixture,cases:bondCases};expect(new Ajv({strict:false}).validate(schema,neutral)).toBe(true);
+ const expected:Din4108SqliteSnapshot={...ownedFixture(),cases:bondCases};
+ const bytes=await exportSqliteDatabase(await din4108SnapshotToSqliteDatabase(expected));
+ expect(await din4108SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const db=Database.deserialize(bytes);try{expect(db.query("SELECT value FROM din4108_case_text WHERE logical_id='bond_report'").get()).toEqual({value:"report R1"})}finally{db.close()}
+});
+
+test("DIN4108 bond scope scenarios agree with independent SQLite",()=>{
+ const db=new Database(":memory:");try{const classify=db.query("SELECT CASE WHEN ?1='other' OR ?2='no' OR ?3='yes' OR ?4='yes' THEN 'NotApplicable' ELSE 'UnverifiedBasis' END AS status");for(const row of bondRouting)expect(classify.get(row.kind,row.layer,row.uv,row.weather)).toEqual({status:row.expected})}finally{db.close()}
+});
+
+test("DIN4108 room applicability agrees with independent SQLite at both boundaries",()=>{
+ const db=new Database(":memory:");try{const classify=db.query(`SELECT CASE WHEN trim(?1)='' THEN 'UnverifiedBasis' WHEN ?7='8' THEN CASE ?6 WHEN 'yes' THEN 'Info' WHEN 'no' THEN 'NotApplicable' ELSE 'UnverifiedBasis' END WHEN ?2='unheated' THEN 'NotApplicable' WHEN ?2='direct' AND ?4 IS NOT NULL THEN CASE WHEN ?4>=CASE ?7 WHEN '5' THEN 12 ELSE 19 END THEN 'Info' ELSE 'NotApplicable' END WHEN ?2='connected' AND trim(?3)<>'' AND ?5 IS NOT NULL THEN CASE WHEN ?5>=CASE ?7 WHEN '5' THEN 12 ELSE 19 END THEN 'Info' ELSE 'NotApplicable' END ELSE 'UnverifiedBasis' END AS status`);for(const row of minimumScope)expect(classify.get(row.room,row.mode,row.heatedRoom,row.direct,row.connected,row.occupied,row.section)).toEqual({status:row.expected})}finally{db.close()}
+});
+
+test("DIN4108 room connection and setpoint evidence survive independent SQLite",async()=>{
+ const neutral={...fixture,cases:minimumCases};expect(new Ajv({strict:false}).validate(schema,neutral)).toBe(true);
+ const expected:Din4108SqliteSnapshot={...ownedFixture(),cases:minimumCases.map(row=>({...row,numbers:row.numbers.map(number=>({...number,value:binary64(number.value)}))}))};
+ const bytes=await exportSqliteDatabase(await din4108SnapshotToSqliteDatabase(expected));expect(await din4108SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const db=Database.deserialize(bytes);try{expect(db.query("SELECT value FROM din4108_case_number WHERE logical_id='room_connected_setpoint'").get()).toEqual({value:19})}finally{db.close()}
 });

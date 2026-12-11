@@ -1,18 +1,19 @@
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {matrix, session} from "./e2e-harness.ts";
+import {session} from "./e2e-harness.ts";
 import {near, oracle, workbook} from "./e2e-workbook.ts";
 import {formulaWorkbook} from "./e2e-fixture.ts";
 
-/** 📋️ Grid cell picks, clipboard, sheet tree name and sheet move of the XLSX editor through the UI (`claude-xlsx-cell-picks.md`, `claude-xlsx-clipboard.md`, `claude-xlsx-move-rename.md`): click, shift+click, drag and shift+arrows pick cells (`aria-selected`), Ctrl/Cmd+C then +V pastes values and formulas with shifted relative references, +X clears the source, plain TSV from the system clipboard pastes verbatim, undo takes the paste back, a Details move reorders the sheets and survives a save, any other move shows its specific localized refusal; saved files are judged with openpyxl and `formulas` (`e2e-oracle.py`).
+/** 📋️ Tests cell selection, native and system clipboard, undo, and worksheet ordering through the XLSX UI. Saved workbooks are checked with Openpyxl and formulas.
  * Usage: `bun e2e-clipboard.ts <en|de> <serve-url>`, through `repo capacity run`. */
 const [locale = "en", serve = "http://127.0.0.1:6073/"] = process.argv.slice(2) as ["en" | "de", string];
 const out = join(import.meta.dir, "🗑️generated/clipboard", locale);
 const s = await session(locale, serve, out);
 const {page, record, waitFor, shot} = s;
-const {value, setCell, save, sheetLabels, stagedAction, partIndex} = workbook(s);
+const {value, draft, setCell, save, sheetLabels, sheetRow} = workbook(s);
 const de = locale === "de";
-const T = de ? {sheets: "Tabellenblätter", refusal: /lassen sich nur Arbeitsblätter umordnen/u} : {sheets: "Sheets", refusal: /Only worksheets can be reordered/u};
+const localizedText = process.argv.includes("--localized-text");
+const T = de ? {sheets: "Tabellenblätter", moveDown: "Arbeitsblatt nach unten"} : {sheets: "Sheets", moveDown: "Move worksheet down"};
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const press = async (chord: string) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined)); await page.keyboard.press(chord); await page.waitForTimeout(700); };
 const cellEl = (ref: string) => page.locator(`[role="grid"][aria-label="Calc"] [data-table-cell-id$="!${ref}"]`).first();
@@ -24,6 +25,7 @@ const click = async (ref: string, modifiers: ("Shift" | "Control" | "Meta")[] = 
 const pickState = async (want: string[]) => { const ok = await waitFor(8_000, async () => same(await selected(), want)); return {ok: !!ok, got: await selected()}; };
 const section = async (name: string, body: () => Promise<void>) => { try { await body(); } catch (error) { record(`${name}:aborted`, false, String(error).split("\n")[0]!.slice(0, 300)); await shot(`failure-${name}`); } };
 const formula = async (ref: string) => value("Calc", ref);
+const source = (ref: string) => draft("Calc", ref);
 
 try {
   await s.boot();
@@ -31,7 +33,8 @@ try {
   record("open:formulas", opened.opened.length > 0, `windows=${opened.opened.length}`);
   if (opened.opened.length === 0) throw new Error("no editor window");
   await waitFor(90_000, async () => (await value("Calc", "A1")) !== null);
-  record("base-state", (await formula("A1")) === "2" && (await formula("B1")) === "=A1*2" && (await formula("A2")) === "3", `A1=${await formula("A1")} B1=${await formula("B1")} A2=${await formula("A2")}`);
+  const firstFormula = await source("B1");
+  record("base-state", (await formula("A1")) === "2" && firstFormula === "=A1*2" && (await formula("A2")) === "3", `A1=${await formula("A1")} B1=${firstFormula} A2=${await formula("A2")}`);
 
   await section("a11y", async () => {
     const tree = await page.evaluate(() => { const first = document.querySelector('[data-ui-node-key="xlsx-sheets"] [role="treeitem"]'); const tree = first?.closest('[role="tree"]') ?? null; const by = tree?.getAttribute("aria-labelledby"); return {label: tree?.getAttribute("aria-label") ?? null, labelledby: by ? by.split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim() ?? "").join(" ") : null, multi: document.querySelector('[role="grid"]')?.getAttribute("aria-multiselectable") ?? null}; });
@@ -64,11 +67,11 @@ try {
     await press(`${mod}+c`);
     await click("D1");
     await press(`${mod}+v`);
-    const ok = await waitFor(20_000, async () => ((await formula("E1")) === "=D1*2" ? true : null));
-    const got = {D1: await formula("D1"), E1: await formula("E1"), D2: await formula("D2"), E2: await formula("E2"), D3: await formula("D3"), E3: await formula("E3")};
+    const ok = await waitFor(20_000, async () => ((await source("E1")) === "=D1*2" ? true : null));
+    const got = {D1: await formula("D1"), E1: await source("E1"), D2: await formula("D2"), E2: await source("E2"), D3: await formula("D3"), E3: await source("E3")};
     record("paste:values-and-shifted-formulas", !!ok && got.D1 === "2" && got.D2 === "3" && got.D3 === "5" && got.E2 === "=D2*2" && got.E3 === "=D3*2", JSON.stringify(got));
-    const source = {A1: await formula("A1"), B1: await formula("B1"), B3: await formula("B3")};
-    record("copy:source-unchanged", source.A1 === "2" && source.B1 === "=A1*2" && source.B3 === "=A3*2", JSON.stringify(source));
+    const copied = {A1: await formula("A1"), B1: await source("B1"), B3: await source("B3")};
+    record("copy:source-unchanged", copied.A1 === "2" && copied.B1 === "=A1*2" && copied.B3 === "=A3*2", JSON.stringify(copied));
     await setCell("Calc", "D1", "10");
     const file = await save("paste.xlsx", out);
     if (file.ok) {
@@ -85,47 +88,83 @@ try {
     record("cut:clears-source", !!cleared, `D2=${JSON.stringify(await formula("D2"))} E2=${JSON.stringify(await formula("E2"))}`);
     await click("G1");
     await press(`${mod}+v`);
-    const pasted = await waitFor(20_000, async () => ((await formula("H1")) === "=G1*2" ? true : null));
-    record("cut:paste-writes-values-and-shifted-formulas", !!pasted && (await formula("G1")) === "3", `G1=${await formula("G1")} H1=${await formula("H1")}`);
+    const pasted = await waitFor(20_000, async () => ((await source("H1")) === "=G1*2" ? true : null));
+    record("cut:paste-writes-values-and-shifted-formulas", !!pasted && (await formula("G1")) === "3", `G1=${await formula("G1")} H1=${await source("H1")}`);
     await press(`${mod}+z`);
     const undone = await waitFor(20_000, async () => ((await formula("G1")) === "" && (await formula("H1")) === "" ? true : null));
     record("undo:paste-is-taken-back", !!undone, `G1=${JSON.stringify(await formula("G1"))} H1=${JSON.stringify(await formula("H1"))}`);
     await press(`${mod}+z`);
-    const restored = await waitFor(20_000, async () => ((await formula("D2")) === "3" && (await formula("E2")) === "=D2*2" ? true : null));
-    record("undo:cut-is-taken-back", !!restored, `D2=${JSON.stringify(await formula("D2"))} E2=${JSON.stringify(await formula("E2"))}`);
+    const restored = await waitFor(20_000, async () => ((await formula("D2")) === "3" && (await source("E2")) === "=D2*2" ? true : null));
+    record("undo:cut-is-taken-back", !!restored, `D2=${JSON.stringify(await formula("D2"))} E2=${JSON.stringify(await source("E2"))}`);
+  });
+
+  await section("disjoint-cut", async () => {
+    const addresses = ["A1", "A2", "A3"];
+    const before = [];
+    for (const address of addresses) before.push(await formula(address));
+    await click("A1");
+    await click("A3", [process.platform === "darwin" ? "Meta" : "Control"]);
+    const picked = await pickState(["A1", "A3"]);
+    record("disjoint-cut:selects-only-two-cells", picked.ok, JSON.stringify(picked.got));
+    if (!picked.ok) return;
+    const seen = (await s.notices()).length;
+    await press(`${mod}+x`);
+    const explanation = de ? "zusammenhängenden Zellbereich" : "one continuous block";
+    const refusal = await waitFor(15_000, async () => (await s.notices()).slice(seen).find(message => message.includes(explanation)) ?? null);
+    record("disjoint-cut:explains-refusal", !!refusal, JSON.stringify(refusal));
+    const after = [];
+    for (const address of addresses) after.push(await formula(address));
+    record("disjoint-cut:keeps-all-cells", before[1] === "3" && JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
   });
 
   await section("system-clipboard", async () => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {origin: new URL(serve).origin}).catch(() => undefined);
-    const wrote = await page.evaluate(() => navigator.clipboard.writeText("alpha\t1\nbeta\t=1+2").then(() => "ok", e => String(e)));
-    record("tsv:clipboard-granted", wrote === "ok", `writeText ${wrote}`);
+    const amount = localizedText ? (de ? "1,25" : "1.25") : "1";
+    const text = "alpha\t" + amount + "\rbeta\t=1+2\r\n";
+    const clipboard = await page.evaluate(async text => {
+      try {
+        await navigator.clipboard.writeText(text);
+        const observed = await navigator.clipboard.readText();
+        return {ok: true as const, observed};
+      } catch (error) {
+        return {ok: false as const, error: String(error)};
+      }
+    }, text);
+    const normalizeRecords = (value: string) => value.replace(/\r\n?/g, "\n");
+    const clipboardMatched = clipboard.ok && normalizeRecords(clipboard.observed) === normalizeRecords(text);
+    record("tsv:clipboard-granted", clipboardMatched, clipboard.ok ? `read ${clipboard.observed.length} characters after writing the fixture` : clipboard.error);
     await click("J1");
     await press(`${mod}+v`);
     const got = await waitFor(20_000, async () => ((await formula("J2")) === "beta" ? true : null));
-    const cells = {J1: await formula("J1"), K1: await formula("K1"), J2: await formula("J2"), K2: await formula("K2")};
-    record("tsv:plain-text-pastes-verbatim", !!got && cells.J1 === "alpha" && cells.K1 === "1" && cells.K2 === "=1+2", JSON.stringify(cells));
+    const cells = {
+      J1: await formula("J1"), K1: await formula("K1"), J2: await formula("J2"),
+      K2: await source("K2"), K2Display: await formula("K2"),
+    };
+    record("tsv:plain-text-pastes-and-calculates", !!got && cells.J1 === "alpha" && cells.K1 === amount
+      && cells.K2 === "=1+2" && cells.K2Display === "3", JSON.stringify(cells));
     const file = await save("tsv.xlsx", out);
-    if (file.ok) { const c = oracle(file.path).sheets.Calc?.cells ?? {}; record("tsv:saved-file-oracle", c.J1?.value === "alpha" && near(c.K1?.value, 1) && c.K2?.value === "=1+2" && near(c.K2?.cached, 3), `J1=${c.J1?.value} K1=${c.K1?.value}/${c.K1?.type} K2=${c.K2?.value} cached=${JSON.stringify(c.K2?.cached)}`); }
+    if (file.ok) { const c = oracle(file.path).sheets.Calc?.cells ?? {}; record("tsv:saved-file-oracle", c.J1?.value === "alpha" && near(c.K1?.value, localizedText ? 1.25 : 1) && c.J2?.value === "beta" && c.K2?.value === "=1+2" && near(c.K2?.cached, 3), `J1=${c.J1?.value} K1=${c.K1?.value}/${c.K1?.type} J2=${c.J2?.value} K2=${c.K2?.value} cached=${JSON.stringify(c.K2?.cached)}`); }
+    if (localizedText) {
+      await click("K1");
+      await press(mod + "+c");
+      const copied = await waitFor(8_000, async () => (await page.evaluate(() => navigator.clipboard.readText())) === amount ? amount : null);
+      record("tsv:clipboard-copy-follows-caller-locale", copied === amount, JSON.stringify(copied));
+    }
   });
 
   await section("sheet-move", async () => {
-    const wb = await partIndex("xl/workbook.xml");
-    record("move:workbook-part-found", wb >= 0, `workbook part index ${wb}`);
-    if (wb < 0) return;
-    const sheetPath = (n: number) => `/xmlParts/${wb}/document/root/children/0/children/${n}`;
-    const seen = (await s.notices()).length;
-    const refusedVia = await stagedAction("moveSnapshotValue", {from: `/xmlParts/${wb}/document/root/children/0`, path: `/xmlParts/${wb}/document/root/children/1`});
-    const refusal = await waitFor(15_000, async () => (await s.notices()).slice(seen).find(n => T.refusal.test(n)) ?? null);
-    record("move:non-sheet-refused-with-localized-reason", !!refusal, `${refusedVia}; notices ${JSON.stringify((await s.notices()).slice(seen).slice(-2))} (want ${T.refusal})`);
-    const via = await stagedAction("moveSnapshotValue", {from: sheetPath(0), path: sheetPath(1)});
+    const moveDown = (sheet: string) => sheetRow(sheet).getByRole("button", {name: T.moveDown, exact: true});
+    record("move:last-worksheet-has-no-move-down-control", await moveDown("Other").count() === 0, JSON.stringify(await sheetLabels()));
+    await moveDown("Calc").click();
     const moved = await waitFor(30_000, async () => (JSON.stringify(await sheetLabels()) === '["Other","Calc"]' ? true : null));
-    record("move:sheet-reorders-the-tree", !!moved, `${via} → ${JSON.stringify(await sheetLabels())}`);
+    record("move:sheet-reorders-the-tree", !!moved, JSON.stringify(await sheetLabels()));
     const file = await save("moved.xlsx", out);
     if (file.ok) { const o = oracle(file.path); record("move:saved-file-oracle", JSON.stringify(o.sheetNames) === '["Other","Calc"]' && near(o.sheets.Calc?.cells.A1?.value, 2), `openpyxl sheet order ${JSON.stringify(o.sheetNames)}, Calc!A1=${o.sheets.Calc?.cells.A1?.value}`); }
     await s.page.keyboard.press("Escape");
   });
 
-  record("faults", s.faults.length === 0, JSON.stringify([...new Set(s.faults)].slice(0, 5)));
+  const unexpected = s.faults.filter(fault => !/^warning: input #[0-9]+ cut refused: dispatch-failed [(]user window=framework[.]window[.]table[)] — stdio[.]xlsx[.]clipboard[.]disjoint-selection$/u.test(fault));
+  record("faults", unexpected.length === 0, JSON.stringify([...new Set(unexpected)].slice(0, 5)));
 } catch (error) {
   record("fatal", false, String(error).split("\n")[0]!.slice(0, 300));
   await shot("fatal");

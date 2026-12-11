@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "variant": "cad",
+      "cut": "digest",
+      "demand": true,
+      "strip": true
+    },
+    {
+      "variant": "cad",
+      "cut": "digest",
+      "demand": false,
+      "refuse": true
+    },
+    {
+      "variant": "raster",
+      "cut": "digest",
+      "demand": true,
+      "strip": false
+    },
+    {
+      "variant": "generation3d",
+      "cut": "fresh",
+      "demand": true,
+      "strip": false
+    }
+  ]
+}

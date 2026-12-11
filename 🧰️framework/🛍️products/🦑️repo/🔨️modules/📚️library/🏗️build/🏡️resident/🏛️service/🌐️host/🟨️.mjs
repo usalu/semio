@@ -17,6 +17,8 @@ import {workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/�
 import {openServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
 import {BusyErrorV1,createGovernorV1} from "../🚦️governor/🟨️.mjs";
 import {failureRefusalV1,serviceRouteV1,settleFailureMirrorV1} from "../🧯️failure/🟨️.mjs";
+import {diskFullOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
+import {relieveFullGraphImageV1} from "../../../🧹️cache-gc/🚀️launch/🟦️.ts";
 import {createIndexPoolV1} from "./🧊️pool/🟨️.mjs";
 import {snapshotKeyV1,snapshotReadHeldV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 import {planRetentionV1} from "./🧹️retention/🟨️.mjs";
@@ -329,8 +331,17 @@ export function createHostServiceV1(options){
    client.aliveKey="host-alive-scope";
    const scope=await scopeOf(workspace,frame,controller.signal);
    client.aliveKey="host-alive";
-   let outcome;
-   do outcome=await attach(workspace,client,indexKey,scope);while(outcome.error?.code==="unanswered"&&!controller.signal.aborted);
+   let outcome,relieved=false;
+   for(;;){
+    do outcome=await attach(workspace,client,indexKey,scope);while(outcome.error?.code==="unanswered"&&!controller.signal.aborted);
+    if(outcome.error&&!relieved&&!controller.signal.aborted&&diskFullOfV1(outcome.error)!==undefined){
+     relieved=true;client.aliveKey="host-alive-relieve";
+     const relief=await(options.relieveGraphImage??relieveFullGraphImageV1)(workspace.root,{signal:controller.signal});
+     log("graph-image-relief",JSON.stringify(relief));client.aliveKey="host-alive";
+     if(relief.relieved){client.job=undefined;continue;}
+    }
+    break;
+   }
    if(outcome.error)throw outcome.error;
   }catch(error){
    if(error instanceof BusyErrorV1)await refuse(connection,frame.id,"busy","busy",{inFlight:error.inFlight,queued:error.queued},"later");

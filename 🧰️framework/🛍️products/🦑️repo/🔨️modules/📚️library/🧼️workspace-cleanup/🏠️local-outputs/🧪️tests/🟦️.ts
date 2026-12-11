@@ -25,8 +25,8 @@ test("every manifest vector holds",()=>{
  for(const row of fixture.manifests)expect(localOutputTicketStatusV1(row.text),row.name).toBe(row.status as LocalOutputStatusV1);
 });
 
-test("an unknown or an open ticket is never removable, whatever the pressure, size, age or holders",()=>{
- for(const status of["open","unknown"]as const)for(const pressure of[false,true])for(const idleMs of[0,policy.idleMilliseconds,10**12])for(const bytes of[0,policy.bigBytes,10**13])for(const holders of[[],[1],null]){
+test("an unknown ticket, or an open one that is not abandoned under pressure, is never removable, whatever the size, age or holders",()=>{
+ for(const status of["open","unknown"]as const)for(const pressure of[false,true])for(const idleMs of[0,policy.idleMilliseconds,policy.abandonedOpenIdleMilliseconds-1,...status==="unknown"||!pressure?[10**12]:[]])for(const bytes of[0,policy.bigBytes,10**13])for(const holders of[[],[1],null]){
   const verdict=decideLocalOutputRemovalV1({status,holders,idleMs,bytes,pressure});
   expect(verdict.allow,`${status} ${pressure} ${idleMs} ${bytes}`).toBe(false);
   expect(verdict.reason).toBe(status==="open"?"open-ticket":"unknown-ticket");

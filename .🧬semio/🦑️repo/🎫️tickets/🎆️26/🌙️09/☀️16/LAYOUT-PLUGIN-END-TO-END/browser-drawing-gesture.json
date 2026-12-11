@@ -1,0 +1,10 @@
+{
+  "canvas": [200, 160],
+  "start": [60, 50],
+  "end": [140, 110],
+  "cases": [
+    {"name":"correct","rect":[60,50,80,60],"matches":true},
+    {"name":"framing-offset","rect":[20,25,80,60],"matches":false},
+    {"name":"framing-scale","rect":[60,50,40,30],"matches":false}
+  ]
+}

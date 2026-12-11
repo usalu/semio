@@ -1,0 +1,1 @@
+{"cases":[{"gate":"free","caller":"a","owner":null,"admit":true},{"gate":"a","caller":"b","owner":null,"admit":false},{"gate":"free","caller":"b","owner":"a","admit":false},{"gate":"free","caller":"c","owner":null,"admit":true}]}

@@ -472,7 +472,7 @@ pub mod part_5 {
         }
     }
 
-    pub use super::ifc_library::{IfcLibraryError, export_ifc_step};
+    pub use super::ifc_library::{IFC_IDENTIFIER_BYTES, IFC_TEXT_BYTES, IfcByteProgress, IfcCatalogueIndex, IfcCatalogueSource, IfcExportJob, IfcExportPhase, IfcExportProgress, IfcIndexProgress, IfcLibraryError, IfcOutputCursor, IfcProjection, IfcProjectionPhase, IfcProjectionProgress, IfcStepWriter, export_ifc_step};
 
 }
 // #endregion Part5

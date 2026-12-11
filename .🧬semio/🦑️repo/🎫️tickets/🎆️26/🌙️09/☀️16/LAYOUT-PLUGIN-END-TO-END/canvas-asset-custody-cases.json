@@ -1,0 +1,14 @@
+[
+  {
+    "name": "malformed",
+    "preinstalled": false,
+    "valid": false,
+    "expected": 0
+  },
+  {
+    "name": "repeated",
+    "preinstalled": true,
+    "valid": true,
+    "expected": 0
+  }
+]

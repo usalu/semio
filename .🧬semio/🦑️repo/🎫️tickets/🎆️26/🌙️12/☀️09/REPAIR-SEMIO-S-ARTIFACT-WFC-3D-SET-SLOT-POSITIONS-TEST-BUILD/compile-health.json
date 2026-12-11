@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-3d-set-slot-positions",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785674838,
+ "digest": "9328df9e7971df31",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_3d_set_slot_positions",
+  "message": "unresolved import `crate::editor::wfc3d::modes::edit::windows::graph::action`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️set-slot-positions/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 4
+ }
+}

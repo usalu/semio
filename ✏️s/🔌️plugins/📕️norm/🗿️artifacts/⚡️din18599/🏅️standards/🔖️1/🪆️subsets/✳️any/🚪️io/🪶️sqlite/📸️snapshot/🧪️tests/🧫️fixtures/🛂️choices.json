@@ -11,7 +11,12 @@
     "din18599_cooling_plant",
     "din18599_lighting",
     "din18599_renewables",
-    "din18599_climate_month"
+    "din18599_climate_month",
+    "din18599_pv_monthly",
+    "din18599_pv_month",
+    "din18599_bridge_correction",
+    "din18599_bridge_evidence",
+    "din18599_air_treatment"
   ],
   "buildingCategory": [
     "Residential",

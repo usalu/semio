@@ -1,0 +1,114 @@
+{
+  "schema": "os.workflow",
+  "graph": {
+    "schema": "workflow.graph",
+    "nodes": [
+      {
+        "id": "sourcing",
+        "pluginId": "sourcing",
+        "appId": "s.sourcing.curation@1/*#editor",
+        "label": "sourcing",
+        "yields": "",
+        "artifactRef": "artifacts/sourcing",
+        "configRef": "config/sourcing",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 100,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "sourcing:catalog:out:out",
+            "spec": {
+              "id": "catalog:out",
+              "label": {
+                "native": {
+                  "en": "Catalog",
+                  "de": "Katalog"
+                },
+                "reuse": {
+                  "en": "Catalog",
+                  "de": "Katalog"
+                }
+              },
+              "direction": "out",
+              "mediaType": {
+                "class": "kit",
+                "form": "type"
+              },
+              "kindId": "kit.catalog",
+              "required": false,
+              "multiplicity": "many"
+            }
+          }
+        ]
+      },
+      {
+        "id": "puzzle",
+        "pluginId": "puzzle",
+        "appId": "s.puzzle.puzzle3d@1/*#editor",
+        "label": "puzzle",
+        "yields": "",
+        "artifactRef": "artifacts/puzzle",
+        "configRef": "config/puzzle",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 100,
+        "inputs": [
+          {
+            "id": "puzzle:kit:in:in",
+            "spec": {
+              "id": "kit:in",
+              "label": {
+                "native": {
+                  "en": "Kit Catalog",
+                  "de": "Kit-Katalog"
+                },
+                "reuse": {
+                  "en": "Kit Catalog",
+                  "de": "Kit-Katalog"
+                }
+              },
+              "direction": "in",
+              "mediaType": {
+                "class": "kit",
+                "form": "type"
+              },
+              "kindId": "kit.catalog",
+              "required": false,
+              "multiplicity": "many"
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "catalog-edge",
+        "sourceNodeId": "sourcing",
+        "sourcePortId": "sourcing:catalog:out:out",
+        "targetNodeId": "puzzle",
+        "targetPortId": "puzzle:kit:in:in",
+        "contract": {
+          "kindId": "kit.catalog",
+          "mediaType": {
+            "class": "kit",
+            "form": "type"
+          },
+          "wire": {
+            "kind": "document",
+            "schema": "kit.catalog"
+          },
+          "conversion": null
+        }
+      }
+    ]
+  },
+  "parameters": [],
+  "parameter_bindings": [],
+  "inputs": [],
+  "input_bindings": [],
+  "output_bindings": []
+}

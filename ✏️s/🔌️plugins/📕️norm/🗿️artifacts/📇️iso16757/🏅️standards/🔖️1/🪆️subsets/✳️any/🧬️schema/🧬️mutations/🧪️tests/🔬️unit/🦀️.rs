@@ -121,6 +121,7 @@ async fn create_rename_retire_product_round_trips() {
         parameter_domains: Vec::new(),
         variants: Vec::new(),
         static_properties: Vec::new(),
+        type5: None,
     };
     let create = Iso16757Mutation::IntroduceProduct(introduce_product::mutation::IntroduceProduct { product: product.clone(), index: None });
     let after_create = round_trip(&base, &create);
@@ -182,7 +183,7 @@ async fn create_then_retire_subject_round_trips() {
 
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
-    assert_eq!(Iso16757Mutation::kinds().len(), 29);
+    assert_eq!(Iso16757Mutation::kinds().len(), 31);
     let mutation = Iso16757Mutation::RenameCatalogue(rename_catalogue::mutation::RenameCatalogue { new_name: "x".into() });
     assert_eq!(mutation.semantics().kind, "rename-catalogue");
     assert_eq!(mutation.semantics().record, "RenamedCatalogue");

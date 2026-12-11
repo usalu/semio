@@ -45,6 +45,37 @@ test("a refused load leaves the document bound and attached, and its caller hear
   expect(ports.bound).toBeNull();
 });
 
+test("an archive refusal is delivered while the original attachment recovery owns the lane", async () => {
+  const ports = new CountingPorts();
+  await ports.lane.attach("owner", () => true, () => ports.bind());
+  ports.retire();
+  const refused = Error("archive replacement refused");
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const reported: unknown[] = [];
+  let settled = false;
+  const outcome = replaceAttachedDocumentV1(ports.lane, "owner", () => true, {
+    retired: undefined,
+    load: async () => { throw refused; },
+    loadFailed: error => { reported.push(error); },
+    bind: async () => { started.resolve(); await release.promise; await ports.bind(); },
+  }).then(() => null, error => { settled = true; return error; });
+
+  await started.promise;
+  try {
+    expect(reported).toEqual([refused]);
+    expect(settled).toBe(false);
+    expect(ports.bound).toBeNull();
+  } finally {
+    release.resolve();
+    await outcome;
+    await ports.lane.drain();
+  }
+  expect(await outcome).toBe(refused);
+  expect(ports.bound).toBe(2);
+  expect(reported).toEqual([refused]);
+});
+
 test("a load superseded while its port retired loads and binds nothing; its successor binds once", async () => {
   const ports = new CountingPorts();
   await ports.lane.attach("owner", () => true, () => ports.bind());

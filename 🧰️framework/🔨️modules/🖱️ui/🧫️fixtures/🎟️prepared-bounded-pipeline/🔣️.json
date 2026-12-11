@@ -1,0 +1,36 @@
+{
+  "drawItems": 24,
+  "overlayItems": 13,
+  "fuel": [
+    1,
+    64
+  ],
+  "probeItems": 64,
+  "turns": [
+    {
+      "fuel": 1,
+      "cancelled": false,
+      "expected": 1
+    },
+    {
+      "fuel": 2,
+      "cancelled": false,
+      "expected": 1
+    },
+    {
+      "fuel": 8,
+      "cancelled": false,
+      "expected": 7
+    },
+    {
+      "fuel": 64,
+      "cancelled": false,
+      "expected": 32
+    },
+    {
+      "fuel": 64,
+      "cancelled": true,
+      "expected": 0
+    }
+  ]
+}

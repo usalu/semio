@@ -1,0 +1,9 @@
+# BIM Capacity And Background MCP Refresh
+
+The Warden request ahead of native Stdio was the 3,776 MB per-unit growth request associated with an OS MCP stdio refresh rooted at PID 80949, owned by this Codex session. The refresh had been waiting with no running rustc. An already-admitted server child 81706 was serving in the client's own process group. Source `servePublishedMcpStdioV1` explicitly supports keeping the previous healthy publication serving when a background refresh fails. The original separate server was also live.
+
+After freshly checking the complete Cargo group and all parent identities, `20261210T010519421Z-53856-kurvfs` sent SIGTERM only to the independent refresh group 91469, containing Cargo, its Bun wrapper, and the waiting Rust scheduler. No MCP server, client, browser, Stdio or native House group was signaled. In `20261210T010530220Z-54239-l8ulgw` all three background children were gone and process 81706, its gateway, and the original server were still live. The blocked MCP growth queue entry disappeared. Stdio no longer listed an earlier request in its own queue. Neither native suite has run yet because free memory is still below the requested grant.
+
+The browser pass had advanced to 818 completed units at `20261210T010336054Z-48678-mgis66`. No BIM module is serving yet. The native House request is still live. The repository wrapper's old dispatch-marker generation and newer active release generation serve separate declared purposes. The stable frontend consults the active pointer; no installation record was edited.
+
+The catalog prototype has executable independent metadata evidence and a staged IFC2x3 patch, with generator/workspace verification still pending. No production catalog change was made during the admitted browser run. [Packed IFC prototype and fidelity findings](ifc-pack-prototype.md)

@@ -7,7 +7,7 @@ use semio_s_artifact_norm_iso16757_model::part_2::solid::{self, Shape};
 use semio_s_artifact_norm_iso16757_model::part_2::{BooleanOperator, BoundingBox, GeometryNode, GeometryObject, SpaceKind};
 use semio_s_artifact_norm_iso16757_scene::diagrams::preview;
 use semio_s_artifact_norm_iso16757_scene::Layout;
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, picked_ids, status_word, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, status_word, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, render_diagrams, render_text, DiagramsWindowSpec};
 use semio_s_plugin_norm_compliance::CheckStatus;
 use semio_s_plugin_norm_structural_scene::projection_kit::placements_of;
@@ -152,30 +152,56 @@ fn own<'r>(context: &'r Context<'_, '_>, id: &str) -> impl Iterator<Item = &'r s
     context.report.checks.iter().filter(move |check| check.subject.path.strip_prefix(&base).is_some_and(|rest| rest.is_empty() || rest.starts_with(['.', '['])))
 }
 
-/// 🚦️ The checks of the object, each as glyph, word and utilisation.
+/// 🚦️ The checks of the object with the result and supporting explanation.
 fn verdicts(context: &Context<'_, '_>, id: &str) -> Vec<Fact> {
     let locale = context.locale;
-    own(context, id).map(|check| fact("checks", format!("{} · {}", status_word(check.status, locale), check.title.resolve(&locale)), format!("{} %", number_text(check.utilization * 100.0, locale)))).collect()
+    own(context, id).map(|check| {
+        let explanation = check.explanation.resolve(&locale);
+        let value = if check.limit.value > 0.0 {
+            format!("{} % · {explanation}", number_text(check.utilization * 100.0, locale))
+        } else {
+            explanation.to_string()
+        };
+        fact("checks", format!("{} · {}", status_word(check.status, locale), check.title.resolve(&locale)), value)
+    }).collect()
 }
 
 /// 🗣️ The text alternative: the representations, the counts of the parts and the verdict of the checks as glyph and word.
 fn sentence(context: &Context<'_, '_>, id: &str, object: &GeometryObject, facts: &[Fact]) -> String {
     let locale = context.locale;
     let reps = facts.iter().filter(|line| line.section == "representations").skip(1).map(|line| format!("{}: {}", line.label, line.value)).collect::<Vec<_>>().join(". ");
-    let verdict = [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail].map(|status| format!("{} {}", own(context, id).filter(|check| check.status == status).count(), status_word(status, locale))).join(", ");
+    let verdict = [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail, CheckStatus::UnverifiedBasis].map(|status| format!("{} {}", own(context, id).filter(|check| check.status == status).count(), status_word(status, locale))).join(", ");
     format!("{id}. {reps}. {} {} · {} {} · {} {}. {verdict}.", object.spaces.len(), chrome("spaces", "Räume", locale), object.surfaces.len(), chrome("surfaces", "Flächen", locale), object.ports.len(), chrome("connection points", "Anschlusspunkte", locale))
 }
 
-fn dimension_rows(context: &Context<'_, '_>, id: &str, ns: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
+fn geometry_input_rows(context: &Context<'_, '_>, id: &str, ns: &str, field: &str, node: Option<&GeometryNode>) -> UiAssemblyResult<Vec<BuiltNode>> {
     let locale = context.locale;
-    let Some(GeometryNode::Primitive { kind, parameters }) = context.document.geometry.objects.get(id).and_then(|object| object.shape.as_ref()) else { return Ok(Vec::new()) };
     if !projection::selector_safe(id) {
         return Ok(Vec::new());
     }
-    let mut rows = vec![info_row(&format!("{ns}.kind"), &format!("{}: {}", chrome("Body primitive", "Grundkörper", locale), projection::shape_word(kind, locale)), None)?];
-    for (name, value) in parameters.iter() {
-        let label = format!("{} [m]", projection::dimension_word(&name.to_string(), locale));
-        rows.push(number_input_row(context.surface.controller(), &format!("{ns}.{name}"), &label, *value, &format!("geometry.objects.{id}.shape.parameters.{name}"))?);
+    let controller = context.surface.controller();
+    let path = format!("geometry.objects.{id}.{field}");
+    let mut rows = Vec::new();
+    match node {
+        Some(GeometryNode::Primitive { kind, parameters }) => {
+            rows.push(info_row(&format!("{ns}.kind"), &projection::shape_word(kind, locale), None)?);
+            for (name, value) in parameters.iter().filter(|(name, _)| projection::selector_safe(name)) {
+                let label = format!("{} [m]", projection::dimension_word(name, locale));
+                rows.push(number_input_row(controller, &format!("{ns}.{name}"), &label, *value, &format!("{path}.parameters.{name}"))?);
+            }
+        }
+        Some(GeometryNode::Transform { translation, rotation_deg, .. }) if field == "symbolic" => {
+            for (key, values, en, de, unit) in [
+                ("translation", translation, "Translation", "Verschiebung", "m"),
+                ("rotationDeg", rotation_deg, "Rotation", "Drehung", "°"),
+            ] {
+                for (index, axis) in ["X", "Y", "Z"].into_iter().enumerate() {
+                    let label = format!("{} {axis} [{unit}]", chrome(en, de, locale));
+                    rows.push(number_input_row(controller, &format!("{ns}.{key}.{axis}"), &label, values[index], &format!("{path}.{key}[{index}]"))?);
+                }
+            }
+        }
+        _ => {}
     }
     Ok(rows)
 }
@@ -183,7 +209,7 @@ fn dimension_rows(context: &Context<'_, '_>, id: &str, ns: &str) -> UiAssemblyRe
 /// 📐️ The body of the geometry window.
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
-    let focus = projection::focus(context.document, &picked_ids(context.picked));
+    let focus = projection::focus_from_picks(context.document, context.picked);
     let Some(geometry) = focus.product.as_deref().and_then(|product| projection::geometry_of(context.document, product)) else {
         return render_text(chrome("The selected product has no geometry object.", "Das gewählte Produkt hat kein Geometrieobjekt.", locale));
     };
@@ -201,10 +227,15 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let empty = chrome("None.", "Keine.", locale);
     let mut panel = Panel::new(&body_key, context.windows, context.surface.controller(), super::super::DOMAIN)?.fixed(&format!("{body_key}.text"), &chrome("Text alternative", "Textalternative", locale), true, vec![info_row(&format!("{body_key}.text.summary"), &text, None)?])?;
     if context.surface.editable() {
-        let ns = format!("{body_key}.dimensions");
-        let rows = dimension_rows(context, &geometry, &ns)?;
-        if !rows.is_empty() {
-            panel = panel.fixed(&ns, &chrome("Body dimensions", "Körpermaße", locale), true, rows)?;
+        for (field, node, key, en, de) in [
+            ("shape", object.shape.as_ref(), "dimensions", "Body dimensions", "Körpermaße"),
+            ("symbolic", object.symbolic.as_ref(), "symbol-inputs", "Symbol dimensions and placement", "Maße und Platzierung des Sinnbilds"),
+        ] {
+            let ns = format!("{body_key}.{key}");
+            let rows = geometry_input_rows(context, &geometry, &ns, field, node)?;
+            if !rows.is_empty() {
+                panel = panel.fixed(&ns, &chrome(en, de, locale), true, rows)?;
+            }
         }
     }
     let sections = SECTIONS.into_iter().map(|(section, en, de, open)| (section, chrome(en, de, locale), open)).chain([("checks", chrome("Geometry checks", "Geometrieprüfungen", locale), true)]);

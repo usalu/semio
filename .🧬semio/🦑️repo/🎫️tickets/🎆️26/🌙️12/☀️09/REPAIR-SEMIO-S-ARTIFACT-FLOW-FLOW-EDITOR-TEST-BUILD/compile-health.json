@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow-editor",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792600921,
+ "digest": "dac6818613e0db44",
+ "firstError": {
+  "target": "lib:semio_s_artifact_flow_flow_editor",
+  "message": "couldn't read `🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🧵️retained/📥️original/../🔣️donation.json`: No such file or directory (os error 2)",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🧵️retained/📥️original/🧪️routes.rs",
+  "line": 6
+ }
+}

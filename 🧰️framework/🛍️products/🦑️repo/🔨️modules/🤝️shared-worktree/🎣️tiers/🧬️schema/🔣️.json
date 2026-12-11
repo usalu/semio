@@ -140,17 +140,27 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
+    "absentHeads",
     "cursorTexts",
     "delays",
+    "echoReverts",
+    "eventDaemons",
     "eventSources",
     "hints",
     "hooks",
     "hotSets",
+    "jumpVerdicts",
     "latencies",
     "paths",
     "percentiles",
+    "publishGates",
+    "publishSplits",
     "recentDirectories",
+    "releaseVerdicts",
+    "ringVerdicts",
     "scanOrders",
+    "staleBases",
+    "staleContents",
     "tierClocks",
     "version"
    ],
@@ -218,6 +228,54 @@
       "$ref": "#/definitions/CursorTextCase"
      }
     },
+    "releaseVerdicts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/ReleaseCase"
+     }
+    },
+    "ringVerdicts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/RingCase"
+     }
+    },
+    "jumpVerdicts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/JumpCase"
+     }
+    },
+    "staleContents": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/StaleContentCase"
+     }
+    },
+    "staleBases": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/StaleBaseCase"
+     }
+    },
+    "echoReverts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/EchoRevertCase"
+     }
+    },
+    "publishGates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/PublishGateCase"
+     }
+    },
+    "publishSplits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/PublishSplitCase"
+     }
+    },
     "recentDirectories": {
      "type": "array",
      "items": {
@@ -228,6 +286,481 @@
      "type": "array",
      "items": {
       "$ref": "#/definitions/EventSourceCase"
+     }
+    },
+    "eventDaemons": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/EventDaemonCase"
+     }
+    },
+    "absentHeads": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/AbsentHeadCase"
+     }
+    }
+   }
+  },
+  "EchoRevertPolicy": {
+   "description": "EN: the echo-revert hold. A local write whose content equals the content this very replica replaced by an apply within `windowSeconds` is not published (something on the machine, such as a checkout of an older commit, writes the old version back over the applied one); the replica keeps the applied content, raises a finding and, once the window expires without a newer edit, applies the store head over the disk again. DE: Die Echo-Rücknahme-Sperre. Ein lokaler Schreibvorgang, dessen Inhalt dem Inhalt entspricht, den dieses Replikat innerhalb von `windowSeconds` durch einen Apply ersetzt hat, wird nicht veröffentlicht; das Replikat behält den angewendeten Inhalt, meldet einen Befund und wendet nach Ablauf des Fensters ohne neuere Änderung den Store-Stand erneut auf die Platte an.",
+   "const": {
+    "windowSeconds": 120
+   }
+  },
+  "RecentHashRingPolicy": {
+   "description": "EN: the recent-hash ring of a replica: for every path the contents its head replaced, oldest first, at most `depth` of them, for at most `paths` paths in memory and the newest `saved` paths persisted in the replica state (`recent.hashes`) every `saveSeconds` seconds at the most, so the memory is bounded and survives a restart. An incoming put whose content is in the ring, written on a base that is in the ring and is not the head, is a stale tree republished by a writer that never saw the head: it is held (not applied) and audited in `.cache/f/held-stale.jsonl` with a `stale-put-held` finding, never dropped silently. DE: Der Ring der letzten Hashes einer Replika: je Pfad die Inhalte, die sein Stand abgelöst hat, ältester zuerst, höchstens `depth`, für höchstens `paths` Pfade im Speicher und die neuesten `saved` Pfade im Replika-Zustand gesichert (`recent.hashes`), höchstens alle `saveSeconds` Sekunden, damit der Speicher begrenzt ist und einen Neustart überlebt. Ein eingehender Put, dessen Inhalt im Ring steht und der auf einer Basis geschrieben wurde, die im Ring steht und nicht der Stand ist, ist ein veralteter Baum, den ein Schreiber veröffentlicht, der den Stand nie sah: er wird gehalten (nicht angewendet) und in `.cache/f/held-stale.jsonl` mit dem Befund `stale-put-held` protokolliert, nie stillschweigend verworfen.",
+   "const": {
+    "depth": 12,
+    "paths": 100000,
+    "saved": 20000,
+    "saveSeconds": 30
+   }
+  },
+  "RingCase": {
+   "description": "EN: the verdict on one incoming put against the ring of its path: `ring` the replaced contents oldest first, `head` the content the replica holds, `sha256` the content of the put and `base` the content it was written on (null without). hold: the content and the base are both in the ring and differ from the head; apply: anything else. DE: Das Urteil über einen eingehenden Put gegen den Ring seines Pfads: hold: Inhalt und Basis stehen beide im Ring und weichen vom Stand ab; apply: alles andere.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "base",
+    "head",
+    "name",
+    "ring",
+    "reassert",
+    "sawHead",
+    "sha256",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "ring": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "head": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "base": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "verdict": {
+     "enum": [
+      "apply",
+      "hold"
+     ]
+    },
+    "reassert": {
+     "type": "boolean",
+     "description": "EN: the explicit republish marker of the event (a holder of a stale put republishes the head it kept on top of that put); it lifts the hold of a put on the head itself (base equals head) and nothing else, and is never inferred from the shape of the put. DE: der ausdrückliche Wiederveröffentlichungsmarker des Ereignisses (wer einen veralteten Put zurückhält, veröffentlicht den behaltenen Stand erneut auf diesem Put); er hebt nur das Halten eines Puts auf dem Stand selbst (Basis gleich Stand) auf und wird nie aus der Form des Puts abgeleitet."
+    },
+    "sawHead": {
+     "type": "boolean",
+     "description": "EN: whether the origin of the put authored the head or built on it before (an earlier put with the head as base); a put on the head itself (base equals head) with an older content is a deliberate revert only then. DE: Ob der Ursprung des Puts den Stand verfasst hat oder früher darauf aufgebaut hat (ein früherer Put mit dem Stand als Basis); ein Put auf dem Stand selbst (Basis gleich Stand) mit älterem Inhalt ist nur dann eine bewusste Rücknahme."
+    }
+   }
+  },
+  "ReleaseCase": {
+   "description": "EN: the verdict on one put of an origin the publish gate holds (its code attests a level below the floor): `ring` the replaced contents of the path oldest first, `head` the content the replica holds (null when it holds none), `sha256` the content of the put, `base` the content it was written on (null without). hold: everything except the following; release: the path is new to the replica (head null), or the put was written on the head itself (base equals head) with content that is neither the head nor an older version of the path; a put on an unknown, absent or older base is a whole-file rewrite by an old build that clobbers newer content and unpublished local edits, so it stays held and audited. Deletes of such an origin are never released. DE: Das Urteil über einen Put eines Ursprungs, den das Veröffentlichungs-Gate hält (sein Code attestiert eine Stufe unter der Untergrenze): hold: alles außer dem Folgenden; release: der Pfad ist dem Replikat neu (kein Stand), oder der Put wurde auf dem Stand selbst geschrieben (Basis gleich Stand) mit Inhalt, der weder der Stand noch eine ältere Fassung ist; ein Put auf unbekannter, fehlender oder älterer Basis ist das Zurückschreiben einer ganzen Datei durch einen alten Build, überschreibt neueren Inhalt und unveröffentlichte lokale Änderungen und bleibt deshalb gehalten und protokolliert. Deletes eines solchen Ursprungs werden nie freigegeben.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "base",
+    "head",
+    "name",
+    "ring",
+    "sha256",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "ring": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "head": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "base": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "verdict": {
+     "enum": [
+      "release",
+      "hold"
+     ]
+    }
+   }
+  },
+  "JumpPolicy": {
+   "description": "EN: the sender rule after a snapshot jump: a worker adopted a snapshot at `jumpMs` (null when it never jumped); a local file is published only when it was written after the jump (`mtimeMs` not before `jumpMs`): files that lie in the tree from before the jump are the snapshot-skipped, half-applied leftovers of an old checkout and are never republished. DE: Die Senderregel nach einem Schnappschuss-Sprung: ein Arbeiter übernahm bei `jumpMs` einen Schnappschuss (null ohne Sprung); eine lokale Datei wird nur veröffentlicht, wenn sie nach dem Sprung geschrieben wurde (`mtimeMs` nicht vor `jumpMs`): Dateien, die schon vor dem Sprung im Baum lagen, sind übersprungene, halb angewendete Reste eines alten Checkouts und werden nie erneut veröffentlicht.",
+   "const": {
+    "memo": "snapshot.jump"
+   }
+  },
+  "JumpCase": {
+   "description": "EN: the verdict on one local write after a snapshot jump. DE: Das Urteil über einen lokalen Schreibvorgang nach einem Schnappschuss-Sprung.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "jumpMs",
+    "mtimeMs",
+    "name",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "jumpMs": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "integer",
+       "minimum": 0
+      }
+     ]
+    },
+    "mtimeMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "verdict": {
+     "enum": [
+      "publish",
+      "leftover"
+     ]
+    }
+   }
+  },
+  "StaleBasePolicy": {
+   "description": "EN: the stale-base guard. A local write is published on top of a base: the content the replica holds for the path, created by the event with the base hlc. A file whose last write (mtime) lies more than `slackSeconds` before that event cannot be an edit on that base: it is a stale copy that the machine kept or wrote back (a snapshot jump, an adopted half-applied tree, an old checkout). The evidence counts only for a file written within `horizonSeconds` (30 days) of now: a stamp older than that is a restored or synthetic time, not the trace of a stale copy. Such a write is never published; the bytes are kept under `lost/`, the fleet head is applied over the disk and a `stale-base-write` finding names path, the hash of the stale content and the base. DE: Die Sperre gegen veraltete Basis. Ein lokaler Schreibvorgang wird auf einer Basis veröffentlicht: dem Inhalt, den die Replika für den Pfad hält, erzeugt vom Ereignis mit der Basis-HLC. Eine Datei, deren letzter Schreibzeitpunkt (mtime) mehr als `slackSeconds` vor diesem Ereignis liegt, kann keine Änderung auf dieser Basis sein: sie ist eine veraltete Kopie, die die Maschine behalten oder zurückgeschrieben hat (Snapshot-Sprung, übernommener halb angewendeter Baum, alter Checkout). Der Beleg zählt nur für eine Datei, die innerhalb von `horizonSeconds` (30 Tage) vor jetzt geschrieben wurde: ein älterer Zeitstempel ist eine wiederhergestellte oder künstliche Zeit, keine Spur einer veralteten Kopie. Ein solcher Schreibvorgang wird nie veröffentlicht; die Bytes bleiben unter `lost/`, der Stand der Flotte wird über die Platte angewendet und der Befund `stale-base-write` nennt Pfad, Hash des veralteten Inhalts und Basis.",
+   "const": {
+    "slackSeconds": 120,
+    "horizonSeconds": 2592000
+   }
+  },
+  "StaleContentCase": {
+   "description": "EN: the verdict of the quarantine on one live put: `earlier` are the contents the path held before its predecessor, `predecessor` the content the put replaced, `headSha256` the content of the path in the Git HEAD of the worktree (null when it has none). `earlier` is ordered oldest first and `base` is the content the put was written on. stale: the put leaves content that differs from the predecessor, that is an older version of the path (in `earlier` or the Git HEAD, which is the oldest) first seen before the predecessor, and was written on top of the predecessor or of another older version in `earlier` (`base`), a republish of old content over the live head; keep: anything else, so a put of unique, newer or own-based content is never stale. DE: Das Urteil der Quarantäne über einen aktuellen Put: `earlier` sind die Inhalte, die der Pfad vor seinem Vorgänger hielt, `predecessor` der ersetzte Inhalt, `headSha256` der Inhalt des Pfads im Git-HEAD des Arbeitsbaums (null ohne). `earlier` ist nach Alter geordnet (ältestes zuerst), `base` der Inhalt, auf dem der Put geschrieben wurde. stale: der Put hinterlässt Inhalt, der vom Vorgänger abweicht, eine ältere Fassung des Pfads ist (in `earlier` oder der Git-HEAD, der als ältester gilt), die vor dem Vorgänger zuerst auftrat, und auf dem Vorgänger oder einer anderen älteren Fassung in `earlier` geschrieben wurde (`base`), eine erneute Veröffentlichung alten Inhalts über den aktuellen Stand; keep: alles andere, ein Put mit einmaligem, neuerem oder eigenem Basisinhalt ist nie stale.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "base",
+    "earlier",
+    "headSha256",
+    "name",
+    "predecessor",
+    "sha256",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "earlier": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "predecessor": {
+     "type": "string"
+    },
+    "headSha256": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "base": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "verdict": {
+     "enum": [
+      "keep",
+      "stale"
+     ]
+    }
+   }
+  },
+  "StaleBaseCase": {
+   "description": "EN: the verdict on one local write: `baseHlcMs` is the time of the event that created the base content (null without a base), `mtimeMs` the last write of the file, `nowMs` the clock of the machine. stale: the write predates its base by more than `slackSeconds` and lies within `horizonSeconds` of `nowMs`; publish: anything else. DE: Das Urteil über einen lokalen Schreibvorgang: `baseHlcMs` ist die Zeit des Ereignisses, das den Basisinhalt erzeugte (null ohne Basis), `mtimeMs` der letzte Schreibzeitpunkt der Datei, `nowMs` die Uhr der Maschine. stale: der Schreibvorgang liegt mehr als `slackSeconds` vor seiner Basis und höchstens `horizonSeconds` vor `nowMs`; publish: alles andere.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "baseHlcMs",
+    "horizonSeconds",
+    "mtimeMs",
+    "name",
+    "nowMs",
+    "slackSeconds",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "baseHlcMs": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "integer",
+       "minimum": 0
+      }
+     ]
+    },
+    "mtimeMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "nowMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "horizonSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "slackSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "verdict": {
+     "enum": [
+      "publish",
+      "stale"
+     ]
+    }
+   }
+  },
+  "PublishFloorPolicy": {
+   "description": "EN: the minimum-publisher-code gate. Every attestation of an origin carries `publishCode`, the level of the publish guards its code has (absent = 0, an old build): level 1 is the build with the echo-revert hold, level 2 the build with the stale-base guard (`StaleBasePolicy`). An applying replica (the server and every new-code worker) does not apply the events of an origin that attests a level below `minimumPublishCode` and raises a `publish-held` finding with the origin, its level, the floor and the count of held events, because an old build can write stale content back over newer content and has no guard of its own. The origin keeps receiving; only its publishes are held back, and they are applied again once it attests the floor (its tree is published again by its own scan). The attestation of an origin is read at most every `checkSeconds` seconds; an attestation that cannot be read holds nothing (a hiccup of the store never stops a fleet), and neither does one that does not exist (no daemon of that origin ever attested: tools, seeds and fresh origins publish before their first attestation). `currentPublishCode` is the level this code attests. DE: Das Gate für den Mindest-Code der Veröffentlicher. Jede Attestierung eines Origins trägt `publishCode`, die Stufe der Veröffentlichungswächter seines Codes (fehlt = 0, ein alter Build): Stufe 1 ist der Build mit dem Echo-Revert-Halt. Eine anwendende Replika (der Server und jeder Worker mit neuem Code) wendet die Ereignisse eines Origins nicht an, der eine Stufe unter `minimumPublishCode` attestiert, und meldet einen Befund `publish-held` mit Origin, seiner Stufe, der Untergrenze und der Zahl der gehaltenen Ereignisse, weil ein alter Build veralteten Inhalt über neueren zurückschreiben kann und keinen eigenen Wächter hat. Der Origin empfängt weiter; nur seine Veröffentlichungen werden zurückgehalten und wieder angewendet, sobald er die Untergrenze attestiert (sein Baum wird durch seinen eigenen Scan neu veröffentlicht). Die Attestierung eines Origins wird höchstens alle `checkSeconds` Sekunden gelesen; eine nicht lesbare Attestierung hält nichts (ein Schluckauf des Speichers stoppt nie eine Flotte), eine fehlende ebenso nicht (kein Daemon dieses Origins hat je attestiert: Werkzeuge, Seeds und frische Origins veröffentlichen vor ihrer ersten Attestierung). `currentPublishCode` ist die Stufe, die dieser Code attestiert.",
+   "const": {
+    "minimumPublishCode": 2,
+    "currentPublishCode": 2,
+    "checkSeconds": 30
+   }
+  },
+  "PublishGateCase": {
+   "description": "EN: the verdict on the events of one origin from its attestation (`unreadable`, `missing` or `attested` with its `publishCode`, null when absent) against the floor; while the daemon runs fallback code of the boot stage (`fallback`) an origin whose attestation is missing is held as well (reason missing, admit false): admit with reason ok, unreadable (holds nothing) or missing (no attestation exists, holds nothing), or hold with reason below (a level under the floor; an attestation without `publishCode` is level 0). DE: Das Urteil über die Ereignisse eines Origins aus seiner Attestierung (`unreadable`, `missing` oder `attested` mit seinem `publishCode`, null wenn fehlend) gegen die Untergrenze; läuft der Daemon als Ausweichcode der Boot-Stufe (`fallback`), wird auch ein Origin gehalten, dessen Attestierung fehlt (Grund missing, zugelassen: false): zulassen mit Grund ok, unreadable (hält nichts) oder missing (keine Attestierung vorhanden, hält nichts), oder halten mit Grund below (eine Stufe unter der Untergrenze; eine Attestierung ohne `publishCode` ist Stufe 0).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "admit",
+    "floor",
+    "name",
+    "observation",
+    "reason"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "observation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "state"
+     ],
+     "properties": {
+      "state": {
+       "enum": [
+        "unreadable",
+        "missing",
+        "attested"
+       ]
+      },
+      "level": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "integer",
+         "minimum": 0
+        }
+       ]
+      }
+     }
+    },
+    "floor": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "wasHeld": {
+     "type": "boolean"
+    },
+    "fallback": {
+     "type": "boolean"
+    },
+    "admit": {
+     "type": "boolean"
+    },
+    "reason": {
+     "enum": [
+      "ok",
+      "unreadable",
+      "below",
+      "missing"
+     ]
+    }
+   }
+  },
+  "EchoRevertCase": {
+   "description": "EN: the verdict on one local write of `sha256` at `nowMs`: `record` is what the last apply of the path replaced and applied (null without one), `held` tells whether an earlier write of the replaced content is already held. publish: the write goes out; hold: the write is kept back; restore: the window expired with the replaced content still on disk, so the applied content is written back. DE: Das Urteil über einen lokalen Schreibvorgang von `sha256` zum Zeitpunkt `nowMs`.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "held",
+    "name",
+    "nowMs",
+    "record",
+    "sha256",
+    "verdict",
+    "windowSeconds"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "record": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "appliedSha256",
+        "atMs",
+        "replacedSha256"
+       ],
+       "properties": {
+        "replacedSha256": {
+         "type": "string"
+        },
+        "appliedSha256": {
+         "type": "string"
+        },
+        "atMs": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      }
+     ]
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "nowMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "windowSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "held": {
+     "type": "boolean"
+    },
+    "verdict": {
+     "enum": [
+      "publish",
+      "hold",
+      "restore"
+     ]
+    }
+   }
+  },
+  "PublishSplitCase": {
+   "description": "EN: one publish round takes the hot worktree paths first and at most `cap` bulk paths below .git/objects/ (everything else is hot); the remaining bulk paths wait for the next round. DE: Eine Veröffentlichungsrunde nimmt zuerst die heißen Arbeitsbaumpfade und höchstens `cap` Massenpfade unter .git/objects/; der Rest wartet auf die nächste Runde.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cap",
+    "name",
+    "paths",
+    "rest",
+    "take"
+   ],
+   "properties": {
+    "cap": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "name": {
+     "type": "string"
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "rest": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "take": {
+     "type": "array",
+     "items": {
+      "type": "string"
      }
     }
    }
@@ -856,6 +1389,104 @@
        }
       }
      }
+    }
+   }
+  },
+  "EventDaemonPolicy": {
+   "description": "EN: the operating system daemon that delivers file events to every watcher of the machine (fseventsd on macOS), how its generation is read (process id and start time from the process listing) and how often. A daemon that was restarted (killall, crash, launchd) leaves every open stream silent, so a watcher that sees a new generation subscribes again at once and stops the helper monitors that hold a stream of the old one. DE: Der Betriebssystemdienst, der allen Beobachtern der Maschine Dateiereignisse liefert (fseventsd unter macOS), wie seine Generation gelesen wird (Prozessnummer und Startzeit aus der Prozessliste) und wie oft. Ein neu gestarteter Dienst (killall, Absturz, launchd) lässt jeden offenen Strom verstummen, daher abonniert ein Beobachter, der eine neue Generation sieht, sofort neu und beendet die Hilfsmonitore, die einen Strom der alten halten.",
+   "const": {
+    "platforms": [
+     "darwin"
+    ],
+    "program": "fseventsd",
+    "listing": [
+     "ps",
+     "-axo",
+     "pid=,lstart=,comm="
+    ],
+    "checkEveryMs": 15000,
+    "timeoutMs": 10000
+   }
+  },
+  "EventDaemonCase": {
+   "description": "EN: a sequence of process listings read one after another from no known daemon; each step names the process id known afterwards (null: none yet) and whether the step saw a restart. DE: Eine Folge von Prozesslisten, nacheinander gelesen, ohne bekannten Dienst zu Beginn; jeder Schritt nennt die danach bekannte Prozessnummer (null: noch keine) und ob der Schritt einen Neustart sah.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "steps"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "steps": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "listing",
+       "pid",
+       "restarted"
+      ],
+      "properties": {
+       "listing": {
+        "type": "string"
+       },
+       "pid": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 1
+       },
+       "restarted": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "AbsentHeadCase": {
+   "description": "EN: One vector of the rule for a manifest path that is absent locally and was never in the local state: the operation of its head event, whether its origin passes the publish gate, whether the blob is in the store; the verdict is ignore (delete or link: never auto-published), held (origin held by the gate: neutral for trust), materialise (applicable put with its blob: queue it through the normal apply path) or finding (applicable put without its blob: a named finding). DE: Ein Vektor der Regel für einen Manifestpfad, der lokal fehlt und nie im lokalen Zustand war: Operation des Kopfereignisses, ob sein Ursprung das Veröffentlichungstor passiert, ob der Blob im Store liegt; Urteil ignore (Delete oder Link: nie automatisch veröffentlicht), held (vom Tor gehaltener Ursprung: neutral für das Vertrauen), materialise (anwendbarer Put mit Blob: über den normalen Anwendungsweg einreihen) oder finding (anwendbarer Put ohne Blob: ein benannter Befund).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "admitted",
+    "blobPresent",
+    "name",
+    "operation",
+    "verdict"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "operation": {
+     "enum": [
+      "put",
+      "delete",
+      "link"
+     ]
+    },
+    "admitted": {
+     "type": "boolean"
+    },
+    "blobPresent": {
+     "type": "boolean"
+    },
+    "verdict": {
+     "enum": [
+      "ignore",
+      "held",
+      "materialise",
+      "finding"
+     ]
     }
    }
   }

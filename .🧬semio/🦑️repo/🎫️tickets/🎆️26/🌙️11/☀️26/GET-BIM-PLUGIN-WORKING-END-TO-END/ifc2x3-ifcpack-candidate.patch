@@ -1,0 +1,78 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📚️catalog/data.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📚️catalog/data.rs
+@@ -1,18 +1,2 @@
+-use semio_s_artifact_stdio_ifc_declarations::IfcCatalog;
+-pub fn build_catalog()->IfcCatalog{
+-let mut entities=std::collections::BTreeMap::new();
+-let mut types=std::collections::BTreeMap::new();
+-let mut functions=std::collections::BTreeMap::new();
+-let mut rules=std::collections::BTreeMap::new();
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_00::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_01::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_02::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_03::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_04::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_05::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_entities_06::populate(&mut entities);
+-semio_s_artifact_stdio_ifc2x3_catalog_types_00::populate(&mut types);
+-semio_s_artifact_stdio_ifc2x3_catalog_functions_00::populate(&mut functions);
+-semio_s_artifact_stdio_ifc2x3_catalog_rules_00::populate(&mut rules);
+-IfcCatalog{schema:"IFC2X3".into(),version:"2.3.0.1".into(),source_url:"https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/EXPRESS/IFC2X3_TC1.exp".into(),source_mirror:"https://raw.githubusercontent.com/buildingSMART/Standards-builds/a8664407b63d42651e48a78a252c76d09dd6274c/IFC/RELEASE/IFC2x3/TC1/EXPRESS/IFC2X3_TC1.exp".into(),source_sha256:"bf89eda341bccec041df37dffb79f0b8d4e3d5411d07541560d05bf69d53fc3a".into(),entities,types,functions,rules}
+-}
++use semio_s_artifact_stdio_ifc_declarations::{embedded_catalog,IfcCatalog};
++pub fn build_catalog()->IfcCatalog{embedded_catalog(include_bytes!("catalog.ifcpack"))}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📚️catalog/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📚️catalog/📦️packages/🦀️rust/Cargo.toml
+@@ -18,33 +18,3 @@
+ [dependencies.semio-s-artifact-stdio-ifc-declarations]
+ path = "../../../../../../../../📚️catalog/📦️packages/🦀️rust"
+ 
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-00]
+-path = "../../🧩️components/🏢️entities/00/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-01]
+-path = "../../🧩️components/🏢️entities/01/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-02]
+-path = "../../🧩️components/🏢️entities/02/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-03]
+-path = "../../🧩️components/🏢️entities/03/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-04]
+-path = "../../🧩️components/🏢️entities/04/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-05]
+-path = "../../🧩️components/🏢️entities/05/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-entities-06]
+-path = "../../🧩️components/🏢️entities/06/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-types-00]
+-path = "../../🧩️components/🔀️types/00/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-functions-00]
+-path = "../../🧩️components/⚙️functions/00/📦️packages/🦀️rust"
+-
+-[dependencies.semio-s-artifact-stdio-ifc2x3-catalog-rules-00]
+-path = "../../🧩️components/⚖️rules/00/📦️packages/🦀️rust"
+-
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock
+@@ -9808,16 +9808,6 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-s-artifact-stdio-ifc-declarations",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-00",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-01",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-02",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-03",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-04",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-05",
+- "semio-s-artifact-stdio-ifc2x3-catalog-entities-06",
+- "semio-s-artifact-stdio-ifc2x3-catalog-functions-00",
+- "semio-s-artifact-stdio-ifc2x3-catalog-rules-00",
+- "semio-s-artifact-stdio-ifc2x3-catalog-types-00",
+ ]
+ 
+ [[package]]

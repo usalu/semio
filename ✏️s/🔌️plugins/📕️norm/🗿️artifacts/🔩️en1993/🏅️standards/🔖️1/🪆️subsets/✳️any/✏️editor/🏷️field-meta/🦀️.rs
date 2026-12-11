@@ -964,6 +964,17 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("frameActions[].my", FieldSpec::quantity("Moment about y", "Moment um y", UnitId::NewtonMetre)),
     ("frameActions[].startRatio", FieldSpec::new("Start along bar", "Beginn am Stab")),
     ("frameActions[].endRatio", FieldSpec::new("End along bar", "Ende am Stab")),
+    ("cases", FieldSpec::new("Design cases", "Bemessungsfälle")),
+    ("cases[].id", FieldSpec::new("Case ID", "Fall-ID")),
+    ("cases[].labelEn", FieldSpec::new("Case name (English)", "Fallbezeichnung (Englisch)")),
+    ("cases[].labelDe", FieldSpec::new("Case name (German)", "Fallbezeichnung (Deutsch)")),
+    ("cases[].entryId", FieldSpec::new("Catalogue entry", "Katalogeintrag")),
+    ("cases[].numbers", FieldSpec::new("Numeric inputs", "Numerische Eingaben")),
+    ("cases[].numbers[].id", FieldSpec::new("Input ID", "Eingabe-ID")),
+    ("cases[].numbers[].value", FieldSpec::new("Numeric value", "Zahlenwert")),
+    ("cases[].texts", FieldSpec::new("Text inputs", "Texteingaben")),
+    ("cases[].texts[].id", FieldSpec::new("Input ID", "Eingabe-ID")),
+    ("cases[].texts[].value", FieldSpec::new("Text value", "Textwert")),
 ];
 
 /// 🏷️ Exact / `[]`-wildcard / longest-prefix metadata for the EN 1993 steel subject.

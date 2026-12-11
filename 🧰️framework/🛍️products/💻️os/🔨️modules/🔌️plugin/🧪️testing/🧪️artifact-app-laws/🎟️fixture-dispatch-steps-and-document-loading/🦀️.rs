@@ -147,11 +147,11 @@ pub async fn settle_framework_reserved_admission<A:semio_plugin_decl_app::Artifa
     semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut fixture_next_host_turn).await
 }
 
-/// 🔬️ [`settle_framework_reserved_admission`] that also answers how many host turns the reserved job drive and its commit were issued.
-pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework::kernel::InvocationResult,usize),semio_framework_job::OriginalTurnFailure>{
+/// 🔬️ [`settle_framework_reserved_admission`] that also answers how many host turns the reserved job drive and its commit were issued, and how many of them were job step crossings.
+pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework::kernel::InvocationResult,usize,usize),semio_framework_job::OriginalTurnFailure>{
     let mut turns=0usize;
-    let settled=semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut |cx|{turns+=1;fixture_next_host_turn(cx)}).await?;
-    Ok((settled,turns))
+    let (settled,steps)=semio_plugin_instance_app::settle_framework_reserved_admission_measured(app,admitted,cx,&mut |cx|{turns+=1;fixture_next_host_turn(cx)}).await?;
+    Ok((settled,turns,steps as usize))
 }
 
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
@@ -760,7 +760,9 @@ pub fn assert_viewer_genesis_children_declared<V: semio_plugin_decl_surface::Art
         for _ in 0..OriginalFixtureCaller::maximum_turns(){
             if let Err(failure)=fixture_renew_turn(cx,fresh_fuel,fresh_grant){refused=Some(failure.into());break}
             semio_framework_job::testkit::renew_payload_page_grant(cx);
+            let ingress_before=cx.retained_progress();let ingress_turn=std::time::Instant::now();
             let driven=cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())});
+            if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some(){let after=cx.retained_progress();eprintln!("INGRESS-TURN {:>7} B {:>5} i {:>6} us gate {}",after.copied_bytes.saturating_sub(ingress_before.copied_bytes),after.copied_items.saturating_sub(ingress_before.copied_items),ingress_turn.elapsed().as_micros(),semio_framework_job::StepContext::silent_gate_text().chars().take(200).collect::<String>());}
             if let Err(failure)=driven{refused=Some(failure);break}
             if admitted.is_some(){break}
             if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){refused=Some(failure.into());break}

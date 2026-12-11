@@ -1,0 +1,42 @@
+{
+  "turns": [
+    [
+      "canvasPointerDown",
+      "press"
+    ],
+    [
+      "canvasPointerMove",
+      "sample"
+    ],
+    [
+      "canvasPointerUp",
+      "release"
+    ]
+  ],
+  "release": [
+    {
+      "sameBinding": true,
+      "sameOperation": true,
+      "cancelled": false,
+      "advances": true
+    },
+    {
+      "sameBinding": true,
+      "sameOperation": true,
+      "cancelled": true,
+      "advances": false
+    },
+    {
+      "sameBinding": false,
+      "sameOperation": true,
+      "cancelled": false,
+      "advances": false
+    },
+    {
+      "sameBinding": true,
+      "sameOperation": false,
+      "cancelled": false,
+      "advances": false
+    }
+  ]
+}

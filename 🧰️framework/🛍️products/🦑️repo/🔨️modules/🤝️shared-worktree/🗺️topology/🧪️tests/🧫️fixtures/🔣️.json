@@ -9,7 +9,7 @@
    {"id": "b2", "roles": {"store": "b2-server", "cache": "b2-server", "scheduler": "b2-server", "relay": "b2-server"}, "ports": {"cache": 7000, "scheduler": 8980, "worker": 8981}, "nfs": {"export": "/Users/Shared/store-b"}, "server": {"platform": "macos", "protocol": "nfs", "network": "10.2.0.0/16"}, "cache": {"instance": "main"}, "peers": {"a1": "/mnt/peers/a1", "c3": "/mnt/peers/c3"}},
    {"id": "c3", "roles": {"store": "c3-server", "cache": "c3-server", "scheduler": "c3-server", "relay": "c3-server"}, "ports": {"cache": 443, "scheduler": 8980, "worker": 8981}, "nfs": {"export": "/store-c"}, "server": {"platform": "windows", "protocol": "nfs", "network": "10.3.0.0/24", "directory": "C:\\store-c"}, "cache": {"instance": "main"}, "peers": {"a1": "/mnt/peers/a1", "b2": "/mnt/peers/b2"}}
   ],
-  "replica": {"pollMilliseconds": 250, "scanSeconds": 90, "debounceMilliseconds": 150, "retentionDays": 14, "bootstrapMinutes": 60, "reload": {"quietSeconds": 300, "minimumIntervalSeconds": 1800, "maximumDeferSeconds": 3600, "jitterSeconds": 60, "fullWalkAfterGapSeconds": 900}, "compaction": {"automatic": false, "snapshotEvents": 100000, "safetyHours": 3, "staleHours": 12, "catchUpEvents": 20000}}
+  "replica": {"pollMilliseconds": 250, "scanSeconds": 90, "debounceMilliseconds": 150, "retentionDays": 14, "bootstrapMinutes": 60, "reload": {"quietSeconds": 60, "minimumIntervalSeconds": 1800, "maximumDeferSeconds": 600, "jitterSeconds": 60, "fullWalkAfterGapSeconds": 900}, "compaction": {"automatic": true, "snapshotEvents": 100000, "safetyHours": 3, "staleHours": 12, "catchUpEvents": 20000}}
  },
  "invalid": [
   {"name": "wrong version", "path": ["version"], "value": 2},

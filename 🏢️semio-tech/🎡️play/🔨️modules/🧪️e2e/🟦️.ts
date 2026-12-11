@@ -82,7 +82,7 @@ export class TestFormsScript extends TestScript {
 
 /** 📕️ Exercises every Standards pane (the norm apps) through an isolated live service of the Standards scope. */
 export class TestStandardsScript extends TestScript {
- protected override selection=["--grep","boots .+ \\((din4108|din16798|din18599|en199[0-9]|iso16757|vdi3805)\\)"];
+ protected override selection=["--grep","boots .+ \\((din4108|din16798|din18599|en199[0-9]|iso16757|vdi3805)\\)|VDI source correction is retained by the hosted editor"];
  protected override reportDirectory="standards";
 }
 

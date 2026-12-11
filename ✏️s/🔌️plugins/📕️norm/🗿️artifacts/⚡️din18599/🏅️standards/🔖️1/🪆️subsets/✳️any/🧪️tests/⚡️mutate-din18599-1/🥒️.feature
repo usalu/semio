@@ -140,6 +140,13 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-fc-noop        | 🔹change-element-fc | 🟰noop  |
       | change-element-fc-gone        | 🔹change-element-fc | ❓gone  |
       | change-element-fc-rule        | 🔹change-element-fc | 🚫rule  |
+      | change-element-transparent-area-ratio-clear | 🔅change-element-transparent-area-ratio | 🧹clear |
+      | change-element-transparent-area-ratio-noop | 🔅change-element-transparent-area-ratio | 🟰noop |
+      | change-element-transparent-area-ratio-gone | 🔅change-element-transparent-area-ratio | ❓gone |
+      | change-zone-fan-schedule-clear | 🌀change-zone-fan-schedule | 🧹clear |
+      | change-zone-fan-schedule-noop | 🌀change-zone-fan-schedule | 🟰noop |
+      | change-zone-fan-schedule-gone | 🌀change-zone-fan-schedule | ❓gone |
+      | change-element-transparent-area-ratio-rule | 🔅change-element-transparent-area-ratio | 🚫rule |
       | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
       | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
       | change-automation-class       | 🎛️change-automation-class  | ✅apply  |
@@ -173,9 +180,12 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-tilt-deg       | 🔷change-element-tilt-deg | ✅apply  |
       | change-element-g-value        | 🔸change-element-g-value | ✅apply  |
       | change-element-fc             | 🔹change-element-fc | ✅apply  |
+      | change-element-transparent-area-ratio | 🔅change-element-transparent-area-ratio | ✅apply |
+      | change-zone-fan-schedule | 🌀change-zone-fan-schedule | ✅apply |
       | change-element-adjacency      | 🔻change-element-adjacency | ✅apply  |
       | change-element-u              | 🌡️change-element-u         | ✅apply  |
       | update-climate                | 🌦️update-climate           | 🚫rule   |
+      | change-air-treatment-evidence | 🌬change-air-treatment-evidence | ✅apply |
 
   @id-inverse
   @level-exhaustive
@@ -228,9 +238,12 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-tilt-deg       | 🔷change-element-tilt-deg | ✅apply  |
       | change-element-g-value        | 🔸change-element-g-value | ✅apply  |
       | change-element-fc             | 🔹change-element-fc | ✅apply  |
+      | change-element-transparent-area-ratio | 🔅change-element-transparent-area-ratio | ✅apply |
+      | change-zone-fan-schedule | 🌀change-zone-fan-schedule | ✅apply |
       | change-element-adjacency      | 🔻change-element-adjacency | ✅apply  |
       | change-element-u         | 🌡️change-element-u         | ✅apply  |
       | update-climate           | 🌦️update-climate           | 🚫rule   |
+      | change-air-treatment-evidence | 🌬change-air-treatment-evidence | ✅apply |
 
   @id-identity-round-trip
   @level-long

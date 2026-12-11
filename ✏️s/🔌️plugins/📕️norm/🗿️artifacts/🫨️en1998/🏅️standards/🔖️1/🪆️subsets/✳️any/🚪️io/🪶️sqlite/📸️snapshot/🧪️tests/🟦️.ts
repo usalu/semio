@@ -1,3 +1,4 @@
+import {parseEn1998Mutation} from "../../../../🧬️schema/🧬️mutations/🟦️.ts";
 import{expect,test}from"bun:test";
 import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
 import{ownIeee754Fixture,countIeee754FixtureScalars}from"@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
@@ -93,4 +94,34 @@ test("EN1998 project design cases round-trip through the canonical archive", asy
   expect(db.query("SELECT n.value AS pressure FROM en1998_case_number n JOIN en1998_case c ON n.case_id=c.id WHERE c.entry_id=? AND n.logical_id=?")
    .get("C98-23","silo_pressure_static")).toEqual({pressure:10000});
  } finally { db.close(); }
+});
+
+test("EN1998 silo anchor resistance evidence survives the project archive", async () => {
+ const authored={...fixture,cases:[{id:"silo-anchor",entryId:"C98-30",labelEn:"Silo anchorage",labelDe:"Siloverankerung",numbers:[{id:"silo_anchor_resistance",value:100000},{id:"silo_anchor_structure",value:125000},{id:"silo_anchor_foundation",value:150000}],texts:[{id:"silo_anchor_basis",value:"confirmed"},{id:"silo_anchor_source",value:"calculation R-17"}]}]};
+ const validate=semioSchemaAjvV1({strict:true}).compile(schema);expect(validate(authored),JSON.stringify(validate.errors)).toBe(true);
+ const insertion={mutation:"insertCase" as const,index:0,case:authored.cases[0]!}; expect(parseEn1998Mutation(insertion)).toEqual(insertion);
+ const edit={mutation:"changeCaseNumber" as const,caseId:"silo-anchor",key:"silo_anchor_structure",value:125000}; expect(parseEn1998Mutation(edit)).toEqual(edit);
+ const expected=ownIeee754Fixture(authored,schema) as En1998SqliteSnapshot;
+ const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected));
+ expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const db=Database.deserialize(bytes);
+ try {
+  expect(db.query("SELECT n.value AS resistance FROM en1998_case_number n JOIN en1998_case c ON n.case_id=c.id WHERE c.entry_id=? AND n.logical_id=?").get("C98-30","silo_anchor_structure")).toEqual({resistance:125000});
+  expect(db.query("SELECT t.value AS source FROM en1998_case_text t JOIN en1998_case c ON t.case_id=c.id WHERE c.entry_id=? AND t.logical_id=?").get("C98-30","silo_anchor_source")).toEqual({source:"calculation R-17"});
+ } finally {db.close()}
+});
+
+test("EN1998 rounded rectangular splice evidence survives the project archive",async()=>{
+ const authored={...fixture,cases:[{id:"rect-splice",entryId:"C98-31",labelEn:"Rectangular splice",labelDe:"Rechteckiger Stoß",numbers:[{id:"rect_splice_width",value:300},{id:"rect_splice_height",value:400},{id:"rect_splice_radius",value:20},{id:"frp_splice_bar_area",value:314},{id:"frp_splice_strength",value:450},{id:"frp_splice_perimeter",value:1200},{id:"frp_splice_count",value:8},{id:"frp_splice_bar_diameter",value:20},{id:"frp_splice_cover",value:30},{id:"frp_splice_length",value:500},{id:"frp_splice_existing",value:0.2},{id:"frp_splice_modulus",value:200000}],texts:[{id:"rect_splice_basis",value:"confirmed"}]}]};
+ const validate=semioSchemaAjvV1({strict:true}).compile(schema);expect(validate(authored),JSON.stringify(validate.errors)).toBe(true);
+ const insertion={mutation:"insertCase" as const,index:0,case:authored.cases[0]!};expect(parseEn1998Mutation(insertion)).toEqual(insertion);
+ const expected=ownIeee754Fixture(authored,schema) as En1998SqliteSnapshot;const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected));expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const db=Database.deserialize(bytes);try{expect(db.query("SELECT n.value AS radius FROM en1998_case_number n JOIN en1998_case c ON n.case_id=c.id WHERE c.entry_id=? AND n.logical_id=?").get("C98-31","rect_splice_radius")).toEqual({radius:20})}finally{db.close()}
+});
+
+test("EN1998 documented effective FRP stress survives the project archive",async()=>{
+ const authored={...fixture,cases:[{id:"effective-frp",entryId:"C98-32",labelEn:"Effective FRP",labelDe:"Wirksamer Faserverbund",numbers:[{id:"effective_frp_width",value:300},{id:"effective_frp_height",value:400},{id:"effective_frp_radius",value:20},{id:"effective_frp_thickness",value:1.2},{id:"effective_frp_modulus",value:165000},{id:"effective_frp_strength",value:3000},{id:"effective_frp_concrete",value:30}],texts:[{id:"effective_frp_basis",value:"confirmed"},{id:"effective_frp_source",value:"record A"},{id:"effective_frp_material",value:"carbon"}]}]};
+ const validate=semioSchemaAjvV1({strict:true}).compile(schema);expect(validate(authored),JSON.stringify(validate.errors)).toBe(true);const insertion={mutation:"insertCase" as const,index:0,case:authored.cases[0]!};expect(parseEn1998Mutation(insertion)).toEqual(insertion);
+ const expected=ownIeee754Fixture(authored,schema) as En1998SqliteSnapshot;const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected));expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const db=Database.deserialize(bytes);try{expect(db.query("SELECT t.value AS source FROM en1998_case_text t JOIN en1998_case c ON t.case_id=c.id WHERE c.entry_id=? AND t.logical_id=?").get("C98-32","effective_frp_source")).toEqual({source:"record A"})}finally{db.close()}
 });

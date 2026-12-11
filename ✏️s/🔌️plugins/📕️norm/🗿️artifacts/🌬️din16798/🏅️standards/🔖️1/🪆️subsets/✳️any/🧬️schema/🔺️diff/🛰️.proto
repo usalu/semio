@@ -100,6 +100,10 @@ message Din16798VentSystemPatch {
   optional double duct_test_pressure_pa = 14;
   optional double duct_leakage_m3_s_m2 = 15;
   optional double design_airflow_m3_h = 16;
+  optional bytes inspection_evidence = 17;
+  optional bool clear_inspection_evidence = 18;
+  optional bytes monthly_fan_evidence = 19;
+  optional bool clear_monthly_fan_evidence = 20;
 }
 
 message Din16798Diff {

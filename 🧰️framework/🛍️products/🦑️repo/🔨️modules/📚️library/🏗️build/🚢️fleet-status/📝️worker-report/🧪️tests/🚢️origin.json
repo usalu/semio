@@ -1,0 +1,1 @@
+{"allowed":["workers","rates","findings"],"refused":["memory","storage","runs","queues","fleet"],"unscoped":["memory","storage"]}

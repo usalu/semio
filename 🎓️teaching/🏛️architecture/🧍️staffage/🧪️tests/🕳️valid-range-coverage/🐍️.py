@@ -1,12 +1,18 @@
-"""🕳️ Oracle of the drawing-coverage contract: shapely computes, as one-dimensional geometry on the denominator axis, the union of the promised preset bands of the authored presets minus the union of their valid ranges.
+"""🕳️ Oracle of the drawing-coverage contract: shapely computes, as one-dimensional geometry on the denominator axis, the union of the promised preset bands of the authored presets minus the union of their valid ranges, for the vectors, for the bands of the schema and for every asset of the catalog.
 
-Input: the path of the vectors `🧫️fixtures/🕳️valid-range-coverage/🔣️.json`. Output: JSON `{case name: [[from, to], ...]}`, the holes sorted by `from`.
+@see https://shapely.readthedocs.io/en/stable/manual.html#shapely.ops.unary_union
+@see ./🥒️.feature
 """
 import json
-import sys
+from pathlib import Path
 
 from shapely.geometry import LineString
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
+
+from semio_repo_test import Adapter, Outcome
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+VECTORS = json.loads((ROOT / "🧫️fixtures/🕳️valid-range-coverage/🔣️.json").read_text(encoding="utf-8"))
 
 
 def segment(interval):
@@ -29,5 +35,42 @@ def holes(bands, ranges):
     return parts(promised.difference(covered))
 
 
-vectors = json.load(open(sys.argv[1], encoding="utf-8"))
-print(json.dumps({case["name"]: holes(vectors["bands"], case["ranges"]) for case in vectors["cases"]}))
+def case_holes(ctx):
+    return Outcome([holes(VECTORS["bands"], case["ranges"]) for case in VECTORS["cases"]])
+
+
+def schema_bands(ctx):
+    bands = json.loads((ROOT / "🧬️schema/🔣️.json").read_text(encoding="utf-8"))["$defs"]["ScaleBands"]["const"]
+    whole = unary_union([segment(band) for band in bands.values()])
+    tiles = parts(linemerge(whole)) == [[20, 1000]] and parts(whole.difference(segment([20, 1000]))) == [] and whole.length == 980
+    return Outcome({"bands": bands, "tiles": tiles})
+
+
+def catalog_holes(ctx):
+    bands = json.loads((ROOT / "🧬️schema/🔣️.json").read_text(encoding="utf-8"))["$defs"]["ScaleBands"]["const"]
+    found = []
+    catalog = ROOT / "🗂️catalog"
+    for category in sorted(path for path in catalog.iterdir() if path.is_dir() and path.name != "🎭️styles"):
+        for folder in sorted(path for path in category.iterdir() if path.is_dir()):
+            try:
+                asset = json.loads((folder / "🔣️.json").read_text(encoding="utf-8"))["asset"]
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            representations = asset.get("representations")
+            if representations is None:
+                continue
+            ranges = {key: ([value["validRange"]["minDenominator"], value["validRange"]["maxDenominator"]] if value.get("status") == "authored" else "unavailable") for key, value in representations.items()}
+            for start, end in holes(bands, ranges):
+                found.append(f"{asset['category']}/{asset['id']} 1:{int(start)}…1:{int(end)}")
+    return Outcome(found)
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("promised-bands", case_holes)
+        .oracle("validator-findings", case_holes)
+        .oracle("independent-oracle", case_holes)
+        .oracle("schema-bands", schema_bands)
+        .oracle("catalog-holes", catalog_holes)
+    )

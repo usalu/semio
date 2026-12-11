@@ -1,0 +1,294 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "a blind put of a version the current version was derived from is refused on publish, and the peer then receives the current version instead of overwriting it",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "refresh",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "v2\n"
+     }
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "x.txt": "v2\n"
+     }
+    }
+   ],
+   "unjoined": true
+  },
+  {
+   "name": "a blind put of new content is not stale: it is a concurrent edit that ends up published on top of the head",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "x.txt",
+     "text": "other\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "refresh",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c"
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "x.txt": "other\n"
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "other\n"
+     }
+    }
+   ],
+   "unjoined": true
+  },
+  {
+   "name": "a put derived from the current version that restores older content is a legitimate revert and publishes",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "x.txt": "v1\n"
+     }
+    }
+   ],
+   "unjoined": true
+  },
+  {
+   "name": "an untracked file with a content two versions older than the queued head does not publish",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v3\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "refresh",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "v3\n"
+     }
+    }
+   ],
+   "unjoined": true
+  }
+ ]
+}

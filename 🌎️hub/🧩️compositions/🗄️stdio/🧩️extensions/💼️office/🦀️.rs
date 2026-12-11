@@ -12,7 +12,12 @@ semio_framework_dispatch_macros::dyn_enum_close! {
     pub enum StdioOfficeApps: PluginApp {
         StdioDocxApps(semio_hub_stdio_docx_apps::StdioDocxApps),
         StdioPptxApps(semio_hub_stdio_pptx_apps::StdioPptxApps),
-        StdioXlsxApps(semio_hub_stdio_xlsx_apps::StdioXlsxApps),
+        StdioXlsxBaseEditorApps(semio_hub_stdio_xlsx_base_editor_apps::StdioXlsxBaseEditorApps),
+        StdioXlsxBaseViewerApps(semio_hub_stdio_xlsx_base_viewer_apps::StdioXlsxBaseViewerApps),
+        StdioXlsxStrictEditorApps(semio_hub_stdio_xlsx_strict_editor_apps::StdioXlsxStrictEditorApps),
+        StdioXlsxStrictViewerApps(semio_hub_stdio_xlsx_strict_viewer_apps::StdioXlsxStrictViewerApps),
+        StdioXlsxTransitionalEditorApps(semio_hub_stdio_xlsx_transitional_editor_apps::StdioXlsxTransitionalEditorApps),
+        StdioXlsxTransitionalViewerApps(semio_hub_stdio_xlsx_transitional_viewer_apps::StdioXlsxTransitionalViewerApps),
         StdioIdmlApps(semio_hub_stdio_idml_apps::StdioIdmlApps),
     }
 }
@@ -36,12 +41,12 @@ pub fn plugin() -> Result<Plugin<StdioOfficeApps>, PluginAssemblyError> {
     builder = builder.registered::<semio_hub_stdio_pptx_registration::PptxStrictViewerCreate>(semio_hub_stdio_pptx_registration::pptx_strict_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_pptx_registration::PptxTransitionalEditorCreate>(semio_hub_stdio_pptx_registration::pptx_transitional_editor_registration());
     builder = builder.registered::<semio_hub_stdio_pptx_registration::PptxTransitionalViewerCreate>(semio_hub_stdio_pptx_registration::pptx_transitional_viewer_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxEditorCreate>(semio_hub_stdio_xlsx_registration::xlsx_editor_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxViewerCreate>(semio_hub_stdio_xlsx_registration::xlsx_viewer_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxStrictEditorCreate>(semio_hub_stdio_xlsx_registration::xlsx_strict_editor_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxStrictViewerCreate>(semio_hub_stdio_xlsx_registration::xlsx_strict_viewer_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxTransitionalEditorCreate>(semio_hub_stdio_xlsx_registration::xlsx_transitional_editor_registration());
-    builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxTransitionalViewerCreate>(semio_hub_stdio_xlsx_registration::xlsx_transitional_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_base_editor_registration::XlsxEditorCreate>(semio_hub_stdio_xlsx_base_editor_registration::xlsx_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_base_viewer_registration::XlsxViewerCreate>(semio_hub_stdio_xlsx_base_viewer_registration::xlsx_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_strict_editor_registration::XlsxStrictEditorCreate>(semio_hub_stdio_xlsx_strict_editor_registration::xlsx_strict_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_strict_viewer_registration::XlsxStrictViewerCreate>(semio_hub_stdio_xlsx_strict_viewer_registration::xlsx_strict_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_transitional_editor_registration::XlsxTransitionalEditorCreate>(semio_hub_stdio_xlsx_transitional_editor_registration::xlsx_transitional_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_xlsx_transitional_viewer_registration::XlsxTransitionalViewerCreate>(semio_hub_stdio_xlsx_transitional_viewer_registration::xlsx_transitional_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_idml_registration::IdmlEditorCreate>(semio_hub_stdio_idml_registration::idml_editor_registration());
     builder = builder.registered::<semio_hub_stdio_idml_registration::IdmlViewerCreate>(semio_hub_stdio_idml_registration::idml_viewer_registration());
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_docx::artifact_kind().id });

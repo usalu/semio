@@ -1,0 +1,21 @@
+case	family	date	field_count	overrides	bad_positions
+before-indicators	710.03	201812	26	25=2;26=2	scope
+both-indicators	710.03	201901	26	25=0;26=1	-
+first-indicator-invalid	710.03	201901	26	25=2;26=1	25
+second-indicator-invalid	710.03	201901	26	25=1;26=-1	26
+noninteger-indicator	710.03	201901	25	25=1.0	25
+only-first-present	710.03	201901	25	25=1	-
+no-indicators	710.03	201901	2		scope
+blank-indicators	710.03	201901	26		scope
+before-heat-correction	110	201704	2	2=8	scope
+solar-first-effective	110	201705	2	2=8	-
+unheated-before-effective	110	201812	2	2=9	2
+unheated-effective	110	201901	2	2=9	-
+reserved-heat	110	201901	2	2=10	2
+manufacturer-boundary	110	201901	2	2=100	-
+manufacturer-upper	110	201901	2	2=999	-
+out-of-range	110	201901	2	2=1000	2
+blank-heat	110	201901	2	2=	scope
+trimmed-indicator	710.03	201901	25	25= 1 	-
+text-indicator	710.03	201901	25	25=yes	25
+zero-heat	110	201901	2	2=0	2

@@ -1,0 +1,27 @@
+{
+ "descriptors": [
+  "🌎️hub/🧩️compositions/🌍️gis/🧩️component"
+ ],
+ "owners": [
+  {
+   "id": "gis-map-has-one-owner-although-terrain-consumes-it",
+   "schema": "gis.map",
+   "owners": [
+    [
+     "gis",
+     "s.gis.gismap@1/*#editor"
+    ]
+   ]
+  },
+  {
+   "id": "terrain-owns-its-own-schema",
+   "schema": "gis.terrain",
+   "owners": [
+    [
+     "gis",
+     "s.gis.gisterrain@1/*#editor"
+    ]
+   ]
+  }
+ ]
+}

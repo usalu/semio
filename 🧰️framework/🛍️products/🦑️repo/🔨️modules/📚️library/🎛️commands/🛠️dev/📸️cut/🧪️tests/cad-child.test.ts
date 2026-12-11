@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import fixture from "./cad-child.json" with {type:"json"};
+import {preparedPlaygroundChildArgumentsV1} from "../🟦️.ts";
+test("only held CAD consumes its parent verified emitter pin",()=>{const db=new Database(":memory:"),pin=["a".repeat(64),"b".repeat(64),"c".repeat(64)].join(":");try{for(const row of fixture.cases){const flag=row.cut==="digest"?"--source-cut="+"d".repeat(64):"--source-cut",args=["dev","playground",row.variant,"react","prototype","--published-emitter",pin,flag],snapshot=[...args],oracle=db.query("select ?=\"cad\" and ?=\"digest\" scoped").get(row.variant,row.cut) as {scoped:number};if(oracle.scoped&&!row.demand){expect(()=>preparedPlaygroundChildArgumentsV1(args,false)).toThrow();continue;}const result=preparedPlaygroundChildArgumentsV1(args,row.demand);expect(args).toEqual(snapshot);expect(result.includes("--published-emitter")).toBe(!Boolean(oracle.scoped));expect(result.includes(pin)).toBe(!Boolean(oracle.scoped));expect(result.at(-1)).toBe(flag);expect(Boolean(oracle.scoped)).toBe(row.strip);}}finally{db.close();}});

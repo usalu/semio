@@ -1,0 +1,17 @@
+{
+  "input": {
+    "artifact_schema": "layout.layout",
+    "pack": [
+      1,
+      2,
+      255
+    ],
+    "spr": [
+      9,
+      10
+    ],
+    "document_id": "doc-1",
+    "link_id": "image-1"
+  },
+  "expected": "{\"artifact_schema\":\"layout.layout\",\"pack\":[1,2,255],\"spr\":[9,10],\"document_id\":\"doc-1\",\"link_id\":\"image-1\"}"
+}

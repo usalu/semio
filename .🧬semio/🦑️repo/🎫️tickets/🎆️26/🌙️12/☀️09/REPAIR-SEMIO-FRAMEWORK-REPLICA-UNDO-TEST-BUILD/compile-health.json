@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replica-undo",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796779350298,
+ "digest": "ffcb7b7cb166c481",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_replica_undo",
+  "message": "unresolved import `semio_framework_replica_journal::event::Kind`",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 4
+ }
+}

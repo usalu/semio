@@ -113,6 +113,11 @@ impl UnitSource for En1993Units {
             .chain(rows(&d.fatigue_details, "vidFatigue", "fatigueDetails", |e| e.id.as_str(), all, CostTier::T0, false))
             .chain(rows(&d.fire_exposures, "vidFire", "fireExposures", |e| e.id.as_str(), all, CostTier::T2, true))
             .chain(rows(&d.cold_formed_members, "vidColdFormed", "coldFormedMembers", |e| e.id.as_str(), all, CostTier::T0, false))
+            .chain(d.cases.iter().enumerate().map(|(index, case)| {
+                CheckUnit::new(UnitId::new("cases", &case.id), vec![EntityRef::new("cases", &case.id)], ReadSet::new(["annex"]).with(format!("cases.{index}")), CostTier::T0, move |document| {
+                    document.cases.get(index).map_or_else(Vec::new, |case| crate::case_catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), document.annex))
+                })
+            }))
             .collect()
     }
 

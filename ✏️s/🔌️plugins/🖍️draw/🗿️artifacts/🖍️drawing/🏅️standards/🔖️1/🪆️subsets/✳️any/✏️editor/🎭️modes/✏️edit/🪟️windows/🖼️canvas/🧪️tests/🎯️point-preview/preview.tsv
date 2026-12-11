@@ -1,0 +1,22 @@
+selection	path:one	current	4	anchor
+selection	path:one	current	4	anchor
+selection	path:one	current	4	control2
+selection	path:one	stale	1	control1
+selection	pfad-ä	current	3	control1
+selection	deleted	current	4	anchor
+selection	path:one	invalid	4	control1
+movement	pfad-ä		3	control1
+movement	path:one		4	control2
+movement	pfad-ä		0	anchor
+movement	path:one		4	anchor
+movement	path:one		4	control2
+query	path:one	current	4	anchor	true
+query	path:one	current	4	control2	true
+query	path:one	current	4	control1	false
+query	path:one	current	1	control1	false
+query	pfad-ä	current	3	control1	true
+query	pfad-ä	current	4	anchor	false
+query	unknown	current	4	anchor	false
+order	path:one	4:control2,4:anchor,4:control2
+order	pfad-ä	3:control1,0:anchor
+order	unknown	

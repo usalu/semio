@@ -162,8 +162,11 @@
     "sync": {"type": "boolean"},
     "code": {"$ref": "#/definitions/Sha256"},
     "daemonDigest": {"$ref": "#/definitions/Sha256"},
+    "capabilities": {"type": "array", "items": {"type": "string"}},
     "snapshot": {"$ref": "#/definitions/Sha256"},
     "eventSource": {"$ref": "#/definitions/EventSource"},
+    "localGit": {"$ref": "#/definitions/LocalGit"},
+    "publishCode": {"$ref": "#/definitions/Count"},
     "cursors": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
     "files": {"$ref": "#/definitions/Count"},
     "manifest": {"$ref": "#/definitions/Sha256"},
@@ -203,6 +206,20 @@
     }
    }
   },
+  "RestartDirective": {
+   "description": "EN: one order to the daemon of one origin to exit to its supervisor, which respawns it from the code of the worktree. The file `restart.json` of the origin directory holds at most one; the daemon reads only this file (never the whole store), runs a nonce once (it records the handled nonce in the worktree before it exits) and ignores the same nonce afterwards. DE: Ein Auftrag an den Daemon eines Ursprungs, sich zu seinem Supervisor zu beenden, der ihn aus dem Code des Arbeitsverzeichnisses neu startet. Die Datei `restart.json` im Ursprungsverzeichnis enthält höchstens einen; der Daemon liest nur diese Datei (nie den ganzen Store), führt eine Nonce einmal aus (er hält die behandelte Nonce im Arbeitsverzeichnis fest, bevor er sich beendet) und ignoriert dieselbe Nonce danach.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["by", "nonce", "originId", "reason", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "originId": {"$ref": "#/definitions/OriginId"},
+    "by": {"$ref": "#/definitions/OriginId"},
+    "nonce": {"type": "string", "pattern": "^[0-9a-f]{16,64}$"},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "reason": {"type": "string", "maxLength": 500}
+   }
+  },
   "Retirement": {
    "type": "object",
    "additionalProperties": false,
@@ -218,6 +235,13 @@
    }
   },
   "Field": {"enum": ["code", "manifest", "head.commit", "indexTree", "view.digest", "guards.pins", "guards.infoExclude", "guards.caseIgnore", "guards.caseMismatch", "guards.trackedIgnored", "guards.trackedRefused", "guards.modeMismatch"]},
+  "LocalGit": {
+   "description": "EN: what the local Git of the replica says about who writes into the worktree: how many entries `git status --porcelain` lists (null while the view is not current or not observed) and the newest entries of the HEAD reflog (old and new commit, unix time, message; no identity), newest last, so the next incident of a stale write names the local writer. DE: Was das lokale Git des Replikats darüber sagt, wer in den Arbeitsbaum schreibt: wie viele Einträge `git status --porcelain` listet (null, solange die Sicht nicht aktuell oder nicht beobachtet ist) und die neuesten Einträge des HEAD-Reflogs (alter und neuer Commit, Unixzeit, Nachricht; ohne Identität), der neueste zuletzt.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["porcelain", "reflog"],
+   "properties": {"porcelain": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]}, "reflog": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 240}}}
+  },
   "EventSource": {
    "description": "EN: what the canary probe of the replica knows of its file event source: live, dead (probes of a changing tree stay unanswered) or unknown, since when and how many probes in a row were missed. DE: Was die Kanarienvogel-Sonde des Replikats über seine Dateiereignisquelle weiß: live, dead (Sonden eines sich ändernden Baums bleiben unbeantwortet) oder unknown, seit wann und wie viele Sonden in Folge ausblieben.",
    "type": "object",
@@ -446,10 +470,17 @@
     }}
    }
   },
+  "ReflogCase": {
+   "description": "EN: the newest `limit` lines of a HEAD reflog as entries `<old12> <new12> <unix time> <message>` (no identity, at most 240 characters); a line that cannot be read is skipped. DE: Die neuesten `limit` Zeilen eines HEAD-Reflogs als Einträge `<alt12> <neu12> <Unixzeit> <Nachricht>` (ohne Identität, höchstens 240 Zeichen); eine nicht lesbare Zeile wird übersprungen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["expect", "limit", "name", "text"],
+   "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "expect": {"type": "array", "items": {"type": "string"}}}
+  },
   "Fixture": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["agreements", "bucketing", "code", "digests", "gitComparisons", "verdicts", "version", "views"],
+   "required": ["agreements", "bucketing", "code", "digests", "gitComparisons", "reflogs", "verdicts", "version", "views"],
    "properties": {
     "version": {"const": 1},
     "bucketing": {"$ref": "#/definitions/Bucketing"},
@@ -458,6 +489,7 @@
     "digests": {"type": "array", "items": {"$ref": "#/definitions/DigestCase"}},
     "code": {"type": "array", "items": {"$ref": "#/definitions/CodeCase"}},
     "views": {"type": "array", "items": {"$ref": "#/definitions/ViewCase"}},
+    "reflogs": {"type": "array", "items": {"$ref": "#/definitions/ReflogCase"}},
     "verdicts": {"type": "array", "items": {"$ref": "#/definitions/VerdictCase"}}
   }
   }

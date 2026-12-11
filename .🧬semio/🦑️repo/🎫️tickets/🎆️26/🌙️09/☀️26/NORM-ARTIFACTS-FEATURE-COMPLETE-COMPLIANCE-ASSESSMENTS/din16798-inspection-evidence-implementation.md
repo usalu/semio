@@ -1,0 +1,11 @@
+# DIN EN 16798-17 documentary evidence implementation
+
+The optional ventilation-system record retains separate states for original documentation and subsequent alterations, supporting unknown, unassessed, reviewed, and documented absence; subsequent alterations also distinguish none known. Basis text records how absence was established. Separate text records design documentation, system characteristics, operations and maintenance, visual survey, inspection report, and recommendations. This is documentary evidence under the scope researched in `din16798-part17-live-audit.md`; it is not a physical compliance decision or a technical inspection, so VE-12 remains open.
+
+The snapshot JSON Schema and Rust, TypeScript, GraphQL and Protocol Buffers representations carry the record. Change and clear event mutations, inverse diffs, field resolution, and text/binary mutation codecs use the normal workflow. The SQLite schema stores one optional record per ventilation system and constrains both state columns. A language-neutral fixture under the SQLite test facet is validated by AJV; independent Bun SQLite queries and edits verify the stored record and distinguish unknown from no documentation available. The focused SQLite test suite passed 26 tests, including malformed-state rejection.
+
+The native Rust test-file run could not start Cargo: the installed repo binary reports `stale-binary-contract` for the checkout capacity policy. Native Rust compilation and mutation tests therefore remain unverified until the repository installer is repaired. The native host editor and documentary report are owned by the coordinating agent.
+
+The three authored example DSL tables include the new optional `inspection-evidence:REC` column and null cells. An evidence-bearing DSL round-trip test and both change/clear events in the shared text/binary mutation examples are authored but await the native test route. Existing binary packs were not regenerated because the native producer is blocked. Focused TypeScript typecheck passed for snapshot, mutation aggregate and SQLite modules. A later SQLite rerun also passed 26 tests.
+
+The diff wire representation also passed the focused TypeScript typecheck. After tightening the copied table limit to the new exact nine-table boundary, the independent SQLite suite passed again (26 tests, 148 assertions).

@@ -1,0 +1,15 @@
+case	family	date	count	edits	expected
+before-edition	700	201809	26	26=10	scope
+base-lower-code	700	201810	26	26=1	-
+base-upper-code	700	201910	26	26=9	-
+new-code-before-correction	700	201910	26	26=10	26
+new-code-at-correction	700	201911	26	26=10	-
+old-class-still-allowed	700	202612	26	26=9	-
+above-corrected-range	700	201911	26	26=11	26
+below-corrected-range	700	201911	26	26=0	26
+label-is-not-a-code	700	201911	26	26=A+++	26
+reported-class-empty	700	202612	26		-
+reported-class-omitted	700	202612	25		-
+index-upper-bound	700	202612	26	2=99999;26=10	-
+index-beyond-bound	700	202612	26	2=100000;26=10	2
+wrong-record	710.04	202612	26	26=10	scope

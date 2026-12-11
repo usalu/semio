@@ -1,0 +1,5 @@
+# Canvas Gesture Lane Overflow Review
+
+`Canvas2dHost/👆️pointer-lane/🟦️.ts` passes `overflow: "newest"` and promises that a stalled live batch holds the latest 256 samples. The generic `ShellHost/🎯️input-ledger/🟦️.ts` ports do not declare that option, and its `offer` always creates another batch once `maxBatch` fills. This produces the observed 300 owed samples and also makes the Canvas object literal an excess-property TypeScript error.
+
+The existing Canvas regression in `Canvas2dHost/🧪️tests/🖱️gesture-sample-lane/🟦️.ts:105–123` expects 256 samples, indices 45 through 300, and the final pointer position. Add an explicit opt-in newest overflow policy that removes the oldest sample from the current contiguous owed live batch before appending a new one. Do not change the generic default, whose tests require lossless multi-batch splitting. Never drop in-flight samples or cross queued begin/end/cancel/task boundaries, and retain ordered world coordinates together with their pointer samples. The final discrete end remains ordered after the owed preview.

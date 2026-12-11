@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-local-thermal-comfort/schema.json",
+  "title": "ChangeZoneLocalThermalComfort",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zoneId",
+    "newLocalThermalComfort"
+  ],
+  "properties": {
+    "zoneId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone",
+          "de": "Zone"
+        },
+        "description": {
+          "en": "The ventilation zone this mutation addresses.",
+          "de": "Die Lüftungszone, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newLocalThermalComfort": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Local thermal comfort evidence",
+          "de": "lokale thermische Behaglichkeitsdaten"
+        },
+        "description": {
+          "en": "The complete local thermal comfort evidence for the zone.",
+          "de": "Der vollständige Nachweis der lokalen thermischen Behaglichkeit für die Zone."
+        },
+        "group": "record",
+        "order": 20
+      }
+    }
+  }
+}

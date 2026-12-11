@@ -13,7 +13,9 @@ import { join } from "node:path";
 import Ajv from "ajv";
 import { JSDOM } from "jsdom";
 import { AnimationMixer, Box3, Vector3, type Object3D } from "three";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { collector, type Check } from "../🧰️support/✅️judge/🟦️.ts";
 import { poseModel } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Anchor, Asset, AuthoredRepresentation, AuthoredVolume, Bone, BoneOffset, Clip, PlanarViewpoint, Pose, Shape, Viewpoint } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScene, EvaluatedState, ModelScene, View } from "../../🔨️modules/🔗️contracts/🟦️.ts";
@@ -42,8 +44,9 @@ import { STAFFAGE_ROOT, ensureDwgWasm, fixture, pixel, requireTool, withScratch 
 import { python, renderPdf, svgShapeBoxes } from "../🧰️support/🐍️.ts";
 import { readDwgBytes } from "../🧰️support/🖊️.ts";
 import { loadFbx, loadGlb } from "../🧰️support/🧊️.ts";
-import { extentOf, type Extent } from "../🧊️three-views/🧰️.ts";
+import { extentOf, type Extent } from "../🧰️support/🧊️three-views/🟦️.ts";
 requireTool("uv");
+const { describe, it, checksOf } = collector();
 
 type Triple = [number, number, number];
 type FrameVector = { origin: Triple; tip: Triple; u: Triple; v: Triple; w: Triple };
@@ -145,48 +148,6 @@ describe("🦴️ the hanging arm equals the sagittal arm beside the symmetry pl
     const [a, b] = [extents(hung), extents(flat)];
     for (const key of Object.keys(b)) expectExtent(key, a[key]!, b[key]!);
     for (let i = 0; i < 3; i++) expect(anchorOf(hung, "wrist-l")[i]).toBeCloseTo(anchorOf(flat, "wrist-l")[i]!, 12);
-  });
-});
-
-describe("🦴️ a third-party library recomputes the chain", () => {
-  it("solves every case with scipy, places the anchors with numpy and measures the solids with shapely", { timeout: 300_000 }, () => {
-    const directory = mkdtempSync(join(tmpdir(), "staffage-lateral-rest-"));
-    try {
-      const input = join(directory, "input.json");
-      const order = Object.keys(restFrames(girdled.rig));
-      const rig = order.map((id) => girdled.rig.bones.find((bone) => bone.id === id)!).map((bone) => ({ id: bone.id, parent: bone.parent, x: bone.x, y: bone.y, z: bone.z ?? 0, angleDeg: bone.angleDeg, abductionDeg: bone.abductionDeg ?? 0, twistDeg: bone.twistDeg ?? 0, lengthM: bone.lengthM }));
-      const solids = Object.fromEntries((["elevation", "front", "plan"] as const).map((view) => [view, vectors.shapes[view].filter((shape) => shape.solid !== undefined)]));
-      writeFileSync(input, JSON.stringify({ rig, root: vectors.root, cases: Object.fromEntries(vectors.cases.map((c) => [c.pose, c.offsets])), solids, anchors: vectors.anchors }));
-      type Reference = { frames: Record<string, FrameVector>; placements: Record<string, { translation: Triple; rotation: [number, number, number, number] }>; extents: Record<string, Extent>; anchors: Record<string, Triple> };
-      const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🦴️lateral-rest/🐍️.py"), "geometry", [input])) as Record<string, Reference>;
-      for (const c of vectors.cases) {
-        const state = evaluate(girdled, { kind: "pose", pose: c.pose }, select);
-        const expected = reference[c.pose]!;
-        for (const bone of girdled.rig.bones) expectFrame(`${c.pose} ${bone.id} (scipy)`, frameOf(state, bone.id), expected.frames[bone.id]!, vectors.frameTolerance);
-        const chain = solveChain(girdled.rig, c.offsets, vectors.root);
-        for (const bone of girdled.rig.bones) for (let i = 0; i < 3; i++) expect(chain[bone.id]!.frame.w[i], `${c.pose} ${bone.id} chain w[${i}]`).toBeCloseTo(expected.frames[bone.id]!.w[i]!, 9);
-        const placed = placementsOf(girdled, Object.fromEntries(Object.entries(state.bones).map(([id, bone]) => [id, bone.frame])));
-        for (const bone of girdled.rig.bones) {
-          const [ours, theirs] = [placed[bone.id]!, expected.placements[bone.id]!];
-          for (let i = 0; i < 3; i++) expect(ours.translation[i], `${c.pose} ${bone.id} translation[${i}]`).toBeCloseTo(theirs.translation[i]!, 9);
-          const sign = ours.rotation.reduce((sum, value, i) => sum + value * theirs.rotation[i]!, 0) < 0 ? -1 : 1;
-          for (let i = 0; i < 4; i++) expect(ours.rotation[i]! * sign, `${c.pose} ${bone.id} rotation[${i}]`).toBeCloseTo(theirs.rotation[i]!, 9);
-        }
-        const got = extents(state);
-        for (const [key, extent] of Object.entries(expected.extents)) expectExtent(`${c.pose} ${key} (shapely)`, got[key]!, extent);
-        for (const [id, at] of Object.entries(expected.anchors)) for (let i = 0; i < 3; i++) expect(anchorOf(state, id)[i], `${c.pose} anchor ${id}[${i}] (numpy)`).toBeCloseTo(at[i]!, 9);
-      }
-      const rest = restPlacements(girdled);
-      const atOrigin = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🦴️lateral-rest/🐍️.py"), "geometry", [(writeFileSync(input, JSON.stringify({ rig, root: { x: 0, y: 0, angleDeg: 0 }, cases: { rest: {} }, solids: {}, anchors: [] })), input)])) as Record<string, Reference>;
-      for (const bone of girdled.rig.bones) {
-        const [ours, theirs] = [rest[bone.id]!, atOrigin.rest!.placements[bone.id]!];
-        for (let i = 0; i < 3; i++) expect(ours.translation[i], `rest ${bone.id} translation[${i}]`).toBeCloseTo(theirs.translation[i]!, 9);
-        const sign = ours.rotation.reduce((sum, value, i) => sum + value * theirs.rotation[i]!, 0) < 0 ? -1 : 1;
-        for (let i = 0; i < 4; i++) expect(ours.rotation[i]! * sign, `rest ${bone.id} rotation[${i}]`).toBeCloseTo(theirs.rotation[i]!, 9);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
   });
 });
 
@@ -301,7 +262,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
         hasBox(`svg ${viewpoint} (svgelements)`, svgShapeBoxes(file).map((box) => toModel(scene.metadata, { minX: box.minX / PX_PER_MM, maxX: box.maxX / PX_PER_MM, minY: box.minY / PX_PER_MM, maxY: box.maxY / PX_PER_MM })), consumers.boxes[viewpoint], consumers.paperToleranceM);
       }
     });
-  }, 300_000);
+  });
 
   it("writes it to PDF where PDFium paints it", async () => {
     await withScratch((directory) => {
@@ -316,7 +277,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
       expect(above, "paper above the clavicle").toEqual(medial);
       expect(inside, "the clavicle is painted at its centre").not.toEqual(above);
     });
-  }, 300_000);
+  });
 
   it("writes it to DXF and DWG where ezdxf and ezdwg read it back", async () => {
     configureDwg({ wasm: readFileSync(ensureDwgWasm()) });
@@ -328,7 +289,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
       const dwg = await readDwgBytes(await writeDwg(scene));
       hasBox(`dwg ${viewpoint}`, polylineBoxes(dwg.entities.filter((entity) => entity.type === "LWPOLYLINE").map((entity) => ({ points: entity.points! }))), consumers.boxes[viewpoint], consumers.toleranceM);
     }
-  }, 600_000);
+  });
 
   it("lays it out on the multiview sheet, as drawing and as CAD model", async () => {
     const { sheet } = resolveSheet(fitted, shrug, source, "light-solid", optionsOf("light-solid"), "first", "en");
@@ -345,7 +306,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
       const [width, height] = size(consumers.boxes[viewpoint]);
       expect(Math.min(...sizes.map(([w, h]) => Math.max(Math.abs(w - width), Math.abs(h - height)))), `sheet dxf ${viewpoint}: a polyline of ${width} x ${height} m`).toBeLessThanOrEqual(consumers.toleranceM);
     }
-  }, 300_000);
+  });
 
   it("samples a clip on the clavicle frame by frame", () => {
     const schedule = frameSchedule(consumers.clip, 20);
@@ -381,7 +342,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  }, 600_000);
+  });
 
   const neutralTip = (world: readonly number[], length: number): Triple => [world[12]! + world[0]! * length, world[13]! + world[1]! * length, world[14]! + world[2]! * length];
   const expectTip = (label: string, world: readonly number[], tip: Triple, tolerance: number): void => neutralTip(world, 0.17).forEach((value, index) => expect(Math.abs(value - tip[2 - index]!), `${label} tip[${index}]: ${value} vs ${tip[2 - index]}`).toBeLessThanOrEqual(tolerance));
@@ -402,7 +363,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
         [arm[12]!, arm[13]!, arm[14]!].forEach((value, index) => expect(Math.abs(value - instant.tip[2 - index]!), `${label} the arm hangs from the tip at ${instant.timeS} s`).toBeLessThanOrEqual(1e-4));
       }
     }
-  }, 300_000);
+  });
 
   it("exports the 3D model: three loads the GLB with the clavicle solid at its place and replays the FBX clip", async () => {
     const { scene } = await loadGlb(await writeGlb(fitted, { style: "realistic", pose: consumers.pose, scales: [vectors.scale] }));
@@ -427,7 +388,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
       const at = fbx.getObjectByName("arm-l")!.getWorldPosition(new Vector3());
       [at.z, at.y, at.x].forEach((value, index) => expect(Math.abs(value - instant.tip[index]!), `fbx arm origin[${index}] at ${instant.timeS} s: ${value} vs ${instant.tip[index]}`).toBeLessThanOrEqual(1e-3));
     }
-  }, 300_000);
+  });
 
   it("solves the structure through the lateral member and projects its diagram to the views it shows in", () => {
     const wanted = consumers.structure;
@@ -441,24 +402,6 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
     expect(Math.abs(joint.mxNm)).toBeCloseTo(wanted.momentNm, 9);
     for (const zero of [joint.axialN, joint.shearZN, joint.torsionNm, joint.momentLateralNm, joint.myNm, joint.mzNm, joint.fxN, joint.fzN]) expect(zero).toBeCloseTo(0, 9);
     for (const station of result.members[wanted.bone]!.stations) expect(Math.abs(station.momentNm), `bending at ${station.s} m`).toBeCloseTo(wanted.shearN * (wanted.leverM - station.s), 9);
-    const directory = mkdtempSync(join(tmpdir(), "staffage-lateral-structure-"));
-    try {
-      const input = join(directory, "input.json");
-      const order = Object.keys(restFrames(fitted.rig));
-      const rig = order.map((id) => fitted.rig.bones.find((bone) => bone.id === id)!).map((bone) => ({ id: bone.id, parent: bone.parent, x: bone.x, y: bone.y, z: bone.z ?? 0, angleDeg: bone.angleDeg, abductionDeg: bone.abductionDeg ?? 0, twistDeg: bone.twistDeg ?? 0, lengthM: bone.lengthM, ...(bone.mass === undefined ? {} : { mass: { kg: bone.mass.kg, comX: bone.mass.comX, comY: bone.mass.comY } }) }));
-      writeFileSync(input, JSON.stringify({ rig, root: vectors.root, cases: Object.fromEntries(vectors.cases.map((c) => [c.pose, c.offsets])), solids: {}, anchors: [], joints: [wanted.bone, "arm-l"], gravityMS2: wanted.gravityMS2 }));
-      const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🦴️lateral-rest/🐍️.py"), "geometry", [input])) as Record<string, { joints: Record<string, { moment: Triple; torsionNm: number; momentNm: number; momentLateralNm: number; axialN: number; shearN: number; shearZN: number }> }>;
-      for (const c of vectors.cases) {
-        const solved = solveStructure(evaluate(fitted, { kind: "pose", pose: c.pose }, select));
-        for (const bone of [wanted.bone, "arm-l"]) {
-          const [ours, theirs] = [solved.joints[bone]!, reference[c.pose]!.joints[bone]!];
-          [ours.mxNm, ours.myNm, ours.mzNm].forEach((value, index) => expect(value, `${c.pose} ${bone} moment[${index}] (numpy)`).toBeCloseTo(theirs.moment[index]!, 6));
-          for (const key of ["torsionNm", "momentNm", "momentLateralNm", "axialN", "shearN", "shearZN"] as const) expect(ours[key], `${c.pose} ${bone} ${key} (numpy)`).toBeCloseTo(theirs[key], 6);
-        }
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
     const peak = peakOf(result, "moment");
     const only = (bone: string): boolean => bone === wanted.bone;
     const polygons = diagramPolygons(state, result, "moment", "front", peak, (p) => p, 0.1, false, only);
@@ -467,7 +410,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
     for (const [x, y] of wanted.baseline) expect(Math.min(...points.map((p) => Math.hypot(p.x - x, p.y - y))), `front: the baseline reaches (${x}, ${y})`).toBeLessThanOrEqual(1e-9);
     expect(diagramPolygons(state, result, "moment", "elevation", peak, (p) => p, 0.1, false, only), "the side elevation looks along the clavicle: no ordinate").toEqual([]);
     for (const kind of ["moment", "shear"] as const) expect(diagramOutOfPlane(state, result, kind, "plan", peakOf(result, kind), only).map((mark) => mark.bone), `the plan looks along the ${kind} ordinate of the clavicle and marks it`).toEqual([wanted.bone]);
-  }, 300_000);
+  });
 
   it("paints its thermal region and its force and moment views at the same place", () => {
     for (const viewpoint of VIEWPOINTS) {
@@ -476,7 +419,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
       near(`thermal ${viewpoint}`, drawnBox(thermal), consumers.boxes[viewpoint], consumers.toleranceM);
       for (const view of ["forces", "moments"] as const) near(`${view} ${viewpoint}`, drawnBox(sceneOf(view, viewpoint)), consumers.boxes[viewpoint], consumers.toleranceM);
     }
-  }, 300_000);
+  });
 });
 
 describe("🦴️ a sagittal rig is untouched", () => {
@@ -496,4 +439,147 @@ describe("🦴️ a sagittal rig is untouched", () => {
     const world = solveRig(sample.rig, { "arm-l": { angleDeg: 35 }, torso: { angleDeg: -10 } }, vectors.root);
     for (const id of Object.keys(world)) world[id]!.forEach((value, i) => expect(chain[id]!.affine[i]).toBeCloseTo(value, 12));
   });
+});
+
+const HAND = "🦴️ the hand-computed vectors of the lateral rest placement";
+const HANGING = "🦴️ the hanging arm equals the sagittal arm beside the symmetry plane";
+const VALIDATOR = "🦴️ the contract and the validator know the rest placement";
+const CONSUMERS = "🦴️ every consumer of the bone frames carries the lateral bone";
+const SAGITTAL = "🦴️ a sagittal rig is untouched";
+const ARMS: Record<string, BoneOffset>[] = [{}, { "arm-l": { angleDeg: 90 } }, { "arm-l": { abductionDeg: 60 } }, { "arm-l": { angleDeg: 40, abductionDeg: 25, twistDeg: -30 }, "arm-r": { angleDeg: -20, abductionDeg: -35, twistDeg: 15 } }];
+const STRUCTURE = /solves the structure/u;
+const r9 = (value: number): number => Math.round(value * 1e9) / 1e9 + 0;
+const r6 = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
+const isSolid = (key: string): boolean => vectors.shapes[key.split("/")[0] as Viewpoint].some((shape) => shape.id === key.split("/")[1] && shape.solid !== undefined);
+const solidKeys = (record: Record<string, unknown>): string[] => Object.keys(record).filter(isSolid).sort();
+const vector = (value: readonly number[]): number[] => value.map(r9);
+const frameRow = (frame: FrameVector) => ({ origin: vector(frame.origin), tip: vector(frame.tip), u: vector(frame.u), v: vector(frame.v), w: vector(frame.w) });
+const frameDistance = (a: FrameVector, b: FrameVector): number => Math.max(...(["origin", "tip", "u", "v", "w"] as const).flatMap((part) => a[part].map((value, i) => Math.abs(value - b[part][i]!))));
+const placementRow = (placed: { translation: readonly number[]; rotation: readonly number[] }) => {
+  const lead = Math.abs(placed.rotation[3]!) > 1e-9 ? placed.rotation[3]! : placed.rotation.find((value) => Math.abs(value) > 1e-9) ?? 1;
+  const sign = lead < 0 ? -1 : 1;
+  return { translation: vector(placed.translation), rotation: vector(placed.rotation.map((value) => value * sign)) };
+};
+const run = async (checks: readonly Check[]): Promise<void> => {
+  for (const [name, check] of checks)
+    try {
+      await check();
+    } catch (error) {
+      throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+};
+const extentRows = (state: EvaluatedState): Record<string, Record<string, number>> => {
+  const got = extents(state);
+  return Object.fromEntries(solidKeys(got).map((key) => [key, Object.fromEntries((["minX", "maxX", "minY", "maxY"] as const).map((edge) => [edge, r6(got[key]![edge])]))]));
+};
+const girdleOffsets = (c: Vectors["cases"][number]) => c.offsets;
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "hand-vectors": {
+      subject: async () => {
+        await run(checksOf(HAND));
+        const rest = restFrames(girdled.rig);
+        const exact = (v: readonly number[], to: readonly number[]): boolean => v.every((x, i) => x + 0 === to[i]);
+        const rightAngles = exact(rest["clavicle-l"]!.frame.u, [0, 0, 1]) && exact(rest["clavicle-l"]!.frame.w, [-1, 0, 0]) && exact(rest["arm-l"]!.frame.u, [0, -1, 0]) && exact(rest["arm-l"]!.frame.v, [1, 0, 0]) && exact(rest["arm-l"]!.frame.w, [0, 0, 1]) && exact(rest["arm-r"]!.frame.w, [0, 0, 1]);
+        const cases = vectors.cases.map((c) => {
+          const state = evaluate(girdled, { kind: "pose", pose: c.pose }, select);
+          const got = extents(state);
+          return {
+            name: c.name,
+            framesMatch: Object.entries(c.frames).every(([id, expected]) => frameDistance(frameOf(state, id), expected) <= 1e-6),
+            extentsMatch: Object.entries(c.extents).filter(([key]) => isSolid(key)).every(([key, part]) => Object.entries(part).every(([edge, value]) => Math.abs(got[key]![edge as keyof Extent] - value) <= vectors.extentToleranceM)),
+            anchorsMatch: Object.entries(c.anchors).every(([id, at]) => at.every((value, i) => Math.abs(anchorOf(state, id)[i]! - value) < 5e-7)),
+          };
+        });
+        return { projection: { rightAngles, cases } };
+      },
+    },
+    "hanging-arm": {
+      subject: async () => {
+        await run(checksOf(HANGING));
+        const withArms = (asset: Asset, offsets: Record<string, BoneOffset>): Asset => ({ ...asset, poses: [...asset.poses, { ...stand, id: "probe", bones: offsets }] });
+        return {
+          projection: ARMS.map((offsets) => {
+            const hung = evaluate(withArms(girdled, offsets), { kind: "pose", pose: "probe" }, select);
+            const flat = evaluate(withArms(sagittal, offsets), { kind: "pose", pose: "probe" }, select);
+            return { name: JSON.stringify(offsets), framesEqual: ["arm-l", "arm-r"].every((id) => frameDistance(frameOf(hung, id), frameOf(flat, id)) <= 1e-9), wristEqual: anchorOf(hung, "wrist-l").every((value, i) => Math.abs(value - anchorOf(flat, "wrist-l")[i]!) <= 1e-9) };
+          }),
+        };
+      },
+    },
+    "chain-recomputed": {
+      subject: () => {
+        const placementsAt = (state: EvaluatedState) => placementsOf(girdled, Object.fromEntries(Object.entries(state.bones).map(([id, bone]) => [id, bone.frame])));
+        const cases = Object.fromEntries(vectors.cases.map((c) => {
+          const state = evaluate(girdled, { kind: "pose", pose: c.pose }, select);
+          const chain = solveChain(girdled.rig, c.offsets, vectors.root);
+          const placed = placementsAt(state);
+          return [c.pose, {
+            frames: Object.fromEntries(girdled.rig.bones.map((bone) => [bone.id, frameRow(frameOf(state, bone.id))])),
+            chainW: Object.fromEntries(girdled.rig.bones.map((bone) => [bone.id, vector(chain[bone.id]!.frame.w)])),
+            placements: Object.fromEntries(girdled.rig.bones.map((bone) => [bone.id, placementRow(placed[bone.id]!)])),
+            extents: extentRows(state),
+            anchors: Object.fromEntries(vectors.anchors.map((anchor) => [anchor.id, vector(anchorOf(state, anchor.id))])),
+          }];
+        }));
+        const rest = restPlacements(girdled);
+        return { projection: { cases, rest: Object.fromEntries(girdled.rig.bones.map((bone) => [bone.id, placementRow(rest[bone.id]!)])) } };
+      },
+    },
+    "contract-validator": {
+      subject: async () => {
+        await run(checksOf(VALIDATOR));
+        const schema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8")) as { $id: string };
+        const ajv = new Ajv({ strict: true, allErrors: true });
+        ajv.addSchema(schema);
+        const bone = ajv.compile({ $ref: `${schema.$id}#/$defs/Bone` });
+        return { projection: { girdleBones: girdleBones.map((candidate) => ({ id: candidate.id, valid: bone(candidate) as boolean })), twist181: bone({ ...vectors.girdle.bones[0]!, twistDeg: 181 }) as boolean, abductionMinus181: bone({ ...vectors.girdle.bones[0]!, abductionDeg: -181 }) as boolean } };
+      },
+    },
+    "consumers": {
+      subject: async () => {
+        await run(checksOf(CONSUMERS).filter(([name]) => !STRUCTURE.test(name)));
+        const fitted = (() => {
+          const consumers = vectors.consumers;
+          const volume = girdled.volumes!["50"] as AuthoredVolume;
+          return { ...girdled, clips: [...girdled.clips, consumers.clip], thermal: { ...girdled.thermal, respiration: { ...girdled.thermal.respiration!, motion: [] } }, volumes: { ...girdled.volumes, "50": volume } } as Asset;
+        })();
+        return {
+          projection: {
+            tips: vectors.consumers.instants.map((instant) => {
+              const tip = evaluate(fitted, { kind: "clip", clip: vectors.consumers.clip.id, timeS: instant.timeS }, select).bones["clavicle-l"]!.tip;
+              return { timeS: instant.timeS, tip: vector([tip.x, tip.y, tip.z]) };
+            }),
+          },
+        };
+      },
+    },
+    "structure": {
+      subject: async () => {
+        await run(checksOf(CONSUMERS, STRUCTURE));
+        const consumers = vectors.consumers;
+        const fitted = { ...girdled, clips: [...girdled.clips, consumers.clip], thermal: { ...girdled.thermal, respiration: { ...girdled.thermal.respiration!, motion: [] } } } as Asset;
+        const wanted = consumers.structure;
+        return {
+          projection: Object.fromEntries(vectors.cases.map((c) => {
+            const solved = solveStructure(evaluate(fitted, { kind: "pose", pose: c.pose }, select));
+            return [c.pose, Object.fromEntries([wanted.bone, "arm-l"].map((bone) => {
+              const joint = solved.joints[bone]!;
+              return [bone, { moment: [joint.mxNm, joint.myNm, joint.mzNm].map(r6), torsionNm: r6(joint.torsionNm), momentNm: r6(joint.momentNm), momentLateralNm: r6(joint.momentLateralNm), axialN: r6(joint.axialN), shearN: r6(joint.shearN), shearZN: r6(joint.shearZN) }];
+            }))];
+          })),
+        };
+      },
+    },
+    "sagittal-untouched": {
+      subject: async () => {
+        await run(checksOf(SAGITTAL));
+        const offsets = { "arm-l": { angleDeg: 35 }, torso: { angleDeg: -10 } };
+        const world = solveRig(sample.rig, offsets, vectors.root);
+        return { projection: { needsChain: solveFrames(sample.rig, {}, vectors.root) !== null, affines: Object.fromEntries(Object.entries(world).map(([id, affine]) => [id, affine.map(r9)])) } };
+      },
+    },
+  },
 });

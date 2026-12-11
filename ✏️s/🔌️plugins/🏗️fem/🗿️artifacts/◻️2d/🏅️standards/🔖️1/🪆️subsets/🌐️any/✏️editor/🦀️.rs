@@ -172,7 +172,7 @@ semio_plugin::app_commands! {
 #[path = "🧾️retained-command-contracts-and-work/🦀️.rs"]
 mod retained_command_contracts_and_work;
 use retained_command_contracts_and_work::{
-    fem2d_document_items, fem2d_retained_contract, Fem2dRetainedWork, FEM2D_MAXIMUM_DOCUMENT_ITEMS,
+    fem2d_document_items, fem2d_retained_contract, fem2d_tool_contract, fem2d_one_shot_reduce, Fem2dRetainedWork, FEM2D_MAXIMUM_DOCUMENT_ITEMS,
     FEM2D_PUBLICATION_CONTRACTS, FEM2D_RETAINED_PAYLOAD_SCHEMA, FEM2D_RETAINED_RAW_BYTES,
     FEM2D_RETAINED_TOOL_IDS, FEM2D_RETAINED_WORK_ITEMS,
 };

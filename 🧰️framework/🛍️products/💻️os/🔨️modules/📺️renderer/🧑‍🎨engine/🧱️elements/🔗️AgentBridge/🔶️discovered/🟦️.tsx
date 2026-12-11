@@ -38,6 +38,8 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onCommandAppliedRef = useRef(options.onCommandApplied);
   onCommandAppliedRef.current = options.onCommandApplied;
+  const admitShellCommandRef = useRef(options.admitShellCommand);
+  admitShellCommandRef.current = options.admitShellCommand;
   const onAppCommandRef = useRef(options.onAppCommand);
   onAppCommandRef.current = options.onAppCommand;
   const instances = options.instances ?? EMPTY_INSTANCES;
@@ -101,5 +103,5 @@ export function useDiscoveredState({ options }: { readonly options: UseAgentBrid
     },
     [send],
   );
-  return { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall };
+  return { setVersionMismatch, reconnectAttemptRef, config, setStatus, socketRef, reconnectTimerRef, pingTimerRef, setLastError, send, shellStateRef, instancesRef, setShellState, onCommandAppliedRef, admitShellCommandRef, setPendingApprovals, setConversation, setPresence, onAppCommandRef, shellKind, shellSessionId, principalActor, flags, status, instances, shellState, presence, pendingApprovals, conversation, lastError, versionMismatch, dispatch, resolveApproval, sendAgentMessage, cancelToolCall };
 }

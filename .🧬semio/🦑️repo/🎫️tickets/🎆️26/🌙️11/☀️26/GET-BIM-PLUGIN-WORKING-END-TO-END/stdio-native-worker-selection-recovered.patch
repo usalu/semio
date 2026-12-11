@@ -1,0 +1,301 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs
+@@ -148,8 +148,14 @@
+         let cargo = args.get(prefix.len()..)?;
+         let separator = cargo.iter().position(|word| *word == "--").unwrap_or(cargo.len());
+         let selection = &cargo[..separator];
+-        let exact = matches!(selection, ["test", "-p", _, "--lib", "--message-format=json-render-diagnostics"]
+-            | ["test", "-p", _, "--test", _, "--message-format=json-render-diagnostics"]);
++        let word = |value: &str| !value.is_empty() && !value.starts_with('-');
++        let exact = match selection {
++            ["test", "-p", package, "--lib", "--message-format=json-render-diagnostics"] => word(package),
++            ["test", "-p", package, "--test", target, "--message-format=json-render-diagnostics"] => word(package) && word(target),
++            ["test", "--manifest-path", manifest, "-p", package, "--lib", "--message-format=json-render-diagnostics"] => word(manifest) && word(package),
++            ["test", "--manifest-path", manifest, "-p", package, "--test", target, "--message-format=json-render-diagnostics"] => word(manifest) && word(package) && word(target),
++            _ => false,
++        };
+         (request.version == 1 && args.len() as u64 <= SCHEMA["properties"]["arguments"]["maxItems"].as_u64()?
+             && args.starts_with(&prefix) && exact
+             && bounds("preparationMs", request.preparation_ms)? && bounds("executionMs", request.execution_ms)?).then_some(request)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs
+@@ -54,6 +54,28 @@
+     let mut unbounded = wire;
+     unbounded["executionMs"] = json!(0);
+     assert!(input(&unbounded).is_none());
++}
++
++#[test]
++fn cargo_selections_match_the_language_neutral_contract() {
++    let vectors: Value = serde_json::from_str(include_str!("../../🧪️tests/cargo-selection-vectors.json")).unwrap();
++    let root = std::env::current_dir().unwrap().canonicalize().unwrap();
++    for row in vectors["selections"].as_array().unwrap() {
++        let mut arguments = crate::direct_test_file::cargo_test_ingress_arguments().map(str::to_owned).collect::<Vec<_>>();
++        arguments.extend(row["arguments"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()));
++        let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50});
++        let request = Request::open(&wire.to_string());
++        assert_eq!(request.is_some(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
++        if let Some(request) = request {
++            let mut launch = vec!["repo".to_owned()];
++            launch.extend(arguments.clone());
++            let mut original = json!({"version":1,"policy":{"owner":"test-file","maximumElapsedMilliseconds":0},
++                "deadlineEpochMilliseconds":null,"capabilities":{"workspaceRoot":root,"launches":[launch]}});
++            assert!(request.admitted(&original, &root));
++            original["capabilities"]["launches"][0][1] = json!("different");
++            assert!(!request.admitted(&original, &root));
++        }
++    }
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🔣️.json
+@@ -11,6 +11,136 @@
+     "verdict": { "type": "string", "minLength": 1, "maxLength": 256 }
+   },
+   "definitions": {
++    "Selection": {
++      "oneOf": [
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--lib"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 5,
++          "maxItems": 5
++        },
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--test"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 6,
++          "maxItems": 6
++        },
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "--manifest-path"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--lib"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 7,
++          "maxItems": 7
++        },
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "--manifest-path"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--test"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 8,
++          "maxItems": 8
++        }
++      ]
++    },
+     "Verdict": {
+       "type": "object",
+       "additionalProperties": false,
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/cargo-selection-vectors.json
+@@ -0,0 +1,109 @@
++{
++  "selections": [
++    {
++      "name": "library",
++      "arguments": [
++        "test",
++        "-p",
++        "sample",
++        "--lib",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": true
++    },
++    {
++      "name": "harness",
++      "arguments": [
++        "test",
++        "-p",
++        "sample",
++        "--test",
++        "surface",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": true
++    },
++    {
++      "name": "manifest harness",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "🌎️hub/Cargo.toml",
++        "-p",
++        "sample",
++        "--test",
++        "surface",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": true
++    },
++    {
++      "name": "windows manifest library",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "C:\\work\\hub\\Cargo.toml",
++        "-p",
++        "sample",
++        "--lib",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": true
++    },
++    {
++      "name": "empty manifest",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "",
++        "-p",
++        "sample",
++        "--lib",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": false
++    },
++    {
++      "name": "option as manifest",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "--workspace",
++        "-p",
++        "sample",
++        "--lib",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": false
++    },
++    {
++      "name": "extra flag",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "hub/Cargo.toml",
++        "-p",
++        "sample",
++        "--test",
++        "surface",
++        "--features",
++        "x",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": false
++    },
++    {
++      "name": "missing target",
++      "arguments": [
++        "test",
++        "--manifest-path",
++        "hub/Cargo.toml",
++        "-p",
++        "sample",
++        "--test",
++        "--message-format=json-render-diagnostics"
++      ],
++      "accepted": false
++    }
++  ]
++}

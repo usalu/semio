@@ -1,0 +1,58 @@
+{
+  "edges": [
+    {
+      "id": "edge-2",
+      "source": "node-c",
+      "payload": {
+        "id": "second"
+      }
+    },
+    {
+      "id": "edge-1",
+      "source": "node-a",
+      "payload": {
+        "id": "first"
+      }
+    }
+  ],
+  "expectedDelivery": [
+    "first",
+    "second"
+  ],
+  "changedSources": [
+    "node-a",
+    "node-c"
+  ],
+  "expectedEdges": [
+    "edge-1",
+    "edge-2"
+  ],
+  "corruptCache": {
+    "source": "node-a",
+    "payload": {
+      "id": "corrupt"
+    }
+  },
+  "mediaIdentity": {
+    "schema": "kit.catalog",
+    "payload": {
+      "objectKinds": []
+    },
+    "types": [
+      {
+        "class": "data",
+        "form": "value"
+      },
+      {
+        "class": "kit",
+        "form": "type"
+      }
+    ],
+    "distinctTypedKeys": 2
+  },
+  "danglingBlob": {
+    "source": "node-a",
+    "format": "png",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

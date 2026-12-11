@@ -1,0 +1,68 @@
+[
+  {
+    "name": "same closure",
+    "workspace": {
+      "graph.mjs": "fixed",
+      "dependency.mjs": "dep"
+    },
+    "captured": {
+      "graph.mjs": "fixed",
+      "dependency.mjs": "dep"
+    },
+    "imports": {
+      "graph.mjs": {
+        "./dependency.mjs": "dependency.mjs"
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "stale graph client",
+    "workspace": {
+      "graph.mjs": "fixed",
+      "dependency.mjs": "dep"
+    },
+    "captured": {
+      "graph.mjs": "stale",
+      "dependency.mjs": "dep"
+    },
+    "imports": {
+      "graph.mjs": {
+        "./dependency.mjs": "dependency.mjs"
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "stale transitive import",
+    "workspace": {
+      "graph.mjs": "fixed",
+      "dependency.mjs": "new"
+    },
+    "captured": {
+      "graph.mjs": "fixed",
+      "dependency.mjs": "old"
+    },
+    "imports": {
+      "graph.mjs": {
+        "./dependency.mjs": "dependency.mjs"
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "missing target",
+    "workspace": {
+      "graph.mjs": "fixed"
+    },
+    "captured": {
+      "graph.mjs": "fixed"
+    },
+    "imports": {
+      "graph.mjs": {
+        "./dependency.mjs": "dependency.mjs"
+      }
+    },
+    "accepted": false
+  }
+]

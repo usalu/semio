@@ -99,7 +99,7 @@
     },
     {
       "key": "test_area",
-      "scope": "G26-02,G26-03",
+      "scope": "G26-02,G26-03,G26-04",
       "kind": "number",
       "en": "Envelope area of the tested subject",
       "de": "Hüllfläche des geprüften Bereichs",
@@ -109,27 +109,6 @@
       "min": 0.0,
       "max": 10000000.0,
       "example": 800.0
-    },
-    {
-      "key": "test_basis",
-      "scope": "G26-03",
-      "kind": "choice",
-      "en": "Normalisation method",
-      "de": "Bezugsgröße",
-      "confidence": "high",
-      "choices": [
-        {
-          "value": "volume",
-          "en": "Normalise by conditioned volume",
-          "de": "Bezug auf das konditionierte Luftvolumen"
-        },
-        {
-          "value": "area",
-          "en": "Normalise by envelope area when volume exceeds 1,500 m³",
-          "de": "Bezug auf die Hüllfläche bei Luftvolumen über 1.500 m³"
-        }
-      ],
-      "example": "volume"
     },
     {
       "key": "test_zone_basis",

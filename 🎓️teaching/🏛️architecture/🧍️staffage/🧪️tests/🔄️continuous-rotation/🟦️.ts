@@ -1,12 +1,11 @@
-/** 🔄️ Looping clips with continuous rotation: closing keys, whole turns, seam continuity and the validator rule.
+/** 🔄️ Looping clips with continuous rotation: closing keys, whole turns, seam continuity and the validator rule. The subject evaluates and validates the wheel; the oracle recomputes every number analytically with numpy and judges the joints with python-jsonschema.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🔄️continuous-rotation/🔣️.json — the wheel
  */
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
-import { describe, expect, it } from "vitest";
-import { Quaternion, Vector3 } from "three";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { jointOf } from "../../🔨️modules/🧊️volume/🦴️skeleton/🟦️.ts";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import { clipOf, sampleClip } from "../../🔨️modules/🎞️animation/🟦️.ts";
@@ -19,103 +18,111 @@ const e: number = fixture.epsilonS;
 const angle = (asset: Asset, t: number) => evaluate(asset, { kind: "clip", clip: fixture.clip, timeS: t }).bones[fixture.bone]!.offset.angleDeg;
 const velocity = (asset: Asset, t: number) => ({ before: (angle(asset, t) - angle(asset, t - e)) / e, after: (angle(asset, t + e) - angle(asset, t)) / e });
 const withWheel = (joint: object): Asset => ({ ...wheel, rig: { ...wheel.rig, bones: wheel.rig.bones.map((b) => (b.id === fixture.bone ? { ...b, joint } : b)) } }) as Asset;
+const clone = (asset: Asset): Asset => JSON.parse(JSON.stringify(asset)) as Asset;
+const digits = (value: number, places: number): number => (Math.round(value * 10 ** places) / 10 ** places) + 0 || 0;
+const codes = (asset: Asset): string[] => validateAsset(asset).map((issue) => issue.code);
+const withBone = (asset: Asset, index: number, angleDeg: number): Asset => {
+  const copy = clone(asset);
+  (copy.clips[0]!.keys[index]!.bones as Record<string, { angleDeg: number }>).wheel!.angleDeg = angleDeg;
+  return copy;
+};
 
-describe("🔄️ continuous rotation", () => {
-  it("validates the spinning wheel", () => {
-    expect(validateAsset(wheel)).toEqual([]);
-  });
+const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/🔣️.json", import.meta.url), "utf8"));
+const ajv = new Ajv({ strict: true });
+ajv.addSchema(schema);
+const acceptsJoint = ajv.compile({ $ref: schema.$id + "#/$defs/Joint" });
 
-  it("differs by exactly 720 degrees one loop later", () => {
-    const loop = fixture.durationS;
-    for (const t of [0, 0.1, 0.37, 0.999, 1, 1.5, 1.9999]) {
-      expect(angle(wheel, t + loop) - angle(wheel, t)).toBeCloseTo(360 * fixture.turnsPerLoop, 9);
-      expect(angle(wheel, t + 3 * loop) - angle(wheel, t)).toBeCloseTo(3 * 360 * fixture.turnsPerLoop, 9);
-      expect(angle(wheel, t - loop) - angle(wheel, t)).toBeCloseTo(-360 * fixture.turnsPerLoop, 9);
-    }
-  });
+function rotating(joint: object, closingAngle: number): Asset {
+  const asset = withWheel(joint);
+  const clip = asset.clips[0]!;
+  const keys = clip.keys.map((key, index) => ({ ...key, bones: { [fixture.bone]: { twistDeg: index === clip.keys.length - 1 ? closingAngle : fixture.shaft.twistsDeg[index] } } }));
+  const poses = asset.poses.map((pose) => ({ ...pose, bones: { [fixture.bone]: { twistDeg: pose.bones[fixture.bone]?.angleDeg ?? 0 } } }));
+  return { ...asset, poses, clips: [{ ...clip, keys }, ...asset.clips.slice(1)] } as Asset;
+}
 
-  it("turns at a constant angular velocity through keys and seam", () => {
-    for (const t of [0.37, 0.999, 1.5, 2.37]) expect(angle(wheel, t)).toBeCloseTo(fixture.angularSpeedDegS * t, 9);
-    for (const t of [1, 2, 4, 5]) {
-      const { before, after } = velocity(wheel, t);
-      expect(Math.abs(before - after)).toBeLessThan(fixture.velocityToleranceDegS);
-      expect(after).toBeCloseTo(fixture.angularSpeedDegS, 1);
-    }
-  });
+function gapVariants() {
+  const base = clone(wheel);
+  const open = (supports: string[], phases: unknown[]): Asset => ({ ...base, structure: { ...base.structure, supports }, clips: [{ ...base.clips[0]!, contacts: [{ anchor: "foot", fromS: 0, toS: 1 }], phases }, ...base.clips.slice(1)] }) as Asset;
+  return {
+    gap: open([], []),
+    ballistic: open([], [{ id: "flight", fromS: 1, toS: 2, title: { en: "Flight", de: "Flug" }, ballistic: true }]),
+    supported: open(["foot"], []),
+  };
+}
 
-  it("keeps the kinematics continuous across the seam", () => {
-    const speed = (fixture.angularSpeedDegS * Math.PI) / 180;
-    for (const t of [0.999, 1.999, 2, 2.0005, 6.5]) {
-      const state = evaluate(wheel, { kind: "clip", clip: fixture.clip, timeS: t });
-      const a = state.kinematics.segmentAccelerations[fixture.bone]!;
-      expect(Math.hypot(a.x, a.y)).toBeCloseTo(speed * speed * fixture.comRadiusM, 2);
-      expect(Math.hypot(state.kinematics.comVelocity.x, state.kinematics.comVelocity.y)).toBeCloseTo(speed * fixture.comRadiusM, 3);
-    }
-  });
+const TIMES = [0, 0.1, 0.37, 0.999, 1, 1.5, 1.9999];
 
-  it("samples the offset with the cycle difference added", () => {
-    const clip = clipOf(wheel, fixture.clip);
-    expect(sampleClip(wheel, clip, 3.25).offsets[fixture.bone]!.angleDeg - sampleClip(wheel, clip, 1.25).offsets[fixture.bone]!.angleDeg).toBeCloseTo(720, 9);
-    expect(sampleClip(wheel, clip, 3.25).clipTimeS).toBeCloseTo(1.25, 12);
-    expect(sampleClip(wheel, clip, 3.25).timeS).toBe(3.25);
-  });
-
-  it("reports a closing key that differs on a limited joint, or by a fraction of a turn", () => {
-    const limited = validateAsset(withWheel({ type: "revolute", minDeg: -1000, maxDeg: 1000 }));
-    expect(limited.map((i) => i.code)).toContain("loop-closing");
-    const fraction = JSON.parse(JSON.stringify(wheel)) as Asset;
-    (fraction.clips[0]!.keys[2]!.bones as Record<string, { angleDeg: number }>).wheel!.angleDeg = 700;
-    expect(validateAsset(fraction).map((i) => i.code)).toContain("loop-closing");
-    const turn = JSON.parse(JSON.stringify(wheel)) as Asset;
-    (turn.clips[0]!.keys[2]!.bones as Record<string, { angleDeg: number }>).wheel!.angleDeg = -360;
-    expect(validateAsset(turn)).toEqual([]);
-  });
-
-  it("keeps an explicitly continuous shaft spinning through the loop seam", () => {
-    const shaftCase = fixture.shaft;
-    const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/🔣️.json", import.meta.url), "utf8"));
-    const ajv = new Ajv({ strict: true });
-    ajv.addSchema(schema);
-    const acceptsJoint = ajv.compile({ $ref: schema.$id + "#/$defs/Joint" });
-    expect(acceptsJoint(shaftCase.joint)).toBe(true);
-    expect(acceptsJoint(shaftCase.boundedJoint)).toBe(true);
-    for (const joint of shaftCase.incompatibleJoints) expect(acceptsJoint(joint)).toBe(false);
-    const rotating = (joint: object, closingAngle: number): Asset => {
-      const asset = withWheel(joint);
-      const clip = asset.clips[0]!;
-      const keys = clip.keys.map((key, index) => ({
-        ...key,
-        bones: { [fixture.bone]: { twistDeg: index === clip.keys.length - 1 ? closingAngle : shaftCase.twistsDeg[index] } },
-      }));
-      const poses = asset.poses.map((pose) => ({ ...pose, bones: { [fixture.bone]: { twistDeg: pose.bones[fixture.bone]?.angleDeg ?? 0 } } }));
-      return { ...asset, poses, clips: [{ ...clip, keys }, ...asset.clips.slice(1)] };
-    };
-    const fullTurn = shaftCase.twistsDeg.at(-1);
-    const asset = rotating(shaftCase.joint, fullTurn);
-    expect(validateAsset(asset)).toEqual([]);
-    const shaft = asset.rig.bones.find((bone) => bone.id === fixture.bone)!;
-    expect(jointOf(shaft, false, true)).toEqual({ type: "revolute", axis: [1, 0, 0] });
-    for (const timeS of shaftCase.timesS) {
-      const state = evaluate(asset, { kind: "clip", clip: fixture.clip, timeS });
-      const bone = state.bones[fixture.bone]!;
-      const twistDeg = timeS * shaftCase.speedDegS;
-      expect(bone.offset.twistDeg).toBeCloseTo(twistDeg, 6);
-      const rotation = new Quaternion().setFromAxisAngle(new Vector3(-1, 0, 0), twistDeg * Math.PI / 180);
-      const reference = new Vector3(0, 1, 0).applyQuaternion(rotation);
-      expect(new Vector3(bone.frame.v.x, bone.frame.v.y, bone.frame.v.z).distanceTo(reference)).toBeLessThan(1e-6);
-    }
-    expect(validateAsset(rotating(shaftCase.joint, shaftCase.invalidClosingTwistDeg)).map((issue) => issue.code)).toContain("loop-closing");
-    expect(validateAsset(rotating(shaftCase.boundedJoint, fullTurn)).map((issue) => issue.code)).toContain("loop-closing");
-  });
-
-  it("wraps back to the first key when there is no closing key", () => {
-    const open = JSON.parse(JSON.stringify(wheel)) as Asset;
-    (open.clips as Asset["clips"][number][])[0] = { ...open.clips[0]!, keys: open.clips[0]!.keys.slice(0, 2) };
-    expect(validateAsset(open)).toEqual([]);
-    const at = (t: number) => angle(open, t);
-    expect(at(2 - 1e-9)).toBeCloseTo(at(2 + 1e-9), 6);
-    expect(at(0)).toBeCloseTo(0, 9);
-    expect(at(1)).toBeCloseTo(360, 9);
-    expect(at(2 + 1)).toBeCloseTo(at(1), 9);
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "two-turns-per-loop": {
+      subject: () => {
+        const loop = fixture.durationS as number;
+        const clip = clipOf(wheel, fixture.clip);
+        const at = sampleClip(wheel, clip, 3.25);
+        const speed = (fixture.angularSpeedDegS * Math.PI) / 180;
+        return {
+          projection: {
+            issues: codes(wheel),
+            cycles: TIMES.map((t) => ({ t, plus: digits(angle(wheel, t + loop) - angle(wheel, t), 6), plusThree: digits(angle(wheel, t + 3 * loop) - angle(wheel, t), 6), minus: digits(angle(wheel, t - loop) - angle(wheel, t), 6) })),
+            angles: [0.37, 0.999, 1.5, 2.37].map((t) => ({ t, angleDeg: digits(angle(wheel, t), 6) })),
+            seam: [1, 2, 4, 5].map((t) => { const v = velocity(wheel, t); return { t, continuous: Math.abs(v.before - v.after) < fixture.velocityToleranceDegS, afterDegS: digits(v.after, 1) }; }),
+            kinematics: [0.999, 1.999, 2, 2.0005, 6.5].map((t) => {
+              const state = evaluate(wheel, { kind: "clip", clip: fixture.clip, timeS: t });
+              const a = state.kinematics.segmentAccelerations[fixture.bone]!;
+              return { t, accelerationMS2: digits(Math.hypot(a.x, a.y), 2), speedMS: digits(Math.hypot(state.kinematics.comVelocity.x, state.kinematics.comVelocity.y), 3), expectedAcceleration: digits(speed * speed * fixture.comRadiusM, 2) };
+            }),
+            sampled: { differenceDeg: digits(at.offsets[fixture.bone]!.angleDeg - sampleClip(wheel, clip, 1.25).offsets[fixture.bone]!.angleDeg, 6), clipTimeS: digits(at.clipTimeS, 9), timeS: at.timeS },
+          },
+        };
+      },
+    },
+    "limited-joint-closing": {
+      subject: () => ({
+        projection: {
+          limited: codes(withWheel({ type: "revolute", minDeg: -1000, maxDeg: 1000 })).includes("loop-closing"),
+          fraction: codes(withBone(wheel, 2, 700)).includes("loop-closing"),
+          turnBack: codes(withBone(wheel, 2, -360)),
+        },
+      }),
+    },
+    "unsupported-instant": {
+      subject: () => {
+        const variants = gapVariants();
+        return { projection: Object.fromEntries(Object.entries(variants).map(([name, asset]) => [name, codes(asset).includes("unsupported-instant")])) };
+      },
+    },
+    "continuous-shaft": {
+      subject: () => {
+        const shaftCase = fixture.shaft;
+        const fullTurn = shaftCase.twistsDeg.at(-1);
+        const asset = rotating(shaftCase.joint, fullTurn);
+        const shaft = asset.rig.bones.find((bone) => bone.id === fixture.bone)!;
+        return {
+          projection: {
+            joint: acceptsJoint(shaftCase.joint),
+            boundedJoint: acceptsJoint(shaftCase.boundedJoint),
+            incompatible: shaftCase.incompatibleJoints.map((joint: object) => acceptsJoint(joint)),
+            issues: codes(asset),
+            jointOf: jointOf(shaft, false, true),
+            frames: shaftCase.timesS.map((timeS: number) => {
+              const bone = evaluate(asset, { kind: "clip", clip: fixture.clip, timeS }).bones[fixture.bone]!;
+              const v = bone.frame.v;
+              return { timeS, twistDeg: digits(bone.offset.twistDeg, 6), v: [digits(v.x, 6), digits(v.y, 6), digits(v.z, 6)] };
+            }),
+            partialTurn: codes(rotating(shaftCase.joint, shaftCase.invalidClosingTwistDeg)).includes("loop-closing"),
+            bounded: codes(rotating(shaftCase.boundedJoint, fullTurn)).includes("loop-closing"),
+          },
+        };
+      },
+    },
+    "no-closing-key": {
+      subject: () => {
+        const open = clone(wheel);
+        (open.clips as Asset["clips"][number][])[0] = { ...open.clips[0]!, keys: open.clips[0]!.keys.slice(0, 2) };
+        const at = (t: number) => angle(open, t);
+        return { projection: { issues: codes(open), seamDeg: digits(at(2 - 1e-9) - at(2 + 1e-9), 5), start: digits(at(0), 6), one: digits(at(1), 6), threeMinusOne: digits(at(3) - at(1), 6) } };
+      },
+    },
+  },
 });

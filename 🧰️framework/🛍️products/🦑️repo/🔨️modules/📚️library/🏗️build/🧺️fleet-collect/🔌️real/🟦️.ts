@@ -11,8 +11,9 @@ import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,
 import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
+import{collectStaleDaemonV1,type StaleDaemonPortsV1}from"../🔄️stale-daemon/🟦️.ts";
 import{isolatedFleetCollectorV1}from"../🧒️isolated/🟦️.ts";
-import{cacheImageAttachedV1,cacheImageHeldV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
+import{cacheImageAttachedV1,cacheImageHeldV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
 import{HOST_WARDEN_TABLE_V1,parseWardenProcessTableV1,type HostWardenRowV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import{hostWardenDirectoryV1,wardenLocaleV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts";
 import{processHolderAliveV1,readProcessStartV1}from"../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -134,6 +135,34 @@ export function realLeakedProcessPortsV1():LeakedProcessPortsV1{
  });
 }
 
+/** 🔄️ The machine as the stale-daemon class asks it: the beat of the replica daemon (`.cache/f/boot/beat.json`, written by its watchdog), the creation time of a process, the pending code of the attestation of this worker in the fleet store (`origins/<origin>/attest.json`; unreadable is `known: false`) and the graceful termination of the daemon tree (`SIGTERM`, the grace of the policy, then `SIGKILL`) pinned by pid and creation time, noted in the kill journal; the supervisor of the machine starts the worktree code afterwards. Cross-platform: the beat, the attestation and the signals are the same on every platform.
+ * @see ../🔄️stale-daemon/🟦️.ts */
+export function realStaleDaemonPortsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv}>):StaleDaemonPortsV1{
+ const S=P.staleDaemon;
+ return Object.freeze<StaleDaemonPortsV1>({
+  now:Date.now,
+  beat:()=>{
+   try{const value=JSON.parse(readFileSync(join(context.root,...S.beat),"utf8")) as{pid?:unknown;startMs?:unknown};return Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.startMs==="number"&&Number.isFinite(value.startMs)?{pid:value.pid as number,startMs:value.startMs}:undefined;}catch{return undefined;}
+  },
+  alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.ErrnoException).code==="EPERM";}},
+  startOf:pid=>{const read=readProcessStartV1(pid);return typeof read==="number"?read:undefined;},
+  self:pid=>process.ppid===pid,
+  attest:()=>{
+   const machine=readFleetMachineV1(context.root),store=context.environment.SEMIO_FLEET_STORE_ROOT??machine?.storeRoot;
+   if(machine===undefined||store===undefined||store==="")return{known:false};
+   try{
+    const attest=JSON.parse(readFileSync(join(store,"v1","origins",machine.originId,"attest.json"),"utf8")) as{pending?:{ok?:unknown;reason?:unknown}};
+    return attest.pending===undefined||attest.pending===null?{known:true}:{known:true,pending:{ok:attest.pending.ok===true,reason:String(attest.pending.reason??"")}};
+   }catch{return{known:false};}
+  },
+  terminate:async(target,signal)=>{
+   signal?.throwIfAborted();
+   await terminateOwnedProcessTreeGracefullyV1(target.pid,{rootStartMs:target.startMs,graceMilliseconds:S.graceMilliseconds,record:ownedKillRecorderV1("fleet collect stale-daemon",()=>"fleet collect: the replica daemon ran older code than its worktree and was restarted")});
+   return!processHolderAliveV1({pid:target.pid,startMs:target.startMs});
+  },
+ });
+}
+
 /** 🖼️ The machine as the cache-image class asks it: the host volume under the cache images, the images above the limit their platform returns freed blocks from with the host blocks of their backing files, the `repo` of the worker and a child that is killed with the signal. */
 export async function realCacheImagePortsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Promise<CacheImagePortsV1>{
  const[budget,{default:policy},{readyRepoBinaryV1}]=await Promise.all([import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",{with:{type:"json"}}),import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")]);
@@ -216,7 +245,8 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   };
   return collectImplementationV1(context.root,{...ports,replica,errors},{dryRun,signal,report,environment:context.environment});
  };
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"cache-images":cacheImages,implementation});
+ const staleDaemon:FleetCollectCollectorV1=({dryRun,signal,report})=>collectStaleDaemonV1(realStaleDaemonPortsV1(context),{dryRun,signal,report});
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"cache-images":cacheImages,implementation,"stale-daemon":staleDaemon});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */
@@ -281,5 +311,5 @@ export function isolatedFleetCollectorsV1(context:Readonly<{root:string;environm
 export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;draining?():boolean;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:input.cacheHostCasRoot===undefined?isolatedFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal});
+ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:input.cacheHostCasRoot===undefined?isolatedFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal,pressure:()=>{try{const row=statfsSync(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total)};}catch{return null;}}});
 }

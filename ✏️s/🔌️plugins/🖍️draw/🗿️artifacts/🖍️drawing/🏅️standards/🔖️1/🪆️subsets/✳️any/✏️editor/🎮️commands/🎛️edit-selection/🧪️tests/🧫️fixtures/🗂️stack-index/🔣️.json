@@ -1,0 +1,1 @@
+{"tree":[{"id":"α","locked":false,"children":[{"id":"one","locked":false},{"id":"two","locked":false}]},{"id":"locked","locked":true,"children":[{"id":"child","locked":false}]},{"id":"z","locked":false}],"sizes":[48,192,768]}

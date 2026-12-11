@@ -1,0 +1,9 @@
+{
+  "$comment": "An image command runs under the Original control of the cycle and still honors the narrower signal of the image adapter (its command deadline): the answer is the output when the signal stays quiet and a cancellation when it fires. Same corpus for every implementation.",
+  "version": 1,
+  "rows": [
+    {"name": "no adapter signal", "adapter": "none", "outcome": "output"},
+    {"name": "quiet derived adapter signal", "adapter": "derived-quiet", "outcome": "output"},
+    {"name": "fired derived adapter signal", "adapter": "derived-fired", "outcome": "cancelled"}
+  ]
+}

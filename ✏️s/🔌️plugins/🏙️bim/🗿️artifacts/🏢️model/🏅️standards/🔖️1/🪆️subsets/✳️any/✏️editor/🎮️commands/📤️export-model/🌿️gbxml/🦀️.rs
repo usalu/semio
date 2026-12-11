@@ -197,8 +197,11 @@ impl ArtifactCommandWork<App> for GbxmlExportWork {
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
         if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
         if !self.original.terminal_is_empty() {
+            let before = cx.retained_progress();
+            let reserved_before = cx.reserved_return_progress();
             self.original.close_step(cx)?;
-            return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+            let progress = cx.fresh_retained_progress_since(before, reserved_before)?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
         }
         let demand = self.close_demand(cx.retained_grant().maximum_copy_bytes)?;
         semio_framework_job::close_original_effect_step(cx, demand, |effect| self.owners.step(effect.grant().maximum_copy_bytes, effect))

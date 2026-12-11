@@ -1,0 +1,540 @@
+{
+  "base": {
+    "title": {
+      "en": "Test Cantilever House",
+      "de": "Testhaus mit Auskragung"
+    },
+    "storeys": [
+      "ground-floor",
+      "upper-floor"
+    ],
+    "drawings": [
+      {
+        "id": "ground-floor-plan",
+        "kind": "floor-plan",
+        "title": {
+          "en": "ground-floor-plan",
+          "de": "ground-floor-plan"
+        },
+        "viewpoint": "plan",
+        "facing": "forward",
+        "storey": "ground-floor",
+        "geometry": [
+          {
+            "id": "walls",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      {
+        "id": "upper-floor-plan",
+        "kind": "floor-plan",
+        "title": {
+          "en": "upper-floor-plan",
+          "de": "upper-floor-plan"
+        },
+        "viewpoint": "plan",
+        "facing": "forward",
+        "storey": "upper-floor",
+        "geometry": [
+          {
+            "id": "walls",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      {
+        "id": "section-a",
+        "kind": "section",
+        "title": {
+          "en": "section-a",
+          "de": "section-a"
+        },
+        "viewpoint": "elevation",
+        "facing": "forward",
+        "section": {
+          "plane": 0.5,
+          "label": {
+            "en": "A-A",
+            "de": "A-A"
+          }
+        },
+        "geometry": [
+          {
+            "id": "wall-uncut",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          },
+          {
+            "id": "wall-cut",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true,
+            "cut": true
+          }
+        ]
+      },
+      {
+        "id": "site-plan",
+        "kind": "site-plan",
+        "title": {
+          "en": "site-plan",
+          "de": "site-plan"
+        },
+        "viewpoint": "plan",
+        "facing": "forward",
+        "geometry": [
+          {
+            "id": "plot",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          },
+          {
+            "id": "north-arrow",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          },
+          {
+            "id": "north-letter",
+            "kind": "text",
+            "x": 0,
+            "y": 0,
+            "text": {
+              "en": "N",
+              "de": "N"
+            }
+          },
+          {
+            "id": "site-name",
+            "kind": "text",
+            "x": 0,
+            "y": 0,
+            "text": {
+              "en": "TEST CANTILEVER house",
+              "de": "testhaus mit Auskragung"
+            }
+          },
+          {
+            "id": "level-roof",
+            "kind": "text",
+            "x": 0,
+            "y": 0,
+            "text": {
+              "en": "+6.25",
+              "de": "+6,25"
+            }
+          },
+          {
+            "id": "level-terrain",
+            "kind": "text",
+            "x": 0,
+            "y": 0,
+            "text": {
+              "en": "−0.30",
+              "de": "−0,30"
+            }
+          }
+        ]
+      },
+      {
+        "id": "elevation-west",
+        "kind": "elevation",
+        "title": {
+          "en": "elevation-west",
+          "de": "elevation-west"
+        },
+        "viewpoint": "elevation",
+        "facing": "forward",
+        "geometry": [
+          {
+            "id": "facade",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      {
+        "id": "elevation-east",
+        "kind": "elevation",
+        "title": {
+          "en": "elevation-east",
+          "de": "elevation-east"
+        },
+        "viewpoint": "elevation",
+        "facing": "reverse",
+        "geometry": [
+          {
+            "id": "facade",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      {
+        "id": "elevation-south",
+        "kind": "elevation",
+        "title": {
+          "en": "elevation-south",
+          "de": "elevation-south"
+        },
+        "viewpoint": "front",
+        "facing": "forward",
+        "geometry": [
+          {
+            "id": "facade",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      },
+      {
+        "id": "elevation-north",
+        "kind": "elevation",
+        "title": {
+          "en": "elevation-north",
+          "de": "elevation-north"
+        },
+        "viewpoint": "front",
+        "facing": "reverse",
+        "geometry": [
+          {
+            "id": "facade",
+            "kind": "poly",
+            "bone": "house",
+            "role": "detail",
+            "z": 1,
+            "filled": false,
+            "tone": 0.5,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "closed": true
+          }
+        ]
+      }
+    ]
+  },
+  "vectors": [
+    {
+      "name": "compliant",
+      "expect": []
+    },
+    {
+      "name": "missing-storey-plan",
+      "expect": [
+        "floor-plan:upper-floor"
+      ],
+      "dropDrawings": [
+        "upper-floor-plan"
+      ]
+    },
+    {
+      "name": "missing-section",
+      "expect": [
+        "section"
+      ],
+      "dropDrawings": [
+        "section-a"
+      ]
+    },
+    {
+      "name": "section-without-cut-shape",
+      "expect": [
+        "section"
+      ],
+      "dropShapes": {
+        "section-a": [
+          "wall-cut"
+        ]
+      }
+    },
+    {
+      "name": "site-plan-without-north-arrow",
+      "expect": [
+        "site-plan-north-arrow"
+      ],
+      "dropShapes": {
+        "site-plan": [
+          "north-arrow",
+          "north-letter"
+        ]
+      }
+    },
+    {
+      "name": "north-letter-without-arrow-shape",
+      "expect": [
+        "site-plan-north-arrow"
+      ],
+      "dropShapes": {
+        "site-plan": [
+          "north-arrow"
+        ]
+      }
+    },
+    {
+      "name": "site-plan-without-name",
+      "expect": [
+        "site-plan-name"
+      ],
+      "dropShapes": {
+        "site-plan": [
+          "site-name"
+        ]
+      }
+    },
+    {
+      "name": "site-plan-without-levels",
+      "expect": [
+        "site-plan-levels"
+      ],
+      "dropShapes": {
+        "site-plan": [
+          "level-roof",
+          "level-terrain"
+        ]
+      }
+    },
+    {
+      "name": "german-level-with-decimal-point",
+      "expect": [
+        "site-plan-levels"
+      ],
+      "setText": {
+        "site-plan": {
+          "level-roof": [
+            "+6.25",
+            "+6.25"
+          ],
+          "level-terrain": [
+            "−0.30",
+            "−0.30"
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-site-plan",
+      "expect": [
+        "site-plan"
+      ],
+      "dropDrawings": [
+        "site-plan"
+      ]
+    },
+    {
+      "name": "missing-elevation",
+      "expect": [
+        "elevation:front:reverse"
+      ],
+      "dropDrawings": [
+        "elevation-north"
+      ]
+    },
+    {
+      "name": "everything-missing",
+      "expect": [
+        "site-plan",
+        "floor-plan:ground-floor",
+        "floor-plan:upper-floor",
+        "section",
+        "elevation:elevation:forward",
+        "elevation:elevation:reverse",
+        "elevation:front:forward",
+        "elevation:front:reverse"
+      ],
+      "dropDrawings": [
+        "ground-floor-plan",
+        "upper-floor-plan",
+        "section-a",
+        "site-plan",
+        "elevation-west",
+        "elevation-east",
+        "elevation-south",
+        "elevation-north"
+      ]
+    }
+  ]
+}

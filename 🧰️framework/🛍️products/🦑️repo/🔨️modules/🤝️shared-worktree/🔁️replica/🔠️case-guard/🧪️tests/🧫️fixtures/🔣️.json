@@ -1,0 +1,151 @@
+{
+ "version": 1,
+ "folds": [
+  {
+   "a": "a/Foo.ts",
+   "b": "a/foo.ts",
+   "same": true,
+   "note": "ascii case"
+  },
+  {
+   "a": "a/ä.ts",
+   "b": "a/Ä.ts",
+   "same": true,
+   "note": "composed vs decomposed plus case"
+  },
+  {
+   "a": "a/Straße.ts",
+   "b": "a/STRASSE.ts",
+   "same": true,
+   "note": "sharp s folds to ss"
+  },
+  {
+   "a": "a/Σ.ts",
+   "b": "a/σ.ts",
+   "same": true,
+   "note": "greek capital sigma"
+  },
+  {
+   "a": "a/🏛️bestest-600FF/x",
+   "b": "a/🏛️bestest-600ff/x",
+   "same": true,
+   "note": "the bestest pair"
+  },
+  {
+   "a": "a/foo.ts",
+   "b": "a/foo2.ts",
+   "same": false,
+   "note": "different names"
+  },
+  {
+   "a": "a/b/c",
+   "b": "a/bc",
+   "same": false,
+   "note": "separator is not dropped"
+  }
+ ],
+ "renames": [
+  {
+   "name": "a directory spelled in capitals becomes one step for the whole subtree",
+   "target": "a/ff/x.ts",
+   "tree": {
+    "": [
+     "a"
+    ],
+    "a": [
+     "FF"
+    ],
+    "a/FF": [
+     "x.ts"
+    ]
+   },
+   "steps": [
+    {
+     "directory": "a",
+     "from": "FF",
+     "to": "ff"
+    }
+   ]
+  },
+  {
+   "name": "directory and file are renamed when both differ",
+   "target": "A/Dir/File.ts",
+   "tree": {
+    "": [
+     "a"
+    ],
+    "a": [
+     "dir"
+    ],
+    "a/dir": [
+     "file.ts"
+    ]
+   },
+   "steps": [
+    {
+     "directory": "",
+     "from": "a",
+     "to": "A"
+    },
+    {
+     "directory": "A",
+     "from": "dir",
+     "to": "Dir"
+    },
+    {
+     "directory": "A/Dir",
+     "from": "file.ts",
+     "to": "File.ts"
+    }
+   ]
+  },
+  {
+   "name": "an exact spelling needs no step",
+   "target": "a/ff/x.ts",
+   "tree": {
+    "": [
+     "a"
+    ],
+    "a": [
+     "ff"
+    ],
+    "a/ff": [
+     "x.ts"
+    ]
+   },
+   "steps": []
+  },
+  {
+   "name": "a missing component ends the walk",
+   "target": "a/ff/x.ts",
+   "tree": {
+    "": [
+     "a"
+    ],
+    "a": [
+     "other"
+    ]
+   },
+   "steps": []
+  },
+  {
+   "name": "composed and decomposed spellings of one name are the same fold",
+   "target": "a/ä.ts",
+   "tree": {
+    "": [
+     "a"
+    ],
+    "a": [
+     "Ä.ts"
+    ]
+   },
+   "steps": [
+    {
+     "directory": "a",
+     "from": "Ä.ts",
+     "to": "ä.ts"
+    }
+   ]
+  }
+ ]
+}

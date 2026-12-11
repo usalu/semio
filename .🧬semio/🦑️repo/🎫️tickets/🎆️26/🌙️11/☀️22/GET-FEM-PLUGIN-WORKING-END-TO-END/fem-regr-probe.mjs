@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const url = process.argv[2], secs = Number(process.argv[3] ?? 40);
+const b = await chromium.launch(); const p = await (await b.newContext()).newPage();
+const t0 = Date.now(), L = t => console.log(((Date.now()-t0)/1000).toFixed(1), t.slice(0, 700));
+p.on("console", m => L(`[${m.type()}] ${m.text()}`)); p.on("pageerror", e => L("PAGEERROR " + e.message));
+p.on("worker", w => w.on("console", m => L(`[worker ${m.type()}] ${m.text()}`)));
+p.on("response", r => { if (r.status() >= 400) L(`HTTP ${r.status()} ${decodeURIComponent(r.url())}`); });
+await p.goto(url).catch(e => L("goto " + e.message));
+await new Promise(r => setTimeout(r, secs * 1000));
+L("body len " + (await p.evaluate(() => document.body.innerText.length)));
+await b.close();

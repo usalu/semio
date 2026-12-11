@@ -4,7 +4,8 @@
  * @see ../../🧫️fixtures/🎭️style-paint/🔣️.json — the vectors */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, suite } from "../🧰️support/✅️suite.ts";
 import type { Shape } from "../../🧬️schema/🟦️.ts";
 import type { FileStyle, Rendition, StylePaint } from "../../🧬️schema/🎭️style/🟦️.ts";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
@@ -20,6 +21,7 @@ import { writeSvg } from "../../🔨️modules/📤️export/🖼️svg/🟦️.
 import { drawingScene, fixture, pixel, requireTool, STAFFAGE_ROOT, withScratch } from "../🧰️support/🧰️.ts";
 import { python, renderSvg } from "../🧰️support/🐍️.ts";
 requireTool("uv");
+const { it, describe, group, run: runChecks } = suite();
 
 type Vectors = {
   readonly square: { readonly minMm: number; readonly maxMm: number; readonly weightMm: number };
@@ -122,6 +124,7 @@ const hex = (c: string): [number, number, number] => [1, 3, 5].map((i) => Number
 const near = (a: readonly number[], b: readonly number[], tolerance: number): boolean => a.every((v, i) => Math.abs(v - b[i]!) <= tolerance);
 
 describe("🎲️ seeded streams", () => {
+  group("seeded-streams");
   it("matches the independent FNV-1a and mulberry32 of the oracle", () => {
     for (const entry of expected.prng) {
       expect(seedOf(entry.seed)).toBe(entry.hash);
@@ -132,6 +135,7 @@ describe("🎲️ seeded streams", () => {
 });
 
 describe("🎨️ fills", () => {
+  group("flat-wash");
   it("flat: one item in the swatch colour with the identity of the shape", () => {
     const items = paintOf("flat", "red");
     expect(items.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.swatches.red]]);
@@ -170,6 +174,7 @@ describe("🎨️ fills", () => {
     for (const name of ["wash", "tone", "bands", "halftone"]) expect(fillItems(preparedOf("red"), context(styleOf(V.paints[name]!.fill, V.outlines.uniform, ["red"]))).map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.swatches.red]]);
   });
 
+  group("screentone");
   it("tone: spot black for ink, paper for white, a paper base with ink dots for 42 % grey", () => {
     expect(paintOf("tone", "black").map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.ink.light]]);
     expect(paintOf("tone", "white").map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light]]);
@@ -195,12 +200,14 @@ describe("🎨️ fills", () => {
     expect(Math.max(...dots.map((d) => d.y))).toBeCloseTo(side, 6);
   });
 
+  group("bands");
   it("bands: three bands towards the shadow, each a half-plane clip whose area shapely reproduces", () => {
     expect(bandItems.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.swatches.red], ["band:block:1", V.variant.mid], ["band:block:2", V.variant["darker0.4Red"]]]);
     bandItems.slice(1).forEach((item, i) => expect(polygons(item.commands).reduce((sum, polygon) => sum + area(polygon), 0)).toBeCloseTo(expected.bandAreas[i]!, 6));
     expect(expected.bandAreas[1]!).toBeLessThan(expected.bandAreas[0]!);
   });
 
+  group("halftone");
   it("halftone: the colour plate is shifted by the misregistration along the shadow, the dots sit on the shadow side in the darker ink", () => {
     const [plate, dots] = halftoneItems;
     const first = points(plate!.commands)[0]!;
@@ -212,6 +219,7 @@ describe("🎨️ fills", () => {
     expect(expected.halftone.count).toBeGreaterThan(100);
   });
 
+  group("flat-wash");
   it("a line view fills with the paper of the style and a glazing shape in a line view with nothing and in a solid view with its opaque swatch", () => {
     const line = fillItems(preparedOf("red"), context(styleOf(V.paints.wash!.fill), false));
     expect(line.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light]]);
@@ -239,6 +247,7 @@ describe("🎨️ fills", () => {
 });
 
 describe("🖊️ outlines", () => {
+  group("outlines");
   const run = { points: [...ring, ring[0]!].slice(0, 4), closed: true };
   const outline = (name: string, items = preparedOf("red")) => outlineItems(items, run, 0, context(styleOf(V.paints.flat!.fill, V.outlines[name]!)));
 
@@ -304,6 +313,7 @@ describe("🖊️ outlines", () => {
 });
 
 describe("🎨️ the palette", () => {
+  group("palette-raster");
   it("every colour of every paint is a swatch, the ink, the paper or a documented variant", () => {
     const allowed = new Set([...Object.values(V.palette.swatches), V.palette.ink.light, V.palette.paper.light, ...Object.values(V.variant)]);
     for (const name of Object.keys(V.paints)) for (const swatch of Object.keys(V.palette.swatches)) for (const color of colours(paintOf(name, swatch))) expect(allowed.has(color), `${name}/${swatch}: ${color}`).toBe(true);
@@ -311,6 +321,7 @@ describe("🎨️ the palette", () => {
 });
 
 describe("🖼️ rendered by MuPDF", () => {
+  group("palette-raster");
   const perMm = 20;
   const at = (xMm: number, yMm: number): [number, number] => [Math.round(xMm * perMm), Math.round(yMm * perMm)];
 
@@ -343,6 +354,7 @@ describe("🖼️ rendered by MuPDF", () => {
 });
 
 describe("🎭️ a style through evaluate and depict", () => {
+  group("style-through-depict");
   const asset = fixture<{ asset: Asset }>("👤️sample-figure").asset;
   const rendition = fixture<{ rendition: Rendition }>("🎭️styles/rendition").rendition;
   const style = fixture<{ style: FileStyle }>("🎭️styles/style").style;
@@ -392,4 +404,101 @@ describe("🎭️ a style through evaluate and depict", () => {
     expect(code(() => depict(evaluate(asset, query, selector), defaultDepictionOptions("goofy", "light-line", "en", 50)))).toBe("style-mismatch");
     expect(code(() => evaluate(asset, query, { kind: "scale", scale: { denominator: 200 } }, styling))).toBe("style-unavailable");
   });
+});
+
+const r6 = (value: number): number => Math.round(value * 1e6) / 1e6;
+const pairs = (items: readonly PaintItem[]): (string | undefined)[][] => items.map((item) => [item.id, item.fill?.color]);
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "seeded-streams": {
+      subject: async () => {
+        await runChecks("seeded-streams");
+        return { projection: V.seeds.map((seed) => { const next = prng(seedOf(seed)); return { seed, hash: seedOf(seed), values: [next(), next(), next()] }; }) };
+      },
+    },
+    "flat-wash": {
+      subject: async () => {
+        await runChecks("flat-wash");
+        const wash = paintOf("wash", "red");
+        return {
+          projection: {
+            flat: pairs(paintOf("flat", "red")),
+            untreated: ["wash", "tone", "bands", "halftone"].map((name) => pairs(fillItems(preparedOf("red"), context(styleOf(V.paints[name]!.fill, V.outlines.uniform, ["red"]))))),
+            washIds: wash.map((item) => item.id),
+            washFills: wash.slice(1, 4).map((item) => item.fill),
+            washEdge: [wash[4]!.stroke!.color],
+            lineView: pairs(fillItems(preparedOf("red"), context(styleOf(V.paints.wash!.fill), false))),
+            glazing: [fillItems(preparedOf("red", "pane", "glazing"), context(styleOf(V.paints.flat!.fill), false)).length, fillItems(preparedOf("red", "pane", "glazing"), context(styleOf(V.paints.wash!.fill), true))[0]!.fill],
+            refusal: (() => { try { fillItems(preparedOf("nope"), context(styleOf(V.paints.flat!.fill))); return null; } catch (error) { return (error as StyleError).code; } })(),
+          },
+        };
+      },
+    },
+    screentone: {
+      subject: async () => {
+        await runChecks("screentone");
+        return { projection: { black: pairs(paintOf("tone", "black")), white: pairs(paintOf("tone", "white")), grey: pairs(toneItem), coverage: r6((lum(hex(V.greyCoverage.swatch)) - lum(hex(V.palette.paper.light))) / (lum(hex(V.palette.ink.light)) - lum(hex(V.palette.paper.light)))), greyLuminance: r6(lum(hex(V.palette.swatches.grey!))) } };
+      },
+    },
+    bands: {
+      subject: async () => {
+        await runChecks("bands");
+        return { projection: { items: pairs(bandItems), areas: bandItems.slice(1).map((item) => r6(polygons(item.commands).reduce((sum, polygon) => sum + area(polygon), 0))) } };
+      },
+    },
+    halftone: {
+      subject: async () => {
+        await runChecks("halftone");
+        const [plate, dots] = halftoneItems;
+        const first = points(plate!.commands)[0]!;
+        return { projection: { plateOrigin: [r6(first.x), r6(first.y)], plateColor: plate!.fill!.color, dotColor: dots!.fill!.color } };
+      },
+    },
+    outlines: {
+      subject: async () => {
+        await runChecks("outlines");
+        const ringRun = { points: [...ring, ring[0]!].slice(0, 4), closed: true };
+        const outline = (name: string) => outlineItems(preparedOf("red"), ringRun, 0, context(styleOf(V.paints.flat!.fill, V.outlines[name]!)));
+        const roleCount = (roles: object, role: Shape["role"], solid: boolean): number => outlineItems(preparedOf("red", "s", role), ringRun, 0, context(styleOf(V.paints.flat!.fill, { ...V.outlines.uniform!, ...roles }), solid)).length;
+        const pencil = outline("pencil");
+        return {
+          projection: {
+            uniform: outline("uniform").map((item) => [item.id, item.stroke!.widthMm, item.stroke!.cap]),
+            brush: r6(outline("brush")[0]!.stroke!.widthMm),
+            glow: [outline("glow").map((item) => r6(item.stroke!.widthMm)), outline("glow").map((item) => item.stroke!.opacity)],
+            pencil: [r6(pencil[0]!.stroke!.widthMm), pencil[0]!.stroke!.opacity],
+            roles: [roleCount({ roles: V.outlineRoles.roles }, "body", true), roleCount({ roles: V.outlineRoles.roles }, "detail", true), roleCount({ roles: V.outlineRoles.roles }, "body", false)],
+            lineRoles: [roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "body", false), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "detail", false), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "body", true), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "detail", true)],
+          },
+        };
+      },
+    },
+    "palette-raster": {
+      subject: async () => {
+        await runChecks("palette-raster");
+        const image = await raster(paintOf("flat", "red"));
+        let painted = 0;
+        for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) if (!near(pixel(image, x, y), hex(V.palette.paper.light), 8)) painted++;
+        const allowed = new Set([...Object.values(V.palette.swatches), V.palette.ink.light, V.palette.paper.light, ...Object.values(V.variant)]);
+        const unknown = new Set<string>();
+        for (const name of Object.keys(V.paints)) for (const swatch of Object.keys(V.palette.swatches)) for (const color of colours(paintOf(name, swatch))) if (!allowed.has(color)) unknown.add(color);
+        return { projection: { paintedAreaRatio: Math.round((painted / (20 * 20) / expected.squareArea) * 10) / 10, unknownColours: [...unknown] } };
+      },
+    },
+    "style-through-depict": {
+      subject: async () => {
+        await runChecks("style-through-depict");
+        const asset = fixture<{ asset: Asset }>("👤️sample-figure").asset;
+        const rendition = fixture<{ rendition: Rendition }>("🎭️styles/rendition").rendition;
+        const style = fixture<{ style: FileStyle }>("🎭️styles/style").style;
+        const query = { kind: "pose", pose: asset.presentation.defaultPose } as const;
+        const scene = depict(evaluate(asset, query, { kind: "scale", scale: { denominator: 50 } }, { style, rendition }), defaultDepictionOptions("goofy", "light-solid", "en", 50, "elevation"));
+        const code = (action: () => unknown): string | undefined => { try { action(); } catch (error) { return error instanceof StyleError ? error.code : String(error); } return undefined; };
+        const state = evaluate(asset, query, { kind: "scale", scale: { denominator: 50 } }, { style, rendition });
+        return { projection: { style: scene.metadata.style, background: scene.background, refusals: [code(() => depict(state, defaultDepictionOptions("goofy", "thermal", "en", 50))), code(() => depict(state, defaultDepictionOptions("realistic", "light-line", "en", 50))), code(() => depict(evaluate(asset, query, { kind: "scale", scale: { denominator: 50 } }), defaultDepictionOptions("goofy", "light-line", "en", 50))), code(() => evaluate(asset, query, { kind: "scale", scale: { denominator: 200 } }, { style, rendition }))] } };
+      },
+    },
+  },
 });

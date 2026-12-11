@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-hourly-comfort/schema.json",
+  "title": "ChangeZoneHourlyComfort",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zoneId",
+    "newHourlyComfort"
+  ],
+  "properties": {
+    "zoneId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone",
+          "de": "Zone"
+        },
+        "description": {
+          "en": "The ventilation zone this mutation addresses.",
+          "de": "Die Lüftungszone, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newHourlyComfort": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/HourlyComfortEvidence",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Hourly comfort evidence",
+          "de": "stündliche Komfortdaten"
+        },
+        "description": {
+          "en": "The complete hourly simulation evidence for the zone.",
+          "de": "Der vollständige stündliche Simulationsnachweis der Zone."
+        },
+        "group": "record",
+        "order": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Layout Image Picker Intent
+
+The mounted editor exposes the localized Import Image command as the retained pickImage / pick-image tool. Its host-only operation creates the existing original-media picker intent using the admitted operation, generation, instance, parent document and canonical base revision. It requests one PNG, JPEG, GIF or WebP source through import-media. The IDML import route remains independent. Cancellation and the retained grant are checked before issuing the intent. The reserved picker reader scans the source incrementally; upload is not yet available and no image hash is published.
+
+The schema-backed neutral fixture records the expected event and ownership identity. A native test decodes the issued effect and compares it against that fixture; it has not been run because native capacity is constrained. Lightweight AJV fixture/schema validation and an independent JavaScript check of the event formats and IDML exclusion passed. Actual mounted browser execution and the full native build remain to be verified.

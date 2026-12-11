@@ -1,0 +1,5 @@
+# Base64 and Play import recovery
+
+The actual Play serve entry failed to import because the public Base64 package re-exported `Base64EncodeCursor`, `Base64EncodeWork`, `Base64EncodedBytes` and the encoder types from the Base64 root, but that root did not export them. The real implementations were already present in `🎮️encode`; their exports were restored. `Base64DecodeCursor` was already defined and exported by the root. No retained root blob was available.
+
+The focused encoder tests passed 2/2 (66,691 assertions), and Base64 accounting plus React required-routing passed 2/2 (69 assertions). The actual `serve-standards` script module imports successfully without starting a server. The prepared-playground suite now fails to load because its test imports a missing `sourceCutPluginsV1`; the current production cut-flag contract handles generic and GIS flags. This is a test/authority mismatch, not a proven startup failure, and was not changed. Activation receipts, live server startup and native components remain outside these checks.

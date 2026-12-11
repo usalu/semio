@@ -26,7 +26,7 @@ fn input(value: &Value) -> CompositeInput {
     CompositeInput {
         width:value["width"].as_u64().unwrap() as u32,height:value["height"].as_u64().unwrap() as u32,
         origin:[value["origin"][0].as_f64().unwrap(),value["origin"][1].as_f64().unwrap()],
-        images:value["images"].as_object().unwrap().iter().map(|(key,v)|(key.clone(),RasterLease(Arc::new(RasterImage {width:v["width"].as_u64().unwrap() as u32,height:v["height"].as_u64().unwrap() as u32,pixels:bytes(&v["pixels"])})))).collect(),
+        images:value["images"].as_object().unwrap().iter().map(|(key,v)|(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(RasterLease(Arc::new(RasterImage {width:v["width"].as_u64().unwrap() as u32,height:v["height"].as_u64().unwrap() as u32,pixels:bytes(&v["pixels"])}))))).collect(),
         layers:value["layers"].as_array().unwrap().iter().map(layer).collect(),
     }
 }
@@ -65,7 +65,7 @@ fn compositor_actual_owner_retirement_neutral_interruptions(){
     let fixture=fixture();
     for row in rows.as_array().unwrap(){for grant in [1,7,4096]{
         let source=fixture["cases"].as_array().unwrap().iter().chain(fixture["spatialCases"].as_array().unwrap()).find(|v|v["name"]==row["source"]).unwrap();
-        let parsed=input(&source["input"]);let shared=parsed.clone();let before:Vec<_>=shared.images.values().map(|v|v.pixels.clone()).collect();
+        let parsed=input(&source["input"]);let shared=parsed.clone();let before:Vec<_>=shared.images.values().map(|v|match v{semio_framework_pixels::retirement::RasterSourceLease::Contiguous(image)=>image.pixels.clone(),_=>unreachable!()}).collect();
         let mut job=CompositeJob::new(parsed);let mut bank=physical_wallet();let mode=row["mode"].as_str().unwrap();
         if matches!(mode,"complete"|"cancelledComplete"|"published"){while !turn(&mut job,&mut bank,4096).unwrap().done{}}else{let steps=row["steps"].as_u64().unwrap() as usize;if steps>0{completed(&mut job,&mut bank,steps);}}
         let commands=job.commands.len();let buffers=job.buffers.len();let candidate=job.candidate.as_ref().unwrap().pixels.as_ptr();
@@ -73,7 +73,7 @@ fn compositor_actual_owner_retirement_neutral_interruptions(){
         if mode.starts_with("cancelled")||published.is_some(){job.cancel();assert_eq!(job.commands.len(),commands);assert_eq!(job.buffers.len(),buffers);assert_eq!(job.candidate.as_ref().unwrap().pixels.as_ptr(),candidate);}
         let(retired,output)=job.into_retirement();assert_eq!(output.is_some(),mode=="complete");if let Some(image)=&output{assert_eq!(image.pixels.as_ptr(),candidate);}
         let actual=output.as_ref().map(|v|v.pixels.clone()).or(published);funded_close_owned((retired,output),&mut bank);
-        for(image,bytes)in shared.images.values().zip(&before){assert_eq!(&image.pixels,bytes);assert_eq!(Arc::strong_count(&image.0),1);}
+        for(image,bytes)in shared.images.values().zip(&before){let semio_framework_pixels::retirement::RasterSourceLease::Contiguous(image)=image else{unreachable!()};assert_eq!(&image.pixels,bytes);assert_eq!(Arc::strong_count(&image.0),1);}
         if let Some(actual)=actual{let expected=if source["expected"].is_array(){bytes(&source["expected"])}else{source["runs"].as_array().unwrap().iter().flat_map(|r|bytes(&r["pixel"]).repeat(r["count"].as_u64().unwrap() as usize)).collect()};assert_eq!(actual,expected);}
     }}
 }

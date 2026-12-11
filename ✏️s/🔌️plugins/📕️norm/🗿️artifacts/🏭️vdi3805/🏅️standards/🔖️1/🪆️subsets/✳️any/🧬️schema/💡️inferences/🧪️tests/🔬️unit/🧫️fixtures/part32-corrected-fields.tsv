@@ -1,0 +1,44 @@
+name	family	date	field_count	overrides	bad_positions
+fixed-outlet	710.03	201907	17	16=0;17=1	-
+preset-outlet	710.03	201907	17	15=ORDER;16=1;17=2	-
+dynamic-outlet	710.03	201908	17	16=0;17=3	-
+outlet-invalid-codes	710.03	201907	17	16=2;17=4	16,17
+outlet-missing-component	710.03	201907	16	16=1	17
+outlet-empty-codes	710.03	201907	17		16,17
+outlet-before-correction	710.03	201906	16	16=1	scope
+outlet-wrong-tag	710.03	201907	17	1=710.04;16=0;17=3	1
+manifold-kv	710.31	201907	9	3=open;5=0;6=1.5;7=65	-
+manifold-staged	710.31	201907	9	2=99999;4=1.5;5=2;8=0.25;9=35	-
+collector-flow	710.32	201907	9	3=factory;8=0.25;9=35	-
+collector-bad-formats	710.32	201907	9	2=100000;4=full;5=-1;6=NaN;7=high;8=inf;9=30Pa	2,4,5,6,7,8,9
+collector-missing-pressure	710.32	201907	8	3=factory	9
+manifold-old-layout	710.31	201906	6	3=open;6=1.5	scope
+thermostat-valid	710.08	201904	5	2=2147483647;3=2147483647;4=1;5=999	-
+thermostat-bad-reference-ranges	710.08	201904	5	3=0;4=1000;5=1.5	3,4,5
+thermostat-prior-month	710.08	201903	3	3=0	scope
+material-default-multiplier	710.23	201904	4	3=15	-
+material-positive-multiplier	710.23	201904	4	3=15;4=2	-
+material-invalid-index-and-multiplier	710.23	201907	4	2=2147483648;3=-2;4=0	2,3,4
+material-missing-multiplier-position	710.23	201904	3	3=15	4
+control-zones	710.04	201611	6	6=0	-
+control-max-direct	710.04	201611	6	6=100	-
+control-too-many-actuators	710.04	201611	6	6=101	6
+control-missing-actuator-count	710.04	201611	5		6
+control-pre-correction	710.04	201610	6	6=101	scope
+accessory-fixed-configuration	710.41	201611	13		-
+accessory-no-retired-trailing-columns	710.41	201907	4		-
+accessory-retired-flags-and-count	710.41	201611	13	4=7;6=1;12=0;13=1	6,12,13
+accessory-before-fixed-configuration	710.41	201610	13	6=1;12=0;13=1	scope
+cabinet-direct	710.05	201401	12	11=2147483647;12=0	-
+cabinet-by-variant	710.05	202611	12	11=7;12=1	-
+cabinet-invalid-reference-and-flag	710.05	201401	12	11=0;12=2	11,12
+cabinet-no-flag	710.05	201906	11	11=20	12
+cabinet-observed-start-unknown	710.05	201312	11	11=20	scope
+cabinet-component	710.51	201401	4	4=7	-
+cabinet-component-invalid	710.51	202611	4	4=2147483648	4
+variants-default-and-explicit	710.52	201401	6	3=0;4=4;5=1;6=8	-
+variants-blank-index	710.52	201401	6	4=0;5=0;6=0	-
+variants-no-index-one	710.52	201401	6	3=1;4=-1;5=1;6=8	3,4
+variants-negative-outlet-count	710.52	201401	6	3=0;4=4;5=-1;6=8	5
+variants-wrong-tag-and-index	710.52	201401	6	1=710.51;2=0;3=0;4=4;5=1;6=8	1,2
+other-record	710.02	201907	4		scope

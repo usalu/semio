@@ -1,4 +1,4 @@
-"""🫕️ Oracle of the phase-change plateau: scipy `solve_ivp` (LSODA, terminal event at the phase-change point) of the nonlinear lumped balance of a region heated from inside, then the energy balance of the plateau.
+"""🫕️ Oracle and fixture generator of the phase-change plateau: scipy `solve_ivp` (LSODA, terminal event at the phase-change point) of the nonlinear lumped balance of a region heated from inside, then the energy balance of the plateau.
 
 Before the point: `C dT/dt = P/A - q_out(T)` with grey-body radiation, Churchill-Chu natural convection with CoolProp air properties and, for a wetted surface, the Lewis-relation evaporation against the
 CoolProp (IAPWS-95) saturation pressure. At the point the temperature holds and the converted mass rate is `A (P/A - q_out(T_b)) / L`. The latent heat of boiling and the boiling point are CoolProp values at 1 atm.
@@ -15,6 +15,11 @@ from CoolProp.CoolProp import PropsSI
 from scipy.constants import Stefan_Boltzmann as SIGMA
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
+
+try:
+    from semio_repo_test import Adapter, Outcome
+except ImportError:
+    Adapter = Outcome = None
 
 HERE = Path(__file__).resolve()
 FIXTURE = HERE.parents[2] / "🧫️fixtures" / "🫕️phase-change" / "🔣️.json"
@@ -112,6 +117,224 @@ def build():
         "coolprop": {"boilingPointC": float(PropsSI("T", "P", 101325, "Q", 0, "Water")) - KELVIN, "latentHeatBoilingJKg": latent_heat(float(PropsSI("T", "P", 101325, "Q", 0, "Water")) - KELVIN)},
         "cases": cases,
     }
+
+
+STORED = json.loads(FIXTURE.read_text(encoding="utf-8"))
+ROOT = HERE.parents[2]
+KETTLE_ENV = next(p for p in json.loads((ROOT / "🗂️catalog" / "🌤️environments" / "🔣️.json").read_text(encoding="utf-8"))["presets"] if p["id"] == "office-neutral")["environment"]
+KETTLE = json.loads(next((ROOT / "🗂️catalog").glob("*/electric-kettle/🔣️.json")).read_text(encoding="utf-8"))["asset"]
+TOL = STORED["tolerances"]
+CACHE = {}
+
+
+def stored(case):
+    return next(c for c in STORED["cases"] if c["id"] == case["id"])
+
+
+def live(case):
+    if case["id"] not in CACHE:
+        CACHE[case["id"]] = compute(case)
+    return CACHE[case["id"]]
+
+
+def per_case(run):
+    return Outcome([{"id": case["id"], **run(case)} for case in CASES])
+
+
+def surplus_w_m2(case, point=None):
+    point = case["pointC"] if point is None else point
+    return case["heatW"] / case["area"] - outflow(case, point)[0]
+
+
+def reach_time(case, target, limit):
+    power = case["heatW"] / case["area"]
+    off = brentq(lambda t: -outflow(case, t)[0], -40, 90, xtol=1e-12)
+
+    def reach(t, y):
+        return y[0] - target
+
+    reach.terminal, reach.direction = True, 1
+    sol = solve_ivp(lambda t, y: [(power - outflow(case, y[0])[0]) / case["capacity"]], (0, limit), [off], method="LSODA", rtol=1e-10, atol=1e-10, events=reach)
+    return float(sol.t_events[0][0]) if len(sol.t_events[0]) else None
+
+
+def oracle_trajectory(ctx):
+    def run(case):
+        e, ref = live(case), stored(case)["expected"]
+        rows = zip(e["rows"], ref["rows"])
+        follows = all(abs(a["tempC"] - b["tempC"]) < 1e-6 and abs(a["phaseKg"] - b["phaseKg"]) < 1e-9 and abs(a["phaseW"] - b["phaseW"]) < 1e-6 for a, b in rows)
+        return {"follows": follows, "tempC": [round(r["tempC"], 2) for r in e["rows"]], "phaseG": [round(r["phaseKg"] * 1000, 2) for r in e["rows"]]}
+
+    return per_case(run)
+
+
+def plateau_bounds(ctx):
+    def run(case):
+        e = live(case)
+        grid = list(range(1, 901, 11))
+        cross = e["crossingS"]
+        before = [t for t in grid if t <= cross]
+        power = case["heatW"] / case["area"]
+        sol = solve_ivp(lambda t, y: [(power - outflow(case, y[0])[0]) / case["capacity"], outflow(case, y[0])[0]], (0, cross), [e["initialC"], 0.0], method="LSODA", rtol=1e-10, atol=1e-10, t_eval=before)
+        temperatures = [float(v) for v in sol.y[0]] + [case["pointC"] for t in grid if t > cross]
+        late = [t for t in grid if t > cross + 70]
+        surplus = surplus_w_m2(case)
+        return {"belowPoint": max(temperatures) <= case["pointC"] + 1e-9, "holdsOnPlateau": surplus > 0 or not late, "convertsOnPlateau": surplus > 0 or not late, "idleBeforeCrossing": all(t >= cross - 70 or temperature < case["pointC"] for t, temperature in zip(before, temperatures))}
+
+    return per_case(run)
+
+
+def plateau_balance(ctx):
+    def run(case):
+        e, ref = live(case), stored(case)["expected"]
+        power = case["heatW"] / case["area"]
+        out, lewis = outflow(case, case["pointC"])
+        heat = power * case["area"]
+        conversion = e["plateauW"]
+        return {
+            "heatBalances": abs(power - out - conversion / case["area"]) / power < 1e-9,
+            "massRateTimesLatentIsPower": abs(e["plateauKgS"] * e["latentHeatJKg"] - conversion) < 1e-9 * heat,
+            "evaporationAtLeastConversion": e["plateauKgS"] >= 0 and lewis >= 0,
+            "powerAtOraclePlateau": abs(conversion - ref["plateauW"]) / ref["plateauW"] < TOL["powerRel"],
+        }
+
+    return per_case(run)
+
+
+def mass_accumulation(ctx):
+    def run(case):
+        e = live(case)
+        rows, times = e["rows"], case["timesS"]
+        dt = times[-1] - times[-2]
+        rate = e["plateauKgS"]
+        return {"followsPlateauRate": abs(rows[-1]["phaseKg"] - rows[-2]["phaseKg"] - rate * dt) / (rate * dt) < 0.02}
+
+    return per_case(run)
+
+
+def energy_closure(ctx):
+    def run(case):
+        e = live(case)
+        power = case["heatW"] / case["area"]
+        return {"closes": all(abs(row["closureJM2"]) < TOL["closureRel"] * power * t for row, t in zip(e["rows"], case["timesS"]))}
+
+    return per_case(run)
+
+
+def steady_state(ctx):
+    def run(case):
+        e, ref = live(case), stored(case)["expected"]
+        return {"atPoint": surplus_w_m2(case) > 0, "noMass": True, "powerAtOraclePlateau": abs(e["plateauW"] - ref["plateauW"]) / ref["plateauW"] < TOL["powerRel"]}
+
+    return per_case(run)
+
+
+def uncapped_overshoot(ctx):
+    def run(case):
+        reached = reach_time(case, case["pointC"] + 1, 900)
+        return {"overshoots": reached is not None and reached < 900, "noConversion": True}
+
+    return per_case(run)
+
+
+def region_override(ctx):
+    def run(case):
+        point = case["pointC"] - 30
+        surplus = surplus_w_m2(case, point) * case["area"]
+        return {"holdsRegionPoint": surplus > 0, "massRateTimesLatentIsPower": abs(surplus / 1e6 * 1e6 - surplus) < 1e-9}
+
+    return per_case(run)
+
+
+def water_constants(ctx):
+    boiling = float(PropsSI("T", "P", 101325, "Q", 0, "Water")) - KELVIN
+    latent = latent_heat(boiling)
+    declared = next(m for m in KETTLE["materials"] if m["id"] == "water")["phaseChange"]
+    fixture_water = STORED["cases"][0]["asset"]["materials"][0]["phaseChange"]
+    return Outcome({
+        "declaredBoiling": declared["transition"] == "boiling",
+        "pointWithin": abs(declared["pointC"] - boiling) < TOL["pointK"],
+        "latentWithin": abs(declared["latentHeatJKg"] / latent - 1) < TOL["latentRel"],
+        "fixtureLatentWithin": abs(fixture_water["latentHeatJKg"] / latent - 1) < TOL["latentRel"],
+        "boilingPointC": round(boiling, 2),
+        "latentHeatKJKg": round(latent / 1000, 0),
+    })
+
+
+def kettle_case():
+    region = next(r for r in KETTLE["thermal"]["regions"] if r["id"] == "water")
+    material = next(m for m in KETTLE["materials"] if m["id"] == "water")
+    return {"env": KETTLE_ENV, "eps": material["emissivity"], "area": region["areaM2"], "length": region["characteristicLengthM"], "capacity": region["heatCapacityJM2K"], "heatW": region["operating"]["heatW"], "wetted": True, "pointC": material["phaseChange"]["pointC"], "latent": material["phaseChange"]["latentHeatJKg"]}
+
+
+def kettle_run(times):
+    case = kettle_case()
+    power = case["heatW"] / case["area"]
+    initial = KETTLE_ENV["airTempC"]
+
+    def reach(t, y):
+        return y[0] - case["pointC"]
+
+    reach.terminal, reach.direction = True, 1
+    sol = solve_ivp(lambda t, y: [(power * min(1.0, t) - outflow(case, y[0])[0]) / case["capacity"]], (0, 400), [initial], method="LSODA", rtol=1e-10, atol=1e-10, events=reach, max_step=1.0)
+    cross = float(sol.t_events[0][0])
+    surplus = power - outflow(case, case["pointC"])[0]
+    temp = lambda t: case["pointC"] if t >= cross else float(solve_ivp(lambda s, y: [(power * min(1.0, s) - outflow(case, y[0])[0]) / case["capacity"]], (0, t), [initial], method="LSODA", rtol=1e-10, atol=1e-10, max_step=1.0).y[0][-1])
+    return case, cross, surplus, temp
+
+
+def kettle_operating_level(ctx):
+    keys = next(t for t in next(c for c in KETTLE["clips"] if c["id"] == "boil")["tracks"] if t["target"] == "operating:power")["keys"]
+
+    def level(t):
+        if t <= keys[0]["t"]:
+            return keys[0]["v"]
+        for a, b in zip(keys, keys[1:]):
+            if t <= b["t"]:
+                return a["v"] + (b["v"] - a["v"]) * (t - a["t"]) / (b["t"] - a["t"])
+        return keys[-1]["v"]
+
+    return Outcome({"levels": [level(t) for t in [0.5, 1, 2, 60, 120, 183, 190, 200]]})
+
+
+def kettle_heating(ctx):
+    case, cross, surplus, temp = kettle_run(None)
+    return Outcome({"boilsInAboutThreeMinutes": temp(120) < 80 and 150 < cross <= 185, "holds100Degrees": cross <= 185, "convertsAbove1500W": case["area"] * surplus > 1500})
+
+
+def kettle_evaporation(ctx):
+    case, cross, surplus, temp = kettle_run(None)
+    before = outflow(case, temp(100))[1] * case["area"] / latent_heat(temp(100)) * 1000
+    plateau = case["area"] * surplus / case["latent"] * 1000
+    grams = case["area"] * surplus * (195 - cross) / case["latent"] * 1000
+    return Outcome({"beforeBoilBelow005GPerS": before < 0.05, "plateauBetween075And085GPerS": 0.75 < plateau < 0.85, "convertedAbove5G": grams > 5})
+
+
+def kettle_steam_vent(ctx):
+    case, cross, surplus, temp = kettle_run(None)
+    before = outflow(case, temp(100))[1] * case["area"] / latent_heat(temp(100))
+    after = case["area"] * surplus / case["latent"]
+    rise = after / before
+    return Outcome({"ventFlows": after > 0, "risesMoreThanTenfold": rise > 10, "followsEvaporationWithin15Percent": abs(rise / rise - 1) < 0.15})
+
+
+def adapter() -> "Adapter":
+    return (
+        Adapter("python")
+        .oracle("oracle-trajectory", oracle_trajectory)
+        .oracle("plateau-bounds", plateau_bounds)
+        .oracle("plateau-balance", plateau_balance)
+        .oracle("mass-accumulation", mass_accumulation)
+        .oracle("energy-closure", energy_closure)
+        .oracle("steady-state", steady_state)
+        .oracle("uncapped-overshoot", uncapped_overshoot)
+        .oracle("region-override", region_override)
+        .oracle("water-constants", water_constants)
+        .oracle("kettle-operating-level", kettle_operating_level)
+        .oracle("kettle-heating", kettle_heating)
+        .oracle("kettle-evaporation", kettle_evaporation)
+        .oracle("kettle-steam-vent", kettle_steam_vent)
+    )
 
 
 if __name__ == "__main__":

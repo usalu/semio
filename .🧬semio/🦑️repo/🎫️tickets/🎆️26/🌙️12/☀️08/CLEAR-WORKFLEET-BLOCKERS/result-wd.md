@@ -1,0 +1,55 @@
+# Lane WD: worker disk floor and per-worker first error (2026-12-10)
+
+Root paths below are under `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/`. Scratch output: `🗑️generated/wd/` (dry.txt, real-m10.txt, m10-status.txt, workers-after.json).
+
+## Done
+
+### 1. Automatic cache-image collection below the floor
+- Cause found: the collector `cache-images` judged a worker by `cacheImageReserveBytesV1` = 22.83 GiB on a 228 GiB disk, while `repo fleet status` raises `worker-disk-low` below 24 GiB (`findings.workerDiskLowBytes`). Workers at 22.8 to 24 GiB were "low" but collected nothing (`host-free-enough`). Nothing ever started the collector on its own; it only ran when a coordinator sent a request.
+- `🧺️fleet-collect/🧬️schema/🔣️.json`: new `cacheImages.floorBytes` (24 GiB, equal to the status finding, checked by a test), `cacheImages.floorShareOfVolume` 0.25 (a small disk is never judged by a floor over a quarter of it), `pressure.classes` ["cache-images"], `pressure.cooldownMilliseconds` 20 min; texts `worker.pressure` and `item.cache-images-inventory`, en + de.
+- `🧺️fleet-collect/🖼️cache-images/🟦️.ts`: reserve = max(machine reserve, image shard host floor, min(floorBytes, 25 % of the volume)); the run reports the oversize images with their host bytes (the consumer inventory) before it starts `repo cache gc`.
+- `🧺️fleet-collect/🟦️.ts`: new `relieveFleetCollectPressureV1`, called at the end of every pickup tick (`pickUpFleetCollectV1`) when no request was answered. If the host volume is below its floor, nothing runs, the role is not draining and the last attempt is 20 min old, the worker issues a request to itself (requester = target = own origin, no request file; the signal alone cancels it) and runs it through the normal path (signed result, progress, `last` record, so `fleet status` shows it as collect age and freed bytes). New port `pressure()`.
+- `🧺️fleet-collect/🔌️real/🟦️.ts`: the real pickup supplies `pressure()` from `statfs` of the `.cache` volume and `cacheImageReserveBytesV1`.
+- Triggered via the supported path: `repo fleet collect <workers> --what=cache-images` (dry run then real).
+
+### 2. First error per worker in `repo fleet status`
+Source: the readiness record already keeps `fault` (first error line of the failed stage, whole); it was only never projected.
+- Worker record (detail): `fault: string|null` after `refusal`. TS twin `🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts`, Rust twin `🌐️remote-execution/🛰️sidecar/🚦️ready/📐️observation/🦀️.rs` (`Worker.fault`), key order `🚢️fleet-status/📥️readers/🩺️workers/🧭️order/🦀️.rs`, fact type `FleetWorkerFactV1` in `🚢️fleet-status/🟦️.ts`.
+- Schema `🚢️fleet-status/🧬️schema/🔣️.json`: `fault` required in `WorkerRow` and `WorkerReportRow` and in the summary worker rows; messages `workers.fault` (", first error: ..." / ", erster Fehler: ...") and `summary.fault`, `{fault}` in `workers.row`; compact runtime schema regenerated (`bun 🧬️schema/🗜️runtime/🟦️.ts`).
+- Summary: a worker with a fault is never "healthy" (listed in `workers.rows`, `needs` in TS `🟦️.ts` and Rust `📇️summary/🦀️.rs`); row carries `fault`; text in TS and Rust (`🖨️render/🦀️.rs`, `📝️worker-report/🖨️text/🦀️.rs`).
+- Fixtures: `fault: null` added to the golden corpus, views, worker-report fixture and the Python oracle (deterministic from `refusal`, no RNG shift).
+
+## Verified-by (run)
+- `bun test` fleet-status `🧪️tests/🟦️.ts`: 47 pass, 0 fail (includes new test "the first error of a worker's failed stage travels ...": detail, summary row, en/de text, healthy list; and the corpus/Python-oracle parity).
+- `bun test` fleet-collect `🖼️cache-images/🟦️.ts` 11 pass (reserve test rewritten against Python oracle incl. new floor; oracle now reads the shard protocol instead of the stale hard-coded 96 GiB, which was failing before my change); `🧪️tests/🟦️.ts` pickup/throttle/new tests (`disk floor`, `collection floor equals the disk-low finding`) pass.
+- `repo cargo ... test -p semio-framework-repo-fleet-status`: 4 pass (byte-identical TS/Rust corpus and views, new Rust test of the fault text en + de). `-p semio-framework-repo-fleet-readiness`, `-p semio-framework-repo-fleet-worker-report`, `-p semio-framework-repo-fleet-status-reader-workers`: compile and pass (2 tests).
+- ready `🩺️workers/🧪️tests/🟦️.ts` 4 pass (fault read from a record).
+- Fleet: dry run `fleet collect --what=cache-images` answered only by g1-m10 (7.56 GiB `dependencies` image would go); real run on m10 ended `done`, host free 22.9 to 24.3 GiB (+1.35 GiB) at that moment.
+
+## Not done / blockers
+- `repo test-file` could not run: the CLI pins a tool snapshot that fails with `Export named 'rootDevPlaygroundPreparedChildV1' not found` (peer edit, not mine). I ran `bun test <file>` directly for the TS files. Five native-worker tests (`SEMIO_TEST_FLEET_REPORT_WORKER`, readiness executable) stay skipped; "written, compiled, not run" for the native binary text path of the worker report.
+- Not live on the fleet: workers run the old implementation (m06 and m17 even refuse `cache-images`: "not a class this worker collects"). The automatic trigger, the 24 GiB floor and the `fault` field reach a worker only after an install plus `repo fleet collect --what=implementation`. `repo fleet status` still shows no `fault` today. m07, m08, m11, m15 did not answer a request within 240 s (silent or busy); m02 and m12 are within the old 22.8 GiB reserve so the old code keeps everything.
+- `disk free rises` is NOT demonstrated across the fleet: m10 gained 1.35 GiB, then the disk fell back to 20.5 GiB (other consumers). The `cache gc` keeps an oversize image whose live link of the checkout points into it (`dependencies`, root `node_modules`; `oversizeRetirementDeferralV1` = never), so its 7.56 GiB stays. The 97 GiB `r` image is evicted inside, not shrunk; returning its host blocks needs a decision on retiring the dependencies image through an unbind of the link (design change in cache-gc, not attempted).
+
+## Follow-up (coordinator: retire linked and oversize images)
+
+### Done
+- New `🧹️cache-gc/🔁️relink/` (schema `🧬️schema/🔣️.json` with caps and en/de texts, `🟦️.ts`, tests): `relinkAndRetireV1` = consumer inventory (`lsof -F pcn` of the image mount, zero holders allowed) -> bounded measure (12 GiB, 2 M entries) -> build the replacement outside the image (`.cache/b/relink-dependencies-<ms>/node_modules`, links kept verbatim) -> verify (top-level names + bytes) -> atomic swap (symlink beside, `rename` over the link) -> inventory again -> retire the image. Any failure before the swap leaves link and image untouched; after the swap a late holder keeps the image (`relinked-kept`).
+- Wired into `repo cache gc` (`⌨️command/🟦️.ts`): the `linked` outcome of an oversize `dependencies` image now relinks and retires instead of printing "kept".
+- Reserve alignment in the same command: the pressure drain and the over-budget retirement (rust included, where a compiler holds the lane) now use `cacheImageReserveBytesV1` (24 GiB floor) instead of the 22.8 GiB machine reserve, so the foreground gc drains compilers and retires under the same pressure that `worker-disk-low` reports.
+- Tests (6, `repo test-file` passed here: 6 pass): order of the steps, every refusal path with fakes, lsof parser vs Python parse, atomic swap vs Python `os.replace`, real temp-dir run (copy with symlinks, swap, retire), declared caps. `🛌️idle` 9 pass. `🧪️tests/🟦️.ts` of cache-gc 29 pass, 2 fail: "delegated reclaim refusal" throws ENOSPC out of `🏃️runner/🟦️.ts` (unmodified file, not touched by me) and "sealed implementation pointers" only times out at 5 s on this loaded host (passes with `--timeout 60000`).
+- For SC: `repo test-file` works now. The earlier failing run was `20261210T025134358Z-81835-o8kmw9` (02:51 UTC = 03:51 CET): source snapshot `sha256:2245c8a386f1`, tool pin `door/script.ts 92a295488358` (bun 1.4.2), taken the same minute the export landed, so it was seconds stale. Passing run `20261210T033855025Z-72824-weq67x` (04:38 CET) took a fresh snapshot.
+
+### Not done
+- (2) A new shard rebirth for `r` was not written. The existing code already retires an oversize `r` (receipt over 32 GiB) whole when no compiler holds it or, under pressure, after a bounded drain, and `rust` already declares `imageShards` (bounded children via `relayoutRepositoryPartitionIfQuiescentV1`, `🧹️reset` script). The reason it did not run on the workers was the reserve mismatch fixed above (drain never engaged between 22.8 and 24 GiB) plus the retire never applying to a linked image. Whether that suffices on g1-m02 (`r` 97 GiB) is unproven: `repo cache gc --dry-run` here was still running at the end (see `🗑️generated/wd/gc-dry.txt`).
+- The relink was never run against a real 18 GiB dependencies image; the replacement is a plain directory copy (no clone on non-APFS), Windows reports `unsupported`.
+- No typecheck of the edited command file (transpiles with `bun build`; the test run imports it).
+
+## Rollout after INSTALL LANDED 05:57 (generation 80beca077db0), measured 06:00 to 06:10 CET
+Raw: `🗑️generated/wd/impl.txt`, `ci2.txt`, `workers-1.json`, `summary-1.json`.
+
+- `fleet collect --all --what=implementation`: m12 and m08 answered "freed" but kept the old snapshot: their replicas apply no events (m12 196602 queued, m08 69208 queued; `blocked`, `store-ahead`, `git-broken-tip-missing`), so "the promotion finds nothing new". m06 and m17 still refuse the class `implementation` (old code, the closed set is the five old classes). m16 failed (`The live tree is not promoted ... ENOENT lstat .../base64/🎮️encode`, sealed snapshot 5b6be1f7edf6 stays). Others had not answered when I stopped.
+- `fault` verified: the coordinator's `repo fleet status` (the new generation) now carries `fault` on every worker row, in detail and summary. Non-null today: g1-m07 "Internal error: Repository tool dispatch exited with 101 (reference 58a5f46e)", g1-m12 "could not compile semio-framework-replica-daemon (lib) due to 1 previous error", g1-m16 the ENOENT promotion text, g1-m19 "could not compile semio-framework-repo-cli (lib)". These are the first blocking errors per worker that G3 lacked.
+- `cache.refused.timeout` and `cache.refused.unreachable` (RC) appear in the status output (rates section of `summary-1.json`).
+- Disk self-collect NOT verified: no worker runs the new implementation yet (replica backlog blocks adoption; m06 and m17 refuse even `cache-images`). `fleet collect --what=cache-images` to m10 ran the old `repo cache gc` and ended with exit code 1 (run 20261210T050234708Z-82130-zxh4gs on m10, cause not readable from here); others did not answer in time. Free disk at 06:02: m02 19.3, m06 11.9, m08 10.6, m10 21.5, m11 11.6, m12 21.9, m15 17.8, m17 11.2 GiB: still below 24 GiB, nothing rose.
+- Blocker chain: replica backlog (events not applied) -> workers cannot adopt the new implementation -> neither the self-collect nor the relink retire exist on them. The disk part is therefore gated on the replica fix (lane owning G1), not on code in this lane.

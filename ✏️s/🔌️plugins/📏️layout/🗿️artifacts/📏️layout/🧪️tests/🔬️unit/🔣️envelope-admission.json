@@ -1,0 +1,56 @@
+{
+  "identity": [
+    {
+      "document": "document-a",
+      "schema": "layout.layout",
+      "accept": true
+    },
+    {
+      "document": "document-b",
+      "schema": "layout.layout",
+      "accept": false
+    },
+    {
+      "document": "document-a",
+      "schema": "foreign",
+      "accept": false
+    }
+  ],
+  "close": [
+    {
+      "owners": true,
+      "identity": true,
+      "schema": true,
+      "actor": true,
+      "next": "owners"
+    },
+    {
+      "owners": false,
+      "identity": true,
+      "schema": true,
+      "actor": true,
+      "next": "identity"
+    },
+    {
+      "owners": false,
+      "identity": false,
+      "schema": true,
+      "actor": true,
+      "next": "schema"
+    },
+    {
+      "owners": false,
+      "identity": false,
+      "schema": false,
+      "actor": true,
+      "next": "actor"
+    },
+    {
+      "owners": false,
+      "identity": false,
+      "schema": false,
+      "actor": false,
+      "next": "complete"
+    }
+  ]
+}

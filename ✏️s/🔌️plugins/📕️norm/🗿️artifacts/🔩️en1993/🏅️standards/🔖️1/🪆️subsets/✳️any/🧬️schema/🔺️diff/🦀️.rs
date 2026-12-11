@@ -32,6 +32,7 @@ pub use semio_s_artifact_norm_en1993_diff_rows_frame::*;
 #[value(rename_all = "camelCase", default)]
 #[artifact_schema(id = "s.norm-eurocode-structural.en1993")]
 pub struct En1993Diff {
+    pub cases: semio_s_plugin_norm_compliance::design_case::CaseRowDelta,
     #[state(artifact)]
     pub annex: Option<semio_s_plugin_norm_compliance::AnnexChoice>,
     #[state(artifact)]
@@ -122,6 +123,7 @@ impl protocol::ColdMutationDiff<En1993Snapshot> for En1993Diff {
         self.materials.absorb(other.materials);
         self.sections.absorb(other.sections);
         self.members.absorb(other.members);
+        self.cases.absorb(other.cases);
         self.load_cases.absorb(other.load_cases);
         self.member_actions.absorb(other.member_actions);
         self.joints.absorb(other.joints);
@@ -168,6 +170,7 @@ impl protocol::ColdMutationDiff<En1993Snapshot> for En1993Diff {
         next.materials = self.materials.commit_onto(&base.materials, capability).map_err(|error| error.under(["materials"]))?;
         next.sections = self.sections.commit_onto(&base.sections, capability).map_err(|error| error.under(["sections"]))?;
         next.members = self.members.commit_onto(&base.members, capability).map_err(|error| error.under(["members"]))?;
+        next.cases = self.cases.commit_onto(&base.cases, capability).map_err(|error| error.under(["cases"]))?;
         next.load_cases = self.load_cases.commit_onto(&base.load_cases, capability).map_err(|error| error.under(["loadCases"]))?;
         next.member_actions = self.member_actions.commit_onto(&base.member_actions, capability).map_err(|error| error.under(["memberActions"]))?;
         next.joints = self.joints.commit_onto(&base.joints, capability).map_err(|error| error.under(["joints"]))?;
@@ -212,6 +215,7 @@ impl DiffAlgebra<En1993Snapshot> for En1993Diff {
             && self.materials.is_empty()
             && self.sections.is_empty()
             && self.members.is_empty()
+            && self.cases.is_empty()
             && self.load_cases.is_empty()
             && self.member_actions.is_empty()
             && self.joints.is_empty()
@@ -255,6 +259,7 @@ impl protocol::ColdDiffAlgebra<En1993Snapshot> for En1993Diff {
             materials: self.materials.inverse(&base.materials),
             sections: self.sections.inverse(&base.sections),
             members: self.members.inverse(&base.members),
+            cases: self.cases.inverse(&base.cases),
             load_cases: self.load_cases.inverse(&base.load_cases),
             member_actions: self.member_actions.inverse(&base.member_actions),
             joints: self.joints.inverse(&base.joints),

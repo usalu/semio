@@ -229,7 +229,8 @@ fn humanize(id: &str) -> String {
 //#region 🔖️UiDialogAndArtifactCreate
 /// 🗨️ `📋️master.md` §3.2: "`dialogs` → `ui.dialog.open`" — every app's declared `DialogDefinition`s
 /// fold into ONE gateway-owned `ui.dialog.open` capability (never one capability per dialog), whose
-/// `dialogId` argument enumerates every dialog id collected across every walked app.
+/// `dialogId` argument enumerates every dialog id collected across every walked app. It runs as the
+/// direct `ui_dialog_open` tool: the attached shell opens the dialog on its real chrome, like `ui_reveal`.
 pub fn ui_dialog_open_capability(dialog_ids: &[String]) -> CapabilityDefinition {
     let input_schema = ui_dialog_open_input_schema(dialog_ids);
     CapabilityDefinition {
@@ -247,7 +248,7 @@ pub fn ui_dialog_open_capability(dialog_ids: &[String]) -> CapabilityDefinition 
         effects: manifest::CapabilityEffects { reads: vec![manifest::ResourceSelector::new("ui:window")], ..Default::default() },
         policy: manifest::CapabilityPolicy { scopes: vec![kernel::CapabilityId("ui.dialog".into())], ..Default::default() },
         execution: manifest::CapabilityExecution::default(),
-        exposure: ToolExposure::CatalogOnly,
+        exposure: ToolExposure::Direct { tool_name: "ui_dialog_open".to_string() },
         presentation: CapabilityPresentation { icon_id: None, category: Some("ui".into()), keys: None, in_palette: false, args: Vec::new() },
         examples: Vec::new(),
         source: CapabilitySource::Gateway,

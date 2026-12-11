@@ -57,7 +57,7 @@ pub fn render(composed: &WiresComposed, locale: semio_plugin::Locale) -> UiAssem
     semio_plugin::scene_surface(
         WIRES_VIEW_CANVAS_SURFACE_ID,
         semio_ui_contract::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
         semio_plugin::surface_name(locale, "Wire canvas", "Leitungsfläche"),
         None,
     )

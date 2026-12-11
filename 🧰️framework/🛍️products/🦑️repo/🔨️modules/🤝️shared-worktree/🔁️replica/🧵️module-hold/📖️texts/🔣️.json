@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "event.module-held.lost-export": {
+   "en": "Publication of {path} is held for up to {seconds} s: it no longer exports {detail}, which {importer} still imports. Finish the change set; the file is published as soon as it is consistent.",
+   "de": "Die Veröffentlichung von {path} wird bis zu {seconds} s zurückgehalten: es exportiert {detail} nicht mehr, das {importer} noch importiert. Änderung abschliessen; die Datei wird veröffentlicht, sobald sie konsistent ist."
+  },
+  "event.module-held.missing-import": {
+   "en": "Publication of {path} is held for up to {seconds} s: it imports {detail}, which does not exist. Finish the change set; the file is published as soon as it is consistent.",
+   "de": "Die Veröffentlichung von {path} wird bis zu {seconds} s zurückgehalten: es importiert {detail}, das nicht existiert. Änderung abschliessen; die Datei wird veröffentlicht, sobald sie konsistent ist."
+  },
+  "event.module-forced.lost-export": {
+   "en": "{path} was published after {seconds} s although it no longer exports {detail}, which {importer} still imports.",
+   "de": "{path} wurde nach {seconds} s veröffentlicht, obwohl es {detail} nicht mehr exportiert, das {importer} noch importiert."
+  },
+  "event.module-forced.missing-import": {
+   "en": "{path} was published after {seconds} s although it imports {detail}, which does not exist.",
+   "de": "{path} wurde nach {seconds} s veröffentlicht, obwohl es {detail} importiert, das nicht existiert."
+  },
+  "finding.module-inconsistent.lost-export": {
+   "en": "{path} was published inconsistent: it no longer exports {detail}, but {importer} still imports it. Fix {importer} or restore the export.",
+   "de": "{path} wurde inkonsistent veröffentlicht: es exportiert {detail} nicht mehr, aber {importer} importiert es noch. {importer} korrigieren oder den Export wiederherstellen."
+  },
+  "finding.module-inconsistent.missing-import": {
+   "en": "{path} was published inconsistent: it imports {detail}, which does not exist. Create the module or fix the import.",
+   "de": "{path} wurde inkonsistent veröffentlicht: es importiert {detail}, das nicht existiert. Das Modul anlegen oder den Import korrigieren."
+  },
+  "event.module-held.deleted-module": {
+   "en": "Publication of the delete of {path} is held for up to {seconds} s: {importer} still imports it. Finish the change set; the delete is published as soon as no module imports it.",
+   "de": "Die Veröffentlichung der Löschung von {path} wird bis zu {seconds} s zurückgehalten: {importer} importiert es noch. Änderung abschliessen; die Löschung wird veröffentlicht, sobald kein Modul es mehr importiert."
+  },
+  "event.module-forced.deleted-module": {
+   "en": "The delete of {path} was published after {seconds} s although {importer} still imports it.",
+   "de": "Die Löschung von {path} wurde nach {seconds} s veröffentlicht, obwohl {importer} es noch importiert."
+  },
+  "finding.module-inconsistent.deleted-module": {
+   "en": "{path} was deleted although {importer} still imports it. Restore the module or fix {importer}.",
+   "de": "{path} wurde gelöscht, obwohl {importer} es noch importiert. Das Modul wiederherstellen oder {importer} korrigieren."
+  },
+  "event.module-held.syntax-error": {
+   "en": "Publication of {path} is held for up to {seconds} s: it does not parse ({detail}). Finish the edit; the file is published as soon as it parses.",
+   "de": "Die Veröffentlichung von {path} wird bis zu {seconds} s zurückgehalten: es lässt sich nicht lesen ({detail}). Bearbeitung abschliessen; die Datei wird veröffentlicht, sobald sie lesbar ist."
+  },
+  "event.module-forced.syntax-error": {
+   "en": "{path} was published after {seconds} s although it does not parse ({detail}).",
+   "de": "{path} wurde nach {seconds} s veröffentlicht, obwohl es sich nicht lesen lässt ({detail})."
+  },
+  "finding.module-inconsistent.syntax-error": {
+   "en": "{path} was published although it does not parse ({detail}). Fix the syntax error.",
+   "de": "{path} wurde veröffentlicht, obwohl es sich nicht lesen lässt ({detail}). Den Syntaxfehler beheben."
+  }
+ }
+}

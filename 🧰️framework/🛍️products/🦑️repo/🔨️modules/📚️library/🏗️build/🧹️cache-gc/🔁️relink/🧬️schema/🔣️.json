@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Relink of a linked oversize image / Umhängen eines verlinkten übergroßen Images",
+  "definitions": {
+    "Policy": {
+      "description": "EN: The caps of the replacement that lets a cache image retire while a live link of the checkout points into it. DE: Die Grenzen des Ersatzes, mit dem ein Cache-Image entfernt werden kann, obwohl ein lebender Link des Checkouts hineinzeigt.",
+      "const": {
+        "partitions": ["dependencies"],
+        "linkName": "node_modules",
+        "replacementPrefix": "relink-",
+        "maximumBytes": 12884901888,
+        "maximumEntries": 2000000,
+        "heldMaximum": 0,
+        "lsofArguments": ["-nP", "-F", "pcn"],
+        "lsofMilliseconds": 60000
+      }
+    },
+    "Messages": {
+      "const": {
+        "relinked": {
+          "en": "Image {partition}: the link {link} now points into the replacement {replacement} ({bytes}); the old target was left to the retirement of the image.",
+          "de": "Image {partition}: der Link {link} zeigt nun in den Ersatz {replacement} ({bytes}); das alte Ziel überlässt der Entfernung des Images."
+        },
+        "held": {
+          "en": "Image {partition} kept: {count} process(es) hold files below it ({holders}); nothing was copied.",
+          "de": "Image {partition} behalten: {count} Prozess(e) halten Dateien darunter ({holders}); es wurde nichts kopiert."
+        },
+        "too-big": {
+          "en": "Image {partition} kept: the link target holds {bytes}, over the cap of {cap}; nothing was copied.",
+          "de": "Image {partition} behalten: das Linkziel hält {bytes}, über der Grenze von {cap}; es wurde nichts kopiert."
+        },
+        "unsupported": {
+          "en": "Image {partition} kept: this platform cannot swap a link atomically.",
+          "de": "Image {partition} behalten: diese Plattform kann einen Link nicht atomar austauschen."
+        },
+        "failed": {
+          "en": "Image {partition} kept: building the replacement failed ({message}); the link was not touched.",
+          "de": "Image {partition} behalten: der Ersatz konnte nicht gebaut werden ({message}); der Link blieb unberührt."
+        }
+      }
+    }
+  }
+}

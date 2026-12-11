@@ -1,0 +1,36 @@
+[
+  {
+    "id": "room-connected",
+    "entryId": "DINM-01",
+    "labelEn": "Room applicability",
+    "labelDe": "Raumanwendbarkeit",
+    "numbers": [
+      {
+        "id": "room_direct_setpoint",
+        "value": 5
+      },
+      {
+        "id": "room_connected_setpoint",
+        "value": 19
+      }
+    ],
+    "texts": [
+      {
+        "id": "room_subject",
+        "value": "room-a"
+      },
+      {
+        "id": "room_heat_mode",
+        "value": "connected"
+      },
+      {
+        "id": "room_heated_reference",
+        "value": "room-b"
+      },
+      {
+        "id": "room_occupied",
+        "value": "yes"
+      }
+    ]
+  }
+]

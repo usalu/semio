@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "leading": " ",
+      "repeat": 4096,
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0L1 1\"/></svg>",
+      "budget": 7,
+      "cancelAfter": 10,
+      "valid": true,
+      "stage": "success"
+    },
+    {
+      "leading": " ",
+      "repeat": 2048,
+      "body": "<other/>",
+      "budget": 7,
+      "cancelAfter": 10,
+      "valid": false,
+      "stage": "bind"
+    },
+    {
+      "leading": " ",
+      "repeat": 2048,
+      "body": "<svg>",
+      "budget": 7,
+      "cancelAfter": 10,
+      "valid": false,
+      "stage": "xml"
+    }
+  ]
+}

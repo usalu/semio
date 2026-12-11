@@ -1,0 +1,134 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/flight.json
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/flight.json
+@@ -18,5 +18,63 @@
+       "next": null,
+       "runs": 1
+     }
++  ],
++  "clients": [
++    {
++      "name": "distinct request bookkeeping",
++      "left": {
++        "PATH": "/bin",
++        "RUSTUP_TOOLCHAIN": "stable",
++        "SEMIO_BUILD_PLAN_REPLY": "/a",
++        "SEMIO_BUILD_TASK_PLAN_REPLY": "/a2",
++        "SEMIO_BUILD_GRAPH_PATH": "/graph-a",
++        "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/receipt-a",
++        "CARGO_TARGET_DIR": "/staging/a"
++      },
++      "right": {
++        "PATH": "/bin",
++        "RUSTUP_TOOLCHAIN": "stable",
++        "SEMIO_BUILD_PLAN_REPLY": "/b",
++        "SEMIO_BUILD_TASK_PLAN_REPLY": "/b2",
++        "SEMIO_BUILD_GRAPH_PATH": "/graph-b",
++        "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/receipt-b",
++        "CARGO_TARGET_DIR": "/staging/b"
++      },
++      "equal": true
++    },
++    {
++      "name": "different compiler",
++      "left": {
++        "PATH": "/bin",
++        "RUSTUP_TOOLCHAIN": "stable"
++      },
++      "right": {
++        "PATH": "/bin",
++        "RUSTUP_TOOLCHAIN": "nightly"
++      },
++      "equal": false
++    },
++    {
++      "name": "different held source",
++      "left": {
++        "SEMIO_SOURCE_SNAPSHOT": "sha256:a"
++      },
++      "right": {
++        "SEMIO_SOURCE_SNAPSHOT": "sha256:b"
++      },
++      "equal": false
++    },
++    {
++      "name": "declared runtime input",
++      "left": {
++        "SEMIO_CARGO_RUNTIME_INPUTS": "MODEL",
++        "MODEL": "a"
++      },
++      "right": {
++        "SEMIO_CARGO_RUNTIME_INPUTS": "MODEL",
++        "MODEL": "b"
++      },
++      "equal": false
++    }
+   ]
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧬️schema/🔣️.json
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧬️schema/🔣️.json
+@@ -37,6 +37,37 @@
+           "minimum": 1
+         }
+       }
++    },
++    "Clients": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "name",
++        "left",
++        "right",
++        "equal"
++      ],
++      "properties": {
++        "name": {
++          "type": "string",
++          "minLength": 1
++        },
++        "left": {
++          "type": "object",
++          "additionalProperties": {
++            "type": "string"
++          }
++        },
++        "right": {
++          "type": "object",
++          "additionalProperties": {
++            "type": "string"
++          }
++        },
++        "equal": {
++          "type": "boolean"
++        }
++      }
+     }
+   }
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/flight.test.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/flight.test.ts
+@@ -7,6 +7,7 @@
+ import Ajv from "ajv";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {mcpPreparationKeyV1,runMcpPreparationFlightV1} from "../flight.ts";
++import {mcpPreparationEnvironmentV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/mcp-identity.ts";
+ import fixture from "./flight.json" with {type:"json"};
+ 
+ test("neutral preparation identities agree with SQLite and retry changed inputs",async()=>{
+@@ -20,6 +21,17 @@
+   expect(calls,row.name).toBe(row.runs);
+   expect(Boolean((equal.get(row.first,row.next) as {equal:number}).equal)).toBe(row.first===row.next);
+   expect(scheduled).toBe(row.first===null?0:row.runs);
++ }
++});
++
++test("client relay and plan paths do not split the same preparation",()=>{
++ const validate=new Ajv({strict:false}).compile(schema.definitions.Clients);
++ for(const row of fixture.clients){
++  expect(validate(row),row.name).toBe(true);
++  const left=mcpPreparationEnvironmentV1(row.left),right=mcpPreparationEnvironmentV1(row.right);
++  expect(left).toBeDefined();expect(right).toBeDefined();
++  const key=(env:readonly (readonly [string,string])[])=>mcpPreparationKeyV1("/workspace","/workspace/Cargo.toml","prototype","source","tool",env);
++  expect(key(left!)===key(right!),row.name).toBe(row.equal);
+  }
+ });
+ 

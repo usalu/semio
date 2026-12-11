@@ -1,0 +1,19 @@
+{
+ "_comment": "Hand-authored, language-agnostic, against the shipped memory.idle policy (afterMilliseconds 600000, childlessAfterMilliseconds 120000, observedBasisPoints 1500, releaseBasisPoints 3000, keepMegabytes 512). Every grant reserves 3000 MB. A grant is idle when its tree held under 30% (900 MB) for 600000 ms (or for 120000 ms with no job and no compiler under it), orphaned when it also had no job and no compiler for 120000 ms, and reclaimable when it is orphaned and holds at most 512 MB. A dead holder is reclaimed whatever the grant says. Ages are milliseconds before the evaluation.",
+ "reservedMegabytes": 3000,
+ "cases": [
+  {"name": "a busy grant is not reclaimable", "observedMegabytes": 2000, "lowAgeMilliseconds": null, "childlessAgeMilliseconds": null, "alive": true, "expected": null},
+  {"name": "an idle grant that still has a job under it is charged less but not reclaimable", "observedMegabytes": 100, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": null, "alive": true, "expected": null},
+  {"name": "an orphaned grant at 0 MB is reclaimable", "observedMegabytes": 0, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "expected": "idle"},
+  {"name": "an orphaned grant at 400 MB is reclaimable", "observedMegabytes": 400, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "expected": "idle"},
+  {"name": "an orphaned grant at exactly the keep floor is reclaimable", "observedMegabytes": 512, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "expected": "idle"},
+  {"name": "an orphaned grant above the keep floor still holds memory and is not reclaimable", "observedMegabytes": 600, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "expected": null},
+  {"name": "a grant bare for less than the childless minutes is not orphaned yet", "observedMegabytes": 0, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 60000, "alive": true, "expected": null},
+  {"name": "a grant bare and low for exactly the childless minutes is reclaimable", "observedMegabytes": 0, "lowAgeMilliseconds": 120000, "childlessAgeMilliseconds": 120000, "alive": true, "expected": "idle"},
+  {"name": "a grant that retains its reservation is reclaimed like any other once nothing runs under it", "observedMegabytes": 0, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "retainReservation": true, "expected": "idle"},
+  {"name": "a resident service is never reclaimed", "observedMegabytes": 0, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "operation": "interactive-service", "expected": null},
+  {"name": "a lent grant is never reclaimed", "observedMegabytes": 0, "lowAgeMilliseconds": 700000, "childlessAgeMilliseconds": 130000, "alive": true, "lentAgeMilliseconds": 5000, "expected": null},
+  {"name": "the grant of a dead holder is reclaimed whatever it holds", "observedMegabytes": 2000, "lowAgeMilliseconds": null, "childlessAgeMilliseconds": null, "alive": false, "expected": "dead"},
+  {"name": "the grant of a dead holder with no clocks is reclaimed", "observedMegabytes": null, "lowAgeMilliseconds": null, "childlessAgeMilliseconds": null, "alive": false, "expected": "dead"}
+ ]
+}

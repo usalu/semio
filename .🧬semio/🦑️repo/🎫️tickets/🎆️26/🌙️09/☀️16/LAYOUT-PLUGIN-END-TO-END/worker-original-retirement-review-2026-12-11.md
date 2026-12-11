@@ -1,0 +1,5 @@
+# Worker Original Retirement Review
+
+`workerCanvasOriginalPort` serializes operations per port and does not release its tail on explicit cancel until a matching `closed` or `failed` reply, or a watchdog marks the port unusable. However, an open or read round has no deadline of its own. If a live worker never answers and the caller never aborts, that promise and all queued opens remain pending indefinitely. A timeout should initiate cancellation and retain the retirement fence; if the worker never settles, the existing watchdog can make the port unusable.
+
+In the Store `canvas-original` owner, an `OriginalRead` send exception deletes the admitted owner and reports failure immediately, while the same socket may still be open and the remote original may still exist. The cancel-send exception in `retireFailed` likewise releases ownership without evidence of a terminal or socket loss. A send exception alone does not establish remote settlement. Preserve a poisoned/retiring owner until an observed terminal or actual socket disconnect before permitting replacement. These are source-derived edge cases, not reproduced runtime incidents.

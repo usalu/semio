@@ -1,0 +1,109 @@
+{
+  "notice": "Model only; identifiers stand for independently owned witnesses and are not capabilities.",
+  "issued": {
+    "issuer": "session-1",
+    "scope": "space/doc",
+    "frontier": "checkpoint-3",
+    "link": "link-1",
+    "actor": "hub.v1.issued",
+    "operation": 13,
+    "generation": 4,
+    "source": "source-1",
+    "token": "lease-1"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "patch": {},
+      "cancelled": false,
+      "closed": false,
+      "allow": true
+    },
+    {
+      "name": "foreign-source",
+      "patch": {
+        "source": "source-2"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "foreign-token",
+      "patch": {
+        "token": "lease-2"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "actor-forged",
+      "patch": {
+        "actor": "hub.v1.forged"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "new-frontier",
+      "patch": {
+        "frontier": "checkpoint-4"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "foreign-document",
+      "patch": {
+        "scope": "space/other"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "new-operation",
+      "patch": {
+        "operation": 14
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "new-generation",
+      "patch": {
+        "generation": 5
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "new-link",
+      "patch": {
+        "link": "link-2"
+      },
+      "cancelled": false,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "cancelled",
+      "patch": {},
+      "cancelled": true,
+      "closed": false,
+      "allow": false
+    },
+    {
+      "name": "closed",
+      "patch": {},
+      "cancelled": false,
+      "closed": true,
+      "allow": false
+    }
+  ]
+}

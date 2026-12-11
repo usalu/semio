@@ -17,6 +17,10 @@ pub mod change_automation_class;
 pub mod change_building_category;
 #[path = "../🌉change-delta-u-wb/🦀️.rs"]
 pub mod change_delta_u_wb;
+#[path = "../🌉change-thermal-bridge-correction/🦀️.rs"]
+pub mod change_thermal_bridge_correction;
+#[path = "../🌬change-air-treatment-evidence/🦀️.rs"]
+pub mod change_air_treatment_evidence;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_din18599_mut_building_more::{change_geg_qp_factor, change_heated_volume_m3, change_method, change_net_floor_area_m2, change_use_class};

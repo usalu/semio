@@ -1,0 +1,7 @@
+# Rust Verification Capacity
+
+PID 7739 is the existing native `repo tools verify rust` child. Its queue row requests `tool-query`, one CPU and 512 MB; it has no child process, so it has not started rustup or installed anything. The queue is the machine capacity gate. The verifier's authored probe is `rustup show active-toolchain`, and its child environment sets `RUSTUP_AUTO_INSTALL=0`.
+
+The native verifier now accepts a no-admission path only for the two exact authored Rustup version queries (`rustup --version` and `rustup show active-toolchain`), after checking the registry owner, registry mode and the no-auto-install setting. It continues to resolve the pinned tool and interpret the same bounded output. The owned capture stops on cancellation or after the 15-second probe deadline. Other verification families and actual tool installation/setup retain their existing admission. No running process, queue row or grant was changed; the already-running native binary does not adopt this source change.
+
+The language-neutral fixture covers the two permitted queries, an install command, an unexpected registry mode and another tool. The focused Bun test passed one test and 14 assertions with an independent SQLite oracle. The Rust test exercises the actual native selector against the same vectors, but was not compiled or run in this audit because that would start a native build. No claim is made that the currently installed repo binary contains this change.

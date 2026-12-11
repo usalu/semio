@@ -1,0 +1,1 @@
+{"type":"array","minItems":5,"items":{"type":"object","required":["name","token","group","door","digest","coverage","accepted"],"additionalProperties":false,"properties":{"name":{"type":"string"},"token":{"type":"boolean"},"group":{"type":"boolean"},"door":{"type":"boolean"},"digest":{"type":"boolean"},"coverage":{"type":"boolean"},"accepted":{"type":"boolean"}}}}

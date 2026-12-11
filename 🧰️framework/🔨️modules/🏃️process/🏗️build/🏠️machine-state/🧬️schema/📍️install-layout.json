@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "unixDirectory": [
+    ".local",
+    "bin"
+  ],
+  "windowsDirectory": [
+    "Semio",
+    "repo"
+  ],
+  "windowsPublicDirectory": "bin",
+  "unixReceiptDirectory": [
+    ".local",
+    "share",
+    "semio",
+    "repo"
+  ],
+  "binaryName": "repo",
+  "windowsExecutableSuffix": ".exe",
+  "_comment": "EN: the user installation layout shared by the native door, its verification and the TypeScript clients: unixReceiptDirectory is the installation root below the home, unixDirectory the public entry below the home; windowsDirectory the root below LOCALAPPDATA, windowsPublicDirectory the public entry below it; the executable is binaryName plus windowsExecutableSuffix on Windows. DE: Layout der Benutzerinstallation, gemeinsam für die native Tür, ihre Prüfung und die TypeScript-Clients."
+}

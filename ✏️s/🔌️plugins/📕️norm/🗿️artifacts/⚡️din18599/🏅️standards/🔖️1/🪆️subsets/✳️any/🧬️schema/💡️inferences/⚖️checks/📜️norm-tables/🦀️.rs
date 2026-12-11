@@ -53,8 +53,8 @@ pub mod geg_anlage1_reference_u {
     pub const DOOR: f64 = 1.8;
 }
 
-/// 🏗️ GEG Anlage 1 Tabelle 1 — Referenzausführung Lüftung mit WRG η_WRG [-].
-pub const GEG_ANLAGE1_TABELLE1_ETA_WRG_REF: f64 = 0.80;
+/// 🌬️ Residential reference minimum outdoor air change for the central extract system under GModG Annex 1 item 9.
+pub const GEG_ANLAGE1_REFERENCE_OUTDOOR_AIR_CHANGE_1_H: f64 = 0.50;
 
 /// 🌡️ GEG Anlage 1 / Anlage 2 — Wärmebrückenzuschlag der Referenzausführung ΔU_WB [W/(m²·K)].
 pub const GEG_ANLAGE1_DELTA_U_WB_REF: f64 = 0.05;
@@ -71,7 +71,7 @@ pub mod geg_anlage1_tabelle1_heating_eta {
 /// 🪟 GEG Anlage 1 — Referenz-g-Wert Fenster [-].
 pub const GEG_ANLAGE1_WINDOW_G_REF: f64 = 0.60;
 
-/// ⏱️ DIN V 18599-10 Nutzungsprofile — jährliche Betriebsstunden mechanischer Lüftung [h/a].
+/// ⏱️ Generic annual fan-hour estimates for zones without an applicable explicit schedule.
 pub mod din_v_18599_10_fan_hours {
     pub const RESIDENTIAL_WFH: f64 = 5000.0;
     pub const OFFICE: f64 = 2500.0;

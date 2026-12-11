@@ -1,0 +1,7 @@
+# XLSX workbook formula crate recovery
+
+Created the missing workbook-formulas manifest and root, mounting the ten existing worksheet target, group, workbook continuation and inventory, cell, formula and shared-reference implementations in the reference-work tree. They use the actual workbook-source crate and their original source paths; no implementation was stubbed. All direct manifest paths and ten module paths exist. Pinned rustfmt parsed the new root and each implementation (11 files); this is not a type check. The coordinator independently confirmed 4,299 manifests resolve physically and requeued the base publisher.
+
+The four reexported owned authority modules remain missing. The only visible surviving certificate consumer invokes `OwnedCellRevisionOutput::authenticates_absence`, and that output's own source is also absent. The reference-work module declarations additionally name missing `snapshot-alias.rs`, `stable-preview.rs`, `range-destination.rs`, `ordered-numeric-rows.rs`, `cell-owned-revision.rs` and `cache-address.rs`. Their source binding and paid retirement contracts cannot be safely inferred from the single consumer, so no placeholders or guessed certificates were introduced and XLSX compilation remains open.
+
+Read-only searches of all 6,799 local replica conflict records found no matching missing workbook-formula or revision paths. Exact expected paths were absent in the available local capture roots under `/Users/ueli/.lv/o/3f08/s`. No conflict was restored or acknowledged and no duplicate Cargo compilation was started.

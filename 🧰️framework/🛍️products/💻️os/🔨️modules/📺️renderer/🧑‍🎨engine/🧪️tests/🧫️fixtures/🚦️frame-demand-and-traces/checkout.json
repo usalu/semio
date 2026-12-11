@@ -1,0 +1,26 @@
+[
+  {
+    "id": "waiting-defers",
+    "waiting": true,
+    "live": false,
+    "defer": true
+  },
+  {
+    "id": "live-session-polls",
+    "waiting": true,
+    "live": true,
+    "defer": false
+  },
+  {
+    "id": "ready-admits",
+    "waiting": false,
+    "live": false,
+    "defer": false
+  },
+  {
+    "id": "nonwaiting-live-polls",
+    "waiting": false,
+    "live": true,
+    "defer": false
+  }
+]

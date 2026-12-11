@@ -155,7 +155,7 @@ pub mod owned_abi {
 
     #[derive(Deserialize, FromValue, Serialize, ToValue)]
     #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
-    #[value(tag = "kind", rename_all = "camelCase")]
+    #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
     pub enum JobStep {
         Running { progress: Option<Vec<u8>> },
         Done { output: Vec<u8> },

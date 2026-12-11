@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "same",
+      "actor": "hub.v1.123",
+      "link": "image-1",
+      "operation": 7,
+      "currentActor": "hub.v1.123",
+      "currentLink": "image-1",
+      "currentOperation": 7,
+      "allowed": true
+    },
+    {
+      "name": "actor-changed",
+      "actor": "hub.v1.123",
+      "link": "image-1",
+      "operation": 7,
+      "currentActor": "hub.v1.456",
+      "currentLink": "image-1",
+      "currentOperation": 7,
+      "allowed": false
+    },
+    {
+      "name": "link-changed",
+      "actor": "hub.v1.123",
+      "link": "image-1",
+      "operation": 7,
+      "currentActor": "hub.v1.123",
+      "currentLink": "image-2",
+      "currentOperation": 7,
+      "allowed": false
+    },
+    {
+      "name": "operation-changed",
+      "actor": "hub.v1.123",
+      "link": "image-1",
+      "operation": 7,
+      "currentActor": "hub.v1.123",
+      "currentLink": "image-1",
+      "currentOperation": 8,
+      "allowed": false
+    },
+    {
+      "name": "empty-actor",
+      "actor": "",
+      "link": "image-1",
+      "operation": 7,
+      "currentActor": "",
+      "currentLink": "image-1",
+      "currentOperation": 7,
+      "allowed": false
+    },
+    {
+      "name": "empty-link",
+      "actor": "hub.v1.123",
+      "link": "",
+      "operation": 7,
+      "currentActor": "hub.v1.123",
+      "currentLink": "",
+      "currentOperation": 7,
+      "allowed": false
+    }
+  ]
+}

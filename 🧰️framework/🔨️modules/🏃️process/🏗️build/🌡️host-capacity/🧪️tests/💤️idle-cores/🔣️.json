@@ -1,0 +1,17 @@
+{
+ "_comment": "Hand-authored, language-agnostic. A 10-core host whose observed CPU use keeps 8 cores busy, with a load ceiling of 2 per core (20 cores). Three holders book 6 cores each. Hand-computed answer: a cargo asking for 10 jobs gets max(0, 20 - max(8, 18)) = 2 jobs while all three holders count, and 20 - 8 = 12 room (all 10 jobs) once the holders sit idle (0 MB observed for longer than memory.idle.afterMilliseconds) so their cores are not booked.",
+ "perCoreCeiling": 2,
+ "cores": 10,
+ "totalMegabytes": 32768,
+ "availableMegabytes": 24000,
+ "busyCores": 8,
+ "idleAgeMilliseconds": 3600000,
+ "holders": 3,
+ "holderCpu": 6,
+ "holderReservedMegabytes": 1000,
+ "request": {"id": "cargo0xxxxxxxxx", "operation": "cargo", "priority": "interactive", "minimumJobs": 1, "preferredJobs": 10, "fixedMegabytes": 683, "perJobMegabytes": 100, "cpuPerJob": 1},
+ "cases": [
+  {"name": "busy holders book their cores, the cargo is reduced", "observedMegabytes": 900, "expectedJobs": 2},
+  {"name": "idle holders book nothing, the cargo gets every job", "observedMegabytes": 0, "expectedJobs": 10}
+ ]
+}

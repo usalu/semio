@@ -1,0 +1,615 @@
+{
+  "initial": {
+    "owner": {
+      "actor": "alice",
+      "receiver": 7,
+      "operation": "0000000000000001",
+      "generation": "0000000000000002"
+    },
+    "cursor": "0000000000000000",
+    "phase": "producing",
+    "completedUnits": "0000000000000000",
+    "cancelRequested": false,
+    "outcome": null,
+    "effect": null,
+    "terminalBy": null
+  },
+  "cases": [
+    {
+      "name": "cancel before handoff settles without host",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "progress",
+          "completedUnits": "0000000000000003"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "producerTerminal",
+          "outcome": "cancelled"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000004",
+          "kind": "hostAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000004",
+        "phase": "retired",
+        "completedUnits": "0000000000000003",
+        "cancelRequested": true,
+        "outcome": "cancelled",
+        "effect": null,
+        "terminalBy": "producer"
+      }
+    },
+    {
+      "name": "host acknowledgement after handoff",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "hostTerminal",
+          "outcome": "cancelled",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000004",
+          "kind": "guestAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000004",
+        "phase": "retired",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": true,
+        "outcome": "cancelled",
+        "effect": {
+          "sequence": 3,
+          "attempt": 0
+        },
+        "terminalBy": "host"
+      }
+    },
+    {
+      "name": "ready wins cancellation",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "hostTerminal",
+          "outcome": "ready",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000003",
+        "phase": "terminal",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": true,
+        "outcome": "ready",
+        "effect": {
+          "sequence": 3,
+          "attempt": 0
+        },
+        "terminalBy": "host"
+      }
+    },
+    {
+      "name": "wrong owner and cursor cannot change progress",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000003"
+          },
+          "cursor": "0000000000000001",
+          "kind": "progress",
+          "completedUnits": "0000000000000008"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "progress",
+          "completedUnits": "0000000000000004"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "cancel"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000001",
+        "phase": "producing",
+        "completedUnits": "0000000000000004",
+        "cancelRequested": false,
+        "outcome": null,
+        "effect": null,
+        "terminalBy": null
+      }
+    },
+    {
+      "name": "wrong effect cannot settle host",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "hostTerminal",
+          "outcome": "ready",
+          "effect": {
+            "sequence": 4,
+            "attempt": 0
+          }
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000001",
+        "phase": "host",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": false,
+        "outcome": null,
+        "effect": {
+          "sequence": 3,
+          "attempt": 0
+        },
+        "terminalBy": null
+      }
+    },
+    {
+      "name": "foreign actor receiver and operation are refused",
+      "events": [
+        {
+          "owner": {
+            "actor": "bob",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 8,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000009",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "cancel"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000000",
+        "phase": "producing",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": false,
+        "outcome": null,
+        "effect": null,
+        "terminalBy": null
+      }
+    },
+    {
+      "name": "producer fault requires host acknowledgement",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "producerTerminal",
+          "outcome": "fault"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "guestAck"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "hostAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000002",
+        "phase": "retired",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": false,
+        "outcome": "fault",
+        "effect": null,
+        "terminalBy": "producer"
+      }
+    },
+    {
+      "name": "host fault requires guest acknowledgement",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "hostTerminal",
+          "outcome": "fault",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "hostAck"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "guestAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000003",
+        "phase": "retired",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": false,
+        "outcome": "fault",
+        "effect": {
+          "sequence": 3,
+          "attempt": 0
+        },
+        "terminalBy": "host"
+      }
+    },
+    {
+      "name": "reordered and repeated cursor is rejected",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "cancel"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 0
+          }
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000001",
+        "phase": "producing",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": true,
+        "outcome": null,
+        "effect": null,
+        "terminalBy": null
+      }
+    },
+    {
+      "name": "superseded host load is terminal",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 3,
+            "attempt": 1
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "hostTerminal",
+          "outcome": "superseded",
+          "effect": {
+            "sequence": 3,
+            "attempt": 1
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "guestAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000003",
+        "phase": "retired",
+        "completedUnits": "0000000000000000",
+        "cancelRequested": false,
+        "outcome": "superseded",
+        "effect": {
+          "sequence": 3,
+          "attempt": 1
+        },
+        "terminalBy": "host"
+      }
+    },
+    {
+      "name": "host progress remains live through acknowledgement",
+      "events": [
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000001",
+          "kind": "handoff",
+          "effect": {
+            "sequence": 2,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000002",
+          "kind": "progress",
+          "completedUnits": "0000000000000009"
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000003",
+          "kind": "hostTerminal",
+          "outcome": "ready",
+          "effect": {
+            "sequence": 2,
+            "attempt": 0
+          }
+        },
+        {
+          "owner": {
+            "actor": "alice",
+            "receiver": 7,
+            "operation": "0000000000000001",
+            "generation": "0000000000000002"
+          },
+          "cursor": "0000000000000004",
+          "kind": "guestAck"
+        }
+      ],
+      "expected": {
+        "cursor": "0000000000000004",
+        "phase": "retired",
+        "completedUnits": "0000000000000009",
+        "cancelRequested": false,
+        "outcome": "ready",
+        "effect": {
+          "sequence": 2,
+          "attempt": 0
+        },
+        "terminalBy": "host"
+      }
+    }
+  ]
+}

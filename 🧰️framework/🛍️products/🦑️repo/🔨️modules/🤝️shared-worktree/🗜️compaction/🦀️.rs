@@ -48,9 +48,9 @@ pub struct SnapshotRef { pub origin: String, pub hlc: String, pub file: PathBuf,
 
 /// 🪄️ Why an origin does not hold the retirement back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Blocker { Stale, Off, Retired, Unattested }
+pub enum Blocker { Stale, Off, Retired, Unattested, Behind }
 
-impl Blocker { pub fn word(self) -> &'static str { match self { Blocker::Stale => "stale", Blocker::Off => "off", Blocker::Retired => "retired", Blocker::Unattested => "unattested" } } }
+impl Blocker { pub fn word(self) -> &'static str { match self { Blocker::Stale => "stale", Blocker::Off => "off", Blocker::Retired => "retired", Blocker::Unattested => "unattested", Blocker::Behind => "behind" } } }
 
 /// 🪬️ The segments of one origin that may go: `limit` is the first segment that stays, `holder` the origin whose attested cursor set it.
 #[derive(Clone, Debug, PartialEq)]
@@ -172,8 +172,12 @@ pub fn read_holders(store: &Path, now: f64, stale_ms: f64, cancelled: Cancelled<
 }
 
 /// 🍯️ Decides which journal segments may be removed: a segment goes when it lies wholly below the snapshot's cursor, below the head segment, below every holder's attested cursor and is at least `safety_ms` old; the removable segments are always a prefix of the origin's journal. Reads only.
-pub fn plan_retirement(store: &Path, snapshot: &SnapshotRef, now: f64, safety_ms: f64, stale_ms: f64, cancelled: Cancelled<'_>) -> Result<RetirementPlan, Error> {
-    let (holders, ignored) = read_holders(store, now, stale_ms, cancelled)?;
+pub fn plan_retirement(store: &Path, snapshot: &SnapshotRef, now: f64, safety_ms: f64, stale_ms: f64, behind: Option<u64>, cancelled: Cancelled<'_>) -> Result<RetirementPlan, Error> {
+    let (read, mut ignored) = read_holders(store, now, stale_ms, cancelled)?;
+    let mut heads = BTreeMap::new();
+    if behind.is_some() { for origin in list_origins(store) { let head = read_head(store, &origin)?; heads.insert(origin, head); } }
+    let mut holders = BTreeMap::new();
+    for (holder, cursors) in read { if behind.is_some_and(|limit| estimate_events_behind(&cursors, &heads, Some(holder.as_str())) >= limit) { ignored.insert(holder, Blocker::Behind); } else { holders.insert(holder, cursors); } }
     let (mut origins, mut segments, mut bytes) = (BTreeMap::new(), 0u64, 0u64);
     for origin in list_origins(store) {
         check(cancelled)?;
@@ -330,7 +334,7 @@ pub fn reclaim_blobs(store: &Path, snapshot: &SnapshotRef, mut options: ReclaimO
     if options.apply { ensure_directory(store, &trash)?; result.restored += restore_trash(store, None)?; }
     let mut set = match options.referenced.take() { Some(given) => given, None => { let mut found = HashSet::new(); scan_snapshot(&snapshot.file, &snapshot.hlc, cancelled, &mut |sha| { found.insert(sha.to_owned()); })?; found } };
     set.extend(conflict_hashes(store));
-    semio_framework_replica_delete_breaker::ledger::trash_hashes(store, options.now as u64, semio_framework_replica_delete_breaker::ledger::trash_retention_ms(), &mut |sha| { set.insert(sha.to_owned()); });
+    semio_framework_replica_delete_breaker::ledger::trash_hashes(store, options.now as u64, semio_framework_replica_delete_breaker::ledger::trash_retention_ms(), &mut |sha| { set.insert(sha.to_owned()); })?;
     let limit = options.now - options.safety_ms;
     let mut work = Reclaimer { store, referenced: set, seen: snapshot.cursors.clone(), token, limit, result, options };
     if !refresh(store, &mut work.seen, &mut work.referenced, cancelled)? { work.result.aborted = true; return Ok(work.result); }
@@ -421,7 +425,7 @@ pub fn store_report(store: &Path, settings: &Settings, now: f64, deep: bool, can
         for name in listed { if let Ok(info) = fs::metadata(directory.join(name)) { segments += 1; bytes += info.len(); } }
     }
     let newest = list_snapshots(store).into_iter().next();
-    let plan = match &newest { Some(item) => Some(plan_retirement(store, item, now, settings.safety_ms(), settings.stale_ms(), cancelled)?), None => None };
+    let plan = match &newest { Some(item) => Some(plan_retirement(store, item, now, settings.safety_ms(), settings.stale_ms(), Some(settings.catch_up_events), cancelled)?), None => None };
     let mut blobs = Value::Null;
     if let (true, Some(item)) = (deep, &newest) {
         match reclaim_blobs(store, item, ReclaimOptions::new(now, settings.safety_ms(), false, cancelled)) {
@@ -527,7 +531,7 @@ pub fn fleet_compact(store: &Path, origin: &str, settings: &Settings, mode: Mode
         let mut referenced = HashSet::new();
         let entries = scan_snapshot(&reference.file, &reference.hlc, cancelled, &mut |sha| { if blobs { referenced.insert(sha.to_owned()); } })? as u64;
         let (clock, safety) = (now() as f64, settings.safety_ms());
-        let plan = plan_retirement(store, &reference, clock, safety, settings.stale_ms(), cancelled)?;
+        let plan = plan_retirement(store, &reference, clock, safety, settings.stale_ms(), Some(settings.catch_up_events), cancelled)?;
         let (mut segments, mut segment_bytes, mut reclaimed, mut pruned) = (plan.segments, plan.bytes, Reclaim::default(), 0u64);
         if mode == Mode::Apply { let (count, size) = retire_segments(store, &plan, cancelled, &mut |done, total| sink(Event::Retire(done, total)))?; segments = count; segment_bytes = size; }
         if blobs {

@@ -1,6 +1,6 @@
 /** 🩺️ Catalog check CLI v2: validates assets and runs the whole pipeline at every authored scale, reporting issues, non-finite values, equilibrium residuals and print suitability.
  *
- * `repo tools exec bun -- <this file> [--asset <id>] [--category <id>] [--file <asset json>] [--catalog <root>] [--samples 9] [--profile <id>] [--no-physics]`
+ * `repo tools exec bun -- <this file> [--asset <id>] [--category <id>] [--file <asset json>] [--catalog <root>] [--samples 9] [--profile <id>] [--no-physics] [--volumes [--volume-rules a,b]]`
  *
  * Per asset: `validateAsset`, `validateRendition` for every rendition file of its folder (the style registry is validated and the manifest `styles` are compared with the files in the whole-catalog run); for every authored representation the measured suitability under the print profile (default `office-laser`); every named pose and `samples` instants per clip
  * are evaluated at every authored scale, solved thermally and structurally once (the physics does not depend on the scale) and depicted in all seven views and all three viewpoints (elevation, front, plan) at every authored scale; unavailable
@@ -13,10 +13,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { Asset, AssetDocument, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
+import type { Asset, AssetDocument, AuthoredRepresentation, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
 import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS, STYLE_IDS } from "../../../🧬️schema/🟦️.ts";
 import { VIEWS, type EvaluationQuery, type JobControl, type Suitability } from "../../🔗️contracts/🟦️.ts";
-import { defaultDepictionOptions, depict } from "../../🎨️depiction/🟦️.ts";
+import { defaultDepictionOptions, depict, depictDrawing } from "../../🎨️depiction/🟦️.ts";
+import { drawingsOf, planOf } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, measureSuitability } from "../../🖨️representation/🟦️.ts";
 import { solveStructure } from "../../🏗️structure/🟦️.ts";
@@ -24,9 +25,10 @@ import { solveThermalAt } from "../../🌡️thermal/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, availableStyles, availableStylesByAsset, loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition, type LoadedStyle } from "../📥️files/🟦️.ts";
 import { type Issue, validateAsset, validateManifest } from "../🟦️.ts";
 import { validateRendition, validateStyle } from "../🎭️styles/🟦️.ts";
+import { VOLUME_RULES, checkVolumes, type VolumeRule } from "../🧊️volumes/🟦️.ts";
 
 /** 🎛️ What a check run needs besides the asset. */
-export type CheckOptions = { readonly samples?: number; readonly profile?: PrintProfile; readonly assets?: ReadonlyMap<string, Asset>; readonly environments?: ReadonlySet<string>; readonly physics?: boolean };
+export type CheckOptions = { readonly samples?: number; readonly profile?: PrintProfile; readonly assets?: ReadonlyMap<string, Asset>; readonly environments?: ReadonlySet<string>; readonly physics?: boolean; readonly volumes?: readonly VolumeRule[] };
 
 /** 📋️ The outcome of checking one asset: problems (empty = ✓) and report lines (suitability and unavailable scales). */
 export type CheckReport = { readonly problems: readonly string[]; readonly lines: readonly string[]; readonly issues: readonly Issue[]; readonly scales: readonly ScaleReport[] };
@@ -74,6 +76,7 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
   const issues = validateAsset(asset, { ...(options.assets === undefined ? {} : { assets: options.assets }), ...(options.environments === undefined ? {} : { environments: options.environments }) });
   const problems = issues.map((issue) => `${issue.code} ${issue.path}: ${issue.message.en}`);
   const scales: ScaleReport[] = [];
+  if (options.volumes !== undefined) for (const finding of checkVolumes(asset, { rules: options.volumes }, control)) problems.push(`${finding.rule}${finding.scale === undefined ? "" : ` 1:${finding.scale}`} ${finding.code} ${finding.path}: ${finding.message.en}`);
   for (const support of asset.structure.supports) {
     const offInPose = asset.poses.some((pose) => pose.contacts.includes(support)) && asset.poses.some((pose) => pose.contacts.length > 0 && !pose.contacts.includes(support));
     const offInClip = asset.clips.some((clip) => {
@@ -97,6 +100,12 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
       scales.push({ denominator, status: "authored", suitability });
       lines.push(`1:${denominator} authored, ${describe(suitability)}`);
       for (const violation of suitability.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} ${violation.shapes.join("+")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
+      for (const drawing of drawingsOf(rep)) {
+        const plan = planOf(asset, denominator, drawing.id);
+        const drawn = measureSuitability(plan.asset, plan.asset.representations[`${denominator}`] as AuthoredRepresentation, denominator, profile);
+        lines.push(`1:${denominator} drawing ${drawing.id}: ${describe(drawn)}`);
+        for (const violation of drawn.violations.slice(0, 6)) problems.push(`suitability-${violation.check} 1:${denominator} drawing ${drawing.id} ${violation.shapes.join("+")}: ${violation.measuredMm.toFixed(3)} mm < ${violation.requiredMm} mm`);
+      }
     } catch (error) {
       scales.push({ denominator, status: "authored", error: (error as Error).message });
       lines.push(`1:${denominator} authored, suitability not measurable: ${(error as Error).message}`);
@@ -104,6 +113,18 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
     }
   }
   if (issues.length) return { problems, lines, issues, scales };
+  for (const denominator of authored) {
+    for (const drawing of drawingsOf(asset.representations[`${denominator}`] as AuthoredRepresentation))
+      for (const view of ["dark-line", "light-solid"] as const)
+        try {
+          const scene = depictDrawing(asset, denominator, drawing.id, { ...defaultDepictionOptions("realistic", view, "en", denominator), profile: UNCHECKED });
+          const path = nonFinite(scene.layers);
+          if (path) problems.push(`1:${denominator} drawing ${drawing.id} ${view}: non-finite scene${path}`);
+          if (scene.layers.every((layer) => layer.items.length === 0)) problems.push(`1:${denominator} drawing ${drawing.id} ${view}: empty scene`);
+        } catch (error) {
+          problems.push(`1:${denominator} drawing ${drawing.id} ${view}: ${(error as Error).message}`);
+        }
+  }
   const queries = queriesOf(asset, samples);
   queries.forEach((query, index) => {
     control.signal?.throwIfAborted();
@@ -186,14 +207,14 @@ async function renditionIssues(root: string, categoryFolder: string, asset: Asse
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { file: { type: "string" }, asset: { type: "string" }, category: { type: "string" }, catalog: { type: "string" }, samples: { type: "string", default: "9" }, profile: { type: "string" }, "no-physics": { type: "boolean", default: false }, quiet: { type: "boolean", default: false } } });
+  const { values } = parseArgs({ options: { file: { type: "string" }, asset: { type: "string" }, category: { type: "string" }, catalog: { type: "string" }, samples: { type: "string", default: "9" }, profile: { type: "string" }, "no-physics": { type: "boolean", default: false }, volumes: { type: "boolean", default: false }, "volume-rules": { type: "string" }, quiet: { type: "boolean", default: false } } });
   const profile = values.profile === undefined ? DEFAULT_PRINT_PROFILE : (PRINT_PROFILES.profiles.find((candidate) => candidate.id === values.profile) ?? (() => { throw new Error(`unknown profile "${values.profile}"`); })());
   const root = values.catalog ? resolve(values.catalog) : DEFAULT_CATALOG_ROOT;
   const environments = values.file ? undefined : new Set(((await loadEnvironments(root))?.presets ?? []).map((preset) => preset.id));
   const picked = (asset: Asset): boolean => (!values.asset || asset.id === values.asset) && (!values.category || asset.category === values.category);
   let failed = 0;
   const check = (asset: Asset, index: number, count: number, known: ReadonlyMap<string, Asset>): void => {
-    const report = checkAssetDetailed(asset, { samples: Number(values.samples), profile, assets: known, ...(environments === undefined ? {} : { environments }), physics: !values["no-physics"] });
+    const report = checkAssetDetailed(asset, { samples: Number(values.samples), profile, assets: known, ...(environments === undefined ? {} : { environments }), physics: !values["no-physics"], ...(values.volumes || values["volume-rules"] !== undefined ? { volumes: values["volume-rules"] === undefined ? VOLUME_RULES : (values["volume-rules"].split(",").map((name) => (name.startsWith("volumes-") ? name : `volumes-${name}`)) as VolumeRule[]) } : {}) });
     failed += report.problems.length ? 1 : 0;
     console.log(`${report.problems.length ? "✗" : "✓"} ${asset.id} (${index + 1}/${count})${values.quiet ? "" : report.lines.map((line) => `\n  ${line}`).join("")}${report.problems.length ? `\n  ${report.problems.slice(0, 30).join("\n  ")}` : ""}`);
   };

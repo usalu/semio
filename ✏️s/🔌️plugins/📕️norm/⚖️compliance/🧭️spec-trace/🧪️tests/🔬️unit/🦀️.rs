@@ -58,3 +58,12 @@ fn descriptions_are_bilingual_and_a_missing_language_is_reported() {
     let found = problems(&SpecTraceTable { items: HALF, ..TABLE }, &Emitted::default());
     assert!(found.iter().any(|line| line.contains("A-01: description missing in a language")), "{found:?}");
 }
+
+#[test]
+fn check_matching_excludes_empty_fragments_and_non_checks() {
+    assert!(Realisation::Check(&["part."]).matches_check_id("project.part.check"));
+    assert!(!Realisation::Check(&[""]).matches_check_id("project.part.check"));
+    assert!(!Realisation::Data("part.").matches_check_id("project.part.check"));
+    assert!(!Realisation::DesignCase("part.").matches_check_id("project.part.check"));
+    assert!(!Realisation::NotModelled(SpecText::new("part.", "part.")).matches_check_id("project.part.check"));
+}

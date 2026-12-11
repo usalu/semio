@@ -63,17 +63,19 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Fem3d
 impl store::ConfigRecord for Fem3dModelWindowConfig {}
 
 /// 📬️ The one field-set payload of the window-config mutation: the patch of exactly the fields it sets.
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[dsl(keyword = "update")]
+#[retained_clone(bitwise)]
 pub struct Fem3dModelWindowConfigUpdate {
     #[dsl(block)]
-    pub patch: Box<Fem3dModelWindowConfigPatch>,
+    pub patch: Fem3dModelWindowConfigPatch,
 }
 
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[retained_clone(bitwise)]
 pub enum Fem3dModelWindowConfigMutation {
     #[dsl(key = "update")]
     Update(Fem3dModelWindowConfigUpdate),
@@ -153,7 +155,7 @@ fn diff(&self, base: &Fem3dModelWindowConfig) -> protocol::MutationOutcome<Self:
 fn inverse(&self, base: &Fem3dModelWindowConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
         let Self::Update(Fem3dModelWindowConfigUpdate { patch }) = self;
         let changed = patch.against(base);
-        Ok(if changed == Fem3dModelWindowConfigPatch::default() { Vec::new() } else { vec![Self::Update(Fem3dModelWindowConfigUpdate { patch: Box::new(protocol::ColdDiffAlgebra::inverse(&changed, base)) })] })
+        Ok(if changed == Fem3dModelWindowConfigPatch::default() { Vec::new() } else { vec![Self::Update(Fem3dModelWindowConfigUpdate { patch: protocol::ColdDiffAlgebra::inverse(&changed, base) })] })
     }
 }
 
@@ -217,7 +219,7 @@ pub fn captured<C>(view: &semio_plugin::ConfigView<'_, C>) -> Option<Fem3dModelW
 
 /// 🎚️ The whole-record publication into one exact model-window partition.
 pub fn addressed_to(window_id: &str, config: Fem3dModelWindowConfig) -> semio_plugin::WindowConfigMutation {
-    semio_plugin::WindowConfigMutation::of::<Fem3dModelWindowConfigOwner>(window_id, Fem3dModelWindowConfigMutation::Update(Fem3dModelWindowConfigUpdate { patch: Box::new(Fem3dModelWindowConfigPatch::replacing(&config)) }))
+    semio_plugin::WindowConfigMutation::of::<Fem3dModelWindowConfigOwner>(window_id, Fem3dModelWindowConfigMutation::Update(Fem3dModelWindowConfigUpdate { patch: Fem3dModelWindowConfigPatch::replacing(&config) }))
 }
 
 pub fn addressed(view: &semio_plugin::ViewModel, config: Fem3dModelWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
@@ -226,7 +228,7 @@ pub fn addressed(view: &semio_plugin::ViewModel, config: Fem3dModelWindowConfig)
     if kind != <Fem3dModelWindowConfigOwner as semio_plugin::WindowConfigOwner>::WINDOW_KIND_ID {
         return Err(semio_plugin::Fault::from("fem.window.kind: addressed window has the wrong kind"));
     }
-    Ok(semio_plugin::WindowConfigMutation::of::<Fem3dModelWindowConfigOwner>(id, Fem3dModelWindowConfigMutation::Update(Fem3dModelWindowConfigUpdate { patch: Box::new(Fem3dModelWindowConfigPatch::replacing(&config)) })))
+    Ok(semio_plugin::WindowConfigMutation::of::<Fem3dModelWindowConfigOwner>(id, Fem3dModelWindowConfigMutation::Update(Fem3dModelWindowConfigUpdate { patch: Fem3dModelWindowConfigPatch::replacing(&config) })))
 }
 
 #[cfg(test)]

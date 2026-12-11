@@ -3,7 +3,7 @@
   "home": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json",
   "runners": [
     {"id": "bun-test", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']bun:test[\"']", "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️test/🟦️\\.ts[\"']", "import\\s*\\*\\s*as\\s+\\w+\\s*from\\s*[\"']bun:test[\"']"], "markers": ["bun:test", "🧪️test/🟦️.ts"]},
-    {"id": "vitest", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node", "dom", "browser"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"], "markers": ["vitest"]},
+    {"id":"vitest","extensions":[".ts",".tsx",".mts",".js",".mjs"],"environments":["node","dom","browser"],"imports":["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']","\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️tests/🗿️artifact-runner/🟦️\\.ts[\"']"],"markers":["vitest","🧪️tests/🗿️artifact-runner/🟦️.ts"]},
     {"id": "cargo-test", "extensions": [".rs"], "environments": ["native"], "imports": [], "needs": {"managed": ["rust"]}},
     {"id": "go-test", "extensions": [".go"], "environments": ["native"], "imports": [], "needs": {"managed": ["go"]}},
     {"id": "repo-case", "extensions": [".feature"], "environments": ["native"], "imports": []},
@@ -68,8 +68,7 @@
       "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/📋️rows/🧪️tests/🦀️.rs",
       "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔎️rows/🧪️tests/🦀️.rs",
       "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧪️tests/🔬️unit/🦀️.rs",
-      "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-format/🦀️.rs",
-      "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-reopen/🦀️.rs"
+      "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-format/🦀️.rs"
     ]}},
   "tables": [
     {

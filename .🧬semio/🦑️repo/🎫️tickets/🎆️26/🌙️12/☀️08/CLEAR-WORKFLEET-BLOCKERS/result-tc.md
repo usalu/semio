@@ -51,3 +51,6 @@ Design only, not contained (125+ files hard-code `.cache`, about 20 read `CARGO_
 
 1. Rust: `cargo test -p semio-framework-repo-fleet-status` is BLOCKED, not run: four attempts (`cargo-fleet-1` to `-4`, retry script `tc-scripts/cargo-retry.sh`, about 90 minutes in all) were refused with "The installed repo does not match the checkout's contract" while lane IN's reinstall ran (its log: still running after 2971 s at 20:15). The test (`the_cause_of_an_offline_worker_is_the_one_of_the_shared_vectors` in `🧪️tests/🦀️.rs`) is written, and its TS twin on the same vector passes; run `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-repo-fleet-status` once the reinstall is done.
 2. The Rust entrypoint gate exists only for a root that resolves; outside a checkout there is no gate by design.
+
+## Verified 12/10 (lane VP)
+- Open item 1 closed: `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-repo-fleet-status` exit 0, 3 of 3 pass (including `the_cause_of_an_offline_worker_is_the_one_of_the_shared_vectors`). Run 20261210T024306535Z-69738-7wnxhp.

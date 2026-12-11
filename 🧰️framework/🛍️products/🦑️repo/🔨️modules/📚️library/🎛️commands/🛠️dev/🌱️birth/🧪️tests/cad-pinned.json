@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "variant": "cad",
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "digest",
+      "accepted": true
+    },
+    {
+      "variant": "cad",
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "fresh",
+      "accepted": false
+    },
+    {
+      "variant": "cad",
+      "renderer": "react",
+      "profile": "release",
+      "cut": "digest",
+      "accepted": false
+    },
+    {
+      "variant": "cad",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "cut": "digest",
+      "accepted": false
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "digest",
+      "accepted": false
+    },
+    {
+      "variant": "raster",
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "digest",
+      "accepted": true
+    }
+  ]
+}

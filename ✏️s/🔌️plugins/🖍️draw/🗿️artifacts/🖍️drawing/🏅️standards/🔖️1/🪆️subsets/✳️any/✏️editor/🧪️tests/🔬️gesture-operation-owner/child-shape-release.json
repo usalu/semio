@@ -1,0 +1,29 @@
+[
+  {
+    "delta": [
+      35,
+      40
+    ],
+    "layerCount": 7,
+    "admitted": true,
+    "expected": "committed"
+  },
+  {
+    "delta": [
+      0.5,
+      0.5
+    ],
+    "layerCount": 7,
+    "admitted": false,
+    "expected": "empty"
+  },
+  {
+    "delta": [
+      48,
+      0.5
+    ],
+    "layerCount": 8,
+    "admitted": false,
+    "expected": "refused"
+  }
+]

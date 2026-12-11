@@ -9,6 +9,8 @@ const oracle=(mode:string,payload:unknown)=>{const run=spawnSync("python3",["-I"
 const root="/Users/ueli/Documents/semio";
 const cases:{lines:string[];root:string;want:boolean}[]=[
  {lines:[`Internal error: ENOENT: no such file or directory, lstat '${root}/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/x/🐚️shell' (reference e6bf3cf2)`],root,want:true},
+ {lines:[`Internal error: EACCES: permission denied, lstat '${root}/🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust/Cargo.toml' (reference 09aed50e)`],root,want:true},
+ {lines:["EACCES: permission denied, open '/etc/hosts'"],root,want:false},
  {lines:["Private Nx engine import missing: ../../a/b.ts from /x/y.ts"],root,want:true},
  {lines:['RepoError: refused process.source.crate-refused {"crate":"c","reason":"Cargo Source outside admitted owner"}'],root,want:true},
  {lines:["\u001b[31merror: Cannot find module './gone.ts'\u001b[0m"],root,want:true},
@@ -57,7 +59,7 @@ test("the source-transient classification equals an independent Python implement
 const failure=(extra:Record<string,unknown>)=>({code:"source-transient",atMs:1000,tree:"a",nextAttemptMs:1000+600000,...extra});
 test("the next attempt of a source-transient failure waits for a changed tree plus the debounce, else the back-off, equal to Python",()=>{
  const rows=[];
- for(const code of["source-transient","stage-failed"])for(const tree of[null,{stamp:"a",changedMs:2000},{stamp:"b",changedMs:500},{stamp:"b",changedMs:5000},{stamp:"b",changedMs:700000}])for(const recorded of["a",undefined])rows.push({failure:failure({code,...recorded===undefined?{tree:undefined}:{}}),tree,debounce:P.sourceTransientDebounceMilliseconds});
+ for(const code of["source-transient","stage-failed","stale-launcher","disk-short"])for(const tree of[null,{stamp:"a",changedMs:2000},{stamp:"b",changedMs:500},{stamp:"b",changedMs:5000},{stamp:"b",changedMs:700000}])for(const recorded of["a",undefined])rows.push({failure:failure({code,...recorded===undefined?{tree:undefined}:{}}),tree,debounce:P.sourceTransientDebounceMilliseconds,floor:P.sourceChangeRetryFloorMilliseconds,codes:P.sourceChangeRetryCodes});
  const expected=oracle("retry",rows);
  rows.forEach((row,index)=>{const input={code:row.failure.code as never,atMs:row.failure.atMs,nextAttemptMs:row.failure.nextAttemptMs,...row.failure.tree===undefined?{}:{tree:row.failure.tree}};expect(readySourceRetryV1(input,row.tree),JSON.stringify(row)).toBe(expected[index]);});
  expect(expected.some((value:number)=>value<600000+1000)&&expected.some((value:number)=>value===601000)).toBe(true);
@@ -70,8 +72,12 @@ test("the decision retries a source-transient failure shortly after the tree cha
  const changed=readyDecideV1({...base,failure:recorded,tree:{stamp:"b",changedMs:2000},now:2000+P.sourceTransientDebounceMilliseconds-1000});
  expect(changed.action).toBe("backoff");expect(changed.waitMilliseconds).toBe(1000);
  expect(readyDecideV1({...base,failure:recorded,tree:{stamp:"b",changedMs:2000},now:2000+P.sourceTransientDebounceMilliseconds}).action).toBe("run");
- expect(readyDecideV1({...base,failure:{...recorded,code:"stage-failed"},tree:{stamp:"b",changedMs:2000},now:20000}).action).toBe("backoff");
- expect(readyDecideV1({...base,failure:{...recorded,code:"stage-failed"},tree:{stamp:"b",changedMs:2000},now:20000}).waitMilliseconds).toBe(581000);
+ const plain={...recorded,code:"stage-failed" as const};
+ expect(readyDecideV1({...base,failure:plain,tree:{stamp:"a",changedMs:1},now:20000}).waitMilliseconds).toBe(P.sourceTransientPollMilliseconds);
+ const early=readyDecideV1({...base,failure:plain,tree:{stamp:"b",changedMs:2000},now:20000});
+ expect(early.action).toBe("backoff");expect(early.waitMilliseconds).toBe(P.sourceTransientPollMilliseconds);
+ expect(readyDecideV1({...base,failure:plain,tree:{stamp:"b",changedMs:2000},now:1000+P.sourceChangeRetryFloorMilliseconds}).action).toBe("run");
+ expect(readyDecideV1({...base,failure:{...plain,code:"disk-short" as const},tree:{stamp:"b",changedMs:2000},now:1000+P.sourceChangeRetryFloorMilliseconds}).action).toBe("backoff");
 });
 test("the refusal has English and German texts that name the stage and the debounce",()=>{
  const refusal=readyRefusalV1("source-transient",{stage:"workspace",ending:{en:"exit 1",de:"Exit 1"},seconds:15});

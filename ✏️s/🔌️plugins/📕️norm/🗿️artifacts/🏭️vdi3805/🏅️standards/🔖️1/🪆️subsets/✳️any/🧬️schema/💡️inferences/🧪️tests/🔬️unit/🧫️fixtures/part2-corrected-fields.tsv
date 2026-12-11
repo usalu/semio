@@ -1,0 +1,15 @@
+case	sheet	family	date	count	edits	expected
+before-unambiguous-month	2	700	202210	42	40=1;41=0	none
+other-sheet	4	700	202211	42	40=1	none
+other-family	2	710.04	202211	42	40=1	none
+two-point-water-only	2	700	202211	42	42=0	pass
+maximum-index-and-glycol	2	700	202211	42	2=99999;42=100	pass
+continuous-decimal	2	700	202301	42	36=2;42=12.5	pass
+optional-revised-values-absent	2	700	202301	35		pass
+retired-values-populated	2	700	202211	42	40=1;41=0;42=50	40,41
+invalid-characteristic	2	700	202211	42	36=4	36
+invalid-index	2	700	202211	42	2=100000	2
+negative-content	2	700	202211	42	42=-0.1	42
+excess-content	2	700	202211	42	42=100.1	42
+nonfinite-content	2	700	202211	42	42=NaN	42
+percent-sign-in-numeric-field	2	700	202211	42	42=30%	42

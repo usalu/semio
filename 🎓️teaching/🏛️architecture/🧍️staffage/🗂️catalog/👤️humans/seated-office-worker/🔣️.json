@@ -5395,6 +5395,7 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-pad",
               "bone": "chair-backrest",
               "role": "body",
@@ -5403,58 +5404,152 @@
               "tone": 0.34,
               "region": "chair-fabric",
               "material": "fabric-upholstery",
-              "kind": "poly",
-              "points": [
-                [
-                  0.175,
-                  0.01584
-                ],
-                [
-                  0.175,
-                  -0.00431
-                ],
-                [
-                  0.18484,
-                  -0.01603
-                ],
-                [
-                  0.30297,
-                  -0.04181
-                ],
-                [
-                  0.60015,
-                  -0.00009
-                ],
-                [
-                  0.61797,
-                  0.01116
-                ],
-                [
-                  0.61797,
-                  0.0285
-                ],
-                [
-                  0.60062,
-                  0.036
-                ],
-                [
-                  0.5589,
-                  0.03412
-                ],
-                [
-                  0.30297,
-                  0.00319
-                ],
-                [
-                  0.20781,
-                  0.02287
-                ],
-                [
-                  0.18437,
-                  0.02381
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.175,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.16,
+                  "ry": 0.01,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.185,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.195,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    -0.0195,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    -0.008,
+                    0
+                  ],
+                  "rx": 0.225,
+                  "ry": 0.022,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.021,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.014,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.018,
+                    0
+                  ],
+                  "rx": 0.198,
+                  "ry": 0.018,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.618,
+                    0.02,
+                    0
+                  ],
+                  "rx": 0.165,
+                  "ry": 0.009,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "chair-backrest-pivot",
@@ -5549,6 +5644,7 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-shell",
               "bone": "chair-backrest",
               "role": "body",
@@ -5557,54 +5653,120 @@
               "tone": 0.2,
               "region": "chair-plastic",
               "material": "pa-plastic",
-              "kind": "poly",
-              "points": [
-                [
-                  0.19,
-                  0.03087
-                ],
-                [
-                  0.19094,
-                  0.02431
-                ],
-                [
-                  0.30344,
-                  0.00228
-                ],
-                [
-                  0.47031,
-                  0.02525
-                ],
-                [
-                  0.59594,
-                  0.03556
-                ],
-                [
-                  0.60015,
-                  0.03697
-                ],
-                [
-                  0.60015,
-                  0.04306
-                ],
-                [
-                  0.5589,
-                  0.04212
-                ],
-                [
-                  0.46984,
-                  0.03322
-                ],
-                [
-                  0.30344,
-                  0.01025
-                ],
-                [
-                  0.20875,
-                  0.02994
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.19,
+                    0.0285,
+                    0
+                  ],
+                  "rx": 0.192,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0.0255,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    0.0175,
+                    0
+                  ],
+                  "rx": 0.221,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.029,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.038,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.04,
+                    0
+                  ],
+                  "rx": 0.194,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "chair-backrest-strut",
@@ -11012,6 +11174,7 @@
               "d": "M -0.16179 0.00004 L -0.14538 0.00144 L -0.13695 0.01269 L -0.13648 0.03566 L -0.1407 0.0441 L -0.14773 0.04972 L -0.16413 0.04926 L -0.17445 0.03426 L -0.17351 0.01269 L -0.16882 0.00472 Z M -0.15617 0.00894 L -0.16038 0.01644 L -0.16132 0.02769 L -0.15898 0.03801 L -0.15382 0.04129 L -0.14913 0.02254 L -0.15242 0.01035 Z"
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-shell",
               "bone": "chair-backrest",
               "role": "body",
@@ -11020,66 +11183,120 @@
               "tone": 0.2,
               "region": "chair-plastic",
               "material": "pa-plastic",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.19194,
-                  0.59
-                ],
-                [
-                  0.19384,
-                  0.59187
-                ],
-                [
-                  0.20837,
-                  0.61109
-                ],
-                [
-                  0.21822,
-                  0.69969
-                ],
-                [
-                  0.22103,
-                  0.7864
-                ],
-                [
-                  0.21822,
-                  0.87031
-                ],
-                [
-                  0.20837,
-                  0.9589
-                ],
-                [
-                  0.19337,
-                  1.00015
-                ],
-                [
-                  -0.19475,
-                  0.99875
-                ],
-                [
-                  -0.20835,
-                  0.9589
-                ],
-                [
-                  -0.21819,
-                  0.87031
-                ],
-                [
-                  -0.221,
-                  0.77375
-                ],
-                [
-                  -0.21819,
-                  0.69969
-                ],
-                [
-                  -0.20835,
-                  0.61109
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.19,
+                    0.0285,
+                    0
+                  ],
+                  "rx": 0.192,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0.0255,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    0.0175,
+                    0
+                  ],
+                  "rx": 0.221,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.029,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.038,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.04,
+                    0
+                  ],
+                  "rx": 0.194,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "chair-tyre-back-a-b",
@@ -11388,6 +11605,7 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-pad",
               "bone": "chair-backrest",
               "role": "body",
@@ -11396,82 +11614,152 @@
               "tone": 0.34,
               "region": "chair-fabric",
               "material": "fabric-upholstery",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.16078,
-                  0.575
-                ],
-                [
-                  0.16078,
-                  0.575
-                ],
-                [
-                  0.19687,
-                  0.58719
-                ],
-                [
-                  0.21234,
-                  0.61109
-                ],
-                [
-                  0.22219,
-                  0.69969
-                ],
-                [
-                  0.225,
-                  0.77375
-                ],
-                [
-                  0.22219,
-                  0.87031
-                ],
-                [
-                  0.21234,
-                  0.9589
-                ],
-                [
-                  0.19734,
-                  1.00062
-                ],
-                [
-                  0.16547,
-                  1.01797
-                ],
-                [
-                  -0.16547,
-                  1.01797
-                ],
-                [
-                  -0.19828,
-                  0.99969
-                ],
-                [
-                  -0.21235,
-                  0.9589
-                ],
-                [
-                  -0.22219,
-                  0.87031
-                ],
-                [
-                  -0.225,
-                  0.78687
-                ],
-                [
-                  -0.22219,
-                  0.69969
-                ],
-                [
-                  -0.21188,
-                  0.60969
-                ],
-                [
-                  -0.19453,
-                  0.58484
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.175,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.16,
+                  "ry": 0.01,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.185,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.195,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    -0.0195,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    -0.008,
+                    0
+                  ],
+                  "rx": 0.225,
+                  "ry": 0.022,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.021,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.014,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.018,
+                    0
+                  ],
+                  "rx": 0.198,
+                  "ry": 0.018,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.618,
+                    0.02,
+                    0
+                  ],
+                  "rx": 0.165,
+                  "ry": 0.009,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "chair-backrest-pivot",
@@ -21626,6 +21914,7 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-shell",
               "bone": "chair-backrest",
               "role": "body",
@@ -21634,64 +21923,123 @@
               "tone": 0.2,
               "region": "chair-plastic",
               "material": "pa-plastic",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.19009,
-                  -0.22053
-                ],
-                [
-                  -0.17462,
-                  -0.21678
-                ],
-                [
-                  -0.17228,
-                  -0.16288
-                ],
-                [
-                  -0.17275,
-                  0.18915
-                ],
-                [
-                  -0.17462,
-                  0.21681
-                ],
-                [
-                  -0.18494,
-                  0.22056
-                ],
-                [
-                  -0.19994,
-                  0.21775
-                ],
-                [
-                  -0.20931,
-                  0.20744
-                ],
-                [
-                  -0.21259,
-                  0.18353
-                ],
-                [
-                  -0.214,
-                  0.11744
-                ],
-                [
-                  -0.21259,
-                  -0.1835
-                ],
-                [
-                  -0.20931,
-                  -0.20741
-                ],
-                [
-                  -0.19994,
-                  -0.21772
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.19,
+                    0.0285,
+                    0
+                  ],
+                  "rx": 0.192,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0.0255,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    0.0175,
+                    0
+                  ],
+                  "rx": 0.221,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.029,
+                    0
+                  ],
+                  "rx": 0.218,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.038,
+                    0
+                  ],
+                  "rx": 0.208,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.04,
+                    0
+                  ],
+                  "rx": 0.194,
+                  "ry": 0.004,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
+              "kind": "loft",
               "id": "chair-backrest-pad",
               "bone": "chair-backrest",
               "role": "body",
@@ -21700,82 +22048,152 @@
               "tone": 0.34,
               "region": "chair-fabric",
               "material": "fabric-upholstery",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.16428,
-                  -0.225
-                ],
-                [
-                  -0.14272,
-                  -0.22031
-                ],
-                [
-                  -0.13569,
-                  -0.20578
-                ],
-                [
-                  -0.13053,
-                  -0.16406
-                ],
-                [
-                  -0.12819,
-                  -0.09656
-                ],
-                [
-                  -0.12819,
-                  0.09656
-                ],
-                [
-                  -0.13194,
-                  0.1814
-                ],
-                [
-                  -0.13944,
-                  0.21656
-                ],
-                [
-                  -0.14506,
-                  0.22172
-                ],
-                [
-                  -0.16006,
-                  0.225
-                ],
-                [
-                  -0.18069,
-                  0.22078
-                ],
-                [
-                  -0.19569,
-                  0.20203
-                ],
-                [
-                  -0.20319,
-                  0.15797
-                ],
-                [
-                  -0.206,
-                  0.07828
-                ],
-                [
-                  -0.20553,
-                  -0.10688
-                ],
-                [
-                  -0.20178,
-                  -0.17203
-                ],
-                [
-                  -0.19194,
-                  -0.20953
-                ],
-                [
-                  -0.18069,
-                  -0.22078
-                ]
-              ],
-              "closed": true
+              "sections": [
+                {
+                  "at": [
+                    0.175,
+                    0.006,
+                    0
+                  ],
+                  "rx": 0.16,
+                  "ry": 0.01,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.185,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.195,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.21,
+                    0,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3,
+                    -0.0195,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.0225,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.38,
+                    -0.008,
+                    0
+                  ],
+                  "rx": 0.225,
+                  "ry": 0.022,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.47,
+                    0.004,
+                    0
+                  ],
+                  "rx": 0.222,
+                  "ry": 0.021,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.56,
+                    0.014,
+                    0
+                  ],
+                  "rx": 0.212,
+                  "ry": 0.02,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.6,
+                    0.018,
+                    0
+                  ],
+                  "rx": 0.198,
+                  "ry": 0.018,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.618,
+                    0.02,
+                    0
+                  ],
+                  "rx": 0.165,
+                  "ry": 0.009,
+                  "exponent": 3.4,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "chair-backrest-pivot",
@@ -24371,8 +24789,8 @@
         },
         "decisions": {
           "silhouette": {
-            "en": "Every filled shape is the true outline of the 1:50 body solids of its part in the typing pose, one id, tone, region and material per part in all three views: chair (hub, five star arms, ten castor wheels with tyres, hoods, column cover, column, mechanism, paddle, seat shell, cushion, backrest pad, shell and J-bar, armrest posts and pads), desk (board, four legs with glides, side and back rails), notebook (base, hinge, lid; keyboard field and touchpad in the plan), the man (trouser seat, belt and buckle, shirt, collar, neck, head with nose, ears, eyes, brows and mouth, hair, sleeves, forearms, cuffs, wrists, hands with fingers and thumb, thighs, trouser legs, shoes with heel and sole blocks and toe caps). Furniture, trunk, head and legs are flat outlines in the frame of their bones; sleeves and forearms are revolved profiles and the hands thin plates, so they follow the spread arms of every pose. The shirt is drawn as the loft of the body, the same sections in the three views; the three finger rows of the side elevation as the outlines of the four fingers of each row.",
-            "de": "Jede gefüllte Form ist der wahre Umriss der 1:50-Körper ihres Teils in der Tipphaltung, eine Id, ein Ton, eine Region und ein Material je Teil in allen drei Ansichten: Stuhl (Nabe, fünf Sternarme, zehn Rollen mit Reifen, Hauben, Säulenhülse, Säule, Mechanik, Hebel, Sitzschale, Polster, Lehnenpolster, Schale und Lehnenträger, Armlehnenstützen und -auflagen), Tisch (Platte, vier Beine mit Gleitern, Seiten- und Rückzarge), Notebook (Unterteil, Scharnier, Deckel; Tastaturfeld und Touchpad im Grundriss), der Mann (Hosengesäß, Gürtel und Schnalle, Hemd, Kragen, Hals, Kopf mit Nase, Ohren, Augen, Brauen und Mund, Haar, Ärmel, Unterarme, Manschetten, Handgelenke, Hände mit Fingern und Daumen, Oberschenkel, Hosenbeine, Schuhe mit Absatz- und Sohlenblock und Zehenkappen). Möbel, Rumpf, Kopf und Beine sind ebene Umrisse im System ihrer Knochen; Ärmel und Unterarme sind gedrehte Profile und die Hände dünne Platten, damit sie den gespreizten Armen jeder Haltung folgen. Das Hemd ist als der Loft des Körpers gezeichnet, dieselben Schnitte in den drei Ansichten; die drei Fingerreihen der Seitenansicht als Umrisse der vier Finger jeder Reihe."
+            "en": "Every filled shape is the true outline of the 1:50 body solids of its part in the typing pose, one id, tone, region and material per part in all three views: chair (hub, five star arms, ten castor wheels with tyres, hoods, column cover, column, mechanism, paddle, seat shell, cushion, backrest pad, shell and J-bar, armrest posts and pads), desk (board, four legs with glides, side and back rails), notebook (base, hinge, lid; keyboard field and touchpad in the plan), the man (trouser seat, belt and buckle, shirt, collar, neck, head with nose, ears, eyes, brows and mouth, hair, sleeves, forearms, cuffs, wrists, hands with fingers and thumb, thighs, trouser legs, shoes with heel and sole blocks and toe caps). Furniture, trunk, head and legs are flat outlines in the frame of their bones; sleeves and forearms are revolved profiles and the hands thin plates, so they follow the spread arms of every pose. The shirt is drawn as the loft of the body, the same sections in the three views; the three finger rows of the side elevation as the outlines of the four fingers of each row. After the lean back into the chair was corrected, drawn as the lofts of their body solids, one definition for the three views: chair-backrest-shell, chair-backrest-pad.",
+            "de": "Jede gefüllte Form ist der wahre Umriss der 1:50-Körper ihres Teils in der Tipphaltung, eine Id, ein Ton, eine Region und ein Material je Teil in allen drei Ansichten: Stuhl (Nabe, fünf Sternarme, zehn Rollen mit Reifen, Hauben, Säulenhülse, Säule, Mechanik, Hebel, Sitzschale, Polster, Lehnenpolster, Schale und Lehnenträger, Armlehnenstützen und -auflagen), Tisch (Platte, vier Beine mit Gleitern, Seiten- und Rückzarge), Notebook (Unterteil, Scharnier, Deckel; Tastaturfeld und Touchpad im Grundriss), der Mann (Hosengesäß, Gürtel und Schnalle, Hemd, Kragen, Hals, Kopf mit Nase, Ohren, Augen, Brauen und Mund, Haar, Ärmel, Unterarme, Manschetten, Handgelenke, Hände mit Fingern und Daumen, Oberschenkel, Hosenbeine, Schuhe mit Absatz- und Sohlenblock und Zehenkappen). Möbel, Rumpf, Kopf und Beine sind ebene Umrisse im System ihrer Knochen; Ärmel und Unterarme sind gedrehte Profile und die Hände dünne Platten, damit sie den gespreizten Armen jeder Haltung folgen. Das Hemd ist als der Loft des Körpers gezeichnet, dieselben Schnitte in den drei Ansichten; die drei Fingerreihen der Seitenansicht als Umrisse der vier Finger jeder Reihe. Nach der Korrektur des Zurücklehnens in den Stuhl als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: chair-backrest-shell, chair-backrest-pad."
           },
           "retained": {
             "en": "Every part of the 1:50 body; the button placket as two stitch lines and the breast pocket outline on the shirt front.",

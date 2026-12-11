@@ -13,6 +13,7 @@ import { FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔�
 import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
 import type { ShellCommand } from "@semio-tech/framework/shell";
+import { planAgentOpenDialogV1 } from "../../🗨️agent-dialog-open/🟦️.ts";
 import type { useDockModel } from "../🧱️dock-model-and-persistence/🟦️.ts";
 import type { useOverrideAnchorsAndIntroductionIds } from "../🎓️override-anchors-and-introduction/🟦️.ts";
 
@@ -25,7 +26,7 @@ import type { useOverrideAnchorsAndIntroductionIds } from "../🎓️override-an
  * dock has six, so the TAB is the address — `findPanelTabInDock` answers where it actually lives,
  * exactly as the tool-run reveal does, and the requested anchor is advisory.
  */
-export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "toolRunPanelNode" | "focusedTimeTravel" | "scope" | "applyAgentShellCommandRef"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
+export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, captureDialogOrigin, makeOwnedDialog, liveDialogRef, sessionRef }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "toolRunPanelNode" | "focusedTimeTravel" | "scope" | "applyAgentShellCommandRef" | "captureDialogOrigin" | "makeOwnedDialog" | "liveDialogRef" | "sessionRef"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
   /** 🧭️ Progressive reveal means a stored path can legitimately end at a branch (or be empty) — this is now a plain per-anchor truncation-validate, no override reassertion (see the write-through effects below). */
   const panelActivePaths = useMemo((): Record<Anchor, readonly string[]> => {
     const result = {} as Record<Anchor, readonly string[]>;
@@ -87,19 +88,35 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
   useTimeTravelRevealV1(focusedTimeTravel, { mobile, dock, mobilePanelTabs, dispatch, root: scope.rootRef.current });
 
   useEffect(() => {
-    applyAgentShellCommandRef.current = (command: ShellCommand): void => {
-      if (command.type === "focusWindow") {
-        dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: command.windowId });
-        return;
-      }
-      if (command.type !== "setPanelPath") return;
-      const tabId = command.path[command.path.length - 1];
-      if (!tabId) return;
-      const located = findPanelTabInDock(dock, tabId);
-      if (!located) return;
-      const resolved = findPanelTabPath(dock.anchors[located.anchor], tabId);
-      if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
-      dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
+    applyAgentShellCommandRef.current = {
+      admit: (command: ShellCommand): string | null => {
+        if (command.type !== "openDialog") return null;
+        const plan = planAgentOpenDialogV1(sessionRef.current, command);
+        return plan.ok ? null : plan.fault;
+      },
+      apply: (command: ShellCommand): void => {
+        if (command.type === "focusWindow") {
+          dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: command.windowId });
+          return;
+        }
+        if (command.type === "openDialog") {
+          const session = sessionRef.current;
+          const plan = planAgentOpenDialogV1(session, command);
+          const value = plan.ok ? makeOwnedDialog(plan.dialogId, captureDialogOrigin(session), plan.seedArgs) : null;
+          if (value === null) return;
+          liveDialogRef.current = value;
+          dispatch({ type: "SET_DIALOG", value });
+          return;
+        }
+        if (command.type !== "setPanelPath") return;
+        const tabId = command.path[command.path.length - 1];
+        if (!tabId) return;
+        const located = findPanelTabInDock(dock, tabId);
+        if (!located) return;
+        const resolved = findPanelTabPath(dock.anchors[located.anchor], tabId);
+        if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
+        dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
+      },
     };
   }, [dock]);
   return { panelActivePaths };

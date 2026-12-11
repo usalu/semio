@@ -192,7 +192,31 @@ async fn receive_result(driver: &GuestRelayWakeDriver, result: &mut Option<Guest
     }
     if succeeded { Ok(receiving.bytes) }
     else if cause.seen { Err(cause.into_error()) }
-    else { Err(PluginHostError::Plugin(format!("{kind} job failed: {}", String::from_utf8_lossy(&receiving.bytes)))) }
+    else { Err(guest_job_failure(kind, &receiving.bytes)) }
+}
+
+/// 🧯️ Decodes the structured fault a failed guest job carries, as canonical JSON or as the pack wire value; bytes that are neither stay bounded escaped text, never raw binary.
+/// @see 🔌️plugin/🌐host/🦀️.rs — `decode_fault_pack`, the same pack read for host-written faults
+pub fn decode_guest_job_fault(bytes: &[u8]) -> Option<semio_framework_diagnostic::Fault> {
+    use semio_framework_value::{DslValue, FromValue};
+    semio_framework_diagnostic::try_decode_fault_bytes(bytes).or_else(|| {
+        let value = store::pack_rt::decode_wire_value(bytes).ok()?;
+        semio_framework_diagnostic::Fault::from_value(value.clone()).ok().or_else(|| {
+            let code = value.get("code").and_then(DslValue::as_str)?;
+            let message = value.get("message").and_then(DslValue::as_str)?;
+            Some(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Plugin, semio_framework_diagnostic::FaultCode::new(code), message))
+        })
+    })
+}
+
+/// 🚨️ The host error of one failed `kind` job: the decoded guest fault, else escaped bounded text.
+pub fn guest_job_failure(kind: &str, bytes: &[u8]) -> PluginHostError {
+    if let Some(fault) = decode_guest_job_fault(bytes) {
+        return PluginHostError::GuestFault(Box::new(fault));
+    }
+    let head = &bytes[..bytes.len().min(480)];
+    let text: String = String::from_utf8_lossy(head).chars().flat_map(char::escape_debug).collect();
+    PluginHostError::Plugin(format!("{kind} job failed with {} undecodable fault byte(s): {text}", bytes.len()))
 }
 
 /// 📮️ Admits one operation for `registration` on `driver`, runs the declared cold job over `input` and returns the paid result bytes. Pending polls keep every owner; cancellation travels through the driver.

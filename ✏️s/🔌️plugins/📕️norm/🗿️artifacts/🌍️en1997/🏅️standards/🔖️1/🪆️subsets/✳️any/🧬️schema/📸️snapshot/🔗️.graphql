@@ -40,6 +40,8 @@ type SpreadFoundation {
   baseInclinationDeg: Float!
   settlementLimit: Float!
   loadCases: [FoundationLoadCase!]!
+  baseInterfaceFrictionDeg: Float
+  baseInterfaceReference: String
 }
 enum SoilType {
   sand
@@ -129,6 +131,9 @@ type FoundationLoadCase {
   horizontalVariable: Float!
   momentPermanent: Float!
   momentVariable: Float!
+  precautionReference: String
+  precautionAssessment: String
+  precautionConclusion: String
 }
 type PileTestProfile {
   id: String!

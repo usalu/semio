@@ -1,5 +1,10 @@
-/** 🌀️ Parcel model: the isothermal momentum jet follows the closed-form top-hat round-jet law, and jet, hot jet and condensing puff match scipy's re-integration of the parcel ODE. */
-import { describe, expect, it } from "vitest";
+/** 🌀️ Parcel model: the isothermal momentum jet follows the closed-form top-hat round-jet law, and jet, hot jet and condensing puff match scipy's re-integration of the parcel ODE (the oracle, 🐍️.py).
+ *
+ * @see ./🥒️.feature — the scenarios
+ * @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html
+ */
+import assert from "node:assert/strict";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import fixture from "../../🧫️fixtures/🌀️parcel-jet/🔣️.json" with { type: "json" };
 import { SCENARIOS, scenario } from "../../🧫️fixtures/💨️transport/🟦️.ts";
 import { solveTransport } from "../../🔨️modules/💨️transport/🟦️.ts";
@@ -19,40 +24,53 @@ function parcelAt(caseId: string, ageS: number) {
   return { parcel, asset };
 }
 
-describe("🌀️ parcel jet", () => {
-  it("follows the closed-form round-jet law u = U0/(1 + 2αx/r0) and V ∝ b", () => {
-    const c = fixture.cases[0]!;
-    const r0 = c.emitter.diameterM / 2;
-    const u0 = c.emitter.volumeFlowM3S / (Math.PI * r0 * r0);
-    for (const age of c.ages) {
-      const { parcel } = parcelAt("momentum-jet", age);
-      const x = Math.abs(parcel.at.x - 1.8);
-      const analytic = (r0 / (2 * fixture.alphaJet)) * (Math.sqrt(1 + (4 * fixture.alphaJet * u0 * age) / r0) - 1);
-      expect(Math.abs(x / analytic - 1)).toBeLessThan(fixture.tolerances.analyticRelative);
-      const speed = Math.hypot(parcel.velocity.x, parcel.velocity.y);
-      expect(Math.abs(speed / (u0 / (1 + (2 * fixture.alphaJet * analytic) / r0)) - 1)).toBeLessThan(fixture.tolerances.analyticRelative);
-      expect(Math.abs(parcel.radiusM / (r0 + 2 * fixture.alphaJet * analytic) - 1)).toBeLessThan(fixture.tolerances.analyticRelative);
-    }
-  });
-
-  it.each(fixture.cases.map((c) => c.id))("matches the solve_ivp re-integration of %s", (id) => {
-    const rows = expected[id]!;
-    for (const row of rows) {
+function reintegration(id: string) {
+  return () => {
+    for (const row of expected[id]!) {
       const { parcel } = parcelAt(id, row.ageS);
       const rel = fixture.tolerances.relative;
-      expect(Math.abs(parcel.at.x - row.x)).toBeLessThan(fixture.tolerances.positionM);
-      expect(Math.abs(parcel.at.y - row.y)).toBeLessThan(fixture.tolerances.positionM);
-      expect(Math.abs(parcel.radiusM / row.radiusM - 1)).toBeLessThan(rel);
-      expect(Math.abs(parcel.excessK - row.excessK)).toBeLessThan(fixture.tolerances.excessK);
-      expect(Math.abs(parcel.velocity.x - row.ux)).toBeLessThan(rel * Math.max(1, Math.abs(row.ux)));
-      expect(Math.abs(parcel.condensateKgPerKg - row.condensateKgPerKg) * 1000).toBeLessThan(fixture.tolerances.condensateGKg);
+      assert.ok(Math.abs(parcel.at.x - row.x) < fixture.tolerances.positionM, `${id} x at ${row.ageS}`);
+      assert.ok(Math.abs(parcel.at.y - row.y) < fixture.tolerances.positionM, `${id} y at ${row.ageS}`);
+      assert.ok(Math.abs(parcel.radiusM / row.radiusM - 1) < rel, `${id} radius at ${row.ageS}`);
+      assert.ok(Math.abs(parcel.excessK - row.excessK) < fixture.tolerances.excessK, `${id} excess at ${row.ageS}`);
+      assert.ok(Math.abs(parcel.velocity.x - row.ux) < rel * Math.max(1, Math.abs(row.ux)), `${id} ux at ${row.ageS}`);
+      assert.ok(Math.abs(parcel.condensateKgPerKg - row.condensateKgPerKg) * 1000 < fixture.tolerances.condensateGKg, `${id} condensate at ${row.ageS}`);
     }
-  });
+    return { projection: { id, ages: expected[id]!.map((row) => row.ageS), matchesReintegration: true } };
+  };
+}
 
-  it("condenses the exhaled-like puff and lets the condensate vanish by dilution", () => {
-    const early = parcelAt("condensing-puff", 0.3).parcel;
-    expect(early.condensateKgPerKg).toBeGreaterThan(1e-4);
-    const late = expected["condensing-puff"]!.at(-1)!;
-    expect(late.condensateKgPerKg).toBeLessThan(early.condensateKgPerKg);
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "closed-form-law": {
+      subject: () => {
+        const c = fixture.cases[0]!;
+        const r0 = c.emitter.diameterM / 2;
+        const u0 = c.emitter.volumeFlowM3S / (Math.PI * r0 * r0);
+        for (const age of c.ages) {
+          const { parcel } = parcelAt("momentum-jet", age);
+          const x = Math.abs(parcel.at.x - 1.8);
+          const analytic = (r0 / (2 * fixture.alphaJet)) * (Math.sqrt(1 + (4 * fixture.alphaJet * u0 * age) / r0) - 1);
+          assert.ok(Math.abs(x / analytic - 1) < fixture.tolerances.analyticRelative, `distance at ${age}`);
+          const speed = Math.hypot(parcel.velocity.x, parcel.velocity.y);
+          assert.ok(Math.abs(speed / (u0 / (1 + (2 * fixture.alphaJet * analytic) / r0)) - 1) < fixture.tolerances.analyticRelative, `speed at ${age}`);
+          assert.ok(Math.abs(parcel.radiusM / (r0 + 2 * fixture.alphaJet * analytic) - 1) < fixture.tolerances.analyticRelative, `radius at ${age}`);
+        }
+        return { projection: { id: c.id, ages: c.ages, followsClosedForm: true } };
+      },
+    },
+    "momentum-jet": { subject: reintegration("momentum-jet") },
+    "hot-jet": { subject: reintegration("hot-jet") },
+    "condensing-puff": { subject: reintegration("condensing-puff") },
+    "condensate-dilution": {
+      subject: () => {
+        const early = parcelAt("condensing-puff", 0.3).parcel;
+        assert.ok(early.condensateKgPerKg > 1e-4);
+        const late = expected["condensing-puff"]!.at(-1)!;
+        assert.ok(late.condensateKgPerKg < early.condensateKgPerKg);
+        return { projection: { earlyAboveThreshold: true, lateBelowEarly: true } };
+      },
+    },
+  },
 });

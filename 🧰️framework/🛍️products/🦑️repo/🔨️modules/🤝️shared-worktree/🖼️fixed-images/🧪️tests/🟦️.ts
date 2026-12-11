@@ -115,3 +115,40 @@ test("the markers are created below a volume root idempotently, an independent r
   expect(ensureFixedImageMarkersV1(blocked)).toEqual({created:[".fseventsd/no_log"],present:[],failed:[{path:".metadata_never_index",code:"EEXIST"}]});
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+import {realpathSync} from "node:fs";
+test("a snapshot lane whose cache partitions are links to the live checkout finds its images mounted at their real mount points and attaches nothing",()=>{
+ const live=world(["n"]),lane=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"lane-"));
+ try{
+  mkdirSync(join(lane,".cache","b"),{recursive:true});symlinkSync(join(live,".cache","b","n"),join(lane,".cache","b","n"));
+  const calls:string[]=[],mounted=[join(realpathSync(live),".cache","b","n","m")];
+  const result=attachFixedImagesV1(lane,{platform:"darwin",ports:ports(mounted,calls)});
+  expect(result.present).toEqual(["n"]);expect(result.attached).toEqual([]);expect(calls).toEqual([]);
+ }finally{rmSync(live,{recursive:true,force:true});rmSync(lane,{recursive:true,force:true});}
+});
+import {readOnlyInV1} from "../🟨️.mjs";
+test("a read-only mount is detected from the mount table flags, detached and attached read-write; a dirty volume is repaired first; a busy or unrepairable one fails typed",()=>{
+ const flags="/dev/disk19s1 on {m} (apfs, local, nodev, nosuid, read-only, journaled, nobrowse)",rw="/dev/disk19s1 on {m} (apfs, local, nodev, nosuid, journaled, nobrowse)";
+ expect(readOnlyInV1(flags.replace("{m}","/a/m"),"/a/m")).toBe(true);expect(readOnlyInV1(rw.replace("{m}","/a/m"),"/a/m")).toBe(false);expect(readOnlyInV1(flags.replace("{m}","/a/mm"),"/a/m")).toBe(false);
+ const scenario=(options:{attachedReadOnly:number;detachOk?:boolean;repairOk?:boolean})=>{
+  const root=world(["r"]),calls:string[]=[],said:string[]=[];let mounted=true,readOnly=true,attaches=0;
+  const mountOf=()=>{const real=join(realpathSync(root),".cache","b","r","m");return mounted?(readOnly?flags:rw).replace("{m}",real):"";};
+  const fake={...quiet,mountTable:mountOf,detach:()=>{calls.push("detach");if(options.detachOk===false)return{ok:false,message:"Resource busy"};mounted=false;return{ok:true,message:""};},repair:()=>{calls.push("repair");readOnly=false;return{ok:options.repairOk!==false,message:"fsck failed"};},attach:()=>{calls.push("attach");attaches++;mounted=true;readOnly=attaches<=options.attachedReadOnly&&!calls.includes("repair");return{ok:true,message:""};}};
+  try{return{result:attachFixedImagesV1(root,{platform:"darwin",say:line=>said.push(line),ports:fake}),calls,said};}finally{rmSync(root,{recursive:true,force:true});}
+ };
+ const clean=scenario({attachedReadOnly:0});
+ expect(clean.calls).toEqual(["detach","attach"]);expect(clean.result.attached).toEqual(["r"]);expect(clean.said[0]).toContain("read-only");expect(clean.said[0]).toContain("schreibgeschützt");
+ const dirty=scenario({attachedReadOnly:1});
+ expect(dirty.calls).toEqual(["detach","attach","detach","repair","attach"]);expect(dirty.result.attached).toEqual(["r"]);expect(dirty.said.some(line=>line.includes("fsck_apfs -y"))).toBe(true);
+ const busy=scenario({attachedReadOnly:0,detachOk:false});
+ expect(busy.calls).toEqual(["detach"]);expect(busy.result.failed.map(row=>row.code)).toEqual(["attach-readonly"]);expect(fixedImagesNoticesV1(busy.result)[0]).toContain("beschreibbar");
+ const broken=scenario({attachedReadOnly:1,repairOk:false});
+ expect(broken.result.failed.map(row=>row.code)).toEqual(["attach-readonly"]);expect(broken.result.attached).toEqual([]);
+});
+test("a read-only image is left as it is when the caller asks to keep it",()=>{
+ const root=world(["r"]),calls:string[]=[];
+ try{
+  const real=join(realpathSync(root),".cache","b","r","m"),table="/dev/x on "+real+" (apfs, read-only, journaled)";
+  const result=attachFixedImagesV1(root,{platform:"darwin",keepReadOnly:true,ports:{...quiet,mountTable:()=>table,detach:()=>{calls.push("detach");return{ok:true,message:""};},repair:()=>({ok:true,message:""}),attach:()=>({ok:true,message:""})}});
+  expect(result.present).toEqual(["r"]);expect(calls).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

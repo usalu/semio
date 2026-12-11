@@ -21,7 +21,7 @@ pub struct Dialect { pub artifact_kind:&'static str,pub standard:StandardId,pub 
 
 /// 🧭️ An owned artifact dialect with three exact identity fields.
 #[derive(Clone,Debug,PartialEq,Eq,PartialOrd,Ord,Hash,Serialize,Deserialize,ToValue,FromValue,semio_framework_value::RetainedClone,semio_framework_value::RetainedEquality,semio_framework_value::NativeReceive)]
-#[serde(crate="semio_framework_value::serde",rename_all="camelCase")]
+#[serde(crate="semio_framework_value::serde",rename_all="camelCase",deny_unknown_fields)]
 #[value(rename_all="camelCase",deny_unknown_fields,equality="::semio_framework_value_persistent")]
 pub struct ArtifactDialect { pub artifact_kind:String,pub standard:String,pub subset:String }
 impl From<Dialect> for ArtifactDialect {

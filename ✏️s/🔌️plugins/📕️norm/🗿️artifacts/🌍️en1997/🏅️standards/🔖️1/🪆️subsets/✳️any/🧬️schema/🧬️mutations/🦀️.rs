@@ -123,6 +123,7 @@ pub const KINDS: &[&str] = &[
     "change-footing-length",
     "change-footing-base-incl-deg",
     "change-footing-settlement-limit",
+    "change-footing-interface",
     "change-load-case-design-situation",
     "change-load-case-vertical-perm",
     "change-load-case-vertical-var",

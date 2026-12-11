@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["nodes","quantum","maxXrefCapacity","pageBytes"],"properties":{"nodes":{"type":"integer","minimum":1},"quantum":{"type":"integer","minimum":1},"maxXrefCapacity":{"type":"integer","minimum":1},"pageBytes":{"type":"integer","minimum":1}}}

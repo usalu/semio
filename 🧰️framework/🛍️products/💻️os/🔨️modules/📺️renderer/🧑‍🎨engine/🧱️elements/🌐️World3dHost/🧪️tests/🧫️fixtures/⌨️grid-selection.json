@@ -1,0 +1,88 @@
+{
+  "instances": [
+    {
+      "id": "a",
+      "interactionId": "a",
+      "label": "Beam",
+      "meshId": "box"
+    },
+    {
+      "id": "a#part",
+      "interactionId": "a",
+      "label": "Beam",
+      "meshId": "box"
+    },
+    {
+      "id": "b",
+      "interactionId": "b",
+      "label": "Window",
+      "meshId": "box"
+    }
+  ],
+  "domain": "rows",
+  "granularity": "object",
+  "keyboardSequence": [
+    {
+      "key": "ArrowRight",
+      "index": 1
+    },
+    {
+      "key": "End",
+      "index": 1
+    },
+    {
+      "key": "ArrowLeft",
+      "index": 0
+    },
+    {
+      "key": "ArrowDown",
+      "index": 1
+    },
+    {
+      "key": "Home",
+      "index": 0
+    },
+    {
+      "key": "Enter",
+      "index": 0,
+      "target": "a",
+      "merge": "additive",
+      "shift": true
+    },
+    {
+      "key": " ",
+      "index": 0,
+      "target": "a",
+      "merge": "subtractive",
+      "ctrl": true
+    }
+  ],
+  "focusCases": [
+    {
+      "selection": {
+        "keyboardSelection": "grid"
+      },
+      "focusable": true
+    },
+    {
+      "selection": {
+        "keyboardSelection": "grid",
+        "interactive": false
+      },
+      "focusable": false
+    },
+    {
+      "selection": {},
+      "focusable": false
+    },
+    {
+      "selection": {
+        "keyboardSelection": "grid"
+      },
+      "presentation": {
+        "interactive": false
+      },
+      "focusable": false
+    }
+  ]
+}

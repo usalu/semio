@@ -1,0 +1,67 @@
+{
+  "annex": null,
+  "thetaRmC": null,
+  "outdoorCo2Ppm": null,
+  "envelopeN50HInv": null,
+  "envelopeVolumeM3": null,
+  "cellarAreaM2": null,
+  "cellarVentilationM3H": null,
+  "nightSetbackK": null,
+  "zones": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "ventSystems": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "vent-central",
+        "patch": {
+          "name": null,
+          "systemType": null,
+          "sfpWM3S": null,
+          "sfpRequiredClass": null,
+          "heatRecoveryEta": null,
+          "odaClass": null,
+          "filterSupClass": null,
+          "yearsSinceInspection": null,
+          "humidificationRequiredKgH": null,
+          "humidificationProvidedKgH": null,
+          "fanQVM3S": null,
+          "fanTRunH": null,
+          "ductClass": null,
+          "ductTestPressurePa": null,
+          "ductLeakageM3SM2": null,
+          "designAirflowM3H": null,
+          "inspectionEvidence": null,
+          "clearInspectionEvidence": null,
+          "monthlyFanEvidence": {
+            "scope": "slovenianSimplified",
+            "reference": "plan A",
+            "year": 2024,
+            "m01Hours": null,
+            "m02Hours": null,
+            "m03Hours": null,
+            "m04Hours": 720,
+            "m05Hours": null,
+            "m06Hours": null,
+            "m07Hours": null,
+            "m08Hours": null,
+            "m09Hours": null,
+            "m10Hours": null,
+            "m11Hours": null,
+            "m12Hours": null,
+            "supplyPowerKw": 0.4,
+            "extractPowerKw": 0.2,
+            "controlFactor": 0.85
+          },
+          "clearMonthlyFanEvidence": null
+        }
+      }
+    ]
+  }
+}

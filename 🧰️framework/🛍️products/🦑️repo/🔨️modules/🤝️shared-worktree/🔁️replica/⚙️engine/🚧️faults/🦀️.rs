@@ -33,6 +33,9 @@ impl Faults {
     pub fn resolve_path(&mut self, path: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.path.as_deref() != Some(path)); } }
 
     /// ✅️ An origin was read again: its read faults end.
+    /// 🚪️ The origin attests the floor again (or none is known): its `publish-held` finding is resolved.
+    pub fn resolve_publish_held(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && fault.kind == "publish-held")); } }
+
     pub fn resolve_reads(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, "read-failed" | "newer-code"))); } }
 
     /// 🔎️ The open faults.

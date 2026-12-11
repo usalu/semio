@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { closeSync, fstatSync, statSync, createReadStream } from "node:fs";
 import { pipeline } from "node:stream";
+import { gzipEligibleV1, gzipSiblingReadyV1, gzipSiblingSizeV1 } from "./🗜️gzip/🟦️.ts";
 
 export function contentTypeForStaticDirAsset(filePath: string): string | undefined {
   if (filePath.endsWith(".js") || filePath.endsWith(".mjs")) {
@@ -27,6 +28,11 @@ export function contentTypeForStaticDirAsset(filePath: string): string | undefin
   return undefined;
 }
 
+/** 🧬️ A request URL that names its content (`?h=<digest>`) can be cached forever: the digest changes with the bytes. */
+function contentAddressed(url: string | undefined): boolean {
+  return url !== undefined && /[?&]h=[0-9a-f]{16,}(?:&|$)/u.test(url);
+}
+
 /** 🏷️ Serves one file with HTTP validators: a weak `ETag` from its size and nanosecond mtime, `Last-Modified`,
  * `Content-Length` and `Cache-Control: no-cache` (always revalidate — a restage rewrites files in place). A request whose
  * `If-None-Match` names the current tag (weak comparison, RFC 9110 §13.1.2), or — without one — whose `If-Modified-Since`
@@ -38,7 +44,11 @@ export function contentTypeForStaticDirAsset(filePath: string): string | undefin
  *
  * 🪟️ The body streams through `pipeline`, so the file handle closes the moment the response ends, errors or the client
  * drops: a bare `pipe` leaves the source open (paused on backpressure) after an aborted download, and on Windows an open
- * handle inside a directory blocks its rename — a republication swapping a served module directory failed with `EPERM`. */
+ * handle inside a directory blocks its rename — a republication swapping a served module directory failed with `EPERM`.
+ *
+ * 🗜️ A large wasm, script, json or binary asked by a client that accepts gzip is answered from its gzip sibling (see `gzipSiblingV1`):
+ * the 383 MB FEM component core travels as 75-90 MB, with its own validator (`-gz`) and `Vary: Accept-Encoding`; the first request of a revision is answered plain while the sibling is made in the background, so no load ever waits for a compression. A request that names its
+ * content (`?h=`) is cacheable forever, which keeps the bytes and the browser's compiled-code cache across reloads. */
 export function serveFileWithValidatorsV1(req: IncomingMessage, res: ServerResponse, filePath: string, contentType: string | undefined, openFile?: (path: string) => number | undefined): void {
   let fd = openFile?.(filePath);
   if (openFile && fd === undefined) {
@@ -48,12 +58,16 @@ export function serveFileWithValidatorsV1(req: IncomingMessage, res: ServerRespo
   }
   try {
     const stats = fd === undefined ? statSync(filePath, { bigint: true }) : fstatSync(fd, { bigint: true });
-    const tag = `W/"${stats.size.toString(16)}-${stats.mtimeNs.toString(16)}"`;
+    const plainTag = `W/"${stats.size.toString(16)}-${stats.mtimeNs.toString(16)}"`;
     const modifiedSeconds = Number(stats.mtimeMs / 1000n);
+    const eligible = fd === undefined && gzipEligibleV1(filePath, stats.size, req.headers["accept-encoding"]);
+    const sibling = eligible ? gzipSiblingReadyV1(filePath, stats.size, stats.mtimeNs) : undefined;
+    const tag = sibling === undefined ? plainTag : plainTag.replace(/"$/u, '-gz"');
     res.setHeader("ETag", tag);
     res.setHeader("Last-Modified", new Date(modifiedSeconds * 1000).toUTCString());
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", contentAddressed(req.url) ? "public, max-age=31536000, immutable" : "no-cache");
     if (contentType) res.setHeader("Content-Type", contentType);
+    if (eligible) res.setHeader("Vary", "Accept-Encoding");
     const matches = req.headers["if-none-match"];
     const since = req.headers["if-modified-since"];
     const opaque = (value: string): string => value.trim().replace(/^W\//u, "");
@@ -64,6 +78,16 @@ export function serveFileWithValidatorsV1(req: IncomingMessage, res: ServerRespo
     if (notModified) {
       res.statusCode = 304;
       res.end();
+      return;
+    }
+    if (sibling !== undefined) {
+      res.setHeader("Content-Encoding", "gzip");
+      res.setHeader("Content-Length", gzipSiblingSizeV1(sibling).toString());
+      if (req.method === "HEAD") {
+        res.end();
+        return;
+      }
+      pipeline(createReadStream(sibling), res, () => undefined);
       return;
     }
     res.setHeader("Content-Length", stats.size.toString());

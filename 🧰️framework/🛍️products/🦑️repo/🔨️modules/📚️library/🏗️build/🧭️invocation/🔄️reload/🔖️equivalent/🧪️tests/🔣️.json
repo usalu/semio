@@ -1,0 +1,6 @@
+[
+ {"name": "an edit outside the service code leaves the revision equal", "paths": ["lib/a.mjs", "lib/b.mjs"], "left": {"lib/a.mjs": "11", "lib/b.mjs": "22", "other/x.ts": "33"}, "right": {"lib/a.mjs": "11", "lib/b.mjs": "22", "other/x.ts": "44"}, "equivalent": true},
+ {"name": "an edit of a service file changes the revision", "paths": ["lib/a.mjs", "lib/b.mjs"], "left": {"lib/a.mjs": "11", "lib/b.mjs": "22"}, "right": {"lib/a.mjs": "11", "lib/b.mjs": "23"}, "equivalent": false},
+ {"name": "a service file that appears counts as a change", "paths": ["lib/a.mjs", "lib/b.mjs"], "left": {"lib/a.mjs": "11"}, "right": {"lib/a.mjs": "11", "lib/b.mjs": "22"}, "equivalent": false},
+ {"name": "a snapshot without a tree is never equivalent", "paths": ["lib/a.mjs"], "left": {"lib/a.mjs": "11"}, "right": null, "equivalent": false}
+]

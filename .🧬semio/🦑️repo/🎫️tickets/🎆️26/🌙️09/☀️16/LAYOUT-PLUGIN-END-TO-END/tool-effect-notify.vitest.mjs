@@ -1,0 +1,1 @@
+export default { test: { environment: "node", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/tool-notify.test.ts", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🧪️tests/🟦️.test.ts"], maxWorkers: 1 } };

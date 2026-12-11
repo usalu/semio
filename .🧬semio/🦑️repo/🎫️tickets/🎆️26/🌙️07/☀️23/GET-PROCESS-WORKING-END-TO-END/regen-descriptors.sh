@@ -6,7 +6,7 @@ T="$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PRO
 export PATH="$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f:$HOME/.bun/bin:$PATH"
 export CARGO_TARGET_DIR="$T/🗑️generated/native-tests/target"
 export CARGO_BUILD_BUILD_DIR="$T/🗑️generated/native-tests/build"
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER="${CARGO_BUILD_RUSTC_WRAPPER-$T/native-acceptance-rustc.sh}" CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off
+export CARGO_BUILD_RUSTC_WRAPPER="${CARGO_BUILD_RUSTC_WRAPPER-$T/native-acceptance-rustc.sh}" CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off
 LOG="$T/🗑️generated/${DESCRIPTOR_RUN:-descriptors}"; EMIT="$LOG/emit"
 EXT="$R/✏️s/🔌️plugins/🏭️process/🧩️extensions"
 [ $# -eq 0 ] && set -- metal wood robotic concrete demonstrator

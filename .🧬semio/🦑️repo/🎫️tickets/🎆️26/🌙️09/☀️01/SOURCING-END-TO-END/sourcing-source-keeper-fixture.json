@@ -1,0 +1,37 @@
+{
+  "owner": {
+    "pid": 101,
+    "started": "birth-A"
+  },
+  "records": [
+    {
+      "name": "foreign-malformed",
+      "raw": "{\"lease\":",
+      "expected": false
+    },
+    {
+      "name": "genuine",
+      "raw": "{\"lease\":{\"pid\":202}}",
+      "expected": true
+    },
+    {
+      "name": "wrong-birth",
+      "raw": "{\"lease\":{\"pid\":303}}",
+      "expected": false
+    }
+  ],
+  "ancestry": {
+    "202": [
+      {
+        "pid": 101,
+        "started": "birth-A"
+      }
+    ],
+    "303": [
+      {
+        "pid": 101,
+        "started": "birth-B"
+      }
+    ]
+  }
+}

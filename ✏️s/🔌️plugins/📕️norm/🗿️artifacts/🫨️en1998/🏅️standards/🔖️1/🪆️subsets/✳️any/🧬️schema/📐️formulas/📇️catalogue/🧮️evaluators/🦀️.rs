@@ -389,6 +389,43 @@ pub fn pipe_fault_crossing(q: &Inputs<'_>) -> Outcome {
     Ok(rows)
 }
 
+/// 🛤️ Review documented pipeline alignment in a potential ground rupture area under EN 1998-4:2006 §6.6(10).
+pub fn pipe_rupture_alignment(q: &Inputs<'_>) -> Outcome {
+    if q.t("pipe_alignment_basis").ok() != Some("confirmed") {
+        return Ok(vec![pipe_basis("Identify the pipeline and potential ground rupture area", "Rohrleitung und möglichen Bodenbruchbereich bestimmen")]);
+    }
+    let assess = |key, en, de, input, good| {
+        let status = match q.t(input).ok() {
+            Some(value) if value == good => CheckStatus::Info,
+            Some("concern") => CheckStatus::Warning,
+            _ => CheckStatus::UnverifiedBasis,
+        };
+        Row::new(key, en, de, QuantityKind::Dimensionless, 1.0, 1.0,
+            "Project evidence only; ground response and pipe capacity require separate assessment.".into()).status(status)
+    };
+    Ok(vec![
+        assess("route", "Relatively straight alignment without sharp direction or elevation changes", "Relativ geradlinige Führung ohne scharfe Richtungs- oder Höhenänderungen", "pipe_alignment_route", "aligned"),
+        assess("fittings", "Avoid potentially anchoring field bends, elbows and flanges where possible", "Möglicherweise verankernde Feldbögen, Krümmer und Flansche soweit möglich vermeiden", "pipe_alignment_fittings", "avoided"),
+    ])
+}
+
+/// 🛤️ Compare project burial evidence and report qualitative interface friction at a fault crossing.
+pub fn pipe_fault_burial(q: &Inputs<'_>) -> Outcome {
+    if q.t("pipe_burial_basis").ok() != Some("confirmed") {
+        return Ok(vec![pipe_basis("Identify the buried pipeline and fault crossing", "Erdverlegte Rohrleitung und Verwerfungsquerung bestimmen")]);
+    }
+    let depth = match (q.n("pipe_burial_selected"), q.n("pipe_burial_practical")) {
+        (Ok(selected), Ok(practical)) if selected.is_finite() && practical.is_finite() && selected >= 0.0 && practical >= 0.0 && selected >= practical => {
+            let status = if selected == practical { CheckStatus::Info } else { CheckStatus::Warning };
+            Row::new("burial", "Selected and lowest practical project burial depths", "Gewählte und niedrigste praktisch mögliche Verlegetiefe", QuantityKind::Length, selected, practical, format!("selected = {selected:.3} m; project minimum = {practical:.3} m")).status(status)
+        }
+        _ => { let mut row = pipe_basis("Document consistent burial depths", "Plausible Verlegetiefen dokumentieren"); row.key = "burial"; row }
+    };
+    let status = match q.t("pipe_burial_friction").ok() { Some("reduced") => CheckStatus::Info, Some("concern") => CheckStatus::Warning, _ => CheckStatus::UnverifiedBasis };
+    let friction = Row::new("friction", "Pipe-soil interface friction evidence", "Nachweis der Rohr-Boden-Grenzflächenreibung", QuantityKind::Dimensionless, 1.0, 1.0, "Project evidence only; no universal friction limit is specified.".into()).status(status);
+    Ok(vec![depth, friction])
+}
+
 /// 🌾️ Apply the horizontal particulate pressure model to a documented silo wall plane.
 pub fn silo_wall_pressure(q: &Inputs<'_>) -> Outcome {
     use crate::part_4::{SiloPressure, SiloPressureInput, SiloWall, SiloWallSection, granular_silo_pressure};

@@ -1,0 +1,13 @@
+# VDI 3805 Part 32 outlet and setting records
+
+Eight November 2016, April 2019 and July 2019 corrections now appear in the correction registry, feed the VDI Part 32 product assessment, and appear under the bilingual manifold and collector section of the Norms overview. The assessment uses the selected correction month.
+
+- Record `710.03` checks the field 16 flag for order-number relevance and the field 17 component code from Table 2. Field 15 remains the order-number position.
+- Record `710.04` checks the actuator count per thermostat, including zero for zone-controlled configurations. The relationship to individual zone records remains unverified. Record `710.41` checks that nine retired accessory fields carry no values. The retired tail may be empty or omitted.
+- Records `710.08` and `710.23` check thermostat and material index formats and ranges, plus the positive or default material multiplier. Referenced-record existence is outside these positional checks.
+- Records `710.31` and `710.32` check the published field positions, index range, setting step count, and finite numeric format for numeric settings, coefficient, pressure and flow fields. Positional blanks in numeric fields and the continuous-setting step field are supported.
+- The overview explicitly shows the remaining requirement for applying component-specific field rules to a setting record. That requires an authoritative base-record reference between each setting and a component. The product assessment continues to report full Part 32 field conformance as unverified.
+
+The publisher's issue identifies the base edition as 2013-11 on its cover and repeats 2014-07 in the interior headers. The registry uses the base publication identity from the cover. November correction tables are on PDF pages 5–7, April tables on pages 12–13 and July tables on pages 16–20. The published zone table labels its record inconsistently, so the actuator-count check only verifies the stated count domain. [Publisher correction tables](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_32_verteiler_sammler_072019.pdf)
+
+The compiled production Rust field checker and independent SQLite rules matched all 31 language-agnostic cases, including omitted trailing fields, invalid values and effective-month boundaries. The overview generator and verification passed for all 15 norm families. Part 32 has a native importer and report regression registered for native test execution. Those integration tests and a fresh Play run are pending. The prior VDI subset limit check found zero over-limit units and one near-limit inference test unit.

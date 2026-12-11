@@ -231,10 +231,38 @@ def compare_to_report(doc: dict, climate: dict, report: dict) -> dict:
     return {"ok": len(mismatches) == 0, "mismatches": mismatches, "actual": actual, "qPRef": q_p_ref, "qPLimit": q_p_limit}
 
 
+
+def monthly_photovoltaic_yield_kwh(irradiation, peak, performance):
+    """☀️ Equation 64 independently evaluated with arbitrary precision."""
+    values = tuple(mpmath.mpf(str(value)) for value in (irradiation, peak, performance))
+    if any(not mpmath.isfinite(value) or value < 0 for value in values):
+        return None
+    result = values[0] * values[1] * values[2] / mpmath.mpf("1")
+    return float(result) if result <= mpmath.mpf("1.7976931348623157e308") else None
+
+
 def main(argv: list[str]) -> int:
     if len(argv) == 1:
         assert abs(0.34 * 120.0 - 40.8) < 1e-9
         assert reference_u({"kind": "Wall", "adjacency": "Ground"}) == 0.35
+        vectors = Path(__file__).parents[2] / "🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/☀️pv-yield.tsv"
+        for row in vectors.read_text().splitlines()[1:]:
+            name, irradiation, peak, performance, expected = row.split("\t")
+            actual = monthly_photovoltaic_yield_kwh(irradiation, peak, performance)
+            assert actual == (None if expected == "invalid" else float(expected)), name
+        coefficients = {("mono", False): "0.135", ("mono", True): "0.182", ("poly", False): "0.125", ("poly", True): "0.166"}
+        nameplate = vectors.with_name("☀️pv-peak.tsv")
+        for row in nameplate.read_text().splitlines()[1:]:
+            name, area, cell, year, expected = row.split("\t")
+            area_m2 = mpmath.mpf(area)
+            year = int(year)
+            value = None
+            if mpmath.isfinite(area_m2) and area_m2 > 0 and year > 0:
+                value = area_m2 * mpmath.mpf(coefficients[cell, year >= 2017]) * mpmath.mpf("0.9")
+            if expected == "invalid":
+                assert value is None, name
+            else:
+                assert value is not None and mpmath.almosteq(value, mpmath.mpf(expected)), name
         print("oracle_self_checks_ok")
         return 0
     doc = json.loads(Path(argv[1]).read_text())

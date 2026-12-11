@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
-import {type ScanCursorV1,decodeScanCursorV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+import {fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
 
 const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
  const receipts=await readHintsV1(root,limit);
@@ -360,6 +360,15 @@ for(const row of fixture.eventSources)test(`event source vector: ${row.name}`,()
  }
 });
 
+for(const row of fixture.eventDaemons)test(`event daemon vector: ${row.name}`,()=>{
+ let known:EventDaemonGenerationV1|null=null;
+ for(const [index,step] of row.steps.entries()){
+  const moved=eventDaemonStepV1(known,eventDaemonGenerationV1(step.listing,EVENT_DAEMON_POLICY_V1.program));
+  known=moved.next;
+  expect<unknown>({pid:known?.pid??null,restarted:moved.restarted},`step ${index}`).toEqual({pid:step.pid,restarted:step.restarted});
+ }
+});
+
 test("a directory pass resumes behind the member it stopped at only while the learnt order is the same",()=>{
  const book=new ReplicaBookV1(),table=new DirectoryTableV1(book);
  for(const name of ["","a","a/b","c","c/d"])table.set(name,1);
@@ -377,4 +386,65 @@ test("a directory pass resumes behind the member it stopped at only while the le
  expect(other.resume(stop.position,stop.lastId)).toBe(false);
  expect(other.nameAt(other.next())).toBe("");
  expect(again.resume(0,-1)).toBe(false);
+});
+
+for(const row of fixture.publishSplits)test(`publish split vector: ${row.name}`,()=>{
+ expect(publishSplitV1(row.paths,row.cap)).toEqual({take:row.take,rest:row.rest});
+});
+
+for(const row of fixture.echoReverts)test(`echo revert vector: ${row.name}`,()=>{
+ expect(echoRevertVerdictV1(row.record,row.sha256,row.nowMs,row.windowSeconds,row.held)).toBe(row.verdict);
+});
+
+for(const row of fixture.staleBases)test(`stale base vector: ${row.name}`,()=>{
+ expect(staleBaseVerdictV1(row.baseHlcMs,row.mtimeMs,row.nowMs,row.slackSeconds,row.horizonSeconds)).toBe(row.verdict);
+});
+
+for(const row of fixture.staleContents)test(`stale content vector: ${row.name}`,()=>{
+ expect(staleContentVerdictV1(row.earlier,row.predecessor,row.sha256,row.headSha256,row.base)).toBe(row.verdict);
+});
+
+for(const row of fixture.ringVerdicts)test(`ring vector: ${row.name}`,()=>{
+ expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base,row.sawHead,row.reassert)).toBe(row.verdict);
+});
+
+for(const row of fixture.jumpVerdicts)test(`jump vector: ${row.name}`,()=>{
+ expect(jumpPublishVerdictV1(row.jumpMs,row.mtimeMs)).toBe(row.verdict);
+});
+
+for(const row of fixture.absentHeads)test(`absent head vector: ${row.name}`,()=>{
+ expect(absentHeadVerdictV1(row.operation as "put",row.admitted,row.blobPresent)).toBe(row.verdict);
+});
+
+for(const row of fixture.releaseVerdicts)test(`release vector: ${row.name}`,()=>{
+ expect(heldReleaseVerdictV1(row.ring,row.head,row.sha256,row.base)).toBe(row.verdict);
+});
+
+test("the ring is bounded by the schema policy and pushes newest last",()=>{
+ expect(RECENT_HASH_RING_POLICY_V1).toEqual({depth:12,paths:100000,saved:20000,saveSeconds:30});
+ expect(ringPushV1(["a","b"],"b",3)).toEqual(["a","b"]);
+ expect(ringPushV1(["a","b","c"],"d",3)).toEqual(["b","c","d"]);
+});
+
+test("stale base slack comes from the schema",()=>{expect(STALE_BASE_POLICY_V1.slackSeconds).toBe(120);expect(STALE_BASE_POLICY_V1.horizonSeconds).toBe(2592000);});
+
+test("echo revert window comes from the schema",()=>{expect(ECHO_REVERT_POLICY_V1.windowSeconds).toBe(120);});
+
+for(const row of fixture.publishGates)test(`publish gate vector: ${row.name}`,()=>{
+ expect(publishGateVerdictV1(row.observation as PublishObservationV1,row.floor,(row as {wasHeld?:boolean}).wasHeld??false,(row as {fallback?:boolean}).fallback??false)).toEqual({admit:row.admit,reason:row.reason});
+});
+
+test("the publish floor comes from the schema and the code attests at least the floor",()=>{
+ expect(PUBLISH_FLOOR_POLICY_V1.minimumPublishCode).toBe(2);
+ expect(PUBLISH_FLOOR_POLICY_V1.currentPublishCode).toBeGreaterThanOrEqual(PUBLISH_FLOOR_POLICY_V1.minimumPublishCode);
+});
+
+test("while the daemon runs fallback code the publish gate also holds an origin that attests nothing, level 0 stays held and an attested level stays admitted",()=>{
+ expect(publishGateVerdictV1({state:"missing"},1)).toEqual({admit:true,reason:"missing"});
+ expect(publishGateVerdictV1({state:"missing"},1,false,true)).toEqual({admit:false,reason:"missing"});
+ expect(publishGateVerdictV1({state:"attested",level:null},1,false,true)).toEqual({admit:false,reason:"below"});
+ expect(publishGateVerdictV1({state:"attested",level:2},1,false,true)).toEqual({admit:true,reason:"ok"});
+ expect(publishGateVerdictV1({state:"unreadable"},1,true,true)).toEqual({admit:false,reason:"unreadable"});
+ for(const source of ["last-good","snapshot","store"])expect(fallbackCodeV1({SEMIO_FLEET_BOOT_SOURCE:source})).toBe(true);
+ for(const source of ["worktree",undefined,""])expect(fallbackCodeV1({SEMIO_FLEET_BOOT_SOURCE:source})).toBe(false);
 });

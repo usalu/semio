@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Gis Gismap Windows Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-gis-gismap-windows` (✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0533 expected value, found struct variant `geojson::Value::Point` (🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/📦️packages/🦀️rust/./././././../../🧪️tests/🔬️unit/🦀️.rs:70). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml --jobs 1 -p semio-s-artifact-gis-gismap-config -p semio-s-artifact-gis-gismap-gis2d -p semio-s-artifact-gis-gismap-terminology-tests -p semio-s-artifact-gis-gismap-gis2d-unit-tests -p semio-s-artifact-gis-gismap-windows -p semio-s-artifact-gis-gismap-gismap -p semio-s-artifact-gis-gismap-demo-asset -p semio-s-artifact-gis-gismap-snapshot-records -p semio-s-artifact-gis-gismap-pdf-export -p semio-s-artifact-gis-gismap-inferences -p semio-s-artifact-gis-gismap-tests -p semio-s-artifact-gis-gismap-schema -p semio-s-artifact-gis-gismap-snapshot -p semio-s-artifact-gis-gismap-mutations -p semio-s-artifact-gis-gismap-mut-family -p semio-s-artifact-gis-gismap-mut-any -p semio-s-artifact-gis-gismap-mcp -p semio-s-artifact-gis-gismap -p semio-s-artifact-gis-gismap-tile-coordinates`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 06:55:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-gis-gismap-windows` (✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0533 expected value, found struct variant `geojson::Value::Point` (🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/📦️packages/🦀️rust/./././././../../🧪️tests/🔬️unit/🦀️.rs:70). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml --jobs 1 -p semio-s-artifact-gis-gismap-config -p semio-s-artifact-gis-gismap-gis2d -p semio-s-artifact-gis-gismap-terminology-tests -p semio-s-artifact-gis-gismap-gis2d-unit-tests -p semio-s-artifact-gis-gismap-windows -p semio-s-artifact-gis-gismap-gismap -p semio-s-artifact-gis-gismap-demo-asset -p semio-s-artifact-gis-gismap-snapshot-records -p semio-s-artifact-gis-gismap-pdf-export -p semio-s-artifact-gis-gismap-inferences -p semio-s-artifact-gis-gismap-tests -p semio-s-artifact-gis-gismap-schema -p semio-s-artifact-gis-gismap-snapshot -p semio-s-artifact-gis-gismap-mutations -p semio-s-artifact-gis-gismap-mut-family -p semio-s-artifact-gis-gismap-mut-any -p semio-s-artifact-gis-gismap-mcp -p semio-s-artifact-gis-gismap -p semio-s-artifact-gis-gismap-tile-coordinates`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

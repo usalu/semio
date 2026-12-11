@@ -22,7 +22,7 @@
           "comfortCategory": null,
           "pollutionClass": null,
           "comfortModel": null,
-          "tOpWinterC": 21.0,
+          "tOpWinterC": 21,
           "tOpSummerC": null,
           "airSpeedMS": null,
           "clothingClo": null,
@@ -36,7 +36,11 @@
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": null
+          "clearUnoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

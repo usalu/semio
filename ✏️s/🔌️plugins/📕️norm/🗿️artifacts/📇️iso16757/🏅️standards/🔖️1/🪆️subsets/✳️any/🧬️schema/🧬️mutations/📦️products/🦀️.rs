@@ -54,6 +54,8 @@ pub mod retire_product_group {
     #[path = "../🧹️retire-product-group/🦠️mutation/🦀️.rs"]
     pub mod mutation;
 }
+#[path = "../🖼️set-product-type5-evidence/🦀️.rs"]
+pub mod set_product_type5_evidence;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_iso16757_mut_products_taxonomy::{introduce_product_class, introduce_product_series, rename_product_group, retire_product_class, retire_product_series};

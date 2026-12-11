@@ -90,3 +90,32 @@ fn borrowed_binary_source_keeps_original_input_and_debits_actual_work(){
 fn strict_nested_codec_observes_canonical_varints_without_changing_generic_acceptance(){
  let law:serde_json::Value=serde_json::from_str(include_str!("borrowed.json")).unwrap();for row in law["canonicalVarints"].as_array().unwrap(){let input=row["wire"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap()as u8).collect::<Vec<_>>();let mut offset=0;let mut atom=OriginalCommandVarint::default();for _ in 0..32{if atom.value().is_some(){break}let turn=atom.step(&mut OriginalBinarySlice::new(&input,&mut offset).unwrap(),grant(),1);assert!(turn.work<=1);assert!(turn.result.is_ok());}assert!(atom.value().is_some());assert_eq!(atom.canonical(),row["canonical"].as_bool());assert_eq!(offset,input.len());}
 }
+#[test]
+fn paged_field_copy_preserves_denied_frontier_and_fragment_bytes() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("paged-field.json")).unwrap();
+ let bytes: Vec<u8> = (0..law["length"].as_u64().unwrap()).map(|i| (i % law["period"].as_u64().unwrap()) as u8).collect();
+ let mut pages = CommandPageSet::try_new(2).unwrap();
+ for chunk in bytes.chunks(COMMAND_PAGE_MAXIMUM_BYTES) { pages.try_push(FixedCommandPage::try_copy_from(chunk).unwrap()).unwrap(); }
+ let mut reader = PagedCommandReader::new(PagedCommand::try_from_pages(pages).unwrap());
+ let mut output = semio_framework_value::paged::PagedBytes::<10000>::default();
+ assert_eq!(law["maximum"].as_u64().unwrap(),10000);
+ let stock = grant();
+ let denied = Grant { maximum_items: 0, ..stock };
+ let mut wallet = semio_framework_value::AuthoringWallet::new(stock, 1 << 28);
+ for grant in [denied,Grant{maximum_depth:0,..stock},Grant{maximum_copy_bytes:0,..stock},Grant{maximum_capacity_bytes:0,..stock}] {
+  let (turn,heap)=observed(||wallet.run(grant, 100000, |effect| reader.copy_paged_source_step(&mut output, bytes.len(), effect)).unwrap().unwrap().output);
+  assert_eq!(turn.result.unwrap(), Default::default()); assert_eq!(heap,(0,0)); assert_eq!(reader.offset,0); assert_eq!(output.len(),0);
+ }
+ for _ in 0..10000 {
+  if output.len() == bytes.len() { break; }
+  if reader.source_page_exhausted() { reader.release_consumed_source_step(stock, 100000).result.unwrap(); continue; }
+  let (offset,length)=(reader.offset,output.len());
+  let (denial,heap)=observed(||wallet.run(denied,100000,|effect|reader.copy_paged_source_step(&mut output,bytes.len(),effect)).unwrap().unwrap().output);
+  assert_eq!(denial.result.unwrap(),Default::default()); assert_eq!(heap,(0,0)); assert_eq!((reader.offset,output.len()),(offset,length));
+  let (turn,heap)=observed(||wallet.run(stock, 100000, |effect| reader.copy_paged_source_step(&mut output, bytes.len(), effect)).unwrap().unwrap().output);
+  let progress=turn.result.unwrap(); assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes)); assert!(progress.fits(stock));
+ }
+ assert_eq!(output.len(), bytes.len());
+ use semio_framework_value::ByteReadSource;
+ for (index, expected) in bytes.iter().enumerate() { assert_eq!(output.byte_at(index), Some(*expected)); }
+}

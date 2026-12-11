@@ -19,4 +19,5 @@ def reload_at(case,step,horizon):
 
 if __name__=="__main__":
     fixture=json.load(sys.stdin)
+    if len(sys.argv)>1: json.dump([c["sweeping"] and c["dueSeconds"]<c["limitSeconds"] for c in fixture["sweepDeferral"]],sys.stdout); sys.exit(0)
     json.dump([reload_at(case,fixture["stepSeconds"],fixture["horizonSeconds"]) for case in fixture["cases"]],sys.stdout)

@@ -1,0 +1,73 @@
+[
+  {
+    "window": "elsewhere",
+    "tool": "select",
+    "funded": true,
+    "active": true
+  },
+  {
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "funded": true,
+    "active": true
+  },
+  {
+    "window": null,
+    "tool": "shapeRect",
+    "funded": true,
+    "active": true
+  },
+  {
+    "window": "blueprint",
+    "tool": "select",
+    "funded": false,
+    "active": true
+  },
+  {
+    "window": null,
+    "tool": "select",
+    "funded": true,
+    "active": false
+  },
+  {
+    "reset": true,
+    "window": "blueprint",
+    "tool": "select",
+    "funded": true,
+    "active": false
+  },
+  {
+    "reset": true,
+    "action": "setActiveUtility",
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "utility": "pan",
+    "funded": false,
+    "active": true
+  },
+  {
+    "action": "setActiveUtility",
+    "window": "elsewhere",
+    "tool": "shapeRect",
+    "utility": "pan",
+    "funded": true,
+    "active": true
+  },
+  {
+    "action": "setActiveUtility",
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "utility": "pan",
+    "funded": true,
+    "active": false
+  },
+  {
+    "reset": true,
+    "action": "setActiveUtility",
+    "window": "blueprint",
+    "tool": "shapeRect",
+    "utility": null,
+    "funded": true,
+    "active": true
+  }
+]

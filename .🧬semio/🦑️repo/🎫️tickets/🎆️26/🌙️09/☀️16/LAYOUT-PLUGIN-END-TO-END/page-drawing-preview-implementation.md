@@ -1,0 +1,5 @@
+# Page Drawing Live Preview
+
+The active Drawing shape exposes a fixed-size preview bound to its exact window, selected utility, parent and child source identities and revisions, including the qualified page-reference identity. Layout render work probes the current child-content table one slot per turn, compares the current member identity and revision to the original prepared source and projects the Drawing points into the same page canvas as the committed drawing. A bounded fixed-buffer overlay is admitted through the renderer's retained grant; it does not change the document snapshot.
+
+The neutral JSON fixture covers line, rectangle, ellipse, invalid dimensions and bounded output. Its four expected coordinate rows passed an independent JavaScript calculation. The Rust fixture and mounted render path have not been compiled or run; no heavyweight build was started because the shared host lease was already blocked. Mounted preview behavior, rerender invalidation, and retirement remain unverified.

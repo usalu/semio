@@ -1,0 +1,16 @@
+{
+  "month": 0,
+  "days": 31,
+  "horizontalIrradianceWM2": 100,
+  "grossAreaM2": 10,
+  "gValue": 0.5,
+  "shadingFactor": 0.8,
+  "cases": [
+    {"name": "unset", "ratio": null, "gainKwh": 297.6, "unverified": true},
+    {"name": "opaque fraction", "ratio": 0, "gainKwh": 0, "unverified": false},
+    {"name": "authored fraction", "ratio": 0.7, "gainKwh": 208.32, "unverified": false},
+    {"name": "entire area transparent", "ratio": 1, "gainKwh": 297.6, "unverified": false},
+    {"name": "negative ratio", "ratio": -0.01, "gainKwh": 297.6, "unverified": true},
+    {"name": "ratio above one", "ratio": 1.01, "gainKwh": 297.6, "unverified": true}
+  ]
+}

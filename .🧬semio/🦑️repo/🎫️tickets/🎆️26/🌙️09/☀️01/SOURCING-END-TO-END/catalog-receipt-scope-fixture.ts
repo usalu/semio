@@ -1,0 +1,12 @@
+import { strict as assert } from "node:assert";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { registryCatalogInputView, loadCatalogTaxonomy } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
+import { recordingCatalogViewV1, catalogReceiptHoldsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts";
+const root = resolve(import.meta.dir, "🗑️generated/catalog-scope-fixture");
+rmSync(root,{recursive:true,force:true}); mkdirSync(join(root,"a/b/c/d/e"),{recursive:true});
+const view = registryCatalogInputView(root, loadCatalogTaxonomy());
+const recording=recordingCatalogViewV1(view,root); recording.view.entries(""); recording.view.entries("a/b/c/d/e"); const inputs=recording.observations(); const receipt={version:2 as const,generator:"",outputs:"",inputs};
+mkdirSync(join(root,"target")); assert.equal(catalogReceiptHoldsV1(receipt,registryCatalogInputView(root,loadCatalogTaxonomy()),root),true,"ignored entry must not invalidate"); rmSync(join(root,"target"),{recursive:true});
+mkdirSync(join(root,"a/b/c/d/e/new-owner")); assert.equal(catalogReceiptHoldsV1(receipt,registryCatalogInputView(root,loadCatalogTaxonomy()),root),false,"new deep owner must invalidate"); console.log("semantic directory witnesses passed");
+rmSync(root,{recursive:true,force:true});

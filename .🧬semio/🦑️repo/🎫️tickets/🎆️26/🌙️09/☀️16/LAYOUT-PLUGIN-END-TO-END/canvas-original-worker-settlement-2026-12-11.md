@@ -1,0 +1,7 @@
+# Canvas Original Worker Settlement
+
+A direct Canvas2d worker port reads `failed` as a terminal reply. A malformed read or corrupt page previously emitted that reply while the Store still owned the read and had just requested cancellation on the Hub. This surfaced as a false admission slot for the successor. The direct channel now reports the failure only after Hub terminal or loss of the exact socket. The signed private receipt sink still fails promptly and the Store retains its Hub ownership through cleanup.
+
+The two fixture cases reproduced the early direct reply in `20261210T230458821Z-56175-9zgj0s`. The Store worker then passed all 11 cases in `20261210T230522365Z-56652-9kfkpy`. The actual signed caller and Store worker closed and replaced the right owner in all four existing tests in `20261210T230545528Z-57133-5om1lt`. These execute the actual TypeScript handlers using controlled sockets. The final neutral direct-settlement fixture passed through the same Store suite in `20261210T230712939Z-58931-pftsxf` and independently through SQLite in `20261210T230712937Z-58932-7tirjn`.
+
+If a send fails after the remote open, Store tries cancellation while retaining the loan. The exact socket is closed if cancellation cannot be sent, so a failed read cannot clear the loan while its remote owner is still live. The regression failed before repair in `20261210T230918442Z-61403-ek5m80`. The Store then passed all 12 tests in `20261210T230940152Z-61806-sypek8` and the signed caller suite passed all four in `20261210T230940152Z-61805-tvq4jq`.

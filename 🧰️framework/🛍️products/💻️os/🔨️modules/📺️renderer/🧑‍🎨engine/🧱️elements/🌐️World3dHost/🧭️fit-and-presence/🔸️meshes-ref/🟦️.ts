@@ -6,7 +6,7 @@ import { DEFAULT_LOD_GRID_FACTOR, type WorldCameraState } from "@semio-tech/fram
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../../../📐️Canvas2dHost/🟢️shared/🟦️.tsx";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { suggestionMenuOwnsWindow, suggestionPopupOwnsWindow } from "../../../🎣️suggestion-submenu/🟦️.ts";
-import { mergeWorldViewportCamera, worldCameraSetCameraDispatchArgs } from "../../🔭️scene-schema/🟦️.ts";
+import { mergeWorldViewportCamera, shouldDispatchWorldCamera, worldCameraSetCameraDispatchArgs } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dMarkerInteractionTarget, world3dMarqueeMethod } from "../../🔗️instance-selection/🟦️.ts";
 import { gumballConfigForTransformMode, WORLD_GUMBALL_IDLE, type WorldGumballGesture } from "../../🧮️gumball-math/🟦️.ts";
 import { MARQUEE_DRAG_THRESHOLD_PX, paneSuffixFromSurfaceId, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
@@ -122,6 +122,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const cameraDispatchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sendWorldCameraRef = useRef<(state: WorldCameraState) => unknown>(() => undefined);
   sendWorldCameraRef.current = (state) => {
+    if (!shouldDispatchWorldCamera(state, lastDispatchedWorldCameraRef.current ?? sceneCamera)) return undefined;
     lastDispatchedWorldCameraRef.current = state;
     retainViewport({ lastDispatchedCamera: state });
     return dispatchSettled("setCamera", worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, state));

@@ -1,6 +1,6 @@
 export CARGO_TARGET_DIR='G:\t\s'
 export CARGO_BUILD_BUILD_DIR='G:\t\sb'
-export CARGO_BUILD_RUSTC=rustc
+
 export CARGO_BUILD_RUSTC_WRAPPER=
 export RUSTC_WRAPPER=
 export TMP='G:\t\tmp'

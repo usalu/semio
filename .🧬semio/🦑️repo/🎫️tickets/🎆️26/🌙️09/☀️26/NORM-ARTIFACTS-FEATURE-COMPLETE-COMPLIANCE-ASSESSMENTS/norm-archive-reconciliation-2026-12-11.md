@@ -1,0 +1,10 @@
+# Norm Archive Reconciliation
+
+The first 51-file archive and source pass at 03:35 UTC exposed five failures during coordinator replay. EN 1993's aggregate schema had lost the case collection, and the overview trace had lost V-453, the link to single-angle case C93-33. The trace restoration used SHA-verified JSON and Rust twins and preserved the existing rows, while reinstating the authored connection description and four cautions for estimated Class 4 values. Independent trace census recorded 1,115 target IDs and 56 explicitly unmodelled rows across all 15 families. The focused case-link check passed 72 assertions in run `20261211T033910494Z-63170-n2mun0`.
+
+EN 1997's six precaution set and clear members were restored across the four authored diff facets, with the focused test passing. The VDI command demo uses the registered `blatt-3` example; both tests now check the actual authored session. The EN 1996 SQLite suite passed all 58 tests with the original fixture and production source. Its earlier aggregate failure gave insufficient detail to establish a cause.
+
+A second 51-file run at 03:39 UTC used a 60-second Bun timeout to allow for host contention. It passed 582 tests with zero failures, and 46 hosted browser tests remained skipped because the run had no live Play URL. Evidence is `20261211T033941419Z-64420-exba6o`. [EN 1993 root facet evidence](en1993-root-facet-recovery-2026-12-11.md) and [EN 1997 evidence](en1997-footing-patch-repair-2026-12-11.md)
+
+
+The next wave also removed 16 DIN 4108 trace rows and three EN 1998 case links. DIN 4108's two twins were merged against retained hashes, preserving current roof and airtightness limitations and restoring the separate roof, rain and mould sections. The two EN 1998 twins again carry cases C98-30 through C98-32 and their stated assessment limits. The independent census returned to 1,115 IDs, and the catalogue-link check passed all 72 assertions again at 03:48 UTC. Evidence is `20261211T034859781Z-83109-0nr57m` and `20261211T034859787Z-83105-wn51v2`.

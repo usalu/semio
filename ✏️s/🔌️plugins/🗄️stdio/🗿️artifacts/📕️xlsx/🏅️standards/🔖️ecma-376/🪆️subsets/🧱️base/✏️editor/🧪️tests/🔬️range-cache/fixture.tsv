@@ -1,0 +1,6 @@
+2	3	number	0
+2	4	empty	
+2	5	string	
+3	3	error	#DIV/0!
+3	4	boolean	false
+3	5	number	12.5

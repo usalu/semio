@@ -16,6 +16,11 @@ def weight(subject):
     return max(subject["megabytes"], subject.get("nonresidentMegabytes") or 0, subject.get("stoppedFootprintMegabytes") or 0)
 
 
+def hard(host):
+    swap = host.get("swapUsedMegabytes")
+    return host["pressure"] != "normal" and swap is not None and swap >= host["totalMegabytes"] * POLICY["memorySwapHardBasisPoints"] // 10000
+
+
 def active(host):
     total = host["totalMegabytes"]
     low = host["availableMegabytes"] < total * POLICY["memoryLowAvailableBasisPoints"] // 10000
@@ -24,7 +29,7 @@ def active(host):
         or (host.get("swapGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
         or (host.get("compressedGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
     )
-    return host["pressure"] == "critical" or (low and moving)
+    return host["pressure"] == "critical" or hard(host) or (low and moving)
 
 
 def sheltered(subject):
@@ -46,7 +51,7 @@ def tier(subject):
 
 
 def queued(subject):
-    return subject.get("admission") is not None and subject.get("grantMegabytes") is None and not subject.get("service")
+    return subject.get("admission") is not None and subject.get("grantMegabytes") is None and not subject.get("service") and subject.get("unadmitted") != "refused"
 
 
 def owned(host):
@@ -75,7 +80,7 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
         and now
     )
     guard_line = min(POLICY["guardMaximumMegabytes"], max(POLICY["guardMinimumMegabytes"], total * POLICY["guardBasisPoints"] // 10000))
-    short = host["pressure"] == "critical" or swap_sustained or host["availableMegabytes"] < guard_line
+    short = host["pressure"] == "critical" or swap_sustained or hard(host) or host["availableMegabytes"] < guard_line
     moving = short or (host.get("compressedGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
     depths = []
     guards = []
@@ -98,7 +103,7 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
             "swap-exhausted",
         )
     reach = max([POLICY["memoryDeficitMinimumMegabytes"]] + guards)
-    floor = max(POLICY["memoryVictimMinimumMegabytes"], reach * POLICY["memoryVictimDeficitBasisPoints"] // 10000)
+    floor = POLICY["memoryVictimMinimumMegabytes"] if hard(host) else max(POLICY["memoryVictimMinimumMegabytes"], reach * POLICY["memoryVictimDeficitBasisPoints"] // 10000)
     worsening = (host.get("compressedGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"] or (host.get("swapGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
     eligible = [s for s in subjects if not s.get("infrastructure") and not s.get("door") and not sheltered(s) and s["canCancel"] and not queued(s) and weight(s) >= max(floor, POLICY["memoryVictimTinyMegabytes"]) and s["id"] not in pending and s.get("label") not in POLICY["memoryProtectedLabels"]]
     everyone = eligible
@@ -124,7 +129,7 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
             ours = sum(s["nonresidentMegabytes"] for s in subjects if not s["suspended"])
         else:
             ours = None
-        unmanaged = not exhausted_now and trigger in ("swap-churn", "swap-ceiling") and (ours is None or ours * 10000 < POLICY["memoryChurnManagedShareBasisPoints"] * ((host.get("compressedMegabytes") or 0) + swap_used))
+        unmanaged = not exhausted_now and not hard(host) and trigger in ("swap-churn", "swap-ceiling") and (ours is None or ours * 10000 < POLICY["memoryChurnManagedShareBasisPoints"] * ((host.get("compressedMegabytes") or 0) + swap_used))
         per_tick = POLICY["memoryTerminateMaximumPerTick"] if worsening else 1
         acted = 0
         deferred = []

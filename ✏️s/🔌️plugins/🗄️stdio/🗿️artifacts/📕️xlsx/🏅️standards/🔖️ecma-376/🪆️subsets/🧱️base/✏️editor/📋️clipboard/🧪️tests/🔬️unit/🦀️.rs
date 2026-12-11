@@ -64,14 +64,50 @@ fn at(column: u32, row: u32, sheet: usize) -> PastePlacement {
 
 #[test]
 fn a_range_copies_as_displayed_tab_separated_text_and_a_native_packet_keeping_formulas() {
-    let fragment = copy(&base(), &ids(&["rId1!A1", "rId1!B3"]), "test").unwrap();
+    let fragment = copy(&base(), &ids(&["rId1!A1", "rId1!B1", "rId1!A2", "rId1!B2", "rId1!A3", "rId1!B3"]), "test").unwrap();
     assert_eq!(fragment.dsl_text, "Name\t10\n\t20\n\t30");
     assert_eq!(fragment.label, "Sheet1!A1:B3");
     assert_eq!(fragment.schema, SCHEMA);
     let packet: serde_json::Value = serde_json::from_slice(fragment.pack_bytes.as_deref().unwrap()).unwrap();
-    assert_eq!(packet["cells"], serde_json::json!([["Name", "10"], ["", "20"], ["", "=SUM(B1:B2)"]]));
+    assert_eq!(packet["cells"], serde_json::json!([["Name", 10.0], [null, 20.0], [null, {"formula": "SUM(B1:B2)"}]]));
     assert_eq!((packet["sheet"].as_str(), packet["row"].as_u64(), packet["column"].as_u64()), (Some("Sheet1"), Some(1), Some(0)));
     assert_eq!(copy(&base(), &ids(&["rId1!B2"]), "test").unwrap().dsl_text, "20");
+}
+
+#[test]
+fn native_clipboard_distinguishes_error_values_from_the_same_literal_text() {
+    use calamine::{Data, Reader};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/typed-cells.json")).unwrap();
+    let error = fixture["error"].as_str().unwrap();
+    let error_value = XlsxCellValue::Error(error.into());
+    let literal = XlsxCellValue::InlineString(error.into());
+    let snapshot = build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![
+            XlsxSheet { name: "Source".into(), cells: vec![cell(1, 0, error_value.clone()), cell(2, 0, literal.clone())] },
+            XlsxSheet { name: "Target".into(), cells: vec![cell(1, 0, literal.clone()), cell(2, 0, error_value.clone())] },
+        ],
+        shared_strings: Vec::new(),
+    });
+    let source = serde_json::from_value::<Vec<String>>(fixture["source"].clone()).unwrap();
+    let fragment = copy(&snapshot, &source, "test").unwrap();
+    assert_eq!(fragment.dsl_text, fixture["plainText"].as_str().unwrap());
+    assert_eq!(serde_json::from_slice::<serde_json::Value>(fragment.pack_bytes.as_ref().unwrap()).unwrap(), fixture["nativePacket"]);
+
+    let operations = paste(&snapshot, &fragment, &at(0, 1, 1), PREFIX).unwrap();
+    let pasted = applied(&snapshot, &operations);
+    assert_eq!(value(&pasted, "Target", 1, 0), Some(error_value));
+    assert_eq!(value(&pasted, "Target", 2, 0), Some(literal.clone()));
+    assert_eq!(undone(&snapshot, &operations), snapshot);
+
+    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(encode_xlsx(&pasted).unwrap())).unwrap();
+    let cells = oracle.worksheet_range("Target").unwrap();
+    assert!(matches!(cells.get_value((0, 0)), Some(Data::Error(_))));
+    assert_eq!(cells.get_value((1, 0)), Some(&Data::String(error.into())));
+
+    let text_operations = paste(&snapshot, &text_fragment(&fragment.dsl_text), &at(0, 1, 1), PREFIX).unwrap();
+    let text_pasted = applied(&snapshot, &text_operations);
+    assert_eq!(value(&text_pasted, "Target", 1, 0), Some(literal.clone()));
+    assert_eq!(value(&text_pasted, "Target", 2, 0), Some(literal));
 }
 
 #[test]
@@ -102,6 +138,27 @@ fn cut_clears_the_selected_cells_recalculates_dependents_and_undoes_in_one_step(
     assert_eq!(value(&cleared, "Sheet1", 1, 0), Some(XlsxCellValue::InlineString("Name".into())));
     assert_eq!(undone(&snapshot, &mutations), snapshot);
     assert!(cut(&snapshot, &ids(&["rId1!D9"]), PREFIX).is_empty(), "vacant cells have nothing to clear");
+}
+
+#[test]
+fn disjoint_picks_leave_neighboring_cells_out_of_copy_and_cut() {
+    use calamine::{Data, Reader};
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let case = &fixture["disjointPick"];
+    let snapshot = base();
+    for key in ["selected", "selectedWithDuplicate"] {
+        let selected: Vec<String> = serde_json::from_value(case[key].clone()).unwrap();
+        assert!(matches!(copy(&snapshot, &selected, "test"), Err(ClipboardError::Refused(fault)) if fault.code.as_str() == "stdio.xlsx.clipboard.disjoint-selection"));
+        let mutations = cut(&snapshot, &selected, PREFIX);
+        assert!(mutations.is_empty());
+        let bytes = encode_xlsx(&applied(&snapshot, &mutations)).unwrap();
+        let mut book: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let values = book.worksheet_range(case["worksheet"].as_str().unwrap()).unwrap();
+        let cell = &case["unselectedCell"];
+        let row = cell["row"].as_u64().unwrap() as u32 - 1;
+        let column = cell["column"].as_u64().unwrap() as u32;
+        assert_eq!(values.get_value((row, column)), Some(&Data::Float(cell["value"].as_f64().unwrap())));
+    }
 }
 
 #[test]
@@ -210,7 +267,7 @@ async fn clipboard_operations_respect_array_group_boundaries_in_both_profiles() 
         assert_eq!(undone(&snapshot, &refilled.artifact_mutations), snapshot);
         assert!(cut(&snapshot, &ids(&["rId1!B3", "rId1!B4"]), PREFIX).is_empty());
         assert!(paste(&snapshot, &text_fragment("99"), &at(1, 3, 0), PREFIX).is_err());
-        let cleared = cut(&snapshot, &ids(&["rId1!B2", "rId1!B4"]), PREFIX);
+        let cleared = cut(&snapshot, &ids(&["rId1!B2", "rId1!B3", "rId1!B4"]), PREFIX);
         assert!(!cleared.is_empty(), "{profile} the complete selection can clear the sparse array");
         let after_clear = applied(&snapshot, &cleared);
         assert!((2..=4).all(|row| value(&after_clear, sheet, row, 1).is_none()));
@@ -231,7 +288,7 @@ async fn clipboard_operations_respect_array_group_boundaries_in_both_profiles() 
 #[test]
 fn a_native_paste_writes_values_and_keeps_formulas_as_formulas_that_recalculate() {
     let snapshot = base();
-    let fragment = copy(&snapshot, &ids(&["rId1!B1", "rId1!B3"]), "test").unwrap();
+    let fragment = copy(&snapshot, &ids(&["rId1!B1", "rId1!B2", "rId1!B3"]), "test").unwrap();
     let mutations = paste(&snapshot, &fragment, &at(3, 1, 1), PREFIX).unwrap();
     let pasted = applied(&snapshot, &mutations);
     assert_eq!(value(&pasted, "Data!1", 1, 3), Some(XlsxCellValue::Number(10.0)));
@@ -265,6 +322,41 @@ fn outside_tab_separated_text_parses_exactly_like_the_independent_fixture_rows()
         assert_eq!(parse_tab_separated(&tab_separated(&expected)).unwrap(), expected, "{} survives a round trip", case["id"]);
     }
     assert!(parse_tab_separated("\"open").is_err());
+}
+
+#[test]
+fn copied_tab_separated_text_respects_the_escaped_byte_capacity() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let capacity = &fixture["tabSeparatedOutputCapacity"];
+    let rows = capacity["recordCount"].as_u64().unwrap() as u32;
+    let token = capacity["fieldToken"].as_str().unwrap();
+    let snapshot = |case: &str| {
+        let field = token.repeat(capacity[case].as_u64().unwrap() as usize);
+        build_minimal_xlsx(XlsxWorkbook {
+            sheets: vec![XlsxSheet {
+                name: "Sheet1".into(),
+                cells: (1..=rows).map(|row| cell(row, 0, XlsxCellValue::Formula {
+                    expr: "SUM(0)".into(),
+                    cached: Some(Box::new(XlsxCellValue::InlineString(field.clone()))),
+                })).collect(),
+            }],
+            ..Default::default()
+        })
+    };
+    let selection: Vec<_> = (1..=rows).map(|row| format!("rId1!A{row}")).collect();
+    let accepted = copy(&snapshot("acceptedTokenCount"), &selection, "test").unwrap();
+    assert_eq!(accepted.dsl_text.len() as u64, capacity["acceptedBytes"].as_u64().unwrap());
+    assert!(matches!(copy(&snapshot("rejectedTokenCount"), &selection, "test"), Err(ClipboardError::ParseFailed(_))));
+}
+
+#[test]
+fn outside_tab_separated_text_respects_the_cell_capacity() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let limit = &fixture["tabSeparatedCapacity"];
+    let record = limit["record"].as_str().unwrap();
+    let allowed = limit["allowedRecords"].as_u64().unwrap() as usize;
+    assert_eq!(parse_tab_separated(&record.repeat(allowed)).unwrap().len(), allowed);
+    assert!(parse_tab_separated(&record.repeat(allowed + 1)).is_err());
 }
 
 #[test]
@@ -317,12 +409,37 @@ fn pasted_text_infers_types_identically_to_typed_entry_and_saves_what_calamine_a
 }
 
 #[test]
+fn a_paste_skips_vacancies_and_unchanged_cells_while_refreshing_changed_inputs() {
+    use calamine::{Data, Reader};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/no-op-paste.json")).unwrap();
+    let snapshot = base();
+    let paste_text = |key: &str| paste(&snapshot, &text_fragment(fixture[key].as_str().unwrap()), &at(0, 1, 0), PREFIX).unwrap();
+    assert!(paste_text("unchanged").is_empty());
+    let changes = paste_text("changed");
+    assert_eq!(changes.len(), 2);
+    let next = applied(&snapshot, &changes);
+    let expected_input = fixture["input"].as_f64().unwrap();
+    let expected_formula = fixture["formula"].as_str().unwrap();
+    let expected_cache = fixture["cache"].as_f64().unwrap();
+    assert_eq!(value(&next, "Sheet1", 2, 0), None);
+    assert_eq!(value(&next, "Sheet1", 2, 1), Some(XlsxCellValue::Number(expected_input)));
+    assert_eq!(value(&next, "Sheet1", 3, 1), Some(formula(expected_formula, expected_cache)));
+    assert_eq!(undone(&snapshot, &changes), snapshot);
+    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(encode_xlsx(&next).unwrap())).unwrap();
+    let cells = oracle.worksheet_range("Sheet1").unwrap();
+    assert!(matches!(cells.get_value((1, 0)), Some(Data::Empty) | None));
+    assert_eq!(cells.get_value((1, 1)), Some(&Data::Float(expected_input)));
+    assert_eq!(cells.get_value((2, 1)), Some(&Data::Float(expected_cache)));
+    assert_eq!(oracle.worksheet_formula("Sheet1").unwrap().get_value((2, 1)).map(String::as_str), Some(expected_formula));
+}
+
+#[test]
 fn a_native_round_trip_through_copy_and_paste_reproduces_text_that_only_looks_like_other_types() {
     let snapshot = build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![cell(1, 0, XlsxCellValue::InlineString("007".into())), cell(1, 1, XlsxCellValue::InlineString("=literal".into())), cell(1, 2, XlsxCellValue::Boolean(true)), cell(1, 3, XlsxCellValue::InlineString("tab\there".into()))] }],
         ..Default::default()
     });
-    let fragment = copy(&snapshot, &ids(&["rId1!A1", "rId1!D1"]), "test").unwrap();
+    let fragment = copy(&snapshot, &ids(&["rId1!A1", "rId1!B1", "rId1!C1", "rId1!D1"]), "test").unwrap();
     assert_eq!(fragment.dsl_text, "007\t=literal\tTRUE\t\"tab\there\"");
     let copied = applied(&snapshot, &paste(&snapshot, &fragment, &at(0, 3, 0), PREFIX).unwrap());
     for column in 0..4 {
@@ -414,6 +531,34 @@ fn a_native_paste_moves_relative_references_with_the_offset_and_keeps_absolute_o
 }
 
 #[test]
+fn clipboard_copy_reads_arrays_from_the_selected_worksheet_part() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let case = &fixture["arrayCopyByRelationship"];
+    let parts = case["parts"].as_array().unwrap();
+    let title = case["worksheetName"].as_str().unwrap();
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook {
+        sheets: parts.iter().map(|_| XlsxSheet { name: title.into(), cells: Vec::new() }).collect(),
+        ..Default::default()
+    });
+    for part in parts {
+        let path = part["path"].as_str().unwrap();
+        snapshot.xml_parts.iter_mut().find(|entry| entry.path == path).unwrap().document =
+            xml_document_from_text(part["xml"].as_str().unwrap()).unwrap();
+    }
+    let protected = ids(&[case["protectedPick"].as_str().unwrap()]);
+    assert!(matches!(copy(&snapshot, &protected, "test"), Err(ClipboardError::Refused(fault)) if fault.code.as_str() == "stdio.xlsx.clipboard.array-partial"));
+    let selected = ids(&[case["selectedPick"].as_str().unwrap()]);
+    let fragment = copy(&snapshot, &selected, "test").unwrap();
+    assert_eq!(fragment.dsl_text, case["expectedText"].as_str().unwrap());
+    assert_eq!(serde_json::from_slice::<serde_json::Value>(fragment.pack_bytes.as_ref().unwrap()).unwrap()["arrays"], serde_json::json!([]));
+    let cut_picks: Vec<String> = serde_json::from_value(case["cutPicks"].clone()).unwrap();
+    assert!(cut(&snapshot, &cut_picks, PREFIX).is_empty());
+    let (column, row, ordinal): (u32, u32, usize) = serde_json::from_value(case["pasteTarget"].clone()).unwrap();
+    assert!(matches!(paste(&snapshot, &fragment, &at(column, row, ordinal), PREFIX), Err(ClipboardError::ParseFailed(_))));
+}
+
+#[test]
 fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
     use calamine::Reader;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::stamp_workbook_namespaces;
@@ -429,7 +574,7 @@ fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
         for selected in [ids(&["rId1!B2", "rId1!B3"]), ids(&["rId1!B3"])] {
             assert!(matches!(copy(&snapshot, &selected, "test"), Err(ClipboardError::Refused(fault)) if fault.code.as_str() == "stdio.xlsx.clipboard.array-partial"));
         }
-        let fragment = copy(&snapshot, &ids(&["rId1!A2", "rId1!B4"]), "test").unwrap();
+        let fragment = copy(&snapshot, &ids(&["rId1!A2", "rId1!B2", "rId1!A3", "rId1!B3", "rId1!A4", "rId1!B4"]), "test").unwrap();
         assert_eq!(fragment.dsl_text, case["text"].as_str().unwrap());
         let edits = paste(&snapshot, &fragment, &at(3, 6, 0), PREFIX).unwrap();
         assert!(edits.iter().any(|edit| matches!(edit, XlsxMutation::CreateArrayFormula(_))));
@@ -444,7 +589,23 @@ fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
         for (i, expected) in case["cached"].as_array().unwrap().iter().enumerate() {
             assert_eq!(values.get_value((5 + i as u32, 4)), Some(&calamine::Data::Float(expected.as_f64().unwrap())));
         }
-        assert!(paste(&snapshot, &fragment, &at(0, 2, 0), PREFIX).is_err());
+        assert!(paste(&snapshot, &fragment, &at(0, 2, 0), PREFIX).unwrap().is_empty());
+        let mut replacement = fragment.clone();
+        let mut packet: serde_json::Value = serde_json::from_slice(fragment.pack_bytes.as_ref().unwrap()).unwrap();
+        packet["arrays"][0]["formula"] = case["replacementFormula"].clone();
+        packet["cells"][0][1]["formula"] = case["replacementFormula"].clone();
+        replacement.pack_bytes = Some(serde_json::to_vec(&packet).unwrap());
+        let updates = paste(&snapshot, &replacement, &at(0, 2, 0), PREFIX).unwrap();
+        assert!(matches!(updates.first(), Some(XlsxMutation::UpdateArrayFormula(_))));
+        let replaced = applied(&snapshot, &updates);
+        assert_eq!(undone(&snapshot, &updates), snapshot);
+        let mut replaced_oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(encode_xlsx(&replaced).unwrap())).unwrap();
+        let replaced_formulas = replaced_oracle.worksheet_formula("Sheet1").unwrap();
+        assert_eq!(replaced_formulas.get_value((1, 1)).map(String::as_str), case["replacementFormula"].as_str());
+        let replaced_values = replaced_oracle.worksheet_range("Sheet1").unwrap();
+        for (offset, expected) in case["replacementCached"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(replaced_values.get_value((1 + offset as u32, 1)), Some(&calamine::Data::Float(expected.as_f64().unwrap())));
+        }
         let occupied = applied(&snapshot, &paste(&snapshot, &text_fragment("99"), &at(4, 7, 0), PREFIX).unwrap());
         assert!(paste(&occupied, &fragment, &at(3, 6, 0), PREFIX).is_err());
         let plain = applied(&snapshot, &paste(&snapshot, &text_fragment(&fragment.dsl_text), &at(3, 6, 0), PREFIX).unwrap());
@@ -458,6 +619,10 @@ fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
         extra_key = packet.clone();
         extra_key["sheet"] = 2.into();
         malformed.pack_bytes = Some(serde_json::to_vec(&extra_key).unwrap());
+        assert!(matches!(paste(&snapshot, &malformed, &at(3, 6, 0), PREFIX), Err(ClipboardError::ParseFailed(_))));
+        let mut overlapping = packet.clone();
+        overlapping["arrays"].as_array_mut().unwrap().push(packet["arrays"][0].clone());
+        malformed.pack_bytes = Some(serde_json::to_vec(&overlapping).unwrap());
         assert!(matches!(paste(&snapshot, &malformed, &at(3, 6, 0), PREFIX), Err(ClipboardError::ParseFailed(_))));
         packet["arrays"][0]["bottom"] = 999999.into();
         malformed.pack_bytes = Some(serde_json::to_vec(&packet).unwrap());

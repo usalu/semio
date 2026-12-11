@@ -399,7 +399,7 @@
         "maximumBytes": {
           "type": "integer",
           "minimum": 33554432,
-          "maximum": 34359738368
+          "maximum": 137438953472
         },
         "minimumBytes": {
           "description": "The smallest image the partition is born with; it never exceeds the declared partition capacity and the maximum.",

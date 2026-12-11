@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Wake Turn",
+  "description": "Ephemeral actor turn wake; generation is a positive u64 represented as a decimal string in JSON fixtures and bigint in the structured-clone wire.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "actorId",
+    "activationGeneration"
+  ],
+  "properties": {
+    "kind": {
+      "const": "wakeTurn"
+    },
+    "actorId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "activationGeneration": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "maxLength": 20
+    }
+  }
+}

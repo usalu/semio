@@ -433,6 +433,15 @@ pub const COMMAND_NO_EFFECT_REMEDY: (&str, &str) = (
 /// 🧱️ The fault a plugin guest answers when it refuses its own turn (a guest input, execution or output refusal): its `message` names the poll phase and the typed cause, so a refusal is never an unnamed internal error.
 pub const GUEST_REFUSED_FAULT_CODE: &str = "guest.refused";
 
+/// 🚧️ The fault code a plugin guest's inference gateway refuses a routed request with (`semio.infer` job failure).
+pub const INFERENCE_GATEWAY_REFUSAL_FAULT_CODE: &str = "inference.gateway.refusal";
+
+/// 🗣️ What the agent tells its human about an [`INFERENCE_GATEWAY_REFUSAL_FAULT_CODE`] refusal, `(en, de)`.
+pub const INFERENCE_GATEWAY_REFUSAL_REMEDY: (&str, &str) = (
+    "The plugin guest refused the routed inference request; the message names the cause. Check that the artifact's kind declares this inference service, then retry.",
+    "Der Plugin-Gast hat die weitergeleitete Inferenzanfrage abgelehnt; die Meldung nennt die Ursache. Prüfe, ob die Art des Artefakts diesen Inferenzdienst deklariert, und versuche es erneut.",
+);
+
 /// 🗣️ What the agent tells its human about a [`GUEST_REFUSED_FAULT_CODE`] refusal, `(en, de)`.
 pub const GUEST_REFUSED_REMEDY: (&str, &str) = (
     "The plugin guest refused its turn; the message names the phase and the cause. Retry once, and report it to the plugin's maintainers if it repeats.",
@@ -464,6 +473,8 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": AGENT_LANE_UNCARRIED_REMEDY.0, "de": AGENT_LANE_UNCARRIED_REMEDY.1 } })),
         GUEST_REFUSED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": GUEST_REFUSED_REMEDY.0, "de": GUEST_REFUSED_REMEDY.1 } })),
+        INFERENCE_GATEWAY_REFUSAL_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": INFERENCE_GATEWAY_REFUSAL_REMEDY.0, "de": INFERENCE_GATEWAY_REFUSAL_REMEDY.1 } })),
         "transaction.generation-mismatch" => GatewayError::new(GatewayErrorCode::RevisionConflict, fault.message.clone()),
         "transaction.instance-busy" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()).retryable(),
         "budget.exceeded" => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone()).retryable(),

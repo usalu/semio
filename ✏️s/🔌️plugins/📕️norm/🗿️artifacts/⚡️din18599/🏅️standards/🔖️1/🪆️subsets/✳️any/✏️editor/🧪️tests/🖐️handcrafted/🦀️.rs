@@ -123,7 +123,11 @@ async fn every_signature_window_offers_a_text_alternative_and_status_that_does_n
     let zone_tree = render_in(&mut app, handcrafted::ZONE_TREE, Locale::En).await;
     assert!(zone_tree.contains("zone-tree.alternative.text"), "the zone tree states itself in words");
     assert!(zone_tree.contains("✔") || zone_tree.contains("▲") || zone_tree.contains("✖"), "a verification is a glyph and a word");
-    assert!(render_in(&mut app, handcrafted::MONTHLY_BALANCE, Locale::En).await.contains(".month-12"), "the table twin lists all twelve months");
+    let balance_en = render_in(&mut app, handcrafted::MONTHLY_BALANCE, Locale::En).await;
+    let balance_de = render_in(&mut app, handcrafted::MONTHLY_BALANCE, Locale::De).await;
+    assert!(balance_en.contains(".month-12"), "the table twin lists all twelve months");
+    assert!(balance_en.contains("Transparent-area basis for solar gains") && balance_en.contains("gross element area"));
+    assert!(balance_de.contains("Transparente Fläche für solare Wärmegewinne") && balance_de.contains("gesamte Bauteilfläche"));
     assert!(render_in(&mut app, handcrafted::SYSTEM_CHAIN, Locale::De).await.contains("system-chain.alternative.text"));
     assert!(render_in(&mut app, handcrafted::ENERGY_FLOW, Locale::De).await.contains("energy-flow.alternative.text"));
     context::close(&mut app);
@@ -142,6 +146,29 @@ async fn the_editor_windows_raise_the_commands_the_fixture_lists() {
     }
     context::close(&mut app);
 }
+#[semio_framework_async_macros::async_test]
+async fn transparent_area_ratio_is_optional_editable_and_clearable() {
+    let mut app = context::app_with_registry().await;
+    let fixture = fixture();
+    let element = app.snapshot().expect("projection").elements[0].clone();
+    let path = format!("elements[id={}].transparentAreaRatio", element.id);
+    for (json, expected) in [("null", None), ("0", Some(0.0)), ("0.4", Some(0.4)), ("null", None)] {
+        context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField { path: path.clone(), value_json: json.into() })).await;
+        assert_eq!(app.snapshot().expect("projection").elements.iter().find(|row| row.id == element.id).unwrap().transparent_area_ratio, expected);
+        let shown = render_in(&mut app, handcrafted::ZONE_TREE, Locale::En).await;
+        assert!(shown.contains(fixture["transparentRatio"]["en"].as_str().unwrap()));
+        assert!(shown.contains(&path));
+        if expected.is_none() {
+            assert!(shown.contains(fixture["transparentRatio"]["unsetEn"].as_str().unwrap()));
+        }
+        let action = if expected.is_some() { "clearEn" } else { "setEn" };
+        assert!(shown.contains(fixture["transparentRatio"][action].as_str().unwrap()));
+    }
+    let de = render_in(&mut app, handcrafted::ZONE_TREE, Locale::De).await;
+    assert!(de.contains(fixture["transparentRatio"]["de"].as_str().unwrap()));
+    context::close(&mut app);
+}
+
 //#endregion 🔖️Rendering
 
 //#region 🔖️Commands

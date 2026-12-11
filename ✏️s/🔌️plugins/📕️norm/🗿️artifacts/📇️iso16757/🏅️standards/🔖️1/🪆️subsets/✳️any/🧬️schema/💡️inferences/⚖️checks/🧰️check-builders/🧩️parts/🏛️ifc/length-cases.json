@@ -1,0 +1,106 @@
+[
+ {
+  "id": "millimetres",
+  "value": 1250.0,
+  "factor": 0.001,
+  "quantity": false,
+  "dimension": "length",
+  "expected": 1.25
+ },
+ {
+  "id": "quantity",
+  "value": 2.5,
+  "factor": 0.01,
+  "quantity": true,
+  "dimension": "length",
+  "expected": 0.025
+ },
+ {
+  "id": "negative",
+  "value": -20.0,
+  "factor": 0.001,
+  "quantity": false,
+  "dimension": "length",
+  "expected": -0.02
+ },
+ {
+  "id": "unsupported",
+  "value": 2.0,
+  "factor": 1.0,
+  "quantity": false,
+  "dimension": "other",
+  "expected": null
+ },
+ {
+  "id": "invalid-factor",
+  "value": 2.0,
+  "factor": 0.0,
+  "quantity": false,
+  "dimension": "length",
+  "error": true
+ },
+ {
+  "id": "overflow",
+  "value": 1e+308,
+  "factor": 2.0,
+  "quantity": false,
+  "dimension": "length",
+  "error": true
+ },
+ {
+  "id": "area-mm2",
+  "value": 2500000.0,
+  "factor": 1e-06,
+  "quantity": false,
+  "dimension": "area",
+  "expected": 2.5
+ },
+ {
+  "id": "volume-litres",
+  "value": 125.0,
+  "factor": 0.001,
+  "quantity": true,
+  "dimension": "volume",
+  "expected": 0.125
+ },
+ {
+  "id": "underflow",
+  "value": 1e-300,
+  "factor": 1e-100,
+  "quantity": false,
+  "dimension": "area",
+  "error": true
+ },
+ {
+  "id": "mass-grams",
+  "value": 2500.0,
+  "factor": 0.001,
+  "quantity": false,
+  "dimension": "mass",
+  "expected": 2.5
+ },
+ {
+  "id": "mass-quantity",
+  "value": 0.004,
+  "factor": 1000.0,
+  "quantity": true,
+  "dimension": "mass",
+  "expected": 4.0
+ },
+ {
+  "id": "time-minutes",
+  "value": 2.0,
+  "factor": 60.0,
+  "quantity": false,
+  "dimension": "time",
+  "expected": 120.0
+ },
+ {
+  "id": "time-hours",
+  "value": 1.5,
+  "factor": 3600.0,
+  "quantity": true,
+  "dimension": "time",
+  "expected": 5400.0
+ }
+]

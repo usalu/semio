@@ -8,7 +8,7 @@ import {blobPathV1,appendEventsV1,formatHlcV1,readEventSpansV1,readHeadV1,writeB
 import {codeDigestV1,createAttesterV1,fleetReportV1,judgeFleetV1,readAttestationV1,skewSecondsV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
 import {listCodeSnapshotsV1,readHealthV1,restartJitterMillisecondsV1,sealCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
-import {closeReplicaV1,compactV1,followOnceV1,foldStoreV1,joinV1,openReplicaV1,OriginTakenV1,publishOnceV1,ReplicaBusyV1,ClockAheadV1,runV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {StateKeptV1,closeReplicaV1,compactV1,followOnceV1,foldStoreV1,joinV1,openReplicaV1,OriginTakenV1,publishOnceV1,ReplicaBusyV1,ClockAheadV1,runV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../🛰️relay/🟦️.ts";
 import {writeAttestationV1,attestPathV1} from "../../🩺️attest/🟦️.ts";
 import {writeHintV1} from "../../🎣️tiers/🟦️.ts";
@@ -576,4 +576,43 @@ test("an adoption restart never drops a local change: a file written in the same
  await until(()=>finished);
  expect(who.events.some(event=>event.event==="restarting")).toBe(true);
  expect(readdirSync(join(store,"v1","origins","a2","segments")).map(name=>readFileSync(join(store,"v1","origins","a2","segments",name),"utf8")).join("")).toContain("late/new.txt");
+});
+
+test("an apply of the incoming queue has a time budget: past it the rest stays queued for the next follow, so a backlog never holds the first turn, and the follows that come finish it with nothing lost",async()=>{
+ const store=temp("store"),mk=(name:string,more:Partial<ReplicaOptionsV1>={})=>({name,options:{worktree:temp(name),storeRoot:store,originId:name,groupId:"g1",pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,logFiles:[] as string[],...more} as ReplicaOptionsV1}),a=mk("a"),b=mk("b",{applyMilliseconds:0});
+ put(a.options.worktree,"seed.txt","seed\n");
+ await seedV1(a.options);await joinV1(b.options);
+ const names=Array.from({length:40},(_,index)=>`backlog/f${index}.txt`);
+ const publisher=await openReplicaV1(a.options);
+ for(const name of names)put(a.options.worktree,name,`${name}\n`);
+ await publishOnceV1(publisher);await closeReplicaV1(publisher);
+ const follower=await openReplicaV1(b.options);
+ try{
+  const first=await followOnceV1(follower);
+  expect(first.queued).toBeGreaterThan(0);
+  let rounds=0;
+  while(rounds<200&&names.some(name=>!existsSync(join(b.options.worktree,name)))){await followOnceV1(follower);rounds++;}
+  for(const name of names)expect(readFileSync(join(b.options.worktree,name),"utf8")).toBe(`${name}\n`);
+  expect(rounds).toBeGreaterThan(0);
+ }finally{await closeReplicaV1(follower);}
+});
+
+test("code that runs as a fallback of the boot stage keeps an unreadable local state as it is instead of rebuilding it",async()=>{
+ const store=temp("store"),options={worktree:temp("kept"),storeRoot:store,originId:"kept",groupId:"g1",pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,logFiles:[] as string[]} as ReplicaOptionsV1,saved=process.env.SEMIO_FLEET_BOOT_SOURCE;
+ put(options.worktree,"one.txt","one\n");
+ await seedV1(options);
+ const replica=await openReplicaV1(options,()=>undefined);await publishOnceV1(replica);await closeReplicaV1(replica);
+ const torn=join(options.worktree,".cache","f","state.ckp"),text='{"version":1,"gener';
+ writeFileSync(torn,text);
+ try{
+  for(const source of ["last-good","snapshot","store"]){
+   process.env.SEMIO_FLEET_BOOT_SOURCE=source;
+   await expect(openReplicaV1(options,()=>undefined),source).rejects.toBeInstanceOf(StateKeptV1);
+   expect(readFileSync(torn,"utf8"),source).toBe(text);
+  }
+  process.env.SEMIO_FLEET_BOOT_SOURCE="worktree";
+  const events:ReplicaEventV1[]=[],reopened=await openReplicaV1(options,event=>events.push(event));
+  expect(events.some(event=>event.event==="state-rebuilt")).toBe(true);
+  await closeReplicaV1(reopened);
+ }finally{if(saved===undefined)delete process.env.SEMIO_FLEET_BOOT_SOURCE;else process.env.SEMIO_FLEET_BOOT_SOURCE=saved;}
 });

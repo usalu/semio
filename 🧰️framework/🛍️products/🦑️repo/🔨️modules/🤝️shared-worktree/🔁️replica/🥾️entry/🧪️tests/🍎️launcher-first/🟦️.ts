@@ -22,11 +22,12 @@ const shimDirectory=(name:string):{home:string;entry:string;worktree:string;laun
   const access=join(home,"Library","Application Support","semio","access",createHash("sha256").update(readFileSync(join(entry,"worktree"),"utf8").trim()).digest("hex").slice(0,12));
   rmSync(access,{recursive:true,force:true});
   if(marker!=="none"&&launcherBody!==null){mkdirSync(access,{recursive:true});writeFileSync(join(access,"launcher.json"),JSON.stringify({version:1,sha256:marker==="good"?createHash("sha256").update(readFileSync(launcherPath)).digest("hex"):"0".repeat(64)}));}
-  const proc=Bun.spawn(["sh",join(entry,"boot.sh"),"run"],{stdout:"pipe",stderr:"pipe",cwd:"/",env:{PATH:"/usr/bin:/bin",HOME:home}});
+  const proc=Bun.spawn(["sh",join(entry,"boot.sh"),"run"],{stdout:"pipe",stderr:"pipe",cwd:"/",env:{PATH:"/usr/bin:/bin",HOME:home,SEMIO_BOOT_WATCHDOG_SECONDS:"2"}});
   await Bun.sleep(milliseconds);
   proc.kill("SIGTERM");const code=await Promise.race([proc.exited,Bun.sleep(8000).then(()=>null)]);
   const read=(file:string):string[]=>existsSync(file)?readFileSync(file,"utf8").split("\n").filter(Boolean):[];
-  return{code,launcherCalls:read(launcherLog),bunCalls:read(bunLog)};
+  const output=await new Response(proc.stdout).text();
+  return{code,output,launcherCalls:read(launcherLog),bunCalls:read(bunLog)};
  };
  return{home,entry,worktree,launcherLog,bunLog,run};
 };
@@ -64,3 +65,40 @@ test("a worktree outside the protected folders, or a machine without the launche
   expect(missing.launcherCalls).toEqual([]);expect(missing.bunCalls.length).toBeGreaterThanOrEqual(1);
  }finally{rmSync(box.home,{recursive:true,force:true});}
 },15_000);
+
+test("a cache disk image that a reboot detached is attached by the one opener before the start, through the launcher at its install location when it holds the consent; attached or absent images start no opener",async()=>{
+ const box=shimDirectory("images");
+ try{
+  const opener=join(box.worktree,"🧰️framework","🛍️products","🦑️repo","🔨️modules","🤝️shared-worktree","🖼️fixed-images","🟨️.mjs");
+  mkdirSync(join(opener,".."),{recursive:true});writeFileSync(opener,"// opener\n");
+  const none=await box.run("exit 1");
+  expect(none.launcherCalls.filter(call=>call.includes("fixed-images"))).toEqual([]);
+  mkdirSync(join(box.worktree,".cache","b","x","m"),{recursive:true});writeFileSync(join(box.worktree,".cache","b","x","fixed.dmg"),"");
+  const detached=await box.run("exit 1");
+  const opened=detached.launcherCalls.filter(call=>call.includes("fixed-images"));
+  expect(opened.length).toBeGreaterThanOrEqual(1);
+  expect(opened[0]).toContain(`root=${box.worktree}`);expect(opened[0]).toContain(opener);expect(opened[0]).toContain(box.worktree);
+  expect(detached.launcherCalls.some(call=>call.includes(join(box.entry,"boot.mjs")))).toBe(true);
+ }finally{rmSync(box.home,{recursive:true,force:true});}
+},20_000);
+
+test("a runtime that shows no sign of life (no state.json write) is stopped by the watchdog with a bilingual reason and the next runtime is tried",async()=>{
+ const box=shimDirectory("watchdog");
+ try{
+  const result=await box.run("exec sleep 60",9000);
+  expect(result.launcherCalls.length).toBeGreaterThanOrEqual(1);
+  expect(result.bunCalls.length).toBeGreaterThanOrEqual(1);
+  expect(result.output).toContain("showed no sign of life");expect(result.output).toContain("kein Lebenszeichen");
+ }finally{rmSync(box.home,{recursive:true,force:true});}
+},30_000);
+
+test("a boot program that ends with 75 is started again by the shim itself with a bounded backoff, the shim keeps its process and never ends, while 0 still stops it",async()=>{
+ const box=shimDirectory("restart75");
+ try{
+  const result=await box.run("exit 75",9000);
+  expect(result.launcherCalls.length).toBeGreaterThanOrEqual(2);
+  expect(result.output).toContain("asked to be started again");expect(result.output).toContain("startet");
+  const stopped=await box.run("exit 0",1500);
+  expect(stopped.code).toBe(0);expect(stopped.launcherCalls.length).toBe(1);
+ }finally{rmSync(box.home,{recursive:true,force:true});}
+},30_000);

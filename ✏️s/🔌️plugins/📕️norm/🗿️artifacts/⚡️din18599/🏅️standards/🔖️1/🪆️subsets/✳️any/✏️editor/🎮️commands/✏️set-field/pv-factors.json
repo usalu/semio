@@ -1,0 +1,194 @@
+[
+  {
+    "selection": "crystalline/unventilated",
+    "factor": 0.7
+  },
+  {
+    "selection": "crystalline/moderately ventilated",
+    "factor": 0.75
+  },
+  {
+    "selection": "crystalline/strongly ventilated",
+    "factor": 0.8
+  },
+  {
+    "selection": "crystalline/freestanding",
+    "factor": 0.8
+  },
+  {
+    "selection": "cis/unventilated",
+    "factor": 0.7
+  },
+  {
+    "selection": "cis/moderately ventilated",
+    "factor": 0.75
+  },
+  {
+    "selection": "cis/strongly ventilated",
+    "factor": 0.8
+  },
+  {
+    "selection": "cis/freestanding",
+    "factor": 0.8
+  },
+  {
+    "selection": "cdte/unventilated",
+    "factor": 0.7
+  },
+  {
+    "selection": "cdte/moderately ventilated",
+    "factor": 0.75
+  },
+  {
+    "selection": "cdte/strongly ventilated",
+    "factor": 0.8
+  },
+  {
+    "selection": "cdte/freestanding",
+    "factor": 0.8
+  },
+  {
+    "selection": "amorphous triple/unventilated",
+    "factor": 0.75
+  },
+  {
+    "selection": "amorphous triple/moderately ventilated",
+    "factor": 0.77
+  },
+  {
+    "selection": "amorphous triple/strongly ventilated",
+    "factor": 0.8
+  },
+  {
+    "selection": "amorphous triple/freestanding",
+    "factor": 0.8
+  },
+  {
+    "selection": "hit/unventilated",
+    "factor": 0.75
+  },
+  {
+    "selection": "hit/moderately ventilated",
+    "factor": 0.77
+  },
+  {
+    "selection": "hit/strongly ventilated",
+    "factor": 0.8
+  },
+  {
+    "selection": "hit/freestanding",
+    "factor": 0.8
+  },
+  {
+    "selection": "organic/unventilated",
+    "factor": 0.9
+  },
+  {
+    "selection": "organic/moderately ventilated",
+    "factor": 0.89
+  },
+  {
+    "selection": "organic/strongly ventilated",
+    "factor": 0.88
+  },
+  {
+    "selection": "organic/freestanding",
+    "factor": 0.88
+  },
+  {
+    "selection": "kristallin/unbelüftet",
+    "factor": 0.7
+  },
+  {
+    "selection": "kristallin/mäßig belüftet",
+    "factor": 0.75
+  },
+  {
+    "selection": "kristallin/stark belüftet",
+    "factor": 0.8
+  },
+  {
+    "selection": "kristallin/freistehend",
+    "factor": 0.8
+  },
+  {
+    "selection": "cis/unbelüftet",
+    "factor": 0.7
+  },
+  {
+    "selection": "cis/mäßig belüftet",
+    "factor": 0.75
+  },
+  {
+    "selection": "cis/stark belüftet",
+    "factor": 0.8
+  },
+  {
+    "selection": "cis/freistehend",
+    "factor": 0.8
+  },
+  {
+    "selection": "cdte/unbelüftet",
+    "factor": 0.7
+  },
+  {
+    "selection": "cdte/mäßig belüftet",
+    "factor": 0.75
+  },
+  {
+    "selection": "cdte/stark belüftet",
+    "factor": 0.8
+  },
+  {
+    "selection": "cdte/freistehend",
+    "factor": 0.8
+  },
+  {
+    "selection": "amorph dreifach/unbelüftet",
+    "factor": 0.75
+  },
+  {
+    "selection": "amorph dreifach/mäßig belüftet",
+    "factor": 0.77
+  },
+  {
+    "selection": "amorph dreifach/stark belüftet",
+    "factor": 0.8
+  },
+  {
+    "selection": "amorph dreifach/freistehend",
+    "factor": 0.8
+  },
+  {
+    "selection": "hit/unbelüftet",
+    "factor": 0.75
+  },
+  {
+    "selection": "hit/mäßig belüftet",
+    "factor": 0.77
+  },
+  {
+    "selection": "hit/stark belüftet",
+    "factor": 0.8
+  },
+  {
+    "selection": "hit/freistehend",
+    "factor": 0.8
+  },
+  {
+    "selection": "organisch/unbelüftet",
+    "factor": 0.9
+  },
+  {
+    "selection": "organisch/mäßig belüftet",
+    "factor": 0.89
+  },
+  {
+    "selection": "organisch/stark belüftet",
+    "factor": 0.88
+  },
+  {
+    "selection": "organisch/freistehend",
+    "factor": 0.88
+  }
+]

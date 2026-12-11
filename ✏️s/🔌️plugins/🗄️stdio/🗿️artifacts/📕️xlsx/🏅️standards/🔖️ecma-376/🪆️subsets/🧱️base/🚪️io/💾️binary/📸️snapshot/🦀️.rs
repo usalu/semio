@@ -22,6 +22,9 @@ impl pack::snapshot::ArtifactPack for XlsxSnapshot {
             semio_os_kernel::io_schema::IoPayload::Text(_) => unreachable!(),
         }
     }
+    fn decode_pack_from_source(source: &dyn semio_framework_value::ByteReadSource, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        native::decode_source(source, &mut semio_os_kernel::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_| true, pack_limits(&options.limits))).map_err(store::PackError::from)
+    }
     fn decode_pack_with(bytes: &[u8], options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
         decode_binary(bytes, &mut semio_os_kernel::sqlite_snapshot::SqliteSnapshotControl::new(&mut |_| true, pack_limits(&options.limits))).map_err(store::PackError::from)
     }

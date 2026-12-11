@@ -1,0 +1,13 @@
+\newcommand{\LlmField}[1]{#1\enspace\leaders\hbox to .6em{\hss.\hss}\hfill\null}
+\newcommand{\LlmPromptPage}[3]{%
+\clearpage
+\section{#1}
+#2
+\begin{Window}[title={\LlmWordPrompt}]
+\LlmField{\LlmWordModel}\par\medskip
+\LlmField{\LlmWordTarget}\par
+\vspace*{#3}
+\end{Window}
+\begin{Window}[title={\LlmWordArgumentation}]
+\vspace*{\dimexpr\pagegoal-\pagetotal-1.6cm\relax}
+\end{Window}}

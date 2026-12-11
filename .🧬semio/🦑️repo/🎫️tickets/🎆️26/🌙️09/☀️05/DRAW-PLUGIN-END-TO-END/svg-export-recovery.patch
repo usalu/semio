@@ -1,0 +1,56 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧾️svg-and-pdf-export/🦀️.rs
+@@
+ use super::*;
++use std::fmt::Write as _;
+@@
+-fn segments_to_svg_d(segments: &[semio_framework_2d::PathSegment]) -> String {
++fn append_svg_d(out: &mut String, segments: &[semio_framework_2d::PathSegment]) {
+     use semio_framework_2d::PathSegment;
+-    let mut out = String::new();
+     for segment in segments {
+         match segment {
+-            PathSegment::Move { to } => out.push_str(&format!("M {} {} ", to[0], to[1])),
+-            PathSegment::Line { to } => out.push_str(&format!("L {} {} ", to[0], to[1])),
+-            PathSegment::Quad { ctrl, to } => out.push_str(&format!("Q {} {} {} {} ", ctrl[0], ctrl[1], to[0], to[1])),
+-            PathSegment::Cubic { ctrl1, ctrl2, to } => out.push_str(&format!("C {} {} {} {} {} {} ", ctrl1[0], ctrl1[1], ctrl2[0], ctrl2[1], to[0], to[1])),
++            PathSegment::Move { to } => write!(out, "M {} {} ", to[0], to[1]).unwrap(),
++            PathSegment::Line { to } => write!(out, "L {} {} ", to[0], to[1]).unwrap(),
++            PathSegment::Quad { ctrl, to } => write!(out, "Q {} {} {} {} ", ctrl[0], ctrl[1], to[0], to[1]).unwrap(),
++            PathSegment::Cubic { ctrl1, ctrl2, to } => write!(out, "C {} {} {} {} {} {} ", ctrl1[0], ctrl1[1], ctrl2[0], ctrl2[1], to[0], to[1]).unwrap(),
+             PathSegment::Arc { rx, ry, rotation, large_arc, sweep, to } => {
+-                out.push_str(&format!("A {} {} {} {} {} {} {} ", rx, ry, rotation, if *large_arc { 1 } else { 0 }, if *sweep { 1 } else { 0 }, to[0], to[1]));
++                write!(out, "A {} {} {} {} {} {} {} ", rx, ry, rotation, if *large_arc { 1 } else { 0 }, if *sweep { 1 } else { 0 }, to[0], to[1]).unwrap();
+@@
+-    out.trim().to_string()
++    if out.ends_with(' ') { out.pop(); }
+@@
+-                let d = segments_to_svg_d(&segments);
+-                let mut attrs = format!(r#"d="{d}""#);
++                let mut attrs = String::from("d=\"");
++                append_svg_d(&mut attrs, &segments);
++                attrs.push('"');
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/Cargo.toml
+@@
+ serde_json = "1"
++
++[dev-dependencies]
++usvg = "0.45.1"
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️drawing-kernel/🦀️.rs
+@@
+ fn svg_export_preserves_small_and_large_polyline_bytes() {
++    fn oracle_segments(svg: &str) -> usize {
++        let visible = svg.replace("fill=\"none\"", "fill=\"none\" stroke=\"black\"");
++        let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
++        tree.root().children().iter().map(|node| match node { usvg::Node::Path(path) => path.data().segments().count(), _ => 0 }).sum()
++    }
+@@
+-    usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
++    assert_eq!(oracle_segments(&svg), points.len());
+@@
+-    usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
++    assert!(oracle_segments(&svg) >= 6);
+@@
+-    usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
++    assert_eq!(oracle_segments(&svg), count);
+*** End Patch

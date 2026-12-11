@@ -34,7 +34,7 @@ pub struct LocalFolderBinding {
 /// 📁️ `os.config.local-folders` — every folder binding of this device (persisted local-only: never shared, never in a URL),
 /// one per document, ordered by document id.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 #[value(rename_all = "camelCase", default)]
 pub struct LocalFolderBindings {
     pub bindings: Vec<LocalFolderBinding>,

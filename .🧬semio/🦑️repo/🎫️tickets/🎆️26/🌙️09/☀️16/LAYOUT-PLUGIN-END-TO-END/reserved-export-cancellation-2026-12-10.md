@@ -1,0 +1,13 @@
+# Reserved Layout Export Cancellation
+
+React Tasks now requests cancellation through the closure that already owns a reserved job's command ingress. A request made while admission or a step is in flight waits for that call to return. The driver admits cancellation before its next paid step, keeps an admitted job live through retirement, and publishes the real guest completion once. If a normal terminal result already won, it is delivered from the step or returned by the cancellation call with its original bytes. Duplicate clicks remain disabled while the row is cancelling.
+
+The framework job transport now requires the captured actor activation for start, step, and cancel. The React driver holds that same activation through completion. The shard rejects delayed job messages for a different activation and checks the captured actor remains current after waiting for its turn. The browser bridge preserves terminal output held during cancellation, and successor accounting clears a job only when a terminal is collected. A guest cancellation acknowledgement is an admission, not terminal output.
+
+## Verification
+
+- The four reserved job variants first failed on Cancel being absent, then passed after renderer cancellation wiring. The activation variants failed again when the initial capability was the actor's bare string, then passed using the same captured activation for all job operations.
+- Managed local Vitest run `20261209T232246573Z-31474-amg95t` passed 76 tests across Actor Backbone, Ingress Generation Gate, Job Ledger, and the Tasks component. This checks cancellation before the first step, cancellation after a held step, completion winning a race, exact recovery of a terminal result from cancel, duplicate rejection, and single completion. The JSON fixture supplies expected call transcripts and `fast-deep-equal` compares them independently.
+- The browser harness now records the timed worker acknowledgement and Task removal for the same actor and job, followed by a real independently parsed SVG download. Its syntax passed and the publication-gated driver plan recognizes it. A browser pass with the new transport is pending.
+
+The direct reserved path currently observes cancellation between outer worker calls. Its actual delay still needs measurement. There is no separate signal within a pending worker request, and the semantic progress and nested Store-worker task inventory remain open. The baseline request-attribution attempt reached a listening React server but the Chromium reservation could not be admitted beside the component build and fleet jobs. The queued browser request and its server were stopped to release resources. No baseline attribution or current browser cancellation time was recorded from that attempt.

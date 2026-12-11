@@ -5,6 +5,9 @@ use semio_s_plugin_norm_compliance::UnitId;
 
 /// 📚️ Every input key the evaluators read; rows with a `scope` apply to the listed catalogue ids only.
 pub static VOCABULARY: &[InputSpec] = &[
+    InputSpec::text("precaution_reference", "Special precaution evidence reference", "Nachweisreferenz für besondere Maßnahmen").scope("GEO-F01,GEO-F02,GEO-F03"),
+    InputSpec::text("precaution_assessment", "Special precaution assessment", "Beurteilung der besonderen Maßnahmen").scope("GEO-F01,GEO-F02,GEO-F03"),
+    InputSpec::choice("precaution_conclusion", "Special precaution conclusion", "Ergebnis der Beurteilung besonderer Maßnahmen", &[InputChoice::new("adequate", "Adequate", "Geeignet"), InputChoice::new("inadequate", "Inadequate", "Nicht geeignet")]).scope("GEO-F01,GEO-F02,GEO-F03"),
     InputSpec::choice("approach", "Design approach", "Nachweisverfahren", &[InputChoice::new("da1str", "DA1 combination 1 (structural)", "DA1 Kombination 1 (Tragwerk)"), InputChoice::new("da1geo", "DA1 combination 2 (geotechnical)", "DA1 Kombination 2 (Geotechnik)"), InputChoice::new("da2", "DA2", "DA2"), InputChoice::new("da2star", "DA2*", "DA2*"), InputChoice::new("da3", "DA3", "DA3"), InputChoice::new("geo3", "GEO3 (German NA)", "GEO3 (Nationaler Anhang)")]).example_text("da1str"),
     InputSpec::choice("situation", "Design situation", "Bemessungssituation", &[InputChoice::new("bsP", "Persistent (BS-P)", "Ständig (BS-P)"), InputChoice::new("bsT", "Transient (BS-T)", "Vorübergehend (BS-T)"), InputChoice::new("bsA", "Accidental (BS-A)", "Außergewöhnlich (BS-A)")]).example_text("bsP"),
     InputSpec::choice("mode", "Characteristic value mode", "Modus des charakteristischen Werts", &[InputChoice::new("mean", "Mean value of the sample", "Mittelwert der Stichprobe"), InputChoice::new("local", "Local (lowest value) derivation", "Lokale Ableitung (niedrigster Wert)")]).example_text("mean"),

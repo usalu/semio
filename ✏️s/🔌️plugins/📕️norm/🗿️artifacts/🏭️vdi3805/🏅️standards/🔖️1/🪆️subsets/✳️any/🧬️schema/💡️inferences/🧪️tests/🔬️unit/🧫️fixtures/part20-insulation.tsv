@@ -1,0 +1,10 @@
+case	family	date	count	edits	expected
+before-insulation	710.15	201812	10	3=9	scope
+insulation-valid	710.15	201901	10	2=2147483647;3=99;4=Custom;6=30.5;7=0.035;10=1	-
+insulation-custom-missing	710.15	201901	4	3=99	4
+insulation-bad-fields	710.15	201901	10	2=0;3=6;6=NaN;7=x;10=2	2,3,6,7,10
+insulation-optional	710.15	201901	2		-
+before-stage	710.41	201812	4	4=x	scope
+stage-valid	710.41	201901	4	3=I;4=12.5	-
+stage-invalid	710.41	201901	4	2=2147483648;4=inf	2,4
+stage-optional	710.41	201901	2		-

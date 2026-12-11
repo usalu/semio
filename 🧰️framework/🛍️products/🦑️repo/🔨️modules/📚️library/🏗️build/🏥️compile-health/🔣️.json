@@ -5,6 +5,7 @@
     "pollSeconds": 120,
     "minimumRoundMinutes": 60,
     "maximumRoundHours": 6,
+    "revisionHours": 12,
     "takeoverSeconds": 900,
     "startLoadPerCore": 0.4,
     "yieldLoadPerCore": 0.8,
@@ -12,6 +13,7 @@
     "yieldPolls": 3,
     "minimumFreeMegabytes": 3072,
     "jobTimeoutSeconds": 2400,
+    "jobWaitSeconds": 7200,
     "priority": 19
   },
   "limits": {"maximumRows": 2048, "maximumRecordBytes": 4194304, "messageCharacters": 400, "staleSeconds": 86400, "candidates": 3, "maximumLandings": 4000, "landingsTailBytes": 4194304, "maximumJobs": 4096, "unmatchedDistance": 50},

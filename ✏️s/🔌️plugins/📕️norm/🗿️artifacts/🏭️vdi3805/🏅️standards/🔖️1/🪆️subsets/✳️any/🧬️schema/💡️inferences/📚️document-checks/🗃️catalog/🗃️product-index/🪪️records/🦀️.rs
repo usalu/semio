@@ -78,7 +78,7 @@ pub(super) fn check_product_configuration(out: &mut Vec<CheckResult>, product: &
 
 /// 🧾 Checks the native title projection where the sheet uses it.
 pub(super) fn check_product_record_700(out: &mut Vec<CheckResult>, product: &semio_s_artifact_norm_vdi3805_model::CatalogueProduct, article: &str) {
-    if product.sheet.0 == 22 {
+    if !semio_s_artifact_norm_vdi3805_model::record_700_projects_title(product.sheet) {
         return;
     }
     if let Some((ri, rec)) = product.records.iter().enumerate().find(|(_, r)| r.family.0 == "700") {
@@ -152,7 +152,9 @@ pub(super) fn check_native_records(out: &mut Vec<CheckResult>, product: &semio_s
                 ));
         }
         out.push(rf.build());
-        if product.sheet.0 == 22 && record.family.has_part22_correction_fields() {
+        if (product.sheet.0 == 22 && record.family.has_part22_correction_fields())
+            || (product.sheet.0 == 27 && matches!(family, "710.03" | "710.04" | "710.31" | "710.32"))
+            || (family == "700" && !semio_s_artifact_norm_vdi3805_model::record_700_projects_title(product.sheet)) {
             continue;
         }
         for (fi, field) in record.fields.iter().enumerate().skip(1) {

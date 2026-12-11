@@ -22,6 +22,21 @@ impl ReferenceCursor{
         let result=crate::array_input::paid_input_step(cx,Self::birth_demand(),1,||{*output=Some(Self{binding,lease,snapshot,formula,settled:false,offset:0,column:0,row:0,absolute_row:false,absolute_col:false,phase:0,status:ReferenceStatus::Progress});});
         if matches!(result,Ok(true)){output.as_mut().expect("reference cursor").settled=true;}result
     }
+    /// 📐 Admits one coordinate only from a completed range on this original source.
+    pub fn receive_range_item(range:&super::range_expression_work::RangeExpressionWork,index:u64,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        use super::range_expression::RangeExpressionStatus;
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;
+        let RangeExpressionStatus::Complete(expression)=range.status(read,generation,revision,owner,preview,cx)? else{return Err(ValueError::invariant("range reference expression incomplete").into())};
+        let (row,col)=expression.coordinate(index).ok_or_else(||ValueError::invariant("range reference index outside expression"))?;
+        if !preview.parser_startable()||output.is_some(){return Err(ValueError::invariant("range reference source changed").into())}
+        let formula=preview.parser_identity(read,generation,revision,owner,cx)?;
+        let lease=read.lease().ok_or_else(||ValueError::invariant("range reference lease absent"))?;
+        let binding=OriginalSourceBinding::borrow(cx);let snapshot=std::ptr::from_ref(read.snapshot()) as usize;
+        let result=crate::array_input::paid_input_step(cx,Self::birth_demand(),1,||{
+            *output=Some(Self{binding,lease,snapshot,formula,settled:false,offset:0,column:0,row,absolute_row:false,absolute_col:false,phase:0,status:ReferenceStatus::Reference{row,col,absolute_row:false,absolute_col:false}});
+        });
+        if matches!(result,Ok(true)){output.as_mut().expect("range reference cursor").settled=true}result
+    }
     /// 📍 Borrows the settled recognition result.
     pub fn status(&self)->ReferenceStatus{if self.settled{self.status}else{ReferenceStatus::Progress}}
     /// 📏 Quotes one Unicode scalar or terminal decision.

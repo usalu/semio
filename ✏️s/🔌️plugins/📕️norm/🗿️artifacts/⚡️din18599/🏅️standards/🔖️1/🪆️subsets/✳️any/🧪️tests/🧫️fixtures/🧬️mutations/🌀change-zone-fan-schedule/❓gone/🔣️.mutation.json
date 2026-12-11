@@ -1,0 +1,5 @@
+{
+  "mutation": "changeZoneFanSchedule",
+  "zoneId": "ghost",
+  "newFanSchedule": "individualOffice2018"
+}

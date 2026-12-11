@@ -1,0 +1,111 @@
+{
+  "vectors": [
+    {
+      "name": "a roomy home image takes the next lane",
+      "input": {
+        "homeFreeBytes": 32212254720,
+        "needBytes": 8589934592,
+        "lanes": [
+          {
+            "id": "a",
+            "bytes": 3221225472,
+            "peakBytes": 6442450944,
+            "idle": false,
+            "lastUsedMs": 5
+          }
+        ]
+      },
+      "expect": {
+        "kind": "home",
+        "growthBytes": 3221225472,
+        "evict": []
+      }
+    },
+    {
+      "name": "the growth of running builds turns the next lane into a shard",
+      "input": {
+        "homeFreeBytes": 12884901888,
+        "needBytes": 8589934592,
+        "lanes": [
+          {
+            "id": "a",
+            "bytes": 2147483648,
+            "peakBytes": 8589934592,
+            "idle": false,
+            "lastUsedMs": 5
+          },
+          {
+            "id": "b",
+            "bytes": 2147483648,
+            "peakBytes": 8589934592,
+            "idle": false,
+            "lastUsedMs": 6
+          }
+        ]
+      },
+      "expect": {
+        "kind": "shard",
+        "growthBytes": 12884901888,
+        "evict": []
+      }
+    },
+    {
+      "name": "idle lanes go oldest first until the home image can take another lane",
+      "input": {
+        "homeFreeBytes": 6442450944,
+        "needBytes": 8589934592,
+        "lanes": [
+          {
+            "id": "old",
+            "bytes": 4294967296,
+            "peakBytes": 6442450944,
+            "idle": true,
+            "lastUsedMs": 1
+          },
+          {
+            "id": "mid",
+            "bytes": 3221225472,
+            "peakBytes": 6442450944,
+            "idle": true,
+            "lastUsedMs": 2
+          },
+          {
+            "id": "new",
+            "bytes": 5368709120,
+            "peakBytes": 6442450944,
+            "idle": true,
+            "lastUsedMs": 3
+          }
+        ]
+      },
+      "expect": {
+        "kind": "home",
+        "growthBytes": 0,
+        "evict": [
+          "old"
+        ]
+      }
+    },
+    {
+      "name": "a held lane is never evicted",
+      "input": {
+        "homeFreeBytes": 1073741824,
+        "needBytes": 8589934592,
+        "lanes": [
+          {
+            "id": "held",
+            "bytes": 21474836480,
+            "peakBytes": 25769803776,
+            "idle": false,
+            "lastUsedMs": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "shard",
+        "growthBytes": 4294967296,
+        "evict": []
+      }
+    }
+  ]
+}

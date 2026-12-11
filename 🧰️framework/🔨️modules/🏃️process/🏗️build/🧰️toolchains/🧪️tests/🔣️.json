@@ -10,6 +10,38 @@
       "tools": "/other/checkout/.cache/b/t"
     }
   ],
+  "oracles": [
+    {
+      "name": "one requirement on darwin",
+      "host": "darwin-arm64",
+      "roots": {
+        "dependencies": "/work/a/.cache/b/d",
+        "tools": "/work/a/.cache/b/t"
+      },
+      "base": "/work/a/.cache/b/d/python/environments/workspace-1111111111111111/bin/python",
+      "requirements": ["numpy==2.5.0"]
+    },
+    {
+      "name": "requirement order never changes the environment",
+      "host": "linux-x64",
+      "roots": {
+        "dependencies": "/other/checkout/.cache/b/d",
+        "tools": "/other/checkout/.cache/b/t"
+      },
+      "base": "python3",
+      "requirements": ["scipy>=1.18.0", "CoolProp", "numpy>=2.5.0"]
+    },
+    {
+      "name": "the same set in another order",
+      "host": "linux-x64",
+      "roots": {
+        "dependencies": "/other/checkout/.cache/b/d",
+        "tools": "/other/checkout/.cache/b/t"
+      },
+      "base": "python3",
+      "requirements": ["numpy>=2.5.0", "scipy>=1.18.0", "CoolProp"]
+    }
+  ],
   "environments": [
     {
       "name": "workspace darwin-arm64 root0 a",

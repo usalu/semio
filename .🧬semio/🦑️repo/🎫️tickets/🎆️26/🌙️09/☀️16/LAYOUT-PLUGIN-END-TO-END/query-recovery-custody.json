@@ -1,0 +1,6 @@
+[
+  {"reserved":0,"parked":0,"available":8},
+  {"reserved":8,"parked":0,"available":0},
+  {"reserved":7,"parked":1,"available":0},
+  {"reserved":0,"parked":1,"available":7}
+]

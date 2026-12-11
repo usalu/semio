@@ -1,0 +1,10 @@
+european-beech --scales 100,200,500 --twigs ^tw-
+horse-chestnut --scales 100,200,500 --twigs ^tw-
+common-ash --scales 100,200,500 --twigs ^tw-
+norway-maple --scales 100,200,500
+sycamore-maple --scales 100,200,500
+field-maple --scales 100,200,500
+hawthorn --scales 100,200,500 --wood ^limb-[0-9]+$ --in TRY/hawthorn-50.json
+black-alder --scales 100,200,500 --wood ^(stem-3|limb-[0-9]+)$ --in TRY/black-alder-50.json
+norway-spruce --scales 100
+european-larch --scales 100,200,500

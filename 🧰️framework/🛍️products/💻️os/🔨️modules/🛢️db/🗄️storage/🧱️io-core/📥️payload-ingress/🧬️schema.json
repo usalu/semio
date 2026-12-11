@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Staged Payload Ingress Laws",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "extent",
+    "operations"
+  ],
+  "properties": {
+    "extent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "accepted"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "append",
+              "commit",
+              "cancel"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

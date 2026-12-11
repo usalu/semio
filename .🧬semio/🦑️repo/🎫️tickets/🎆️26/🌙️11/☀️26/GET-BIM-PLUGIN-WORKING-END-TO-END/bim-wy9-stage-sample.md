@@ -1,0 +1,5 @@
+# BIM wY9VH1D component stage sample
+
+Read-only sample of component pass `wY9VH1D` in the cut `0ca4761a0a9d` playground run. The latest status observed 648 compiled, 597 reused (431 local and 166 fleet), zero of one staged and zero staging tasks, after 33.1 minutes. Subsequent lines showed five IFC2x3/IFC4 catalog units in the broker's memory queue; the physical scheduler wrapper processes pointed to lane `pb0b9b3`. Wrapper existence is not itself proof of a running admitted rustc. The timeline showed one running local unit and five admission waiters at the sample. No BIM root component compiler artifact or Cargo build-finished line was present in the pass JSON, and no root component line or Rust error was found in the pass log.
+
+This is still the BIM `prototype-00-lean` Cargo dependency pass. It must compile and link the component root, complete Cargo and then pass descriptor/model/browser staging and source/provenance receipt checks before the launch can serve and be accepted. A count of compiled and reused units is not a completion percentage or a duration estimate. This inspection started no process and changed no job or source.

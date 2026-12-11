@@ -80,16 +80,24 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
                 &format!("Überschlägiger Q_P = {q_p:.0} kWh/a und Referenzgrenzwert {limit:.0} kWh/a. Bekannte Hüllwerte nach Anlage 2 werden verwendet. Referenzanlagentechnik und Sonnenschutzverglasung sind nachzuweisen."),
             ));
         }
-        if doc.method == CalculationMethod::Tabular
+        let missing_solar = missing_transparent_area_basis(doc);
+        if missing_solar {
+            b = b.explanation(copy(
+                &format!("Indicative Q_P = {q_p:.0} kWh/a; reference limit = {limit:.0} kWh/a. The transparent-area ratio is not recorded."),
+                &format!("Überschlägiger Q_P = {q_p:.0} kWh/a; Referenzgrenzwert = {limit:.0} kWh/a. Das Verhältnis der transparenten Fläche wird nicht erfasst."),
+            ));
+        }
+        if missing_solar || doc.method == CalculationMethod::Tabular
             || doc.building_category == BuildingCategory::NonResidential
             || unresolved_carrier.is_some()
-            || doc.renewables.pv_area_m2 > 0.0
+            || doc.zones.iter().any(|zone| zone.fan_schedule.is_some() && zone_fan_schedule(zone).is_none())
+            || derived.pv_generation_basis != PvGenerationBasis::NoPv
             || doc.renewables.solar_thermal_kwh_a > 0.0
             || (doc.building_category == BuildingCategory::Residential && residential_dhw_profile_kwh_a(doc).is_none())
         {
             b = b.status(CheckStatus::UnverifiedBasis);
         }
-        if q_p > limit {
+        if !missing_solar && q_p > limit {
             b = b.remedy(Remedy::one_of(
                 SubjectRef::new("", "heating.energyCarrier", copy("Heating energy carrier", "Energieträger Heizung")),
                 vec!["natural_gas".into(), "biomass".into(), "district_heating".into()],
@@ -115,16 +123,29 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
     }
     let generated = derived.renewable_electricity_months.iter().map(|month| month.generation_kwh).sum::<f64>();
     let credit = derived.q_pv_kwh;
-    let subject = SubjectRef::new("", "renewables.pvAreaM2", copy("Renewable electricity credit", "Anrechnung erneuerbaren Stroms"));
+    let explicit_pv = doc.renewables.pv_monthly.is_some();
+    let field = if explicit_pv { "renewables.pvMonthly" } else { "renewables.pvAreaM2" };
+    let subject = SubjectRef::new("", field, copy("Renewable electricity credit", "Anrechnung erneuerbaren Stroms"));
     let b = CheckResult::assess(
         "din18599.geg.renewable-electricity", "GModG §23", ClauseId::new("GModG", "§23", "Strom"),
-        subject, copy("Monthly renewable electricity credit", "Monatliche Anrechnung erneuerbaren Stroms"),
+        subject, copy("Indicative monthly renewable electricity allocation", "Überschlägige monatliche Zuordnung erneuerbaren Stroms"),
     ).annex(annex).utilization(energy(credit), energy(generated));
     let thermal = doc.renewables.solar_thermal_kwh_a;
-    let b = if doc.renewables.pv_area_m2 > 0.0 || thermal > 0.0 {
+    let basis = derived.pv_generation_basis;
+    let b = if basis == PvGenerationBasis::Unverified {
         b.status(CheckStatus::UnverifiedBasis).explanation(copy(
-            &format!("Indicative PV production {generated:.0} kWh/a. Monthly demand limits the modelled electricity credit to {credit:.0} kWh/a. A §23 assessment needs qualified equipment and Potsdam irradiation data. Recorded solar thermal heat {thermal:.0} kWh/a requires allocation to thermal services."),
-            &format!("Überschlägiger PV-Ertrag {generated:.0} kWh/a. Der monatliche Bedarf begrenzt die modellierte Stromanrechnung auf {credit:.0} kWh/a. Für §23 sind qualifizierte Anlagen- und Potsdamer Strahlungsdaten erforderlich. Erfasste Solarwärme von {thermal:.0} kWh/a ist den thermischen Diensten zuzuordnen."),
+            "Supply valid generation inputs for all twelve months before applying a photovoltaic credit.",
+            "Für eine PV-Anrechnung gültige Erzeugungsdaten für alle zwölf Monate erfassen.",
+        ))
+    } else if basis != PvGenerationBasis::NoPv || thermal > 0.0 {
+        let (source_en, source_de) = if basis == PvGenerationBasis::ModulePlane {
+            ("Module-plane PV evidence", "PV-Nachweis in Modulebene")
+        } else {
+            ("Horizontal PV estimate", "PV-Schätzung auf horizontaler Basis")
+        };
+        b.status(CheckStatus::UnverifiedBasis).explanation(copy(
+            &format!("{source_en} gives {generated:.0} kWh/a. Monthly demand limits the indicative electricity allocation to {credit:.0} kWh/a. A §23 assessment requires qualified equipment, Potsdam reference irradiation and the Annex B peak-power basis. Recorded solar thermal heat {thermal:.0} kWh/a requires allocation to thermal services."),
+            &format!("{source_de} ergibt {generated:.0} kWh/a. Der monatliche Bedarf begrenzt die überschlägige Stromzuordnung auf {credit:.0} kWh/a. Für §23 sind qualifizierte Anlagen, Potsdamer Referenzstrahlung und die Nennleistungsgrundlage nach Anhang B erforderlich. Erfasste Solarwärme von {thermal:.0} kWh/a ist den thermischen Diensten zuzuordnen."),
         ))
     } else {
         b.not_applicable(copy("The building has no recorded renewable generation.", "Für das Gebäude ist keine erneuerbare Erzeugung erfasst."))

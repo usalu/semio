@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-norm-en1993-mut-param-section",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796810392775,
+ "digest": "9eb9131ffda969c1",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_norm_en1993_mut_param_section",
+  "message": "the trait bound `ParametricShape: serde::Serialize` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔧️param-section/📦️packages/🦀️rust/../../../🔧️change-param-shape/🦀️.rs",
+  "line": 9
+ }
+}

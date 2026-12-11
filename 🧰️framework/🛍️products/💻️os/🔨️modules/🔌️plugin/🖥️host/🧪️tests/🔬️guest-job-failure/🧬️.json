@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": ["kind", "faults", "undecodable"],
+  "additionalProperties": false,
+  "properties": {
+    "kind": { "type": "string", "minLength": 1 },
+    "faults": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["name", "wire", "expect"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "wire": {
+            "type": "object",
+            "required": ["origin", "code", "severity", "message", "scope", "retainedProgress", "retryable"]
+          },
+          "expect": {
+            "type": "object",
+            "required": ["code", "message"],
+            "additionalProperties": false,
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "undecodable": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["name", "bytesHex"],
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string", "minLength": 1 }, "bytesHex": { "type": "string", "pattern": "^([0-9a-f]{2})*$" } }
+      }
+    }
+  }
+}

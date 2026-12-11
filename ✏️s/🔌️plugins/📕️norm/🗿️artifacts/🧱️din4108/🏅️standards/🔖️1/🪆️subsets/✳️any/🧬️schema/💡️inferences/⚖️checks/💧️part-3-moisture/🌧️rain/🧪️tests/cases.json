@@ -1,0 +1,155 @@
+[
+  {
+    "id": "coating-limit",
+    "entry": "DINA-21",
+    "ww": "0.4",
+    "sd": "0.5",
+    "wwReport": "ISO15148 report",
+    "sdReport": "ISO12572 report",
+    "expected": "Pass"
+  },
+  {
+    "id": "coating-ww-over",
+    "entry": "DINA-21",
+    "ww": "0.50001",
+    "sd": "0.1",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "Fail"
+  },
+  {
+    "id": "coating-sd-over",
+    "entry": "DINA-21",
+    "ww": "0.05",
+    "sd": "2.00001",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "Fail"
+  },
+  {
+    "id": "coating-product-over",
+    "entry": "DINA-21",
+    "ww": "0.4",
+    "sd": "0.50001",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "Fail"
+  },
+  {
+    "id": "coating-missing-evidence",
+    "entry": "DINA-21",
+    "ww": "0.1",
+    "sd": "0.5",
+    "wwReport": "",
+    "sdReport": "s",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "coating-negative",
+    "entry": "DINA-21",
+    "ww": "-0.1",
+    "sd": "0.5",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "joint-I-boundary",
+    "entry": "DINA-22",
+    "group": "I",
+    "shape": "figure19",
+    "height": "60",
+    "jointReport": "detail",
+    "expected": "Pass"
+  },
+  {
+    "id": "joint-II-boundary",
+    "entry": "DINA-22",
+    "group": "II",
+    "shape": "figure19",
+    "height": "80",
+    "jointReport": "detail",
+    "expected": "Pass"
+  },
+  {
+    "id": "joint-III-boundary",
+    "entry": "DINA-22",
+    "group": "III",
+    "shape": "figure19",
+    "height": "100",
+    "jointReport": "detail",
+    "expected": "Pass"
+  },
+  {
+    "id": "joint-III-short",
+    "entry": "DINA-22",
+    "group": "III",
+    "shape": "figure19",
+    "height": "99.9",
+    "jointReport": "detail",
+    "expected": "Fail"
+  },
+  {
+    "id": "joint-unknown",
+    "entry": "DINA-22",
+    "group": "unknown",
+    "shape": "figure19",
+    "height": "100",
+    "jointReport": "detail",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "joint-unproven-shape",
+    "entry": "DINA-22",
+    "group": "I",
+    "shape": "unknown",
+    "height": "100",
+    "jointReport": "detail",
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "coating-ww-inclusive",
+    "entry": "DINA-21",
+    "ww": "0.5",
+    "sd": "0.4",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "Pass"
+  },
+  {
+    "id": "coating-sd-inclusive",
+    "entry": "DINA-21",
+    "ww": "0.1",
+    "sd": "2",
+    "wwReport": "w",
+    "sdReport": "s",
+    "expected": "Pass"
+  },
+  {
+    "id": "joint-I-short",
+    "entry": "DINA-22",
+    "group": "I",
+    "shape": "figure19",
+    "height": "59.9",
+    "jointReport": "detail",
+    "expected": "Fail"
+  },
+  {
+    "id": "joint-II-short",
+    "entry": "DINA-22",
+    "group": "II",
+    "shape": "figure19",
+    "height": "79.9",
+    "jointReport": "detail",
+    "expected": "Fail"
+  },
+  {
+    "id": "joint-reference-missing",
+    "entry": "DINA-22",
+    "group": "I",
+    "shape": "figure19",
+    "height": "100",
+    "jointReport": "",
+    "expected": "UnverifiedBasis"
+  }
+]

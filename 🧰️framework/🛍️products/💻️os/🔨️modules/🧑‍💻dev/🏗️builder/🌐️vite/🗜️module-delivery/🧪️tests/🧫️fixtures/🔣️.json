@@ -1,0 +1,52 @@
+{
+  "pluginRoute": "/🔌️plugin-modules",
+  "extensionRoute": "/🧩️extension-modules",
+  "components": [
+    "selected",
+    "other"
+  ],
+  "cases": [
+    {
+      "command": "serve",
+      "renderer": "react",
+      "route": "/🔌️plugin-modules/selected",
+      "gzip": true
+    },
+    {
+      "command": "serve",
+      "renderer": "react",
+      "route": "/🔌️plugin-modules/other",
+      "gzip": true
+    },
+    {
+      "command": "serve",
+      "renderer": "react",
+      "route": "/🔌️plugin-modules/vendor",
+      "gzip": false
+    },
+    {
+      "command": "serve",
+      "renderer": "react",
+      "route": "/🔌️plugin-modules/shards",
+      "gzip": false
+    },
+    {
+      "command": "serve",
+      "renderer": "react",
+      "route": "/🧩️extension-modules",
+      "gzip": true
+    },
+    {
+      "command": "serve",
+      "renderer": "wgpu",
+      "route": "/🧩️extension-modules",
+      "gzip": false
+    },
+    {
+      "command": "build",
+      "renderer": "react",
+      "route": "/🧩️extension-modules",
+      "gzip": false
+    }
+  ]
+}

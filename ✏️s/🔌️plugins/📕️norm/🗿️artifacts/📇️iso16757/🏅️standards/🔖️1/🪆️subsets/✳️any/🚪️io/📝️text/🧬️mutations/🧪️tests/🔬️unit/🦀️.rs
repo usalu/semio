@@ -16,6 +16,17 @@ async fn op_text_binary_roundtrip_law() {
 }
 
 #[test]
+fn type5_evidence_and_clear_roundtrip_through_both_codecs() {
+    use semio_s_artifact_norm_iso16757_mut_products::set_product_type5_evidence::mutation::SetProductType5Evidence;
+    use semio_s_artifact_norm_iso16757_model::part_1::Type5Evidence;
+    for evidence in [None, Some(Type5Evidence { geometry_id: "geometry with spaces".into(), recognition: None })] {
+        let mutation = Iso16757Mutation::SetProductType5Evidence(SetProductType5Evidence { product_id: "product".into(), variant_id: Some("variant".into()), new_evidence: evidence });
+        assert_eq!(Iso16757Mutation::parse_op(&mutation.print_op()).unwrap(), mutation);
+        assert_eq!(Iso16757Mutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
+    }
+}
+
+#[test]
 fn every_demo_case_resolves_its_ids_and_is_accepted() {
     let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), demo_mutation_cases());
     assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());

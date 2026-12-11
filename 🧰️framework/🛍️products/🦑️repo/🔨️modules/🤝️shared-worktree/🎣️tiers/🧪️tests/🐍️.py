@@ -155,6 +155,58 @@ def recent_dirs(rows,since,file_limit,dir_limit):
     return found
 for case in FIXTURE["recentDirectories"]: check(recent_dirs(case["rows"],case["sinceMs"],case["fileLimit"],case["dirLimit"])==case["expect"],"recent directories: "+case["name"])
 
+def publish_split(paths,cap):
+    hot=[p for p in paths if not p.startswith(".git/objects/")]
+    bulk=[p for p in paths if p.startswith(".git/objects/")]
+    return hot+bulk[:cap],bulk[cap:]
+for case in FIXTURE["publishSplits"]:
+    take,rest=publish_split(case["paths"],case["cap"])
+    check(take==case["take"] and rest==case["rest"],"publish split: "+case["name"])
+
+def echo_verdict(record,sha,now,window,held):
+    if record is None or sha!=record["replacedSha256"] or sha==record["appliedSha256"]: return "publish"
+    if now-record["atMs"]<window*1000: return "hold"
+    return "restore" if held else "publish"
+for case in FIXTURE["echoReverts"]:
+    check(echo_verdict(case["record"],case["sha256"],case["nowMs"],case["windowSeconds"],case["held"])==case["verdict"],"echo revert: "+case["name"])
+
+for case in FIXTURE["staleBases"]:
+    stale=case["baseHlcMs"] is not None and case["mtimeMs"]+case["slackSeconds"]*1000<case["baseHlcMs"] and case["mtimeMs"]+case["horizonSeconds"]*1000>=case["nowMs"]
+    check(("stale" if stale else "publish")==case["verdict"],"stale base: "+case["name"])
+
+for case in FIXTURE["staleContents"]:
+    rank=lambda c:-1 if case["headSha256"]==c else (case["earlier"].index(c) if c in case["earlier"] else None)
+    put=rank(case["sha256"])
+    pred=rank(case["predecessor"])
+    stale=case["sha256"]!=case["predecessor"] and put is not None and put<(len(case["earlier"]) if pred is None else pred) and (case["base"]==case["predecessor"] or (case["base"] is not None and rank(case["base"]) is not None and rank(case["base"])<(len(case["earlier"]) if pred is None else pred)))
+    check(("stale" if stale else "keep")==case["verdict"],"stale content: "+case["name"])
+
+for case in FIXTURE["ringVerdicts"]:
+    lim=case["ring"].index(case["head"]) if case["head"] in case["ring"] else len(case["ring"])
+    old=lambda c:c in case["ring"] and case["ring"].index(c)<lim
+    held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or ((not (case["sawHead"] or case["reassert"])) if case["base"]==case["head"] else old(case["base"])))
+    check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
+for case in FIXTURE["absentHeads"]:
+    got="ignore" if case["operation"]!="put" else "held" if not case["admitted"] else "materialise" if case["blobPresent"] else "finding"
+    check(got==case["verdict"],"absent head: "+case["name"])
+for case in FIXTURE["releaseVerdicts"]:
+    ring=case["ring"];head=case["head"]
+    limit=len(ring) if head is None or head not in ring else ring.index(head)
+    older=lambda c:c in ring and ring.index(c)<limit
+    hold=head is not None and not (case["base"]==head and case["sha256"]!=head and not older(case["sha256"]))
+    check(("hold" if hold else "release")==case["verdict"],"release: "+case["name"])
+for case in FIXTURE["jumpVerdicts"]:
+    left=case["jumpMs"] is not None and case["mtimeMs"]<case["jumpMs"]
+    check(("leftover" if left else "publish")==case["verdict"],"jump: "+case["name"])
+
+def publish_gate(observation,floor,was_held=False,fallback=False):
+    if observation["state"]=="unreadable": return (not was_held,"unreadable")
+    if observation["state"]=="missing": return (not fallback,"missing")
+    if (observation.get("level") or 0)>=floor: return (True,"ok")
+    return (False,"below")
+for case in FIXTURE["publishGates"]:
+    check(publish_gate(case["observation"],case["floor"],case.get("wasHeld",False),case.get("fallback",False))==(case["admit"],case["reason"]),"publish gate: "+case["name"])
+
 def probe_step(state,now,seen):
     st,since,misses,sent,nxt=state
     if sent is not None:
@@ -173,7 +225,26 @@ for case in FIXTURE["eventSources"]:
         state,probe=probe_step(state,step["now"],step["seenMs"])
         check((state[0],state[2],probe)==(step["state"],step["misses"],step["probe"]),"event source %s at %d"%(case["name"],step["now"]))
 
+PROGRAM=SCHEMA["definitions"]["EventDaemonPolicy"]["const"]["program"]
+def daemon_generation(listing):
+    import time
+    best=None
+    for line in listing.split("\n"):
+        words=line.split()
+        if len(words)<7 or not words[0].isdigit() or os.path.basename(" ".join(words[6:]))!=PROGRAM: continue
+        try: started=time.strptime(" ".join(words[1:6]),"%a %b %d %H:%M:%S %Y")
+        except ValueError: continue
+        if best is None or int(words[0])<best[0]: best=(int(words[0]),started)
+    return best
+for case in FIXTURE["eventDaemons"]:
+    known=None
+    for index,step in enumerate(case["steps"]):
+        seen=daemon_generation(step["listing"])
+        restarted=seen is not None and known is not None and seen!=known
+        if seen is not None: known=seen
+        check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
+
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])
+total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

@@ -15,7 +15,7 @@ import live from "../🍽️starved-minimum/🧫️fixtures/🔣️live-2026-12-
 import {chargeLawsPolicyV1} from "../🪨️unit-peak/🧰️plain.ts";
 const DECISION="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",REAL_ENTRY=fileURLToPath(new URL("../../📏️decision/🟦️.ts",import.meta.url));
 const policy=readHostCapacityPolicyV1(chargeLawsPolicyV1(library.hostCapacity)),sha=(bytes:Buffer|string)=>createHash("sha256").update(bytes).digest("hex");
-const verdict=(answer:string,extra="")=>`${extra}export function evaluateHostCapacityV1(policy,host,ledger,waiters,nowMs){return {floorMegabytes:0,unrealizedMegabytes:0,headroomMegabytes:0,binding:"available",loadRoom:null,reachableMegabytes:0,decisions:waiters.map(waiter=>({id:waiter.request.id,verdict:"${answer}",jobs:1,reservedMegabytes:waiter.arrivedAtMs,reason:"${answer==="admit"?"fits":"memory"}"}))};}`;
+const verdict=(answer:string,extra="")=>`${extra}export function evaluateHostCapacityV1(policy,host,ledger,waiters,nowMs){return {floorMegabytes:0,unrealizedMegabytes:0,admissionAvailableMegabytes:0,headroomMegabytes:0,binding:"available",loadRoom:null,reachableMegabytes:0,decisions:waiters.map(waiter=>({id:waiter.request.id,verdict:"${answer}",jobs:1,reservedMegabytes:waiter.arrivedAtMs,reason:"${answer==="admit"?"fits":"memory"}"}))};}`;
 
 /** The store of one entry as the sealed implementation lays it out: `current.json` names the digest, `<digest>.json` holds every file of the snapshot with its digest. */
 const store=()=>{

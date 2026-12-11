@@ -1,5 +1,7 @@
 //! ♻️ Raster and mask read leases retain original allocations through explicitly funded close.
-pub use semio_framework_pixels_codecs::retirement::RasterLease;
+pub use semio_framework_pixels_codecs::retirement::{RasterLease,PagedRasterLease,RasterSourceLease};
+/// ✅️ Validates either retained RGBA representation against its exact extent.
+pub fn validate_raster_source(image:&RasterSourceLease)->Result<(),crate::editing::PixelEditError>{let count=crate::editing::validate_extent(image.width(),image.height())?;if count.checked_mul(4)!=Some(image.byte_len()){return Err(crate::editing::PixelEditError::Invalid("RGBA8 length does not match image extent"))}Ok(())}
 use semio_framework_value::retirement::{RetireOwned,arc_custody::ArcLeaseRetirement};
 use std::{sync::Arc,ops::{Deref,DerefMut}};
 #[derive(Debug,semio_framework_value::RetireOwned)]

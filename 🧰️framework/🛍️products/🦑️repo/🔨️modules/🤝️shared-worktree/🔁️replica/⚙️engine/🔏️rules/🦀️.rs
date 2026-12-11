@@ -70,5 +70,13 @@ pub fn walk_yield(due: bool, touched: usize, deferrals: u32) -> (bool, u32) {
     (true, 0)
 }
 
+/// 🌊️ How long one follow turn keeps draining a backlog in rounds (`Drain.budgetMilliseconds` of the replica schema).
+pub const FOLLOW_DRAIN_BUDGET_MILLISECONDS: u64 = 45_000;
+
+/// 🌊️ Whether the follow turn runs another round: only while the last round made progress, events are unread or paths are queued, no local work waits and the drain budget is not spent (the TypeScript `followDrainDueV1`).
+pub fn follow_drain_due(elapsed_milliseconds: u64, saturated: bool, more_events: bool, progressed: bool, local_pending: bool) -> bool {
+    progressed && !local_pending && elapsed_milliseconds < FOLLOW_DRAIN_BUDGET_MILLISECONDS && (saturated || more_events)
+}
+
 /// 🔏️ Builds rules from the parts of a replica, so a caller that holds a mutable borrow of other fields can still ask.
 pub fn rules_of<'a>(ignore: &'a Ignore, manifest: &'a HashMap<String, Entry>, worktree: &Path) -> Rules<'a> { Rules { ignore, manifest, authorisation: read_authorisation(worktree), packs: Cell::new(None) } }

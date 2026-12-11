@@ -5,6 +5,6 @@ export CARGO_BUILD_BUILD_DIR='C:\t\rs3b' TMP='C:\t\tmp3' TEMP='C:\t\tmp3' TMPDIR
 A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 LOG="$T/🗑️generated/rs3/law-${3:-a}.log"
 if [ "$1" = 2d ]; then DIR="$A/◻️2d"; PKG=semio-s-artifact-fem-2d-editor; else DIR="$A/🧊️3d"; PKG=semio-s-artifact-fem-3d-editor; fi
-(cd "$DIR" && CARGO_TARGET_DIR='C:\t\rs3' cargo test -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p "$PKG" --test "${4:-editor_app_2}" -- --nocapture "${2:-superseded_solve}") > "$LOG" 2>&1
+(cd "$DIR" && CARGO_TARGET_DIR='C:\t\rs3' cargo test -j 3 -p "$PKG" --test "${4:-editor_app_2}" -- --nocapture "${2:-superseded_solve}") > "$LOG" 2>&1
 echo "rc=$?" >> "$LOG"
 grep -E "^test |test result|^error(\[|:)|rc=|\[DEBUG\]" "$LOG" | head -40

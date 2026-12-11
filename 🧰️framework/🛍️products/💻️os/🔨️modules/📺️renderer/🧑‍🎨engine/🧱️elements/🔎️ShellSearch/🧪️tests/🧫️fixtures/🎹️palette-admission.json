@@ -1,0 +1,5 @@
+{
+  "accepted": {"valid": true, "dispatchRefused": false, "query": "", "selected": 0, "open": false, "focused": false, "error": false},
+  "refused": {"valid": true, "dispatchRefused": true, "query": "", "selected": 0, "open": false, "focused": false, "error": true},
+  "invalid": {"valid": false, "dispatchRefused": false, "query": "no matching command", "selected": 99, "open": true, "focused": true, "error": false}
+}

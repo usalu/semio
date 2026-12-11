@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-process-process3d-viewer",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796862690127,
+ "digest": "22784cfd6c274c8b",
+ "firstError": {
+  "code": "E0063",
+  "target": "lib:semio_s_artifact_process_process3d_viewer",
+  "message": "missing field `window_config` in initializer of `semio_plugin::ArtifactReservedToolJobRequest<ViewerApp<Process3dViewer>>`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/../../🧵️copy-work/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 28
+ }
+}

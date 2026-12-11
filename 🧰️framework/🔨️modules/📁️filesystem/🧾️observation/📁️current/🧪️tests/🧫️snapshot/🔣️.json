@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "label": "a lane file replaced by a new inode with other bytes",
+      "original": "rmeta-original",
+      "rewritten": "rmeta-rewritten-by-a-concurrent-cargo",
+      "mode": "replace"
+    },
+    {
+      "label": "a lane file rewritten in place with other bytes",
+      "original": "dylib-original-bytes",
+      "rewritten": "short",
+      "mode": "overwrite"
+    }
+  ],
+  "rosters": [
+    {
+      "label": "a sibling fingerprint directory added by another cargo run",
+      "initial": {
+        "wit-bindgen-a": "directory",
+        "wit-bindgen-b": "directory"
+      },
+      "after": {
+        "wit-bindgen-a": "directory",
+        "wit-bindgen-b": "directory",
+        "wit-bindgen-c": "directory"
+      }
+    },
+    {
+      "label": "a depended-on fingerprint directory removed",
+      "initial": {
+        "wit-bindgen-a": "directory",
+        "wit-bindgen-b": "directory"
+      },
+      "after": {
+        "wit-bindgen-a": "directory"
+      }
+    },
+    {
+      "label": "a depended-on entry replaced by a file",
+      "initial": {
+        "wit-bindgen-a": "directory"
+      },
+      "after": {
+        "wit-bindgen-a": "file"
+      }
+    },
+    {
+      "label": "one entry removed while another is added",
+      "initial": {
+        "wit-bindgen-a": "directory"
+      },
+      "after": {
+        "wit-bindgen-z": "directory"
+      }
+    }
+  ]
+}

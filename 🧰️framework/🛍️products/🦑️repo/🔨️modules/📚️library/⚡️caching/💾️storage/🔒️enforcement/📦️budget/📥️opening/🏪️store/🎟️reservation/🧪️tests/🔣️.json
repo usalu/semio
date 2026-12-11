@@ -142,6 +142,13 @@
       "expected": "created",
       "receiptAtGate": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "publish": false
+    },
+    {
+      "name": "orphan-receipt",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [],
+      "expected": "created",
+      "orphan": true
     }
   ],
   "concurrentRequests": 2

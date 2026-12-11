@@ -28,7 +28,7 @@ fn catalogue_value(value:&FieldValue,c:&mut NativeDecodeControl<'_>)->Result<V,s
  while let Some(task)=pending.pop(){c.step()?;match task{
   Task::List(count)=>{let offset=values.0.len().checked_sub(count).ok_or_else(||invalid("catalogue list construction differs"))?;let mut items=Values(c.allocate_vec(count)?);for index in offset..values.0.len(){c.step()?;items.0.push(std::mem::replace(&mut values.0[index],V::Null{state:NullState::Unknown}));}values.0.truncate(offset);push_value(&mut values.0,V::List{items:std::mem::take(&mut items.0)},c)?;},
   Task::Value(value)=>{let v=object(value)?;let kind=text(field(v,"kind",c)?)?;
-   keys(v,match kind{"boolean"|"integer"|"decimal"|"text"|"identifier"|"enumeration"=>&["kind","value"],"controlled"=>&["kind","value","list_id"],"quantity"=>&["kind","value","unit"],"range"=>&["kind","min","max","unit"],"null"=>&["kind","state"],"reference"=>&["kind","target_id"],"list"=>&["kind","items"],_=>return Err(invalid("unknown catalogue value variant"))},c)?;
+   keys(v,match kind{"boolean"|"integer"|"decimal"|"text"|"identifier"|"enumeration"=>&["kind","value"],"controlled"=>&["kind","value","listId"],"quantity"=>&["kind","value","unit"],"range"=>&["kind","min","max","unit"],"null"=>&["kind","state"],"reference"=>&["kind","targetId"],"list"=>&["kind","items"],_=>return Err(invalid("unknown catalogue value variant"))},c)?;
 
    if kind=="list"{let items=array(field(v,"items",c)?)?;push(&mut pending,Task::List(items.len()),c)?;for v in items.iter().rev(){c.step()?;push(&mut pending,Task::Value(v),c)?;}continue;}
    let out=match kind{
@@ -38,11 +38,11 @@ fn catalogue_value(value:&FieldValue,c:&mut NativeDecodeControl<'_>)->Result<V,s
     "text"=>V::Text{value:copy(field(v,"value",c)?,c)?},
     "identifier"=>V::Identifier{value:copy(field(v,"value",c)?,c)?},
     "enumeration"=>V::Enumeration{value:copy(field(v,"value",c)?,c)?},
-    "controlled"=>V::Controlled{value:copy(field(v,"value",c)?,c)?,list_id:copy(field(v,"list_id",c)?,c)?},
+    "controlled"=>V::Controlled{value:copy(field(v,"value",c)?,c)?,list_id:copy(field(v,"listId",c)?,c)?},
     "quantity"=>V::Quantity{value:numeric(field(v,"value",c)?)?,unit:unit(field(v,"unit",c)?,c)?},
     "range"=>V::Range{min:numeric(field(v,"min",c)?)?,max:numeric(field(v,"max",c)?)?,unit:match optional_field(v,"unit",c)?{None|Some(semio_framework_value::DslValue::Null)=>None,Some(v)=>Some(unit(v,c)?)}},
     "null"=>V::Null{state:match text(field(v,"state",c)?)?{"Unavailable"=>NullState::Unavailable,"Unknown"=>NullState::Unknown,"NotApplicable"=>NullState::NotApplicable,_=>return Err(invalid("unknown catalogue null state"))}},
-    "reference"=>V::Reference{target_id:copy(field(v,"target_id",c)?,c)?},
+    "reference"=>V::Reference{target_id:copy(field(v,"targetId",c)?,c)?},
     _=>return Err(invalid("unknown catalogue value variant"))
    };push_value(&mut values.0,out,c)?;
   }
@@ -51,11 +51,11 @@ fn catalogue_value(value:&FieldValue,c:&mut NativeDecodeControl<'_>)->Result<V,s
 }
 fn part_number(value:&FieldValue,c:&mut NativeDecodeControl<'_>)->Result<PartNumberRule,semio_framework_value::ValueError>{
  c.begin_stage(0)?;
- let FieldValue::Value(value)=value else{return Err(invalid("expected part number intrinsic syntax value"))};let v=object(value)?;let kind=text(field(v,"kind",c)?)?;keys(v,match kind{"literal"=>&["kind","value"],"script"=>&["kind","function_id","source"],"table"=>&["kind","rows","output_column"],_=>return Err(invalid("unknown part number variant"))},c)?;
+ let FieldValue::Value(value)=value else{return Err(invalid("expected part number intrinsic syntax value"))};let v=object(value)?;let kind=text(field(v,"kind",c)?)?;keys(v,match kind{"literal"=>&["kind","value"],"script"=>&["kind","functionId","source"],"table"=>&["kind","rows","outputColumn"],_=>return Err(invalid("unknown part number variant"))},c)?;
  match kind{
   "literal"=>Ok(PartNumberRule::Literal{value:copy(field(v,"value",c)?,c)?}),
-  "script"=>Ok(PartNumberRule::Script{function_id:copy(field(v,"function_id",c)?,c)?,source:copy(field(v,"source",c)?,c)?}),
-  "table"=>{let input=array(field(v,"rows",c)?)?;let mut rows=c.allocate_vec(input.len())?;for row in input{c.step()?;let mut result=IdMap::new();for(key,value)in object(row)?{c.step()?;c.charge(size_of::<(String,String)>().checked_add(128).ok_or_else(||invalid("part number ownership overflow"))?)?;let key=c.copy_text(key)?;let value=copy(value,c)?;if result.cold_insert(key,value).is_some(){return Err(invalid("duplicate part number column"))}}rows.push(result);}Ok(PartNumberRule::Table{rows,output_column:copy(field(v,"output_column",c)?,c)?})},
+  "script"=>Ok(PartNumberRule::Script{function_id:copy(field(v,"functionId",c)?,c)?,source:copy(field(v,"source",c)?,c)?}),
+  "table"=>{let input=array(field(v,"rows",c)?)?;let mut rows=c.allocate_vec(input.len())?;for row in input{c.step()?;let mut result=IdMap::new();for(key,value)in object(row)?{c.step()?;c.charge(size_of::<(String,String)>().checked_add(128).ok_or_else(||invalid("part number ownership overflow"))?)?;let key=c.copy_text(key)?;let value=copy(value,c)?;if result.cold_insert(key,value).is_some(){return Err(invalid("duplicate part number column"))}}rows.push(result);}Ok(PartNumberRule::Table{rows,output_column:copy(field(v,"outputColumn",c)?,c)?})},
   _=>Err(invalid("unknown part number variant"))
  }
 }

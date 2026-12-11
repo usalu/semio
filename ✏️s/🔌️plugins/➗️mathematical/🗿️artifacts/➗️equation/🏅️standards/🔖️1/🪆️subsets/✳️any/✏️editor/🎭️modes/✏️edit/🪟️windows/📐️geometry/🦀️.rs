@@ -43,7 +43,7 @@ pub fn render(geometry: &EquationGeometry, locale: semio_plugin::Locale) -> UiAs
     semio_plugin::scene_surface(
         MATH_PLAY_BODY_GEOMETRY,
         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: geometry_layers_json(geometry), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: geometry_layers_json(geometry), snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() },
         semio_plugin::surface_name(locale, "Geometry view", "Geometrieansicht"),
         None,
     )

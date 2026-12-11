@@ -132,3 +132,16 @@ fn the_boundaries_of_every_numeric_threshold_in_the_policy_are_exact() {
     assert_eq!(ids(&lease(leases.g("waitWarnSeconds").n())), ["leases.wait-long:warn"]);
     assert_eq!(ids(&lease(leases.g("waitErrorSeconds").n())), ["leases.wait-long:error"]);
 }
+
+#[test]
+fn zz_temporary_print_oracle_rows() {
+    let fixture = read(include_str!("🧫️fixtures/🔣️.json"));
+    for case in fixture.g("cases").as_array().iter().filter(|case| case.g("name").s().starts_with("mesh: ")) {
+        let analysed = analysis::analyze(case.g("facts"));
+        let built = analysis::build_report(case.g("facts"), &analysed, case.g("repairs").as_array());
+        let row = Json::obj().with("name", case.g("name").clone()).with("report", Json::Str(built.pretty())).with("en", Json::Arr(report::format_in("en", &built).into_iter().map(Json::Str).collect())).with("both", Json::Arr(report::format(&built, &["en", "de"]).into_iter().map(Json::Str).collect()));
+        let found: Vec<String> = analysed.findings.iter().map(|row| format!("{}:{}", row.id, row.severity)).collect();
+        println!("ORACLEROW {}", row.compact());
+        println!("FOUND {:?} VERDICT {}", found, built.g("verdict").s());
+    }
+}

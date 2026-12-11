@@ -1,0 +1,7 @@
+# Package Custody WIT Types
+
+Added the WIT message definitions adjacent to the existing language-neutral blob-custody schema, including the complete open, verify, read, close, cancel and write message variants and their bounded-page records. The existing TypeScript schema test now checks the request and response case sets against the JSON Schema. An equivalent JavaScript check in the node REPL passed all 8 request and 10 response cases. The WIT is not imported by the actor world, so no host capability is exposed by this change.
+
+An attempt to run the independent jco wasm-tools parser from the node REPL failed because the REPL could not resolve the package's WASI shim. No WIT build, TypeScript test runner, native or browser integration test was run. The WIT message structure still needs compilation by the repository's WIT target.
+
+This is a schema slice, not a working custody transport. The host actor has no production RouterEffect mapping and Hub has no Store-qualified link proof. Completing the requested reader requires a typed actor-world import, native and browser implementations, a host-issued actor/source/operation-bound lease whose issuance revalidates the Layout Store link and document permission, bounded verified HubBlobRead ownership, cancellation and close, retained page receipts, and a production Package consumer. A guest-provided document and hash or an opaque lease alone cannot provide that authority.

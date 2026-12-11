@@ -2,6 +2,8 @@ syntax = "proto3";
 package semio.s.norm_eurocode_structural.en1993;
 message En1993Diff {
   // @state artifact
+  CaseRowDelta cases = 38;
+  // @state artifact
   optional string annex = 1;
   // @state artifact
   bytes materials = 2;

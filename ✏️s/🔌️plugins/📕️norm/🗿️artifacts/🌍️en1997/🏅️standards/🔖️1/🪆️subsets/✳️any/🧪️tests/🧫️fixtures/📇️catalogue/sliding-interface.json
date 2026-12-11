@@ -1,0 +1,14 @@
+{
+  "edition": "EN 1997-1:2004",
+  "clause": "6.5.3(8)-(10)",
+  "cases": [
+    {
+      "undrained": false,
+      "expectedStatus": "unverifiedBasis"
+    },
+    {
+      "undrained": true,
+      "expectedStatus": "numeric"
+    }
+  ]
+}

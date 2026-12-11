@@ -7,7 +7,8 @@ import {importKeysV1,typecheckCacheDirectoryV1} from "../../🔬️typecheck/�
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {compileGlobV1} from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/🌐️glob/🟦️.ts";
 import {resolveTestFilesV1,testFileCaseV1,type TestFilePolicyV1} from "../🟦️.ts";
-import {exactTestFileVitestOwnerV1,type VitestDeclarationCacheV1,readTestFileVitestOwnersV1,type TestFileVitestLoadV1,type TestFileVitestOwnerV1} from "../🧪️vitest/🟦️.ts";
+import {readTestFileVitestOwnersV1,type TestFileVitestLoadV1,type TestFileVitestOwnerV1} from "../🧪️vitest/🟦️.ts";
+import {exactTestFileVitestOwnerV1,type VitestDeclarationCacheV1} from "../🧪️vitest/📍️declarations/🟦️.ts";
 
 /** 📐️ The closed `affected` section of the test-file policy: where the import graph is read, how deep a change spreads, when a module counts as widely imported and how many tests one call may select.
  * @see ../🧬️schema/🔣️.json */

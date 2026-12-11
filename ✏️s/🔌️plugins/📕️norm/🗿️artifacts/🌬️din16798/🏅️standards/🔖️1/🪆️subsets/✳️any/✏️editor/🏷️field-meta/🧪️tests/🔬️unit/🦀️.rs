@@ -50,3 +50,12 @@ fn the_category_and_method_choices_speak_both_languages() {
     let tokens: Vec<&str> = din16798_field_meta("zones[id=zone-office].comfortCategory").and_then(|m| m.choices().map(|c| c.iter().map(|x| x.value).collect())).expect("category choices");
     assert_eq!(tokens, ["I", "II", "III", "IV"]);
 }
+
+#[test]
+fn monthly_fan_and_inspection_evidence_have_localized_editable_metadata() {
+    for (field, unit) in [("monthlyFanEvidence.m04Hours", "h"), ("monthlyFanEvidence.supplyPowerKw", "kW"), ("inspectionEvidence.supplyAirflowM3H", "m³/h"), ("inspectionEvidence.fanPowerKw", "kW"), ("inspectionEvidence.filterFindings", "token")] {
+        let path = format!("ventSystems[id=vent-central].{field}");
+        assert_described(&path, unit);
+        assert!(semio_s_artifact_norm_din16798_mutations::EDIT_RULES.can_set_field(&path));
+    }
+}

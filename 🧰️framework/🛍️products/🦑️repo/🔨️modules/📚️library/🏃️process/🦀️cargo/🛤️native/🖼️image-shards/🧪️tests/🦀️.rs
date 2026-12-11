@@ -197,11 +197,12 @@ fn a_partition_is_found_from_a_path_below_its_home_mount_and_its_live_shards_are
     let base = scratch("partition");
     let partition = base.join("b/r");
     std::fs::create_dir_all(partition.join("m/u/l/pa/t")).unwrap();
-    assert_eq!(partition_of(&partition.join("m/u/l/pa/t")), None);
+    let enclosing = partition_of(&base);
+    assert_eq!(partition_of(&partition.join("m/u/l/pa/t")), enclosing);
     append_event(&partition, &Event::Born { id: "pa".into(), key: "pa".into(), root: 0, path: "u/l/pa".into(), capacity_bytes: 4 << 30, at_ms: 1 }).unwrap();
     assert_eq!(partition_of(&partition.join("m/u/l/pa/t")), Some(partition.clone()));
     assert_eq!(partition_of(&partition.join("m")), Some(partition.clone()));
-    assert_eq!(partition_of(&partition.join("elsewhere")), None);
+    assert_eq!(partition_of(&partition.join("elsewhere")), enclosing);
     assert!(mount_point_of_shard(&partition, &partition.join("m/u/l/pa")));
     assert!(!mount_point_of_shard(&partition, &partition.join("m/u/l/pa/t")));
     assert_eq!(live_layouts(&partition).unwrap().len(), 1);

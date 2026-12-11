@@ -1,6 +1,11 @@
 {
+  "stepHeader": "ISO-10303-21;\nHEADER;\n",
+  "stepFooter": "ENDSEC;\nEND-ISO-10303-21;\n",
   "catalogueId": "catalogue-ä",
   "catalogueName": "Heizung's catalogue #99",
+  "manufacturerId": "werk-ä-99",
+  "manufacturerName": "Müller's Lüftung 🛠",
+  "alternateManufacturerName": "Fabrik am Fluss",
   "dictionaryId": "bSDD building services",
   "dictionaryVersion": "2025.1",
   "classId": "class-valve",

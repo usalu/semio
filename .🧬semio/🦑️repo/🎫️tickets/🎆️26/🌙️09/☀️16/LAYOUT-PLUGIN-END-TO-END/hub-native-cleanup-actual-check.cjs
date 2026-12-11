@@ -1,0 +1,22 @@
+const fs=require('fs'),path=require('path'),cp=require('child_process');
+const dir=__dirname,generated=path.join(dir,'🗑️generated');fs.mkdirSync(generated,{recursive:true});
+const text=fs.readFileSync(path.resolve('🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🗜️guest-codec/native-query.rs'),'utf8');const start=text.indexOf('async fn close_query_call(');if(start<0)throw Error('real function missing');let body=text.indexOf('{',start),depth=0,end=-1;for(let i=body;i<text.length;i++){if(text[i]==='{')depth++;else if(text[i]==='}'&&--depth===0){end=i+1;break;}}if(end<0)throw Error('function end missing');const actual=text.slice(start,end);
+const fixture=JSON.parse(fs.readFileSync(path.join(dir,'hub-native-cleanup-cases.json'),'utf8'));
+const head=[
+'use std::{sync::{Arc,atomic::{AtomicU64,AtomicUsize,Ordering}},collections::VecDeque,future::Future,pin::Pin,task::{Context,Poll,Waker}};',
+'mod tokio { pub mod task { pub async fn yield_now() {} } }',
+'#[derive(Debug,PartialEq)] enum PluginHostError { Plugin(String),WithCleanupFailure{primary:Box<PluginHostError>,cleanup:Box<PluginHostError>} }',
+'#[derive(Clone,Copy,Debug,PartialEq)] enum GuestRelayOperationStatus { Pending,Complete,Failed }',
+'struct GuestRuntimes; struct CompiledHandle;',
+'struct GuestRelayOwnedQueryCall { statuses:VecDeque<GuestRelayOperationStatus>,retire:VecDeque<u8>,terminal:bool,turns:Arc<AtomicUsize> }',
+'impl GuestRelayOwnedQueryCall {',
+'fn terminal_is_empty(&self)->bool{self.terminal}',
+'async fn retire_refusal(&mut self)->Result<Option<PluginHostError>,PluginHostError>{match self.retire.pop_front().unwrap_or(0){0=>Ok(None),1=>Ok(Some(PluginHostError::Plugin("retired".into()))),_=>Err(PluginHostError::Plugin("retire-error".into()))}}',
+'async fn close(&mut self,_:&Arc<GuestRuntimes>,_:&Arc<CompiledHandle>)->GuestRelayOperationStatus{self.turns.fetch_add(1,Ordering::Relaxed);let status=self.statuses.pop_front().expect("unexpected extra close");if status==GuestRelayOperationStatus::Complete{self.terminal=true}status}',
+'}',
+'struct GuestRelayQueryRecoveryPermit{parked:Arc<AtomicUsize>}',
+'impl GuestRelayQueryRecoveryPermit{fn park(self,call:GuestRelayOwnedQueryCall,_:Arc<GuestRuntimes>,_:Arc<CompiledHandle>){assert!(!call.terminal);self.parked.fetch_add(1,Ordering::Relaxed);}}',
+'fn block_on<F:Future>(f:F)->F::Output{let waker=Waker::noop();let mut cx=Context::from_waker(waker);let mut f=std::pin::pin!(f);loop{match Pin::as_mut(&mut f).poll(&mut cx){Poll::Ready(v)=>return v,Poll::Pending=>std::thread::yield_now()}}}'
+].join('\n');
+let cases='';for(const c of fixture){const statuses=c.statuses.map(x=>'GuestRelayOperationStatus::'+x).join(',');const retires=c.retire.map(x=>x==='Some'?1:2).join(',');const outcome=c.outcome==='ok'?'Ok(vec![7])':'Err(PluginHostError::Plugin("primary".into()))';const expected=c.expected==='ok'?'Ok(vec![7])':c.expected==='combined'?'Err(PluginHostError::WithCleanupFailure{primary:Box::new(PluginHostError::Plugin("primary".into())),cleanup:Box::new(PluginHostError::Plugin("retired".into()))})':c.expected==='retire-error'?'Err(PluginHostError::Plugin("retire-error".into()))':'Err(PluginHostError::Plugin("native original query cleanup stopped with its Source retained".into()))';cases+='{let turns=Arc::new(AtomicUsize::new(0));let parked=Arc::new(AtomicUsize::new(0));let call=GuestRelayOwnedQueryCall{statuses:VecDeque::from(vec!['+statuses+']),retire:VecDeque::from(vec!['+retires+']),terminal:false,turns:turns.clone()};let result=block_on(close_query_call(call,Arc::new(GuestRuntimes),Arc::new(CompiledHandle),GuestRelayQueryRecoveryPermit{parked:parked.clone()},&AtomicU64::new(0),'+outcome+'));assert_eq!(result,'+expected+','+JSON.stringify(c.name)+');assert_eq!(parked.load(Ordering::Relaxed),'+c.parked+');assert_eq!(turns.load(Ordering::Relaxed),'+c.turns+');}\n';}
+const src=path.join(generated,'hub_cleanup_actual.rs'),bin=path.join(generated,process.platform==='win32'?'hub_cleanup_actual.exe':'hub_cleanup_actual');fs.writeFileSync(src,head+'\n'+actual+'\nfn main(){'+cases+'println!("actual Hub cleanup: '+fixture.length+' cases passed");}\n');let r=cp.spawnSync('rustup',['run','nightly-2026-07-20','rustc','--edition','2021',src,'-o',bin],{encoding:'utf8',timeout:45000});if(r.status!==0){process.stderr.write(r.stderr||String(r.error));process.exit(1)}r=cp.spawnSync(bin,[],{encoding:'utf8',timeout:10000});process.stdout.write(r.stdout);process.stderr.write(r.stderr);if(r.status!==0)process.exit(1);

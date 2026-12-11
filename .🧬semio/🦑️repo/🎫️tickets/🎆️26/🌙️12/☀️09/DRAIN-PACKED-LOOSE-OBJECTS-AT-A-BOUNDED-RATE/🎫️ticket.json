@@ -1,0 +1,22 @@
+{
+  "title": "Drain Packed Loose Objects at a Bounded Rate",
+  "emoji": "🪨",
+  "status": "open",
+  "description": "Sub-lane of 26/12/09/BOUND-FSEVENTSD-GROWTH-ON-FLEET-MACHINES (findings §7.1). .git/objects on g1-server holds 502,821 loose objects, 459,575 prune-packable, replicated fleet-wide; gc.auto=0, consolidate retires packs only. (1) find loose-object writers (index-realm staging, replicated peer objects, clients); (2) stop materializing a replicated loose object a local pack holds, without the sweep reading the missing file as a local delete; (3) schema-declared, rate-bounded drain (≤2,000 unlinks/min) of loose objects whose ids are in the fleet's kept pack, fleet-safe. Schema-first, TS + Rust twin, shared vectors + Python oracle. Done: loose count trends to near zero on g1-server with no burst above the bound.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2823"
+  },
+  "goal": "🎯runningrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 22:47:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Sub-lane of 26/12/09/BOUND-FSEVENTSD-GROWTH-ON-FLEET-MACHINES (findings §7.1). .git/objects on g1-server holds 502,821 loose objects, 459,575 prune-packable, replicated fleet-wide; gc.auto=0, consolidate retires packs only. (1) find loose-object writers (index-realm staging, replicated peer objects, clients); (2) stop materializing a replicated loose object a local pack holds, without the sweep reading the missing file as a local delete; (3) schema-declared, rate-bounded drain (≤2,000 unlinks/min) of loose objects whose ids are in the fleet's kept pack, fleet-safe. Schema-first, TS + Rust twin, shared vectors + Python oracle. Done: loose count trends to near zero on g1-server with no burst above the bound.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

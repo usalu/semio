@@ -1,27 +1,28 @@
 //! 🧮 Bounded assembly of an authenticated array-cache mutation.
-use super::{cache::ArrayCacheRows,cell_revision::{CellRevisionInput,CellRevisionOutput},NumericEvaluationStatus,StepContext,OriginalTurnFailure,RetirementDemand,ValueError,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,receive_original_retained_work,size_of};
+use super::{cache::ArrayCacheRows,cell_owned_revision::{OwnedCellRevisionOutput,OwnedRevisionAuthority},NumericEvaluationStatus,StepContext,OriginalTurnFailure,RetirementDemand,ValueError,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,receive_original_retained_work,size_of};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{snapshot::XlsxCellValue,vocabulary::{WorksheetQualifiedNameCursor,WorksheetNamespaceCursor,revision::XmlNode}};
 use semio_s_artifact_stdio_xlsx_base_calculation::NumericScalarFailure;
 use semio_s_artifact_stdio_xlsx_base_commands::array_preview::parser::NumericValue;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{XlsxMutation,cell_address::XlsxCellAddress,update_array_formula::UpdateArrayFormula};
 
 /// 📦 Retains the exact owned address and cache while their source proof is compared.
-pub struct CacheMutationBuilder<'a>{
-    authority:CellRevisionInput<'a>,hash:u64,address:Option<XlsxCellAddress>,cache:Option<ArrayCacheRows>,
+pub struct CacheMutationBuilder{
+    authority:OwnedRevisionAuthority,hash:u64,address:Option<XlsxCellAddress>,cache:Option<ArrayCacheRows>,
     name:WorksheetQualifiedNameCursor,namespace:WorksheetNamespaceCursor,phase:u8,offset:usize,settled:bool,
 }
-impl Drop for CacheMutationBuilder<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.address.is_none()&&self.cache.is_none(),"array cache mutation needs paid handback")}}
-impl<'a> CacheMutationBuilder<'a>{
+impl Drop for CacheMutationBuilder{fn drop(&mut self){assert!(std::thread::panicking()||self.address.is_none()&&self.cache.is_none(),"array cache mutation needs paid handback")}}
+impl CacheMutationBuilder{
     /// 📏 Quotes movement of the two owned original inputs into this builder.
     pub fn birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<Self>>()+size_of::<Option<XlsxCellAddress>>()+size_of::<Option<ArrayCacheRows>>()+size_of::<bool>(),depth:1,..Default::default()}}
-    /// 🎟️ Takes one pre-owned cell address and the exact cache field under the original proof.
-    pub fn receive(proof:&CellRevisionOutput<'a>,address:&mut Option<XlsxCellAddress>,cache:&mut Option<ArrayCacheRows>,output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-        cx.original_source_parent()?.validate_borrowed_context(cx)?;proof.details(cx)?;
+    /// 🎟️ Takes the exact cache and address only after original formula absence is certified.
+    pub fn receive(proof:&OwnedCellRevisionOutput,certificate:&super::owned_formula_presence::NoFormulaCertificate,address:&mut Option<XlsxCellAddress>,cache:&mut Option<ArrayCacheRows>,output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;proof.mutation_details(cx)?;
+        if !proof.authenticates_absence(certificate,cx)?{return Err(ValueError::invariant("array cache requires formula absence proof").into())}
         if output.is_some()||address.is_none()||cache.is_none(){return Err(ValueError::invariant("array cache mutation inputs absent").into())}
         let demand=Self::birth_demand();if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0||!cx.retained_work_can_enter(demand){return Ok(false)}
         let Some((result,units))=cx.with_original_source_effect(cx.retained_grant(),|cx,effect|->Result<RetainedCloneStep,ValueError>{
-            if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}proof.details(cx)?;
-            *output=Some(Self{authority:proof.input,hash:proof.details(cx)?.3,address:address.take(),cache:cache.take(),name:Default::default(),namespace:Default::default(),phase:0,offset:0,settled:false});
+            if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}proof.mutation_details(cx)?;if !proof.authenticates_absence(certificate,cx)?{return Err(ValueError::invariant("array cache formula absence proof changed"))}
+            *output=Some(Self{authority:proof.mutation_details(cx)?.0,hash:proof.mutation_details(cx)?.4,address:address.take(),cache:cache.take(),name:Default::default(),namespace:Default::default(),phase:0,offset:0,settled:false});
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })? else{return Ok(false)};
         receive_original_retained_work(cx,RetainedWorkOutcome{result,work:units})?;if let Some(value)=output.as_mut(){value.settled=true}Ok(output.is_some())
@@ -30,9 +31,9 @@ impl<'a> CacheMutationBuilder<'a>{
     pub fn demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<WorksheetQualifiedNameCursor>()+size_of::<WorksheetNamespaceCursor>()+size_of::<u8>()+size_of::<usize>()+size_of::<bool>(),depth:1,..Default::default()}}
     /// ✅ Reports a fully compared, source-bound candidate.
     pub fn complete(&self)->bool{self.settled&&self.phase==9&&self.address.is_some()&&self.cache.is_some()}
-    fn one(&mut self,proof:&CellRevisionOutput<'a>,cx:&StepContext<'_>)->Result<(),ValueError>{
-        if !self.authority.same_source(&proof.input){return Err(ValueError::invariant("array cache proof source changed"))}
-        let (witness,worksheet,ancestors,hash,path)=proof.details(cx)?;if hash!=self.hash{return Err(ValueError::invariant("array cache proof revision changed"))}
+    fn one(&mut self,proof:&OwnedCellRevisionOutput,cx:&StepContext<'_>)->Result<(),ValueError>{
+        if !self.authority.same(&proof.mutation_details(cx)?.0){return Err(ValueError::invariant("array cache proof source changed"))}
+        let (_,witness,worksheet,ancestors,hash,path)=proof.mutation_details(cx)?;if hash!=self.hash{return Err(ValueError::invariant("array cache proof revision changed"))}
         let address=self.address.as_ref().ok_or_else(||ValueError::invariant("array cache address moved"))?;
         let cache=self.cache.as_ref().ok_or_else(||ValueError::invariant("array cache rows moved"))?;
         let XmlNode::Element{name,..}=ancestors[3] else{return Err(ValueError::invariant("array cache cell changed"))};
@@ -59,8 +60,8 @@ impl<'a> CacheMutationBuilder<'a>{
         Ok(())
     }
     /// ⏭️ Compares at most one byte, index or fixed state transition.
-    pub fn advance(&mut self,proof:&CellRevisionOutput<'a>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-        cx.original_source_parent()?.validate_borrowed_context(cx)?;if !self.settled{return Err(ValueError::invariant("array cache receipt requires retirement").into())}if !self.authority.same_source(&proof.input)||proof.details(cx)?.3!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};
+    pub fn advance(&mut self,proof:&OwnedCellRevisionOutput,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;if !self.settled{return Err(ValueError::invariant("array cache receipt requires retirement").into())}if !self.authority.same(&proof.mutation_details(cx)?.0)||proof.mutation_details(cx)?.4!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};
         if self.complete(){return Ok(true)}let demand=Self::demand();
         if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0||!cx.retained_work_can_enter(demand){return Ok(false)}
         let Some((result,units))=cx.with_original_source_effect(cx.retained_grant(),|cx,effect|->Result<RetainedCloneStep,ValueError>{
@@ -72,12 +73,12 @@ impl<'a> CacheMutationBuilder<'a>{
     /// 📏 Quotes transfer into the existing update-array-formula mutation.
     pub fn finish_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<XlsxCellAddress>>()+size_of::<Option<ArrayCacheRows>>()+size_of::<Option<XlsxMutation>>()+size_of::<XlsxMutation>()+size_of::<bool>(),depth:1,..Default::default()}}
     /// 📤 Transfers the exact proven address and cache into the existing typed mutation.
-    pub fn finish(&mut self,proof:&CellRevisionOutput<'a>,output:&mut Option<XlsxMutation>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-        cx.original_source_parent()?.validate_borrowed_context(cx)?;if !self.authority.same_source(&proof.input)||proof.details(cx)?.3!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};
+    pub fn finish(&mut self,proof:&OwnedCellRevisionOutput,output:&mut Option<XlsxMutation>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;if !self.authority.same(&proof.mutation_details(cx)?.0)||proof.mutation_details(cx)?.4!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};
         if !self.complete()||self.address.is_none()||self.cache.is_none()||output.is_some(){return Err(ValueError::invariant("array cache mutation is not ready").into())}
         let demand=Self::finish_demand();if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0||!cx.retained_work_can_enter(demand){return Ok(false)}
         let Some((result,units))=cx.with_original_source_effect(cx.retained_grant(),|cx,effect|->Result<RetainedCloneStep,ValueError>{
-            if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}if !self.authority.same_source(&proof.input)||proof.details(cx)?.3!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};self.settled=false;
+            if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}if !self.authority.same(&proof.mutation_details(cx)?.0)||proof.mutation_details(cx)?.4!=self.hash{return Err(ValueError::invariant("array cache proof changed").into())};self.settled=false;
             *output=Some(XlsxMutation::UpdateArrayFormula(UpdateArrayFormula{address:self.address.take().expect("address checked"),formula:None,cache:self.cache.take().expect("cache checked"),restore:None}));
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })? else{return Ok(false)};
@@ -86,8 +87,8 @@ impl<'a> CacheMutationBuilder<'a>{
     /// 📏 Quotes original input handback and empty builder retirement.
     pub fn close_demand()->RetirementDemand{Self::birth_demand()}
     /// ♻️ Returns unchanged retained inputs on the exact original retirement source.
-    pub fn close(output:&mut Option<Self>,address:&mut Option<XlsxCellAddress>,cache:&mut Option<ArrayCacheRows>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-        cx.original_source_parent()?.validate_borrowed_context(cx)?;let Some(value)=output.as_ref() else{return Ok(true)};value.authority.proof.retirement_read(cx)?;
+    pub fn close(output:&mut Option<Self>,proof:&OwnedCellRevisionOutput,address:&mut Option<XlsxCellAddress>,cache:&mut Option<ArrayCacheRows>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;let Some(value)=output.as_ref() else{return Ok(true)};if !value.authority.matches(proof.retirement_authority(cx)?){return Err(ValueError::invariant("array cache retirement source changed").into())}
         if address.is_some()||cache.is_some(){return Err(ValueError::invariant("array cache handback slots occupied").into())}
         let demand=Self::close_demand();if cx.retirement_should_yield()||!cx.admit_work_step(demand)?{return Ok(false)}
         let Some((result,units))=cx.with_original_source_effect(cx.retained_grant(),|_,effect|->Result<RetainedCloneStep,ValueError>{

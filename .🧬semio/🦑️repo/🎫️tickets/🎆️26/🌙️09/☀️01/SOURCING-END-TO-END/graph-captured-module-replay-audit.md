@@ -1,0 +1,5 @@
+# Graph Captured Module Replay Audit
+
+The live `🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🪆️captured/🟨️.mjs` is absent. Coordinator code seal d170 contains the exact path under its `files/` root, 1748 bytes; the physical file hashes to `3e5c794f58eb947fa8430f303236e61cc3900a9da2bf4200565fd3e82333fe73`, matching its seal. Four other listed seals carry the same entry. The 40fb bootstrap archive entries list has no such path; a bounded scan of the latest eight journal segments each of server, m11 and m06 found no event naming it. This is not a global event absence proof. No file was copied.
+
+The handoff log reports restarting 03:16:45 UTC, started 03:16:53, 12 published events 03:17:05, and one 03:17:49. At 03:19 the local attestation reported code `a00bffd51cb7eed3b7447e7dfe37ef4ee8102c25fb84abcfa12d39847b176442`, 834938 files and 382222 incoming; own head was segment 140 event 1780. These measurements establish renewed local publication and a remaining backlog, not complete convergence.

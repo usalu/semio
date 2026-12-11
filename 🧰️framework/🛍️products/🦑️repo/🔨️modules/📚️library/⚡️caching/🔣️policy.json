@@ -619,6 +619,7 @@
     }
   },
   "storage": {
+    "placement": "auto",
     "pressure": {
       "version": 1,
       "minimumAvailableBytes": 8589934592,
@@ -659,6 +660,15 @@
       "maxSourceFiles": 32,
       "maxActiveLines": 4000,
       "unitLimits": [
+        {
+          "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-os-store-one-item-publication",
+          "target": "semio_os_store_one_item_publication",
+          "kind": "library",
+          "maxSourceBytes": 270336,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
         {
           "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-os-history",

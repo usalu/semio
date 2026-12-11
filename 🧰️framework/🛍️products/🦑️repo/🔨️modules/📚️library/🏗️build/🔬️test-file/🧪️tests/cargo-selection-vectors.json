@@ -1,0 +1,109 @@
+{
+  "selections": [
+    {
+      "name": "library",
+      "arguments": [
+        "test",
+        "-p",
+        "sample",
+        "--lib",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "harness",
+      "arguments": [
+        "test",
+        "-p",
+        "sample",
+        "--test",
+        "surface",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "manifest harness",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "🌎️hub/Cargo.toml",
+        "-p",
+        "sample",
+        "--test",
+        "surface",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "windows manifest library",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "C:\\work\\hub\\Cargo.toml",
+        "-p",
+        "sample",
+        "--lib",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "empty manifest",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "",
+        "-p",
+        "sample",
+        "--lib",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "option as manifest",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "--workspace",
+        "-p",
+        "sample",
+        "--lib",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "extra flag",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "hub/Cargo.toml",
+        "-p",
+        "sample",
+        "--test",
+        "surface",
+        "--features",
+        "x",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing target",
+      "arguments": [
+        "test",
+        "--manifest-path",
+        "hub/Cargo.toml",
+        "-p",
+        "sample",
+        "--test",
+        "--message-format=json-render-diagnostics"
+      ],
+      "accepted": false
+    }
+  ]
+}

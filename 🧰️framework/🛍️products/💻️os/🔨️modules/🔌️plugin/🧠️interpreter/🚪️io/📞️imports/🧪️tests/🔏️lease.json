@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "name": "first",
+      "used": false,
+      "occupied": false,
+      "cancelled": false,
+      "hostEpoch": 5,
+      "ownerEpoch": 6,
+      "currentEpoch": 7,
+      "allowed": true
+    },
+    {
+      "name": "used",
+      "used": true,
+      "occupied": false,
+      "cancelled": false,
+      "hostEpoch": 5,
+      "ownerEpoch": 6,
+      "currentEpoch": 7,
+      "allowed": false
+    },
+    {
+      "name": "occupied",
+      "used": false,
+      "occupied": true,
+      "cancelled": false,
+      "hostEpoch": 5,
+      "ownerEpoch": 6,
+      "currentEpoch": 7,
+      "allowed": false
+    },
+    {
+      "name": "cancelled",
+      "used": false,
+      "occupied": false,
+      "cancelled": true,
+      "hostEpoch": 5,
+      "ownerEpoch": 6,
+      "currentEpoch": 7,
+      "allowed": false
+    },
+    {
+      "name": "predates-host",
+      "used": false,
+      "occupied": false,
+      "cancelled": false,
+      "hostEpoch": 5,
+      "ownerEpoch": 4,
+      "currentEpoch": 7,
+      "allowed": false
+    },
+    {
+      "name": "future",
+      "used": false,
+      "occupied": false,
+      "cancelled": false,
+      "hostEpoch": 5,
+      "ownerEpoch": 8,
+      "currentEpoch": 7,
+      "allowed": false
+    }
+  ],
+  "transfer": [
+    {
+      "name": "exact",
+      "length": 12,
+      "capacity": 12,
+      "fulfilled": false,
+      "cancelled": false,
+      "allowed": true
+    },
+    {
+      "name": "small",
+      "length": 12,
+      "capacity": 11,
+      "fulfilled": false,
+      "cancelled": false,
+      "allowed": false
+    },
+    {
+      "name": "empty",
+      "length": 0,
+      "capacity": 12,
+      "fulfilled": false,
+      "cancelled": false,
+      "allowed": false
+    },
+    {
+      "name": "too-large",
+      "length": 4097,
+      "capacity": 4097,
+      "fulfilled": false,
+      "cancelled": false,
+      "allowed": false
+    },
+    {
+      "name": "used",
+      "length": 12,
+      "capacity": 12,
+      "fulfilled": true,
+      "cancelled": false,
+      "allowed": false
+    },
+    {
+      "name": "cancelled",
+      "length": 12,
+      "capacity": 12,
+      "fulfilled": false,
+      "cancelled": true,
+      "allowed": false
+    }
+  ]
+}

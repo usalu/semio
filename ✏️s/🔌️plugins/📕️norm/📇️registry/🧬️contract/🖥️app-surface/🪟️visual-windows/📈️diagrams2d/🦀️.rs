@@ -26,10 +26,6 @@ pub use marker_grips::*;
 mod window;
 pub use window::*;
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-
 /// 🌐️ The text of bilingual copy in `locale`.
 pub fn copy_text(copy: &LocalizedCopy, locale: Locale) -> &str {
     match locale {

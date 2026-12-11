@@ -1,0 +1,5 @@
+# Tool Switch Ingress Across Renderers
+
+React's direct `setActiveTool` handler updates its register and forwards the action to the mounted program. Its program-origin `setActiveTool` effect instead updates the register through host effects. WGPU native and browser use the same Rust shell staging: direct toolbar, palette and Escape actions update the session tool and then call the program's `handle_action`; a program-origin `Effect::SetActiveTool` directly updates the session in the host-effects loop and does not itself dispatch a program action.
+
+The exact WGPU direct path is `🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs:274–284,323–328`; the effect path is `📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs:208–223`. Palette and Escape dispatch the same direct action. Therefore a correction confined to the React direct handler cannot cover program effects or WGPU. A shared mounted-owner transition or explicit sequencing on each ingress must preserve the instance/window owner and wait for paid gesture retirement before the new gesture can be admitted.

@@ -1,0 +1,16 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { APPS } from "./apps.mjs";
+import { Ctx } from "./lib.mjs";
+const out = fileURLToPath(new URL("../🗑️generated/h1210g/probe/", import.meta.url)).replaceAll("\\","/");
+mkdirSync(out + "shots", { recursive: true });
+const b = await chromium.launch(); const x = new Ctx(APPS["3d"], b, { out, shots: out + "shots" }); await x.init();
+await x.page.addInitScript(() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"); } catch {} });
+console.log("boot", await x.boot(420000));
+const g0 = await x.groupCount("Nodes"); console.log("nodes", g0);
+const m = x.mark(); const t = Date.now();
+const r = await x.runAction("addNode", { x: 3.5, y: 3.5, z: 0 }, { timeout: 40000, verify: { pre: async () => g0, post: async p => (await x.groupCount("Nodes")) === p + 1 } });
+console.log(JSON.stringify(r).slice(0, 500), Date.now() - t);
+(await import("node:fs")).writeFileSync(out+"all.txt", x.logs.slice(m).map(l=>l.type+" "+l.text).join(String.fromCharCode(10)));
+await x.shot("end"); await b.close();

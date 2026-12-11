@@ -1,0 +1,5 @@
+# WGPU Browser Download Port
+
+The WGPU frame worker subscribes to completed actor-owned download metadata on each mounted plugin handle, retains a bounded queue and drains one producer chunk at a time through the shared segmented decoder. Its sink crosses the existing host-io worker message with awaited, transferable chunks; the page owns bounded sink sessions backed by the common shell segmented sink. The host scope supplies session tokens and the worker checks the operation against the retained completion. Shutdown waits for active deliveries and allows sink abort requests across the existing door.
+
+The page door has unit coverage for ordering, retirement, capacity and abort. Tests and type-check have not been run while the controlled verification queue is active. The shared shard broker has no per-operation producer cancel; its terminal sentinel retires completed producers and actor teardown retires interrupted instances. This leaves prompt per-operation producer cleanup on an isolated delivery failure unproven and requires a broker cancellation API or bounded discard. Browser end-to-end and neutral fixture verification remain outstanding.

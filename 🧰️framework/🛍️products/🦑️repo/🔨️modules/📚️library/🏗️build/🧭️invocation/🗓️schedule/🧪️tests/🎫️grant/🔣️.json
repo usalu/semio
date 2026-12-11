@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "estimate": { "class": "test-rust", "floorMegabytes": 64, "limitMegabytes": 96 },
+ "grantVariables": ["SEMIO_HOST_CAPACITY_GRANT", "SEMIO_HOST_CAPACITY_PLAN"],
+ "jobVariable": "SEMIO_SCHEDULED_JOB",
+ "cases": [
+  { "name": "granted", "grant": true, "grantInside": true },
+  { "name": "ungranted", "grant": false, "grantInside": false }
+ ]
+}

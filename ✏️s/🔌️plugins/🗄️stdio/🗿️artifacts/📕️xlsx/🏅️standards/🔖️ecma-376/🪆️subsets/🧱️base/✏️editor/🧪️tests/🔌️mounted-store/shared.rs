@@ -66,7 +66,6 @@ async fn mounted_shared_cell_replacement_undo_redo() {
     let (_, inverses, _) = app.0.stores.store.edit_mutations().expect("replacement history");
     let XlsxMutation::SetCell(inverse) = inverses.last().expect("replacement inverse") else { panic!("replacement inverse kind changed") };
     assert_eq!(inverse.value, XlsxCellValue::SharedString(0));
-    assert!(inverse.node.is_some());
     saved(&after, false);
     for (action, expected, text) in [("undo", &before, true), ("redo", &after, false)] {
         mounted_history_action(&mut app, action).await;

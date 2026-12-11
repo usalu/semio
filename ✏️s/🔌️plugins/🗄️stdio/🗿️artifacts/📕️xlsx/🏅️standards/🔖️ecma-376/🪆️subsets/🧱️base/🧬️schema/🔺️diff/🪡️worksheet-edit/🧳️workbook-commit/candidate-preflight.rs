@@ -115,6 +115,13 @@ pub fn candidate_preflight_quote<D>(&self,diff:RetainedCloneRef<'_,D>,body:usize
         Ok((CapturePrefix,demand,work))
     }
 
+/// 📦 Quotes the selected candidate preflight receipt items.
+pub fn candidate_preflight_item_demand<D>(&self,diff:RetainedCloneRef<'_,D>,body:usize,maximum:u64)->Result<usize,ValueError>{
+ let(stage,_,work)=self.candidate_preflight_quote(diff,body,maximum)?;
+ if work==0||work>maximum{return Ok(0)}
+ if matches!(stage,CandidatePreflightStage::Indexed){self.owner.candidate.indexed_preparation_item_demand()}else{Ok(1)}
+}
+
 pub fn candidate_control_demand<D>(&self,diff:RetainedCloneRef<'_,D>,body:usize,maximum:u64)->Result<Option<(RetirementDemand,u64)>,ValueError>{
         let(stage,demand,work)=self.candidate_preflight_quote(diff,body,maximum)?;
         use WorksheetCaptureReceiveStage::{Acknowledgement,Metadata,Semantic};

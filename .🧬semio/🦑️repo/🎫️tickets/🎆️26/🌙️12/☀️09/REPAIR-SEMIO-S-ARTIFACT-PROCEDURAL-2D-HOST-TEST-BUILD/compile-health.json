@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-2d-host",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796787211840,
+ "digest": "e007b34551c4a669",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_procedural_2d_host",
+  "message": "unresolved import `semio_s_artifact_procedural_2d_mutations::central_apply::generation2d_apply_retained_mutations_for_test`",
+  "file": "🔨️modules/🏠️host/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 40
+ }
+}

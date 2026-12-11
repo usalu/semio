@@ -186,6 +186,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🪟️ Continues the window-config authority refresh of a published receipt; once it is complete the extensions are told
     /// before the retained receipt's result page is queued.
     pub(crate) fn advance_mounted_window_config_refresh(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, retained: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        cx.set_stage("window-config.refresh");
         let op=mounted.operation.operation.0;
         let advanced = {
             let Some(((advanced, work), _)) = cx.with_original_effect(retained, |_, effect| { let advanced = self.stores.advance_window_config_refresh(mounted, effect); (advanced, effect.performed_work()) })? else { note_publication_wait(op,"the window config refresh was not admitted (items, copy bytes, fuel)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(()) };

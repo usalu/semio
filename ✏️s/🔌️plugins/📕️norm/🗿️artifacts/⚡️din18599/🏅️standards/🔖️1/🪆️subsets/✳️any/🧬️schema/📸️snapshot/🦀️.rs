@@ -64,6 +64,59 @@ pub struct Din18599Snapshot {
     #[child(kind = "s.stdio.semio")]
     #[cfg_attr(any(test, feature = "test-support"), serde(with = "semio_s_plugin_norm_compliance::child_identity_oracle"))]
     pub climate_table: Din18599ClimateChild,
+    #[state(artifact)]
+    pub thermal_bridge_correction: Option<ThermalBridgeCorrectionEvidence>,
+    #[state(artifact)]
+    pub air_treatment_evidence: Option<AirTreatmentEvidence>,
+}
+
+/// 🌬️ Documented adjusted Part 3 indicator and supply airflow for one process and period.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct AirTreatmentEvidence {
+    pub period: String,
+    pub process: String,
+    pub indicator_kwh_per_m3_h: f64,
+    pub airflow_m3_h: f64,
+    pub indicator_reference: String,
+    pub airflow_reference: String,
+    pub scope: String,
+}
+
+/// 🏷️ Selected base of an extended equivalence assessment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+pub enum ThermalBridgeCategory { A, B }
+
+/// 🌉️ Recorded source and temperature-adjusted properties of one bridge.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct ThermalBridgeEvidence {
+    pub id: String,
+    pub source: String,
+    pub length_m: f64,
+    pub actual_psi_w_mk: f64,
+    pub reference_psi_w_mk: Option<f64>,
+}
+
+/// 📑️ Explicit selection and evidence for the 2018 extended equivalence method.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct ThermalBridgeCorrectionEvidence {
+    pub category: ThermalBridgeCategory,
+    pub coverage_confirmed: bool,
+    #[dsl(table)]
+    pub bridges: Vec<ThermalBridgeEvidence>,
 }
 
 impl Default for Din18599Snapshot {
@@ -100,6 +153,18 @@ pub enum UsageProfile {
     WFH,
     Office,
     School,
+}
+
+/// 🌬️ Explicit DIN V 18599-10:2018 ventilation operating schedule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum FanOperatingSchedule {
+    IndividualOffice2018,
+    GroupOffice2018,
+    ClassroomOrKindergarten2018,
 }
 
 /// 🧱 DIN V 18599-2 thermal mass class of a zone: the effective heat storage capacity C_wirk per net floor area is 50 (light), 90 (medium) or 130 (heavy) Wh/(m²·K); `Custom` takes the explicit value of the zone.
@@ -217,6 +282,9 @@ pub struct ThermalZone {
     #[value(default)]
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     pub c_wirk_wh_m2k: f64,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub fan_schedule: Option<FanOperatingSchedule>,
 }
 
 /// 🧱 Envelope element (area, U, orientation, g, Fc, adjacency).
@@ -237,7 +305,15 @@ pub struct EnvelopeElement {
     pub tilt_deg: f64,
     pub g_value: f64,
     pub fc: f64,
+    pub transparent_area_ratio: Option<f64>,
     pub adjacency: Adjacency,
+}
+
+impl EnvelopeElement {
+    /// 📐️ A recorded transparent fraction of the gross element area.
+    pub fn verified_transparent_area_ratio(&self) -> Option<f64> {
+        self.transparent_area_ratio.filter(|ratio| (0.0..=1.0).contains(ratio))
+    }
 }
 
 /// 🔥 Heating system efficiencies and carrier (DIN V 18599-5).
@@ -328,6 +404,18 @@ pub struct LightingSystem {
     pub control_factor: f64,
 }
 
+/// ☀️ Monthly PV generation inputs.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct PvMonthlyEvidence {
+    pub mean_peak_power_kw: f64,
+    pub performance_factor: f64,
+    pub plane_irradiation_kwh_m2: [f64; 12],
+}
+
 /// ☀️ On-site renewables / PV (DIN V 18599-9).
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -338,6 +426,9 @@ pub struct Renewables {
     pub pv_area_m2: f64,
     pub pv_efficiency: f64,
     pub solar_thermal_kwh_a: f64,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub pv_monthly: Option<PvMonthlyEvidence>,
 }
 
 /// 📐️ Monthly climate data for balancing (DIN V 18599-10): parent-owned persisted state of the document and the literal
@@ -461,6 +552,8 @@ pub mod subjects {
             heated_volume_m3: 364.0,
             geg_qp_factor: 0.55,
             delta_u_wb_w_m2k: delta_u,
+            thermal_bridge_correction: None,
+            air_treatment_evidence: None,
             automation_class: if compliant { AutomationClass::B } else { AutomationClass::D },
             zones: vec![ThermalZone {
                 id: "zone-living".into(),
@@ -476,17 +569,18 @@ pub mod subjects {
                 lighting_power_w_m2: if compliant { 6.0 } else { 12.0 },
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
+                fan_schedule: None,
             }],
             elements: vec![
-                EnvelopeElement { id: "wall-n".into(), label_en: "North wall".into(), label_de: "Nordwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 42.0, u_value_w_m2k: wall_u, orientation_deg: 0.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "wall-e".into(), label_en: "East wall".into(), label_de: "Ostwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 36.0, u_value_w_m2k: wall_u, orientation_deg: 90.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "wall-s".into(), label_en: "South wall".into(), label_de: "Südwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 42.0, u_value_w_m2k: wall_u, orientation_deg: 180.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "wall-w".into(), label_en: "West wall".into(), label_de: "Westwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 36.0, u_value_w_m2k: wall_u, orientation_deg: 270.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "roof".into(), label_en: "Roof".into(), label_de: "Dach".into(), kind: ElementKind::Roof, zone_id: "zone-living".into(), area_m2: 150.0, u_value_w_m2k: roof_u, orientation_deg: 180.0, tilt_deg: 35.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "floor".into(), label_en: "Ground floor".into(), label_de: "Bodenplatte".into(), kind: ElementKind::Floor, zone_id: "zone-living".into(), area_m2: 140.0, u_value_w_m2k: floor_u, orientation_deg: 0.0, tilt_deg: 0.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Ground },
-                EnvelopeElement { id: "win-s".into(), label_en: "South windows".into(), label_de: "Südfenster".into(), kind: ElementKind::Window, zone_id: "zone-living".into(), area_m2: 18.0, u_value_w_m2k: window_u, orientation_deg: 180.0, tilt_deg: 90.0, g_value: window_g, fc: if compliant { 0.7 } else { 1.0 }, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "win-n".into(), label_en: "North windows".into(), label_de: "Nordfenster".into(), kind: ElementKind::Window, zone_id: "zone-living".into(), area_m2: 6.0, u_value_w_m2k: window_u, orientation_deg: 0.0, tilt_deg: 90.0, g_value: window_g, fc: 1.0, adjacency: Adjacency::Outdoor },
-                EnvelopeElement { id: "door".into(), label_en: "Entrance door".into(), label_de: "Haustür".into(), kind: ElementKind::Door, zone_id: "zone-living".into(), area_m2: 2.1, u_value_w_m2k: if compliant { 1.3 } else { 3.0 }, orientation_deg: 0.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "wall-n".into(), label_en: "North wall".into(), label_de: "Nordwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 42.0, u_value_w_m2k: wall_u, orientation_deg: 0.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "wall-e".into(), label_en: "East wall".into(), label_de: "Ostwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 36.0, u_value_w_m2k: wall_u, orientation_deg: 90.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "wall-s".into(), label_en: "South wall".into(), label_de: "Südwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 42.0, u_value_w_m2k: wall_u, orientation_deg: 180.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "wall-w".into(), label_en: "West wall".into(), label_de: "Westwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 36.0, u_value_w_m2k: wall_u, orientation_deg: 270.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "roof".into(), label_en: "Roof".into(), label_de: "Dach".into(), kind: ElementKind::Roof, zone_id: "zone-living".into(), area_m2: 150.0, u_value_w_m2k: roof_u, orientation_deg: 180.0, tilt_deg: 35.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "floor".into(), label_en: "Ground floor".into(), label_de: "Bodenplatte".into(), kind: ElementKind::Floor, zone_id: "zone-living".into(), area_m2: 140.0, u_value_w_m2k: floor_u, orientation_deg: 0.0, tilt_deg: 0.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Ground },
+                EnvelopeElement { id: "win-s".into(), label_en: "South windows".into(), label_de: "Südfenster".into(), kind: ElementKind::Window, zone_id: "zone-living".into(), area_m2: 18.0, u_value_w_m2k: window_u, orientation_deg: 180.0, tilt_deg: 90.0, g_value: window_g, fc: if compliant { 0.7 } else { 1.0 }, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "win-n".into(), label_en: "North windows".into(), label_de: "Nordfenster".into(), kind: ElementKind::Window, zone_id: "zone-living".into(), area_m2: 6.0, u_value_w_m2k: window_u, orientation_deg: 0.0, tilt_deg: 90.0, g_value: window_g, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
+                EnvelopeElement { id: "door".into(), label_en: "Entrance door".into(), label_de: "Haustür".into(), kind: ElementKind::Door, zone_id: "zone-living".into(), area_m2: 2.1, u_value_w_m2k: if compliant { 1.3 } else { 3.0 }, orientation_deg: 0.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
             ],
             heating: HeatingSystem {
                 generation_efficiency: gen_eff,
@@ -511,7 +605,7 @@ pub mod subjects {
             lighting: LightingSystem {
                 control_factor: if compliant { 0.8 } else { 1.0 },
             },
-            renewables: Renewables { pv_area_m2: pv, pv_efficiency: 0.18, solar_thermal_kwh_a: if compliant { 1200.0 } else { 0.0 } },
+            renewables: Renewables { pv_area_m2: pv, pv_efficiency: 0.18, solar_thermal_kwh_a: if compliant { 1200.0 } else { 0.0 }, pv_monthly: None },
             climate: MonthlyClimate::potsdam_reference(),
             climate_table: din18599_climate_table_child(&MonthlyClimate::potsdam_reference()),
         }
@@ -522,7 +616,7 @@ pub mod subjects {
         let mut doc = base_house(true);
         doc.heating.energy_carrier = "biomass".into();
         doc.dhw.energy_carrier = "biomass".into();
-        doc.renewables = Renewables { pv_area_m2: 0.0, pv_efficiency: 0.0, solar_thermal_kwh_a: 0.0 };
+        doc.renewables = Renewables { pv_area_m2: 0.0, pv_efficiency: 0.0, solar_thermal_kwh_a: 0.0, pv_monthly: None };
         doc
     }
 
@@ -549,6 +643,7 @@ pub mod subjects {
                 lighting_power_w_m2: 6.0,
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
+                fan_schedule: None,
             },
             ThermalZone {
                 id: "zone-office".into(),
@@ -564,6 +659,7 @@ pub mod subjects {
                 lighting_power_w_m2: 10.0,
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
+                fan_schedule: None,
             },
         ];
         for el in &mut doc.elements {

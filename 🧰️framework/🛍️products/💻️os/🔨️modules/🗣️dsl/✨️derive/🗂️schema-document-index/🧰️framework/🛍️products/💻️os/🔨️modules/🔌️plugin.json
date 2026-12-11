@@ -84,6 +84,7 @@
     "semio.component.retained-source/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained/🧬️schema/🔣️.json",
     "semio.framework.operation-cancellation.identity.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏳️operation-progress/🧬️schema/🔣️.json",
     "semio.framework.operation-cancellation.target.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏳️operation-progress/🧬️schema/🎯️target.json",
+    "semio.framework.operation-host-lifecycle.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏳️operation-progress/🧬️schema/🔄️host-lifecycle.json",
     "semio.plugin.extension.invoke.corpus.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🧬️schema/📨️invoke/🔣️.json",
     "semio.plugin.operation-entity-authority.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🧬️schema/🪪️entity-id/🔣️.json",
     "semio/plugin/window-mutation-retirement": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📬️mutation/🧬️schema/🔣️.json",

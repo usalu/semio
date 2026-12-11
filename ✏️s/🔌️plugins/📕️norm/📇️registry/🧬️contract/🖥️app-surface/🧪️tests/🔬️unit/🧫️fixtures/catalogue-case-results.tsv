@@ -1,0 +1,11 @@
+entry	row_id	row_entry	subject_path	expected
+beam	case-1	beam	cases[id=case-1]	true
+beam	case-1	beam	cases[id=case-1].numbers[id=load].value	true
+beam	case-1	column	cases[id=case-1]	false
+beam	case-1	beam	cases[id=case-10]	false
+beam	case-10	beam	cases[id=case-1]	false
+beam	case-1	beam	oldCases[id=case-1]	false
+beam	case-1	beam	zones[id=case-1]	false
+beam	case-1	beam	cases[id=case-1]suffix	false
+beam	case-1	beam	cases[id=case-1].	false
+beam	case-1	beam	other.cases[id=case-1]	false

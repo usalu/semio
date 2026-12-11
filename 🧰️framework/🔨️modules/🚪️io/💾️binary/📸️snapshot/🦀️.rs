@@ -22,6 +22,22 @@ pub trait ArtifactPack: Sized {
     fn encode_pack_with(&self, options: &PackEncodeOptions) -> Result<Vec<u8>, PackError>;
     fn decode_pack_with(bytes: &[u8], options: &PackDecodeOptions) -> Result<Self, PackError>;
 
+    /// 📖 Decodes a reference Pack on a borrowed byte source. Native codecs can read its pages directly.
+    fn decode_pack_from_source(source: &dyn semio_framework_value::ByteReadSource, options: &PackDecodeOptions) -> Result<Self, PackError> {
+        use semio_framework_value::{ValueError, ValueRefusalKind};
+        let extent = source.byte_len();
+        if extent as u64 > options.limits.max_file_len {
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Pack byte source exceeds its decode limit").into());
+        }
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(extent).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "reference Pack input allocation refused"))?;
+        bytes.resize(extent, 0);
+        if source.read_bytes(0, &mut bytes) != extent {
+            return Err(ValueError::invariant("reference Pack byte source changed during decode").into());
+        }
+        Self::decode_pack_with(&bytes, options)
+    }
+
     /// 🎒️ `encode_pack_with` at default options — infallible in practice (mirrors
     /// `ArtifactDsl::print_dsl`'s infallible signature); panics only on a `PackLimits` overflow.
     fn encode_pack(&self) -> Vec<u8> {

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Documented air-treatment energy indicator",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "period",
+    "process",
+    "indicatorKwhPerM3H",
+    "airflowM3H",
+    "indicatorReference",
+    "airflowReference",
+    "scope"
+  ],
+  "properties": {
+    "period": {
+      "enum": [
+        "annual",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    "process": {
+      "enum": [
+        "heating",
+        "cooling",
+        "humidification",
+        "dehumidification"
+      ]
+    },
+    "indicatorKwhPerM3H": {
+      "type": "number",
+      "minimum": 0
+    },
+    "airflowM3H": {
+      "type": "number",
+      "minimum": 0
+    },
+    "indicatorReference": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "airflowReference": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "scope": {
+      "const": "nonResidentialMechanicalOutsideAir"
+    }
+  }
+}

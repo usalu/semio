@@ -1,0 +1,18 @@
+[
+  {
+    "utility": "shapeRect",
+    "shaping": true
+  },
+  {
+    "utility": "shapeEllipse",
+    "shaping": true
+  },
+  {
+    "utility": "shapeLine",
+    "shaping": true
+  },
+  {
+    "utility": "selectDirect",
+    "shaping": false
+  }
+]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-animate-presentation-tile-grid",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796802955118,
+ "digest": "d2dd6e3d46d48367",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_s_artifact_animate_presentation_tile_grid",
+  "message": "mismatched types",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️tile-grid/📦️packages/🦀️rust/./././../../../../✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 32
+ }
+}

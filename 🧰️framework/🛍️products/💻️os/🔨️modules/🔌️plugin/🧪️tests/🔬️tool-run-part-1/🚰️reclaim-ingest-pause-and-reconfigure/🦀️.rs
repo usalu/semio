@@ -99,11 +99,11 @@ async fn the_runtime_installs_its_canonical_operation_wire_on_every_store_it_min
     assert!(app.stores.draft_store.operation_wire().is_some(), "the draft store mints with its canonical wire");
     assert!(app.stores.interaction_store.operation_wire().is_some(), "the interaction store mints with its canonical wire");
     let config_mutation: <ToyRunApp as ArtifactApp>::ConfigMutation = ChangeTestConfigSelection { selected: Some("7".to_string()) }.into();
-    let rows = app.stores.config_store.authored_operation_bytes(std::slice::from_ref(&config_mutation), &mut caller.identity).expect("the config mutation authors through the runtime's wire");
+    let rows = semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.config_store.authored_operation_bytes(std::slice::from_ref(&config_mutation), &mut identity)).expect("the config mutation authors through the runtime's wire");
     assert_eq!(rows.len(), 1);
     assert!(rows[0].starts_with(b"op"), "{:?}", String::from_utf8_lossy(&rows[0]));
     let interaction = <semio_plugin_interaction::mutations::InteractionConfigMutation>::set_state(protocol::InteractionState::default());
-    let interaction_rows = app.stores.interaction_store.authored_operation_bytes(std::slice::from_ref(&interaction), &mut caller.identity).expect("the interaction mutation authors through the runtime's wire");
+    let interaction_rows = semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.interaction_store.authored_operation_bytes(std::slice::from_ref(&interaction), &mut identity)).expect("the interaction mutation authors through the runtime's wire");
     let oracle = format!("op{}", serde_json::json!({ "setInteractionState": { "activeGranularity": {}, "activeMode": {}, "hover": {}, "selection": {} } }));
     assert_eq!(String::from_utf8(interaction_rows[0].clone()).expect("canonical JSON is text"), oracle, "the interaction wire is the independent serde_json document");
     std::mem::forget(app);

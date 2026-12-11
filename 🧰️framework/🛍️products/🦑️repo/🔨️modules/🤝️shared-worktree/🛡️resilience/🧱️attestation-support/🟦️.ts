@@ -21,11 +21,27 @@ export async function walkSourcesV1(directory:string,prefix:string,into:string[]
  }
 }
 
-/** 🧬️ The source files of the module that make up its code: every `🟦️.ts` and `📜️script.ts` below `root`, tests excluded, as sorted `/` paths relative to `root`. */
+/** 📍️ The path of the module below a worktree: the topology names the scripts of its sidecars relative to the worktree. */
+export const moduleWorktreePathV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
+
+/** 🧷️ The scripts of the sidecars that run from the code the daemon runs (`root: "code"` in `🗺️topology/🔣️.json` of `root`) and lie in the module, as `/` paths relative to `root`: they are started by path, never imported, so they are named here to be part of the code. */
+export async function codeSidecarScriptsV1(root:string):Promise<string[]>{
+ let topology:{sidecars?:{children?:readonly {script?:unknown;root?:unknown}[]}};
+ try{topology=JSON.parse(await readFile(join(root,"🗺️topology","🔣️.json"),"utf8"));}catch(error){if(gone(error))return [];throw error;}
+ const prefix=`${moduleWorktreePathV1}/`,found:string[]=[];
+ for(const child of topology.sidecars?.children??[]){
+  if(child.root!=="code"||typeof child.script!=="string"||!child.script.startsWith(prefix))continue;
+  const path=child.script.slice(prefix.length);
+  if((await stat(join(root,...path.split("/"))).catch(()=>undefined))?.isFile()===true)found.push(path);
+ }
+ return found;
+}
+
+/** 🧬️ The source files of the module that make up its code: every `🟦️.ts` and `📜️script.ts` below `root`, tests excluded, and the scripts of its code sidecars (`codeSidecarScriptsV1`), as sorted `/` paths relative to `root`. */
 export async function moduleSourcesV1(root:string):Promise<string[]>{
  const found:string[]=[];
  await walkSourcesV1(root,"",found,name=>sourceNames.has(name));
- return found.sort(bytewise);
+ return [...new Set([...found,...await codeSidecarScriptsV1(root)])].sort(bytewise);
 }
 
 /** 🕸️ The files the module sources import beyond themselves, directly or through each other, as sorted `/` paths relative to `root` (outside the module they start with `..`): TypeScript sources, JSON schemas and catalogues. Only relative specifiers are followed, because the module has no other kind of runtime import. */

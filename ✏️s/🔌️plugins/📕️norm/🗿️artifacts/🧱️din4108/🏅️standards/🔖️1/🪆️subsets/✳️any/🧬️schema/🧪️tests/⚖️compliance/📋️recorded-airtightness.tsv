@@ -1,0 +1,8 @@
+rate	retained
+0	yes
+1.5	yes
+3	yes
+4.5	yes
+-0.01	no
+NaN	no
+inf	no

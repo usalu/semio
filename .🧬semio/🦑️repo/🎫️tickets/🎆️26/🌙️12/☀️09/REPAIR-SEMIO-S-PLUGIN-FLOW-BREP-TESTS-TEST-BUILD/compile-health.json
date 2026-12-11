@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-plugin-flow-brep-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796795492963,
+ "digest": "f190fb8110e42b51",
+ "firstError": {
+  "code": "E0282",
+  "target": "test:retained-heal",
+  "message": "type annotations needed",
+  "file": "🧪️tests/🔬️unit/📦️packages/🦀️rust/../../🩹️retained-heal.rs",
+  "line": 21
+ }
+}

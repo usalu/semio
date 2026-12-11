@@ -1,7 +1,7 @@
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {nativeImageShardCapBytesV1,nativeImageVolumeBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,nativeImageVolumeScaledBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
@@ -11,6 +11,9 @@ export type ElasticPartitionIdV1="graph"|"products"|"rust";
 export type ElasticRuleV1=Readonly<{needBytes:number;floorBytes:number;headroomPercent:number;hostFreeReservePercent:number;growHostFreeFloorBytes:number;growHostFreeFloorPercent:number;alignBytes:number;maximumBytes:number;minimumBytes:number;reclaimFloorBytes:number;reclaimRatioPercent:number;reclaimTightHostFreeBytes:number;automatic:boolean;pressureFreeBytes:number}>;
 /** 🧱️ The most bytes one image may be born or grown with on a platform: the measured limit up to which the platform returns freed blocks of a mounted image to the host (macOS unmaps APFS containers only up to 2^35 bytes), `Infinity` for a platform without a limit. An image above it can never give blocks back, so no sizing rule may produce one. Pure and language-agnostic. @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json */
 export function imageCapBytesV1(platform:string=process.platform,volumeBytes?:number):number{return nativeImageShardCapBytesV1(platform,volumeBytes===undefined?undefined:{volumeBytes})||Infinity;}
+/** 🌱️ The most bytes a mounted image may be stretched to: the cap its platform returns freed blocks from, or, where the shard protocol declares `hostGrowth`, the host-derived ceiling (never above the image maximum the volume allows). A born image never exceeds `imageCapBytesV1`; only the in-place stretch may pass it.
+ * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json */
+export function imageGrowCapBytesV1(platform:string=process.platform,volumeBytes?:number):number{const base=imageCapBytesV1(platform,volumeBytes);return Number.isFinite(base)?Math.max(base,Math.min(NATIVE_IMAGE_SHARD_V1.volume.hostGrowth.imageMaximumBytes,nativeImageVolumeScaledBytesV1(NATIVE_IMAGE_SHARD_V1.volume.imageMaximum,volumeBytes))):base;}
 /** 🏋️ Whether a live image was born above the cap of its platform (it can never return freed blocks and is retired at the next quiescent moment once it is bloated). Pure and language-agnostic. */
 export function imageOversizeV1(receiptBytes:number|null|"missing",platform:string=process.platform,volumeBytes?:number):boolean{return typeof receiptBytes==="number"&&receiptBytes>imageCapBytesV1(platform,volumeBytes);}
 /** 📏️ The working set a worker's scan of a cache partition measured (`partitions.json` of the fleet store): the bytes its files hold without the backing file of the image itself, which the scan counts too. */

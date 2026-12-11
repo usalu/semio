@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Procedural Retained Source Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-procedural-retained-source` (✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_job::OriginalJobFixtureCaller` (🧵️retained-source/📦️packages/🦀️rust/../../../🌊️flow-source/🧪️caller/🦀️.rs:2). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.toml --jobs 1 -p semio-s-procedural-core-semantic-ui -p semio-s-procedural-core-generation-sqlite -p semio-s-procedural-core-generation-sqlite-native -p semio-s-procedural-core-generation-sqlite-test-support -p semio-s-artifact-procedural-retained-source`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 04:38:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-procedural-retained-source` (✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_job::OriginalJobFixtureCaller` (🧵️retained-source/📦️packages/🦀️rust/../../../🌊️flow-source/🧪️caller/🦀️.rs:2). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.toml --jobs 1 -p semio-s-procedural-core-semantic-ui -p semio-s-procedural-core-generation-sqlite -p semio-s-procedural-core-generation-sqlite-native -p semio-s-procedural-core-generation-sqlite-test-support -p semio-s-artifact-procedural-retained-source`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

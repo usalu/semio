@@ -1,0 +1,32 @@
+[
+  {
+    "name": "worker decoder retired at handoff",
+    "retired": true,
+    "fallback": false,
+    "events": [
+      "bitmap-closed",
+      "response-aborted"
+    ]
+  },
+  {
+    "name": "page fallback retired at handoff",
+    "retired": true,
+    "fallback": true,
+    "events": [
+      "bitmap-closed",
+      "response-aborted"
+    ]
+  },
+  {
+    "name": "current bitmap reaches seal",
+    "retired": false,
+    "fallback": false,
+    "events": [
+      "rows-staged",
+      "bitmap-closed",
+      "image-sealed",
+      "response-sealed",
+      "frame-requested"
+    ]
+  }
+]

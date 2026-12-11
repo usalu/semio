@@ -10,7 +10,7 @@ import corpus from"./🔣️.json";
 import corpusSchema from"./🧬️schema/🔣️.json";
 import{readSealedBlockedV1,readSealedPointerV1,readSealedSnapshotV1,sealedEntryOfV1}from"../../🟦️.ts";
 import{resolveSealedImplementationV1,type SealedResolutionV1}from"../../📤️promotion/🟦️.ts";
-import{fixtureCaptureV1,fixtureEntryV1,labelContentV1,labelOfTextV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+import{fixtureCaptureV1,fixtureEntryV1,labelContentV1,labelOfTextV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1,waitingPolicyV1}from"../🧫️fixtures/🟦️.ts";
 
 const model=fileURLToPath(new URL("./🐍️.py",import.meta.url)),python=()=>requireTestToolV1("python"),roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -30,7 +30,7 @@ async function replay(item:Case):Promise<unknown>{
  for(let index=0;index<item.processes;index++){
   const runner:Runner={promise:Promise.resolve(),release:()=>{},reject:()=>{},arrived:undefined,onArrive:undefined,done:false,crashed:false,result:null},first=new Promise<void>(accept=>{runner.onArrive=accept;});
   const gate=():Promise<void>=>new Promise<void>((accept,fail)=>{runner.release=accept;runner.reject=()=>fail(new Crash("crash"));runner.onArrive?.();});
-  runner.promise=resolveSealedImplementationV1(root,entry,{capture,load,policy:testPolicyV1,step:gate}).then((value:SealedResolutionV1)=>{runner.result={status:value.status,label:labelOfTextV1(value.text)??null};},error=>{if(error instanceof Crash)runner.crashed=true;else if((error as{code?:string}).code==="SEMIO_IMPLEMENTATION_NONE")runner.result={status:"none",label:null};else throw error;}).finally(()=>{runner.done=true;runner.onArrive?.();});
+  runner.promise=resolveSealedImplementationV1(root,entry,{capture,load,policy:waitingPolicyV1,step:gate}).then((value:SealedResolutionV1)=>{runner.result={status:value.status,label:labelOfTextV1(value.text)??null};},error=>{if(error instanceof Crash)runner.crashed=true;else if((error as{code?:string}).code==="SEMIO_IMPLEMENTATION_NONE")runner.result={status:"none",label:null};else throw error;}).finally(()=>{runner.done=true;runner.onArrive?.();});
   runners.push(runner);
   await first;
  }

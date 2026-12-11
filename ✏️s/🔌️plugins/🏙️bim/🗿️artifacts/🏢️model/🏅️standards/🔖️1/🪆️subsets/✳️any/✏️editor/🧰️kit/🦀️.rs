@@ -230,7 +230,7 @@ pub fn canvas_surface_json(surface_id: &str, viewport: store::Viewport2d, framin
     semio_plugin::scene_surface(
         surface_id,
         semio_ui_contract::SurfaceKind::Canvas2d,
-        &semio_plugin::Canvas2dScene { framing, camera_x: viewport.x, camera_y: viewport.y, zoom: viewport.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() },
+        &semio_plugin::Canvas2dScene { framing, camera_x: viewport.x, camera_y: viewport.y, zoom: viewport.zoom, layers_json, snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() },
         name,
         None,
     )

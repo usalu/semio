@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const cp = require('node:child_process');
+const source = fs.readFileSync("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts", 'utf8');
+const match = source.match(/export function uploaderSpawnOptionsV1\(hostDirectory:string,env:Record<string,string>\):Readonly<\{cwd:string;env:Record<string,string>;detached:true;stdio:"ignore";windowsHide:true\}>\{return (.+);\}/);
+assert.ok(match, 'spawn options implementation');
+const options = Function('hostDirectory', 'env', 'return '+match[1])(os.homedir(), {A:'1'});
+assert.deepEqual(options, {cwd:os.homedir(), env:{A:'1'}, detached:true, stdio:'ignore', windowsHide:true});
+assert.ok(Object.isFrozen(options));
+assert.match(source, /uploaderSpawnOptionsV1\(homedir\(\),env\)/);
+assert.match(source, /"fleet-upload","--root",resolve\(root\)/);
+const child = cp.spawnSync(process.execPath, ['-e', 'process.stdout.write(process.cwd())'], {...options, stdio:'pipe'});
+assert.equal(child.status, 0);
+assert.equal(fs.realpathSync(child.stdout.toString()), fs.realpathSync(os.homedir()));
+console.log('uploader host cwd and absolute root checks passed');

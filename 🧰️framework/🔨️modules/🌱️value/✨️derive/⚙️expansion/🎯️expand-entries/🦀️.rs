@@ -2,12 +2,14 @@
 
 use quote::quote;
 use syn::{Data, DeriveInput, Fields};
-use super::{container_crate_path, controlled_from_body, controlled_semantic_admission, controlled_retirement_body, controlled_to_body, deny_unknown_keys, enum_edit_path_body, enum_key_at_path_body, enum_to_path_body, field_wire_name, from_value_struct_fields, grouped_selector, grouped_variants, wire_variant_roster, generics_with_bound, named_fields, parse_container_attrs, parse_field_attrs, parse_variant_attrs, struct_edit_path_body, struct_key_at_path_body, struct_to_path_body, to_value_object_entries, variant_destructure_patterns, variant_field_from_value_read, variant_field_from_value_release, variant_field_to_value_push, variant_wire_name};
+use super::{adopt_serde_strictness, agree_with_serde, container_crate_path, controlled_from_body, controlled_semantic_admission, controlled_retirement_body, controlled_to_body, deny_unknown_keys, enum_edit_path_body, enum_key_at_path_body, enum_to_path_body, field_wire_name, from_value_struct_fields, grouped_selector, grouped_variants, wire_variant_roster, generics_with_bound, named_fields, parse_container_attrs, parse_field_attrs, parse_variant_attrs, struct_edit_path_body, struct_key_at_path_body, struct_to_path_body, to_value_object_entries, variant_destructure_patterns, variant_field_from_value_read, variant_field_from_value_release, variant_field_to_value_push, variant_wire_name};
 
 //#region 🔖️Expand
 pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
-    let container = parse_container_attrs(&input.attrs)?;
+    let mut container = parse_container_attrs(&input.attrs)?;
+    adopt_serde_strictness(&input.attrs, &mut container)?;
+    agree_with_serde(&input.attrs, &container)?;
     let value_crate = container_crate_path(&container);
     let generics = generics_with_bound(&input.generics, &container.bound, &quote! { #value_crate::ToValue });
     let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
@@ -260,7 +262,9 @@ pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStr
 
 pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
-    let container = parse_container_attrs(&input.attrs)?;
+    let mut container = parse_container_attrs(&input.attrs)?;
+    adopt_serde_strictness(&input.attrs, &mut container)?;
+    agree_with_serde(&input.attrs, &container)?;
     let value_crate = container_crate_path(&container);
     let generics = generics_with_bound(&input.generics, &container.bound, &quote! { #value_crate::FromValue });
     let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();

@@ -226,6 +226,12 @@
           ]
         },
         {
+          "mutationId": "change-manufacturer-id",
+          "sourceMutationDirectoryName": "🏭️change-manufacturer-id",
+          "mutationDirectoryName": "🏭️change-manufacturer-id",
+          "scenarios": [{"id": "apply", "directoryName": "✅apply"}]
+        },
+        {
           "mutationId": "introduce-product-group",
           "sourceMutationDirectoryName": "🧺️introduce-product-group",
           "mutationDirectoryName": "🧺️introduce-product-group",
@@ -290,6 +296,12 @@
               "directoryName": "✅apply"
             }
           ]
+        },
+        {
+          "mutationId": "set-product-type5-evidence",
+          "sourceMutationDirectoryName": "🖼️set-product-type5-evidence",
+          "mutationDirectoryName": "🖼️set-product-type5-evidence",
+          "scenarios": [{"id": "apply", "directoryName": "✅apply"}]
         },
         {
           "mutationId": "introduce-property-definition",
@@ -436,12 +448,14 @@
         "remove-selection-constraint",
         "rename-catalogue",
         "rename-manufacturer",
+        "change-manufacturer-id",
         "introduce-product-group",
         "retire-product-group",
         "rename-product-group",
         "introduce-product",
         "retire-product",
         "rename-product",
+        "set-product-type5-evidence",
         "introduce-property-definition",
         "retire-property-definition",
         "introduce-subject",

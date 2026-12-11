@@ -316,7 +316,7 @@ async fn worksheet_creation_work_drives_original_command_to_emission_and_closes(
   }).expect("composed retained command turn");
   assert!(copied<=1);
   match step{
-   ArtifactCommandWorkStep::Pending{..}|ArtifactCommandWorkStep::Progress{..}=>{},
+   ArtifactCommandWorkStep::Pending{..}|ArtifactCommandWorkStep::Progress{..}|ArtifactCommandWorkStep::LiveProgress{..}=>{},
    ArtifactCommandWorkStep::Complete(emit)=>{emission=Some(emit);break;}
    _=>panic!("creation command returned an unexpected completion lane"),
   }
@@ -764,4 +764,107 @@ async fn mounted_worksheet_source_case(complete:bool){
  let mut oracle:calamine::Xlsx<_>=calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
  assert!(oracle.worksheet_range(sheet).unwrap().is_empty());
  caller.retire_host().expect("original host retirement");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn singleton_reference_cache_is_source_bound_and_retired() {
+ singleton_reference_cache_case(None).await;
+ for cut in [0, 2, 10, u64::MAX] { singleton_reference_cache_case(Some(cut)).await; }
+}
+
+async fn singleton_reference_cache_case(cancel_at: Option<u64>) {
+ use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
+ use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address;
+ use semio_s_artifact_stdio_xlsx_base_commands::{XlsxEditorCommand,array_preview::{ArrayVacancyScan,NumericPreview},retained_source::preview_close::ArrayPreviewRetirement,worksheet_work::{ArrayWorksheetStep,ArrayWorksheetWork}};
+ use semio_s_artifact_stdio_xlsx_base_reference_work::singleton_cache_work::{SingletonCacheStep,SingletonCacheWork};
+ use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+ use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+ use semio_framework_value::{ErasedSnapshotRetirement,RetainedWorkOutcome,RetainedWorkPoll};
+ use semio_os_kernel::os_store::snapshot_read::{artifact_retirement_admit_owned,artifact_retirement_box_close_step,artifact_retirement_box_demands,artifact_retirement_owned_birth_demands};
+ use semio_plugin::retained_command::__job::close_original_source_effect_step;
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
+ let mut app=mounted_xlsx().await;
+ mounted_load_workbook_with(&mut app,&fixture,|snapshot|{
+  let address=cell_address::xlsx_worksheet_address(snapshot,fixture["targetSheet"].as_str().unwrap()).unwrap();
+  let root=snapshot.xml_part_mut(&address.part_path).unwrap().document.root.as_mut().unwrap();
+  let XmlNode::Element{children,..}=root else{panic!("worksheet root")};
+  let XmlNode::Element{children:rows,..}=&mut children[address.node_path[0]] else{panic!("sheetData")};
+  rows.push(xml_document_from_text("<row r=\"2\"><c r=\"A2\"><v>2</v></c></row>").unwrap().root.unwrap());
+ }).await;
+ let store=&app.0.stores.store;
+ let owner=store.snapshot_root();let generation=store.generation();let revision=store.content_revision();let outstanding=store.outstanding_snapshot_read_count();
+ let original=RefCell::new(Some(store.snapshot_read_original().unwrap()));
+ let operation=AppOperationContext{app_instance_id:1,parent_document_id:"source".into(),operation_id:1,generation,canonical_base_revision:revision,retained:mounted_laws::OriginalFixtureCaller::event_stock(),authoring_seed:"source".into()};
+ let mut caller=mounted_laws::OriginalFixtureCaller::admit().unwrap();
+ let carrier=caller.host_turn(|cx|ArtifactCommandSnapshotRead::borrow_original(&original,&operation,cx).map_err(Into::into)).unwrap();
+ let mut command=SnapshotEditingCommand::Native(XlsxEditorCommand::CreateArrayFormula{sheet_name:fixture["targetSheet"].as_str().unwrap().into(),range:"B2".into(),value:"=A2".into()});
+ let mut worker=ArrayWorksheetWork::default();let mut preview=None;let mut numeric=None;let mut vacancy=ArrayVacancyScan::default();
+ for _ in 0..2 { caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;cx.with_retained_loan(grant,|cx|worker.receive(&mut command,cx))}).unwrap(); }
+ let max=fixture["maxTurns"].as_u64().unwrap();
+ for _ in 0..max {
+  let step=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;cx.with_retained_loan(grant,|cx|worker.advance(&carrier,&owner,&mut preview,cx))}).unwrap();
+  if step==ArrayWorksheetStep::PreviewReady{break}
+ }
+ assert!(preview.is_some());
+ for _ in 0..max {
+  let done=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;cx.with_retained_loan(grant,|cx|worker.advance_numeric_preview(&carrier,&owner,&mut preview,&mut numeric,&mut vacancy,cx))}).unwrap();
+  if done{break}
+ }
+ let read=worker.original_read().unwrap();let numeric_ref=numeric.as_ref().unwrap();
+ let mut work=SingletonCacheWork::default();let mut cache=None;let mut ready=false;
+ let denied=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;grant.maximum_copy_bytes=0;cx.with_retained_loan(grant,|cx|work.advance(read,generation,revision,&owner,numeric_ref,&mut cache,cx))}).unwrap();
+ assert_eq!(denied,SingletonCacheStep::Pending);
+ for _ in 0..cancel_at.unwrap_or(max).min(max) {
+  let step=caller.host_turn(|cx|{
+   let mut grant=cx.retained_grant();grant.maximum_items=1;
+   let demand=work.demand()?;grant.maximum_copy_bytes=demand.copy_bytes;grant.maximum_capacity_bytes=demand.capacity_bytes;grant.maximum_release_bytes=demand.release_bytes;
+   cx.with_retained_loan(grant,|cx|work.advance(read,generation,revision,&owner,numeric_ref,&mut cache,cx))
+  }).unwrap();
+  if step==SingletonCacheStep::Ready{ready=true;break}
+  assert_eq!(step,SingletonCacheStep::Pending);
+  if cancel_at==Some(u64::MAX)&&work.has_pending_cache_storage(){break}
+ }
+ if cancel_at.is_none() {
+  assert!(ready&&work.destination().is_some());
+  assert_eq!(cache.as_ref().unwrap().as_ref().unwrap().as_slice(),&[XlsxCellValue::Number(2.0)]);
+ } else { assert!(!ready&&cache.is_none()); if cancel_at==Some(u64::MAX){assert!(work.has_pending_cache_storage());} }
+ let mut retirement:Option<Box<dyn ErasedSnapshotRetirement>>=None;
+ for _ in 0..max {
+  if cache.is_none()&&retirement.is_none(){break}
+  caller.host_turn(|cx|cx.with_original_retirement(|cx|{
+   let copy=cx.retained_grant().maximum_copy_bytes;
+   let demand=if let Some(active)=retirement.as_ref(){artifact_retirement_box_demands(active,copy)?}else{artifact_retirement_owned_birth_demands(&cache)?};
+   close_original_source_effect_step(cx,demand,|effect|{
+    if retirement.is_some(){return artifact_retirement_box_close_step(&mut retirement,copy,effect)}
+    let turn=artifact_retirement_admit_owned(&mut cache,&mut retirement,effect);
+    RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})
+   })
+  })).unwrap();
+ }
+ assert!(cache.is_none()&&retirement.is_none());
+ for _ in 0..max {
+  if work.is_empty(){break}
+  caller.host_turn(|cx|cx.with_original_retirement(|cx|{
+   let mut grant=cx.retained_grant();grant.maximum_items=1;let demand=work.close_demand()?;
+   grant.maximum_copy_bytes=demand.copy_bytes;grant.maximum_capacity_bytes=demand.capacity_bytes;grant.maximum_release_bytes=demand.release_bytes;
+   cx.with_retained_loan(grant,|cx|work.close(read,cx).map(|_|()))
+  })).unwrap();
+ }
+ assert!(work.is_empty());drop(work);
+ let numeric=numeric.as_mut().unwrap();
+ for _ in 0..max {if caller.host_turn(|cx|cx.with_original_retirement(|cx|numeric.close_preview_step(read,cx))).unwrap(){break}}
+ assert!(caller.host_turn(|cx|cx.with_original_retirement(|cx|numeric.return_preview(read,&mut preview,cx))).unwrap());
+ let mut close=None;
+ assert!(caller.host_turn(|cx|cx.with_original_retirement(|cx|ArrayPreviewRetirement::receive(read,&mut preview,&mut close,cx))).unwrap());
+ for _ in 0..max {
+  let retirement=close.as_mut().unwrap();if retirement.is_empty(){break}
+  caller.host_turn(|cx|cx.with_original_retirement(|cx|retirement.close_step(read,cx).map(|_|()))).unwrap();
+ }
+ assert!(caller.host_turn(|cx|cx.with_original_retirement(|cx|ArrayPreviewRetirement::retire(&mut close,read,cx))).unwrap());
+ for _ in 0..max {if worker.terminal_is_empty(){break}caller.host_turn(|cx|cx.with_original_retirement(|cx|worker.close_step(cx).map(|_|()))).unwrap();}
+ assert!(worker.terminal_is_empty());
+ assert_eq!(store.outstanding_snapshot_read_count(),outstanding);
+ assert_eq!((store.generation(),store.content_revision()),(generation,revision));
+ caller.retire_host().unwrap();
 }

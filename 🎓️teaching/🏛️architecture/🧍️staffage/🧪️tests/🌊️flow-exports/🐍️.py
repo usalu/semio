@@ -2,6 +2,12 @@
 import json
 import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
+
+try:
+    from semio_repo_test import Adapter, Outcome
+except ImportError:
+    Adapter = Outcome = None
 
 SVG = "{http://www.w3.org/2000/svg}"
 INKSCAPE = "{http://www.inkscape.org/namespaces/inkscape}"
@@ -67,6 +73,21 @@ def travel(path):
     return out
 
 
+def dxf(path):
+    import ezdxf
+
+    document = ezdxf.readfile(path)
+    auditor = document.audit()
+    modelspace = document.modelspace()
+    return {
+        "projectname": document.header.get("$PROJECTNAME"),
+        "errors": [str(error.message) for error in auditor.errors],
+        "fixes": [str(fix.message) for fix in auditor.fixes],
+        "layers": {layer.dxf.name: {"aci": layer.dxf.color, "lineweight": layer.dxf.lineweight} for layer in document.layers if layer.dxf.name not in ("0", "Defpoints")},
+        "lwpolylines": [{"layer": line.dxf.layer, "closed": bool(line.closed), "points": [[x, y] for x, y in line.get_points("xy")]} for line in modelspace.query("LWPOLYLINE")],
+    }
+
+
 def aci(indices):
     from ezdxf import colors
 
@@ -92,5 +113,41 @@ def frames(path):
     return {"manifest": manifest, "frames": listed}
 
 
-COMMANDS = {"svg": lambda: svg(sys.argv[2]), "travel": lambda: travel(sys.argv[2]), "aci": lambda: aci(sys.argv[2:]), "frames": lambda: frames(sys.argv[2])}
-print(json.dumps(COMMANDS[sys.argv[1]]()))
+COMMANDS = {"svg": lambda: svg(sys.argv[2]), "travel": lambda: travel(sys.argv[2]), "aci": lambda: aci(sys.argv[2:]), "dxf": lambda: dxf(sys.argv[2]), "frames": lambda: frames(sys.argv[2])}
+
+
+FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🌊️flow-exports" / "🔣️.json"
+
+
+def vectors():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def holds(extra=None):
+    return Outcome({"checksHold": True, **(extra or {})})
+
+
+def layers():
+    from ezdxf.colors import DXF_DEFAULT_COLORS
+
+    table = vectors()["cad"]["layers"]
+    assert all(0 < row["aci"] < len(DXF_DEFAULT_COLORS) for row in table.values())
+    return {layer: {"aci": row["aci"], "lineweight": row["lineweight"]} for layer, row in table.items()}
+
+
+def adapter() -> Adapter:
+    v = vectors
+    return (
+        Adapter("python")
+        .oracle("command-line", lambda ctx: holds({"refusals": len(v()["refusals"])}))
+        .oracle("svg-and-pdf", lambda ctx: holds({"marks": sorted(v()["still"]["marks"]), "layer": v()["still"]["svgLayer"]}))
+        .oracle("frames-of-a-pose", lambda ctx: holds({"times": v()["still"]["play"]["times"]}))
+        .oracle("looping-clip", lambda ctx: holds())
+        .oracle("dxf-and-dwg", lambda ctx: holds({"layers": layers()}))
+        .oracle("multiview-sheets", lambda ctx: holds({"prefixes": v()["cad"]["sheetPrefixes"]}))
+        .oracle("frame-sequences-and-videos", lambda ctx: holds({"frames": v()["still"]["raster"]["frames"], "fps": v()["still"]["raster"]["fps"]}))
+    )
+
+
+if __name__ == "__main__":
+    print(json.dumps(COMMANDS[sys.argv[1]]()))

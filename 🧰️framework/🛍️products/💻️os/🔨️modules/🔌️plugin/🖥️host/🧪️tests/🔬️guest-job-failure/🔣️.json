@@ -1,0 +1,35 @@
+{
+  "kind": "semio.infer",
+  "faults": [
+    {
+      "name": "the inference gateway refusal a guest reports for an unregistered service",
+      "wire": {
+        "origin": "plugin",
+        "code": "inference.gateway.refusal",
+        "severity": "error",
+        "message": "original inference service is not registered",
+        "scope": {},
+        "retainedProgress": { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 0 },
+        "retryable": false
+      },
+      "expect": { "code": "inference.gateway.refusal", "message": "original inference service is not registered" }
+    },
+    {
+      "name": "a guest rejection keeps its own code and non-ascii message",
+      "wire": {
+        "origin": "plugin",
+        "code": "app.command.rejected",
+        "severity": "error",
+        "message": "Gitter ungültig: 源",
+        "scope": { "pluginId": "gis" },
+        "retainedProgress": { "copiedItems": 1, "copiedBytes": 2, "retainedCapacityBytes": 3, "releasedBytes": 4 },
+        "retryable": true
+      },
+      "expect": { "code": "app.command.rejected", "message": "Gitter ungültig: 源" }
+    }
+  ],
+  "undecodable": [
+    { "name": "bytes that are neither a canonical fault nor a pack value", "bytesHex": "ff00fe0105ffffff" },
+    { "name": "empty fault", "bytesHex": "" }
+  ]
+}

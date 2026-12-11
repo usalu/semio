@@ -1,7 +1,7 @@
 //! 📚️ EN 1990 play app panel — examples plus DE NA / EN ψ tables and importance factors.
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1990_checks::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1990_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_en1990_checks::{psi_for_category, NaDe, NaEn};
 use semio_s_plugin_norm_compliance::{ClauseId, NationalAnnex};
 use semio_s_artifact_norm_en1990_model::ImportanceClass;
@@ -20,7 +20,9 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables beside examples (EN 1990 A1.1 / DIN EN 1990/NA ψ + EN 1998-1 γ_I).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![psi_table_en(), psi_table_de(), importance_gamma_i(), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([psi_table_en(), psi_table_de(), importance_gamma_i()]);
+    tables
 }
 
 fn psi_columns() -> Vec<CatalogueColumn> {
@@ -121,10 +123,12 @@ pub fn render(
     locale: semio_ui_locale::Locale,
     controller_id: &'static str,
     windows: &TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow],
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut tables = reference_tables();
     tables.push(semio_s_plugin_norm_app_surface::case_catalogue_table("en1990", &<semio_s_artifact_norm_en1990_checks::catalogue::En1990Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::entries(), "", locale));
     tables.push(verification_table(locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows)
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1990_checks::catalogue::En1990Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 

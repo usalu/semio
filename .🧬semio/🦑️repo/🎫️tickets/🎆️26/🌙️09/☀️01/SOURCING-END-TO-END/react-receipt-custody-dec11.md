@@ -1,0 +1,5 @@
+# React receipt custody observation
+
+The held browser attempt’s `journeys/journey/journey.json` records the first curation add absent in English and German; later filtering also fails. Its `console-en.txt:299–300` and `console-de.txt:299–300` record `refresh-owed host effects failed` from `hostDocumentCancellationSignal` with `host-receipt.owner-missing`. The immediately preceding captured diagnostics report operation 128 with `custody=false`. This evidence does not alone identify the emitted variant.
+
+The retained-cut React turn driver recognized both `load-operation-document` and `load-document` with `operationOrigin` in `isAttributedDocumentLoad`, yet its routing and intermediate filters adopted only the former. The WGPU counterpart handles both. Thus a normalized attributed `load-document` can reach the ShellHost refresh effect without creating its receipt owner, matching the observed error. The live React driver was updated separately to use the existing predicate at those sites; this does not change the already retained browser cut. Confirmation on a new captured run remains necessary.

@@ -1,0 +1,5 @@
+[
+  { "key": "a", "bytes": 1 },
+  { "key": "paint-map", "bytes": 9 },
+  { "key": "ä🖼", "bytes": 6 }
+]

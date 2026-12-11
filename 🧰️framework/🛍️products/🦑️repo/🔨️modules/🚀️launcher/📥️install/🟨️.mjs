@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 import { checkoutLauncherVersionV1, launcherVerdictV1 } from "../🔖️current/🟦️.ts";
 import { launcherSeedV1, nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import { validateJsonSchemaSubset } from "../../../../../🔨️modules/🧬️schema/✅️validator/🟦️.ts";
+import { signStableIdentityV1 } from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
 import { provisionBootstrapRuntimeV1, readBootstrapFileV1 } from "./🧊️runtime.mjs";
 import { prepareBootstrapWorkspaceV1 } from "./🔗️workspace.mjs";
+import { publishBunShimV1 } from "../🚪️shims/🟨️.mjs";
 
 const policy = JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json", import.meta.url), "utf8")).const;
 const source = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../.."));
@@ -91,6 +93,14 @@ export function sameBootstrapExecutableV1(file,digest,check) {
     if (!lstatSync(file,{throwIfNoEntry:false})?.isFile()) return false;
     try { return nativeRepoDigestV1(file,check,process.platform)===digest; }
     catch { check(); return false; }
+}
+
+/** 🚪️ Publishes the managed `bun` entry next to the command and says in both languages what happened, a foreign `bun` there stays as it is. */
+export function publishRuntimeEntryV1(destination, report = say) {
+    const answer = publishBunShimV1(destination);
+    for (const name of answer.published) report(`Pinned bun entry prepared at ${join(destination, name)}`, `Eintrittspunkt für das gepinnte bun liegt unter ${join(destination, name)}`);
+    for (const name of answer.refused) report(`${join(destination, name)} is not the managed bun entry and stays as it is; a plain bun there is not the pinned one`, `${join(destination, name)} ist nicht der verwaltete bun-Eintrittspunkt und bleibt unverändert; ein einfaches bun dort ist nicht das gepinnte`);
+    return answer;
 }
 
 /** 🦀️ Locates the provisioned rustup executable for the exact dated toolchain lookup. */
@@ -191,6 +201,8 @@ async function install(destination) {
         const candidate = join(stage, policy.binary + suffix);
         await run(rustc,bootstrapSeedArgumentsV1(seed,candidate),{...env,SEMIO_SEED_ROOT:source,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_LAUNCHER_VERSION:launcherVersion,SEMIO_SEED_BUILD:entry,SEMIO_SEED_WORKSPACE:workspaceEntry,SEMIO_SEED_REGISTRY:policy.registry,SEMIO_SEED_AUTHORITY_SHA256:authority},destination);
         chmodSync(candidate, 0o755);
+        const signed=signStableIdentityV1(candidate);
+        if (signed.state==="failed") say(`The seed keeps its code-hash identity (${signed.reason}); macOS asks for the file access again after a rebuild`, `Der Starter behält seine Code-Hash-Identität (${signed.reason}); macOS fragt nach einem Neubau erneut nach dem Dateizugriff`);
         const expected=nativeRepoDigestV1(candidate,check,process.platform);
         if (await run(candidate,["--semio-seed-probe"],env,source,true)!==version || nativeRepoDigestV1(candidate,check,process.platform)!==expected) throw Error("Original native seed failed its probe");
         const reported=await run(candidate,["--version"],env,source,true), verdict=launcherVerdictV1(reported);
@@ -202,11 +214,13 @@ async function install(destination) {
         if (!replaceableBootstrapExecutableV1(executable)) throw Error("Owned bootstrap executable required");
         if (sameBootstrapExecutableV1(executable,expected,check)) {
             say(`Verified repository command already prepared at ${executable}`, `Geprüfter Repo-Befehl liegt bereits unter ${executable}`);
+            publishRuntimeEntryV1(destination);
             return;
         }
         renameSync(candidate, executable);
         if (!windows) publication(destination);
         say(`Verified repository command prepared at ${executable}`, `Geprüfter Repo-Befehl liegt unter ${executable}`);
+        publishRuntimeEntryV1(destination);
     } catch (error) {
         if (interrupted) process.exitCode = 130;
         throw error;

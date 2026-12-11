@@ -1,0 +1,5 @@
+{
+  "mutation": "changeElementTransparentAreaRatio",
+  "elementId": "ghost",
+  "newTransparentAreaRatio": 0.6
+}

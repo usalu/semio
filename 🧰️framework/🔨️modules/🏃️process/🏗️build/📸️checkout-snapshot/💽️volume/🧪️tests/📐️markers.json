@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["path","error","expected"],"properties":{"path":{"type":"string"},"error":{"enum":["EACCES","EPERM","ENOENT"]},"expected":{"type":"boolean"}}}}

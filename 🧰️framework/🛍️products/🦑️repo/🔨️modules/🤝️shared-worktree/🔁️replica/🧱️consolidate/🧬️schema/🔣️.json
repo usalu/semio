@@ -4,13 +4,13 @@
  "title": "Shared worktree git pack consolidation: the outcome of one run",
  "definitions": {
   "Consolidation": {
-   "description": "What one consolidation run did. outcome: nothing (one pack, no waste), planned (dry run), consolidated (new pack published, covered packs retired), locked (another run holds the lock), space (not enough free space, nothing written), unpublished (the new pack stayed local until the wait ended: nothing retired), failed (git failed: nothing retired). retired counts pack stems removed; bytesFreed is the pack directory size before minus after; pack is the stem of the new pack.",
+   "description": "What one consolidation run did. outcome: nothing (one pack, no waste, no loose objects due for a pack), planned (dry run), consolidated (new pack published, covered packs retired), packed (the loose objects no pack holds were written as one new kept pack and published; nothing retired, the loose files stay for the drain of every replica), locked (another run holds the lock), space (not enough free space, nothing written), unpublished (the new pack stayed local until the wait ended: nothing retired), failed (git failed: nothing retired). retired counts pack stems removed; bytesFreed is the pack directory size before minus after; pack is the stem of the new pack; objects counts the objects it holds.",
    "type": "object",
    "additionalProperties": false,
    "required": ["version", "outcome", "packsBefore", "bytesBefore", "retired", "bytesFreed"],
    "properties": {
     "version": {"type": "integer", "const": 1},
-    "outcome": {"type": "string", "enum": ["nothing", "planned", "consolidated", "locked", "space", "unpublished", "failed"]},
+    "outcome": {"type": "string", "enum": ["nothing", "planned", "consolidated", "packed", "locked", "space", "unpublished", "failed"]},
     "packsBefore": {"type": "integer", "minimum": 0},
     "bytesBefore": {"type": "integer", "minimum": 0},
     "packsAfter": {"type": "integer", "minimum": 0},
@@ -20,6 +20,14 @@
     "pack": {"type": "string", "pattern": "^pack-[0-9a-f]{40}$"},
     "objects": {"type": "integer", "minimum": 0}
    }
+  },
+  "LoosePackPolicy": {
+   "description": "EN: When the consolidator packs the loose objects that no pack holds yet (mode loose, or mode auto when no fold is due): at least minimumObjects of them, or any when the oldest is older than maximumAgeMilliseconds. The refresh loop looks every cadenceMinutes and folds all packs into one (mode fold) only when the waste rule of its own interval holds or more than maximumKeptPacks packs are kept. The new pack is kept (.keep) and published like a fold, so every replica may then drain the loose copies (packgate LooseDrainPolicy). DE: Wann der Konsolidierer die losen Objekte packt, die noch kein Paket enthält: mindestens minimumObjects davon, oder alle, sobald das älteste älter als maximumAgeMilliseconds ist. Die Schleife prüft alle cadenceMinutes und faltet alle Pakete nur bei Verschwendung oder mehr als maximumKeptPacks behaltenen Paketen.",
+   "const": {"minimumObjects": 10000, "maximumAgeMilliseconds": 86400000, "cadenceMinutes": 60, "maximumKeptPacks": 16}
+  },
+  "ConsolidationMode": {
+   "description": "EN: fold rewrites every object into one pack and retires the covered packs; loose only packs the loose objects no pack holds; auto folds when the pack plan shows work and packs loose objects otherwise. DE: fold schreibt alle Objekte in ein Paket und zieht die abgedeckten zurück; loose packt nur lose Objekte ohne Paket; auto faltet bei Arbeit im Paketplan und packt sonst lose Objekte.",
+   "enum": ["fold", "loose", "auto"]
   }
  }
 }

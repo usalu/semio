@@ -1,0 +1,7 @@
+# Current Post-Handoff Cancellation Audit
+
+The latest guest source supersedes the older conclusion that every handed-off HostOnly effect disappears from progress. `operation_progress_snapshot` retains the operation while its host token and cancellation lease remain present, and marks it cancelling after an accepted request. Cancellation validates actor, instance and generation before setting the request on the held host token (`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs:38`, `:92`). Shared controls carry the operation and generation and provide localized progress and Cancel.
+
+The React PluginRuntime admits the exact host cancellation token into an actor-bound owner and exposes its abort signal; ShellHost sends an attributed terminal receipt for the document load (`🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts:117`; `🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts:133`). WGPU has corresponding host cancellation adoption, load settlement and terminal receipt handling in its Shell window-actions owner, and its retained UI recognizes the progress-group key and reveal delay. This source trace did not establish a remaining concrete post-handoff control gap in either host.
+
+A guest Cancel request is not a promise that it wins against a host commit already in flight; the authenticated host terminal outcome determines ready versus cancelled. Deterministic mounted timing, actual visibility and end-to-end Rust/browser execution remain unverified. No build or production edit was made.

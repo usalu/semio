@@ -91,6 +91,55 @@ fn authored<R>(grant:ArtifactStoreOneItemGrant,run:impl FnOnce(&mut semio_framew
     Ok(wallet.run(stock,STEP_WORK,run)?.map(|done|done.output))
 }
 
+/// 🔬️ What one batched-publication branch spent: advances taken and the retained copying their receipts paid, per branch label.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BatchBranchCost {
+    pub advances: u64,
+    pub copied_items: usize,
+    pub copied_bytes: usize,
+}
+
+const BATCH_BRANCHES: [&str; 12] = ["census", "item-close", "fold", "begin", "preparation", "fold-item", "cursor", "digest", "preflight", "publishing", "other", "blocked"];
+
+thread_local! {
+    static BATCH_BRANCH_COSTS: std::cell::RefCell<[BatchBranchCost; 12]> = const { std::cell::RefCell::new([BatchBranchCost { advances: 0, copied_items: 0, copied_bytes: 0 }; 12]) };
+}
+
+fn batch_branch_label<P: semio_os_spr::StoreState, Mutation: semio_os_spr::StoreMutationFor<P>>(publication: &ArtifactStoreBatchPublication<P, Mutation>) -> usize {
+    match publication.phase {
+        ArtifactStoreOneItemPublicationPhase::Preparing if !publication.source_census_finished => 0,
+        ArtifactStoreOneItemPublicationPhase::Preparing if publication.item_closing => 1,
+        ArtifactStoreOneItemPublicationPhase::Preparing if publication.stage.as_ref().is_some_and(|stage| stage.folding.is_some()) => 2,
+        ArtifactStoreOneItemPublicationPhase::Preparing if publication.preparation.is_none() => 3,
+        ArtifactStoreOneItemPublicationPhase::Preparing if publication.preparation.as_ref().is_some_and(|owner| owner.prepared().is_none()) => 4,
+        ArtifactStoreOneItemPublicationPhase::Preparing => 5,
+        ArtifactStoreOneItemPublicationPhase::PreparingCursor => 6,
+        ArtifactStoreOneItemPublicationPhase::PreflightingCommit if publication.stage.as_ref().is_some_and(|stage| stage.digest_owner.is_some()) => 7,
+        ArtifactStoreOneItemPublicationPhase::PreflightingCommit => 8,
+        ArtifactStoreOneItemPublicationPhase::Publishing => 9,
+        _ => 10,
+    }
+}
+
+fn note_batch_branch(branch: usize, result: &Result<ArtifactStoreOneItemAdvance, VcsError>) {
+    let progress = match result {
+        Ok(ArtifactStoreOneItemAdvance::PreparationProgress(_, progress) | ArtifactStoreOneItemAdvance::Published(_, progress)) => *progress,
+        _ => RetainedCloneProgress::default(),
+    };
+    let slot = if matches!(result, Ok(ArtifactStoreOneItemAdvance::Blocked)) { 11 } else { branch };
+    BATCH_BRANCH_COSTS.with(|costs| {
+        let mut costs = costs.borrow_mut();
+        costs[slot].advances += 1;
+        costs[slot].copied_items += progress.copied_items;
+        costs[slot].copied_bytes += progress.copied_bytes;
+    });
+}
+
+/// 🔬️ Drains this thread's per-branch publication cost table.
+pub fn take_batch_branch_costs() -> Vec<(&'static str, BatchBranchCost)> {
+    BATCH_BRANCH_COSTS.with(|costs| std::mem::replace(&mut *costs.borrow_mut(), [BatchBranchCost::default(); 12]).into_iter().enumerate().filter(|(_, cost)| cost.advances != 0).map(|(index, cost)| (BATCH_BRANCHES[index], cost)).collect())
+}
+
 /// ⏭️ Advances at most one preparation, fold, cursor, preflight, or atomic move-publication
 /// unit. Exactly one admitted mutation is folded into the staged edit per fold turn; the
 /// post-snapshot each item produced is an already-built `Arc` and is moved into the stage.
@@ -98,7 +147,9 @@ pub fn advance_apply_batch<P,Mutation>(store:&mut StoreParts<'_,P,Mutation>,publ
 where P:semio_os_spr::StoreState,Mutation:semio_os_spr::StoreMutationFor<P>{
     publication.turn_work=0;let before=receiving.actual_work();
     if batch_diagnostics_enabled(){BATCH_BLOCK_SITE.with(|site|site.set(None));}
+    let branch=batch_branch_label(publication);
     let result=advance_apply_batch_inner(store,publication,body,grant,turn_ceiling,receiving);
+    note_batch_branch(branch,&result);
     if batch_diagnostics_enabled()&&matches!(&result,Ok(ArtifactStoreOneItemAdvance::Blocked)){let site=BATCH_BLOCK_SITE.with(|site|site.get());BATCH_LAST_BLOCK.with(|last|{let key=(publication.phase,site);if last.get()!=Some(key){last.set(Some(key));let minimum=publication.preparation.as_ref().map(|owner|owner.minimum_advance_items(body));eprintln!("batch publication blocked: phase={:?} site={site:?} body={body} grant={grant:?} ceiling={turn_ceiling:?} minimum_items={minimum:?}",publication.phase);}});}
     let observed=u64::try_from(receiving.actual_work().saturating_sub(before)).unwrap_or(u64::MAX);
     let coordination=match &result{Ok(ArtifactStoreOneItemAdvance::Blocked|ArtifactStoreOneItemAdvance::AwaitingAck(_)|ArtifactStoreOneItemAdvance::Complete)=>0,Ok(_)=>1,Err(_)=>0};

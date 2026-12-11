@@ -1,0 +1,17 @@
+[
+  {
+    "offset": 0,
+    "length": 2,
+    "hex": "6162"
+  },
+  {
+    "offset": 2,
+    "length": 3,
+    "hex": "636465"
+  },
+  {
+    "offset": 5,
+    "length": 0,
+    "hex": ""
+  }
+]

@@ -65,7 +65,7 @@ pub use limits_and_code_tables::{
 
 #[path = "🗂️sheet-registry/🦀️.rs"]
 mod sheet_registry;
-pub use sheet_registry::{Domain, EditionId, SchemaStatus, SheetEntry, SheetId, SHEET_ENTRIES};
+pub use sheet_registry::{Domain, EditionId, SchemaStatus, SheetEntry, SheetId, PART_37_DRAFT, SHEET_ENTRIES};
 
 #[path = "🧾️record-families/🦀️.rs"]
 mod record_families;
@@ -80,7 +80,7 @@ pub use sheet_attributes::{
 
 #[path = "📚️catalog-model/🦀️.rs"]
 mod catalog_model;
-pub use catalog_model::{sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogIndex, CatalogIndexEntry, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
+pub use catalog_model::{record_700_projects_title, sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogIndex, CatalogIndexEntry, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
 
 #[path = "🩺️diagnostics-and-edition-profile/🦀️.rs"]
 mod diagnostics_and_edition_profile;

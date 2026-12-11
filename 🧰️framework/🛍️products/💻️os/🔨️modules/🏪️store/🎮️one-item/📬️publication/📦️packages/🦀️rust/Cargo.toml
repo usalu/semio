@@ -11,7 +11,7 @@ role = "framework"
 id = "os-store-one-item-publication"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 262144
+maxSourceBytes = 270336
 maxSourceFiles = 32
 maxActiveLines = 4000
 

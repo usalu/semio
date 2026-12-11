@@ -65,7 +65,7 @@ mod subject {
                 let id = text(row, "id")?;
                 let kind = if g_value > 0.0 || id.starts_with("win") { model::ElementKind::Window } else if id.starts_with("roof") { model::ElementKind::Roof } else if id.starts_with("floor") { model::ElementKind::Floor } else { model::ElementKind::Wall };
                 let adjacency = if dig(row, "adjacency")? < 0.9 { model::Adjacency::Ground } else { model::Adjacency::Outdoor };
-                Ok(model::EnvelopeElement { id: id.to_string(), label_en: String::new(), label_de: String::new(), kind, zone_id: zone_id.clone(), area_m2: dig(row, "areaM2")?, u_value_w_m2k: dig(row, "u")?, orientation_deg: dig(row, "az")?, tilt_deg: dig(row, "tilt")?, g_value, fc: dig(row, "fc")?, adjacency })
+                Ok(model::EnvelopeElement { id: id.to_string(), label_en: String::new(), label_de: String::new(), kind, zone_id: zone_id.clone(), area_m2: dig(row, "areaM2")?, u_value_w_m2k: dig(row, "u")?, orientation_deg: dig(row, "az")?, tilt_deg: dig(row, "tilt")?, g_value, fc: dig(row, "fc")?, transparent_area_ratio: None, adjacency })
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok(doc)

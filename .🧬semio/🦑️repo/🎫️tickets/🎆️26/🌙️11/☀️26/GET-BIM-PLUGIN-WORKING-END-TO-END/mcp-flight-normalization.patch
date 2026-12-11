@@ -1,0 +1,62 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/mcp-identity.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/mcp-identity.ts
+@@ -2,9 +2,20 @@
+ import {createReadStream,existsSync} from "node:fs";
+ import {basename,dirname,isAbsolute,resolve} from "node:path";
+ import {runToolV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
+-import {cargoFingerprintV1} from "../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts";
++import {cargoEnvironmentStampV1,cargoFingerprintV1,cargoRuntimeInputsV1} from "../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts";
++import {mcpBuildChildEnvironmentV1} from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts";
+ import {mcpPreparationKeyV1} from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts";
+ import producerSchema from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with {type:"json"};
++
++/** 🌿️ Keeps declared compiler inputs and omits per-caller plans, relays and grant state. */
++export function mcpPreparationEnvironmentV1(environment:NodeJS.ProcessEnv):readonly (readonly [string,string])[]|undefined{
++ const clean=mcpBuildChildEnvironmentV1(environment),runtime=cargoRuntimeInputsV1(clean);
++ if(runtime===undefined)return undefined;
++ const rows=new Map(cargoEnvironmentStampV1(clean,runtime));
++ for(const name of ["CARGO_TARGET_DIR","CARGO_BUILD_TARGET_DIR"])if(!runtime.has(name))rows.delete(name);
++ for(const name of ["PATH","RUSTUP_HOME","CARGO_HOME","RUSTC","RUSTC_WRAPPER","RUSTC_WORKSPACE_WRAPPER","SEMIO_TOOL_RUSTUP","SEMIO_TOOL_CARGO","SEMIO_TOOL_REPO","SEMIO_REPO_BINARY","SEMIO_BUILD_TOOL","SEMIO_BUILD_MODE","SEMIO_CARGO_RUNTIME_INPUTS","SEMIO_UNIT_CACHE_TOOLCHAIN","SEMIO_SOURCE_SNAPSHOT","SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_DIGEST"])if(clean[name]!==undefined)rows.set(name,clean[name]!);
++ return [...rows].sort(([a],[b])=>a<b?-1:a>b?1:0);
++}
+ 
+ /** 🛠️ Identifies the managed compiler selected for this checkout. */
+ export async function mcpToolchainIdentityV1(root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal):Promise<string|undefined>{
+@@ -28,11 +39,11 @@
+   if(toolchain===undefined)return undefined;
+   const args=["cargo","--store=shared","--configuration="+mode,"--","build","--manifest-path",manifest,"--package",producer.package,"--bin",producer.binary];
+   signal.throwIfAborted();
+-  const source=cargoFingerprintV1(root,root,args,environment);
++  const inputs=mcpPreparationEnvironmentV1(environment);
++  if(inputs===undefined)return undefined;
++  const source=cargoFingerprintV1(root,root,args,Object.fromEntries(inputs));
+   if(!/^[a-f0-9]{64}$/u.test(source))return undefined;
+-  const runtime=new Set((environment.SEMIO_CARGO_RUNTIME_INPUTS??"").split(",").filter(Boolean));
+-  const inputs=Object.entries(environment).filter((row):row is [string,string]=>row[1]!==undefined&&(/^(PATH|CARGO.*|RUST.*|SEMIO_TOOL_.*|SEMIO_BUILD_.*|SEMIO_UNIT_CACHE_.*|SEMIO_CARGO_.*|SEMIO_NATIVE_.*|SEMIO_SOURCE_.*)$/u.test(row[0])||runtime.has(row[0]))).sort(([a],[b])=>a<b?-1:a>b?1:0);
+-  return mcpPreparationKeyV1(resolve(root),manifest,mode,source,toolchain,inputs);
++  return mcpPreparationKeyV1(resolve(root),manifest,mode,source,JSON.stringify([toolchain,producer]),inputs);
+  }catch(error){signal.throwIfAborted();return undefined;}
+ }
+ 
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -207,15 +207,15 @@
+       const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
+         if (isMcpBinaryStagingTargetV1(target)) {
+           const mode=readBuildMode((invocation.capabilities as {buildMode?:unknown}).buildMode??"prototype");
+-          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationIdentityV1},{runScheduledInvocationV1}] = await Promise.all([
++          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1}] = await Promise.all([
+             import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts"),
+             import("./mcp-identity.ts"),
+             import("../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts"),
+           ]);
+-          const manifest=resolve(this.root,MCP_MANIFEST_REL), runtime=new Set((process.env.SEMIO_CARGO_RUNTIME_INPUTS??"").split(",").filter(Boolean)), identityEnvironment=Object.entries(process.env)
+-            .filter((row):row is [string,string]=>row[1]!==undefined&&(/^(PATH|CARGO.*|RUST.*|SEMIO_TOOL_.*|SEMIO_BUILD_.*|SEMIO_UNIT_CACHE_.*|SEMIO_CARGO_.*|SEMIO_NATIVE_.*|SEMIO_SOURCE_.*)$/u.test(row[0])||runtime.has(row[0]))).sort(([a],[b])=>a<b?-1:a>b?1:0);
+-          const probeKey=mcpPreparationKeyV1(resolve(this.root),manifest,mode,"source-probe",process.execPath,identityEnvironment);
++          const manifest=resolve(this.root,MCP_MANIFEST_REL), identityEnvironment=mcpPreparationEnvironmentV1(process.env);
++          const probeKey=identityEnvironment===undefined?undefined:mcpPreparationKeyV1(resolve(this.root),manifest,mode,"source-probe",process.execPath,identityEnvironment);
+           const identity=async():Promise<string|undefined>=>{
++            if(probeKey===undefined)return undefined;
+             const result=await runScheduledInvocationV1({args:["mcp-source-identity",manifest,mode],fingerprint:probeKey,workspace:this.root,environment:{...process.env},write:progress,signal,
+               work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await withMcpBuildCapacityV1("mcp source identity",active,progress,()=>mcpPreparationIdentityV1(this.root,mode,process.env,active),{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)});return {output:value??""};}});
+             if(result.exit!=="ok"){signal.throwIfAborted();throw Error("MCP source identity "+result.exit);}

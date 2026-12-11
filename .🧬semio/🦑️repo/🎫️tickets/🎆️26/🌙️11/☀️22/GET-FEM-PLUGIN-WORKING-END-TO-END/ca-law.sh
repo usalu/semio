@@ -6,5 +6,5 @@ A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 case "$2" in 2d) DIR="$A/◻️2d";; 3d) DIR="$A/🧊️3d";; *) DIR="$2";; esac
 LOG="$G/$1.log"
 PKG="$3"; shift 3
-(cd "$DIR" && cargo test -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p "$PKG" "$@") > "$LOG" 2>&1
+(cd "$DIR" && cargo test -j 3 -p "$PKG" "$@") > "$LOG" 2>&1
 echo "rc=$?" >> "$LOG"

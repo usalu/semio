@@ -1,0 +1,74 @@
+[
+  {
+    "step": "open",
+    "receipt": "opened",
+    "owner": null,
+    "receiptOwner": 7,
+    "hashMatches": true,
+    "valid": true
+  },
+  {
+    "step": "open",
+    "receipt": "opened",
+    "owner": 7,
+    "receiptOwner": 7,
+    "hashMatches": false,
+    "valid": false
+  },
+  {
+    "step": "open",
+    "receipt": "missing",
+    "owner": null,
+    "receiptOwner": 0,
+    "hashMatches": true,
+    "valid": false
+  },
+  {
+    "step": "pull",
+    "receipt": "page",
+    "owner": 7,
+    "receiptOwner": 7,
+    "offset": 8,
+    "pageOffset": 8,
+    "valid": true
+  },
+  {
+    "step": "pull",
+    "receipt": "page",
+    "owner": 7,
+    "receiptOwner": 9,
+    "offset": 8,
+    "pageOffset": 8,
+    "valid": false
+  },
+  {
+    "step": "pull",
+    "receipt": "page",
+    "owner": 7,
+    "receiptOwner": 7,
+    "offset": 8,
+    "pageOffset": 7,
+    "valid": false
+  },
+  {
+    "step": "close",
+    "receipt": "pending",
+    "owner": 7,
+    "receiptOwner": 7,
+    "valid": true
+  },
+  {
+    "step": "close",
+    "receipt": "closed",
+    "owner": 7,
+    "receiptOwner": 7,
+    "valid": true
+  },
+  {
+    "step": "close",
+    "receipt": "closed",
+    "owner": 7,
+    "receiptOwner": 8,
+    "valid": false
+  }
+]

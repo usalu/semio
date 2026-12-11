@@ -48,6 +48,12 @@ pub static ENTRIES: &[Entry] = &[
     Entry { id: "C98-21", part: "EN 1998-4:2006", clause: "6.5.2(1)P and (5)P", en: "Buried pipe joint under combined movement", de: "Verbindung eines erdverlegten Rohrs unter kombinierter Bewegung", inputs: &["pipe_joint_basis", "pipe_joint_displacement", "pipe_joint_rotation", "pipe_joint_rotation_limit"], eval: evaluators::pipe_joint },
     Entry { id: "C98-22", part: "EN 1998-4:2006", clause: "6.6(6) and (8)", en: "Pipe protection at a fault crossing", de: "Rohrschutz an einer Verwerfungsquerung", inputs: &["pipe_fault_basis", "pipe_fault_soil", "pipe_fault_wall_a", "pipe_fault_wall_b", "pipe_fault_backfill_a", "pipe_fault_backfill_b", "pipe_fault_trench_a", "pipe_fault_trench_b"], eval: evaluators::pipe_fault_crossing },
     Entry { id: "C98-23", part: "EN 1998-4:2006", clause: "3.3(5)–(9) and (11)–(12)", en: "Horizontal seismic pressure on a silo wall", de: "Seismischer Horizontaldruck auf eine Silowand", inputs: &["silo_pressure_basis", "silo_pressure_section", "silo_pressure_wall", "silo_pressure_fill", "silo_pressure_width", "silo_pressure_height", "silo_pressure_slope", "silo_pressure_acceleration", "silo_pressure_weight", "silo_pressure_azimuth", "silo_pressure_static"], eval: evaluators::silo_wall_pressure },
+    Entry { id: "C98-24", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.3(3)–(5)", en: "FRP confinement pressure", de: "Umschnürungsdruck durch Faserverbund", inputs: &["conf_basis", "conf_section", "conf_diameter", "conf_width", "conf_height", "conf_radius", "conf_thickness", "conf_modulus", "conf_strain", "conf_ultimate", "conf_gap"], eval: evaluators::retrofit::confinement },
+    Entry { id: "C98-25", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.2(9)", en: "FRP cyclic hinge shear contribution", de: "Faserverbundanteil an der zyklischen Gelenkquerkraft", inputs: &["cyclic_frp_basis", "cyclic_frp_width", "cyclic_frp_height", "cyclic_frp_depth", "cyclic_frp_length", "cyclic_frp_thickness", "cyclic_frp_ultimate", "cyclic_frp_factor"], eval: evaluators::retrofit::cyclic_frp },
+    Entry { id: "C98-26", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.3(2)", en: "Required FRP confinement pressure", de: "Erforderlicher Faserverbund-Umschnürungsdruck", inputs: &["conf_demand_basis", "conf_target_ductility", "conf_available_ductility", "conf_concrete_mean", "conf_confidence", "conf_concrete_strain", "conf_jacket_strain", "conf_fibre_strain"], eval: evaluators::retrofit::confinement_demand },
+    Entry { id: "C98-27", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.4(1)", en: "FRP clamping of circular lap-splices", de: "Faserverbund-Klemmung eines Rundstützenstoßes", inputs: &["frp_splice_basis", "frp_splice_diameter", "frp_splice_bar_area", "frp_splice_strength", "frp_splice_perimeter", "frp_splice_count", "frp_splice_bar_diameter", "frp_splice_cover", "frp_splice_length", "frp_splice_existing", "frp_splice_modulus"], eval: evaluators::retrofit::frp_splice },
+    Entry { id: "C98-28", part: "EN 1998-4:2006", clause: "6.6(10)", en: "Pipeline alignment in potential ground rupture", de: "Rohrleitungsführung im möglichen Bodenbruchbereich", inputs: &["pipe_alignment_basis", "pipe_alignment_route", "pipe_alignment_fittings"], eval: evaluators::pipe_rupture_alignment },
+    Entry { id: "C98-29", part: "EN 1998-4:2006", clause: "6.6(5) and (7)", en: "Fault crossing burial and interface friction", de: "Verlegetiefe und Grenzflächenreibung an der Verwerfungsquerung", inputs: &["pipe_burial_basis", "pipe_burial_selected", "pipe_burial_practical", "pipe_burial_friction"], eval: evaluators::pipe_fault_burial },
 ];
 
 fn case_entry(e: &'static Entry) -> CaseEntry {
@@ -107,11 +113,21 @@ impl CaseCatalogue for En1998Cases {
             "C98-21" => Some("pipe_joint_basis"),
             "C98-22" => Some("pipe_fault_basis"),
             "C98-23" => Some("silo_pressure_basis"),
+            "C98-24" => Some("conf_basis"),
+            "C98-25" => Some("cyclic_frp_basis"),
+            "C98-26" => Some("conf_demand_basis"),
+            "C98-27" => Some("frp_splice_basis"),
+            "C98-28" => Some("pipe_alignment_basis"),
+            "C98-29" => Some("pipe_burial_basis"),
             _ => None,
         };
         if let Some(key) = unconfirmed {
             case.values = case.values.with_text(key, "unconfirmed");
         }
+        if entry.id == "C98-28" {
+            case.values = case.values.with_text("pipe_alignment_route", "unconfirmed").with_text("pipe_alignment_fittings", "unconfirmed");
+        }
+        if entry.id == "C98-29" { case.values = case.values.with_text("pipe_burial_friction", "unconfirmed"); }
         case
     }
 

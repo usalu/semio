@@ -1,0 +1,5 @@
+{"original":"/work/original","overlay":"/work/overlay","cases":[
+{"id":"installed-root-named","environment":{"SEMIO_WORKSPACE_ROOT":"/work/original","REPO_ROOT":"/work/original"}},
+{"id":"nothing-named","environment":{}},
+{"id":"foreign-root-named","environment":{"SEMIO_WORKSPACE_ROOT":"/elsewhere","REPO_ROOT":"/elsewhere"}}
+]}

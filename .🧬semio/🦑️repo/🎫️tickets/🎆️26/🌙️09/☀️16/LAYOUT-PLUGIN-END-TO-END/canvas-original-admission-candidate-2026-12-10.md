@@ -1,0 +1,5 @@
+# Canvas Original Admission Candidate
+
+The live `JsonLayersCanvasSession.originalImage` in `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts:128–136` refuses a new selector when `originalImages.size >= 4`. Successful promises remain in that map while their selectors are present in the visible layers (`:185–199`). Thus five distinct simultaneously live original selectors can leave the fifth unopened and unpainted indefinitely, even after the first four reads finish.
+
+A small session-level probe can supply five valid distinct selectors with a mocked successful original port and image decoder, render, flush all pending promises, and assert that the fifth selector eventually opens and paints. This is a source-derived live-path candidate, not an observed browser run. The likely correction separates bounded in-flight concurrency from completed image cache and wakes pending selectors when a slot is freed; it must avoid a render/reopen loop and retain stale-selector cancellation.

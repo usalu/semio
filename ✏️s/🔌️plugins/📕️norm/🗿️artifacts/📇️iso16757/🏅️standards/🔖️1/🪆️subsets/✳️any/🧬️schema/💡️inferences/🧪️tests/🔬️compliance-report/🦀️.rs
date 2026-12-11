@@ -8,6 +8,24 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 
+#[test]
+fn ifc_projection_identifies_invalid_manufacturer_inputs() {
+    let mut document = Iso16757Snapshot::default();
+    let valid_id = document.catalogue.manufacturer.id.clone();
+    document.catalogue.manufacturer.id.clear();
+    let projection = |document: &Iso16757Snapshot| {
+        evaluate(document).checks.into_iter().find(|row| row.id == "iso16757.ifc4.catalogueProjection").unwrap()
+    };
+    let missing_id = projection(&document);
+    assert_eq!(missing_id.status, CheckStatus::UnverifiedBasis);
+    assert_eq!(missing_id.subject.path, "catalogue.manufacturer.id");
+    document.catalogue.manufacturer.id = valid_id;
+    document.catalogue.manufacturer.names.preferred.text = "ü".repeat(256);
+    let long_name = projection(&document);
+    assert_eq!(long_name.status, CheckStatus::UnverifiedBasis);
+    assert_eq!(long_name.subject.path, "catalogue.manufacturer.names.preferred.text");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn evaluate_exercises_all_parts_with_numeric_checks() {
     let report = evaluate(&Iso16757Snapshot::default());

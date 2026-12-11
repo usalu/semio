@@ -663,5 +663,23 @@
    "stopping": true,
    "expected": "stop"
   }
+ ],
+ "directive": [
+  {"name": "no file", "present": false, "originId": "g1-m18", "handled": 0, "expected": "idle"},
+  {"name": "a due order", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 2, "expected": "due"},
+  {"name": "with a drain bound", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "drainMs": 5000}, "originId": "g1-m18", "handled": 0, "expected": "due"},
+  {"name": "the handled sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 3, "expected": "idle"},
+  {"name": "an older sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 4, "expected": "idle"},
+  {"name": "another origin", "present": true, "content": {"version": 1, "originId": "g1-m02", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-origin"},
+  {"name": "not an object", "present": true, "content": [1], "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "null", "present": true, "content": null, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "an unknown key", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "extra": 1}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a wrong version", "present": true, "content": {"version": 2, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "sequence zero", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 0, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a fractional sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 1.5, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a by with a space", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1 server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a reason of 501 characters", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a drain below one second", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "drainMs": 999}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a missing reason", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"}
  ]
 }

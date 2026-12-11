@@ -1,4 +1,7 @@
-import { composeSpecificOsCatalogV1 } from "@semio-tech/s-dev-catalog-ts";
+import { PLAYGROUND_SESSION } from "virtual:semio-playground-session";
+import plugins from "virtual:semio-playground-plugins";
+import variants from "virtual:semio-playground-variants";
+import { preparedXlsxBootCatalogV1 } from "../🧩️session-catalog/🟦️.ts";
 import { bootFrameworkOsDev } from "@semio-tech/framework-os-dev";
 import { S_FORMAT_CATALOG_V1 } from "../../../🚀️entry/🧭️format-catalog/🟦️.ts";
 
@@ -21,7 +24,7 @@ const mounted = await bootFrameworkOsDev({
   variant,
   admission,
   formatCatalog: S_FORMAT_CATALOG_V1,
-  catalogRows: composeSpecificOsCatalogV1(window.location.href, admission).rows,
+  catalogRows: preparedXlsxBootCatalogV1(plugins, variants, PLAYGROUND_SESSION, variant, window.location.href),
   brands: [],
 });
 if (import.meta.hot) import.meta.hot.dispose(() => mounted.dispose());

@@ -1,19 +1,18 @@
 //! 🔐 Original staged-cell revision for a singleton array destination.
 use super::{singleton::SingletonDestination,NumericPreview,OriginalWorksheetRead,XlsxSnapshot,Arc,StepContext,OriginalTurnFailure,RetirementDemand,ValueError,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,receive_original_retained_work,size_of};
-use semio_s_artifact_stdio_xlsx_base_worksheet_source::{insertion_revision::InsertionRevisionOutput,inverse_address::InverseAddressCheck,inverse_proved::ProvedArrayInverse};
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::set_array_anchor::inverse_transfer::ArrayAnchorInverseOwners;
+use semio_s_artifact_stdio_xlsx_base_worksheet_source::{array_creation_transfer::ArrayCreationTransfer,insertion_revision::InsertionRevisionOutput};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::{poll_original_insertion_revision_seeded_guarded,RevisionHashStream,RevisionPollTurn,WorksheetChildInsertion,XmlNode};
 use std::{future::{Future,poll_fn},sync::Mutex,task::Poll};
 
 /// 🧷 Retains immutable original proofs and the exact virtual inserted-cell path.
 #[derive(Clone,Copy)]
 pub struct CellRevisionInput<'a>{
-    pub(super) proof:&'a InsertionRevisionOutput,witness:&'a SingletonDestination,preview:&'a NumericPreview,owner:&'a Arc<XlsxSnapshot>,addresses:&'a InverseAddressCheck,authored:&'a ProvedArrayInverse,owners:&'a ArrayAnchorInverseOwners,
+    pub(super) proof:&'a InsertionRevisionOutput,witness:&'a SingletonDestination,preview:&'a NumericPreview,owner:&'a Arc<XlsxSnapshot>,creation:&'a ArrayCreationTransfer,
     generation:u64,revision:[u8;32],site:WorksheetChildInsertion,path:[usize;3],settled:bool,
 }
 impl<'a> CellRevisionInput<'a>{
     pub(super) fn same_source(&self,other:&Self)->bool{
-        std::ptr::eq(self.proof,other.proof)&&std::ptr::eq(self.witness,other.witness)&&std::ptr::eq(self.preview,other.preview)&&Arc::ptr_eq(self.owner,other.owner)&&std::ptr::eq(self.addresses,other.addresses)&&std::ptr::eq(self.authored,other.authored)&&std::ptr::eq(self.owners,other.owners)&&self.generation==other.generation&&self.revision==other.revision&&self.site==other.site&&self.path==other.path&&self.settled&&other.settled
+        std::ptr::eq(self.proof,other.proof)&&std::ptr::eq(self.witness,other.witness)&&std::ptr::eq(self.preview,other.preview)&&Arc::ptr_eq(self.owner,other.owner)&&std::ptr::eq(self.creation,other.creation)&&self.generation==other.generation&&self.revision==other.revision&&self.site==other.site&&self.path==other.path&&self.settled&&other.settled
     }
     /// 📏 Quotes fixed request admission.
     pub fn birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<Self>>()+size_of::<bool>(),depth:1,..Default::default()}}
@@ -22,16 +21,16 @@ impl<'a> CellRevisionInput<'a>{
         if !self.settled||!self.witness.matches(read,self.generation,self.revision,self.owner,self.preview,cx){return Err(ValueError::invariant("cell revision original source changed"))}
         if self.proof.staged_formula_identity(self.generation,self.revision,self.owner,cx)?!=self.witness.formula{return Err(ValueError::invariant("cell revision formula identity changed"))}
         let preview=self.preview.original_creation_preview(read,self.generation,self.revision,self.owner,cx)?;
-        if !self.authored.authenticate(self.addresses,self.proof,preview,self.owners,self.generation,self.revision,self.owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified"))}
+        if !self.creation.authenticate(self.proof,preview,self.generation,self.revision,self.owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified"))}
         Ok(read)
     }
     /// 🎟️ Binds a singleton to the same staged insertion and original Store read.
-    pub fn receive(proof:&'a InsertionRevisionOutput,witness:&'a SingletonDestination,preview:&'a NumericPreview,owner:&'a Arc<XlsxSnapshot>,addresses:&'a InverseAddressCheck,authored:&'a ProvedArrayInverse,owners:&'a ArrayAnchorInverseOwners,generation:u64,revision:[u8;32],output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn receive(proof:&'a InsertionRevisionOutput,witness:&'a SingletonDestination,preview:&'a NumericPreview,owner:&'a Arc<XlsxSnapshot>,creation:&'a ArrayCreationTransfer,generation:u64,revision:[u8;32],output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
         let read=proof.authenticated_read(generation,revision,owner,cx)?;
         if output.is_some()||!witness.matches(read,generation,revision,owner,preview,cx){return Err(ValueError::invariant("cell revision source changed").into())}
         if proof.staged_formula_identity(generation,revision,owner,cx)?!=witness.formula{return Err(ValueError::invariant("cell revision formula identity changed").into())}
-        let original=preview.original_creation_preview(read,generation,revision,owner,cx)?;if !authored.authenticate(addresses,proof,original,owners,generation,revision,owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified").into())}
+        let original=preview.original_creation_preview(read,generation,revision,owner,cx)?;if !creation.authenticate(proof,original,generation,revision,owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified").into())}
         let (_,node,site)=proof.authenticate(generation,revision,owner,cx)?;
         let path=match (witness.row,site){
             (None,WorksheetChildInsertion::Row{sheet_data,row}) if sheet_data==witness.sheet_data&&row==witness.child=>[sheet_data,row,0],
@@ -47,8 +46,8 @@ impl<'a> CellRevisionInput<'a>{
             if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
             let read=proof.authenticated_read(generation,revision,owner,cx)?;if !witness.matches(read,generation,revision,owner,preview,cx){return Err(ValueError::invariant("cell revision source changed"))}
             if proof.staged_formula_identity(generation,revision,owner,cx)?!=witness.formula{return Err(ValueError::invariant("cell revision formula identity changed"))}
-            let original=preview.original_creation_preview(read,generation,revision,owner,cx)?;if !authored.authenticate(addresses,proof,original,owners,generation,revision,owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified"))}
-            *output=Some(Self{proof,witness,preview,owner,addresses,authored,owners,generation,revision,site,path,settled:false});
+            let original=preview.original_creation_preview(read,generation,revision,owner,cx)?;if !creation.authenticate(proof,original,generation,revision,owner,cx)?{return Err(ValueError::invariant("cell revision authored formula is unverified"))}
+            *output=Some(Self{proof,witness,preview,owner,creation,generation,revision,site,path,settled:false});
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })? else{return Ok(false)};
         receive_original_retained_work(cx,RetainedWorkOutcome{result,work:units})?;if let Some(value)=output.as_mut(){value.settled=true}Ok(output.is_some())

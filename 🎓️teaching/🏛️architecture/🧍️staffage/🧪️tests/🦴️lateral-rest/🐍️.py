@@ -3,15 +3,22 @@
 A bone frame has the columns (u, v, w) in the world axes (ahead, up, left). `angleDeg` turns about w (u towards v), `abductionDeg` about v (u towards w), `twistDeg` about u (v towards -w): in the right-handed local axes (x, y, z) = (u, v, w) these are the intrinsic rotations
 Z(angle) · Y(-abduction) · X(-twist). The local rotation of a bone is rest · offset, its origin `parent.o + parent.R · (x + dx, y + dy, z)`.
 
+The contract oracle of this case is `adapter()` at the end: it builds the rigs of the fixture itself, so the subject and the oracle share no code; the script entry `main` keeps the document interface.
+
 Input: the path of a JSON document `{rig: [bones], root, cases: {name: offsets}, solids: {view: [shapes]}, anchors: [anchors]}`.
 Output: JSON `{case: {"frames": {bone: {origin, tip, u, v, w}}, "placements": {bone: {translation, rotation}}, "extents": {"view/shape": {minX, maxX, minY, maxY}}, "anchors": {id: [x, y, z]}, "joints": {bone: {moment, torsionNm, momentNm, momentLateralNm, axialN, shearN, shearZN}}}}` (`joints`: for every bone named in the optional input list `joints`, numpy sums the weights `mass.kg · gravityMS2` of the bones of its subtree at their centres `(mass.comX, mass.comY)` and takes the moment `r × F` about the joint and its parts about u, w and v; `axialN` is the part of the summed weight along u (tension +), `shearN` and `shearZN` minus its parts along v and w); a placement is the local transform in the neutral model frame (a point (x, y, z) is (z, y, x) there and the node basis is (u, v, -w)), its rotation the quaternion [x, y, z, w] with w >= 0.
 """
 import json
 import sys
 
+from pathlib import Path
+
 import numpy as np
+from jsonschema import Draft7Validator
 from scipy.spatial.transform import Rotation
 from shapely.geometry import MultiPoint
+
+from semio_repo_test import Adapter, Outcome
 
 
 def turn(angle, abduction, twist):
@@ -38,6 +45,10 @@ def neutral(basis):
     return swap @ basis @ np.diag([1.0, 1.0, -1.0])
 
 
+def lead(quaternion):
+    return quaternion[3] if abs(quaternion[3]) > 1e-9 else next((v for v in quaternion if abs(v) > 1e-9), 1.0)
+
+
 def placements(bones, frames):
     out = {}
     swap = np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]])
@@ -51,7 +62,7 @@ def placements(bones, frames):
             parent = neutral(parent_basis)
             translation, local = parent.T @ (swap @ (origin - parent_origin)), parent.T @ here
         quaternion = Rotation.from_matrix(local).as_quat()
-        out[bone["id"]] = {"translation": translation.tolist(), "rotation": (quaternion if quaternion[3] >= 0 else -quaternion).tolist()}
+        out[bone["id"]] = {"translation": translation.tolist(), "rotation": (quaternion if lead(quaternion) >= 0 else -quaternion).tolist()}
     return out
 
 
@@ -110,4 +121,155 @@ def main():
     json.dump(result, sys.stdout)
 
 
-main()
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+VECTORS = json.loads((ROOT / "🧫️fixtures/🦴️lateral-rest/🔣️.json").read_text(encoding="utf-8"))
+SAMPLE = json.loads((ROOT / "🧫️fixtures/👤️sample-figure/🔣️.json").read_text(encoding="utf-8"))["asset"]
+SCHEMA = json.loads((ROOT / "🧬️schema/🔣️.json").read_text(encoding="utf-8"))
+GIRDLE = VECTORS["girdle"]
+ORIGIN = {"x": 0.0, "y": 0.0, "angleDeg": 0.0}
+GRAVITY = 9.80665
+
+
+def ordered(bones):
+    placed, rest = [], list(bones)
+    while rest:
+        ready = [b for b in rest if b["parent"] is None or any(p["id"] == b["parent"] for p in placed)]
+        placed += ready
+        rest = [b for b in rest if b not in ready]
+    return placed
+
+
+LISTED = [{**b, **GIRDLE["reparent"].get(b["id"], {})} for b in SAMPLE["rig"]["bones"]] + GIRDLE["bones"]
+GIRDLED = ordered(LISTED)
+SAGITTAL = ordered([{**b, **GIRDLE["sagittal"].get(b["id"], {})} for b in SAMPLE["rig"]["bones"]])
+SOLIDS = {view: [shape for shape in shapes if "solid" in shape] for view, shapes in VECTORS["shapes"].items()}
+SOLID_KEYS = {f"{view}/{shape['id']}" for view, shapes in SOLIDS.items() for shape in shapes}
+CASES = {c["pose"]: c["offsets"] for c in VECTORS["cases"]}
+
+
+def r9(values):
+    return [round(float(v), 9) + 0.0 for v in values]
+
+
+def row(bones, frames, bone_id):
+    origin, basis = frames[bone_id]
+    length = next(b["lengthM"] for b in bones if b["id"] == bone_id)
+    return {"origin": r9(origin), "tip": r9(origin + basis[:, 0] * length), "u": r9(basis[:, 0]), "v": r9(basis[:, 1]), "w": r9(basis[:, 2])}
+
+
+def distance(bones, frames, bone_id, expected):
+    got = row(bones, frames, bone_id)
+    return max(abs(a - b) for part in ("origin", "tip", "u", "v", "w") for a, b in zip(got[part], expected[part]))
+
+
+def solids_of(frames):
+    return {key: {edge: round(value, 6) + 0.0 for edge, value in extent(key.split("/")[0], shape, frames).items()} for view, shapes in SOLIDS.items() for shape in shapes for key in [f"{view}/{shape['id']}"]}
+
+
+def hand_vectors(ctx):
+    rest = solve(GIRDLED, {}, ORIGIN)
+    exact = lambda got, to: bool(np.allclose(got, to, atol=1e-12))
+    right_angles = (
+        exact(rest["clavicle-l"][1][:, 0], [0, 0, 1]) and exact(rest["clavicle-l"][1][:, 2], [-1, 0, 0]) and exact(rest["arm-l"][1][:, 0], [0, -1, 0])
+        and exact(rest["arm-l"][1][:, 1], [1, 0, 0]) and exact(rest["arm-l"][1][:, 2], [0, 0, 1]) and exact(rest["arm-r"][1][:, 2], [0, 0, 1])
+    )
+    cases = []
+    for c in VECTORS["cases"]:
+        frames = solve(GIRDLED, c["offsets"], VECTORS["root"])
+        extents = solids_of(frames)
+        cases.append({
+            "name": c["name"],
+            "framesMatch": all(distance(GIRDLED, frames, bone, expected) <= 1e-6 for bone, expected in c["frames"].items()),
+            "extentsMatch": all(abs(extents[key][edge] - value) <= VECTORS["extentToleranceM"] for key, part in c["extents"].items() if key in SOLID_KEYS for edge, value in part.items()),
+            "anchorsMatch": all(all(abs(got - value) < 5e-7 for got, value in zip(anchor_at(frames, next(a for a in VECTORS["anchors"] if a["id"] == anchor)), at)) for anchor, at in c["anchors"].items()),
+        })
+    return Outcome({"rightAngles": bool(right_angles), "cases": cases})
+
+
+def anchor_at(frames, a):
+    return frames[a["bone"]][0] + frames[a["bone"]][1] @ np.array([a["x"], a["y"], a.get("z", 0.0)])
+
+
+def hanging_arm(ctx):
+    arms = [{}, {"arm-l": {"angleDeg": 90}}, {"arm-l": {"abductionDeg": 60}}, {"arm-l": {"angleDeg": 40, "abductionDeg": 25, "twistDeg": -30}, "arm-r": {"angleDeg": -20, "abductionDeg": -35, "twistDeg": 15}}]
+    wrist = VECTORS["anchors"][0]
+    result = []
+    for offsets in arms:
+        hung, flat = solve(GIRDLED, offsets, VECTORS["root"]), solve(SAGITTAL, offsets, VECTORS["root"])
+        result.append({
+            "name": json.dumps(offsets, separators=(",", ":")),
+            "framesEqual": all(distance(GIRDLED, hung, bone, row(SAGITTAL, flat, bone)) <= 1e-9 for bone in ("arm-l", "arm-r")),
+            "wristEqual": bool(np.allclose(anchor_at(hung, wrist), anchor_at(flat, wrist), atol=1e-9, rtol=0)),
+        })
+    return Outcome(result)
+
+
+def chain_recomputed(ctx):
+    cases = {}
+    for pose, offsets in CASES.items():
+        frames = solve(GIRDLED, offsets, VECTORS["root"])
+        placed = placements(GIRDLED, frames)
+        cases[pose] = {
+            "frames": {b["id"]: row(GIRDLED, frames, b["id"]) for b in GIRDLED},
+            "chainW": {b["id"]: r9(frames[b["id"]][1][:, 2]) for b in GIRDLED},
+            "placements": {b["id"]: {"translation": r9(placed[b["id"]]["translation"]), "rotation": r9(placed[b["id"]]["rotation"])} for b in GIRDLED},
+            "extents": solids_of(frames),
+            "anchors": {a["id"]: r9(anchor_at(frames, a)) for a in VECTORS["anchors"]},
+        }
+    at_rest = placements(GIRDLED, solve(GIRDLED, {}, ORIGIN))
+    return Outcome({"cases": cases, "rest": {b["id"]: {"translation": r9(at_rest[b["id"]]["translation"]), "rotation": r9(at_rest[b["id"]]["rotation"])} for b in GIRDLED}})
+
+
+def contract_validator(ctx):
+    validator = Draft7Validator({"$ref": "#/$defs/Bone", "$defs": SCHEMA["$defs"]})
+    first = GIRDLE["bones"][0]
+    return Outcome({
+        "girdleBones": [{"id": b["id"], "valid": validator.is_valid(b)} for b in LISTED],
+        "twist181": validator.is_valid({**first, "twistDeg": 181}),
+        "abductionMinus181": validator.is_valid({**first, "abductionDeg": -181}),
+    })
+
+
+def consumers(ctx):
+    tips = []
+    for instant in VECTORS["consumers"]["instants"]:
+        frames = solve(GIRDLED, {"clavicle-l": {"angleDeg": instant["liftDeg"]}}, VECTORS["root"])
+        origin, basis = frames["clavicle-l"]
+        tips.append({"timeS": instant["timeS"], "tip": r9(origin + basis[:, 0] * 0.17)})
+    return Outcome({"tips": tips})
+
+
+def structure(ctx):
+    wanted = VECTORS["consumers"]["structure"]
+    result = {}
+    for pose, offsets in CASES.items():
+        frames = solve(GIRDLED, offsets, VECTORS["root"])
+        loads = joint_loads(GIRDLED, frames, [wanted["bone"], "arm-l"], wanted["gravityMS2"])
+        result[pose] = {bone: {"moment": [round(v, 6) + 0.0 for v in load["moment"]], **{key: round(load[key], 6) + 0.0 for key in ("torsionNm", "momentNm", "momentLateralNm", "axialN", "shearN", "shearZN")}} for bone, load in loads.items()}
+    return Outcome(result)
+
+
+def sagittal_untouched(ctx):
+    bones = ordered(SAMPLE["rig"]["bones"])
+    frames = solve(bones, {"arm-l": {"angleDeg": 35}, "torso": {"angleDeg": -10}}, VECTORS["root"])
+    needs = any(b.get("abductionDeg", 0.0) != 0.0 or b.get("twistDeg", 0.0) != 0.0 or b.get("z", 0.0) != 0.0 for b in bones)
+    affine = lambda i: r9([frames[i][1][0, 0], frames[i][1][1, 0], frames[i][1][0, 1], frames[i][1][1, 1], frames[i][0][0], frames[i][0][1]])
+    return Outcome({"needsChain": needs, "affines": {b["id"]: affine(b["id"]) for b in bones}})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("hand-vectors", hand_vectors)
+        .oracle("hanging-arm", hanging_arm)
+        .oracle("chain-recomputed", chain_recomputed)
+        .oracle("contract-validator", contract_validator)
+        .oracle("consumers", consumers)
+        .oracle("structure", structure)
+        .oracle("sagittal-untouched", sagittal_untouched)
+    )
+
+
+if __name__ == "__main__":
+    main()

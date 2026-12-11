@@ -21,10 +21,14 @@ pub(crate) fn conforms(compiled:&Value,checkout:&Value)->bool{
     kind(compiled)==kind(checkout) && compiled.as_object().is_none_or(|keys|keys.iter().all(|(name,value)|checkout.get(name).is_some_and(|found|conforms(value,found))))
 }
 
-/// 🔏 Whether the schema carries the ledger contract the binary was compiled with; prose edits do not count.
+#[allow(dead_code)]
+#[path="../../../⌨️command/🛂️admission/🤝️compatibility/🦀️.rs"]
+mod compatibility;
+
+/// 🔏 Whether the schema carries the ledger contract the binary was compiled with; prose edits and additive optional properties (a new optional policy knob) do not count, a changed behavioural fact does.
 /// @see ../../🧬️schema/🔣️.json `x-contract`
 pub(crate) fn schema_holds(schema:&Value)->bool{
-    COMPILED.is_some() && host_capacity::schema_contract(schema)==*COMPILED
+    COMPILED.as_ref().zip(host_capacity::schema_contract(schema)).is_some_and(|(known,now)|compatibility::compatible_with(compatibility::policy(),known,&now))
 }
 
 fn admitted(policy:&Value)->bool{GatePolicy::from_document(policy.clone()).is_ok()}
@@ -37,6 +41,12 @@ pub(crate) fn of(root:&Path)->Option<Arc<Value>>{
     if *policy==**EMBEDDED{return Some(EMBEDDED.clone());}
     (conforms(&EMBEDDED,policy)&&admitted(policy)).then(||Arc::new(policy.clone()))
 }
+
+/// 🛟️ The policy a call is served with: the checkout's when this binary reads its contract, else the one it embeds (its sealed copy), so a contract change never stops a call while the reinstall runs in the background.
+pub(crate) fn served(root:&Path)->Option<Arc<Value>>{Some(of(root).unwrap_or_else(||EMBEDDED.clone()))}
+
+/// 🩹 Whether the checkout's contract is one this binary does not read, which an install of the matching repo cures.
+pub(crate) fn stale(root:&Path)->bool{of(root).is_none()}
 
 pub(crate) fn definitive_mismatch(root:&Path)->bool{
     semio_framework_capacity_run_admission::stable_contract_mismatch(&root.join(SCHEMA_PATH),&root.join(POLICY_PATH),|schema,policy|{

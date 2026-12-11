@@ -210,7 +210,7 @@
   },
   "partNumberRule": {
     "kind": "script",
-    "function_id": "partno",
+    "functionId": "partno",
     "source": "height"
   },
   "partNumberInputs": {

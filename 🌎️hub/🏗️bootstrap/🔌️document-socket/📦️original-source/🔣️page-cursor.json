@@ -1,0 +1,74 @@
+[
+  {
+    "name": "positive first page",
+    "cursor": 0,
+    "total": 11,
+    "offset": 0,
+    "length": 5,
+    "max": 16384,
+    "end": 5
+  },
+  {
+    "name": "short final request",
+    "cursor": 5,
+    "total": 11,
+    "offset": 5,
+    "length": 6,
+    "max": 16384,
+    "end": 11
+  },
+  {
+    "name": "replayed page",
+    "cursor": 5,
+    "total": 11,
+    "offset": 0,
+    "length": 5,
+    "max": 16384,
+    "end": null
+  },
+  {
+    "name": "skipped range",
+    "cursor": 5,
+    "total": 11,
+    "offset": 6,
+    "length": 5,
+    "max": 16384,
+    "end": null
+  },
+  {
+    "name": "beyond source",
+    "cursor": 5,
+    "total": 11,
+    "offset": 5,
+    "length": 7,
+    "max": 16384,
+    "end": null
+  },
+  {
+    "name": "zero extent",
+    "cursor": 0,
+    "total": 11,
+    "offset": 0,
+    "length": 0,
+    "max": 16384,
+    "end": null
+  },
+  {
+    "name": "oversized page",
+    "cursor": 0,
+    "total": 40000,
+    "offset": 0,
+    "length": 16385,
+    "max": 16384,
+    "end": null
+  },
+  {
+    "name": "empty source",
+    "cursor": 0,
+    "total": 0,
+    "offset": 0,
+    "length": 1,
+    "max": 16384,
+    "end": null
+  }
+]

@@ -1,0 +1,143 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔮️oracle.mjs
+@@
+-import { createCanvas, DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
++import { createCanvas, DOMMatrix, ImageData, loadImage, Path2D } from "@napi-rs/canvas";
+@@
+ export function assertPdfDifference(before, after) {
+@@
+ }
++
++/** 🖼️ Compares stable interior and gutter pixels against an independent SVG render. */
++export async function assertSvgPdfGrid(svg, pdf, columns, rows, cellSize) {
++  const width = columns * cellSize, height = rows * cellSize;
++  assert.deepEqual([pdf.width, pdf.height], [width, height], "Imported SVG must retain its authored artboard");
++  const reference = createCanvas(width, height).getContext("2d");
++  reference.fillStyle = "white";
++  reference.fillRect(0, 0, width, height);
++  reference.drawImage(await loadImage(Buffer.from(svg)), 0, 0);
++  const expected = reference.getImageData(0, 0, width, height).data;
++  for (let row = 0; row < rows; row++) {
++    for (let column = 0; column < columns; column++) {
++      for (const [dx, dy] of [[0, 0], [12, 14]]) {
++        const x = column * cellSize + dx, y = row * cellSize + dy;
++        const offset = (y * width + x) * 4;
++        const wanted = expected.subarray(offset, offset + 4);
++        const actual = pdf.pixels.subarray(offset, offset + 4);
++        assert.equal(actual.length, wanted.length, `Missing PDF pixel at (${x}, ${y})`);
++        assert(wanted.every((value, channel) => Math.abs(value - actual[channel]) <= 16), `SVG and PDF paint differ at (${x}, ${y}): ${wanted} vs ${actual}`);
++      }
++    }
++  }
++}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs
+@@
+-import { openCommandForm } from "./🎛️commands.mjs";
+-import { assertPdfDifference, assertPdfPainting } from "./🔮️oracle.mjs";
++import { openCommandForm, openCommandRow } from "./🎛️commands.mjs";
++import { assertPdfDifference, assertPdfPainting, assertSvgPdfGrid } from "./🔮️oracle.mjs";
+@@
+-      const form = await openCommandForm(page, { ...fixture.exportCommand, command: "importSvg" });
+-      const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30000 }), form.execute.click({ timeout: 15000 })]);
++      const command = await openCommandRow(page, { ...fixture.exportCommand, command: "importSvg" });
++      const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30000 }), command.click({ timeout: 15000 })]);
+@@
+-      assert.deepEqual([pixels.width, pixels.height], [width, height], "Imported SVG must retain its authored artboard");
++      await assertSvgPdfGrid(svg, pixels, columns, rows, 24);
+*** Update File: ✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts
+@@
+     const { repoCacheDirectory } = await import("@semio-tech/process/execution");
+     const oracle = segments.length === 1 && segments[0] === "oracle";
++    const productive = segments[0] === "productive-edits";
++    const entry = oracle ? "🔮️check.mjs" : productive ? "🕹️edit.mjs" : "🟦️.mjs";
++    const args = oracle ? [] : productive ? segments.slice(1) : segments;
+@@
+-    await runOwnedCommand(process.execPath, [resolve(this.root, oracle ? "../../🧪️tests/🌐️browser/🔮️check.mjs" : "../../🧪️tests/🌐️browser/🟦️.mjs"), ...(oracle ? [] : segments)], this.repoRoot, "draw-browser-acceptance", timeoutMs, { control, signal: control.signal, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? repoCacheDirectory(this.repoRoot, "tools", "ms-playwright") } });
++    await runOwnedCommand(process.execPath, [resolve(this.root, "../../🧪️tests/🌐️browser", entry), ...args], this.repoRoot, "draw-browser-acceptance", timeoutMs, { control, signal: control.signal, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? repoCacheDirectory(this.repoRoot, "tools", "ms-playwright") } });
+*** End Patch
+
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔮️cases.json
+@@
+   "schema": "semio.draw.pdf-oracle.v1",
++  "importGrid": {
++    "columns": 2,
++    "rows": 1,
++    "cellSize": 24,
++    "rectangles": [[3, 3, 18, 18], [27, 3, 18, 18]]
++  },
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/📐️oracle.json
+@@
+-    "cases"
++    "cases",
++    "importGrid"
+@@
+     "schema": {
+       "const": "semio.draw.pdf-oracle.v1"
+     },
++    "importGrid": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["columns", "rows", "cellSize", "rectangles"],
++      "properties": {
++        "columns": { "const": 2 },
++        "rows": { "const": 1 },
++        "cellSize": { "const": 24 },
++        "rectangles": {
++          "type": "array",
++          "minItems": 2,
++          "maxItems": 2,
++          "items": {
++            "type": "array",
++            "minItems": 4,
++            "maxItems": 4,
++            "items": { "type": "integer", "minimum": 0 }
++          }
++        }
++      }
++    },
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔮️check.mjs
+@@
+-import { assertPdfDifference, assertPdfPainting } from "./🔮️oracle.mjs";
++import { assertPdfDifference, assertPdfPainting, assertSvgPdfGrid } from "./🔮️oracle.mjs";
+@@
+-const document = page => {
++const document = (page, width = 100, height = 100) => {
+@@
+-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Contents 4 0 R >>", "<< /Length " + Buffer.byteLength(stream) + " >>\nstream\n" + stream + "\nendstream", "<< /Title (" + page.title + ") >>"];
++  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << >> /Contents 4 0 R >>`, "<< /Length " + Buffer.byteLength(stream) + " >>\nstream\n" + stream + "\nendstream", "<< /Title (" + page.title + ") >>"];
+@@
+ assert.equal(passed, 5);
+-console.log("[draw-pdf-oracle] 5 passed");
++const { columns, rows, cellSize, rectangles } = fixture.importGrid;
++const width = columns * cellSize, height = rows * cellSize;
++const shapes = rectangles.map(([x, y, w, h]) => `<rect x="${x}" y="${height - y - h}" width="${w}" height="${h}"/>`).join("");
++const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${shapes}</svg>`;
++const matching = await assertPdfPainting(document({ rectangles, title: "Complete grid" }, width, height), 1);
++await assertSvgPdfGrid(svg, matching, columns, rows, cellSize);
++const incomplete = await assertPdfPainting(document({ rectangles: rectangles.slice(0, -1), title: "Incomplete grid" }, width, height), 1);
++await assert.rejects(() => assertSvgPdfGrid(svg, incomplete, columns, rows, cellSize), /SVG and PDF paint differ at \(36, 14\)/);
++console.log("[draw-pdf-oracle] passed: complete and missing grid shapes");
++console.log(`[draw-pdf-oracle] ${passed + 1} passed`);
+*** End Patch
+
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🎛️commands.mjs
+@@
+-/** Opens the Command panel, selects the command's category tab and row, and returns the form's `arg(name)` and `execute` locators. */
+-export async function openCommandForm(page, { prefix, category, command, panelLabel }, timeout = 15000) {
++/** 🗂️ Opens the command category and returns its row before dispatch. */
++export async function openCommandRow(page, { prefix, category, command, panelLabel }, timeout = 15000) {
+@@
+   if ((await tab.getAttribute("aria-selected", { timeout })) !== "true") await tab.click({ timeout });
++  return at(page, `command.${prefix}${command}`);
++}
++
++/** 📝️ Opens the staged command and returns the execute and argument locators. */
++export async function openCommandForm(page, request, timeout = 15000) {
++  const { prefix, command } = request;
++  const row = await openCommandRow(page, request, timeout);
+@@
+-    await at(page, `command.${prefix}${command}`).click({ timeout });
++    await row.click({ timeout });
+*** End Patch

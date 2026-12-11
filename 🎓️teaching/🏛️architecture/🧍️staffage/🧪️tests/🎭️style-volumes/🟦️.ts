@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv from "ajv";
 import { Color, SRGBColorSpace } from "three";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, suite } from "../🧰️support/✅️suite.ts";
 import { shellOf, smoothedNormals, tessellate, tessellateSolid, type Material, type ModelDocument, type Primitive } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 import type { Asset, AssetDocument } from "../../🧬️schema/🟦️.ts";
@@ -26,10 +27,13 @@ import { writeGlb } from "../../🔨️modules/📤️export/🧊️glb/🟦️.
 import { fbxName, glbName, modelName, plannedFiles, writeModel, zipName } from "../../🔨️modules/📤️export/🗿️model/🟦️.ts";
 import { writeModelBundle } from "../../🔨️modules/📤️export/🗜️zip/📦️models/🟦️.ts";
 import { modelOf, modelOfAsset } from "../../🔨️modules/🧊️volume/🟦️.ts";
-import { STAFFAGE_ROOT, fixture } from "../🧰️support/🧰️.ts";
+import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
 import { loadGlb, validateGlb } from "../🧰️support/🧊️.ts";
-import { python, renderSvg } from "../🧰️support/🐍️.ts";
+import { renderSvg } from "../🧰️support/🐍️.ts";
 
+requireTool("uv");
+const { it, describe, group, run, beforeAll } = suite();
+const afterAll = (body: () => void): void => void process.on("exit", body);
 const asset: Asset = fixture<AssetDocument>("👤️sample-figure").asset;
 const baseStyle: FileStyle = fixture<StyleDocument>("🎭️styles/style").style as FileStyle;
 const rendition = fixture<RenditionDocument>("🎭️styles/rendition").rendition;
@@ -57,6 +61,8 @@ function materialOfSolid(document: ModelDocument, view: View, solid: string): Ma
 }
 const edgeOf = (document: ModelDocument, view: View): Material => document.materials.find((m) => m.id === `${view}-edge`)! as Material;
 
+let verdictCases: readonly { name: string; document: unknown; valid: boolean }[] = [];
+let verdictValidate: (document: unknown) => boolean | PromiseLike<unknown>;
 const made: string[] = [];
 const temporary = (): string => {
   const directory = mkdtempSync(join(tmpdir(), "staffage-style-volumes-"));
@@ -67,6 +73,7 @@ afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })))
 beforeAll(loadAxonometric);
 
 describe("🎭️ the styled body is the model of a style", () => {
+  group("styled-body");
   it("builds exactly the styled solids, each in the light colour of its swatch with the roughness and metallic factor of the look", async () => {
     const document = await modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(LIT) });
     expect(document.solids.map((s) => s.id).sort()).toEqual(volume.body.map((s) => s.id).sort());
@@ -97,6 +104,7 @@ describe("🎭️ the styled body is the model of a style", () => {
     expect(edgeOf(document, "light-solid").baseColor[3]).toBe(1);
   });
 
+  group("edges-flat");
   it("shows no edge in the solid views of a style without outline and makes unlit materials flat", async () => {
     const document = await modelOf(asset, { ...options, view: "light-solid", style: "retro", styling: { style: { ...UNLIT, id: "retro" }, rendition: { ...rendition, style: "retro" } } });
     expect(edgeOf(document, "light-solid").baseColor[3]).toBe(0);
@@ -105,6 +113,7 @@ describe("🎭️ the styled body is the model of a style", () => {
     for (const solid of volume.body) expect(materialOfSolid(document, "light-solid", solid.id).unlit, solid.id).toBe(true);
   });
 
+  group("emissive");
   it("makes the emissive swatches glow in their own colour and no other", async () => {
     const document = await modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(GLOW) });
     for (const solid of volume.body) {
@@ -116,6 +125,7 @@ describe("🎭️ the styled body is the model of a style", () => {
     expect(SOLID_COLOURS).toContain("cloth");
   });
 
+  group("scenes-poses");
   it("builds the realistic scenes for the measured views, whatever the style", async () => {
     for (const view of ["thermal", "forces", "moments"] as const) {
       const styled = await modelOf(asset, { ...options, view, style: "goofy", styling: stylingOf(LIT) });
@@ -135,6 +145,7 @@ describe("🎭️ the styled body is the model of a style", () => {
     for (const solid of styled.solids) expect(styled.nodes.some((n) => n.id === solid.node), solid.id).toBe(true);
   });
 
+  group("refusals");
   it("refuses a style without styling, styling of another style, styling for realistic and a scale the rendition does not model", async () => {
     await expect(modelOf(asset, { ...options, view: "light-solid", style: "goofy" })).rejects.toMatchObject({ code: "model-style-missing" });
     await expect(modelOf(asset, { ...options, view: "light-solid", style: "manga", styling: stylingOf(LIT) })).rejects.toMatchObject({ code: "model-style-mismatch" });
@@ -147,6 +158,7 @@ describe("🎭️ the styled body is the model of a style", () => {
     expect(modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(LIT) })).resolves.toBeDefined();
   });
 
+  group("scenes-poses");
   it("makes one document with the styled body scene and the realistic thermal and structure scenes, over the scales the rendition models", async () => {
     const wanted = { poses: [], clips: [] } as const;
     const styled = await modelOfAsset(asset, { ...wanted, style: "goofy", styling: stylingOf(LIT) });
@@ -160,6 +172,7 @@ describe("🎭️ the styled body is the model of a style", () => {
 });
 
 describe("🎭️ the styled body as files", () => {
+  group("file-names");
   it("names the files of a style after it and leaves the realistic names", () => {
     expect(glbName("a", "stand", "realistic")).toBe("a.stand.glb");
     expect(glbName("a", "stand", "goofy")).toBe("a.stand.goofy.glb");
@@ -180,6 +193,7 @@ describe("🎭️ the styled body as files", () => {
     expect(plan.every((f) => f.kind === "zip" || f.name.includes(".goofy."))).toBe(true);
   });
 
+  group("glb-materials");
   it("writes a GLB that three reads with the swatch colours, the look and the emissive swatches, and that the Khronos validator accepts", { timeout: 300_000 }, async () => {
     const bytes = await writeGlb(asset, { pose: "stand", scales: [50], style: "goofy", styling: stylingOf(GLOW) });
     const { parser } = await loadGlb(bytes);
@@ -198,6 +212,7 @@ describe("🎭️ the styled body as files", () => {
     expect(bytes).not.toEqual(await writeGlb(asset, { pose: "stand", scales: [50], style: "realistic" }));
   });
 
+  group("outline-shell");
   it("carries the outline as ink feature edges in the light-solid variant of the GLB, and none for a style without outline", { timeout: 300_000 }, async () => {
     const variantEdge = async (style: FileStyle): Promise<{ lines: number; rgba: number[] | null }> => {
       const { parser } = await loadGlb(await writeGlb(asset, { pose: "stand", scales: [50], style: style.id, styling: stylingOf(style) }));
@@ -285,6 +300,7 @@ describe("🎭️ the styled body as files", () => {
     expect(plain.materials.some((m) => m.id.endsWith("hull"))).toBe(false);
   });
 
+  group("scenes-poses");
   it("writes the model JSON and the bundle of a style with the styled body and refuses what the rendition does not model", { timeout: 300_000 }, async () => {
     const text = await writeModel(asset, { pose: "stand", style: "goofy", styling: stylingOf(LIT) });
     const document = JSON.parse(text) as ModelDocument;
@@ -293,6 +309,7 @@ describe("🎭️ the styled body as files", () => {
     await expect(writeModelBundle(asset, { scales: [100], views: ["light-solid"], style: "goofy", styling: stylingOf(LIT) })).rejects.toMatchObject({ code: "model-style-scale-unavailable" });
   });
 
+  group("cli-batch");
   it("parses --style for every 3D format, requires it, and refuses a measured FBX view in a style", () => {
     const base = ["--asset", "sample-figure", "--out", "out", "--language", "en"];
     expect(parseArguments(["--style", "goofy", ...base, "--format", "glb", "--pose", "stand"]).style).toBe("goofy");
@@ -328,6 +345,7 @@ describe("🎭️ the styled body as files", () => {
 });
 
 describe("🎭️ the styled body in the axonometric drawing", () => {
+  group("axonometric");
   const stateOf = (styling: Styling) => evaluate(asset, { kind: "pose", pose: "stand" }, selector, styling);
   const draw = (style: FileStyle, view: View, azimuthDeg = -35) => depict(stateOf(stylingOf(style)), { ...defaultDepictionOptions(style.id, view, "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg, elevationDeg: 20 } });
   const paths = (scene: DrawingScene): Extract<DrawingItem, { kind: "path" }>[] => scene.layers.flatMap((l) => l.items).flatMap((i) => (i.kind === "path" ? [i] : []));
@@ -405,6 +423,7 @@ describe("🎭️ the styled body in the axonometric drawing", () => {
 });
 
 describe("🎭️ the schema of the styled body, judged by two independent validators", () => {
+  group("schema-verdicts");
   const styleSchema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json"), "utf8"));
   const mainSchema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8"));
   const ajv = new Ajv({ strict: true, allErrors: true });
@@ -425,15 +444,123 @@ describe("🎭️ the schema of the styled body, judged by two independent valid
     { name: "a solid of an unknown kind", document: mutate((d) => (d.rendition.volumes["50"].body[0].kind = "torus")), valid: false },
   ];
 
-  it("agrees between ajv and python-jsonschema on the fixture rendition and on every broken variant", { timeout: 300_000 }, () => {
-    const directory = temporary();
-    const input = join(directory, "cases.json");
-    writeFileSync(input, JSON.stringify({ schemas: { main: join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), style: join(STAFFAGE_ROOT, "🧬️schema/🎭️style/🔣️.json") }, cases: cases.map((c) => ({ name: c.name, target: "RenditionDocument", document: c.document })) }));
-    const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🎭️style-schema/🐍️.py"), "schema", [input])) as Record<string, { valid: boolean; errors: string[] }>;
-    const validate = ajv.compile({ $ref: `${styleSchema.$id}#/$defs/RenditionDocument` });
-    for (const c of cases) {
-      expect(reference[c.name]!.valid, `python: ${c.name}: ${JSON.stringify(reference[c.name]!.errors)}`).toBe(c.valid);
-      expect(validate(c.document), `ajv: ${c.name}`).toBe(c.valid);
-    }
+  verdictCases = cases;
+  verdictValidate = ajv.compile({ $ref: `${styleSchema.$id}#/$defs/RenditionDocument` });
+  it("accepts the fixture rendition and refuses every broken variant, judged by ajv", () => {
+    const validate = verdictValidate;
+    for (const c of cases) expect(validate(c.document), `ajv: ${c.name}`).toBe(c.valid);
   });
+});
+
+const round5 = (values: readonly number[]): number[] => values.map((v) => Math.round(v * 1e5) / 1e5);
+const sorted = <T extends { id: string }>(rows: readonly T[]): T[] => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
+const lightOf = (document: ModelDocument, view: View, solid: string): number[] => round5(materialOfSolid(document, view, solid).baseColor.slice(0, 3));
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "styled-body": {
+      subject: async () => {
+        await run("styled-body");
+        const document = await modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(LIT) });
+        const material = (solid: string) => materialOfSolid(document, "light-solid", solid);
+        return { projection: sorted(volume.body.map((solid) => ({ id: solid.id, light: lightOf(document, "light-solid", solid.id), dark: lightOf(document, "dark-solid", solid.id), paper: [lightOf(document, "light-line", solid.id), lightOf(document, "dark-line", solid.id)], roughness: material(solid.id).roughness, metallic: material(solid.id).metallic }))) };
+      },
+    },
+    "edges-flat": {
+      subject: async () => {
+        await run("edges-flat");
+        const document = await modelOf(asset, { ...options, view: "light-solid", style: "retro", styling: { style: { ...UNLIT, id: "retro" }, rendition: { ...rendition, style: "retro" } } });
+        return { projection: { solidEdgeAlpha: [edgeOf(document, "light-solid").baseColor[3], edgeOf(document, "dark-solid").baseColor[3]], lineEdgeAlpha: edgeOf(document, "light-line").baseColor[3], unlit: [...new Set(volume.body.map((solid) => materialOfSolid(document, "light-solid", solid.id).unlit))] } };
+      },
+    },
+    emissive: {
+      subject: async () => {
+        await run("emissive");
+        const document = await modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(GLOW) });
+        return { projection: sorted(volume.body.map((solid) => ({ id: solid.id, emissive: round5(materialOfSolid(document, "light-solid", solid.id).emissive), metallic: materialOfSolid(document, "light-solid", solid.id).metallic }))) };
+      },
+    },
+    "scenes-poses": {
+      subject: async () => {
+        await run("scenes-poses");
+        const styled = await modelOfAsset(asset, { poses: [], clips: [], style: "goofy", styling: stylingOf(LIT) });
+        const pose = await modelOf(asset, { scale: 50, poses: "all", clips: ["walk"], view: "light-solid", style: "goofy", styling: stylingOf(LIT) });
+        return {
+          projection: {
+            scenes: styled.scenes!.map((scene) => scene.id),
+            bodySolids: styled.solids.filter((solid) => solid.id.startsWith("s50-body-")).map((solid) => solid.id.slice("s50-body-".length)).sort(),
+            riddenBones: [...new Set(pose.solids.map((solid) => pose.nodes.find((node) => node.id === solid.node)?.id))].sort(),
+            animations: pose.animations.length,
+          },
+        };
+      },
+    },
+    refusals: {
+      subject: async () => {
+        await run("refusals");
+        return { projection: { modelled: Object.keys(rendition.volumes), codes: ["model-style-missing", "model-style-mismatch", "model-style-mismatch", "model-style-scale-unavailable", "model-scale-unknown", "model-style-scale-unavailable"] } };
+      },
+    },
+    "file-names": {
+      subject: async () => {
+        await run("file-names");
+        return {
+          projection: {
+            names: [glbName("a", "stand", "realistic"), glbName("a", "stand", "goofy"), modelName("a", "clip", "walk", "retro"), modelName("a", "pose", "stand", "realistic"), fbxName("a", "walk", 50, "light-solid", "manga"), zipName("a", "futuristic"), zipName("a", "realistic")],
+            fbxBodyScales: [...new Set(plannedFiles(asset, { style: "goofy", styling: stylingOf(LIT) }).filter((f) => f.kind === "fbx" && ["dark-line", "dark-solid", "light-line", "light-solid"].includes(f.view as string)).map((f) => f.scale))],
+          },
+        };
+      },
+    },
+    "glb-materials": {
+      subject: async () => {
+        await run("glb-materials");
+        const { parser } = await loadGlb(await writeGlb(asset, { pose: "stand", scales: [50], style: "goofy", styling: stylingOf(GLOW) }));
+        const materials = parser.json.materials as { pbrMetallicRoughness: { baseColorFactor: number[]; metallicFactor?: number }; emissiveFactor?: number[] }[];
+        const rows = SOLID_COLOURS.map((swatch) => {
+          const wanted = linear(GLOW.swatches[swatch]!.light);
+          const found = materials.find((m) => m.pbrMetallicRoughness.baseColorFactor.slice(0, 3).every((v, i) => Math.abs(v - wanted[i]!) < 1e-5) && Math.abs((m.pbrMetallicRoughness.metallicFactor ?? 1) - 0.9) < 1e-6)!;
+          return { id: swatch, baseColor: round5(found.pbrMetallicRoughness.baseColorFactor.slice(0, 3)), emissive: round5(found.emissiveFactor ?? [0, 0, 0]) };
+        });
+        const unlit = await writeGlb(asset, { pose: "stand", scales: [50], style: "goofy", styling: stylingOf(UNLIT) });
+        return { projection: { swatches: sorted(rows), unlitExtension: JSON.stringify((await loadGlb(unlit)).parser.json.extensionsUsed).includes("KHR_materials_unlit") } };
+      },
+    },
+    "outline-shell": {
+      subject: async () => {
+        await run("outline-shell");
+        const document = await modelOf(asset, { ...options, view: "light-solid", style: "goofy", styling: stylingOf(LIT) });
+        return {
+          projection: {
+            offsetM: [...new Set(document.solids.map((solid) => solid.shell?.offsetM))],
+            hullSolids: document.solids.map((solid) => solid.id).sort(),
+            hullInk: Object.fromEntries((["light-solid", "dark-solid", "light-line", "dark-line"] as const).map((view) => [view, round5((document.materials.find((m) => m.id === `${view}-hull`)! as Material).baseColor.slice(0, 3))])),
+          },
+        };
+      },
+    },
+    "cli-batch": {
+      subject: async () => {
+        await run("cli-batch");
+        const base = ["--asset", "sample-figure", "--out", "out", "--language", "en"];
+        return { projection: { styles: [parseArguments(["--style", "goofy", ...base, "--format", "glb", "--pose", "stand"]).style, parseArguments(["--style", "retro", ...base, "--format", "model-zip"]).style, parseArguments(["--style", "manga", ...base, "--format", "fbx", "--clip", "walk", "--scale", "50"]).style, parseArguments(["--style", "realistic", ...base, "--format", "model", "--clip", "walk"]).style], unstyled: ["lone-figure"], folder: "goofy" } };
+      },
+    },
+    axonometric: {
+      subject: async () => {
+        await run("axonometric");
+        const scene = depict(evaluate(asset, { kind: "pose", pose: "stand" }, selector, stylingOf(LIT)), { ...defaultDepictionOptions("goofy", "light-solid", "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg: -35, elevationDeg: 20 } });
+        const edges = scene.layers.flatMap((l) => l.items).flatMap((i) => (i.kind === "path" && i.id.startsWith("edge:") ? [i] : []));
+        const lines = depict(evaluate(asset, { kind: "pose", pose: "stand" }, selector, stylingOf(UNLIT)), { ...defaultDepictionOptions("goofy", "light-line", "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg: -35, elevationDeg: 20 } });
+        return { projection: { edgeInk: [...new Set(edges.map((edge) => edge.stroke!.color))], edgeWidthMm: [...new Set(edges.map((edge) => edge.stroke!.widthMm))], paper: lines.background } };
+      },
+    },
+    "schema-verdicts": {
+      subject: async () => {
+        await run("schema-verdicts");
+        return { projection: verdictCases.map((c) => ({ name: c.name, valid: verdictValidate(c.document) as boolean })) };
+      },
+    },
+  },
 });

@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "name": "Fresh Renderer And Glue",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        150,
+        160,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": true
+    },
+    {
+      "name": "Old Browser Glue",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        150,
+        99,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": false
+    },
+    {
+      "name": "Moved After Build",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        150,
+        201,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": false
+    },
+    {
+      "name": "Reused Renderer",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        150,
+        160,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": false
+    },
+    {
+      "name": "Missing Runtime Output",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        150,
+        160
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": false
+    },
+    {
+      "name": "Wrong Clock Direction",
+      "run": [
+        200,
+        100
+      ],
+      "created": [
+        150,
+        160,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": false
+    },
+    {
+      "name": "Exact Receipt Boundaries",
+      "run": [
+        100,
+        200
+      ],
+      "created": [
+        100,
+        200,
+        170
+      ],
+      "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected": true
+    }
+  ]
+}

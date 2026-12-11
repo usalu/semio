@@ -2,7 +2,7 @@
   "ReplacePartNumberRule": {
     "newRule": {
       "kind": "script",
-      "function_id": "partno",
+      "functionId": "partno",
       "source": "height"
     }
   }

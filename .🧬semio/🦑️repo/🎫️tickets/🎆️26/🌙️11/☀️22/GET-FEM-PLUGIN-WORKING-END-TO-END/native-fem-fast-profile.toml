@@ -16,3 +16,15 @@ opt-level = 0
 debug = 0
 codegen-units = 256
 incremental = false
+
+# 🪶️ Size-optimised browser profile: smaller core for faster fetch and compile; compared against `browser` for speed and size.
+[profile.browser-small]
+inherits = "browser"
+opt-level = "s"
+lto = "thin"
+
+[profile.browser-small.build-override]
+opt-level = 0
+debug = 0
+codegen-units = 256
+incremental = false

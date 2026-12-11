@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-mathematical-equation-leaf-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796780668340,
+ "digest": "05f129cda91cab22",
+ "firstError": {
+  "code": "E0609",
+  "target": "lib:semio_s_artifact_mathematical_equation_leaf_tests",
+  "message": "no field `graph` on type `EquationDiff`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/📐️geometry/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././././../../../🦀️.rs",
+  "line": 131
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-bitmap-schema",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785275682,
+ "digest": "4599787dea36dba5",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_wfc_bitmap_schema",
+  "message": "cannot find module or crate `store` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/././././././../../🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 64
+ }
+}

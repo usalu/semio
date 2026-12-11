@@ -1,9 +1,12 @@
 {
-  "schemaBytes": 61541,
+  "schemaBytes": 62312,
   "tableWidths": {
     "en1993_bridge_fatigue": 69,
     "en1993_buckling_length": 21,
     "en1993_built_up_member": 55,
+    "en1993_case": 7,
+    "en1993_case_number": 7,
+    "en1993_case_text": 5,
     "en1993_cold_formed_action": 8,
     "en1993_cold_formed_member": 78,
     "en1993_crane_action": 8,

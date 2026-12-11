@@ -1,0 +1,4 @@
+import { expect, it } from "vitest";
+import cases from "./cases.json";
+import { programOfWindowV1 } from "../🟦️.ts";
+it("resolves only the current primary or mounted spawned window",()=>{const child={id:"drawing",defaultModeId:"edit"},primary={pluginId:"layout",instanceId:1,app:{id:"layout"},viewState:{}},spawned={id:"child",pluginId:"draw",appId:"drawing",instanceId:2};const ports={spawnedIdsRef:{current:["child"]},session:primary,extraWindowInstancesRef:{current:[]},panel:{spawnedApps:[spawned]},loadedPlugins:[{handle:{pluginId:"draw"},manifest:{apps:[child]}}],spawnedWorkspacesRef:{current:{read:()=>({activeModeId:"edit",windows:[{id:"board",windowKindId:"board",bodyKey:"canvas"}]})}}};for(const c of cases){const result=programOfWindowV1(c.window,ports as never);if(c.expect==="missing")expect(result).toBeUndefined();else{expect(result?.session.instanceId).toBe(c.expect==="primary"?1:2);expect(result?.guestWindowId).toBe(c.expect==="primary"?"page":"board")}}});

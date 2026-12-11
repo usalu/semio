@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "expected": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "actual": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "genesis": false,
+      "allowed": true
+    },
+    {
+      "name": "different-chain",
+      "expected": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "actual": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 8
+      },
+      "genesis": false,
+      "allowed": false
+    },
+    {
+      "name": "foreign-document",
+      "expected": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "actual": {
+        "document": "other",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "genesis": false,
+      "allowed": false
+    },
+    {
+      "name": "uncommitted-head",
+      "expected": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "actual": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 4,
+        "hash": 9
+      },
+      "genesis": false,
+      "allowed": false
+    },
+    {
+      "name": "genesis",
+      "expected": {
+        "document": "doc",
+        "ordinal": 0,
+        "edit": "",
+        "commit": 0,
+        "hash": 0
+      },
+      "actual": null,
+      "genesis": true,
+      "allowed": true
+    },
+    {
+      "name": "absent-edited",
+      "expected": {
+        "document": "doc",
+        "ordinal": 2,
+        "edit": "e2",
+        "commit": 3,
+        "hash": 9
+      },
+      "actual": null,
+      "genesis": false,
+      "allowed": false
+    }
+  ]
+}

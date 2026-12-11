@@ -3,12 +3,11 @@
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
-use semio_plugin::TreeWindows;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1999_checks::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1999_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_plugin_norm_compliance::ClauseId;
 
 //#region 🔖️Constants
@@ -24,7 +23,9 @@ pub fn definition() -> PanelTabDefinition {
 //#region 📚️AlloyCatalogue
 /// 🧪 EN 1999-1-1 Table 3.2 alloy/temper reference rows (designation, f_o, f_u, ρ_o,haz, ρ_u,haz).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![alloy_table_3_2(), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.push(alloy_table_3_2());
+    tables
 }
 
 pub fn alloy_table_3_2() -> CatalogueTable {
@@ -56,12 +57,26 @@ pub fn alloy_table_3_2() -> CatalogueTable {
 //#endregion 📚️AlloyCatalogue
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let tables = reference_tables();
-    let windows = TreeWindows::unhosted();
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, &windows)
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overview_places_late_rows_in_their_parts() {
+        let tables = reference_tables();
+        assert_eq!(tables[0].id, "spec-trace-general");
+        assert!(tables[0].rows.iter().any(|row| row.id == "A-80"));
+        assert_eq!(tables[1].id, "spec-trace-fire");
+        assert!(tables[1].rows.iter().any(|row| row.id == "A-81"));
+        assert_eq!(tables[2].id, "spec-trace-fatigue");
+        assert!(!tables[2].rows.iter().any(|row| row.id == "A-81"));
+    }
+}
 //#endregion ️Tests

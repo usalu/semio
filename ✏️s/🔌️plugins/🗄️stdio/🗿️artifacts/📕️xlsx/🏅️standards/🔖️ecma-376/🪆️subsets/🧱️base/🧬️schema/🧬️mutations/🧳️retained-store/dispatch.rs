@@ -107,6 +107,12 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
         Ok(if needed <= work { needed } else { 0 })
     }
 
+    fn decision_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
+        self.check(draft, source)?;
+        active!(self.active.as_ref(), child => child.decision_item_demand(draft, source, body, work),
+            Ok(usize::from(Self::birth_quote(draft.get().retained_route()?)?.1 <= work)))
+    }
+
     fn decide_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
         self.check(draft, source)?;
@@ -146,6 +152,11 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
         active!(self.active.as_ref(), child => child.inverse_work_demand(draft, source, diff, body, work), Err(fault()))
     }
 
+    fn inverse_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
+        self.check(draft, source)?;
+        active!(self.active.as_ref(), child => child.inverse_item_demand(draft, source, diff, body, work), Err(fault()))
+    }
+
     fn inverse_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
         self.check(draft, source)?;
@@ -167,13 +178,13 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
 
     fn begin_close_demand(&self) -> RetirementDemand {
         if self.closing { return Default::default(); }
-        let child = active!(self.active.as_ref(), owner => owner.begin_close_demand(), Default::default());
-        RetirementDemand { copy_bytes: child.copy_bytes.saturating_add(size_of::<bool>()), depth: child.depth.max(1), ..child }
+        let own = fixed(size_of::<bool>());
+        active!(self.active.as_ref(), owner => if owner.close_started() { own } else { owner.begin_close_demand() }, own)
     }
 
     fn begin_close_work_demand(&self) -> u64 {
         if self.closing { return 0; }
-        active!(self.active.as_ref(), child => child.begin_close_work_demand(), 0).saturating_add(1)
+        active!(self.active.as_ref(), child => if child.close_started() { 1 } else { child.begin_close_work_demand() }, 1)
     }
 
     fn begin_close_paid(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneProgress, ValueError> {
@@ -183,13 +194,14 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
             if self.active.is_some() { self.check_work(effect)?; }
             let demand = self.begin_close_demand();
             if !granted(effect, demand, self.begin_close_work_demand())? { return Ok(Default::default()); }
-            let child = active!(self.active.as_mut(), child => child.begin_close_paid(effect), RetainedWorkOutcome { result: Ok(Default::default()), work: 0 });
-            if child.work != effect.performed_work() - start { return Err(fault()); }
-            let child_mark = child.result?;
-            if !active!(self.active.as_ref(), child => child.close_started(), true) { return Ok(child_mark); }
-            if !effect.performed(1)? { return Err(fault().with_retained_progress(child_mark)); }
+            if !active!(self.active.as_ref(), child => child.close_started(), true) {
+                let child = active!(self.active.as_mut(), child => child.begin_close_paid(effect), unreachable!());
+                if child.work != effect.performed_work() - start { return Err(fault()); }
+                return child.result;
+            }
+            if !effect.performed(1)? { return Ok(Default::default()); }
             self.closing = true;
-            child_mark.checked_add(mark(fixed(size_of::<bool>())))
+            Ok(mark(demand))
         })();
         RetainedWorkOutcome { result, work: effect.performed_work() - start }
     }

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-3d-set-widget-input",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796787921861,
+ "digest": "891d60232b86427f",
+ "firstError": {
+  "code": "E0608",
+  "target": "lib:semio_s_artifact_procedural_3d_set_widget_input",
+  "message": "cannot index into a value of type `&semio_os_flow::neural_engine::Dictionary`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 94
+ }
+}

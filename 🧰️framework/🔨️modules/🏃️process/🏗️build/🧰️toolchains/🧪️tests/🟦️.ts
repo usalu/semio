@@ -19,9 +19,9 @@ const here = import.meta.dir, posix = (path: string) => path.replaceAll("\\", "/
 const python = testPythonV1();
 const oracle = (extra: Record<string, unknown> = {}) => {
   if (python === null) throw new Error("A Python 3 interpreter is required for the independent implementation");
-  const run = spawnSync(python, ["-I", join(here, "🐍️oracle/🐍️.py")], {input: JSON.stringify({policy, environments: fixture.environments, identities: fixture.identities, tools: fixture.tools, interpreters: fixture.interpreters, links: fixture.links, ...extra}), encoding: "utf8", maxBuffer: 1 << 26});
+  const run = spawnSync(python, ["-I", join(here, "🐍️oracle/🐍️.py")], {input: JSON.stringify({policy, oracles: fixture.oracles, environments: fixture.environments, identities: fixture.identities, tools: fixture.tools, interpreters: fixture.interpreters, links: fixture.links, ...extra}), encoding: "utf8", maxBuffer: 1 << 26});
   if (run.status !== 0) throw new Error(run.stderr);
-  return JSON.parse(run.stdout) as {environments: any[]; identities: any[]; tools: any[]; interpreters: any[]; links: boolean[]; files: {globalJson: string; artifacts: string}; props: any};
+  return JSON.parse(run.stdout) as {oracles: any[]; environments: any[]; identities: any[]; tools: any[]; interpreters: any[]; links: boolean[]; files: {globalJson: string; artifacts: string}; props: any};
 };
 const props = toolchains.dotnetDirectoryBuildPropsV1();
 const expected = oracle({props});
@@ -113,6 +113,19 @@ describe("the fixture", () => {
   test("is valid under its strict schema", () => {
     const validate = new Ajv({strict: true}).compile(fixtureSchema);
     expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
+  });
+});
+
+describe("the Python oracle environments", () => {
+  test("equal the independent implementation and are shared by every run declaring the same set", () => {
+    expect(expected.oracles.length).toBe(fixture.oracles.length);
+    for (const [index, row] of fixture.oracles.entries()) {
+      const plan = toolchains.pythonOracleEnvironmentV1(row.roots, row.base, row.requirements, hostOf(row.host)), want = expected.oracles[index];
+      expect({key: plan.key, directory: posix(plan.directory), cache: posix(plan.cache)}, row.name).toEqual(want);
+      expect(posix(plan.directory).startsWith(posix(row.roots.dependencies) + "/"), row.name).toBe(true);
+    }
+    expect(expected.oracles[1].key).toBe(expected.oracles[2].key);
+    expect(expected.oracles[0].key).not.toBe(expected.oracles[1].key);
   });
 });
 

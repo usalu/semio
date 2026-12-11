@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-2d-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796782197989,
+ "digest": "bcbc5fa504db2154",
+ "firstError": {
+  "code": "E0782",
+  "target": "lib:semio_s_artifact_wfc_2d_mutations",
+  "message": "expected a type, found a trait",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎲️change-seed/🧪️tests/🎲️reseeds/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 56
+ }
+}

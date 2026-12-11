@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow-command-retirement-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792600764,
+ "digest": "2dfc3cbb4847cfc3",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_flow_flow_command_retirement_tests",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/♻️retirement/🧪️tests/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../🧵️retained/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 69
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bounded per-file source capture convergence",
+  "definitions": {
+    "Observation": {
+      "description": "What one read attempt of one live file showed: a complete copy whose identity did not move (stable), a complete copy whose identity moved while it was read (moved), an incomplete or failed read (torn), or no file (absent).",
+      "enum": ["stable", "moved", "torn", "absent"]
+    },
+    "Outcome": {
+      "description": "The verdict on a file: captured exactly (stable), captured at its latest complete version and recorded (churned), not there (absent), never read completely and requeued (lost), or more attempts remain (retry).",
+      "enum": ["stable", "churned", "absent", "lost", "retry"]
+    },
+    "WaitReason": {
+      "description": "Why a capture waits, named so a progress line never says only that it works.",
+      "enum": ["base-queue", "base-readers", "file-churn"]
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "attempts", "observations", "outcome", "used"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "attempts": {"type": "integer", "minimum": 1},
+        "observations": {"type": "array", "items": {"$ref": "#/definitions/Observation"}},
+        "outcome": {"$ref": "#/definitions/Outcome"},
+        "used": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

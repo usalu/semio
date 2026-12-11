@@ -1,0 +1,5 @@
+# Native Query Frame Focused Test
+
+Passed the extracted live async query_frame implementation and current OriginalQueryWire using the pinned Rust compiler through repo light node. Cases: ordinary Unicode document and byte fields, invalid empty Pack and document, a combined 64 MiB Pack/SPR pair, the expected 63 cooperative yields for the 64 MiB-minus-one Pack, and cancellation at the next checkpoint after the first full page. An independent Python struct.pack oracle matched the bytes returned by actual Rust for the small case; Python also verified configured finite cleanup/transit/infrastructure reserve arithmetic and declared capacity ceilings.
+
+The isolated harness replaces OperationContext and Tokio yield with deterministic test doubles. It exercises the exact extracted function and wire implementation, not Hub compilation, production Tokio scheduling, authenticated lease, native relay or real guest admission; the 64 MiB test proves frame assembly only. Compiler emitted two unused-item warnings in the harness. Run using native-query-run.cjs; the source extractor and independent oracle are retained beside this report.

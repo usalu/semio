@@ -1,0 +1,9 @@
+# React Declared Command Route Audit
+
+The retained product descriptor at `.cache/b/p/m/c/283f3c11863fb94311aefe7b20f3a475b5e40c338c4c6d2dd3e2c3cbde52a7f3/browser/prototype/modules/🪵️sourcing/🔣️.json` declares `curationSetCount` as mutation and `setFilterModule` and `sortTable` as view under `manifest.apps[0].commands`, with no same-id action in the descriptor. The source cut and current shell routing files are identical.
+
+Although the authored table descriptor has no command address, `🖱️shell-actions/🧭️input-funnel/🟦️.ts:92–109` runs `withDeclaredCommandAddressV1` against the resolved target and preserves its result. The resolver `🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts:39–48` gives explicit app or window actions priority, then active mode commands, then app commands. The Rust native window registry similarly prevents an app action when a same-id window action is declared, and the TS and Rust resolution share the command-resolution fixture. An existing explicit commandAddress is preserved.
+
+Direct dispatch sends the addressed command with the actual retained view state to `retained.actions.dispatchCommand`; fallback `invokeProgramInputV1` sends it through `handleCommand`; only unaddressed inputs use window action encoding. A previous intermediate hypothesis that ordinary table descriptors necessarily reach the window-action branch overlooked the existing resolution step and is withdrawn. The actual live action result remains to be observed.
+
+The direct shell branch appears to treat an unrecognized rejected result as applied, but normal `BrowserActorActionMailboxV1.settle` rejects its promise for every rejected outcome before it can return there. It is not established that a real mailbox rejection is silently marked applied; the catch maps refusal. Probe the actual descriptor, addressed invocation, receipt outcome and committed revision before changing routing.

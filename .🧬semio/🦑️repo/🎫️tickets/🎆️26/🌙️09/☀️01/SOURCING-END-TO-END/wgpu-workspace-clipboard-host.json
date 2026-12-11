@@ -1,0 +1,6 @@
+{
+  "writes": [
+    { "sequence": 1, "text": "{\"kind\":\"sourcing.selection\",\"items\":[\"beam-steel-ipe200\"]}", "accepted": false },
+    { "sequence": 2, "text": "{\"kind\":\"sourcing.selection\",\"items\":[\"beam-kvh-c24\"]}", "accepted": true }
+  ]
+}

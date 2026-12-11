@@ -1,0 +1,7 @@
+# DIN 4108-3 masonry cladding evidence
+
+DINA-28 records a selected documented condition from DIN 4108-3:2024-03 §§5.3.1 and 5.3.2.1: mortared external cladding to DIN 18515-1 has a joint share of at least 5%, while the separately selected one-sided ventilated cladding example has an opening of 100 cm²/m. The text does not explicitly say this second value is a minimum, so other values remain unverified. It requires a confirmed eligible masonry or concrete wall with interior plaster, the common room and construction prerequisites, and a supporting evidence reference. A missing or contradictory value remains unverified. A passing result covers the selected condition only and does not certify the complete wall or its installation.
+
+Source: [DIN 4108-3:2024-03 reproduction, §§5.3.1–5.3.2.1](https://de.scribd.com/document/929890470/DIN4108-3). DIN 4108-7:2026-04 §5's public preview names procedure 3 but truncates the applicable numerical limits, so D-35 remains unverified; no limits were inferred from a different edition or law.
+
+The language-neutral fixture covers both exact values, below- and above-example values, malformed measurements and missing basis. The production Rust rule agreed with SQLite on all 11 cases. The existing construction-cases integration target includes a catalogue-path test but was not started again while native work is queued. The DIN trace and generated Rust twin include D-66. Strict source limits report the checks crate near the ceiling at 3,891/4,000 active test lines, with no over-limit source.

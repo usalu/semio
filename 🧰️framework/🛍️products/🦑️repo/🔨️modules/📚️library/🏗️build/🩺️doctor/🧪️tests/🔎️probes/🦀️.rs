@@ -277,3 +277,29 @@ fn the_grouped_fleet_server_reads_its_retention_record_from_the_fleet_cache_area
     assert_eq!(facts.g("retainedPercent").n(), 75.0);
     assert_eq!(facts.g("minimumHours").n(), 2.0);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_plain_runtime_on_the_path_that_is_not_the_pin_is_reported_and_the_pinned_one_is_not() {
+    let _guard = serial();
+    let root = fresh("path-shadow");
+    let fake = |directory: &str, version: &str| -> PathBuf {
+        let path = root.join(directory).join("bun");
+        write(&path, &format!("#!/bin/sh\necho {version}\n"), 0);
+        fs::set_permissions(&path, <fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755)).unwrap();
+        path
+    };
+    let (pinned, old, same) = (fake("pinned", "1.4.2"), fake("old", "1.3.14"), fake("same", "1.4.2"));
+    let tool = |path: &Path| tools::DoctorTool { id: "bun".into(), pin_state: "pinned".into(), pin_version: Some("1.4.2".into()), command: Some((path.to_string_lossy().into_owned(), Vec::new(), Vec::new())), probe: Some((vec!["--version".into()], r"(\d+\.\d+\.\d+)".into())) };
+    let saved = std::env::var_os("PATH");
+    let rows = |directory: &str| { std::env::set_var("PATH", root.join(directory)); path_shadows(&root, &[tool(&pinned)], &|| false, u64::MAX) };
+    let shadowed = rows("old");
+    assert_eq!(shadowed.len(), 1);
+    assert_eq!((shadowed[0].g("tool").s(), shadowed[0].g("version").s(), shadowed[0].g("pinned").s()), ("bun", "1.3.14", "1.4.2"));
+    assert_eq!(shadowed[0].g("path").s(), old.to_string_lossy());
+    assert!(rows("same").is_empty(), "a bun that answers the pin is no shadow");
+    assert!(rows("pinned").is_empty(), "the pinned executable itself is no shadow");
+    assert!(rows("nowhere").is_empty(), "no bun on the PATH is no shadow");
+    match saved { Some(value) => std::env::set_var("PATH", value), None => std::env::remove_var("PATH") }
+    let _ = same;
+}

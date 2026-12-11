@@ -36,6 +36,10 @@ pub(crate) struct XlsxPlan {
 
 type Planned = Result<XlsxPlan, String>;
 
+#[path = "numeric-batch.rs"]
+mod numeric_batch;
+pub(super) use numeric_batch::set_numeric_cells_plan;
+
 mod restore_shared {
     //! 🔁️ Cold staging and validation for shared formula restoration.
 

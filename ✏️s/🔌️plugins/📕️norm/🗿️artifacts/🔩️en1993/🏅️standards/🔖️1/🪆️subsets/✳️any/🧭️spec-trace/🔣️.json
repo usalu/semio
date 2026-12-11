@@ -183,7 +183,8 @@
   "V-903",
   "V-904",
   "V-905",
-  "V-906"
+  "V-906",
+  "V-453"
  ],
  "items": [
   {
@@ -542,8 +543,8 @@
     ]
    },
    "description": {
-    "en": "Effective class 4 section with the plate reduction factor ρ (ρ = 1.0 for λ_p ≤ 0.673) from part geometry and stresses (EN 1993-1-5 4.3, 1-1 6.2.2.5), via the effective-width kernel",
-    "de": "Wirksamer Querschnitt der Klasse 4 mit dem Plattenabminderungsbeiwert ρ (ρ = 1,0 für λ_p ≤ 0,673) aus Teilgeometrie und Spannungen (EN 1993-1-5 4.3, 1-1 6.2.2.5) über den Kern für wirksame Breiten"
+    "en": "Effective class 4 section with the plate reduction factor ρ (ρ = 1.0 for λ_p ≤ 0.673) from part geometry and stresses (EN 1993-1-5 4.3, 1-1 6.2.2.5), via the effective-width kernel. Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.",
+    "de": "Wirksamer Querschnitt der Klasse 4 mit dem Plattenabminderungsbeiwert ρ (ρ = 1,0 für λ_p ≤ 0,673) aus Teilgeometrie und Spannungen (EN 1993-1-5 4.3, 1-1 6.2.2.5) über den Kern für wirksame Breiten. Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft."
    }
   },
   {
@@ -604,8 +605,8 @@
     ]
    },
    "description": {
-    "en": "Bending resistance Mc,Rd = Wpl fy/γM0 (class 1, 2), Wel,min fy/γM0 (class 3) and Weff,min fy/γM0 (class 4) with shear-reduced and class-dependent modulus (6.2.5)",
-    "de": "Biegetragfähigkeit Mc,Rd = Wpl fy/γM0 (Klasse 1, 2), Wel,min fy/γM0 (Klasse 3) und Weff,min fy/γM0 (Klasse 4) mit querkraftabgemindertem und klassenabhängigem Widerstandsmoment (6.2.5)"
+    "en": "Bending resistance Mc,Rd = Wpl fy/γM0 (class 1, 2), Wel,min fy/γM0 (class 3) and Weff,min fy/γM0 (class 4) with shear-reduced and class-dependent modulus (6.2.5). Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.",
+    "de": "Biegetragfähigkeit Mc,Rd = Wpl fy/γM0 (Klasse 1, 2), Wel,min fy/γM0 (Klasse 3) und Weff,min fy/γM0 (Klasse 4) mit querkraftabgemindertem und klassenabhängigem Widerstandsmoment (6.2.5). Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft."
    }
   },
   {
@@ -724,8 +725,8 @@
     ]
    },
    "description": {
-    "en": "Class 3 stress check σx,Ed ≤ fy/γM0 and class 4 bending with axial force on the effective section (6.2.9.3, eq. 6.44), realised as the member check en1993.6.2.9.mn",
-    "de": "Spannungsnachweis σx,Ed ≤ fy/γM0 für Klasse 3 und Biegung mit Normalkraft am wirksamen Querschnitt für Klasse 4 (6.2.9.3, Gl. 6.44), umgesetzt als Stabnachweis en1993.6.2.9.mn"
+    "en": "Class 3 stress check σx,Ed ≤ fy/γM0 and class 4 bending with axial force on the effective section (6.2.9.3, eq. 6.44), realised as the member check en1993.6.2.9.mn. Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.",
+    "de": "Spannungsnachweis σx,Ed ≤ fy/γM0 für Klasse 3 und Biegung mit Normalkraft am wirksamen Querschnitt für Klasse 4 (6.2.9.3, Gl. 6.44), umgesetzt als Stabnachweis en1993.6.2.9.mn. Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft."
    }
   },
   {
@@ -739,8 +740,8 @@
     ]
    },
    "description": {
-    "en": "Bending, shear and axial force of class 4 sections with effective web per 6.2.10, realised as the member check en1993.6.2.9.mn",
-    "de": "Biegung, Querkraft und Normalkraft von Querschnitten der Klasse 4 mit wirksamem Steg nach 6.2.10, umgesetzt als Stabnachweis en1993.6.2.9.mn"
+    "en": "Bending, shear and axial force of class 4 sections with effective web per 6.2.10, realised as the member check en1993.6.2.9.mn. Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.",
+    "de": "Biegung, Querkraft und Normalkraft von Querschnitten der Klasse 4 mit wirksamem Steg nach 6.2.10, umgesetzt als Stabnachweis en1993.6.2.9.mn. Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft."
    }
   },
   {
@@ -1255,8 +1256,8 @@
     ]
    },
    "description": {
-    "en": "Block tearing resistance Veff,1,Rd = fu Ant/γM2 + fy Anv/(√3 γM0) (3.10); the angle net section with β2, β3 is not wired",
-    "de": "Blockversagen Veff,1,Rd = fu Ant/γM2 + fy Anv/(√3 γM0) (3.10); der Nettoquerschnitt von Winkeln mit β2, β3 ist nicht angebunden"
+    "en": "Block tearing resistance Veff,1,Rd = fu Ant/γM2 + fy Anv/(√3 γM0) (3.10); the separate angle net-section case is V-453",
+    "de": "Blockversagen Veff,1,Rd = fu Ant/γM2 + fy Anv/(√3 γM0) (3.10); der gesonderte Winkel-Nettoquerschnittsfall ist V-453"
    }
   },
   {
@@ -2918,6 +2919,323 @@
    "description": {
     "en": "Thin-shell gate t/r < 1/20 as a check of the wall slenderness, realised as en1993.1-6.8.thin; it reports the gate beside the shell checks V-800 to V-805 and does not suppress them",
     "de": "Dünnschalen-Schranke t/r < 1/20 als Nachweis der Wandschlankheit, umgesetzt als en1993.1-6.8.thin; er meldet die Schranke neben den Schalennachweisen V-800 bis V-805 und unterdrückt sie nicht"
+   }
+  },
+  {
+   "id": "V-453",
+   "clause": "EN 1993-1-8:2005 3.10.3 / Table 3.8",
+   "entity": "singleAngleNetSection",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C93-33"
+   },
+   "description": {
+    "en": "Single angle connected by one leg and one bolt row: documented net-section tension resistance; other limit states remain separate.",
+    "de": "Einzelwinkel mit einem angeschlossenen Schenkel und einer Schraubenreihe: dokumentierter Nettoquerschnittswiderstand auf Zug; weitere Grenzzustände bleiben gesondert."
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "materials-analysis",
+   "specIds": [
+    "V-001",
+    "V-002",
+    "V-010",
+    "V-011",
+    "V-012",
+    "V-013",
+    "V-014",
+    "V-015",
+    "V-020",
+    "V-021",
+    "V-022",
+    "V-023",
+    "V-024",
+    "V-025",
+    "V-026",
+    "V-027",
+    "V-028",
+    "V-029"
+   ],
+   "title": {
+    "de": "Werkstoffe und Tragwerksberechnung",
+    "en": "Materials and structural analysis"
+   }
+  },
+  {
+   "id": "sections",
+   "specIds": [
+    "V-030",
+    "V-031",
+    "V-032",
+    "V-033",
+    "V-034",
+    "V-040",
+    "V-050",
+    "V-060",
+    "V-061",
+    "V-062",
+    "V-063",
+    "V-064",
+    "V-065",
+    "V-066",
+    "V-067",
+    "V-068",
+    "V-069",
+    "V-070",
+    "V-071",
+    "V-072",
+    "V-073",
+    "V-074",
+    "V-075"
+   ],
+   "title": {
+    "de": "Querschnittswiderstand",
+    "en": "Cross-section resistance"
+   }
+  },
+  {
+   "id": "stability",
+   "specIds": [
+    "V-100",
+    "V-101",
+    "V-102",
+    "V-110",
+    "V-111",
+    "V-112",
+    "V-113",
+    "V-113a",
+    "V-113b",
+    "V-113c",
+    "V-120",
+    "V-121",
+    "V-122",
+    "V-123",
+    "V-124",
+    "V-125",
+    "V-126",
+    "V-127",
+    "V-130",
+    "V-131",
+    "V-132",
+    "V-133"
+   ],
+   "title": {
+    "de": "Stabstabilität",
+    "en": "Member stability"
+   }
+  },
+  {
+   "id": "serviceability",
+   "specIds": [
+    "V-090",
+    "V-091"
+   ],
+   "title": {
+    "de": "Gebrauchstauglichkeit",
+    "en": "Serviceability"
+   }
+  },
+  {
+   "id": "joints",
+   "specIds": [
+    "V-400",
+    "V-401",
+    "V-402",
+    "V-403",
+    "V-404",
+    "V-405",
+    "V-406",
+    "V-407",
+    "V-410",
+    "V-411",
+    "V-412",
+    "V-413",
+    "V-420",
+    "V-421",
+    "V-422",
+    "V-423",
+    "V-424",
+    "V-425",
+    "V-426",
+    "V-427",
+    "V-430",
+    "V-431",
+    "V-432",
+    "V-433",
+    "V-440",
+    "V-450",
+    "V-451",
+    "V-452",
+    "V-861",
+    "V-453"
+   ],
+   "title": {
+    "de": "Verbindungen und Anschlüsse",
+    "en": "Connections and joints"
+   }
+  },
+  {
+   "id": "fatigue",
+   "specIds": [
+    "V-500",
+    "V-501",
+    "V-502",
+    "V-503",
+    "V-504",
+    "V-505",
+    "V-506",
+    "V-507",
+    "V-508",
+    "V-509",
+    "V-510",
+    "V-511",
+    "V-512",
+    "V-513",
+    "V-514",
+    "V-515",
+    "V-516",
+    "V-517",
+    "V-518",
+    "V-519",
+    "V-520",
+    "V-521"
+   ],
+   "title": {
+    "de": "Ermüdung",
+    "en": "Fatigue"
+   }
+  },
+  {
+   "id": "fire",
+   "specIds": [
+    "V-600",
+    "V-601",
+    "V-602",
+    "V-603",
+    "V-604",
+    "V-605",
+    "V-606",
+    "V-607",
+    "V-608",
+    "V-609",
+    "V-610",
+    "V-611",
+    "V-304",
+    "V-901"
+   ],
+   "title": {
+    "de": "Brandschutzbemessung",
+    "en": "Fire design"
+   }
+  },
+  {
+   "id": "cold-formed",
+   "specIds": [
+    "V-250",
+    "V-251",
+    "V-252",
+    "V-253",
+    "V-254",
+    "V-255",
+    "V-256",
+    "V-257",
+    "V-258",
+    "V-259",
+    "V-260"
+   ],
+   "title": {
+    "de": "Kaltgeformte Bauteile und Profilbleche",
+    "en": "Cold-formed members and sheeting"
+   }
+  },
+  {
+   "id": "stainless",
+   "specIds": [
+    "V-015",
+    "V-300",
+    "V-301",
+    "V-302",
+    "V-303",
+    "V-304",
+    "V-305"
+   ],
+   "title": {
+    "de": "Nichtrostender Stahl",
+    "en": "Stainless steel"
+   }
+  },
+  {
+   "id": "plates",
+   "specIds": [
+    "V-360",
+    "V-361",
+    "V-362",
+    "V-363",
+    "V-364",
+    "V-366",
+    "V-367",
+    "V-368",
+    "V-369",
+    "V-370",
+    "V-371",
+    "V-372",
+    "V-373",
+    "V-374",
+    "V-375",
+    "V-376",
+    "V-805",
+    "V-806",
+    "V-903"
+   ],
+   "title": {
+    "de": "Plattenförmige Bauteile",
+    "en": "Plated structures"
+   }
+  },
+  {
+   "id": "shells",
+   "specIds": [
+    "V-800",
+    "V-801",
+    "V-802",
+    "V-803",
+    "V-804",
+    "V-906"
+   ],
+   "title": {
+    "de": "Schalen, Silos und Tankbauwerke",
+    "en": "Shells, silos and tanks"
+   }
+  },
+  {
+   "id": "structures",
+   "specIds": [
+    "V-850",
+    "V-851",
+    "V-860",
+    "V-870",
+    "V-880",
+    "V-890",
+    "V-904",
+    "V-905"
+   ],
+   "title": {
+    "de": "Türme, Schornsteine, Seile und weitere Tragwerke",
+    "en": "Towers, chimneys, cables and other structures"
+   }
+  },
+  {
+   "id": "additional",
+   "specIds": [
+    "V-012",
+    "V-900",
+    "V-902"
+   ],
+   "title": {
+    "de": "Bruch und hochfeste Stähle",
+    "en": "Fracture and high-strength rules"
    }
   }
  ]

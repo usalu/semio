@@ -214,6 +214,20 @@ protocol::list_delta! {
     pub Iso16757ProductSeriesRows { removal: Iso16757ProductSeriesRemoved, insertion: Iso16757ProductSeriesInserted, relocation: Iso16757ProductSeriesMoved, modification: Iso16757ProductSeriesModified, row: semio_s_artifact_norm_iso16757_model::part_1::ProductSeries, patch: Iso16757ProductSeriesPatch, list: Vec<semio_s_artifact_norm_iso16757_model::part_1::ProductSeries>, key: String = by Iso16757ProductSeriesRowsKey }
 }
 
+/// 🖼️ Explicit replacement or clearing of Type 5 evidence.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+pub struct Iso16757Type5Update { pub value: Option<semio_s_artifact_norm_iso16757_model::part_1::Type5Evidence> }
+
+/// 🧩️ Type 5 evidence replacement for a variant identified within its product.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+pub struct Iso16757VariantType5Update { pub id: String, pub evidence: Iso16757Type5Update }
+
 /// 🩹️ Sparse patch of the `catalogue.products` row addressed by its key.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -221,12 +235,22 @@ protocol::list_delta! {
 #[value(rename_all = "camelCase", default)]
 pub struct Iso16757ProductsPatch {
     pub name: Option<String>,
+    pub type5: Option<Iso16757Type5Update>,
+    pub variant_type5: Vec<Iso16757VariantType5Update>,
 }
 
 impl protocol::list_delta::RowPatch<semio_s_artifact_norm_iso16757_model::part_1::Product> for Iso16757ProductsPatch {
     fn commit_into(&self, row: &mut semio_s_artifact_norm_iso16757_model::part_1::Product, _capability: protocol::ApplyCapability) -> Result<(), protocol::MutationApplyError> {
+        if self.variant_type5.iter().any(|update| !row.variants.iter().any(|variant| variant.id == update.id)) {
+            return Err(protocol::MutationApplyError::new("mutation.apply.missing-target", "Variant does not exist"));
+        }
         if let Some(value) = &self.name {
             row.names.preferred.text = value.clone();
+        }
+        if let Some(update) = &self.type5 { row.type5 = update.value.clone(); }
+        for update in &self.variant_type5 {
+            let variant = row.variants.iter_mut().find(|variant| variant.id == update.id).ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.missing-target", "Variant does not exist"))?;
+            variant.type5 = update.evidence.value.clone();
         }
         Ok(())
     }
@@ -235,16 +259,22 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_iso16757_model::part_1
         if later.name.is_some() {
             self.name = later.name;
         }
+        if later.type5.is_some() { self.type5 = later.type5; }
+        for update in later.variant_type5 {
+            if let Some(existing) = self.variant_type5.iter_mut().find(|item| item.id == update.id) { *existing = update; } else { self.variant_type5.push(update); }
+        }
     }
 
     fn inverse(&self, row: &semio_s_artifact_norm_iso16757_model::part_1::Product) -> Self {
         Self {
             name: self.name.as_ref().map(|_| row.names.preferred.text.clone()),
+            type5: self.type5.as_ref().map(|_| Iso16757Type5Update { value: row.type5.clone() }),
+            variant_type5: self.variant_type5.iter().filter_map(|update| row.variants.iter().find(|variant| variant.id == update.id).map(|variant| Iso16757VariantType5Update { id: update.id.clone(), evidence: Iso16757Type5Update { value: variant.type5.clone() } })).collect(),
         }
     }
 
     fn is_empty(&self) -> bool {
-        self.name.is_none()
+        self.name.is_none() && self.type5.is_none() && self.variant_type5.is_empty()
     }
 }
 

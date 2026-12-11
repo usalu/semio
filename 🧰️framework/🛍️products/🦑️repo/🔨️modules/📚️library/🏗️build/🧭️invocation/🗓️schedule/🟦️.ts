@@ -141,6 +141,13 @@ export function scheduledKeyV1(args:readonly string[],fingerprint:string,policy:
  return (identity?identity.join(" "):label)+"#"+createHash("sha256").update(JSON.stringify(identity?[identity]:[normalized,fingerprint])).digest("hex");
 }
 
+/** 🚦 The serial lane of a run identity: `serialLanePrefix` plus the hash of the command line without presentation flags and without the input fingerprint (a machine-wide target by its operation and target alone). Identical requests share the key of `scheduledKeyV1` and join one run; a request of the same identity whose inputs changed has another key and queues behind the in-flight run in this lane of capacity one, so one identity never runs twice at once and edits landed after the first snapshot still run afterwards.
+ * @see ../../🗓️scheduler/🧬️schema/🔣️.json serialLanePrefix */
+export function scheduledSerialLaneV1(args:readonly string[],policy:Pick<SchedulerPolicyV1,"machineWideTargets"|"serialLanePrefix">=SCHEDULER_POLICY_V1):string{
+ const identity=machineWideIdentityV1(args,policy),normalized=queueRequestArgumentsV1(args);
+ return policy.serialLanePrefix+createHash("sha256").update(JSON.stringify(identity??normalized)).digest("hex");
+}
+
 const capacityRunHeadV1=(args:readonly string[]):readonly string[]|undefined=>{
  if(args[0]!=="capacity"||args[1]!=="run")return undefined;
  const boundary=args.indexOf("--");
@@ -209,7 +216,7 @@ export async function runScheduledInvocationV1(options:Readonly<{args:readonly s
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,session=currentAgentSessionV1({environment}),store=options.store??openHostSchedulerStoreV1(environment,Date.now,wait=>write(wait.line[language]));
  const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=options.estimate??await scheduledInvocationEstimateV1(args,()=>scheduledEstimateV1(className,512,environment));
  const id=randomUUID(),current=():string=>typeof options.fingerprint==="function"?options.fingerprint():options.fingerprint,started=current(),key=scheduledKeyV1(args,started),wide=machineWideV1(args);
- const request:JobRequestV1={id,agent:session.agent.id,workspace:options.workspace,class:options.class??scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:options.privateOutput?key+"/"+id:key,weight:Math.max(1,Math.round(session.budget.weight)),estimate,...options.merge===undefined?{}:{merge:options.merge}};
+ const request:JobRequestV1={id,agent:session.agent.id,workspace:options.workspace,class:options.class??scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:options.privateOutput?key+"/"+id:key,...options.privateOutput||options.merge!==undefined?{}:{lane:scheduledSerialLaneV1(args)},weight:Math.max(1,Math.round(session.budget.weight)),estimate,...options.merge===undefined?{}:{merge:options.merge}};
  let joined=false;
  const log=taskLogPathV1(options.workspace,request.key),follow=followTaskLogV1(log,store.policy.taskLogTailLines),replay=(lines:readonly string[]):void=>{for(const line of lines)write(line);};
  const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{

@@ -1,0 +1,131 @@
+{
+  "id": "page-1",
+  "name": "Page",
+  "spreadId": "spread-1",
+  "parentPageId": "parent-1",
+  "width": 210,
+  "height": 297,
+  "margins": {
+    "top": 10,
+    "right": 10,
+    "bottom": 10,
+    "left": 10
+  },
+  "columns": {
+    "count": 2,
+    "gutter": 4
+  },
+  "guides": [
+    {
+      "x": 1,
+      "y": 2,
+      "w": 3,
+      "h": 4
+    }
+  ],
+  "layerIds": [
+    "layer-1"
+  ],
+  "layers": [
+    {
+      "id": "layer-1",
+      "name": "Artwork",
+      "visible": true,
+      "locked": false,
+      "objectIds": [
+        "frame-1",
+        "frame-2",
+        "frame-3"
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "kind": "rect",
+      "id": "frame-1",
+      "layerId": "layer-1",
+      "bounds": {
+        "x": 1,
+        "y": 2,
+        "w": 30,
+        "h": 40,
+        "rotation": 0
+      },
+      "locked": null,
+      "visible": true,
+      "fill": [
+        1,
+        0.5,
+        0,
+        1
+      ],
+      "stroke": null
+    },
+    {
+      "kind": "text",
+      "id": "frame-2",
+      "layerId": "layer-1",
+      "bounds": {
+        "x": 1,
+        "y": 2,
+        "w": 30,
+        "h": 40,
+        "rotation": 0
+      },
+      "locked": false,
+      "visible": null,
+      "storyId": "story-1",
+      "threadNext": null,
+      "columns": 1,
+      "inset": {
+        "x": 1,
+        "y": 1,
+        "w": 2,
+        "h": 2
+      },
+      "wrapMode": "box"
+    },
+    {
+      "kind": "image",
+      "id": "frame-3",
+      "layerId": "layer-1",
+      "bounds": {
+        "x": 1,
+        "y": 2,
+        "w": 30,
+        "h": 40,
+        "rotation": 0
+      },
+      "locked": null,
+      "visible": null,
+      "linkId": "image-1"
+    }
+  ],
+  "overrides": [
+    {
+      "objectId": "frame-1",
+      "bounds": {
+        "x": 4,
+        "y": 5,
+        "w": 6,
+        "h": 7,
+        "rotation": 0
+      },
+      "visible": false,
+      "locked": null
+    }
+  ],
+  "backgroundDrawing": {
+    "handle": {
+      "childId": "drawing-document",
+      "target": {
+        "artifactId": "drawing-artifact",
+        "dialect": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        }
+      }
+    }
+  }
+}

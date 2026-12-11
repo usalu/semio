@@ -1,0 +1,1 @@
+{"cases":[{"name":"exact","request":"current","content":"original","expect":"admitted"},{"name":"older","request":"old","content":"original","expect":"refused"},{"name":"changed-bytes","request":"current","content":"changed","expect":"refused"},{"name":"changed-pointer","request":"current","content":"other","expect":"refused"}]}

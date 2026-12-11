@@ -226,6 +226,12 @@ fn edit_action(controller_id: &'static str, edit: &NormEdit) -> UiAssemblyResult
     norm_action(controller_id, action, Some(edit_args(edit)?))
 }
 
+/// ➕️ The catalogue row action uses the same reversible insert as the case browser.
+pub fn case_add_action<C: CaseCatalogue>(rows: &[CaseRow], entry_id: &str, row_id: &str, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<BuiltNode> {
+    let edit = insert_case_edit::<C>(rows, entry_id, rows.len()).map_err(|_| ui_error("norm.case-insert"))?;
+    tree_item_with_action(format!("norm-catalogue.case-add.{row_id}"), norm_ui_label(chrome("Add case", "Fall hinzufügen", locale))?, None, edit_action(controller_id, &edit)?)
+}
+
 /// 📚️ The case browser panel: the catalogue entries matching `query` each with an add-case action, then the document's cases each with duplicate and remove actions; every action is the `insertItem` or `removeItem` command of the artifact.
 pub fn render_case_browser<C: CaseCatalogue>(rows: &[CaseRow], query: &str, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let entries = design_case::search(&C::entries(), query);

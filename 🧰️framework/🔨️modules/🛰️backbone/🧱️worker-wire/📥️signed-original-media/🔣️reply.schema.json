@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/store/signed-original-media-worker-reply.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "spaceId",
+    "documentId",
+    "clientInstanceId",
+    "requestId",
+    "status",
+    "mutationCount",
+    "hostEffects",
+    "historyPatches"
+  ],
+  "properties": {
+    "kind": {
+      "const": "signed-original-media-reply"
+    },
+    "spaceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "status": {
+      "enum": [
+        "opened",
+        "cancel-pending",
+        "accepted",
+        "refused"
+      ]
+    },
+    "mutationCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4096
+    },
+    "hostEffects": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "maxItems": 3687424
+      }
+    },
+    "historyPatches": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "maxItems": 262144
+      }
+    }
+  }
+}

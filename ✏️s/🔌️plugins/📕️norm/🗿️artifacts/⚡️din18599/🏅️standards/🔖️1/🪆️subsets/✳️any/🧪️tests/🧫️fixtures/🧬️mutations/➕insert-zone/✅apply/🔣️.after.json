@@ -37,7 +37,8 @@
       "internalGainsWM2": 3.5,
       "lightingPowerWM2": 6.0,
       "thermalMassClass": "Medium",
-      "cWirkWhM2k": 90.0
+      "cWirkWhM2k": 90.0,
+      "fanSchedule": null
     }
   ],
   "elements": [
@@ -53,7 +54,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "wall-e",
@@ -67,7 +69,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "wall-s",
@@ -81,7 +84,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "wall-w",
@@ -95,7 +99,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "roof",
@@ -109,7 +114,8 @@
       "tiltDeg": 35.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "floor",
@@ -123,7 +129,8 @@
       "tiltDeg": 0.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Ground"
+      "adjacency": "Ground",
+      "transparentAreaRatio": null
     },
     {
       "id": "win-s",
@@ -137,7 +144,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.55,
       "fc": 0.7,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "win-n",
@@ -151,7 +159,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.55,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     },
     {
       "id": "door",
@@ -165,7 +174,8 @@
       "tiltDeg": 90.0,
       "gValue": 0.6,
       "fc": 1.0,
-      "adjacency": "Outdoor"
+      "adjacency": "Outdoor",
+      "transparentAreaRatio": null
     }
   ],
   "heating": {
@@ -196,7 +206,8 @@
   "renewables": {
     "pvAreaM2": 18.0,
     "pvEfficiency": 0.18,
-    "solarThermalKwhA": 1200.0
+    "solarThermalKwhA": 1200.0,
+    "pvMonthly": null
   },
   "climate": {
     "thetaEC": [

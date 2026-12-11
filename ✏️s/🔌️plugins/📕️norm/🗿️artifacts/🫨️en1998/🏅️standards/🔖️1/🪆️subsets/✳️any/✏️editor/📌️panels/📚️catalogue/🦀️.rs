@@ -1,7 +1,7 @@
 //! 📚️ EN 1998 play app panel — examples plus DIN EN 1998-1/NA Tables NA.1 and NA.4.
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1998_inferences::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1998_inferences::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_en1998_schema::na_de::{self, GroundCombo};
 use semio_ui_locale::LocalizedLabel;
@@ -22,7 +22,9 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables — same NA.1 / NA.4 consts `evaluate()` reads via `na_de`.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![table_na1_plateau(), table_na4_ground_combos(), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([table_na1_plateau(), table_na4_ground_combos()]);
+    tables
 }
 
 fn table_na1_plateau() -> CatalogueTable {
@@ -89,12 +91,34 @@ pub fn verification_table(locale: semio_ui_locale::Locale) -> CatalogueTable {
     semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>("EN 1998", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale)
 }
 
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow], report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut tables = reference_tables();
     tables.push(verification_table(locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rupture_alignment_trace_exposes_an_addable_case() {
+        let tables = reference_tables();
+        let row = tables.iter().find(|table| table.id == "spec-trace-silos-tanks-pipelines").unwrap().rows.iter().find(|row| row.id == "ST-10").unwrap();
+        assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase("C98-28"))));
+        assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], "C98-28", 0).is_ok());
+    }
+
+    #[test]
+    fn overview_retains_cross_workflow_provisions() {
+        let tables = reference_tables();
+        assert_eq!(tables[0].id, "spec-trace-buildings");
+        assert!(tables[0].rows.iter().any(|row| row.id == "GE-01"));
+        assert!(tables[1].rows.iter().any(|row| row.id == "BR-11"));
+        assert!(tables[2].rows.iter().any(|row| row.id == "BR-11"));
+        assert_eq!(tables[5].id, "spec-trace-towers");
+    }
+}
 //#endregion 🧪️Tests

@@ -1,0 +1,7 @@
+# ISO 16757-5 Type 5 editor investigation
+
+The existing snapshot contains `catalogue.extensions.fields`, which survives the Rust and TypeScript SQLite snapshot projections. It can hold explicit evidence without widening the snapshot schema. However, the ISO 16757 native editor's `edit-rules/🦀️.rs` resolves no extension-map edit or insertion, and its mutations provide no extension mutation. Therefore merely adding a check over an extension key would not make evidence authorable through the native editor.
+
+The editor can replace leaves of existing product rows with a retire/introduce pair. It has no insertion rule for nested `staticProperties`; using those catalogue properties as assessment metadata would also conflate product attributes with Type 5 evidence.
+
+A connected implementation needs a schema-first undoable extension mutation and editor command routing, a documented evidence shape keyed by product and variant where applicable, and a check traversing the actual referenced geometry. Counts should include all represented primitive occurrences through transforms, boolean children and references, with unresolved and cyclic references reported as unverified. Recognizability requires an explicit human assessment and cannot be inferred from element count. A neutral fixture and independent geometry-count oracle must exercise the actual native edit, persistence round trip and report. IFC export currently accepts only `Catalogue` and produces no geometry, so ISO 16757-5 §6 view exchange remains unverified even if product evidence exists.

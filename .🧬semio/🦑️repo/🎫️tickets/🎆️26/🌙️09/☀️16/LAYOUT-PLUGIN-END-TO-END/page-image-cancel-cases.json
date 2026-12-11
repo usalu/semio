@@ -1,0 +1,10 @@
+{
+  "order": [
+    "image-decode",
+    "image-decode-cancel",
+    "image-decode"
+  ],
+  "old": "AbortError",
+  "lateClosed": 1,
+  "nextResolved": true
+}

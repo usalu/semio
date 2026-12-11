@@ -189,12 +189,108 @@ fn remembered_plan(request: &capture::graph::Request<'_>, machine: &Machine<'_>,
     Ok(plan)
 }
 
+/// 🧾️ The [profile] text of the checked-in Cargo configuration that decides every unit's profile hash, in file order (a comment or an edit outside the sections changes nothing).
+fn profile_text(root: &Path) -> Option<(String, PathBuf)> {
+    let path = root.join(".cargo").join("config.toml");
+    let text = std::fs::read_to_string(&path).ok()?;
+    let mut inside = false;
+    let kept: Vec<&str> = text.lines().map(str::trim_end).filter(|line| {
+        let head = line.trim_start();
+        if head.starts_with('[') { inside = head.starts_with("[profile"); }
+        inside && !head.starts_with('#') && !head.is_empty()
+    }).collect();
+    Some((kept.join("\n"), path))
+}
+
+/// 🛡️ Reports a change of the profile configuration while warm lanes exist: it invalidates every unit of every lane (the profile hash is part of each unit), so the first launch that sees it says what changed, when and which journal origin last put the file (the quarantine audit of the replica names stale republishes).
+/// The digest of the last launch is kept in `<store>/profile-guard.json`.
+fn profile_guard(root: &Path, store: &Path) {
+    use std::hash::{Hash, Hasher};
+    let Some((text, path)) = profile_text(root) else { return };
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut hasher);
+    let digest = format!("{:012x}", hasher.finish() & 0xffff_ffff_ffff);
+    let record = store.join("profile-guard.json");
+    let before = std::fs::read_to_string(&record).ok().and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok()).and_then(|value| value["digest"].as_str().map(str::to_owned));
+    if before.as_deref() == Some(digest.as_str()) { return; }
+    let temporary = store.join(format!("profile-guard.{}.tmp", std::process::id()));
+    if std::fs::write(&temporary, serde_json::json!({"version": 1, "digest": digest}).to_string()).is_ok() && std::fs::rename(&temporary, &record).is_err() { let _ = std::fs::remove_file(&temporary); }
+    let Some(before) = before else { return };
+    let lanes = std::fs::read_dir(store.join("u").join("l")).map_or(0, |entries| entries.flatten().filter(|entry| entry.path().join("lane.json").is_file()).count());
+    let seconds = std::fs::metadata(&path).and_then(|meta| meta.modified()).ok().and_then(|at| at.elapsed().ok()).map_or(0, |age| age.as_secs());
+    let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().into_owned();
+    let origin = std::fs::read_to_string(root.join(".cache").join("f").join("quarantine.jsonl")).ok().and_then(|audit| audit.lines().rev().filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok()).find(|row| row["path"].as_str() == Some(relative.as_str())).and_then(|row| row["origin"].as_str().map(str::to_owned))).unwrap_or_else(|| "none recorded".to_owned());
+    eprintln!("{}", message("profileChanged", &[("before", before), ("after", digest), ("file", relative), ("seconds", seconds.to_string()), ("origin", origin), ("lanes", lanes.to_string())]));
+}
+
+#[cfg(test)]
+#[test]
+fn an_explicit_job_limit_is_what_the_run_asks_for_else_the_cores() {
+    let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
+    assert_eq!(preferred_jobs(&words("check -p x -j 3")), 3);
+    assert_eq!(preferred_jobs(&words("check --jobs=5 -p x")), 5);
+    assert_eq!(preferred_jobs(&words("check -j2 -p x")), 2);
+    assert_eq!(preferred_jobs(&words("test -p x -- --jobs 9")), std::thread::available_parallelism().unwrap().get() as u64);
+}
+
+#[cfg(test)]
+#[test]
+fn only_the_profile_sections_decide_the_profile_digest() {
+    let root = std::env::temp_dir().join(format!("semio-profile-guard-{}", std::process::id()));
+    std::fs::create_dir_all(root.join(".cargo")).unwrap();
+    let write = |text: &str| std::fs::write(root.join(".cargo").join("config.toml"), text).unwrap();
+    write("[build]\nrustc = \"a\"\n# note\n[profile.dev]\ndebug = \"line-tables-only\"\n\n[unstable]\nx = true\n");
+    let first = profile_text(&root).unwrap().0;
+    write("[build]\nrustc = \"b\"\n[profile.dev]\n# other note\ndebug = \"line-tables-only\"\n[unstable]\ny = true\n");
+    assert_eq!(profile_text(&root).unwrap().0, first, "edits outside [profile] and comments change nothing");
+    write("[profile.dev]\ndebug = false\n");
+    assert_ne!(profile_text(&root).unwrap().0, first);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// 🪙️ The jobs a Cargo command asks for: an explicit `-j`/`--jobs` limit, else the cores of the host.
+fn preferred_jobs(cargo: &[String]) -> u64 {
+    let end = cargo.iter().position(|word| word == "--").unwrap_or(cargo.len());
+    let words = &cargo[..end];
+    let explicit = words.iter().enumerate().find_map(|(at, word)| match word.as_str() {
+        "-j" | "--jobs" => words.get(at + 1).and_then(|value| value.parse::<u64>().ok()),
+        other => other.strip_prefix("--jobs=").or_else(|| other.strip_prefix("-j")).and_then(|value| value.parse::<u64>().ok()),
+    });
+    explicit.filter(|jobs| *jobs > 0).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64))
+}
+
+/// 🌱️ Lets a run that was admitted with fewer jobs than it asked for use the cores the host leaves free: every few seconds the pool is resized to the answer of `job_tokens` (the observed busy cores against `perCoreCeiling` x cores), never under the booked jobs and never over the asked ones; the session ends the thread with the launch.
+/// @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🪙️job-tokens/🦀️.rs
+fn grow_tokens(pool: Arc<Jobserver>, booked: u64, preferred: u64) -> Option<(Arc<std::sync::atomic::AtomicBool>, std::thread::JoinHandle<()>)> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let policy = crate::repo_cli::capacity_observation::checkout::bound().unwrap_or_else(crate::repo_cli::capacity_observation::checkout::embedded);
+    let per_core = policy["load"]["perCoreCeiling"].as_f64()?;
+    let cores = semio_framework_capacity_sampling::profile::cpu_count()? as f64;
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let thread = std::thread::spawn(move || {
+        let ceiling = per_core * cores;
+        while !flag.load(Ordering::Relaxed) {
+            for _ in 0..50 { if flag.load(Ordering::Relaxed) { return; } std::thread::sleep(std::time::Duration::from_millis(100)); }
+            let Some(busy) = semio_framework_capacity_sampling::profile::busy_cores() else { continue };
+            let current = pool.tokens() as u64;
+            let target = semio_framework_capacity_decision::job_tokens(booked, preferred, current, busy, ceiling, 1.);
+            if target == current || pool.resize(target as usize).is_err() { continue; }
+            let name = if target > current { "tokensGrown" } else { "tokensShrunk" };
+            eprintln!("{}", message(name, &[("from", current.to_string()), ("to", target.to_string()), ("preferred", preferred.to_string()), ("busy", format!("{busy:.1}")), ("ceiling", format!("{ceiling:.0}"))]));
+        }
+    });
+    Some((stop, thread))
+}
+
 /// 🛤️ What a launch holds while Cargo runs.
 pub(super) struct Launch {
     ledger: Ledger,
     store: PathBuf,
     directory: Option<PathBuf>,
-    jobserver: Option<Jobserver>,
+    jobserver: Option<Arc<Jobserver>>,
+    preferred: u64,
+    grower: Option<(Arc<std::sync::atomic::AtomicBool>, std::thread::JoinHandle<()>)>,
     broker: Option<broker::Broker>,
     profile: String,
     compile: bool,
@@ -256,10 +352,11 @@ impl Launch {
         ledger.mark("store", "begin");
         ledger.open(&store);
         ledger.mark("store", "ready");
+        if compile { profile_guard(root, &store); }
         let temporary = std::env::temp_dir();
         let swept = [temporary.clone(), PathBuf::from("/tmp")].iter().filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
         if swept > 0 { eprintln!("{}", message("swept", &[("count", swept.to_string())])); }
-        Self { ledger, store, directory: None, jobserver: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None }
+        Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None }
     }
 
     /// 📸 Applies a requested capture or receipt to the Cargo words: its JSON stream must attest the units, so the message format is added once; a refusal comes back as the message to print.
@@ -355,6 +452,7 @@ impl Launch {
     pub(super) fn finish_with(mut self, status: i32) -> Option<PathBuf> {
         self.ledger.mark("child", "end");
         let written = self.write_capture(status);
+        if let Some((stop, thread)) = self.grower.take() { stop.store(true, std::sync::atomic::Ordering::Relaxed); let _ = thread.join(); }
         self.broker = None;
         self.jobserver = None;
         if let Some(directory) = self.directory.take() { let _ = std::fs::remove_dir_all(directory); }
@@ -403,16 +501,20 @@ impl Session for Launch {
         match &self.jobserver {
             Some(pool) => { let _ = pool.resize(tokens); }
             None => match Jobserver::create(tokens, &directory) {
-                Ok(pool) => self.jobserver = Some(pool),
+                Ok(pool) => self.jobserver = Some(Arc::new(pool)),
                 Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
             },
         }
         if let Some(pool) = &self.jobserver { for (name, value) in pool.environment() { child.env(name, value); } }
+        if self.grower.is_none() && self.preferred > tokens as u64 {
+            if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
+        }
         if self.broker.is_none() && memory_megabytes > 0 {
             let allowance = memory_megabytes.saturating_mul(1 << 20);
-            let warden = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(|directory| PathBuf::from(directory).join("warden"));
+            let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
+            let warden = capacity.as_ref().map(|directory| directory.join("warden"));
             let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
-            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: child.get_envs().find(|(name, _)| *name == "SEMIO_HOST_CAPACITY_DIRECTORY").and_then(|(_, value)| value).map(PathBuf::from) };
+            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
             match broker::Broker::start(config) {
                 Ok(started) => {
                     eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));

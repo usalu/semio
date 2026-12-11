@@ -1,0 +1,11 @@
+{
+  "records": [
+    "[TRACE] renderer frame-link stage=start frame=42 scene=9 preview=17 operation=3 worker_generation=4 time_ms=1000",
+    "[TRACE] renderer frame-link stage=packet frame=42 scene=9 preview=17 time_ms=1040",
+    "[TRACE] renderer frame-link stage=gpu_complete frame=42 scene=9 preview=17 time_ms=1060",
+    "[TRACE] renderer frame-link stage=start frame=43 scene=9 preview=18 operation=5 worker_generation=6 time_ms=1010",
+    "[TRACE] renderer frame-link stage=packet frame=43 scene=9 preview=18 time_ms=1045"
+  ],
+  "complete": [{ "frame": "42", "scene": "9", "preview": "17", "prepareMs": 40, "packetToGpuMs": 20 }],
+  "incompleteFrames": ["43"]
+}

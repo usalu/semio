@@ -33,6 +33,10 @@
     "version": 1,
     "maximumRetainedBytes": 4096,
     "maximumRuns": 1,
+    "bulky": {
+      "swept": ["cache", "hosts"],
+      "kept": ["results", "reports"]
+    },
     "activeRetained": true,
     "releasedRemoved": true,
     "shards": [

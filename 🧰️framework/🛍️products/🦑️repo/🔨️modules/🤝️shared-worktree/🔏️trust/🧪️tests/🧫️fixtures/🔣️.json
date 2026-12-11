@@ -215,6 +215,41 @@
    "name": "appledouble blocked",
    "key": "blocked:src/._a.rs:EACCES",
    "class": "neutral"
+  },
+  {
+   "name": "events of an old worker are held by the publish gate",
+   "key": "publish-held:g1-m11",
+   "class": "neutral"
+  },
+  {
+   "name": "a stale put of an old worker is held and audited",
+   "key": "stale-put-held:g1-m08",
+   "class": "neutral"
+  },
+  {
+   "name": "a stale-base write of a worker is rejected",
+   "key": "stale-base-write:g1-m16",
+   "class": "neutral"
+  },
+  {
+   "name": "an ignored path the walk saw is no manifest fact",
+   "key": "refused:units/sealed/.leases/e8b14fe0d81d9155/64255.json:ignored",
+   "class": "neutral"
+  },
+  {
+   "name": "a source path refused for another reason still can make the manifest wrong",
+   "key": "refused:🧰️framework/x/🟦️.ts:not-nfc",
+   "class": "manifest"
+  },
+  {
+   "name": "local changes waiting behind the loop are a bounded wait",
+   "key": "blocked:publish-lag",
+   "class": "wait"
+  },
+  {
+   "name": "a publish waiting for the store to catch up is a bounded wait",
+   "key": "blocked:🧰️framework/x/🟦️.ts:store-ahead",
+   "class": "wait"
   }
  ],
  "tiers": [
@@ -858,6 +893,205 @@
      "tier": "verify"
     }
    ]
+  },
+  {
+   "name": "a publish-held finding about an old worker never loses the trust of this tree",
+   "steps": [
+    {
+     "at": 1000000000010,
+     "do": "verified",
+     "part": "walk",
+     "startedMs": 1000000000000
+    },
+    {
+     "at": 1000000000020,
+     "do": "failure",
+     "key": "publish-held:g1-m11"
+    },
+    {
+     "at": 1000000000021,
+     "do": "failure",
+     "key": "stale-put-held:g1-m08"
+    },
+    {
+     "at": 1000000000030,
+     "do": "expect",
+     "trust": {
+      "scope": "shared-source",
+      "verifiedMs": 1000000000000,
+      "lostMs": null,
+      "lostKind": null
+     },
+     "tier": "trusted"
+    }
+   ]
+  },
+  {
+   "name": "a wait is neutral until it lasts past the bound, then it loses the trust by name",
+   "steps": [
+    {
+     "at": 1000000000000,
+     "do": "verified",
+     "part": "walk",
+     "startedMs": 1000000000000
+    },
+    {
+     "at": 1000000000010,
+     "do": "failure",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000200000,
+     "do": "failure",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000200000,
+     "do": "expect",
+     "trust": {
+      "scope": "shared-source",
+      "verifiedMs": 1000000000000,
+      "lostMs": null,
+      "lostKind": null
+     },
+     "tier": "trusted"
+    },
+    {
+     "at": 1000000300010,
+     "do": "failure",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000300010,
+     "do": "expect",
+     "trust": {
+      "scope": "shared-source",
+      "verifiedMs": 1000000000000,
+      "lostMs": 1000000300010,
+      "lostKind": "blocked-long"
+     },
+     "tier": "verify"
+    }
+   ]
+  },
+  {
+   "name": "a wait that ended starts its bound again",
+   "steps": [
+    {
+     "at": 1000000000000,
+     "do": "verified",
+     "part": "walk",
+     "startedMs": 1000000000000
+    },
+    {
+     "at": 1000000000010,
+     "do": "failure",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000100000,
+     "do": "resolved",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000400000,
+     "do": "failure",
+     "key": "blocked:publish-lag"
+    },
+    {
+     "at": 1000000400000,
+     "do": "expect",
+     "trust": {
+      "scope": "shared-source",
+      "verifiedMs": 1000000000000,
+      "lostMs": null,
+      "lostKind": null
+     },
+     "tier": "trusted"
+    }
+   ]
+  }
+ ],
+ "drift": [
+  {
+   "name": "an old differing source file is real drift",
+   "path": "🧰️framework/x/🟦️.ts",
+   "ageMs": 600000,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "drift"
+  },
+  {
+   "name": "a source file the tree lacks is real drift",
+   "path": "🧰️framework/x/🟦️.ts",
+   "ageMs": null,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "drift"
+  },
+  {
+   "name": "a file younger than the grace is a live edit",
+   "path": "🧰️framework/x/🟦️.ts",
+   "ageMs": 29999,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "live"
+  },
+  {
+   "name": "a file at the grace is old enough",
+   "path": "🧰️framework/x/🟦️.ts",
+   "ageMs": 30000,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "drift"
+  },
+  {
+   "name": "a path the hot set knows is live",
+   "path": "🧰️framework/x/🟦️.ts",
+   "ageMs": null,
+   "hot": true,
+   "caseTwin": false,
+   "expected": "live"
+  },
+  {
+   "name": "a loose git object the tree lacks is git churn",
+   "path": ".git/objects/34/0c6c2c8db3ae275bef603db5027e4c158dd8cb",
+   "ageMs": null,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "outside-scope"
+  },
+  {
+   "name": "a git index change is git churn",
+   "path": ".git/index",
+   "ageMs": 600000,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "outside-scope"
+  },
+  {
+   "name": "the machine cache is churn",
+   "path": ".cache/f/health.json",
+   "ageMs": 600000,
+   "hot": false,
+   "caseTwin": false,
+   "expected": "outside-scope"
+  },
+  {
+   "name": "the missing member of an FF/ff pair is a case pair",
+   "path": "🧰️framework/examples/bestest-600FF/🟦️.ts",
+   "ageMs": null,
+   "hot": false,
+   "caseTwin": true,
+   "expected": "case-pair"
+  },
+  {
+   "name": "a live edit of a case pair member stays live",
+   "path": "🧰️framework/examples/bestest-600FF/🟦️.ts",
+   "ageMs": 10,
+   "hot": false,
+   "caseTwin": true,
+   "expected": "live"
   }
  ]
 }

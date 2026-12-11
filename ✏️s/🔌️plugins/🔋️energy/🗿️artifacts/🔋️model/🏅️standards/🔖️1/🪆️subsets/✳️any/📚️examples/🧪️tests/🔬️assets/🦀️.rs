@@ -22,7 +22,7 @@ mod bestest_600 {
 #[path = "."]
 mod bestest_600ff {
     pub use crate::examples::bestest_600ff::*;
-    #[path = "../../🏛️bestest-600FF/🧪️tests/🧩️example/🦀️.rs"]
+    #[path = "../../🏛️bestest-600ff/🧪️tests/🧩️example/🦀️.rs"]
     mod example;
 }
 
@@ -71,7 +71,7 @@ mod bestest_900 {
 #[path = "."]
 mod bestest_900ff {
     pub use crate::examples::bestest_900ff::*;
-    #[path = "../../🏛️bestest-900FF/🧪️tests/🧩️example/🦀️.rs"]
+    #[path = "../../🏛️bestest-900ff/🧪️tests/🧩️example/🦀️.rs"]
     mod example;
 }
 

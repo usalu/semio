@@ -1,0 +1,119 @@
+[
+  {
+    "sample": [
+      400,
+      300,
+      800,
+      600
+    ],
+    "world": [
+      130,
+      20
+    ],
+    "savedCamera": [
+      -100,
+      -300,
+      0.5
+    ],
+    "expected": [
+      130,
+      20
+    ]
+  },
+  {
+    "sample": [
+      450,
+      350,
+      800,
+      600
+    ],
+    "world": [
+      null,
+      null
+    ],
+    "savedCamera": [
+      10,
+      15,
+      2
+    ],
+    "expected": [
+      35,
+      40
+    ]
+  },
+  {
+    "sample": [
+      400,
+      300,
+      800,
+      600
+    ],
+    "world": [
+      130,
+      null
+    ],
+    "savedCamera": [
+      10,
+      15,
+      2
+    ],
+    "expected": null
+  },
+  {
+    "sample": [
+      400,
+      300,
+      0,
+      600
+    ],
+    "world": [
+      130,
+      20
+    ],
+    "savedCamera": [
+      10,
+      15,
+      2
+    ],
+    "expected": null
+  },
+  {
+    "sample": [
+      400,
+      300,
+      800,
+      600
+    ],
+    "world": [
+      0,
+      0
+    ],
+    "savedCamera": [
+      10,
+      15,
+      0
+    ],
+    "expected": [
+      0,
+      0
+    ]
+  },
+  {
+    "sample": [
+      400,
+      300,
+      800,
+      600
+    ],
+    "world": [
+      null,
+      null
+    ],
+    "savedCamera": [
+      10,
+      15,
+      0
+    ],
+    "expected": null
+  }
+]

@@ -378,3 +378,83 @@ fn a_multi_selection_shows_the_common_value_or_mixed_and_its_controls_raise_one_
     assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(shown)).is_ok());
     assert!(render_bulk_inspector(&tree, "nope", &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).is_err());
 }
+
+#[test]
+fn hourly_comfort_evidence_is_summarized_without_materializing_hours() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let value = DslValue::object([("samples".into(), DslValue::Array(vec![DslValue::Null; 8760]))]);
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    let windows = TreeWindows::unhosted();
+    for (locale, title, action) in [(Locale::En, "Hourly samples", "Remove hourly evidence"), (Locale::De, "Stundenwerte", "Stundennachweis entfernen")] {
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &value };
+        let rendered = project(render_node(&context, "zones[id=zone-office].hourlyComfort", &value, 0).unwrap());
+        assert!(rendered.contains(title) && rendered.contains("8760") && rendered.contains(action), "{rendered}");
+        assert!(rendered.contains("setField"));
+        assert!(!rendered.contains("samples["));
+        assert!(rendered.len() < 20000);
+    }
+}
+
+#[test]
+fn hourly_comfort_draft_uses_raw_json_and_localized_explicit_apply() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    for (locale, apply, name) in [(Locale::En, "Import hourly evidence", "Hourly comfort evidence JSON"), (Locale::De, "Stundennachweis importieren", "JSON für den Stundennachweis zum Raumklima")] {
+        let properties = tree_item_desc("hourly-fixture", norm_ui_label("Properties").unwrap(), None).unwrap();
+        let node = with_hourly_comfort_draft(properties, "zones[id=zone-office].hourlyComfort", locale, semio_plugin::UiPublicationRevision(7)).unwrap();
+        let rendered = project(node);
+        assert!(rendered.contains(apply) && rendered.contains(name) && rendered.contains("valueJson") && rendered.contains("setField"), "{rendered}");
+    }
+}
+
+#[test]
+fn local_comfort_record_offers_add_edit_clear_and_remove_in_both_languages() {
+    fn local_meta(path: &str) -> Option<FieldSpec> {
+        if path.ends_with("occupiedZoneBasis") { Some(FieldSpec::new("Occupied zone basis", "Grundlage der Aufenthaltszone")) }
+        else if path.ends_with("headAirTemperatureC") { Some(FieldSpec::quantity("Head air temperature", "Lufttemperatur am Kopf", UnitId::Celsius)) }
+        else { Some(FieldSpec::quantity("Measurement", "Messwert", UnitId::Celsius)) }
+    }
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🌡️local-comfort.json")).unwrap();
+    let record = semio_framework_pack_json::from_json_str::<DslValue>(&fixture["record"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    for (locale, index) in [(Locale::En, 0), (Locale::De, 1)] {
+        let windows = TreeWindows::unhosted();
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: Some(local_meta), preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &record };
+        let path = "zones[id=zone-office].localThermalComfort";
+        let absent = project(render_node(&context, path, &DslValue::Null, 0).unwrap());
+        assert!(absent.contains(fixture["locales"][index]["add"].as_str().unwrap()) && absent.contains("setField"), "{absent}");
+        let present = project(render_node(&context, path, &record, 0).unwrap());
+        for key in ["head", "clear", "remove"] { assert!(present.contains(fixture["locales"][index][key].as_str().unwrap()), "{present}"); }
+        assert!(present.contains("headAirTemperatureC") && present.contains("floorSurfaceTemperatureC") && present.contains("setField"), "{present}");
+    }
+}
+
+#[test]
+fn omitted_optional_zone_records_remain_creatable() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let root = DslValue::Null;
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    let windows = TreeWindows::unhosted();
+    let context = InspectorContext { outliner: OutlinerContext { report: &report, locale: Locale::En, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root };
+    let rendered = project(entries_section(&context, "zones[id=zone-office]", "Zone".into(), &[], true, 0).unwrap());
+    assert!(rendered.contains("Add local comfort evidence") && rendered.contains("No hourly evidence"), "{rendered}");
+}
+
+#[test]
+fn omitted_inspection_evidence_remains_creatable_in_both_locales() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let root = DslValue::Null;
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    let windows = TreeWindows::unhosted();
+    for (locale, title) in [(Locale::En, "Add inspection evidence"), (Locale::De, "Inspektionsnachweise hinzufügen")] {
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root };
+        let rendered = project(entries_section(&context, "ventSystems[id=vent-central]", "Ventilation system".into(), &[], true, 0).unwrap());
+        for expected in [title, "setField", "inspectionEvidence", "originalDocuments", "subsequentAlterations", "supplyAirflowM3H", "extractAirflowM3H"] {
+            assert!(rendered.contains(expected), "{rendered}");
+        }
+    }
+}

@@ -1,0 +1,15 @@
+case	family	date	count	edits	expected
+before-edition	300	201701	2	2=4	scope
+before-addition	300	201812	2	2=4	2
+current-standing-or-hanging	300	201901	2	2=4	-
+current-hanging	300	201901	2	2=3	-
+reserved	300	201901	2	2=99	2
+manufacturer-min	300	201901	2	2=100	-
+manufacturer-max	300	201901	2	2=999	-
+out-of-range	300	201901	2	2=1000	2
+no-installation	300	201901	2	2= 	scope
+construction-before	400	201812	2	2=1	scope
+construction-both	400	201901	2	2=3	-
+construction-reserved	400	201901	2	2=4	2
+construction-vendor	400	201901	2	2=100	-
+construction-bad	400	201901	2	2=x	2

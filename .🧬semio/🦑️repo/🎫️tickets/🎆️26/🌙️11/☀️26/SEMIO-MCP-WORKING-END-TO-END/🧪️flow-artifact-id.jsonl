@@ -1,0 +1,11 @@
+{"name": "artifact_create", "expect": "INPUT_INVALID", "arguments": {"artifactId": "gap-note-{'code': 'NOT_FOUND', 'details': {}, 'message': 'no readable document', 'retryable': False}", "kind": "note.document"}}
+{"name": "artifact_create", "expect": "INPUT_INVALID", "arguments": {"artifactId": "a/b", "kind": "note.document"}}
+{"name": "artifact_create", "expect": "INPUT_INVALID", "arguments": {"artifactId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "kind": "note.document"}}
+{"name": "artifact_open", "expect": "INPUT_INVALID", "arguments": {"artifactId": "../x"}}
+{"name": "artifact_validate", "expect": "INPUT_INVALID", "arguments": {"artifactId": "a b"}}
+{"name": "artifact_snapshot", "expect": "INPUT_INVALID", "arguments": {"artifactId": "a%20b"}}
+{"name": "artifact_export", "expect": "INPUT_INVALID", "arguments": {"artifactId": "a?b"}}
+{"name": "inference_list", "expect": "INPUT_INVALID", "arguments": {"artifactId": "gap-note-{'code': 'NOT_FOUND', 'details': {}, 'message': 'no readable document', 'retryable': False}"}}
+{"name": "inference_get", "expect": "INPUT_INVALID", "arguments": {"artifactId": "a{b}", "inferenceSchema": "s.gis.gismap.inference"}}
+{"name":"inference_run","expect":"INPUT_INVALID","arguments":{"artifactId":"a b","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"cancellationId":"e2e-run-1","workUnits":1,"maximumElapsedMilliseconds":1000,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":1,"maximumCapacityBytes":1,"maximumReleaseBytes":1,"maximumDepth":1}}}
+{"name": "artifact_open", "expect": "NOT_FOUND", "arguments": {"artifactId": "no-such-artifact-1"}}

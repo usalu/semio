@@ -17,14 +17,20 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 const protocol=schema.$defs.Protocol.const;
 type ElasticImageProfileV1="graph"|"rust"|"products";
 type NativeImageRecoveryTargetV1=Readonly<{operation:"reclaim";profile:RepositoryCachePartitionIdV1}>|Readonly<{operation:"reclaim-wait";profile:"rust"}>|Readonly<{operation:"grow";profile:"rust"}>|Readonly<{operation:"regrow";profile:ElasticImageProfileV1}>;
-export type NativeRepoRecoveryPlanV1=Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release"}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
+export type NativeRepoRecoveryPlanV1=Readonly<{kind:"native-dependencies";target:"cargo";owner:string}>|Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release"}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
 export type NativeRepoRecoveryContextV1=Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>;
-export type NativeRepoRecoveryPortsV1=Readonly<{build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
+export type NativeRepoRecoveryPortsV1=Readonly<{nativeDependencies?:(context:NativeRepoRecoveryContextV1,target:"cargo")=>Promise<void>;build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
 
 /** 🎯️ Selects only fixed authored recovery commands, retaining ordinary graph semantics otherwise; the owner manifests are read through the lane a snapshot run executes in, because the implementation image of such a run admits only the lane's own files and refuses a read of the live tree.
  * @see ../../📸️snapshot/🧲️lane-bound/🟨️.mjs */
 export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
  if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
+ const dependencies=protocol.nativeDependencies;
+ if(target.length===2&&target[0]===dependencies.project&&target[1]===dependencies.target&&args.length===3&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
+  const observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root)),project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,unknown>};
+  if(project.name!==dependencies.project||validateJsonSchemaSubset(schema.$defs.NativeDependenciesTarget,project.targets?.[dependencies.target]).length)throw Error("Exact authored native dependencies target required");
+  return Object.freeze({kind:"native-dependencies",target:dependencies.kind as "cargo",owner:root});
+ }
  const hooks=protocol.terminalHooks;
  if(target.length===2&&target[0]===hooks.project&&Object.hasOwn(hooks.targets,target[1]!)){
   if(args.length!==2&&!(args.length===3&&args[2]==="--parallel=1"))return undefined;
@@ -100,7 +106,13 @@ export async function runNativeRepoRecoveryV1(root:string,args:readonly string[]
  if(plan.kind==="frontend"&&plan.mode!==undefined&&plan.mode!==(original.capabilities as {buildMode?:string}|undefined)?.buildMode)throw Error("Original native recovery build mode required");
  const ports=typeof source==="function"?await source(plan):source;
  checkResourceLeaseControl(phase);const context=Object.freeze({root:plan.owner,repoRoot:root,invocation:original,control:phase});
- if(plan.kind==="cache-reset"){if(!ports.reset)throw refuseBuildV1("invalid","bootstrap.exact-inactive-repository-cache-reset-owner-port");await ports.reset(context,plan.target);}
+ if(plan.kind==="native-dependencies"){
+  const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts"),authority=readOwnedBuildInvocationV1(root,original,args);
+  if(authority.workspaceRoot!==root||authority.originalRoot!==undefined&&authority.originalRoot!==root)throw Error("Original native dependencies checkout required");
+  if(!ports.nativeDependencies)throw Error("Exact native dependencies owner port required");
+  await ports.nativeDependencies(context,plan.target);
+ }
+ else if(plan.kind==="cache-reset"){if(!ports.reset)throw refuseBuildV1("invalid","bootstrap.exact-inactive-repository-cache-reset-owner-port");await ports.reset(context,plan.target);}
  else if(plan.kind==="terminal-hook"){
   const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts");
   const authority=readOwnedBuildInvocationV1(root,original,args);

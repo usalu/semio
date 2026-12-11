@@ -1,0 +1,50 @@
+[
+  {
+    "plugin": "layout",
+    "window": "blueprint",
+    "view": "blueprint",
+    "accepted": true,
+    "activation": "tool",
+    "value": "shapeRect"
+  },
+  {
+    "plugin": "layout",
+    "window": "blueprint",
+    "view": "blueprint",
+    "accepted": true,
+    "activation": "tool",
+    "value": null
+  },
+  {
+    "plugin": "layout",
+    "window": "blueprint",
+    "view": "other",
+    "accepted": false,
+    "activation": "tool",
+    "value": "shapeRect"
+  },
+  {
+    "plugin": "unrelated",
+    "window": "blueprint",
+    "view": "blueprint",
+    "accepted": false,
+    "activation": "tool",
+    "value": "shapeRect"
+  },
+  {
+    "plugin": "layout",
+    "window": "blueprint",
+    "view": "blueprint",
+    "activation": "utility",
+    "value": "pan",
+    "accepted": true
+  },
+  {
+    "plugin": "layout",
+    "window": "blueprint",
+    "view": "blueprint",
+    "activation": "utility",
+    "value": null,
+    "accepted": true
+  }
+]

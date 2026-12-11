@@ -36,7 +36,11 @@
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": true
+          "clearUnoccupiedVentilation": true,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

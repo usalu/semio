@@ -15,7 +15,25 @@ pub struct ArrayCreationTransfer {
     moved:bool,
 }
 
+/// 🪪 Identifies the exact captured insertion and formula across a paid owner transfer.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ArrayCreationTransferIdentity {
+    target: InsertionRevisionTarget,
+    formula: (usize, usize, usize),
+    hash: u64,
+}
+
 impl ArrayCreationTransfer {
+    /// 🔐 Reports the identity of an unmoved, settled creation proof.
+    pub fn identity(&self) -> Option<ArrayCreationTransferIdentity> {
+        (self.settled && !self.moved).then_some(ArrayCreationTransferIdentity { target: self.target, formula: self.formula, hash: self.hash })
+    }
+
+    /// 🔐 Checks the original issuer without requiring the source to remain current.
+    pub fn matches_source(&self, read: &OriginalWorksheetRead, cx: &StepContext<'_>) -> bool {
+        self.identity().is_some() && self.target.assembly_issuer(read, cx)
+    }
+
     /// 📏 Quotes retention of the original staged revision and formula identity.
     pub fn receive_demand()->RetirementDemand {
         RetirementDemand{copy_bytes:size_of::<Option<Self>>()+size_of::<bool>(),depth:1,..Default::default()}
@@ -43,6 +61,18 @@ impl ArrayCreationTransfer {
         })?;
         if complete{output.as_mut().expect("retained creation proof").settled=true;}
         Ok(complete)
+    }
+
+    /// 🔐 Rechecks the same staged creation and original preview before dependent cache authoring.
+    pub fn authenticate(&self, proof: &InsertionRevisionOutput, preview: &ArrayCreationPreview, generation: u64, revision: [u8; 32], owner: &Arc<XlsxSnapshot>, cx: &StepContext<'_>) -> Result<bool, ValueError> {
+        if !self.settled || self.moved { return Ok(false); }
+        let (read, digest, node, site, part) = proof.inverse_source(generation, revision, owner, cx)?;
+        let (original_part, _, original_site) = preview.revision_target(read.snapshot()).map_err(ValueError::invariant)?;
+        let formula = staged_formula(node, site).ok_or_else(|| ValueError::invariant("staged creation formula missing"))?;
+        Ok(self.target.assembly_issuer(read, cx) && (part, site) == (original_part, original_site)
+            && (part, site) == self.target.assembly_location() && digest.hash_value() == self.hash
+            && (formula.as_ptr() as usize, formula.len(), formula.capacity()) == self.formula
+            && preview.matches_transferred_anchor_formula(formula))
     }
 
     /// 🔢 Returns the staged hash from the accepted original proof.

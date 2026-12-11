@@ -1,0 +1,34 @@
+[
+  {
+    "selected": [
+      "beam-kvh-c24",
+      "unstocked-curated"
+    ],
+    "expected": [
+      "beam-kvh-c24"
+    ]
+  },
+  {
+    "selected": [
+      "unstocked-curated"
+    ],
+    "expected": []
+  },
+  {
+    "selected": [
+      "beam-steel-hea160",
+      "beam-kvh-c24",
+      "beam-kvh-c24"
+    ],
+    "expected": [
+      "beam-kvh-c24",
+      "beam-steel-hea160"
+    ]
+  },
+  {
+    "selected": [
+      "beam-steel-ipe200"
+    ],
+    "expected": []
+  }
+]

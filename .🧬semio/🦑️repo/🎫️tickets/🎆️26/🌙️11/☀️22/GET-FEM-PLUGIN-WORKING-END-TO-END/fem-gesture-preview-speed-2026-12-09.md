@@ -21,3 +21,17 @@ Per tick: dispatch 164 turns (354 first tick, constant, framework publication pa
 
 ## Status
 Running: 3D `gumball::` (cargo -j 2, log in generated/gp/f3d.log). Still to run: transient crate tests, `plain_fixed_array`, value retirement/derive/persistent regression tests. Residual: tick dispatch 164 turns belongs to command publication (other agent's batching).
+
+## Update 2026-12-10: the two red 3D gumball laws (native, C:\t\gb, -j 3)
+Verdict: the unfinished 3D work, not a preview regression and not the command-cost changes. The 3D editor_app run was 10 passed, 2 failed; the bounds were never the problem.
+- `a_snapshot_is_cold...`: the demo snapshot quoted every field cold except `combinations` (`None`): the 3D `FemCombination.terms` is a `BTreeMap<String, f64>` and the framework had no cold quote for `BTreeMap`. The 2D combination terms are a `Vec`, which is why 2D was green.
+- `a_pointer_tick_costs...`: the snapshot was not cold, so the superseded preview retired row by row (measured 32 steps in the model render, 15 in the results render, bound 2). Same root cause.
+- Fix (production, framework): `RetireOwned for BTreeMap<K, V>` now quotes and releases cold when every key and value is cold (sum of their quotes, at most `COLD_ELEMENT_SCAN` entries, node backing not priced, as in its cursor doc). Law `an_ordered_map_of_cold_entries_is_cold_and_releases_exactly_its_quote` in `retirement/array/tests/plain.rs` (binary `plain_fixed_array`).
+- Bounds unchanged (`RENDER_TURNS_MAX` 8, `PREVIEW_STEPS_PER_TICK_MAX` 2). The command-cost changes did not move any count; nothing was relaxed.
+- Obsolete expectation fixed: `primitive_fixed_array_batches_and_denies_without_moving` asserted `copied_bytes == copied_items*slot+header`, but the plain-array cursor reports ONE item per block of many slots (documented on `FixedArray`, and the sibling law `primitive_fixed_array_closes_without_per_item_cursor_birth` asserts `copied_items == 1`). It now asserts `copied_items == 1` and a whole number of slots after the header.
+
+## Results
+- 3D `gumball::` 12/12 green (editor_app). 2D `gumball::` 13/13 green. 2D transient crate 3/3.
+- `plain_fixed_array` 4/4, derive `cold_owner_quote` green, value-retirement crate all green.
+- `semio-framework-value-persistent` lib: 22 passed, 3 failed, none in the gumball path: two `traversal` laws spawn bun and fail on a missing module (`...native-build/storage/image/drain`, peer work in the repo tooling); `borrowed_immutable_observations_...` asserts the controlled frame shows its payload page at turn 1 over a plain `Row(i64)` (likely made obsolete by derive cold quotes; not investigated, not touched).
+- 3D editor `--lib transient` could not be built: a peer is mid-edit in `semio-framework-artifact-reference` (`ArtifactDialect: ToValue` errors). Retry when that settles.

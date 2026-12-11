@@ -2,6 +2,148 @@
  "code": "en1995",
  "standard": "EN 1995",
  "spec": "📐️specs/en1995-en1996-target.md",
+ "sections": [
+  {
+   "id": "materials-and-factors",
+   "title": {
+    "en": "Materials and design factors",
+    "de": "Werkstoffe und Bemessungsbeiwerte"
+   },
+   "specIds": [
+    "T-01",
+    "T-02",
+    "T-03",
+    "T-04",
+    "T-05",
+    "T-06"
+   ]
+  },
+  {
+   "id": "member-strength",
+   "title": {
+    "en": "Member strength",
+    "de": "Bauteiltragfähigkeit"
+   },
+   "specIds": [
+    "T-10",
+    "T-11",
+    "T-12",
+    "T-13",
+    "T-14",
+    "T-15",
+    "T-16",
+    "T-17",
+    "T-18",
+    "T-30",
+    "T-31",
+    "T-32",
+    "T-33",
+    "T-45",
+    "T-46",
+    "T-50"
+   ]
+  },
+  {
+   "id": "stability",
+   "title": {
+    "en": "Member stability",
+    "de": "Bauteilstabilität"
+   },
+   "specIds": [
+    "T-20",
+    "T-21",
+    "T-22",
+    "T-23",
+    "T-24"
+   ]
+  },
+  {
+   "id": "deflection-and-vibration",
+   "title": {
+    "en": "Deflection and vibration",
+    "de": "Durchbiegung und Schwingungen"
+   },
+   "specIds": [
+    "T-60",
+    "T-61",
+    "T-62",
+    "T-63",
+    "T-64",
+    "T-65"
+   ]
+  },
+  {
+   "id": "connections",
+   "title": {
+    "en": "Connections and fasteners",
+    "de": "Verbindungen und Verbindungsmittel"
+   },
+   "specIds": [
+    "T-70",
+    "T-71",
+    "T-72",
+    "T-73",
+    "T-74",
+    "T-75",
+    "T-76",
+    "T-77",
+    "T-78",
+    "T-79",
+    "T-80",
+    "T-81",
+    "T-82",
+    "T-83"
+   ]
+  },
+  {
+   "id": "assemblies",
+   "title": {
+    "en": "Built-up members and structural systems",
+    "de": "Zusammengesetzte Bauteile und Tragsysteme"
+   },
+   "specIds": [
+    "T-90",
+    "T-91",
+    "T-92",
+    "T-93",
+    "T-94",
+    "T-95",
+    "T-96",
+    "T-97",
+    "T-98"
+   ]
+  },
+  {
+   "id": "fire",
+   "title": {
+    "en": "Fire design",
+    "de": "Brandbemessung"
+   },
+   "specIds": [
+    "T-100",
+    "T-101",
+    "T-102",
+    "T-103",
+    "T-104",
+    "T-105"
+   ]
+  },
+  {
+   "id": "bridges",
+   "title": {
+    "en": "Timber bridges",
+    "de": "Holzbrücken"
+   },
+   "specIds": [
+    "T-66",
+    "T-120",
+    "T-121",
+    "T-122",
+    "T-123",
+    "T-124"
+   ]
+  }
+ ],
  "specIds": [
   "T-01",
   "T-02",

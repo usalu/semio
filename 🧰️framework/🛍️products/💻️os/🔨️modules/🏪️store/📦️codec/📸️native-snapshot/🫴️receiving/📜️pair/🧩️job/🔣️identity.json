@@ -1,0 +1,7 @@
+{
+  "document": "document-a",
+  "schema": "layout.layout",
+  "kind": "s.layout.layout",
+  "standard": "1",
+  "subset": "*"
+}

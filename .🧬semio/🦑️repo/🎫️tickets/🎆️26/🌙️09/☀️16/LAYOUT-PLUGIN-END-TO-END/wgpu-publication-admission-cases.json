@@ -1,0 +1,26 @@
+[
+  {
+    "name": "frozen-module",
+    "unchanged": true,
+    "bundles": false,
+    "allowed": true
+  },
+  {
+    "name": "replaced-module",
+    "unchanged": false,
+    "bundles": false,
+    "allowed": false
+  },
+  {
+    "name": "frozen-bundles",
+    "unchanged": true,
+    "bundles": true,
+    "allowed": true
+  },
+  {
+    "name": "replaced-bundles",
+    "unchanged": false,
+    "bundles": true,
+    "allowed": false
+  }
+]

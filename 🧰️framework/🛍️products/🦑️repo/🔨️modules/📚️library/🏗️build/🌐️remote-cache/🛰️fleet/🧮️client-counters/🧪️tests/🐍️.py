@@ -1,4 +1,4 @@
-"""🧮️ Independent model of what one answer of the cache server counts as on the client: the path must be `[/<instance>]/ac/<digest>`, `[/<instance>]/cas/<digest>` (Bazel) or `[/<instance>]/v1/cache/<hash>` (Nx), nothing else is a cache access; a status of 0 (no answer), 401, 403, 429, 502, 503, 504 or 507 is a refusal; otherwise a read with 2xx is a hit and with 404 a miss, a write with 409 a conflict and with 2xx a put; anything else is not counted. Reads {"cases": [{url, method, status}]} from stdin and writes {"results": [...]}.
+"""🧮️ Independent model of what one answer of the cache server counts as on the client: the path must be `[/<instance>]/ac/<digest>`, `[/<instance>]/cas/<digest>` (Bazel) or `[/<instance>]/v1/cache/<hash>` (Nx), nothing else is a cache access; a status of 0 (no answer), 401, 403, 429, 502, 503, 504 or 507 is a refusal with a reason (unauthorized, forbidden, throttled, busy, full, gateway, timeout for no answer after a TimeoutError, unreachable for no other answer); otherwise a read with 2xx is a hit and with 404 a miss, a write with 409 a conflict and with 2xx a put; anything else is not counted. Reads {"cases": [{url, method, status}]} from stdin and writes {"results": [...]}.
 Der unabhängige Rechner dessen, was eine Antwort des Cache-Servers beim Client zählt."""
 import json
 import sys
@@ -7,7 +7,13 @@ from urllib.parse import urlparse
 REFUSING = {0, 401, 403, 429, 502, 503, 504, 507}
 
 
-def classify(url, method, status):
+def reason(status, failure):
+    if status == 0:
+        return "timeout" if failure == "TimeoutError" else "unreachable"
+    return {401: "unauthorized", 403: "forbidden", 429: "throttled", 503: "busy", 507: "full", 502: "gateway", 504: "gateway"}[status]
+
+
+def classify(url, method, status, failure=None):
     try:
         parsed = urlparse(url)
         if not parsed.scheme or not parsed.netloc:
@@ -31,7 +37,7 @@ def classify(url, method, status):
     read = method in ("GET", "HEAD")
     write = method in ("PUT", "POST")
     if status in REFUSING:
-        return {"kind": kind, "outcome": "refused"}
+        return {"kind": kind, "outcome": "refused", "reason": reason(status, failure)}
     if read and 200 <= status < 300:
         return {"kind": kind, "outcome": "hits"}
     if read and status == 404:
@@ -44,4 +50,4 @@ def classify(url, method, status):
 
 
 payload = json.load(sys.stdin)
-json.dump({"results": [classify(case["url"], case["method"].upper(), case["status"]) for case in payload["cases"]]}, sys.stdout)
+json.dump({"results": [classify(case["url"], case["method"].upper(), case["status"], case.get("failure")) for case in payload["cases"]]}, sys.stdout)

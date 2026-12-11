@@ -53,3 +53,21 @@ fn transform_utility_arms_the_gumball_over_the_selection() {
     assert!(record.get("transformMode").is_none(), "no gumball descriptor without the transform utility");
     assert_eq!(record.get("ids").and_then(semio_framework_pack_json::Value::as_array).map(Vec::len), Some(1));
 }
+
+/// 🫧️ A selection command publishes no scene packet: the spine of the model scene is byte-identical before and after a pick, the only lane that differs is the overlay selection carrier, and its delta is a fraction of the structure lanes.
+#[test]
+fn a_selection_change_publishes_only_the_overlay_selection_lane() {
+    use semio_ui_scene::SceneDoc;
+    let doc = crate::context::Retiring::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("bundled demo loads"));
+    let window = Fem3dModelWindowConfig::default();
+    let before = model_scene(&doc, &window, &Fem3dInteractionSnapshot::default(), false, semio_plugin::Locale::En).unwrap();
+    let picked = model_scene(&doc, &window, &Fem3dInteractionSnapshot::selecting([semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target("node", "n20_l1").unwrap()]), false, semio_plugin::Locale::En).unwrap();
+    let (before_spine, before_lanes) = before.split_lanes();
+    let (picked_spine, picked_lanes) = picked.split_lanes();
+    assert_eq!(before_spine.encode_pack().unwrap(), picked_spine.encode_pack().unwrap(), "no scene packet may be republished by a selection");
+    let changed: Vec<&str> = before_lanes.iter().zip(&picked_lanes).filter(|(a, b)| a != b).map(|(a, _)| a.key).collect();
+    assert_eq!(changed, vec![semio_ui_scene::World3dSceneLane::Selection.body_key()]);
+    let delta: usize = picked_lanes.iter().filter(|lane| lane.key == semio_ui_scene::World3dSceneLane::Selection.body_key()).map(|lane| lane.payload.len()).sum();
+    let structure: usize = picked_lanes.iter().filter(|lane| lane.key != semio_ui_scene::World3dSceneLane::Selection.body_key()).map(|lane| lane.payload.len()).sum();
+    assert!(delta < 1024 && delta * 10 < structure, "the selection delta ({delta} B) stays bounded and small against the structure ({structure} B)");
+}

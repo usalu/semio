@@ -350,7 +350,7 @@ impl semio_framework_value::FromValue for InteractionTarget {
 /// bound fan-out. Drop them once those call sites move to `ToValue`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DomainSelection {
     #[value(default, skip_serializing_if = "Option::is_none")]

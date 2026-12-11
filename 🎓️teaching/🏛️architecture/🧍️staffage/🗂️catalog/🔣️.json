@@ -118,6 +118,19 @@
         "de": "Tragende Bauteile, Öffnungen und Verglasungen mit Lastzuständen, Wanderlast-Clips und Auflagermodellen."
       },
       "folder": "🧱️components"
+    },
+    {
+      "id": "houses",
+      "emoji": "🏠️",
+      "title": {
+        "en": "Single-Family Houses",
+        "de": "Einfamilienhäuser"
+      },
+      "description": {
+        "en": "Modern asymmetric single-family houses with long cantilevers, curved colourful pipes as columns and railings, flat roofs, pools, verandas and rooftop courts, each on its modelled terrain with floor plans, sections and elevations.",
+        "de": "Moderne asymmetrische Einfamilienhäuser mit weiten Auskragungen, geschwungenen farbigen Rohren als Stützen und Geländer, Flachdächern, Pools, Veranden und Sportfeldern auf dem Dach, jeweils auf modelliertem Gelände mit Grundrissen, Schnitten und Ansichten."
+      },
+      "folder": "🏠️houses"
     }
   ],
   "collections": [
@@ -708,6 +721,27 @@
       "assets": [
         "volleyball-player"
       ]
+    },
+    {
+      "id": "single-family-houses",
+      "title": {
+        "en": "Single-Family Houses",
+        "de": "Einfamilienhäuser"
+      },
+      "description": {
+        "en": "Modern asymmetric single-family houses with long cantilevers, curved colourful pipes as columns and railings, flat roofs, loggias, pools, verandas and rooftop courts, each on its modelled terrain with floor plans, sections and elevations.",
+        "de": "Moderne asymmetrische Einfamilienhäuser mit weiten Auskragungen, geschwungenen farbigen Rohren als Stützen und Geländer, Flachdächern, Loggien, Pools, Veranden und Sportfeldern auf dem Dach, jeweils auf modelliertem Gelände mit Grundrissen, Schnitten und Ansichten."
+      },
+      "assets": [
+        "slope-cantilever-house",
+        "twin-cantilever-house",
+        "street-court-house",
+        "garden-veranda-house",
+        "courtyard-pool-house",
+        "hillside-badminton-house",
+        "corner-football-house",
+        "stacked-box-house"
+      ]
     }
   ],
   "entries": [
@@ -982,7 +1016,16 @@
         "toe-off",
         "crouch",
         "jump-takeoff",
-        "jump-apex"
+        "jump-apex",
+        "jump-release",
+        "jump-extension",
+        "jump-rise",
+        "jump-gather",
+        "jump-unfold",
+        "jump-fall",
+        "jump-approach",
+        "jump-reach",
+        "jump-touchdown"
       ],
       "clips": [
         "sprint-cycle",
@@ -1291,7 +1334,8 @@
         "pushing-stroller",
         "pausing-with-stroller",
         "checking-child",
-        "kerb-tilt"
+        "kerb-tilt",
+        "front-wheels-on-kerb"
       ],
       "clips": [
         "push-walk",
@@ -5661,6 +5705,12 @@
       "poses": [
         "pushing-bicycle",
         "standing-with-bicycle",
+        "parking-touchdown",
+        "parking-takes-weight",
+        "parking-raises-wheel",
+        "parking-rocks-back",
+        "parking-over-centre",
+        "parking-settles",
         "lifting-onto-stand"
       ],
       "clips": [
@@ -5844,7 +5894,8 @@
         "quad-stretch",
         "side-bend",
         "hamstring-stretch",
-        "ready"
+        "ready",
+        "heel-step"
       ],
       "clips": [
         "stretch-routine",
@@ -5897,8 +5948,8 @@
         "en": "Person Sweeping",
         "de": "Kehrende Person"
       },
-      "heightM": 1.665,
-      "widthM": 1.326,
+      "heightM": 1.638,
+      "widthM": 1.32,
       "powerW": 321.4,
       "poses": [
         "push-start",
@@ -16460,7 +16511,8 @@
         "stored",
         "lifted",
         "reinstalled",
-        "reinstalled-point-load"
+        "reinstalled-point-load",
+        "mid-lift"
       ],
       "clips": [
         "lift",
@@ -16554,6 +16606,460 @@
       "distinction": {
         "en": "A EUR pallet (1200 x 800 mm) of 168 reclaimed clay plain tiles 155 x 375 mm with segmental cut, standing on their long edge in strapped bundles of 14 in two tiers on roof battens, their 150 mm exposed tails darkened by lichen and their nibs still intact; fifteen of them rehung as a 45-degree double-lap patch on 150 mm gauge battens.",
         "de": "Eine EUR-Palette (1200 x 800 mm) mit 168 gebrauchten Biberschwanzziegeln aus Ton 155 x 375 mm mit Segmentschnitt, hochkant auf der Langkante in umreiften Bündeln zu 14 in zwei Lagen auf Dachlatten, ihre sichtbaren Füße von 150 mm von Flechten gedunkelt und ihre Nasen noch ganz; fünfzehn davon wieder als Doppeldeckung unter 45 Grad auf Latten mit 150 mm Lattweite gehängt."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "slope-cantilever-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Slope Cantilever House",
+        "de": "Hanghaus mit Auskragung"
+      },
+      "heightM": 11.15,
+      "widthM": 28,
+      "powerW": 4150,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open",
+        "swing-out"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "swing",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only house whose 6 x 18 m upper box shoots 10 m over a 25 % slope as a storey-high concrete bridge wall with a row of tiny square windows, a swing under its soffit, a signal-red pipe touching its tip and an infinity pool along the low bar across the hill.",
+        "de": "Das einzige Haus, dessen 6 x 18 m grosser oberer Kasten als geschosshohe Brückenwand aus Beton mit einer Reihe kleiner quadratischer Fenster 10 m über einen Hang von 25 % auskragt, mit Schaukel unter der Untersicht, signalrotem Rohr an der Spitze und Infinity-Pool entlang des niedrigen Riegels quer zum Hang."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "twin-cantilever-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Twin Cantilever House",
+        "de": "Haus mit Doppelauskragung"
+      },
+      "heightM": 10.65,
+      "widthM": 28,
+      "powerW": 3730,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open",
+        "swing-out"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "swing",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only house whose upper storey is a 22 m bar crossing an 8 m ground bar at right angles and cantilevering 7 m over the garden and 4 m over the street, with a swing under the long cantilever and a curved pure-orange pipe railing around its roof balcony.",
+        "de": "Das einzige Haus, dessen Obergeschoss als 22 m langer Riegel einen 8 m tiefen Erdgeschossriegel rechtwinklig kreuzt und 7 m über den Garten sowie 4 m über die Strasse auskragt, mit Schaukel unter der langen Auskragung und gebogenem reinorangem Rohrgeländer um den Dachbalkon."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "street-court-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Street House with Rooftop Court",
+        "de": "Stadthaus mit Dachsportfeld"
+      },
+      "heightM": 15.5,
+      "widthM": 40,
+      "powerW": 3400,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only house flush to a street on a narrow plain plot: its dark top storey is shifted 4 m out over the entrance as two storey-high bridge walls, and the whole flat roof is a basketball half-court under seven cobalt-blue pipe arches with a net.",
+        "de": "Das einzige Haus bündig an einer Strasse auf einer schmalen ebenen Parzelle: Sein dunkles Obergeschoss ist als zwei geschosshohe Brückenwände 4 m über den Eingang hinausgeschoben, und das ganze Flachdach ist ein Basketball-Halbfeld unter sieben kobaltblauen Rohrbögen mit Netz."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "garden-veranda-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Garden Veranda House",
+        "de": "Gartenhaus mit Veranda"
+      },
+      "heightM": 7.23415,
+      "widthM": 32,
+      "powerW": 3400,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "The only L-shaped bungalow: a single storey on a plain garden plot whose living bar cantilevers 5 m over the lawn, with a larch veranda that follows both inner faces of the L down to its steps and one traffic-yellow curved pipe that is the column under the cantilever tip and then the railing of the roof balcony above it.",
+        "de": "Der einzige L-förmige Bungalow: ein Geschoss auf ebenem Gartengrundstück, dessen Wohnriegel 5 m über den Rasen auskragt, mit einer Lärchenveranda, die beiden Innenseiten des L bis zu ihren Stufen folgt, und einem verkehrsgelben gebogenen Rohr, das Stütze unter der Kragarmspitze und danach Geländer des Dachbalkons darüber ist."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "courtyard-pool-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Courtyard Pool House",
+        "de": "Patiohaus mit Pool"
+      },
+      "heightM": 8.8,
+      "widthM": 32,
+      "powerW": 4350,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A one-storey U-shaped house on a plain plot wraps a wooden veranda and curved magenta pipe columns around a pool courtyard, with its east arm cantilevering 4 m over the pool end under a railed roof balcony and a cellar under the west arm only.",
+        "de": "Ein eingeschossiges U-förmiges Haus auf ebenem Grundstück legt eine Holzveranda und geschwungene magentafarbene Rohrstützen um einen Poolhof, sein Ostflügel kragt 4 m über das Poolende unter einem Dachbalkon mit Rohrgeländer aus, und nur der Westflügel ist unterkellert."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "hillside-badminton-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Hillside House with Badminton Roof",
+        "de": "Hanghaus mit Badmintondach"
+      },
+      "heightM": 20.52,
+      "widthM": 22,
+      "powerW": 3600,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A hillside house on a 40 % slope whose three storeys each step 3 m forward over the one below, carrying a rooftop badminton court vaulted by emerald-green pipe arches and a net.",
+        "de": "Ein Hanghaus am 40-%-Hang, dessen drei Geschosse je 3 m über das darunterliegende vorspringen und ein Badmintonfeld auf dem Dach tragen, überwölbt von smaragdgrünen Rohrbögen mit Netz."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "corner-football-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Corner House with Football Roof",
+        "de": "Eckhaus mit Fussballdach"
+      },
+      "heightM": 13.75,
+      "widthM": 49.569,
+      "powerW": 4950,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open",
+        "swing-out"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "swing",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "A two-storey house on a street corner with a 75 degree plan carries a five-a-side football pitch of 20 x 12 m on its roof inside a cage of curved turquoise pipes and a net, its bridge-walled upper storey with tiny square windows cantilevers 8 m over carport and entrance with a swing hanging under it, and a plunge pool lies in the side garden.",
+        "de": "Ein zweigeschossiges Haus an einer Strassenecke mit 75-Grad-Grundriss trägt auf dem Dach ein Kleinfeld-Fussballfeld von 20 x 12 m in einem Käfig aus gebogenen türkisfarbenen Rohren mit Netz, sein Obergeschoss aus Brückenwänden mit winzigen quadratischen Fenstern kragt 8 m über Carport und Eingang aus, darunter hängt eine Schaukel, und im Seitengarten liegt ein Tauchbecken."
+      },
+      "completion": "authored"
+    },
+    {
+      "id": "stacked-box-house",
+      "category": "houses",
+      "styles": [
+        "realistic"
+      ],
+      "title": {
+        "en": "Stacked Box House",
+        "de": "Haus aus gestapelten Boxen"
+      },
+      "heightM": 15.85,
+      "widthM": 32,
+      "powerW": 4150,
+      "poses": [
+        "self-weight",
+        "live-load",
+        "snow",
+        "wind",
+        "glazing-open"
+      ],
+      "clips": [
+        "sun-and-shade",
+        "doors-open",
+        "load-ramp"
+      ],
+      "representations": {
+        "50": "authored",
+        "100": "authored",
+        "200": "authored",
+        "500": "authored"
+      },
+      "symbols": [],
+      "analytics": [
+        "thermal",
+        "structural"
+      ],
+      "exports": [
+        "svg",
+        "pdf",
+        "dxf",
+        "dwg",
+        "png-sequence",
+        "mp4",
+        "webm",
+        "component",
+        "glb",
+        "fbx",
+        "model",
+        "model-zip"
+      ],
+      "distinction": {
+        "en": "Three white boxes on a 15 % slope, each turned 15 degrees against the one below about one stair, with a signal-violet pipe that is the railing of the middle balcony before it props the top box, a pool parallel to the bottom box and a larch veranda cut to the angle of the middle box.",
+        "de": "Drei weisse Boxen an einem 15-%-Hang, jede um 15 Grad gegen die untere um eine Treppe gedreht, mit einem signalvioletten Rohr, das Geländer des mittleren Balkons ist, bevor es die obere Box stützt, einem Pool parallel zur unteren Box und einer Lärchenveranda im Winkel der mittleren Box."
       },
       "completion": "authored"
     },
@@ -18132,7 +18638,8 @@
         "stored",
         "carried",
         "in-use",
-        "newborn"
+        "newborn",
+        "mid-lift"
       ],
       "clips": [
         "carry",
@@ -20196,7 +20703,8 @@
         "stored",
         "case-closed",
         "carried",
-        "played"
+        "played",
+        "mid-lift"
       ],
       "clips": [
         "open-case",

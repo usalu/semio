@@ -1,0 +1,7 @@
+# Installer Lock Settlement Custody
+
+The release capture settles Cargo locks in its private staging directory before computing and sealing the snapshot digest. Its default settler launches Cargo offline with the ambient home, before the compiler store is admitted. A warning from that step does not itself fail capture: normal snapshot settlement reports the failure and retains the captured lock.
+
+The existing compiler store binds the pinned toolchain and managed Cargo home to the Original invocation, storage reservation, mode, and cancellation control. The existing Cargo resolution owner accepts a distinct staged source root while retaining the Original live workspace, holds the registry shared lease and compiler writer custody, and validates compiler configuration. Resolution consumption skips the workspace-source recheck, so a private staged lock update need not invalidate its view. Capture calls the settler before taking a per-generation lease; the stage is private at that point.
+
+A safe installer-specific integration would have to bind the staged manifest to the exact manifest selected by the release capture, keep the staged path within that stage, retain the Original network grant while explicitly requesting offline resolution, and route both lock-check and lock-generation commands through the admitted view. Store admission would occur inside capture and can fail or wait independently; no existing complete adapter establishes these requirements automatically. No code change was made while the current installation is making progress.

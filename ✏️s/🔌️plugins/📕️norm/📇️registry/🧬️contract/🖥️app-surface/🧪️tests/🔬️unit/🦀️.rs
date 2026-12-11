@@ -666,8 +666,62 @@ fn sample_catalogue_table(rows: usize) -> CatalogueTable {
 }
 
 fn project_catalogue(tables: &[CatalogueTable], locale: Locale, windows: &TreeWindows<'_>) -> String {
-    let node = render_catalogue(&[], tables, locale, "norm.catalogue", windows).expect("catalogue");
+    let node = render_catalogue(&[], tables, locale, "norm.catalogue", windows, None).expect("catalogue");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project")
+}
+
+#[test]
+fn catalogue_clauses_link_to_the_current_assessment_in_both_languages() {
+    use semio_plugin::TREE_WINDOW_PATH_SEPARATOR;
+    use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    const BODY: &str = "norm.mock.catalogue";
+    const SECTION: &str = "norm-catalogue.table-clauses";
+    let mut report = CheckReport::default();
+    for id in ["en1997.7.6.2.bearing.B", "project.en1997.7.6.2.sliding.A", "project.hyd.A", "unrelated.other"] {
+        let mut check = demo_check("7.6.2");
+        check.id = id.into();
+        check.explanation = semio_s_plugin_norm_compliance::LocalizedCopy::new("Evidence for this result", "Nachweis für dieses Ergebnis");
+        report.push(check);
+    }
+    for line in include_str!("🧫️fixtures/catalogue-live-checks.tsv").lines().skip(1) {
+        let mut fields = line.split('\t');
+        let id = fields.next().unwrap();
+        let fragments: &'static [&'static str] = fields.next().unwrap().split(',').collect::<Vec<_>>().leak();
+        let expected = fields.next().unwrap();
+        let items: &'static [SpecTrace] = vec![SpecTrace::new(id, "EN 1997 7.6.2", "Footing", Realisation::Check(fragments), SpecText::new("Assessment evidence", "Nachweise zur Bewertung"))].leak();
+        let trace = SpecTraceTable { code: "en1997", standard: "EN 1997", spec: "", spec_ids: &[], items };
+        let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "clauses", designation: None, title: SpecText::new("Clauses", "Abschnitte"), rows: &[0] }]);
+        let request = |node_key: String| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset: 0, rows: 8 };
+        for locale in [Locale::En, Locale::De] {
+            let view = ViewModel {
+                tree_windows: vec![request(SECTION.into()), request(format!("{SECTION}{TREE_WINDOW_PATH_SEPARATOR}{SECTION}.{id}"))],
+                tree_viewport_rows: Some(12),
+                ..ViewModel::new(locale, semio_ui_locale::Terminology::Native)
+            };
+            let windows = TreeWindows::for_body(&view, BODY);
+            let node = render_catalogue(&[], &tables, locale, "norm.catalogue", &windows, Some(CatalogueAssessment { report: &report, settled: true })).expect("catalogue checks");
+            let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+            assert!(!output.contains("unrelated.other"), "{output}");
+            if expected == "-" {
+                let unavailable = if locale == Locale::En { "No corresponding results" } else { "Keine zugehörigen Ergebnisse" };
+                assert!(output.contains(unavailable), "{output}");
+                assert!(!output.contains("setSelectedCheckId"), "{output}");
+                let windows = TreeWindows::for_body(&view, BODY);
+                let node = render_catalogue(&[], &tables, locale, "norm.catalogue", &windows, Some(CatalogueAssessment { report: &report, settled: false })).expect("pending catalogue checks");
+                let pending = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+                let in_progress = if locale == Locale::En { "Assessment in progress" } else { "Bewertung läuft" };
+                assert!(pending.contains(in_progress) && !pending.contains(unavailable), "{pending}");
+            } else {
+                assert_eq!(output.matches("setSelectedCheckId").count(), expected.split(',').count(), "{output}");
+                let evidence = if locale == Locale::En { "Evidence for this result" } else { "Nachweis für dieses Ergebnis" };
+                assert!(output.contains(evidence), "{output}");
+                for id in expected.split(',') {
+                    assert!(output.contains(id), "{output}");
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -972,5 +1026,48 @@ fn layout_windows_carry_no_single_language_title_so_the_localized_kind_label_gov
         let mut found = Vec::new();
         titles(&visual_layout("en1990", device).root, &mut found);
         assert!(found.len() >= 3 && found.iter().all(Option::is_none), "{device:?}: {found:?}");
+    }
+}
+
+
+#[test]
+fn catalogue_design_case_rows_link_only_current_matching_results() {
+    use semio_plugin::TREE_WINDOW_PATH_SEPARATOR;
+    use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
+    use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+    use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult};
+    struct Cases;
+    impl CaseCatalogue for Cases {
+        fn entries() -> Vec<CaseEntry> { vec![CaseEntry { id: "beam", part: "1", clause: "1", en: "Beam", de: "Balken", inputs: &[], geometry: None }, CaseEntry { id: "column", part: "1", clause: "2", en: "Column", de: "Stütze", inputs: &[], geometry: None }] }
+        fn vocabulary() -> &'static [InputSpec] { &[] }
+        fn evaluate(_: &CaseEntry, _: AnnexChoice, _: &DesignCase) -> Vec<CheckResult> { Vec::new() }
+    }
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    const BODY: &str = "norm.mock.catalogue";
+    const SECTION: &str = "norm-catalogue.table-cases";
+    let row = |id: &str, entry: &str| CaseRow { id: id.into(), entry_id: entry.into(), label_en: id.into(), label_de: id.into(), numbers: vec![], texts: vec![] };
+    let rows = vec![row("case-1", "beam"), row("case-10", "column")];
+    let mut report = CheckReport::default();
+    for (id, path) in [("result.exact", "cases[id=case-1]"), ("result.member", "cases[id=case-1].numbers[id=load].value"), ("result.wrong-entry", "cases[id=case-10]"), ("result.old", "cases[id=old]"), ("result.unrelated", "zones[id=case-1]")] {
+        let mut check = demo_check(id); check.id = id.into(); check.subject.path = path.into(); report.push(check);
+    }
+    let items: &'static [SpecTrace] = vec![SpecTrace::new("CASE", "EN DEMO §1", "Beam", Realisation::DesignCase("beam"), SpecText::new("Beam design", "Balkenbemessung"))].leak();
+    let trace = SpecTraceTable { code: "demo", standard: "EN DEMO", spec: "", spec_ids: &[], items };
+    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "cases", designation: None, title: SpecText::new("Cases", "Fälle"), rows: &[0] }]);
+    for locale in [Locale::En, Locale::De] {
+        let request = |node_key: String, offset| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset, rows: 8 };
+        let path = format!("{SECTION}{TREE_WINDOW_PATH_SEPARATOR}{SECTION}.CASE");
+        let view = ViewModel { tree_windows: vec![request(SECTION.into(), 0), request(path.clone(), 0)], tree_viewport_rows: Some(12), ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+        let windows = TreeWindows::for_body(&view, BODY);
+        let node = render_catalogue_with_case_browser::<Cases>(&[], &tables, &rows, locale, "norm.catalogue", &windows, Some(CatalogueAssessment { report: &report, settled: true })).expect("case catalogue");
+        let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+        assert_eq!(output.matches("setSelectedCheckId").count(), 2, "{output}");
+        assert!(output.contains("result.exact") && output.contains("result.member"), "{output}");
+        assert!(!output.contains("result.wrong-entry") && !output.contains("result.old") && !output.contains("result.unrelated"), "{output}");
+        assert!(output.contains(if locale == Locale::En { "Add case" } else { "Fall hinzufügen" }), "{output}");
+        let view = ViewModel { tree_windows: vec![request(SECTION.into(), 0), request(path, 2)], tree_viewport_rows: Some(2), ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+        let node = render_catalogue_with_case_browser::<Cases>(&[], &tables, &rows, locale, "norm.catalogue", &TreeWindows::for_body(&view, BODY), Some(CatalogueAssessment { report: &report, settled: true })).expect("windowed case catalogue");
+        let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+        assert!(!output.contains("norm-catalogue.case-add.cases.CASE"), "off-window add must not be built: {output}");
     }
 }

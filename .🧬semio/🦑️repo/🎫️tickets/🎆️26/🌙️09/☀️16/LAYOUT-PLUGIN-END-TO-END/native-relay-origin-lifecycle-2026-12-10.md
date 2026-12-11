@@ -1,0 +1,5 @@
+# Native Relay Origin Lifecycle
+
+The Source-bound `origin_registry::GuestRelayOwnedOrigin` registers one exact runtime and compiled origin, retains its Source identity across turns, and retires that entry through the same Source. The operation and admission expose `close_with_owned_origin`. Operation cleanup returns all native Homes and other contents before origin retirement, then closes the Source; refused admission closes its registered origin before the Source. Callers must use these owned close paths and keep the original runtime and compiled parent alive. Registration failure before an origin is returned requires closing the partially bound owner through the original driver before closing that driver.
+
+The neutral lifecycle fixture passes five cases and is schema-validated by Ajv. It is an independent ordering model, not an executed native runtime test. A pinned nightly rustfmt check was queued but canceled while the managed memory floor prevented admission; Rust typecheck and hosted execution remain unverified. The plugin-call runner integration is in progress separately.

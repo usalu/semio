@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {"id": "first read is stable", "attempts": 3, "observations": ["stable"], "outcome": "stable", "used": 1},
+    {"id": "torn then stable", "attempts": 3, "observations": ["torn", "stable"], "outcome": "stable", "used": 2},
+    {"id": "moved then stable on the last attempt", "attempts": 3, "observations": ["moved", "moved", "stable"], "outcome": "stable", "used": 3},
+    {"id": "moved on every attempt is churned", "attempts": 3, "observations": ["moved", "moved", "moved"], "outcome": "churned", "used": 3},
+    {"id": "torn then moved is churned", "attempts": 3, "observations": ["torn", "torn", "moved"], "outcome": "churned", "used": 3},
+    {"id": "torn on every attempt is lost", "attempts": 3, "observations": ["torn", "torn", "torn"], "outcome": "lost", "used": 3},
+    {"id": "vanished after a move is absent", "attempts": 3, "observations": ["moved", "absent"], "outcome": "absent", "used": 2},
+    {"id": "absent at once", "attempts": 3, "observations": ["absent"], "outcome": "absent", "used": 1},
+    {"id": "an open verdict asks for more reads", "attempts": 3, "observations": ["moved", "torn"], "outcome": "retry", "used": 2},
+    {"id": "no read yet", "attempts": 3, "observations": [], "outcome": "retry", "used": 0},
+    {"id": "reads beyond the bound are ignored", "attempts": 2, "observations": ["moved", "moved", "stable"], "outcome": "churned", "used": 2},
+    {"id": "a single attempt that moved", "attempts": 1, "observations": ["moved"], "outcome": "churned", "used": 1},
+    {"id": "a single attempt that tore", "attempts": 1, "observations": ["torn"], "outcome": "lost", "used": 1}
+  ]
+}

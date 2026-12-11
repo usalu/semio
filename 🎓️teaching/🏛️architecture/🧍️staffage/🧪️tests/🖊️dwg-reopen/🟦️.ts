@@ -1,82 +1,149 @@
-/** 🖊️ The TypeScript wrapper of the DWG export: the genuine AC1024 of the dependency-free Rust writer, reached through its wasm module (built on demand by `repo ./📜️script.ts wasm`), read back by ezdwg, an independent DWG reader. The Rust side of the same files is read back by acadrust and ezdwg-core in `🦀️.rs` and `../🖊️dwg-format/🦀️.rs`.
- * @see ./🥒️.feature — the scenarios */
+/** 🖊️ Subject of the DWG export: the dependency-free Rust writer reached through its wasm module (built on demand by `repo ./📜️script.ts wasm`) writes the model scene and hands the file to ezdwg (🐍️.py) as raw output; the projection states what the writer promises.
+ *
+ * @see ./🥒️.feature — the scenarios
+ * @see ./🐍️.py — the ezdwg oracle
+ */
+import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Text } from "../../🧬️schema/🟦️.ts";
 import type { ModelScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { configureDwg, DWG_WASM_URL, DwgUnavailableError, dwgAvailability, writeDwg } from "../../🔨️modules/📤️export/🖊️dwg/🟦️.ts";
 import { ensureDwgWasm, modelScene } from "../🧰️support/🧰️.ts";
-import { expectSameDrawing, readDwgBytes } from "../🧰️support/🖊️.ts";
 
-const sheetScene = (): ModelScene => JSON.parse(readFileSync(new URL("../../🧫️fixtures/📑️sheet-model-scene/🔣️.json", import.meta.url), "utf8")) as ModelScene;
-const loaded = async (): Promise<void> => configureDwg({ wasm: readFileSync(ensureDwgWasm()) });
+const LINEWEIGHTS = [0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211];
+const nearest = (value: number): number => LINEWEIGHTS.reduce((best, weight) => (Math.abs(weight - value) < Math.abs(best - value) ? weight : best));
+const rounded = (value: number): number => Math.floor(value * 1e9 + 0.5) / 1e9 + 0;
+type Row = { key: (string | number)[]; row: Record<string, unknown> };
 
-describe("🖊️ writeDwg", () => {
-  it("reports exactly which artifact is missing, in both languages, and never fakes a DWG", async () => {
-    configureDwg({ wasm: new URL("file:///nonexistent/staffage_dwg.wasm") });
-    const availability = await dwgAvailability();
-    expect(availability.available).toBe(false);
-    if (availability.available) return;
-    expect(availability.missing).toContain("staffage_dwg.wasm");
-    expect(availability.reason.en).toContain("could not be loaded");
-    expect(availability.reason.en).toContain("repo ./📜️script.ts wasm");
-    expect(availability.reason.de).toContain("konnte nicht geladen werden");
-    expect(availability.reason.de).toContain("repo ./📜️script.ts wasm");
-    const failure = await writeDwg(modelScene()).catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(DwgUnavailableError);
-    expect((failure as DwgUnavailableError).missing).toBe(availability.missing);
-    expect(((failure as DwgUnavailableError).reason as Text).de).toBe(availability.reason.de);
-    configureDwg({});
-  });
+const order = (left: Row, right: Row): number => {
+  for (let index = 0; index < Math.min(left.key.length, right.key.length); index += 1) {
+    const [a, b] = [left.key[index]!, right.key[index]!];
+    if (a !== b) return a < b ? -1 : 1;
+  }
+  return left.key.length - right.key.length;
+};
 
-  it("builds the module through its own target and encodes a genuine AC1024 that ezdwg reads back as the scene", async () => {
-    expect(ensureDwgWasm()).toEqual(DWG_WASM_URL);
-    await loaded();
-    expect(await dwgAvailability()).toEqual({ available: true, via: "wasm" });
-    const bytes = await writeDwg(modelScene());
-    expect(new TextDecoder().decode(bytes.subarray(0, 6))).toBe("AC1024");
-    expectSameDrawing(await readDwgBytes(bytes), modelScene());
-    configureDwg({});
-  }, 120_000);
+const entities = (scene: ModelScene): Record<string, unknown>[] =>
+  scene.layers
+    .flatMap((layer): Row[] => [
+      ...layer.polylines.map((line) => ({ key: [layer.name, "LWPOLYLINE", line.closed ? 1 : 0, ...line.points.flatMap((point) => [rounded(point.x), rounded(point.y)])], row: { layer: layer.name, type: "LWPOLYLINE", closed: line.closed, points: line.points.map((point) => [rounded(point.x), rounded(point.y)]) } })),
+      ...layer.texts.map((text) => ({ key: [layer.name, "TEXT", text.text, rounded(text.at.x), rounded(text.at.y), rounded(text.heightM)], row: { layer: layer.name, type: "TEXT", text: text.text, at: [rounded(text.at.x), rounded(text.at.y)], height: rounded(text.heightM) } })),
+    ])
+    .sort(order)
+    .map((item) => item.row);
 
-  it("writes the multiview sheet scene with its view in the layer names and its note, and the same bytes on a rerun", async () => {
-    await loaded();
-    const scene = sheetScene();
-    const bytes = await writeDwg(scene);
-    expect(bytes).toEqual(await writeDwg(scene));
-    const report = await readDwgBytes(bytes);
-    expectSameDrawing(report, scene);
-    for (const name of ["PLAN-STAFFAGE-BODY", "FRONT-STAFFAGE-BODY", "STAFFAGE-NOTE"]) expect(report.layers[name], name).toBeDefined();
-    configureDwg({});
-  }, 120_000);
+const drawing = (scene: ModelScene) => ({
+  version: "AC1024",
+  units: "meters",
+  insunits: 6,
+  layers: Object.fromEntries(scene.layers.map((layer) => [layer.name, { aci: layer.aci, lineweight: nearest(layer.lineweight) }])),
+  entities: entities(scene),
+  resolvedThroughLayer: true,
+});
 
-  it("writes an empty scene, a scene of thousands of polylines, and refuses a scene that is not in metres", async () => {
-    await loaded();
-    expectSameDrawing(await readDwgBytes(await writeDwg({ ...modelScene(), layers: [] })), { ...modelScene(), layers: [] });
-    const polylines = Array.from({ length: 2000 }, (_, index) => ({ closed: index % 2 === 0, points: Array.from({ length: 12 }, (__, step) => ({ x: index * 0.013 + step * 0.0071, y: step * step * 0.0003 - index * 0.002 })) }));
-    const big: ModelScene = { ...modelScene(), layers: [{ name: "BIG", aci: 3, lineweight: 25, polylines, texts: [] }] };
-    const bytes = await writeDwg(big);
-    expect(bytes.length).toBeGreaterThan(0x7400 * 2);
-    expectSameDrawing(await readDwgBytes(bytes), big);
-    await expect(writeDwg({ ...modelScene(), units: "mm" } as unknown as ModelScene)).rejects.toThrow(/units must be "m"/u);
-    await expect(writeDwg({ ...modelScene(), layers: [{ name: "A", aci: 7, lineweight: 25, polylines: [{ closed: false, points: [{ x: 0, y: 0 }] }], texts: [] }] })).rejects.toThrow(/at least two points/u);
-    configureDwg({});
-  }, 120_000);
+const sheet = (): ModelScene => JSON.parse(readFileSync(new URL("../../🧫️fixtures/📑️sheet-model-scene/🔣️.json", import.meta.url), "utf8")) as ModelScene;
+const loaded = (): void => configureDwg({ wasm: readFileSync(ensureDwgWasm()) });
+const signature = (bytes: Uint8Array): string => new TextDecoder().decode(bytes.subarray(0, 6));
+const polylines = Array.from({ length: 2000 }, (_, index) => ({ closed: index % 2 === 0, points: Array.from({ length: 12 }, (__, step) => ({ x: index * 0.013 + step * 0.0071, y: step * step * 0.0003 - index * 0.002 })) }));
+const big = (): ModelScene => ({ ...modelScene(), layers: [{ name: "BIG", aci: 3, lineweight: 25, polylines, texts: [] }] });
+const empty = (): ModelScene => ({ ...modelScene(), layers: [] });
 
-  it("reports progress, honours cancellation before and during the encoding, and reaches a configured CLI runner", async () => {
-    await loaded();
-    const steps: { done: number; total: number; label: Text }[] = [];
-    await writeDwg(modelScene(), { progress: (done, total, label) => steps.push({ done, total, label }) });
-    expect(steps.map((step) => [step.done, step.total])).toEqual([[0, 1], [1, 1]]);
-    expect(steps[0]!.label).toEqual({ en: "Encoding DWG", de: "DWG wird kodiert" });
-    const before = new AbortController();
-    before.abort();
-    await expect(writeDwg(modelScene(), { signal: before.signal })).rejects.toThrow();
-    const during = new AbortController();
-    await expect(writeDwg(modelScene(), { signal: during.signal, progress: (done) => done === 0 && during.abort() })).rejects.toThrow();
-    configureDwg({ cli: async () => new TextEncoder().encode("AC1024-from-cli") });
-    expect((await dwgAvailability()).available).toBe(true);
-    expect(new TextDecoder().decode(await writeDwg(modelScene()))).toBe("AC1024-from-cli");
-    configureDwg({});
-  }, 60_000);
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "wasm-module": {
+      subject: async () => {
+        assert.deepEqual(ensureDwgWasm(), DWG_WASM_URL);
+        loaded();
+        assert.deepEqual(await dwgAvailability(), { available: true, via: "wasm" });
+        const bytes = await writeDwg(modelScene());
+        configureDwg({});
+        return { raw: bytes, projection: { version: "AC1024" } };
+      },
+    },
+    "model-scene": {
+      subject: async () => {
+        loaded();
+        const bytes = await writeDwg(modelScene());
+        assert.equal(signature(bytes), "AC1024");
+        configureDwg({});
+        return { raw: bytes, projection: drawing(modelScene()) };
+      },
+    },
+    "sheet-scene": {
+      subject: async () => {
+        loaded();
+        const scene = sheet();
+        const bytes = await writeDwg(scene);
+        assert.deepEqual(bytes, await writeDwg(scene));
+        configureDwg({});
+        return { raw: bytes, projection: { ...drawing(scene), hasSheetLayers: ["PLAN-STAFFAGE-BODY", "FRONT-STAFFAGE-BODY", "STAFFAGE-NOTE"].every((name) => scene.layers.some((layer) => layer.name === name)) } };
+      },
+    },
+    "empty-scene": {
+      subject: async () => {
+        loaded();
+        const bytes = await writeDwg(empty());
+        configureDwg({});
+        return { raw: bytes, projection: drawing(empty()) };
+      },
+    },
+    "large-scene": {
+      subject: async () => {
+        loaded();
+        const bytes = await writeDwg(big());
+        assert.ok(bytes.length > 0x7400 * 2);
+        configureDwg({});
+        return { raw: bytes, projection: drawing(big()) };
+      },
+    },
+    "refused-scenes": {
+      subject: async () => {
+        loaded();
+        await assert.rejects(writeDwg({ ...modelScene(), units: "mm" } as unknown as ModelScene), /units must be "m"/u);
+        await assert.rejects(writeDwg({ ...modelScene(), layers: [{ name: "A", aci: 7, lineweight: 25, polylines: [{ closed: false, points: [{ x: 0, y: 0 }] }], texts: [] }] }), /at least two points/u);
+        configureDwg({});
+        return { projection: { millimetresRefused: true, onePointRefused: true } };
+      },
+    },
+    "progress-cancellation": {
+      subject: async () => {
+        loaded();
+        const steps: { done: number; total: number; label: Text }[] = [];
+        await writeDwg(modelScene(), { progress: (done, total, label) => steps.push({ done, total, label }) });
+        assert.deepEqual(steps.map((step) => [step.done, step.total]), [[0, 1], [1, 1]]);
+        assert.deepEqual(steps[0]!.label, { en: "Encoding DWG", de: "DWG wird kodiert" });
+        const before = new AbortController();
+        before.abort();
+        await assert.rejects(writeDwg(modelScene(), { signal: before.signal }));
+        const during = new AbortController();
+        await assert.rejects(writeDwg(modelScene(), { signal: during.signal, progress: (done) => done === 0 && during.abort() }));
+        configureDwg({ cli: async () => new TextEncoder().encode("AC1024-from-cli") });
+        assert.equal((await dwgAvailability()).available, true);
+        assert.equal(new TextDecoder().decode(await writeDwg(modelScene())), "AC1024-from-cli");
+        configureDwg({});
+        return { projection: { progress: [[0, 1], [1, 1]], cancelled: ["before", "during"], cli: true } };
+      },
+    },
+    "missing-module": {
+      subject: async () => {
+        configureDwg({ wasm: new URL("file:///nonexistent/staffage_dwg.wasm") });
+        const availability = await dwgAvailability();
+        assert.equal(availability.available, false);
+        if (availability.available) return { projection: {} };
+        assert.ok(availability.missing.includes("staffage_dwg.wasm"));
+        for (const [language, text] of [["en", "could not be loaded"], ["de", "konnte nicht geladen werden"]] as const) {
+          assert.ok(availability.reason[language].includes(text));
+          assert.ok(availability.reason[language].includes("repo ./📜️script.ts wasm"));
+        }
+        const failure = await writeDwg(modelScene()).catch((error: unknown) => error);
+        assert.ok(failure instanceof DwgUnavailableError);
+        assert.equal(failure.missing, availability.missing);
+        assert.equal((failure.reason as Text).de, availability.reason.de);
+        configureDwg({});
+        return { projection: { available: false, named: "staffage_dwg.wasm", languages: ["en", "de"] } };
+      },
+    },
+  },
 });

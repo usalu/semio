@@ -1,0 +1,13 @@
+[
+ {"id":"roof-boundary","panel":"roof","condensation":"present","mc":0.125,"mev":0.375,"basis":"confirmed","plane":"","expected":"Pass"},
+ {"id":"roof-below","panel":"roof","condensation":"present","mc":0.125,"mev":0.374,"basis":"confirmed","plane":"","expected":"Fail"},
+ {"id":"wall-boundary","panel":"wall","condensation":"present","mc":0.125,"mev":0.225,"basis":"confirmed","plane":"","expected":"Pass"},
+ {"id":"decimal-boundary","panel":"wall","condensation":"present","mc":0.2,"mev":0.3,"basis":"confirmed","plane":"","expected":"Pass"},
+ {"id":"wall-below","panel":"wall","condensation":"present","mc":0.125,"mev":0.224,"basis":"confirmed","plane":"","expected":"Fail"},
+ {"id":"none-with-plane","panel":"roof","condensation":"none","mc":0,"mev":0.25,"basis":"confirmed","plane":"cold interface minimum gap","expected":"Pass"},
+ {"id":"none-without-plane","panel":"roof","condensation":"none","mc":0,"mev":0.25,"basis":"confirmed","plane":"","expected":"UnverifiedBasis"},
+ {"id":"none-positive","panel":"wall","condensation":"none","mc":0.1,"mev":0.3,"basis":"confirmed","plane":"cold interface","expected":"UnverifiedBasis"},
+ {"id":"missing-scope","panel":"roof","condensation":"present","mc":0.1,"mev":0.4,"basis":"unconfirmed","plane":"","expected":"UnverifiedBasis"},
+ {"id":"unknown-panel","panel":"unconfirmed","condensation":"present","mc":0.1,"mev":0.4,"basis":"confirmed","plane":"","expected":"UnverifiedBasis"},
+ {"id":"negative-mass","panel":"wall","condensation":"present","mc":0.1,"mev":-0.1,"basis":"confirmed","plane":"","expected":"UnverifiedBasis"}
+]

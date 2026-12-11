@@ -53,7 +53,7 @@ pub fn render(config: &config::Generation2dGeneratePreviewWindowConfig, preview_
     semio_s_procedural_core_semantic_ui::scene_surface(
         GENERATION2D_PLAY_SURFACE_GENERATE_PREVIEW,
         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: layers, snapshot: None, tool_run_trace: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: None, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: layers, snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() },
         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
         None,
     )

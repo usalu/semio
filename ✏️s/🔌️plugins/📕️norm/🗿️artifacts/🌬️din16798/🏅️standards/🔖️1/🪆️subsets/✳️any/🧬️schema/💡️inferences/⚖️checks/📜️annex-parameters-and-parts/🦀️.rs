@@ -331,12 +331,14 @@ pub mod part_1 {
 
     /// 🧊️ Draught rate design limits from Table B.3 or NA.4 for categories I to III.
     pub fn draught_limit_percent(annex: AnnexChoice, cat: ComfortCategory) -> Option<f64> {
-        match (annex, cat) {
-            (_, ComfortCategory::I) => Some(10.0),
-            (AnnexChoice::De, ComfortCategory::II) => Some(15.0),
-            (AnnexChoice::En, ComfortCategory::II) => Some(20.0),
-            (_, ComfortCategory::III) => Some(30.0),
-            (_, ComfortCategory::IV) => None,
+        if annex == AnnexChoice::De {
+            return crate::german_local_comfort_design(cat).map(|row| row.draught_limit_percent);
+        }
+        match cat {
+            ComfortCategory::I => Some(10.0),
+            ComfortCategory::II => Some(20.0),
+            ComfortCategory::III => Some(30.0),
+            ComfortCategory::IV => None,
         }
     }
 
@@ -380,17 +382,28 @@ pub mod part_3 {
         }
     }
 
-    pub fn duct_leakage_limit(class: &str, pressure_pa: f64) -> f64 {
-        let c = match class.to_ascii_uppercase().as_str() {
-            "A" => 0.027, "B" => 0.009, "C" => 0.003, "D" => 0.001, _ => 0.003,
+    /// 🌬️ EN 16798-3:2017 Table 19 leakage limit in m³/(s·m²).
+    pub fn duct_leakage_limit(class: &str, pressure_pa: f64) -> Option<f64> {
+        if !pressure_pa.is_finite() || pressure_pa <= 0.0 { return None; }
+        let c = match class.trim().to_ascii_uppercase().as_str() {
+            "ATC6" | "ATC 6" => 0.0675, "A" | "ATC5" | "ATC 5" => 0.027,
+            "B" | "ATC4" | "ATC 4" => 0.009, "C" | "ATC3" | "ATC 3" => 0.003,
+            "D" | "ATC2" | "ATC 2" => 0.001, "ATC1" | "ATC 1" => 0.00033, _ => return None,
         };
-        c * pressure_pa.powf(0.65)
+        let limit = c * pressure_pa.powf(0.65) * 0.001;
+        limit.is_finite().then_some(limit)
     }
 }
 
 pub mod part_5_1 {
     use crate::*;
-    pub fn fan_energy_kwh(sfp: f64, q_v: f64, t_run: f64) -> f64 { sfp * q_v * t_run / 1000.0 }
+    pub fn fan_energy_kwh(sfp: f64, q_v: f64, t_run: f64) -> Option<f64> {
+        if !sfp.is_finite() || sfp < 0.0 || !q_v.is_finite() || q_v < 0.0 || !(0.0..=8784.0).contains(&t_run) {
+            return None;
+        }
+        let energy = (sfp / 1000.0) * q_v * t_run;
+        energy.is_finite().then_some(energy)
+    }
     pub fn night_setback_min_k(usage: OccupancyType) -> f64 {
         match usage {
             OccupancyType::Residential => 3.0,
@@ -398,17 +411,4 @@ pub mod part_5_1 {
             _ => 2.0,
         }
     }
-}
-
-pub mod part_7 {
-    #[cfg(test)] use crate::*;
-    /// 🌬️ Infiltration volume flow [m³/h] ≈ n50 · V / 20 (shielding-corrected rule of thumb used with n50 limit).
-    pub fn infiltration_m3_h(n50: f64, volume_m3: f64) -> f64 { n50 * volume_m3 / 20.0 }
-    pub fn n50_max_mechanical() -> f64 { 3.0 }
-    pub fn cellar_ventilation_required_m3_h(area_m2: f64) -> f64 { 0.3 * area_m2 }
-}
-
-pub mod part_17 {
-    use crate::part_3;
-    pub use part_3::duct_leakage_limit;
 }

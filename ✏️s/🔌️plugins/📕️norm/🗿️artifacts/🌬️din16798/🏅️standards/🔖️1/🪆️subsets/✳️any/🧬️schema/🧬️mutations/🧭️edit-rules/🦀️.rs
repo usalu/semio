@@ -57,6 +57,14 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "ventSystems[].ductTestPressurePa", kind: "change-vent-duct-test-pressure", selectors: &[SelectorKey::Id("ventId")], value: "newDuctTestPressurePa" },
         SetFieldRule { path: "ventSystems[].humidificationRequiredKgH", kind: "change-vent-humidification-required", selectors: &[SelectorKey::Id("ventId")], value: "newHumidificationRequiredKgH" },
         SetFieldRule { path: "ventSystems[].humidificationProvidedKgH", kind: "change-vent-humidification-provided", selectors: &[SelectorKey::Id("ventId")], value: "newHumidificationProvidedKgH" },
+        SetFieldRule { path: "ventSystems[].monthlyFanEvidence", kind: "change-vent-monthly-fan-evidence", selectors: &[SelectorKey::Id("ventId")], value: "newMonthlyFanEvidence" },
+        SetFieldRule { path: "ventSystems[].monthlyFanEvidence", kind: "clear-vent-monthly-fan-evidence", selectors: &[SelectorKey::Id("ventId")], value: "" },
+        SetFieldRule { path: "ventSystems[].inspectionEvidence", kind: "change-vent-inspection-evidence", selectors: &[SelectorKey::Id("ventId")], value: "newInspectionEvidence" },
+        SetFieldRule { path: "ventSystems[].inspectionEvidence", kind: "clear-vent-inspection-evidence", selectors: &[SelectorKey::Id("ventId")], value: "" },
+        SetFieldRule { path: "zones[].localThermalComfort", kind: "change-zone-local-thermal-comfort", selectors: &[SelectorKey::Id("zoneId")], value: "newLocalThermalComfort" },
+        SetFieldRule { path: "zones[].localThermalComfort", kind: "clear-zone-local-thermal-comfort", selectors: &[SelectorKey::Id("zoneId")], value: "" },
+        SetFieldRule { path: "zones[].hourlyComfort", kind: "change-zone-hourly-comfort", selectors: &[SelectorKey::Id("zoneId")], value: "newHourlyComfort" },
+        SetFieldRule { path: "zones[].hourlyComfort", kind: "clear-zone-hourly-comfort", selectors: &[SelectorKey::Id("zoneId")], value: "" },
         SetFieldRule { path: "zones[].unoccupiedVentilation", kind: "change-zone-unoccupied-ventilation", selectors: &[SelectorKey::Id("zoneId")], value: "newUnoccupiedVentilation" },
         SetFieldRule { path: "zones[].unoccupiedVentilation", kind: "clear-zone-unoccupied-ventilation", selectors: &[SelectorKey::Id("zoneId")], value: "" },
     ],
@@ -84,6 +92,71 @@ fn row_position(path: &str, collection: &str, index: usize, ids: &[&str]) -> Res
 
 /// 🧭️ Resolves one value-tree edit into concrete kinds: the vocabulary of [`EDIT_RULES`], plus removal of a zone or vent system, which addresses its row by id — a spelling a rule's index selector cannot express.
 pub fn resolve_edit(document: &Din16798Snapshot, edit: &NormEdit) -> Result<Vec<Din16798Mutation>, String> {
+    if let NormEdit::SetField { path, value } = edit {
+        if let Some((row_path, field)) = path.split_once(".monthlyFanEvidence.") {
+            let vents: Vec<&str> = document.vent_systems.iter().map(|vent| vent.id.as_str()).collect();
+            if let Some(vent_id) = row_position(row_path, "ventSystems", 0, &vents)? {
+                let mut evidence = document.vent_systems.iter().find(|vent| vent.id == vent_id).and_then(|vent| vent.monthly_fan_evidence.clone()).ok_or("monthly fan evidence has not been added")?;
+                let text = || match value { semio_framework_value::DslValue::String(text) => Ok(text.clone()), _ => Err("monthly fan evidence field requires text".to_string()) };
+                let number = || match value { semio_framework_value::DslValue::Null => Ok(None), semio_framework_value::DslValue::Number(n) if n.as_f64().is_finite() => Ok(Some(n.as_f64())), _ => Err("monthly fan evidence field requires a finite number or null".to_string()) };
+                match field {
+                    "scope" => evidence.scope = text()?,
+                    "reference" => evidence.reference = text()?,
+                    "year" => { let n = number()?.ok_or("year is required")?; if n.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&n) { return Err("year must be an unsigned 32-bit integer".into()); } evidence.year = n as u32; },
+                    "m01Hours" => evidence.m01_hours = number()?,
+                    "m02Hours" => evidence.m02_hours = number()?,
+                    "m03Hours" => evidence.m03_hours = number()?,
+                    "m04Hours" => evidence.m04_hours = number()?,
+                    "m05Hours" => evidence.m05_hours = number()?,
+                    "m06Hours" => evidence.m06_hours = number()?,
+                    "m07Hours" => evidence.m07_hours = number()?,
+                    "m08Hours" => evidence.m08_hours = number()?,
+                    "m09Hours" => evidence.m09_hours = number()?,
+                    "m10Hours" => evidence.m10_hours = number()?,
+                    "m11Hours" => evidence.m11_hours = number()?,
+                    "m12Hours" => evidence.m12_hours = number()?,
+                    "supplyPowerKw" => evidence.supply_power_kw = number()?,
+                    "extractPowerKw" => evidence.extract_power_kw = number()?,
+                    "controlFactor" => evidence.control_factor = number()?,
+                    _ => return Err(format!("unknown monthly fan evidence field: {field}")),
+                }
+                return Ok(vec![Din16798Mutation::ChangeVentMonthlyFanEvidence(crate::change_vent_monthly_fan_evidence::ChangeVentMonthlyFanEvidence { vent_id, new_monthly_fan_evidence: evidence })]);
+            }
+        }
+        if let Some((row_path, field)) = path.split_once(".inspectionEvidence.") {
+            let vents: Vec<&str> = document.vent_systems.iter().map(|vent| vent.id.as_str()).collect();
+            if let Some(vent_id) = row_position(row_path, "ventSystems", 0, &vents)? {
+                let mut evidence = document.vent_systems.iter().find(|vent| vent.id == vent_id).and_then(|vent| vent.inspection_evidence.clone()).ok_or("inspection evidence has not been added")?;
+                let text = || match value { semio_framework_value::DslValue::String(text) => Ok(text.clone()), _ => Err("inspection evidence field requires text".to_string()) };
+                let optional_text = || match value { semio_framework_value::DslValue::Null => Ok(None), semio_framework_value::DslValue::String(text) => Ok(Some(text.clone())), _ => Err("inspection evidence field requires text or null".to_string()) };
+                let number = || match value { semio_framework_value::DslValue::Null => Ok(None), semio_framework_value::DslValue::Number(n) if n.as_f64().is_finite() => Ok(Some(n.as_f64())), _ => Err("inspection evidence field requires a finite number or null".to_string()) };
+                match field {
+                    "originalDocuments" => evidence.original_documents = text()?,
+                    "subsequentAlterations" => evidence.subsequent_alterations = text()?,
+                    "originalDocumentsBasis" => evidence.original_documents_basis = text()?,
+                    "subsequentAlterationsBasis" => evidence.subsequent_alterations_basis = text()?,
+                    "designDocumentation" => evidence.design_documentation = text()?,
+                    "systemCharacteristics" => evidence.system_characteristics = text()?,
+                    "operationsAndMaintenance" => evidence.operations_and_maintenance = text()?,
+                    "visualSurvey" => evidence.visual_survey = text()?,
+                    "inspectionReport" => evidence.inspection_report = text()?,
+                    "recommendations" => evidence.recommendations = text()?,
+                    "supplyAirflowReference" => evidence.supply_airflow_reference = text()?,
+                    "extractAirflowReference" => evidence.extract_airflow_reference = text()?,
+                    "buildingUsePeriods" => evidence.building_use_periods = text()?,
+                    "controlOperatingPeriods" => evidence.control_operating_periods = text()?,
+                    "operatingPeriodComparison" => evidence.operating_period_comparison = text()?,
+                    "fanPowerReference" => evidence.fan_power_reference = optional_text()?,
+                    "filterFindings" => evidence.filter_findings = optional_text()?,
+                    "supplyAirflowM3H" => evidence.supply_airflow_m3_h = number()?,
+                    "extractAirflowM3H" => evidence.extract_airflow_m3_h = number()?,
+                    "fanPowerKw" => evidence.fan_power_kw = number()?,
+                    _ => return Err(format!("unknown inspection evidence field: {field}")),
+                }
+                return Ok(vec![Din16798Mutation::ChangeVentInspectionEvidence(crate::change_vent_inspection_evidence::ChangeVentInspectionEvidence { vent_id, new_inspection_evidence: evidence })]);
+            }
+        }
+    }
     if let NormEdit::RemoveItem { path, index } = edit {
         let zones: Vec<&str> = document.zones.iter().map(|zone| zone.id.as_str()).collect();
         if let Some(zone_id) = row_position(path, "zones", *index, &zones)? {

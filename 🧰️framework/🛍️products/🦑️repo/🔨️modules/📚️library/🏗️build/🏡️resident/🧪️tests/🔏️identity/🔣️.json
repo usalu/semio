@@ -1,0 +1,44 @@
+{
+ "classify": [
+  {
+   "name": "the fixed requirement",
+   "text": "Executable=/x/repo\ndesignated => identifier \"semio.repo\"\n",
+   "expected": "stable"
+  },
+  {
+   "name": "commented form of the tool",
+   "text": "# designated => identifier \"semio.repo\"\n",
+   "expected": "stable"
+  },
+  {
+   "name": "another identifier is no stable identity",
+   "text": "designated => identifier \"other\"\n",
+   "expected": "unknown"
+  },
+  {
+   "name": "a code hash of the linker",
+   "text": "# designated => cdhash H\"553ead5a1b2c3d4e5f60718293a4b5c6d7e8f901\"\n",
+   "expected": "cdhash"
+  },
+  {
+   "name": "several code hashes",
+   "text": "designated => cdhash H\"aa11\" or cdhash H\"bb22\" or cdhash H\"cc33\"\n",
+   "expected": "cdhash"
+  },
+  {
+   "name": "a certificate bound requirement",
+   "text": "designated => identifier \"x\" and anchor apple generic and certificate leaf[subject.CN] = \"Dev\"\n",
+   "expected": "certificate"
+  },
+  {
+   "name": "unsigned",
+   "text": "/x/repo: code object is not signed at all\n",
+   "expected": "unsigned"
+  },
+  {
+   "name": "no requirement line",
+   "text": "Executable=/x/repo\n",
+   "expected": "unknown"
+  }
+ ]
+}

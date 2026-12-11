@@ -1,0 +1,7 @@
+[
+ {"id":"below","factor":0.69,"temperature":12.25,"factorStatus":"Fail","temperatureStatus":"Fail"},
+ {"id":"boundary","factor":0.7,"temperature":12.5,"factorStatus":"Pass","temperatureStatus":"Fail"},
+ {"id":"above","factor":0.71,"temperature":12.75,"factorStatus":"Pass","temperatureStatus":"Pass"},
+ {"id":"temperature-just-below","factor":0.70396,"temperature":12.599,"factorStatus":"Pass","temperatureStatus":"Fail"},
+ {"id":"temperature-boundary","factor":0.704,"temperature":12.6,"factorStatus":"Pass","temperatureStatus":"Pass"}
+]

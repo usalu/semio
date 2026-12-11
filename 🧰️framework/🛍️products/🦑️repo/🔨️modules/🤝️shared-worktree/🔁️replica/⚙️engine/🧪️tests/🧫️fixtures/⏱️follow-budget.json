@@ -1,0 +1,274 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "a bounded follow applies the oldest paths of the queue first, a budget at a time, until the queue is empty",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "f1.txt",
+     "text": "1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "f2.txt",
+     "text": "2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "f3.txt",
+     "text": "3\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "f4.txt",
+     "text": "4\n",
+     "mtime": 1700000004
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "f5.txt",
+     "text": "5\n",
+     "mtime": 1700000005
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 2,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "f1.txt": "1\n",
+      "f2.txt": "2\n"
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 2,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "f1.txt": "1\n",
+      "f2.txt": "2\n",
+      "f3.txt": "3\n",
+      "f4.txt": "4\n"
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 2,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "f1.txt": "1\n",
+      "f2.txt": "2\n",
+      "f3.txt": "3\n",
+      "f4.txt": "4\n",
+      "f5.txt": "5\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a bounded follow never lets an inbound change overwrite an unpublished local edit: it is kept under lost and the local edit publishes on top",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "base\n",
+     "mtime": 1700000000
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "x.txt",
+     "text": "mine\n",
+     "mtime": 1700000005
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "from a\n",
+     "mtime": 1700000010
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "y.txt",
+     "text": "later\n",
+     "mtime": 1700000011
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 1,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "x.txt": "mine\n"
+     },
+     "lost": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 1,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "x.txt": "mine\n",
+      "y.txt": "later\n"
+     }
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "x.txt": "mine\n",
+      "y.txt": "later\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "an inbound put whose content the local file already holds is adopted as it is, nothing is lost and nothing is rewritten",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "same.txt",
+     "text": "same\n",
+     "mtime": 1700000000
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "same.txt",
+     "text": "same\n",
+     "mtime": 1600000000
+    },
+    {
+     "do": "follow",
+     "who": "b",
+     "paths": 10,
+     "rounds": 1
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "same.txt": "same\n"
+     },
+     "lost": []
+    }
+   ]
+  }
+ ]
+}

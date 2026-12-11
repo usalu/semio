@@ -8,7 +8,7 @@ import {requireTestToolV1} from "../../../../../../🔨️modules/🏃️process
 import {silentLatencyV1} from "../../🎣️tiers/🟦️.ts";
 import {writeAttestationV1,writeRetirementV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
 import {appendEventsV1,blobPathV1,formatHlcV1,readHeadV1,storeBlobV1,storePathsV1,type FleetCursorV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
-import {autoCompactV1,closeReplicaV1,fleetCompactV1,followOnceV1,foldStoreV1,joinV1,openReplicaV1,publishOnceV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
+import {autoCompactV1,closeReplicaV1,fleetCompactV1,followOnceV1,foldStoreV1,storeHeldFoldV1,joinV1,openReplicaV1,publishOnceV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
 import {readTopologyV1} from "../../🗺️topology/🟦️.ts";
 import {compactionDefaultsV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,reclaimBlobsV1,reclaimLitterV1,readCompactionRecordV1,readSnapshotCursorsV1,recoverTrashV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,storeReportV1,withCompactionLockV1,type CompactionSettingsV1,type SnapshotRefV1} from "../🟦️.ts";
@@ -37,7 +37,7 @@ const oracle=(events:readonly FleetEventV1[]):Map<string,FleetManifestEntryV1>=>
  return found;
 };
 async function folded(store:string):Promise<Map<string,FleetManifestEntryV1>>{
- const fold=await foldStoreV1(store),found=new Map<string,FleetManifestEntryV1>();
+ const fold=await foldStoreV1(store,storeHeldFoldV1(store)),found=new Map<string,FleetManifestEntryV1>();
  for(const path of fold.manifest.keys())found.set(path,fold.manifest.get(path)!);
  return found;
 }
@@ -181,6 +181,20 @@ test("the retirement plan removes only segments that the snapshot covers, that a
  expect(young.origins.x!.segments).toEqual([0]);
 });
 
+test("a live holder that declares `snapshot-resume` and is `behindEvents` or more events behind the heads is ignored with the typed reason `behind` and no longer holds the journal back, a holder closer than that still does",async()=>{
+ const store=temp("behind");
+ await append(store,Array.from({length:9000},(_,index)=>link("x",1_700_000_000_000+index,index,`bulk/${index}`)));
+ await snapshotV1(store,"a");
+ const ref=(await listSnapshotsV1(store))[0]!,now=Date.now()+2*day,plan=(behindEvents?:number)=>planRetirementV1(store,ref,{now,safetyMilliseconds:day,staleMilliseconds:12*hour,...behindEvents===undefined?{}:{behindEvents}});
+ await writeAttestationV1(store,attestationOf("y",now,{x:{segment:0,bytes:0}}));
+ expect((await plan()).origins.x).toMatchObject({segments:[],holder:"y"});
+ expect((await plan(1000)).origins.x).toMatchObject({segments:[],holder:"y"});
+ await writeAttestationV1(store,{...attestationOf("y",now,{x:{segment:0,bytes:0}}),capabilities:["snapshot-resume"]});
+ const behind=await plan(1000);
+ expect(behind.ignored.y).toBe("behind");expect(behind.origins.x).toMatchObject({segments:[0,1],holder:null});
+ expect((await plan(1_000_000)).origins.x).toMatchObject({segments:[],holder:"y"});
+});
+
 test("an attestation that lacks fields of the current schema still holds the retirement back with its cursors, one that cannot be read at all holds it back with none until it is stale, and a missing one does not",async()=>{
  const store=temp("drift");
  await append(store,Array.from({length:9000},(_,index)=>link("x",1_700_000_000_000+index,index,`bulk/${index}`)));
@@ -223,7 +237,7 @@ test("a replica whose cursor points into a removed segment resumes from the snap
   await append(store,Array.from({length:9000},(_,index)=>link("x",1_700_000_000_000+index,index,`bulk/${index}`)));
   const when=Date.now()+2*day;
   await writeAttestationV1(store,attestationOf("b",when,{}));
-  const guarded=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>when);
+  const guarded=await fleetCompactV1(store,"a",{...settings,catchUpEvents:Number.MAX_SAFE_INTEGER},"apply",undefined,()=>{},()=>when);
   expect(guarded.segments).toBe(0);
   expect(segmentsOf(store,"x")).toEqual([0,1,2]);
   await writeAttestationV1(store,attestationOf("b",when-13*hour,{}));

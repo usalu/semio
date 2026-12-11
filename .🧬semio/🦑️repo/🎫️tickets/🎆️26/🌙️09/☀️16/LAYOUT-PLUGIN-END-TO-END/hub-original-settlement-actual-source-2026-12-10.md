@@ -1,0 +1,5 @@
+# Hub Original Settlement Actual-Source Check
+
+The ticket harness extracts the real `SessionOriginalProof` and `SessionOriginalSource` implementations from Hub check-in, compiles them with pinned Rust under `repo tools exec --light node`, and executes them with bounded mocked database and binding ports. It makes source close return `Pending` before completing and requires two page close steps. The language-neutral fixture covers 15 early, late and post-verification cancellation, wrong operation, missing link, size, digest and stale-binding cases; close failure supersedes cancellation; successful source handoff; and page stale or cancellation cleanup, page close failure and successful page handoff. Receipt `20261210T222444172Z-80024-k27zrm` passed all 15. An independent SQLite outcome oracle over the same cases passed (`20261210T222503727Z-80431-79cyem`).
+
+The fixture checks the actual extracted control flow and mocked asynchronous settlement order. It does not exercise real database storage, a real socket or a mounted browser.

@@ -772,6 +772,13 @@ Feature: Apply every typed EN 1993 mutation against an independent Python implem
       | change-fastened-joint-head-thickness | 🧱️change-fastened-joint-head-thickness | ✅apply  |
       | change-fastened-joint-washer-diameter | 🧱️change-fastened-joint-washer-diameter | ✅apply  |
       | change-fastened-joint-diameter | 🧱️change-fastened-joint-diameter | ✅apply  |
+      | insert-case | ➕️insert-case | ✅apply |
+      | remove-case | ➖️remove-case | ✅apply |
+      | change-case-number | 🔢️change-case-number | ✅apply |
+      | change-case-text | 🔤️change-case-text | ✅apply |
+      | change-case-label-en | 🏷️change-case-label-en | ✅apply |
+      | change-case-label-de | 🏷️change-case-label-de | ✅apply |
+      | change-case-entry-id | 📇️change-case-entry-id | ✅apply |
 
   @id-inverse
   @level-exhaustive
@@ -1479,6 +1486,13 @@ Feature: Apply every typed EN 1993 mutation against an independent Python implem
       | change-fastened-joint-head-thickness | 🧱️change-fastened-joint-head-thickness | ✅apply  |
       | change-fastened-joint-washer-diameter | 🧱️change-fastened-joint-washer-diameter | ✅apply  |
       | change-fastened-joint-diameter | 🧱️change-fastened-joint-diameter | ✅apply  |
+      | insert-case | ➕️insert-case | ✅apply |
+      | remove-case | ➖️remove-case | ✅apply |
+      | change-case-number | 🔢️change-case-number | ✅apply |
+      | change-case-text | 🔤️change-case-text | ✅apply |
+      | change-case-label-en | 🏷️change-case-label-en | ✅apply |
+      | change-case-label-de | 🏷️change-case-label-de | ✅apply |
+      | change-case-entry-id | 📇️change-case-entry-id | ✅apply |
 
   @id-identity-round-trip
   @level-long

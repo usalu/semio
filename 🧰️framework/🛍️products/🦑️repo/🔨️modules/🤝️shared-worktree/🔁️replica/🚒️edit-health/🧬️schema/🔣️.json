@@ -67,6 +67,10 @@
             "en": "waiting for {origin}'s broken edit of {files} (edited by {agent})",
             "de": "warte auf die defekte Änderung von {origin} an {files} (bearbeitet von {agent})"
           },
+          "defer.outside": {
+            "en": "{count} broken file(s) of {origin} lie outside everything this command reads ({files}); not waiting for them",
+            "de": "{count} defekte Datei(en) von {origin} liegen außerhalb von allem, was dieser Befehl liest ({files}); warte nicht darauf"
+          },
           "defer.waiting": {
             "en": "waiting up to {seconds} s for the tree to check clean before starting",
             "de": "warte bis zu {seconds} s, bis der Baum sauber prüft, bevor es startet"
@@ -240,7 +244,7 @@
       "required": ["version", "proof", "lanes"],
       "properties": {
         "version": { "const": 1 },
-        "proof": { "enum": ["named-tests", "cargo-packages", "cargo-workspace-lock"] },
+        "proof": { "enum": ["named-tests", "named-tests-widened", "cargo-packages", "cargo-workspace-lock"] },
         "lanes": {
           "type": "object",
           "additionalProperties": false,

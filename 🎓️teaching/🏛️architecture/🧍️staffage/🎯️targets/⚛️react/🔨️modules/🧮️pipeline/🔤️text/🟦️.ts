@@ -92,7 +92,7 @@ export function textOverhang(scene: DrawingScene, measure: TextMeasure | undefin
     for (const item of layer.items) {
       if (item.kind !== "text") continue;
       const bold = item.weight === "bold";
-      const extra = steadyEms(measure, item.text, bold, (family ??= familyOf(scene, layer, item))) * item.sizeMm - textWidthMm(item.text, item.sizeMm, bold) * TEXT_SLACK;
+      const extra = (steadyEms(measure, item.text, bold, (family ??= familyOf(scene, layer, item))) * item.sizeMm - textWidthMm(item.text, item.sizeMm, bold) * TEXT_SLACK) * Math.abs(Math.cos(((item.rotationDeg ?? 0) * Math.PI) / 180));
       if (extra <= 0) continue;
       if (item.anchor !== "start") left = Math.max(left, item.anchor === "end" ? extra : extra / 2);
       if (item.anchor !== "end") right = Math.max(right, item.anchor === "start" ? extra : extra / 2);

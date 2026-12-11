@@ -1,0 +1,5 @@
+# Materials Native Lease Diagnosis
+
+At 02:45 UTC the materials driver PID 4248 had a live admitted headroom reservation, not a pending headroom admission: PID 11956 row `370961cb4e699b63` was running with a fresh heartbeat and 8,858,212,761 bytes reserved. The lease protocol deliberately waits for release after emitting admission. Rust image free space was approximately 18.5 GiB; the host was below its configured free-space reserve and automatic cache GC was already running.
+
+Read-only lease status showed the driver in `semio.compiler.host-capacity/v1`, with no registered waiter or deadlock; capacity status showed parent PID 57333 already granted 2048 MB, while memory pressure and unrelated FIFO waiters existed. The driver had no Cargo child. A one-second process sample showed its event loop mostly sleeping with occasional SQLite activity, insufficient to identify its exact awaited promise. Do not infer the lease itself is blocked or remove a live reservation. Wait for active compilers and automatic GC; no safe scoped repair was established from the available evidence.

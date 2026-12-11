@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-shooting-shooting-tests-dims-sun",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796804564851,
+ "digest": "309be8fcea055fb1",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_shooting_shooting_tests_dims_sun",
+  "message": "the trait bound `ShootingMutation: serde::Deserialize<'de>` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💡️change-scene-sun-intensity/🧪️tests/💡️dims/📦️packages/🦀️rust/🪞️mirror/./././././././../../../🦀️.rs",
+  "line": 26
+ }
+}

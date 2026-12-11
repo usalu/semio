@@ -111,3 +111,21 @@ describe("sorting", () => {
     expect(ids(filterAndSort(rows, { ...NO_FILTERS, sort: "category" }, "en"))).toEqual(["walking-commuter", "english-oak", "park-bench", "tower-crane"]);
   });
 });
+
+describe("houses", () => {
+  const houses: readonly Row[] = [
+    ...rows,
+    { entry: entry("stacked-box-house", "houses", "Stacked Box House", "Gestapeltes Boxhaus", 12, ["thermal", "structural"], 0), status: "pending" },
+    { entry: entry("courtyard-pool-house", "houses", "Courtyard Pool House", "Hofhaus mit Pool", 7.2, ["thermal", "structural"], 0), status: "pending" },
+  ];
+
+  it("filters by the category and finds the houses by their titles in both languages", () => {
+    expect(ids(filterAndSort(houses, { ...NO_FILTERS, categories: ["houses"], sort: "category" }, "en")).sort()).toEqual(["courtyard-pool-house", "stacked-box-house"]);
+    expect(ids(filterAndSort(houses, { ...NO_FILTERS, q: "hofhaus" }, "de"))).toEqual(["courtyard-pool-house"]);
+    expect(ids(filterAndSort(houses, { ...NO_FILTERS, q: "boxhaus" }, "en"))).toEqual(["stacked-box-house"]);
+  });
+
+  it("orders the houses after the components in archive order", () => {
+    expect(ids(filterAndSort(houses, { ...NO_FILTERS, sort: "category" }, "en")).slice(-2).sort()).toEqual(["courtyard-pool-house", "stacked-box-house"]);
+  });
+});

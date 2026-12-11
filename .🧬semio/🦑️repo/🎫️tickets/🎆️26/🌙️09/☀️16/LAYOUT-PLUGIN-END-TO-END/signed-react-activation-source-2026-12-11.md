@@ -1,0 +1,7 @@
+# Signed React Activation Source
+
+The signed browser fixture requires the published prototype Layout component and compares its retained source rows against the actual selected source cut. The currently published module at `.cache/b/p/m/browser/prototype/modules/📏️layout` has a validly linked publication/component/transpile receipt, but its source row for `create-layout-app/🦀️.rs` hashes to `3067d1…`, whereas the live source hashes to `cd5bf5…`. The current verify-only gate refuses before launching any browser. The publication receipt identifies its owner as `🌎️hub/🧩️compositions/📏️layout/🧩️component/📦️packages/🦀️rust/Cargo.toml:browser`.
+
+The smallest established governed producer is `repo capacity run --memory=4096 --cpu=3 -- repo ./📜️script.ts components describe layout --profile prototype --facet browser --snapshot-sources`. It compiles and publishes a real component from a retained source cut; it is not justified to start while the local host is under its hard disk floor. The existing published module is evidence of an older warm artifact, not proof of a current retained source cut. No current reusable sealed/warm source cut was established by this narrow review.
+
+The safe immediate action is the read-only `layout-published-browser.mjs <source-root> current <name> --verify-only` check after the existing collector and current-source producer have actually completed; the live-tree version is diagnostic only and does not replace a sealed-cut acceptance. No build, browser, activation, or duplicate signed retry was launched.

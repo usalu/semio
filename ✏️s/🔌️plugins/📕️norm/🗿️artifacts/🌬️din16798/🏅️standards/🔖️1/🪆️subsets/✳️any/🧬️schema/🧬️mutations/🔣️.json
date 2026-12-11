@@ -626,6 +626,102 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-unoccupied-ventilation/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneHourlyComfort"
+      ],
+      "properties": {
+        "ChangeZoneHourlyComfort": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-hourly-comfort/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearZoneHourlyComfort"
+      ],
+      "properties": {
+        "ClearZoneHourlyComfort": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-hourly-comfort/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneLocalThermalComfort"
+      ],
+      "properties": {
+        "ChangeZoneLocalThermalComfort": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-local-thermal-comfort/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearZoneLocalThermalComfort"
+      ],
+      "properties": {
+        "ClearZoneLocalThermalComfort": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-local-thermal-comfort/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ChangeVentMonthlyFanEvidence"
+      ],
+      "properties": {
+        "ChangeVentMonthlyFanEvidence": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-monthly-fan-evidence/schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "ClearVentMonthlyFanEvidence"
+      ],
+      "properties": {
+        "ClearVentMonthlyFanEvidence": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-vent-monthly-fan-evidence/schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeVentInspectionEvidence"
+      ],
+      "properties": {
+        "ChangeVentInspectionEvidence": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-inspection-evidence/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearVentInspectionEvidence"
+      ],
+      "properties": {
+        "ClearVentInspectionEvidence": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-vent-inspection-evidence/schema.json"
+        }
+      }
     }
   ]
 }

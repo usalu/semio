@@ -1,0 +1,7 @@
+# Hourly Comfort Mutations
+
+DIN EN 16798 now has change-zone-hourly-comfort and clear-zone-hourly-comfort events. The change requires a positive finite reference height, exactly 8,760 finite samples and occupancy fractions in [0,1]. It atomically replaces the zone evidence; the clear operation removes it. Inverse operations restore the old evidence or its absence. The zone diff independently tracks evidence replacement and clear alongside unoccupied ventilation; edit routing and text, binary, JSON, GraphQL and TypeScript contracts include the new operations.
+
+The shared JSON boundary scenarios are consumed by a Rust mutation test and independently checked with Ajv: complete, short, long, invalid occupancy and zero reference height all passed the expected schema verdict. The generated mutation and diff TypeScript readers parsed an 8,760-sample payload; repo schema twins reported zero drift and repo limits reported no over or near units. Rustfmt parsed the diff and text/binary codec sources. Native mutation test execution is pending the managed test snapshot and remains subject to the known stale repo binary.
+
+The repository typecheck passed for both changed TypeScript aggregate readers. The native mutation test reached Cargo and failed before compilation because the installed repo binary has a stale capacity-policy contract; its source snapshot also reported a concurrent manifest change. Cargo preflight refreshed the generated Norm schema index; inspection confirms it contains both new operation URLs.

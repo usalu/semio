@@ -1,0 +1,133 @@
+[
+  {
+    "name": "frozen bounded metadata",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--frozen"
+    ],
+    "light": true
+  },
+  {
+    "name": "locked offline with manifest and format",
+    "args": [
+      "metadata",
+      "--manifest-path",
+      "Cargo.toml",
+      "--format-version",
+      "1",
+      "--no-deps",
+      "--offline",
+      "--locked"
+    ],
+    "light": true
+  },
+  {
+    "name": "equals values",
+    "args": [
+      "metadata",
+      "--format-version=1",
+      "--manifest-path=crate/Cargo.toml",
+      "--frozen",
+      "--no-deps"
+    ],
+    "light": true
+  },
+  {
+    "name": "unlocked offline",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--offline"
+    ],
+    "light": false
+  },
+  {
+    "name": "network permitted",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--locked"
+    ],
+    "light": false
+  },
+  {
+    "name": "dependencies included",
+    "args": [
+      "metadata",
+      "--frozen"
+    ],
+    "light": false
+  },
+  {
+    "name": "unknown option",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--frozen",
+      "--config",
+      "net.offline=true"
+    ],
+    "light": false
+  },
+  {
+    "name": "no-deps consumed as value",
+    "args": [
+      "metadata",
+      "--manifest-path",
+      "--no-deps",
+      "--frozen"
+    ],
+    "light": false
+  },
+  {
+    "name": "wrong format",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--format-version=2",
+      "--frozen"
+    ],
+    "light": false
+  },
+  {
+    "name": "delimiter",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--frozen",
+      "--",
+      "--unknown"
+    ],
+    "light": false
+  },
+  {
+    "name": "compile",
+    "args": [
+      "check",
+      "--no-deps",
+      "--frozen"
+    ],
+    "light": false
+  },
+  {
+    "name": "duplicate",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--no-deps",
+      "--frozen"
+    ],
+    "light": false
+  },
+  {
+    "name": "missing value",
+    "args": [
+      "metadata",
+      "--no-deps",
+      "--frozen",
+      "--manifest-path"
+    ],
+    "light": false
+  }
+]

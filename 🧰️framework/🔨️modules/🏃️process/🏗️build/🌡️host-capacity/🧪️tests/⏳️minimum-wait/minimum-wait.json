@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "wanted": 6553,
+  "minimum": 2304,
+  "floor": 1536,
+  "spare": 1000,
+  "reachable": [
+    3000,
+    2000,
+    1000,
+    3000
+  ],
+  "unreachable": [
+    false,
+    false,
+    true,
+    false
+  ],
+  "lane": 100,
+  "charge": 200,
+  "need": [
+    2304,
+    1536,
+    1536,
+    1536
+  ],
+  "ages": [
+    1000,
+    1000,
+    1000,
+    61000
+  ]
+}

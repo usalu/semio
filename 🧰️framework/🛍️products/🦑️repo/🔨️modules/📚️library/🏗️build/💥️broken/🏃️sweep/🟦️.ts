@@ -40,17 +40,32 @@ const readBoard=(store:string,origin:string,limits:BrokenPolicyV1):BrokenBoardV1
  try{const value=JSON.parse(readFileSync(join(store,...limits.store.directory,origin,limits.store.boardFile),"utf8"));return validateBrokenBoardV1(value).length===0?value as BrokenBoardV1:undefined;}catch{return undefined;}
 };
 
-/** 🏃️ Runs the check as a low priority child (the operating system priority of the declared nice level, a time limit, cancellation kills it) and collects its output; a child that cannot start or runs out of time answers nothing. */
-export function brokenRunCheckV1(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>,binary:string):Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>{
+/** ⏳️ Whether a line of the child's output says it is queued (capacity admission, a cargo file lock) instead of computing: `true` starts a wait, `false` ends it (the admission, a cargo progress line), `undefined` changes nothing. */
+export function brokenWaitLineV1(line:string):boolean|undefined{
+ if(/^\[capacity\] waiting\b/u.test(line)||/^\s*Blocking waiting for file lock on /u.test(line))return true;
+ if(/^\[capacity\] admitted\b/u.test(line)||/^\s*(Compiling|Checking|Fresh|Finished|Building|Running|Downloaded|Downloading)\s/u.test(line))return false;
+ return undefined;
+}
+
+/** 🏃️ Runs the check as a low priority child (the operating system priority of the declared nice level, a time limit, cancellation kills it) and collects its output; a child that cannot start or runs out of time answers nothing. With `waitMilliseconds` the limit `timeoutMilliseconds` counts only the time the child computes: the time it is queued for capacity or waits for a cargo file lock (see {@link brokenWaitLineV1}) is not counted, and only `timeoutMilliseconds + waitMilliseconds` of wall time end a run that never gets going; `report` hears the queued and the computing time when the run ends, however it ends. */
+export function brokenRunCheckV1(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number;waitMilliseconds?:number;report?:(time:Readonly<{queuedMilliseconds:number;runningMilliseconds:number}>)=>void}>,binary:string):Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>{
  return new Promise(done=>{
-  let stdout="",stderr="",finished=false;
+  let stdout="",stderr="",finished=false,queued=false,queuedMs=0,runningMs=0,last=Date.now(),pending="";
   const child=spawn(binary,[...request.argv],{cwd:request.cwd,env:request.environment,stdio:["ignore","pipe","pipe"],windowsHide:true});
-  const finish=(value:Readonly<{code:number;stdout:string;stderr:string}>|undefined):void=>{if(finished)return;finished=true;clearTimeout(timer);request.signal?.removeEventListener("abort",abort);done(value);};
+  const account=():void=>{const at=Date.now();if(queued)queuedMs+=at-last;else runningMs+=at-last;last=at;};
+  const finish=(value:Readonly<{code:number;stdout:string;stderr:string}>|undefined):void=>{if(finished)return;finished=true;account();clearTimeout(timer);clearInterval(tick);request.signal?.removeEventListener("abort",abort);request.report?.({queuedMilliseconds:queuedMs,runningMilliseconds:runningMs});done(value);};
   const abort=():void=>{child.kill("SIGTERM");finish(undefined);};
-  const timer=setTimeout(()=>{child.kill("SIGTERM");finish(undefined);},request.timeoutMilliseconds);
-  timer.unref();
+  const expire=():void=>{child.kill("SIGTERM");finish(undefined);};
+  const counted=request.waitMilliseconds!==undefined,timer=setTimeout(expire,counted?request.timeoutMilliseconds+request.waitMilliseconds!:request.timeoutMilliseconds);
+  const tick=setInterval(()=>{if(finished)return;account();if(counted&&runningMs>=request.timeoutMilliseconds)expire();},Math.max(10,Math.min(1000,Math.floor(request.timeoutMilliseconds/4))));
+  timer.unref();tick.unref();
   request.signal?.addEventListener("abort",abort,{once:true});
-  child.stdout.on("data",chunk=>{stdout+=chunk;});child.stderr.on("data",chunk=>{stderr+=chunk;});
+  const lines=(text:string):void=>{
+   pending+=text;
+   const parts=pending.split("\n");pending=parts.pop()!.slice(-512);
+   for(const line of parts){const wait=brokenWaitLineV1(line);if(wait!==undefined&&wait!==queued){account();queued=wait;}}
+  };
+  child.stdout.on("data",chunk=>{stdout+=chunk;});child.stderr.on("data",chunk=>{stderr+=chunk;lines(String(chunk));});
   child.on("error",()=>finish(undefined));
   child.on("spawn",()=>{try{if(child.pid!==undefined)setPriority(child.pid,request.priority);}catch{}});
   child.on("close",code=>finish({code:code??1,stdout,stderr}));

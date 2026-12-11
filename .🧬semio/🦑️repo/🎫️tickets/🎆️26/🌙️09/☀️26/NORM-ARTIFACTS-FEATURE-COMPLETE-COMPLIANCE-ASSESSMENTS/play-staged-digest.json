@@ -1,0 +1,23 @@
+{
+  "componentId": "norm",
+  "fontName": "🔤️guestslim-typst-fonts.bin",
+  "sharedFiles": {
+    "🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/vendor.js": "export const shim = 1;",
+    "🧵️shard/shard.js": "export const worker = 1;"
+  },
+  "componentFiles": {
+    "🌉️bridge.js": "export const bridge = 1;",
+    "🔣️.json": "{}"
+  },
+  "cases": [
+    {
+      "fontContents": "previous font",
+      "expectedSha256": "73a7d11690bc267d8185d1b7bfc257ed41314ea67a98c87cafe825812899316e"
+    },
+    {
+      "fontContents": "current font",
+      "expectedSha256": "68a3e7fc5edd2a8b935ab9541e40687bc7ef2aac7b342770f3484d3b6ef4e0b6"
+    }
+  ],
+  "componentDirectory": "📕️norm"
+}

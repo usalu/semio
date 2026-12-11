@@ -171,7 +171,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in semio_s_artifact_norm_din18599_mutations::KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in subject::rows() {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

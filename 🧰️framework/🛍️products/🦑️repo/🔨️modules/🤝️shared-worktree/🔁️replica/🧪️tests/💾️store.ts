@@ -19,7 +19,7 @@ const wrap=(op:string)=>async(...args:unknown[])=>{
  return (originals as unknown as Record<string,(...inner:unknown[])=>unknown>)[op]!(...args);
 };
 mock.module("node:fs/promises",()=>({...originals,...Object.fromEntries(["stat","open"].map(op=>[op,wrap(op)]))}));
-const {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,walkLocalV1}=await import("../🟦️.ts");
+const {closeReplicaV1,followOnceV1,holdInboundForPublishV1,joinV1,openReplicaV1,publishOnceV1,seedV1,walkLocalV1}=await import("../🟦️.ts");
 const {homedOriginsV1,relayOnceV1}=await import("../🛰️relay/🟦️.ts");
 
 const scratch:string[]=[];
@@ -137,20 +137,21 @@ test("a replica far behind consumes the backlog slice by slice, keeps publishing
  const source=join(temp("blob"),"x");writeFileSync(source,"shared");await writeBlobV1(store,"far",sha("shared"),source);
  const events:FleetEventV1[]=Array.from({length:3000},(_,index)=>({version:1,hlc:formatHlcV1({ms:Date.now()-60_000+Math.floor(index/500),counter:index%500},"far"),operation:"put",path:`far/d${index%30}/f${index}.txt`,sha256:sha("shared"),bytes:6,executable:false,base:null}));
  await appendEventsV1(store,"far",events);
- let clock=Date.now();
- const spy=spyOn(Date,"now").mockImplementation(()=>(clock+=600));
+ const slow=async(who:Machine)=>{let clock=Date.now();const spy=spyOn(Date,"now").mockImplementation(()=>(clock+=600));try{return await follow(who);}finally{spy.mockRestore();}};
  const sizes:number[]=[];
- try{
-  const first=await follow(b);sizes.push(first.events);
+ await closeReplicaV1(b.replica!);b.options={...b.options,concurrentEditMilliseconds:86_400_000};await open(b);
+ holdInboundForPublishV1(b.replica!,()=>true,60_000);
+ {
+  const first=await slow(b);sizes.push(first.events);
   expect(first.events).toBeGreaterThan(0);expect(first.events).toBeLessThanOrEqual(1024);
   expect(b.replica!.cursors.far!.bytes>0||b.replica!.cursors.far!.segment>0).toBe(true);
   write(b,"mine.txt","published while catching up");
   expect((await publish(b,["mine.txt"])).published).toBe(1);
-  await follow(c);
+  for(let guard=0;guard<20&&!existsSync(join(c.options.worktree,"mine.txt"));guard++)await follow(c);
   expect(read(c,"mine.txt")).toBe("published while catching up");
   expect(Object.keys(await walkFiles(b)).filter(path=>path.startsWith("far/")).length).toBeLessThan(3000);
-  for(let guard=0;guard<20;guard++){const next=await follow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
- }finally{spy.mockRestore();}
+  for(let guard=0;guard<20;guard++){const next=await slow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
+ }
  expect(sizes.every(size=>size<=1024)).toBe(true);expect(sizes.filter(size=>size>0).length).toBeGreaterThanOrEqual(3);
  expect(sizes.reduce((sum,size)=>sum+size,0)).toBe(3000);
  expect(Object.keys(await walkFiles(b)).filter(path=>path.startsWith("far/")).length).toBe(3000);

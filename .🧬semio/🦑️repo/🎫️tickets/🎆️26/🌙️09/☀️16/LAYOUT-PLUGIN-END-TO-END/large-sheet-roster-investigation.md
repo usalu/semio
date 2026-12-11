@@ -1,0 +1,6 @@
+# Large-Sheet Inspector Investigation
+
+- The segmented WGPU run completed boot and Artifact baseline, then timed out before authoring at the 15-second DOM-only Inspector summary wait in `browser-journey.mjs` (large-sheet branch).
+- At failure, the shell Inspector toggle was pressed; targeted Inspector accessibility generation 4 contained the visible summary, and frame statistics listed both Artifact and Inspector. The browser console recorded no error or pageerror. These observations do not establish why the DOM mirror was absent: the failure did not capture the default published accessibility roster.
+- The successful WGPU Inspector roster scenario closes Artifact before toggling Inspector, then polls targeted and default-published accessibility and matching mirror generation for up to 90 seconds; it also verifies retirement. The large-sheet branch leaves Artifact open and waits only for the DOM node.
+- Smallest driver correction to try: close Artifact after selecting the content page, then reuse the existing bounded published-generation and mirror readiness poll before interacting with Inspector. Preserve diagnostics, and rerun the large-sheet journey to establish whether authoring and gestures pass. The current evidence does not prove a production regression or that extra waiting alone fixes it.

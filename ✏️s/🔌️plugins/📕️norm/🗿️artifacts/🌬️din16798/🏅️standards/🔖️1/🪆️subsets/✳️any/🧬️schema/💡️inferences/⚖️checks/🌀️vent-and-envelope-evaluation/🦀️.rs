@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "slovenia-monthly.rs"]
+pub(super) mod slovenia_monthly;
+
 pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798Snapshot, _vi: usize, vent: &VentSystemDocument, _annex: &annex_params::AnnexParams) -> Vec<CheckResult> {
     use part_3::*;
     let mut out = Vec::new();
@@ -151,6 +154,7 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
         format!("Years since the recorded inspection: {years}. {basis_en}"),
         format!("Jahre seit der erfassten Inspektion: {years}. {basis_de}"),
     )).build());
+    part_17_inspection_report::extend(vent, doc.annex, &mut out);
 
     let vent_kind = VentSystemType::parse(&vent.system_type);
     if matches!(vent_kind, VentSystemType::Natural) {
@@ -188,100 +192,85 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
         out.push(bh.build());
     }
 
-    let lim = duct_leakage_limit(&vent.duct_class, vent.duct_test_pressure_pa);
     let mut bd = CheckResult::assess(
-        format!("din16798-17.duct.{}", vent.id), "DIN EN 16798-17", ClauseId::new("EN 16798-17", "§8.2", "leakage"),
+        format!("din16798-3.duct.{}", vent.id), "DIN EN 16798-3:2017", ClauseId::new("EN 16798-3", "§9.8.6.2", "Table 19"),
         vent_subject(vent, path("ductLeakageM3SM2")), loc("Ductwork leakage", "Kanalnetzleckage"),
-    ).annex(doc.annex).utilization(Quantity::new(QuantityKind::VentilationRate, vent.duct_leakage_m3_s_m2), Quantity::new(QuantityKind::VentilationRate, lim))
-    .explanation(loc(format!("f={:.4}; limit {:.4} at {:.0} Pa class {}", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class), format!("f={:.4}; Grenzwert {:.4} bei {:.0} Pa Klasse {}", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class)));
-    if vent.duct_leakage_m3_s_m2 > lim {
-        bd = bd.remedy(Remedy::at_most(vent_subject(vent, path("ductLeakageM3SM2")), Quantity::new(QuantityKind::VentilationRate, vent.duct_leakage_m3_s_m2), Quantity::new(QuantityKind::VentilationRate, lim),
-            loc(format!("Reduce duct leakage to at most {lim:.4} m³/(s·m²)."), format!("Kanalnetzleckage auf höchstens {lim:.4} m³/(s·m²) senken."))));
+    ).annex(doc.annex);
+    if let Some(lim) = duct_leakage_limit(&vent.duct_class, vent.duct_test_pressure_pa).filter(|_| vent.duct_leakage_m3_s_m2.is_finite() && vent.duct_leakage_m3_s_m2 >= 0.0) {
+        bd = bd.utilization(Quantity::new(QuantityKind::AirPermeability, vent.duct_leakage_m3_s_m2), Quantity::new(QuantityKind::AirPermeability, lim))
+            .explanation(loc(format!("f={:.8}; limit {:.8} m³/(s·m²) at {:.0} Pa, class {}. System leakage classification only; test basis requires EN 12599.", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class), format!("f={:.8}; Grenzwert {:.8} m³/(s·m²) bei {:.0} Pa, Klasse {}. Nur Klassifikation der Systemleckage; Prüfgrundlage nach EN 12599 erforderlich.", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class)));
+        if vent.duct_leakage_m3_s_m2 > lim {
+            bd = bd.remedy(Remedy::at_most(vent_subject(vent, path("ductLeakageM3SM2")), Quantity::new(QuantityKind::AirPermeability, vent.duct_leakage_m3_s_m2), Quantity::new(QuantityKind::AirPermeability, lim),
+                loc(format!("Reduce duct leakage to at most {lim:.8} m³/(s·m²)."), format!("Kanalnetzleckage auf höchstens {lim:.8} m³/(s·m²) senken."))));
+        }
+    } else {
+        bd = bd.status(CheckStatus::UnverifiedBasis).explanation(loc("Enter a supported leakage class, a finite positive test pressure and a finite nonnegative measured leakage.", "Unterstützte Dichtheitsklasse, endlichen positiven Prüfdruck und endliche nichtnegative gemessene Leckage eingeben."));
     }
     out.push(bd.build());
 
-    const FAN_ENERGY_BENCHMARK_SFP_W_M3_S: f64 = 1000.0;
-    let e = part_5_1::fan_energy_kwh(vent.sfp_w_m3_s, q_design_m3_s, vent.fan_t_run_h);
-    let e_ref = part_5_1::fan_energy_kwh(FAN_ENERGY_BENCHMARK_SFP_W_M3_S, q_design_m3_s, vent.fan_t_run_h).max(1e-9);
-    let mut be = CheckResult::assess(
-        format!("din16798-5-1.fan.{}", vent.id), "DIN EN 16798-5-1", ClauseId::new("EN 16798-5-1", "§6.1", "E_fan"),
-        vent_subject(vent, path("sfpWM3S")), loc("Annual fan electrical energy", "Jährliche Ventilator-Elektroenergie"),
-    ).annex(doc.annex).utilization(Quantity::new(QuantityKind::Energy, e), Quantity::new(QuantityKind::Energy, e_ref))
-    .explanation(loc(
-        format!("E_fan={e:.1} kWh/a from SFP·q·t; benchmark {e_ref:.1} kWh/a at SFP_ref={FAN_ENERGY_BENCHMARK_SFP_W_M3_S:.0} W/(m³/s)"),
-        format!("E_fan={e:.1} kWh/a aus SFP·q·t; Richtwert {e_ref:.1} kWh/a bei SFP_ref={FAN_ENERGY_BENCHMARK_SFP_W_M3_S:.0} W/(m³/s)"),
-    ));
-    if e > e_ref {
-        be = be.remedy(Remedy::at_most(vent_subject(vent, path("sfpWM3S")), Quantity::new(QuantityKind::Power, vent.sfp_w_m3_s), Quantity::new(QuantityKind::Power, FAN_ENERGY_BENCHMARK_SFP_W_M3_S),
-            loc(format!("Reduce SFP to ≤{FAN_ENERGY_BENCHMARK_SFP_W_M3_S:.0} W/(m³/s) so annual fan energy ≤{e_ref:.1} kWh."), format!("SFP auf ≤{FAN_ENERGY_BENCHMARK_SFP_W_M3_S:.0} W/(m³/s) senken, damit die jährliche Ventilatorenergie ≤{e_ref:.1} kWh bleibt."))));
+    let fan_energy = CheckResult::assess(
+        format!("din16798-5-1.fan.{}", vent.id), "DIN EN 16798-5-1:2017", ClauseId::new("EN 16798-5-1", "§6.1", "Fan input estimate"),
+        vent_subject(vent, path("sfpWM3S")), loc("Annual fan electricity estimate", "Geschätzter jährlicher Ventilatorstrombedarf"),
+    ).annex(doc.annex);
+    out.push(match part_5_1::fan_energy_kwh(vent.sfp_w_m3_s, vent.fan_q_v_m3_s, vent.fan_t_run_h) {
+        Some(energy) => fan_energy.status(CheckStatus::Info).explanation(loc(
+            format!("{energy:.1} kWh/a at the recorded fan operating flow and constant specific fan power over the entered run hours."),
+            format!("{energy:.1} kWh/a bei erfasstem Ventilator-Betriebsvolumenstrom und konstanter spezifischer Ventilatorleistung über die eingetragene Laufzeit."),
+        )),
+        None => fan_energy.status(CheckStatus::UnverifiedBasis).explanation(loc(
+            "Enter finite nonnegative specific fan power, fan operating flow, and operating hours within one year.",
+            "Endliche nichtnegative spezifische Ventilatorleistung, Ventilator-Betriebsvolumenstrom und Betriebsstunden innerhalb eines Jahres eingeben.",
+        )),
+    }.build());
+
+    if let Some(e) = &vent.monthly_fan_evidence {
+        let hours = e.monthly_hours();
+        let monthly: [Option<f64>; 12] = std::array::from_fn(|index| slovenia_monthly::monthly_energy_kwh(&e.scope, &e.reference, e.year, index as u32 + 1, hours[index], e.supply_power_kw, e.extract_power_kw, e.control_factor));
+        for (index, _) in hours.iter().enumerate().filter(|(_, input)| input.is_some()) {
+            let month = index + 1;
+            let check = CheckResult::assess(format!("din16798-5-2.si-monthly.{}.{month:02}", vent.id), "TSG-1-004:2022", ClauseId::new("TSG-1-004", "§8.3.2.1", "installed fan power"), vent_subject(vent, path(&format!("monthlyFanEvidence.m{month:02}Hours"))), loc("Slovenian monthly fan electricity", "Slowenischer monatlicher Ventilatorstrombedarf")).annex(doc.annex);
+            out.push(match monthly[index] {
+                Some(energy) => check.status(CheckStatus::Info).explanation(loc(format!("{energy:.2} kWh for {}-{month:02}; national simplified controller energy is zero. Full EN Method 2, defrost and system heat losses are not assessed.", e.year), format!("{energy:.2} kWh für {}-{month:02}; der nationale vereinfachte Steuerungsenergiebedarf ist null. Die vollständige EN-Methode 2, Abtauung und Systemwärmeverluste sind nicht bewertet.", e.year))),
+                None => check.status(CheckStatus::UnverifiedBasis).explanation(loc("Select the Slovenian simplified scope and provide a reference, valid year, bounded monthly run hours, both installed powers and a supported control factor.", "Slowenischen vereinfachten Anwendungsbereich wählen sowie Nachweis, gültiges Jahr, zulässige monatliche Laufzeit, beide installierten Leistungen und unterstützten Steuerungsfaktor angeben.")),
+            }.build());
+        }
+        let total = slovenia_monthly::annual_energy_kwh(monthly);
+        let annual = CheckResult::assess(format!("din16798-5-2.si-annual.{}", vent.id), "TSG-1-004:2022", ClauseId::new("TSG-1-004", "§8.3.2.1", "annual installed fan power"), vent_subject(vent, path("monthlyFanEvidence")), loc("Slovenian annual fan electricity", "Slowenischer jährlicher Ventilatorstrombedarf")).annex(doc.annex);
+        out.push(match total {
+            Some(energy) => annual.status(CheckStatus::Info).explanation(loc(format!("{energy:.2} kWh for {}; sum of all twelve documented months under the national simplified method. Full EN Method 2 is not assessed.", e.year), format!("{energy:.2} kWh für {}; Summe aller zwölf dokumentierten Monate nach dem nationalen vereinfachten Verfahren. Die vollständige EN-Methode 2 ist nicht bewertet.", e.year))),
+            None => annual.status(CheckStatus::UnverifiedBasis).explanation(loc("Annual energy requires valid documented hours for all twelve months and the national installed-power basis.", "Der Jahresenergiebedarf erfordert gültig dokumentierte Betriebsstunden für alle zwölf Monate und die nationale Grundlage der installierten Leistung.")),
+        }.build());
     }
-    out.push(be.build());
 
     out
 }
 
 pub(super) fn evaluate_envelope(doc: &semio_s_artifact_norm_din16798_model::Din16798Snapshot, _annex: &annex_params::AnnexParams) -> Vec<CheckResult> {
-    use part_7::*;
     let mut out = Vec::new();
-    let n50_max = n50_max_mechanical();
-    let mut bn = CheckResult::assess(
-        "din16798-7.n50", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.1", "n50"),
+    out.push(CheckResult::assess(
+        "din16798-7.n50", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.1", "airtightness evidence"),
         SubjectRef::new("", "envelopeN50HInv", loc("Building envelope", "Gebäudehülle")),
-        loc("Airtightness n50", "Luftdichtheit n50"),
-    ).annex(doc.annex).utilization(Quantity::new(QuantityKind::Dimensionless, doc.envelope_n50_h_inv), Quantity::new(QuantityKind::Dimensionless, n50_max))
-    .explanation(loc(format!("n50={:.2} 1/h; max {:.1} 1/h for mechanical ventilation", doc.envelope_n50_h_inv, n50_max), format!("n50={:.2} 1/h; max. {:.1} 1/h bei mechanischer Lüftung", doc.envelope_n50_h_inv, n50_max)));
-    if doc.envelope_n50_h_inv > n50_max {
-        bn = bn.remedy(Remedy::at_most(SubjectRef::new("", "envelopeN50HInv", loc("Building envelope", "Gebäudehülle")), Quantity::new(QuantityKind::Dimensionless, doc.envelope_n50_h_inv), Quantity::new(QuantityKind::Dimensionless, n50_max),
-            loc(format!("Improve airtightness to n50 ≤ {n50_max:.1} 1/h."), format!("Luftdichtheit auf n50 ≤ {n50_max:.1} 1/h verbessern."))));
-    }
-    out.push(bn.build());
-
-    if doc.envelope_volume_m3 > 0.0 {
-        let q_inf = infiltration_m3_h(doc.envelope_n50_h_inv, doc.envelope_volume_m3);
-        let q_cap = infiltration_m3_h(n50_max, doc.envelope_volume_m3);
-        let mut bi = CheckResult::assess(
-            "din16798-7.infiltration", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.1", "q_inf"),
-            SubjectRef::new("", "envelopeVolumeM3", loc("Building envelope volume", "Gebäudehüllvolumen")),
-            loc("Infiltration volume flow", "Infiltrationsvolumenstrom"),
-        ).annex(doc.annex).utilization(Quantity::new(QuantityKind::VentilationRate, q_inf), Quantity::new(QuantityKind::VentilationRate, q_cap.max(1e-9)))
-        .explanation(loc(
-            format!("q_inf≈{q_inf:.1} m³/h from n50·V/20; cap {q_cap:.1} m³/h at n50≤{n50_max:.1}"),
-            format!("q_inf≈{q_inf:.1} m³/h aus n50·V/20; Grenze {q_cap:.1} m³/h bei n50≤{n50_max:.1}"),
-        ));
-        if q_inf > q_cap {
-            bi = bi.remedy(Remedy::at_most(SubjectRef::new("", "envelopeN50HInv", loc("Building envelope", "Gebäudehülle")), Quantity::new(QuantityKind::Dimensionless, doc.envelope_n50_h_inv), Quantity::new(QuantityKind::Dimensionless, n50_max),
-                loc(format!("Improve airtightness to n50 ≤ {n50_max:.1} 1/h."), format!("Luftdichtheit auf n50 ≤ {n50_max:.1} 1/h verbessern."))));
-        }
-        out.push(bi.build());
-    }
-
-    if doc.cellar_area_m2 <= 0.0 {
-        out.push(CheckResult::assess(
-            "din16798-7.cellar", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.2", "cellar"),
-            SubjectRef::new("", "cellarAreaM2", loc("Cellar floor area", "Kellerfläche")), loc("Cellar ventilation", "Kellerlüftung"),
-        ).annex(doc.annex)
-         .not_applicable(loc(
-            "No cellar floor area; EN 16798-7 §6.2 cellar ventilation does not apply.",
-            "Keine Kellerfläche; Kellerlüftung nach EN 16798-7 §6.2 gilt nicht.",
-         ))
-         .build());
-    } else {
-        let req = cellar_ventilation_required_m3_h(doc.cellar_area_m2);
-        let mut bc = CheckResult::assess(
-            "din16798-7.cellar", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.2", "cellar"),
-            SubjectRef::new("", "cellarVentilationM3H", loc("Cellar", "Keller")),
-            loc("Cellar ventilation", "Kellerlüftung"),
-        ).annex(doc.annex).minimum(Quantity::new(QuantityKind::VentilationRate, doc.cellar_ventilation_m3_h), Quantity::new(QuantityKind::VentilationRate, req))
-         .explanation(loc(
-            format!("Cellar ventilation {v:.1} m³/h vs required {req:.1} m³/h for {a:.1} m².", v=doc.cellar_ventilation_m3_h, req=req, a=doc.cellar_area_m2),
-            format!("Kellerlüftung {v:.1} m³/h gegenüber erforderlich {req:.1} m³/h für {a:.1} m².", v=doc.cellar_ventilation_m3_h, req=req, a=doc.cellar_area_m2),
-         ));
-        if doc.cellar_ventilation_m3_h < req {
-            bc = bc.remedy(Remedy::at_least(SubjectRef::new("", "cellarVentilationM3H", loc("Cellar", "Keller")), Quantity::new(QuantityKind::VentilationRate, doc.cellar_ventilation_m3_h), Quantity::new(QuantityKind::VentilationRate, req),
-                loc(format!("Raise cellar ventilation to at least {req:.1} m³/h."), format!("Kellerlüftung auf mindestens {req:.1} m³/h erhöhen."))));
-        }
-        out.push(bc.build());
-    }
+        loc("Airtightness evidence", "Luftdichtheitsnachweis"),
+    ).annex(doc.annex).status(CheckStatus::UnverifiedBasis).explanation(loc(
+        "The recorded n50 alone does not establish an applicable airtightness limit or a valid measurement basis.",
+        "Der erfasste n50-Wert allein belegt weder einen anwendbaren Luftdichtheitsgrenzwert noch eine gültige Messgrundlage.",
+    )).build());
+    out.push(CheckResult::assess(
+        "din16798-7.infiltration", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.1", "infiltration"),
+        SubjectRef::new("", "envelopeVolumeM3", loc("Building envelope volume", "Gebäudehüllvolumen")),
+        loc("Infiltration calculation", "Infiltrationsberechnung"),
+    ).annex(doc.annex).status(CheckStatus::UnverifiedBasis).explanation(loc(
+        "The selected calculation method, exposure and pressure evidence needed for infiltration are not documented.",
+        "Das gewählte Berechnungsverfahren sowie die erforderlichen Nachweise zu Exposition und Druck für die Infiltration fehlen.",
+    )).build());
+    out.push(CheckResult::assess(
+        "din16798-7.cellar", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.2", "cellar"),
+        SubjectRef::new("", "cellarVentilationM3H", loc("Cellar", "Keller")),
+        loc("Cellar ventilation", "Kellerlüftung"),
+    ).annex(doc.annex).status(CheckStatus::UnverifiedBasis).explanation(loc(
+        "The cellar applicability and ventilation design basis are not documented; floor area alone does not establish a required airflow.",
+        "Anwendbarkeit und Auslegungsgrundlage der Kellerlüftung sind nicht dokumentiert; die Fläche allein belegt keinen erforderlichen Luftvolumenstrom.",
+    )).build());
 
     let usage = doc.zones.first().map(|z| parse_usage(&z.usage_type)).unwrap_or(OccupancyType::Office);
     let sb_min = part_5_1::night_setback_min_k(usage);
@@ -297,4 +286,30 @@ pub(super) fn evaluate_envelope(doc: &semio_s_artifact_norm_din16798_model::Din1
     }
     out.push(bs.build());
     out
+}
+
+#[cfg(test)]
+mod duct_leakage_tests {
+    use super::*;
+    #[test]
+    fn table_19_si_boundaries_and_invalid_basis() {
+        let mut doc = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
+        for line in include_str!("duct-leakage.tsv").lines().skip(1) {
+            let c: Vec<_> = line.split('\t').collect();
+            doc.vent_systems[0].duct_class = c[0].into();
+            doc.vent_systems[0].duct_test_pressure_pa = c[1].parse().unwrap();
+            doc.vent_systems[0].duct_leakage_m3_s_m2 = c[2].parse().unwrap();
+            let report = check_full_environment(&doc);
+            let actual = report.checks.iter().find(|r| r.id.starts_with("din16798-3.duct.")).unwrap();
+            let expected = match c[3] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+            assert_eq!(actual.status, expected, "{line}");
+        }
+        for value in [f64::NAN, f64::INFINITY] {
+            assert!(duct_leakage_limit("C", value).is_none());
+            doc.vent_systems[0].duct_class = "C".into();
+            doc.vent_systems[0].duct_test_pressure_pa = 1.0;
+            doc.vent_systems[0].duct_leakage_m3_s_m2 = value;
+            assert_eq!(check_full_environment(&doc).checks.iter().find(|r| r.id.starts_with("din16798-3.duct.")).unwrap().status, CheckStatus::UnverifiedBasis);
+        }
+    }
 }

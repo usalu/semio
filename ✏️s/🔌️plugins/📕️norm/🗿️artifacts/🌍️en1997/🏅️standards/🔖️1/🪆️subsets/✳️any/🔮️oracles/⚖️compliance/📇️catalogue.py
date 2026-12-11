@@ -234,6 +234,8 @@ def geo_f03(c):
 def geo_f04(c):
     f = c.factors()
     hd = f["gamma_g"] * c.get("h_g") + f["gamma_q"] * c.get("h_q", 0.0)
+    if not c.has("cu_k") and not 0 <= c.get("delta_deg") < 90:
+        raise ValueError("input delta_deg must be finite and in [0, 90)")
     rt = c.get("a_eff") * c.get("cu_k") / f["gamma_cu"] if c.has("cu_k") else c.get("v_k") * math.tan(R(c.get("delta_deg"))) / f["gamma_phi"]
     rd = rt / f["gamma_r_h"] + c.get("e_p_k", 0.0) * c.get("passive_share", 0.5) / f["gamma_r_e"]
     return dict(sliding=hd / rd, r_t_k=rt, h_d=hd)

@@ -1,0 +1,34 @@
+package semio:framework@1.0.0;
+
+/// 🧬️ Typed bounded custody messages; the host binds leases to the original actor and operation.
+interface blob-custody {
+  record open-request { document: string, revision: string, link: string, address: string }
+  record bounded-request { lease: string, limit: u16 }
+  record page-request { lease: string, offset: u64, limit: u16 }
+  variant request {
+    open(open-request),
+    verify(bounded-request),
+    read(page-request),
+    close(string),
+    cancel(string),
+    begin-write(string),
+    write(page-request),
+    commit(string),
+  }
+  record scan-progress { scanned: u64, total: u64 }
+  record blob-receipt { address: string, length: u64 }
+  record page { offset: u64, bytes: list<u8>, end: bool }
+  enum fault { stale-source, stale-lease, invalid-range, hash-mismatch, permission, io, capacity, deadline }
+  variant response {
+    opened(string),
+    pending(scan-progress),
+    ready(blob-receipt),
+    stored(blob-receipt),
+    page(page),
+    accepted(u64),
+    closed,
+    missing,
+    cancelled,
+    fault(fault),
+  }
+}

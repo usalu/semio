@@ -1,0 +1,8 @@
+[
+  {"blueprint": true, "utility": "select", "enabled": false},
+  {"blueprint": true, "utility": "transform", "enabled": false},
+  {"blueprint": false, "utility": "shapeRect", "enabled": false},
+  {"blueprint": true, "utility": "shapeRect", "enabled": true},
+  {"blueprint": true, "utility": "shapeEllipse", "enabled": true},
+  {"blueprint": true, "utility": "shapeLine", "enabled": true}
+]

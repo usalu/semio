@@ -1,0 +1,5 @@
+[
+  {"run":"first","scenario":"house-gbxml","file":"Family-House.gbxml","content":"first component"},
+  {"run":"second","scenario":"house-gbxml","file":"Family-House.gbxml","content":"second component"},
+  {"run":"second","scenario":"house-ifc","file":"browser-trace.txt","content":"different scenario"}
+]

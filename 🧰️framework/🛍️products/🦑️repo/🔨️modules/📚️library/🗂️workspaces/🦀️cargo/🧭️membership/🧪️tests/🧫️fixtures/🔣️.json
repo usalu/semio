@@ -1,0 +1,9 @@
+[
+  {"id": "missing", "finding": {"kind": "missing", "workspace": ".", "member": "crates/a"}, "healable": true, "en": "Cargo workspace . does not list the crate crates/a", "de": "Der Cargo-Workspace . listet den Crate crates/a nicht auf"},
+  {"id": "dangling-absent", "finding": {"kind": "dangling", "workspace": "hub", "member": "gone", "reason": "absent"}, "healable": true, "en": "Cargo workspace hub lists gone without an admitted crate (absent)", "de": "Der Cargo-Workspace hub listet gone ohne zugelassenen Crate auf (absent)"},
+  {"id": "dangling-not-admitted", "finding": {"kind": "dangling", "workspace": "hub", "member": "x", "reason": "not-admitted"}, "healable": true, "en": "Cargo workspace hub lists x without an admitted crate (not-admitted)", "de": "Der Cargo-Workspace hub listet x ohne zugelassenen Crate auf (not-admitted)"},
+  {"id": "duplicate-name", "finding": {"kind": "duplicate-name", "workspace": ".", "name": "twin", "manifests": ["a/Cargo.toml", "b/Cargo.toml"]}, "healable": false, "en": "Cargo workspace .: the crate name twin is claimed by a/Cargo.toml, b/Cargo.toml", "de": "Cargo-Workspace .: Der Crate-Name twin wird von a/Cargo.toml, b/Cargo.toml beansprucht"},
+  {"id": "nameless", "finding": {"kind": "nameless", "workspace": ".", "manifest": "n/Cargo.toml"}, "healable": false, "en": "Cargo workspace .: the crate n/Cargo.toml has no package name", "de": "Cargo-Workspace .: Der Crate n/Cargo.toml hat keinen Paketnamen"},
+  {"id": "order", "finding": {"kind": "order", "workspace": "hub"}, "healable": true, "en": "Cargo workspace hub lists its members in a non-canonical order", "de": "Der Cargo-Workspace hub listet seine Mitglieder nicht in kanonischer Reihenfolge auf"},
+  {"id": "exclude-missing", "finding": {"kind": "exclude-missing", "workspace": ".", "entry": "child"}, "healable": true, "en": "Cargo workspace . does not exclude child", "de": "Der Cargo-Workspace . schliesst child nicht aus"}
+]

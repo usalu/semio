@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "a one-item grant keeps the exact one-move step", "grant": { "maxItems": 1, "maxBytes": 4096 }, "costs": [100, 100, 100], "batches": [{ "done": false, "bytes": 100 }, { "done": false, "bytes": 100 }, { "done": false, "bytes": 100 }, { "done": true, "bytes": 0 }] },
+    { "name": "the host intake grant runs a short program to its end in one call", "grant": { "maxItems": 256, "maxBytes": 65536 }, "costs": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100], "batches": [{ "done": true, "bytes": 1000 }] },
+    { "name": "the soft byte cap hands the frame back after the move that crosses it", "grant": { "maxItems": 256, "maxBytes": 65536 }, "costs": [3000, 3000, 3000, 3000], "batches": [{ "done": false, "bytes": 9000 }, { "done": true, "bytes": 3000 }] },
+    { "name": "a minimal grant keeps room for one more largest move", "grant": { "maxItems": 256, "maxBytes": 4096 }, "costs": [1000, 1000, 1000], "batches": [{ "done": false, "bytes": 2000 }, { "done": true, "bytes": 1000 }] },
+    { "name": "the item budget bounds the moves of one call", "grant": { "maxItems": 3, "maxBytes": 65536 }, "costs": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "batches": [{ "done": false, "bytes": 3 }, { "done": false, "bytes": 3 }, { "done": false, "bytes": 3 }, { "done": true, "bytes": 1 }] },
+    { "name": "an empty program is done at once", "grant": { "maxItems": 256, "maxBytes": 65536 }, "costs": [], "batches": [{ "done": true, "bytes": 0 }] }
+  ],
+  "overspend": { "grant": { "maxItems": 256, "maxBytes": 4096 }, "costs": [10, 5000], "fault": "move exceeds its grant" }
+}

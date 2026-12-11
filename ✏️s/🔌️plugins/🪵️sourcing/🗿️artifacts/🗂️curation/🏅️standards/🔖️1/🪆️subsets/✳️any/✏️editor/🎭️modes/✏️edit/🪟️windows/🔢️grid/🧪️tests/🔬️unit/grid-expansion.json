@@ -1,0 +1,37 @@
+[
+  {
+    "count": 2,
+    "parts": 1,
+    "idBytes": 12,
+    "labelBytes": 20,
+    "fallback": false
+  },
+  {
+    "count": 636,
+    "parts": 1,
+    "idBytes": 12,
+    "labelBytes": 20,
+    "fallback": false
+  },
+  {
+    "count": 637,
+    "parts": 1,
+    "idBytes": 12,
+    "labelBytes": 20,
+    "fallback": true
+  },
+  {
+    "count": 4294967295,
+    "parts": 1,
+    "idBytes": 12,
+    "labelBytes": 20,
+    "fallback": true
+  },
+  {
+    "count": 4294967295,
+    "parts": 4,
+    "idBytes": 12,
+    "labelBytes": 20,
+    "fallback": true
+  }
+]

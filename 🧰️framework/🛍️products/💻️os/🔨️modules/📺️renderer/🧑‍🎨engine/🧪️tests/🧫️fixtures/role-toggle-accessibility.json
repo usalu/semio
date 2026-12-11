@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "playground.navbar.roles.editor",
+      "label": "Editor",
+      "active": true,
+      "pressed": true
+    },
+    {
+      "id": "playground.navbar.roles.viewer",
+      "label": "Viewer",
+      "active": false,
+      "pressed": false
+    },
+    {
+      "id": "playground.navbar.roles.editor",
+      "label": "Editor",
+      "active": false,
+      "pressed": false
+    },
+    {
+      "id": "playground.navbar.roles.viewer",
+      "label": "Betrachter",
+      "active": true,
+      "pressed": true
+    },
+    {
+      "id": "fixture.navbar",
+      "label": "Navigation",
+      "active": true,
+      "pressed": null
+    }
+  ]
+}

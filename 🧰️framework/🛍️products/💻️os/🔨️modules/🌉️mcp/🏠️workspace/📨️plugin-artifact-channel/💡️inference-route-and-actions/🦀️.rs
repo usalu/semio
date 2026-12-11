@@ -5,6 +5,9 @@ use super::*;
 #[cfg(not(target_arch = "wasm32"))]
 fn inference_refusal(error: semio_plugin_guest_contract::PluginHostError) -> Fault {
     use semio_framework_value::ValueRefusalKind;
+    if let semio_plugin_guest_contract::PluginHostError::GuestFault(fault) = &error {
+        return Fault { code: fault.code.0.clone(), message: format!("inference refused: {}", fault.message) };
+    }
     let code = match error.value_refusal_kind() {
         Some(ValueRefusalKind::Canceled) => ACTIVATION_CANCELLED_FAULT_CODE,
         Some(ValueRefusalKind::WorkLimit | ValueRefusalKind::OwnershipLimit | ValueRefusalKind::AllocationFailed | ValueRefusalKind::DepthLimit) => "budget.exceeded",
@@ -246,5 +249,23 @@ fn native_producer_refusal_projects_the_original_kind_into_mcp_faults() {
         if row["compound"] == true {
             assert!(gateway.message.contains("additional receipt failure"));
         }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn a_decoded_guest_fault_keeps_its_own_code_and_message_through_the_gateway_mapping() {
+    use semio_plugin_guest_contract::PluginHostError;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../💡️inference/🧪️tests/🧫️fixtures/guest-fault-refusal.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let message = row["message"].as_str().unwrap();
+        let guest = semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Plugin, semio_framework_diagnostic::FaultCode::new(row["faultCode"].as_str().unwrap()), message);
+        let fault = inference_refusal(PluginHostError::GuestFault(Box::new(guest)));
+        assert_eq!(fault.code, row["faultCode"].as_str().unwrap());
+        assert_eq!(fault.message, format!("inference refused: {message}"));
+        let gateway = semio_os_mcp_port::channel_port::map_fault(&fault);
+        assert_eq!(gateway.to_tool_error_payload()["code"], row["code"]);
+        assert!(gateway.message.contains(message));
+        assert!(gateway.message.chars().all(|character| !character.is_control()), "no raw wire bytes in `{}`", gateway.message);
     }
 }

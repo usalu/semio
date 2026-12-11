@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "wakeTurn",
+    "actorId": "a",
+    "activationGeneration": "1"
+  },
+  {
+    "kind": "wakeTurn",
+    "actorId": "a",
+    "activationGeneration": "2"
+  },
+  {
+    "kind": "wakeTurn",
+    "actorId": "other",
+    "activationGeneration": "1"
+  }
+]

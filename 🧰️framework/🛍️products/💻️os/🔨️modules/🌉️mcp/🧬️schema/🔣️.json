@@ -569,6 +569,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "initial": {},
@@ -655,6 +658,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "format": {
@@ -1111,6 +1117,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         }
       },
@@ -1219,6 +1228,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "revision": {
@@ -1426,6 +1438,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         }
       },
@@ -2082,6 +2097,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "inferenceSchema": {
@@ -2121,6 +2139,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "cursor": {
@@ -2200,9 +2221,9 @@
       "additionalProperties": false,
       "properties": {
         "artifactId": {
-          "type": "string"
-        },
-        "artifactKind": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "cancellationId": {
@@ -2241,7 +2262,7 @@
         }
       },
       "required": [
-        "artifactKind",
+        "artifactId",
         "inferenceSchema",
         "documentGeneration",
         "revision",
@@ -2302,6 +2323,9 @@
           "type": "integer"
         },
         "documentId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
         "inferenceSchema": {

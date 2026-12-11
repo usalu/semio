@@ -1,0 +1,10 @@
+[
+ {"name":"retains only the pinned parent bytes","change":"none","success":true},
+ {"name":"refuses a stale parent ledger","change":"ledger","success":false},
+ {"name":"refuses changed held bytes","change":"parent","success":false},
+ {"name":"refuses changed live authored bytes","change":"live","success":false},
+ {"name":"refuses changed staged authored bytes","change":"stage","success":false},
+ {"name":"refuses missing staged pin","change":"missing","success":false},
+ {"name":"refuses executable staged pin","change":"executable","success":false},
+ {"name":"refuses cancelled capture","change":"cancel","success":false}
+]

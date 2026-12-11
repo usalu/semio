@@ -6,7 +6,7 @@ axes = ["items", "copy", "capacity", "release", "depth"]
 failed = 0
 for row in json.load(open(path, encoding="utf-8"))["cases"]:
     need, ceiling, remaining = row["need"], row["ceiling"], row["remaining"]
-    if row["stepItems"] > 1:
+    if row["stepItems"] > row["quotedItems"]:
         got = "unfundable:items-per-step"
     else:
         over = [a for a in axes if need[a] > ceiling[a]]

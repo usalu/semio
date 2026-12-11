@@ -1,0 +1,2 @@
+use semio_s_artifact_norm_en1993_io::{binary::snapshot::{encode_en1993_pack,decode_en1993_pack},text::snapshot::{decode_en1993_dsl,encode_en1993_dsl}};
+fn main(){let args:Vec<_>=std::env::args().collect();let source=std::fs::read_to_string(&args[1]).unwrap();let doc=decode_en1993_dsl(&source).unwrap();assert_eq!(source,encode_en1993_dsl(&doc));let out=encode_en1993_pack(&doc);assert_eq!(decode_en1993_pack(&out).unwrap(),doc);std::fs::write(&args[2],out).unwrap();}

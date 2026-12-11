@@ -1,0 +1,7 @@
+# Fleet candidate and IFC4 catalog memory checkpoint
+
+The official IFC4 retry is command session 6441 and owned run `20261209T222754445Z-37568-k8i7n3`. Both its active queue handle and the BIM playground handle remained live. The retry has no rustc yet, and therefore no verified nonincremental compiler behavior. The BIM component reached 431 compiled units and 165 reused units, with admitted unit waits and no published component.
+
+Warden measured a 3,387 MiB peak in Wasm compiler unit `semio_s_artifact_stdio_ifc4_catalog_entities_01`, 87 MiB over the declared 3,300 MiB budget. It reported the exceedance while pressure was normal and did not suspend an application. The catalog uses a generated source-byte limit rather than a measured compilation-memory limit. The current immutable BIM cut continues unchanged. [Catalog shard audit](ifc4-catalog-shard-budget.md)
+
+Direct remote execution confirmed g1-m12 fresh, idle and reporting headroom. The named checkout worker showed ready at workspace 5/5, 6,833 MB of memory available and 19.76 GiB host free, without Rust-image headroom. Origin-filtered storage now explicitly refuses to substitute local storage. An initial `cache status` fleet request was rejected as outside the declared catalogue. The corrected registered Rust-cache dry run `20261209T223313316Z-45057-m9ekky` was refused before execution with zero eligible workers. No remote storage data or test assertion was produced, and no full test was offered to the candidate.

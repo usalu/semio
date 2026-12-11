@@ -328,4 +328,20 @@ mod artifact_tree_contract {
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
     }
+
+    /// 🪟️ The reference document's Details window renders in both locales and its tree retires with the arena.
+    #[test]
+    fn renders_the_reference_documents_details_window() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let snapshot = (<super::EpwEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document");
+        let history = semio_plugin::HistoryView::empty();
+        let document = semio_plugin::ArtifactView::new(&snapshot, &history);
+        let config = <<super::EpwEditor as semio_plugin::ArtifactEditor>::Config as Default>::default();
+        let configuration = semio_plugin::ConfigView { snapshot: &config, window: None };
+        for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+            let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            let tree = <super::EpwEditor as semio_plugin::ArtifactEditor>::render(semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY, &document, &configuration, &view).unwrap_or_else(|error| panic!("details render refused: {error:?}"));
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("details projection: {reason}"));
+        }
+    }
 }

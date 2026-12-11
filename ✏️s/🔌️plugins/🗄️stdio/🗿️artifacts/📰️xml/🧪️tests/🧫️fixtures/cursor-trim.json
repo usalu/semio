@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "leading": " ",
+      "trailing": "\n",
+      "repeat": 4096,
+      "root": "root",
+      "budget": 7,
+      "cancelAfter": 17
+    },
+    {
+      "leading": " ",
+      "trailing": " ",
+      "repeat": 4096,
+      "root": "r",
+      "budget": 5,
+      "cancelAfter": 11
+    },
+    {
+      "leading": " ",
+      "trailing": "",
+      "repeat": 4096,
+      "root": null,
+      "budget": 4,
+      "cancelAfter": 7
+    }
+  ]
+}

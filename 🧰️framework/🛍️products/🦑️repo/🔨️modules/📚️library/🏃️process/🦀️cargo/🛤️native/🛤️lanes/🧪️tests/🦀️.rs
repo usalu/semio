@@ -208,3 +208,18 @@ fn a_touched_receipt_is_still_the_receipt_and_a_replaced_one_names_what_differs(
     assert!(changed.contains(&"size") && changed.contains(&"sha256"));
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_pool_that_cannot_be_written_is_reported_instead_of_waited_for() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = std::env::temp_dir().join(format!("lanes-unwritable-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    assert!(super::unwritable(&root).is_none());
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let refused = super::unwritable(&root.join("k")).is_some() && super::unwritable(&root).is_some();
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(refused);
+}

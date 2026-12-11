@@ -235,6 +235,54 @@
     }
    ],
    "retired": {}
+  },
+  {
+   "name": "composed spelling beats the newer decomposed spelling",
+   "entries": [
+    {
+     "path": "café.txt",
+     "hlc": "1700000000001-000000-a"
+    },
+    {
+     "path": "café.txt",
+     "hlc": "1700000000002-000000-a"
+    }
+   ],
+   "retired": {
+    "café.txt": "café.txt"
+   }
+  },
+  {
+   "name": "composed spelling beats the older decomposed spelling",
+   "entries": [
+    {
+     "path": "café.txt",
+     "hlc": "1700000000001-000000-a"
+    },
+    {
+     "path": "café.txt",
+     "hlc": "1700000000002-000000-a"
+    }
+   ],
+   "retired": {
+    "café.txt": "café.txt"
+   }
+  },
+  {
+   "name": "two decomposed spellings of one name: newer wins",
+   "entries": [
+    {
+     "path": "a/café.txt",
+     "hlc": "1700000000001-000000-a"
+    },
+    {
+     "path": "a/CAFÉ.txt",
+     "hlc": "1700000000002-000000-a"
+    }
+   ],
+   "retired": {
+    "a/café.txt": "a/CAFÉ.txt"
+   }
   }
  ],
  "stale": [

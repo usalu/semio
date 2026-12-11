@@ -1,0 +1,36 @@
+{
+  "default": {
+    "maxSourceBytes": 262144,
+    "maxSourceFiles": 32,
+    "maxActiveLines": 4000
+  },
+  "units": [
+    {
+      "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+      "packageName": "semio-s-artifact-norm-en1993-schema",
+      "target": "semio_s_artifact_norm_en1993_schema",
+      "kind": "library",
+      "files": 5,
+      "observedBytes": 362609,
+      "maxSourceBytes": 376832
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️json-schema-twin/📦️packages/🦀️rust/Cargo.toml",
+      "packageName": "semio-s-artifact-norm-en1993-model-json-schema",
+      "target": "semio_s_artifact_norm_en1993_model_json_schema",
+      "kind": "library",
+      "files": 2,
+      "observedBytes": 317565,
+      "maxSourceBytes": 327680
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️json-schema-twin/📦️packages/🦀️rust/Cargo.toml",
+      "packageName": "semio-s-artifact-norm-en1993-diff-json-schema",
+      "target": "semio_s_artifact_norm_en1993_diff_json_schema",
+      "kind": "library",
+      "files": 2,
+      "observedBytes": 286630,
+      "maxSourceBytes": 294912
+    }
+  ]
+}

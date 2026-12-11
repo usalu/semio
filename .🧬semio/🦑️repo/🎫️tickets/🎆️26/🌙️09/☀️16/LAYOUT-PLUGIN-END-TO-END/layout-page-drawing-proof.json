@@ -1,0 +1,17 @@
+{
+  "policies": [
+    {"plan":"editor-page-drawing","scope":"current","publishedOnly":"1","drawing":true,"accept":true},
+    {"plan":"editor-page-drawing","scope":"page-drawing","publishedOnly":"1","drawing":true,"accept":false},
+    {"plan":"editor-page-drawing","scope":"current","publishedOnly":"0","drawing":true,"accept":false},
+    {"plan":"editor,viewer-page","scope":"ownership","publishedOnly":"0","drawing":false,"accept":true},
+    {"plan":"width-only","scope":"ownership","publishedOnly":"0","drawing":false,"accept":true}
+  ],
+  "sources": [
+    {"name":"complete-current","rows":[["a","actual"],["b","actual"]],"required":["a","b"],"accept":true},
+    {"name":"missing-required-row","rows":[["a","actual"]],"required":["a","b"],"accept":false},
+    {"name":"required-absent-source","rows":[["a","actual"],["missing","absent"]],"required":["missing"],"accept":false},
+    {"name":"changed-unlisted-source","rows":[["a","actual"],["b","different"]],"required":["a"],"accept":false},
+    {"name":"changed-renderer-source","rows":[["a","actual"],["b","different"]],"required":["b"],"accept":false},
+    {"name":"duplicate-source","rows":[["a","actual"],["a","actual"]],"required":["a"],"accept":false}
+  ]
+}

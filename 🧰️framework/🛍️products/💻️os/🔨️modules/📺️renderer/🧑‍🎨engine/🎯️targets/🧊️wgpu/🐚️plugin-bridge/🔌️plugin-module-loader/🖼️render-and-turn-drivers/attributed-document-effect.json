@@ -1,0 +1,37 @@
+{
+  "origin": {
+    "receiver": 7,
+    "operation": "9007199254740993",
+    "generation": "3",
+    "sequence": 4,
+    "attempt": 1
+  },
+  "schema": {
+    "type": "object",
+    "required": [
+      "receiver",
+      "operation",
+      "generation",
+      "sequence",
+      "attempt"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "receiver": {
+        "const": 7
+      },
+      "operation": {
+        "const": "9007199254740993"
+      },
+      "generation": {
+        "const": "3"
+      },
+      "sequence": {
+        "const": 4
+      },
+      "attempt": {
+        "const": 1
+      }
+    }
+  }
+}

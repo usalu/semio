@@ -1,0 +1,84 @@
+{
+ "_comment": "Hand-authored: five settled grants of one host (what each holds is what its end frees), each with the end it declared at admission; waiting requests with the reason the decision gave them and the room left. `expected` is computed by 🐍️.py, never by the implementation.",
+ "nowMs": 1000000,
+ "grants": [
+  {
+   "id": "grant-a-0001xxxx",
+   "pid": 11,
+   "label": "cargo a",
+   "admittedAtMs": 900000,
+   "expectedMilliseconds": 200000,
+   "observedMegabytes": 800,
+   "cpu": 1
+  },
+  {
+   "id": "grant-b-0002xxxx",
+   "pid": 12,
+   "label": "cargo b",
+   "admittedAtMs": 850000,
+   "expectedMilliseconds": 400000,
+   "observedMegabytes": 1200,
+   "cpu": 1
+  },
+  {
+   "id": "grant-c-0003xxxx",
+   "pid": 13,
+   "admittedAtMs": 100000,
+   "expectedMilliseconds": 300000,
+   "observedMegabytes": 600,
+   "cpu": 2
+  },
+  {
+   "id": "grant-d-0004xxxx",
+   "pid": 14,
+   "label": "idle service",
+   "admittedAtMs": 990000,
+   "observedMegabytes": 300,
+   "cpu": 0
+  }
+ ],
+ "cases": [
+  {
+   "name": "short by little: the first end frees enough",
+   "reason": "memory",
+   "need": 1500,
+   "headroom": 1000
+  },
+  {
+   "name": "short by more: the second end completes it",
+   "reason": "memory",
+   "need": 2600,
+   "headroom": 700
+  },
+  {
+   "name": "short by everything: the ends of all grants together do not free enough",
+   "reason": "memory",
+   "need": 9000,
+   "headroom": 0
+  },
+  {
+   "name": "a grant past its declared end is assumed to end one assumed duration from now",
+   "reason": "memory",
+   "need": 2500,
+   "headroom": 0
+  },
+  {
+   "name": "load waits for the first grant that books cores",
+   "reason": "load",
+   "need": 100,
+   "headroom": 5000
+  },
+  {
+   "name": "pressure of the host has no estimate",
+   "reason": "pressure-warn",
+   "need": 100,
+   "headroom": 5000
+  },
+  {
+   "name": "a request the memory fits that still waits (the budget binds) waits for the first end",
+   "reason": "memory",
+   "need": 300,
+   "headroom": 300
+  }
+ ]
+}

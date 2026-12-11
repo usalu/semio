@@ -395,3 +395,35 @@ fn paint2d_navigator_keyboard_keeps_camera_and_recenter_targets_distinct() {
     assert_eq!(recenter.get("y").and_then(|value| value.as_f64()), Some(4.0));
     drop_engine_surface(id);
 }
+
+#[test]
+fn navigator_overlay_keeps_the_staged_scene_fresh() {
+    let _serialized = engine_surface_law_guard();
+    let fixture: Value = serde_json::from_str(include_str!("navigator-overlay.json")).unwrap();
+    let id = "navigator-overlay-freshness";
+    drop_engine_surface(id);
+    let mut scene = paint2d_scene(id, "select", &[]);
+    let paint = scene.paint_2d.as_mut().unwrap();
+    paint.view_mode = "navigator".into();
+    paint.camera_json = fixture["navigator"].to_string();
+    paint.composite_camera_json = Some(fixture["composite"].to_string());
+    paint.composite_viewport_json = Some(fixture["composite"].to_string());
+    let bounds = Rect { x: 0.0, y: 0.0, w: fixture["navigator"]["width"].as_f64().unwrap() as f32, h: fixture["navigator"]["height"].as_f64().unwrap() as f32 };
+    assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()));
+    assert!(stage_engine_scene_paint(&scene, bounds, Theme::default().canvas_clear));
+    let staged = semio_renderer_wgpu_engine_registry::prepared_engine_canvas::STAGED_ENGINE_SCENES.with(|cell| cell.borrow_mut().take_one()).unwrap();
+    assert_eq!(staged.surface.identity.id.as_str(), id);
+    let rect = paint2d_navigator_overlay_rect(&scene).unwrap();
+    let expected: Vec<f32> = fixture["rect"].as_array().unwrap().iter().map(|n| n.as_f64().unwrap() as f32).collect();
+    assert_eq!(rect.as_slice(), expected.as_slice());
+    ENGINE_SURFACES.with(|cell| {
+        let registry = cell.borrow();
+        let live = registry.get(id).unwrap();
+        assert_eq!(staged.scene_revision, live.scene_revision);
+        assert_eq!(staged.document_generation, live.document_generation);
+        assert_eq!(staged.surface.metrics_generation, live.metrics_generation);
+    });
+    with_raster_host_mut(id, |host| host.set_camera(10.0, 0.0, 1.0)).unwrap();
+    ENGINE_SURFACES.with(|cell| assert_ne!(staged.scene_revision, cell.borrow().get(id).unwrap().scene_revision));
+    drop_engine_surface(id);
+}

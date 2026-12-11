@@ -5,6 +5,9 @@
  "specIds": [
   "VD-01",
   "VD-02",
+  "VD-02-SCOPE",
+  "VD-02-700",
+  "VD-02-RECORDS",
   "VD-03",
   "VD-04",
   "VD-05",
@@ -16,6 +19,8 @@
   "VD-11",
   "VD-12",
   "VD-16",
+  "VD-17-SCOPE",
+  "VD-17-RECORDS",
   "VD-19",
   "VD-20",
   "VD-29",
@@ -41,13 +46,100 @@
   "VD-22-700",
   "VD-22-71009",
   "VD-22-71010",
+  "VD-20-SCOPE",
+  "VD-21-SCOPE",
+  "VD-23-SCOPE",
+  "VD-24-SCOPE",
+  "VD-23-110",
   "VD-23-71003",
   "VD-23-71017",
   "VD-23-71011",
   "VD-29-71022",
   "VD-29-700",
   "VD-29-71001",
-  "VD-29-71002"
+  "VD-29-71002",
+  "VD-05-71004",
+  "VD-05-71005",
+  "VD-05-71006",
+  "VD-05-71007",
+  "VD-05-71008",
+  "VD-05-71081",
+  "VD-05-CURVE-ORDER",
+  "VD-05-WALL-TERMINAL",
+  "VD-24-71012",
+  "VD-24-71002",
+  "VD-24-71003",
+  "VD-24-71004",
+  "VD-24-97001",
+  "VD-32-SCOPE",
+  "VD-32-71003",
+  "VD-32-71004",
+  "VD-32-71005",
+  "VD-32-71008",
+  "VD-32-71023",
+  "VD-32-71031",
+  "VD-32-71032",
+  "VD-32-71041",
+  "VD-32-71051",
+  "VD-32-71052",
+  "VD-32-CABINET-COMPONENT",
+  "VD-32-SETTING-COMPONENT",
+  "VD-20-71003",
+  "VD-20-110",
+  "VD-26-SCOPE",
+  "VD-26-700",
+  "VD-26-RECORDS",
+  "VD-27-SCOPE",
+  "VD-27-IDENTITY",
+  "VD-27-71003",
+  "VD-27-71031",
+  "VD-27-71032",
+  "VD-27-71004",
+  "VD-27-700",
+  "VD-38-SCOPE",
+  "VD-38-RECORDS",
+  "VD-28-SCOPE",
+  "VD-28-RECORDS",
+  "VD-33-SCOPE",
+  "VD-33-RECORDS",
+  "VD-35-SCOPE",
+  "VD-35-RECORDS",
+  "VD-37-SCOPE",
+  "VD-37-RECORDS",
+  "VD-40-SCOPE",
+  "VD-40-RECORDS",
+  "VD-43-SCOPE",
+  "VD-43-RECORDS",
+  "VD-21-200",
+  "VD-21-700",
+  "VD-21-RECORDS",
+  "VD-04-71011",
+  "VD-04-RECORDS",
+  "VD-04-71004",
+  "VD-04-71001",
+  "VD-18-SCOPE",
+  "VD-18-71009",
+  "VD-18-71005",
+  "VD-18-71052",
+  "VD-18-RECORDS",
+  "VD-20-71015",
+  "VD-20-71041",
+  "VD-29-FUNCTIONS",
+  "VD-04-71041",
+  "VD-20-71004",
+  "VD-18-71002",
+  "VD-18-71012",
+  "VD-18-71051",
+  "VD-18-71082",
+  "VD-18-71021",
+  "VD-18-700",
+  "VD-18-71007",
+  "VD-18-400",
+  "VD-18-TGA",
+  "VD-20-300",
+  "VD-20-400",
+  "VD-20-IDENTITY",
+  "VD-20-97001"
  ],
  "items": [
   {
@@ -77,6 +169,51 @@
    "description": {
     "en": "The file parser covers selected records. Field formats, ordering and edition-specific record rules need full verification.",
     "de": "Der Dateiparser verarbeitet ausgewählte Datensätze. Feldformate, Reihenfolge und editionsbezogene Satzregeln müssen vollständig geprüft werden."
+   }
+  },
+  {
+   "id": "VD-02-SCOPE",
+   "clause": "VDI 3805 Blatt 2:2021-12 §§1–2",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES"
+   },
+   "description": {
+    "en": "Published heating valve assembly edition and its Part 1:2011-10 reference.",
+    "de": "Veröffentlichte Ausgabe für Heizungsarmaturen mit Verweis auf Blatt 1:2011-10."
+   }
+  },
+  {
+   "id": "VD-02-700",
+   "clause": "VDI 3805 Blatt 2:2021-12 p. 22, correction 02-0001",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.2.record.700",
+     "vdi3805.2.correctionBasis."
+    ]
+   },
+   "description": {
+    "en": "Heating valve base data checks the index, reported control code and maximum glycol percentage, and requires the two retired fields to be blank. The conflicting October and November 2022 effective dates remain unverified.",
+    "de": "Die Armaturen-Grunddaten prüfen Index, angegebene Regelkennzahl und maximalen Glykolanteil. Die beiden entfallenen Felder müssen leer sein. Die widersprüchlichen Gültigkeitsdaten im Oktober und November 2022 sind ungeklärt."
+   }
+  },
+  {
+   "id": "VD-02-RECORDS",
+   "clause": "VDI 3805 Blatt 2:2021-12 §5",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The complete record definitions, ordering and applicability conditions remain unverified.",
+     "de": "Die vollständigen Satzdefinitionen, die Reihenfolge und die Anwendungsbedingungen sind noch ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Complete Part 2 record validation.",
+    "de": "Vollständige Satzvalidierung für Blatt 2."
    }
   },
   {
@@ -229,6 +366,35 @@
    "description": {
     "en": "Published edition and scope for fire and smoke control dampers.",
     "de": "Veröffentlichte Ausgabe und Produktbereich Brandschutz- und Entrauchungsklappen."
+   }
+  },
+  {
+   "id": "VD-17-SCOPE",
+   "clause": "VDI 3805 Blatt 17:2025-02 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[16]"
+   },
+   "description": {
+    "en": "Drinking water fittings, components for drinking water treatment and their accessories.",
+    "de": "Trinkwasserarmaturen, Komponenten für die Trinkwasserbehandlung und Zubehör."
+   }
+  },
+  {
+   "id": "VD-17-RECORDS",
+   "clause": "VDI 3805 Blatt 17:2025-02 §4.2",
+   "entity": "CatalogueProduct",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The 2025 record tables still need implementation and conformance fixtures.",
+     "de": "Die Datensatztabellen von 2025 müssen noch umgesetzt und mit Konformitätsfällen geprüft werden."
+    }
+   },
+   "description": {
+    "en": "Record definitions for drinking water products.",
+    "de": "Datensatzdefinitionen für Trinkwasserprodukte."
    }
   },
   {
@@ -587,6 +753,73 @@
    }
   },
   {
+   "id": "VD-20-SCOPE",
+   "clause": "VDI 3805 Blatt 20:2017-02 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[19]"
+   },
+   "description": {
+    "en": "Storage tanks and instantaneous water heaters and their accessories.",
+    "de": "Speicher und Durchlauferhitzer sowie Zubehör."
+   }
+  },
+  {
+   "id": "VD-21-SCOPE",
+   "clause": "VDI 3805 Blatt 21:2019-03 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[20]"
+   },
+   "description": {
+    "en": "Published edition and scope for sanitary installation elements.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich Sanitär-Installationselemente."
+   }
+  },
+  {
+   "id": "VD-23-SCOPE",
+   "clause": "VDI 3805 Blatt 23:2019-03 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[22]"
+   },
+   "description": {
+    "en": "Residential and compact ventilation units and their accessories.",
+    "de": "Wohnungs- und Kompaktlüftungsgeräte sowie Zubehör."
+   }
+  },
+  {
+   "id": "VD-24-SCOPE",
+   "clause": "VDI 3805 Blatt 24:2019-04 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[23]"
+   },
+   "description": {
+    "en": "Actuators used in building services and their accessories.",
+    "de": "Stellantriebe für TGA-Komponenten und Zubehör."
+   }
+  },
+  {
+   "id": "VD-23-110",
+   "clause": "VDI 3805 Blatt 23:2019-03 §5.2.1, correction 23-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.23.record.110"
+    ]
+   },
+   "description": {
+    "en": "Retires series indices 1 through 10 from June 2026.",
+    "de": "Schließt die Reihenindizes 1 bis 10 ab Juni 2026 aus."
+   }
+  },
+  {
    "id": "VD-23-71003",
    "clause": "VDI 3805 Blatt 23:2019-03 §5.3.3, correction 23-0001",
    "entity": "NativeRecord",
@@ -690,6 +923,1492 @@
     "en": "Continuous pressure and temperature formats and conductivity position in the published pipe connection table.",
     "de": "Formate für Dauerbetriebsdruck und Dauerbetriebstemperatur sowie Position der Wärmeleitfähigkeit in der veröffentlichten Rohrtabelle."
    }
+  },
+  {
+   "id": "VD-05-71004",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0003",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.04"
+    ]
+   },
+   "description": {
+    "en": "Window rebate ventilator index and curve description.",
+    "de": "Index und Kennlinienbezeichnung für Falzlüfter."
+   }
+  },
+  {
+   "id": "VD-05-71005",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.05"
+    ]
+   },
+   "description": {
+    "en": "Installation codes and published field formats for roof and facade air terminals.",
+    "de": "Einbaukennungen und veröffentlichte Feldformate für Dachhauben und Fassaden-Luftdurchlässe."
+   }
+  },
+  {
+   "id": "VD-05-71006",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.06"
+    ]
+   },
+   "description": {
+    "en": "Air direction and positive pressure and airflow at each curve point.",
+    "de": "Luftrichtung sowie positive Druckdifferenz und positiver Volumenstrom je Kennlinienpunkt."
+   }
+  },
+  {
+   "id": "VD-05-71007",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.07"
+    ]
+   },
+   "description": {
+    "en": "Installation codes and published field formats for air transfer elements.",
+    "de": "Einbaukennungen und veröffentlichte Feldformate für Überströmelemente."
+   }
+  },
+  {
+   "id": "VD-05-71008",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0015",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.08"
+    ]
+   },
+   "description": {
+    "en": "Published numeric formats, connection values and function codes for supplementary heating.",
+    "de": "Veröffentlichte Zahlenformate, Anschlusswerte und Funktionskennungen der Zusatzheizung."
+   }
+  },
+  {
+   "id": "VD-05-71081",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0016",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.5.record.710.81"
+    ]
+   },
+   "description": {
+    "en": "Stage index format and published numeric fields of the heater performance curve.",
+    "de": "Stufenindexformat und veröffentlichte Zahlenfelder der Leistungskennlinie der Zusatzheizung."
+   }
+  },
+  {
+   "id": "VD-05-CURVE-ORDER",
+   "clause": "VDI 3805 Blatt 5:2020-03 §5.2.3, correction 05-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Curve order needs a verified association between the individual points and their parent ventilator or air terminal.",
+     "de": "Die Kennlinienreihenfolge erfordert die verifizierte Zuordnung der einzelnen Punkte zu ihrem Falzlüfter oder Luftdurchlass."
+    }
+   },
+   "description": {
+    "en": "Order curve points from highest to lowest airflow.",
+    "de": "Kennlinienpunkte vom größten zum kleinsten Volumenstrom anordnen."
+   }
+  },
+  {
+   "id": "VD-05-WALL-TERMINAL",
+   "clause": "VDI 3805 Blatt 5:2020-03 §4.2.1, correction 05-0018",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The correction identifies the new product type index but does not publish the position of that index in record 100.",
+     "de": "Die Berichtigung nennt den neuen Produkttypindex, veröffentlicht aber seine Feldposition in Satzart 100 nicht."
+    }
+   },
+   "description": {
+    "en": "Wall air terminal product type index 16.",
+    "de": "Produkttypindex 16 für Wandluftdurchlässe."
+   }
+  },
+  {
+   "id": "VD-24-71012",
+   "clause": "VDI 3805 Blatt 24:2019-04 p. 18, correction 24-0001",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.24.record.710.12"
+    ]
+   },
+   "description": {
+    "en": "Descriptions for manufacturer-specific mains and signal connection indices.",
+    "de": "Beschreibungen für herstellerspezifische Netz- und Signalanschlussindizes."
+   }
+  },
+  {
+   "id": "VD-24-71002",
+   "clause": "VDI 3805 Blatt 24:2019-04 p. 20, correction 24-0002",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.24.record.710.02"
+    ]
+   },
+   "description": {
+    "en": "Descriptions for manufacturer-specific rotation limits and directions.",
+    "de": "Beschreibungen für herstellerspezifische Drehwinkelbegrenzungen und Drehrichtungen."
+   }
+  },
+  {
+   "id": "VD-24-71003",
+   "clause": "VDI 3805 Blatt 24:2019-04 p. 23, correction 24-0003",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.24.record.710.03"
+    ]
+   },
+   "description": {
+    "en": "Descriptions for manufacturer-specific signal, bus, sensor and address indices.",
+    "de": "Beschreibungen für herstellerspezifische Signal-, Bus-, Sensor- und Adressindizes."
+   }
+  },
+  {
+   "id": "VD-24-71004",
+   "clause": "VDI 3805 Blatt 24:2019-04 p. 30, correction 24-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.24.record.710.04"
+    ]
+   },
+   "description": {
+    "en": "Descriptions for manufacturer-specific emergency and safety position indices.",
+    "de": "Beschreibungen für herstellerspezifische Indizes zu Notstellfunktion, Notstellung und Sicherheitsstellung."
+   }
+  },
+  {
+   "id": "VD-24-97001",
+   "clause": "VDI 3805 Blatt 24:2019-04 p. 34, correction 24-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The correction lists the renamings. The field position and complete code list require the base record definition.",
+     "de": "Die Berichtigung nennt die Umbenennungen. Die Feldposition und die vollständige Kennungsliste erfordern die ursprüngliche Satzdefinition."
+    }
+   },
+   "description": {
+    "en": "Connection code changes AD to ADP and MA to MSA.",
+    "de": "Änderung der Anschlusskennungen AD in ADP und MA in MSA."
+   }
+  },
+  {
+   "id": "VD-32-SCOPE",
+   "clause": "VDI 3805 Blatt 32:2013-11 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES"
+   },
+   "description": {
+    "en": "Published edition and scope for manifolds, collectors and accessories.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich für Verteiler, Sammler und Zubehör."
+   }
+  },
+  {
+   "id": "VD-32-71003",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 21, corrections 32-0019 and 32-0020",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.03"
+    ]
+   },
+   "description": {
+    "en": "Order-number relevance flag and Table 2 outlet component code.",
+    "de": "Relevanzkennzeichen für Bestellnummern und Komponentenkennziffer des Abgangs gemäß Tabelle 2."
+   }
+  },
+  {
+   "id": "VD-32-71004",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0007",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.04"
+    ]
+   },
+   "description": {
+    "en": "Permitted actuator count per room thermostat, including zero as the zone-controlled setting.",
+    "de": "Zulässige Stellantriebszahl je Raumthermostat einschließlich Null für die Zonendefinition."
+   }
+  },
+  {
+   "id": "VD-32-71005",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0003",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.05"
+    ]
+   },
+   "description": {
+    "en": "Cabinet index and flag for assignment by variants.",
+    "de": "Index des Verteilerschranks und Kennzeichen für die Zuweisung über Varianten."
+   }
+  },
+  {
+   "id": "VD-32-71008",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 29, correction 32-0016",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.08"
+    ]
+   },
+   "description": {
+    "en": "Field formats and index ranges for thermostat records.",
+    "de": "Feldformate und Indexbereiche für Thermostatdatensätze."
+   }
+  },
+  {
+   "id": "VD-32-71023",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 19, correction 32-0017",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.23"
+    ]
+   },
+   "description": {
+    "en": "Material record index ranges and positive or default multiplier.",
+    "de": "Indexbereiche für Materialdatensätze und positiver oder voreingestellter Multiplikator."
+   }
+  },
+  {
+   "id": "VD-32-71031",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 21, correction 32-0021",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.31"
+    ]
+   },
+   "description": {
+    "en": "Field formats for manifold outlet settings, including flow and differential pressure.",
+    "de": "Feldformate für Einstelldaten von Verteilerabgängen einschließlich Durchfluss und Differenzdruck."
+   }
+  },
+  {
+   "id": "VD-32-71032",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 21, correction 32-0022",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.32"
+    ]
+   },
+   "description": {
+    "en": "Field formats for collector outlet settings, including flow and differential pressure.",
+    "de": "Feldformate für Einstelldaten von Sammlerabgängen einschließlich Durchfluss und Differenzdruck."
+   }
+  },
+  {
+   "id": "VD-32-71041",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0009",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.41"
+    ]
+   },
+   "description": {
+    "en": "Retired accessory fields remain empty for fixed control-component configurations.",
+    "de": "Aufgegebene Zubehörfelder bleiben bei festen Regelkomponentenkonfigurationen leer."
+   }
+  },
+  {
+   "id": "VD-32-71051",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.51"
+    ]
+   },
+   "description": {
+    "en": "Declared index range for a cabinet component.",
+    "de": "Festgelegter Indexbereich für eine Verteilerschrankkomponente."
+   }
+  },
+  {
+   "id": "VD-32-71052",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.32.record.710.52"
+    ]
+   },
+   "description": {
+    "en": "Cabinet variant selector formats and nonnegative outlet-count bounds.",
+    "de": "Feldformate der Verteilerschrankvariantenauswahl und nichtnegative Grenzen der Abgangszahl."
+   }
+  },
+  {
+   "id": "VD-32-CABINET-COMPONENT",
+   "clause": "VDI 3805 Blatt 32:2013-11 §5.2.3, correction 32-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The base record association is needed to identify which cabinet owns each component record.",
+     "de": "Die Verknüpfung aus der Grundausgabe wird benötigt, um jeden Komponentendatensatz seinem Verteilerschrank zuzuordnen."
+    }
+   },
+   "description": {
+    "en": "A cabinet cannot reference itself as one of its components.",
+    "de": "Ein Verteilerschrank darf sich nicht selbst als Komponente referenzieren."
+   }
+  },
+  {
+   "id": "VD-32-SETTING-COMPONENT",
+   "clause": "VDI 3805 Blatt 32:2013-11 p. 21, corrections 32-0021 and 32-0022",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The assessment still needs the base record references that associate settings with the corresponding outlet component code.",
+     "de": "Für die Prüfung fehlen noch die Datensatzverweise der Grundausgabe, die die Einstelldaten der zugehörigen Komponentenkennziffer des Abgangs zuordnen."
+    }
+   },
+   "description": {
+    "en": "Component-specific applicability of flow coefficient, setpoint flow and valve pressure differential.",
+    "de": "Komponentenabhängige Anwendbarkeit von Durchflusskoeffizient, Sollvolumenstrom und Ventildifferenzdruck."
+   }
+  },
+  {
+   "id": "VD-20-71003",
+   "clause": "VDI 3805 Blatt 20:2017-02, correction 20-0014",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.710.03"
+    ]
+   },
+   "description": {
+    "en": "Present cascade capability and freshwater-station connection indicators are 0 or 1 from January 2019.",
+    "de": "Vorhandene Angaben zu Kaskadenfähigkeit und Frischwasserstationsanschluss sind ab Januar 2019 0 oder 1."
+   }
+  },
+  {
+   "id": "VD-20-110",
+   "clause": "VDI 3805 Blatt 20:2017-02, corrections 20-0001 and 20-0012",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.110"
+    ]
+   },
+   "description": {
+    "en": "The present heating-type index follows the published code ranges effective in May 2017 and January 2019.",
+    "de": "Der vorhandene Beheizungsartindex folgt den ab Mai 2017 und Januar 2019 veröffentlichten Wertebereichen."
+   }
+  },
+  {
+   "id": "VD-26-SCOPE",
+   "clause": "VDI 3805 Blatt 26:2018-10 §§1–2",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES"
+   },
+   "description": {
+    "en": "Published scope for combined heat and power generation and its reference to Part 1:2011-10.",
+    "de": "Veröffentlichter Produktbereich für Kraft-Wärme-Kopplung mit Verweis auf Blatt 1:2011-10."
+   }
+  },
+  {
+   "id": "VD-26-700",
+   "clause": "VDI 3805 Blatt 26:2018-10 §5.2.3, correction 26-0001",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.26.record.700"
+    ]
+   },
+   "description": {
+    "en": "Record 700 checks the seasonal space-heating label code when supplied. Code 10 for A+++ applies from November 2019.",
+    "de": "Satzart 700 prüft den angegebenen Code der jahreszeitbedingten Raumheizungs-Energieeffizienz. Code 10 für A+++ gilt ab November 2019."
+   }
+  },
+  {
+   "id": "VD-26-RECORDS",
+   "clause": "VDI 3805 Blatt 26:2018-10 §5",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The remaining cogeneration record layouts, field rules and associations require verification.",
+     "de": "Die übrigen KWK-Satzaufbauten, Feldregeln und Zuordnungen sind noch ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Complete cogeneration record validation.",
+    "de": "Vollständige Prüfung der KWK-Datensätze."
+   }
+  },
+  {
+   "id": "VD-27-SCOPE",
+   "clause": "VDI 3805 Blatt 27:2025-07 §1",
+   "entity": "CatalogueProduct",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The complete record requirements for radiant ceiling systems remain unverified.",
+     "de": "Die vollständigen Datensatzanforderungen für Deckenstrahlungssysteme sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "The published sheet covers hydraulically operated radiant ceiling heating and cooling.",
+    "de": "Das veröffentlichte Blatt betrifft hydraulisch betriebene Deckenstrahlungsheizung und -kühlung."
+   }
+  },
+  {
+   "id": "VD-27-IDENTITY",
+   "clause": "VDI 3805 Blatt 27:2025-07 p. 6, correction 27-0001",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.identityEncodingBasis."
+    ]
+   },
+   "description": {
+    "en": "Reports the conflict between the published equipment-type field and the current native identity projection; the full identity hierarchy remains unverified.",
+    "de": "Meldet den Widerspruch zwischen dem veröffentlichten Geräteartfeld und der nativen Identitätsabbildung; die vollständige Identitätshierarchie bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "VD-27-71003",
+   "clause": "VDI 3805 Blatt 27:2025-07 §5.2.3, correction 27-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.record.710.03",
+     "vdi3805.27.connectionBasis."
+    ]
+   },
+   "description": {
+    "en": "Checks published connection variants and water-path counts; the conflicting code and pipe-count relationship remain unverified.",
+    "de": "Prüft veröffentlichte Anschlussvarianten und Wasserwegzahlen; die widersprüchliche Kennzahl und die Rohrzahlbeziehung bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "VD-27-71031",
+   "clause": "VDI 3805 Blatt 27:2025-07 §5.2.3, correction 27-0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.record.710.31",
+     "vdi3805.27.retiredWidthBasis."
+    ]
+   },
+   "description": {
+    "en": "Checks collector performance field formats and flags a populated retired width for review.",
+    "de": "Prüft die Feldformate der Sammlerleistungsdaten und meldet eine vorhandene entfallene Breite zur Prüfung."
+   }
+  },
+  {
+   "id": "VD-27-71032",
+   "clause": "VDI 3805 Blatt 27:2025-07 §5.2.3, correction 27-0007",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.record.710.32"
+    ]
+   },
+   "description": {
+    "en": "Checks headpiece type and the numeric format of populated connection counts and corrected width.",
+    "de": "Prüft die Kopfstückart und das Zahlenformat vorhandener Anschlusszahlen und der berichtigten Breite."
+   }
+  },
+  {
+   "id": "VD-27-71004",
+   "clause": "VDI 3805 Blatt 27:2025-07 §5.2.3, correction 27-0008",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.record.710.04"
+    ]
+   },
+   "description": {
+    "en": "Record 710.04 checks its index and module connection type and the numeric format of populated maximum pressure and temperature values from July 2025.",
+    "de": "Satz 710.04 prüft ab Juli 2025 Index und Modulverbindungsart sowie das Zahlenformat vorhandener maximaler Betriebsdruck- und Betriebstemperaturwerte."
+   }
+  },
+  {
+   "id": "VD-27-700",
+   "clause": "VDI 3805 Blatt 27:2025-07 §5.2.3, correction 27-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.27.record.700"
+    ]
+   },
+   "description": {
+    "en": "Record 700 checks the published product-element index and numeric format of populated pipe spacing from July 2025, preserving technical fields during title edits.",
+    "de": "Satz 700 prüft ab Juli 2025 den veröffentlichten Produktelementindex und das Zahlenformat des vorhandenen Rohrabstands und erhält technische Felder bei Titeländerungen."
+   }
+  },
+  {
+   "id": "VD-38-SCOPE",
+   "clause": "VDI 3805 Blatt 38:2023-11 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[37]"
+   },
+   "description": {
+    "en": "Building and property drains, backwater valves, and their accessories.",
+    "de": "Abläufe und Rückstauverschlüsse für Gebäude- und Grundstücksentwässerung sowie Zubehör."
+   }
+  },
+  {
+   "id": "VD-38-RECORDS",
+   "clause": "VDI 3805 Blatt 38:2023-11 §5",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The normative drainage record definitions and applicability conditions remain unverified.",
+     "de": "Die normativen Satzdefinitionen und Anwendungsbedingungen der Entwässerung sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete building and property drainage record validation.",
+    "de": "Vollständige Prüfung der Datensätze für Gebäude- und Grundstücksentwässerung."
+   }
+  },
+  {
+   "id": "VD-28-SCOPE",
+   "clause": "VDI 3805 Blatt 28:2022-02 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[27]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-28-RECORDS",
+   "clause": "VDI 3805 Blatt 28:2022-02",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-33-SCOPE",
+   "clause": "VDI 3805 Blatt 33:2018-09 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[32]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-33-RECORDS",
+   "clause": "VDI 3805 Blatt 33:2018-09",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-35-SCOPE",
+   "clause": "VDI 3805 Blatt 35:2008-01 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[34]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-35-RECORDS",
+   "clause": "VDI 3805 Blatt 35:2008-01",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-37-SCOPE",
+   "clause": "VDI 3805 Blatt 37:2011-11 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[36]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-37-RECORDS",
+   "clause": "VDI 3805 Blatt 37:2011-11",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-40-SCOPE",
+   "clause": "VDI 3805 Blatt 40:2022-12 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[39]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-40-RECORDS",
+   "clause": "VDI 3805 Blatt 40:2022-12",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-43-SCOPE",
+   "clause": "VDI 3805 Blatt 43:2019-04 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[42]"
+   },
+   "description": {
+    "en": "Published edition and product scope are recorded.",
+    "de": "Veröffentlichte Ausgabe und Produktbereich sind hinterlegt."
+   }
+  },
+  {
+   "id": "VD-43-RECORDS",
+   "clause": "VDI 3805 Blatt 43:2019-04",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Normative record definitions and applicability remain unverified.",
+     "de": "Normative Satzdefinitionen und Anwendungsbedingungen sind noch nicht verifiziert."
+    }
+   },
+   "description": {
+    "en": "Complete product record validation.",
+    "de": "Vollständige Prüfung der Produktdatensätze."
+   }
+  },
+  {
+   "id": "VD-21-200",
+   "clause": "VDI 3805 Blatt 21:2019-03, correction 21-0001",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.21.record.200"
+    ]
+   },
+   "description": {
+    "en": "The wall-type index includes code 5 from September 2020; codes 100–999 are product-specific.",
+    "de": "Der Wandtypindex enthält ab September 2020 den Code 5; die Codes 100–999 sind produktspezifisch."
+   }
+  },
+  {
+   "id": "VD-21-700",
+   "clause": "VDI 3805 Blatt 21:2019-03, corrections 21-0002–0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.21.record.700"
+    ]
+   },
+   "description": {
+    "en": "Checks populated technical fields using table position 49 for flow; the source comment says 34. Corrections 0003–0006 are checked from July 2021 because their headers conflict with the revision history.",
+    "de": "Prüft vorhandene technische Felder mit Tabellenposition 49 für den Durchfluss; der Quellenkommentar nennt 34. Berichtigungen 0003–0006 werden wegen des widersprüchlichen Gültigkeitsdatums ab Juli 2021 geprüft."
+   }
+  },
+  {
+   "id": "VD-21-RECORDS",
+   "clause": "VDI 3805 Blatt 21:2019-03",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The remaining record layouts, applicability conditions and disputed historical dates remain unverified.",
+     "de": "Die übrigen Satzaufbauten, Anwendungsbedingungen und widersprüchlichen historischen Daten sind ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Complete sanitary installation element record validation.",
+    "de": "Vollständige Prüfung der Datensätze für Sanitärinstallationselemente."
+   }
+  },
+  {
+   "id": "VD-04-71011",
+   "clause": "VDI 3805 Blatt 4:2021-02, corrections 04-0006–0007",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.4.record.710.11"
+    ]
+   },
+   "description": {
+    "en": "The hybrid wastewater lifting station index and populated wastewater, backwater valve, emergency closure and pressure-pipe codes are checked from July 2022.",
+    "de": "Index und vorhandene Codes für Abwasserart, Rückstauverschluss, Notverschluss und Druckleitung der Rückstauhebeanlage werden ab Juli 2022 geprüft."
+   }
+  },
+  {
+   "id": "VD-04-RECORDS",
+   "clause": "VDI 3805 Blatt 4:2021-02",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Other pump record layouts, associations and correction applicability remain unverified.",
+     "de": "Übrige Pumpensatzaufbauten, Zuordnungen und Berichtigungsanwendungen sind ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Complete pump record validation.",
+    "de": "Vollständige Prüfung der Pumpendatensätze."
+   }
+  },
+  {
+   "id": "VD-04-71004",
+   "clause": "VDI 3805 Blatt 4:2021-02, correction 04-0008",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.4.record.710.04"
+    ]
+   },
+   "description": {
+    "en": "The pump-shaft index, populated codes and numeric fields, and the description for material code 99 are checked from July 2022.",
+    "de": "Index, vorhandene Codes und Zahlenfelder sowie die Beschreibung für Materialcode 99 des Pumpenschachts werden ab Juli 2022 geprüft."
+   }
+  },
+  {
+   "id": "VD-04-71001",
+   "clause": "VDI 3805 Blatt 4:2021-02, corrections 04-0001, 04-0002 and 04-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.4.record.710.01"
+    ]
+   },
+   "description": {
+    "en": "The published lifting-station index and populated corrected fields are checked from August 2021 or July 2022, including descriptions for custom codes.",
+    "de": "Index und vorhandene korrigierte Felder der Hebeanlage werden ab August 2021 beziehungsweise Juli 2022 einschließlich Beschreibungen für Sondercodes geprüft."
+   }
+  },
+  {
+   "id": "VD-18-SCOPE",
+   "clause": "VDI 3805 Blatt 18:2013-09 §1",
+   "entity": "SheetEntry",
+   "realisation": {
+    "kind": "data",
+    "path": "SHEET_ENTRIES[17]"
+   },
+   "description": {
+    "en": "The published edition covers panel heating and cooling components.",
+    "de": "Die veröffentlichte Ausgabe behandelt Komponenten für Flächenheizung und -kühlung."
+   }
+  },
+  {
+   "id": "VD-18-71009",
+   "clause": "VDI 3805 Blatt 18:2013-09, corrections 18-0008 and 18-0013",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.09"
+    ]
+   },
+   "description": {
+    "en": "Checks the wall-mat index from August 2014 and populated blind-area and rotation fields from November 2016.",
+    "de": "Prüft den Wandmattenindex ab August 2014 und vorhandene Blindflächen- und Drehbarkeitsfelder ab November 2016."
+   }
+  },
+  {
+   "id": "VD-18-71005",
+   "clause": "VDI 3805 Blatt 18:2013-09, correction 18-0018",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.05"
+    ]
+   },
+   "description": {
+    "en": "Checks numeric format of populated minimum and maximum insulation diameters from April 2019.",
+    "de": "Prüft ab April 2019 das Zahlenformat vorhandener minimaler und maximaler Dämmungsdurchmesser."
+   }
+  },
+  {
+   "id": "VD-18-71052",
+   "clause": "VDI 3805 Blatt 18:2013-09, correction 18-0019",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.52"
+    ]
+   },
+   "description": {
+    "en": "Checks the insulation-board laying-direction record index, direction code and optional spacing index from April 2019.",
+    "de": "Prüft ab April 2019 Index, Richtungscode und optionalen Verlegeabstandsindex der Dämmplattenverlegerichtung."
+   }
+  },
+  {
+   "id": "VD-18-RECORDS",
+   "clause": "VDI 3805 Blatt 18:2013-09",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "Other panel heating record definitions, associations and correction applicability remain unverified.",
+     "de": "Übrige Satzdefinitionen, Zuordnungen und Berichtigungsanwendungen der Flächenheizung sind ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Complete panel heating and cooling record validation.",
+    "de": "Vollständige Prüfung der Datensätze für Flächenheizung und -kühlung."
+   }
+  },
+  {
+   "id": "VD-20-71015",
+   "clause": "VDI 3805 Blatt 20:2017-02, correction 20-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.710.15"
+    ]
+   },
+   "description": {
+    "en": "The insulation index, populated codes and numeric fields, and the description for position code 99 are checked from January 2019.",
+    "de": "Index, vorhandene Codes und Zahlenfelder sowie die Beschreibung für Positionscode 99 der Wärmedämmung werden ab Januar 2019 geprüft."
+   }
+  },
+  {
+   "id": "VD-20-71041",
+   "clause": "VDI 3805 Blatt 20:2017-02, correction 20-0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.710.41"
+    ]
+   },
+   "description": {
+    "en": "The power-stage index and numeric format of populated output are checked from January 2019.",
+    "de": "Index und Zahlenformat der vorhandenen Leistung einer Leistungsstufe werden ab Januar 2019 geprüft."
+   }
+  },
+  {
+   "id": "VD-29-FUNCTIONS",
+   "clause": "VDI 3805 Blatt 29:2020-07 §5.2.2, corrections 29-0001 to 29-0004",
+   "entity": "Function",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The publisher specifies function interfaces, but this application does not evaluate these product-specific functions. Registry metadata does not establish their implementation.",
+     "de": "Der Herausgeber beschreibt Funktionsschnittstellen; diese Anwendung wertet die produktspezifischen Funktionen nicht aus. Registereinträge belegen keine Implementierung."
+    }
+   },
+   "description": {
+    "en": "Composite pipe expansion, service life and limiting operating temperature and pressure functions.",
+    "de": "Funktionen zu Verbundrohrdehnung, Lebensdauer und maximaler Betriebstemperatur und maximalem Betriebsdruck."
+   }
+  },
+  {
+   "id": "VD-04-71041",
+   "clause": "VDI 3805 Blatt 4:2021-02, correction 04-0009",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.4.record.710.41"
+    ]
+   },
+   "description": {
+    "en": "Pump cover record: index, reported loading classes, material, securing and tightness codes, mass format, and the conditional description for other material.",
+    "de": "Pumpenschacht-Abdeckung: Index, angegebene Belastungsklassen, Material-, Lagesicherungs- und Dichtheitskennziffern, Masseformat und bedingte Beschreibung bei sonstigem Material."
+   }
+  },
+  {
+   "id": "VD-20-71004",
+   "clause": "VDI 3805 Blatt 20:2017-02, correction 20-0005",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.710.04",
+     "vdi3805.20.orientationBasis."
+    ]
+   },
+   "description": {
+    "en": "Supplementary electric heater index, populated numeric and coded fields, and length applicability for vertical orientation.",
+    "de": "Index, vorhandene Zahlen- und Codefelder sowie Anwendbarkeit der Länge bei senkrechter Ausrichtung der elektrischen Zusatzwärmequelle."
+   }
+  },
+  {
+   "id": "VD-18-71002",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, corrections 18-0001 and 18-0002",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.02",
+     "vdi3805.18.retainedFactor."
+    ]
+   },
+   "description": {
+    "en": "Retained correction-factor position, shifted pipe reference and populated edge and occupied zone permission codes.",
+    "de": "Beibehaltene Korrekturfaktorposition, verschobener Rohrverweis und vorhandene Freigabecodes für Rand- und Aufenthaltszonen."
+   }
+  },
+  {
+   "id": "VD-18-71012",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, correction 18-0017",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.12"
+    ]
+   },
+   "description": {
+    "en": "Pipe fitting record index and populated article-reference integer; connection text is retained without an invented enumeration.",
+    "de": "Index der Verschraubung und vorhandener Artikelverweis als Ganzzahl; Verbindungstexte werden ohne erfundene Werteliste beibehalten."
+   }
+  },
+  {
+   "id": "VD-18-71051",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, correction 18-0003",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.51",
+     "vdi3805.18.insulationReferenceBasis."
+    ]
+   },
+   "description": {
+    "en": "Corrected insulation material record order, index and supplied numerical, reference and inclusion fields.",
+    "de": "Berichtigte Feldreihenfolge der Dämmstoffermittlung, Index sowie vorhandene Zahlen-, Verweis- und Berücksichtigungsfelder."
+   }
+  },
+  {
+   "id": "VD-18-71082",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, correction 18-0007",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.82"
+    ]
+   },
+   "description": {
+    "en": "Floor-covering code, conductivity and thickness formats, and description for the free-entry code.",
+    "de": "Oberbodenbelagskennziffer, Formate für Wärmeleitfähigkeit und Dicke sowie Beschreibung für freie Eingabe."
+   }
+  },
+  {
+   "id": "VD-18-71021",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, corrections 18-0010 and 18-0011",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.21",
+     "vdi3805.18.performanceReferenceBasis."
+    ]
+   },
+   "description": {
+    "en": "Corrected performance-data references at positions 22 and 23 and explicit unverified reference basis.",
+    "de": "Berichtigte Leistungsdatenverweise auf Positionen 22 und 23 sowie ausdrücklich ungeprüfte Verweisgrundlage."
+   }
+  },
+  {
+   "id": "VD-18-700",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, correction 18-0006",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.700"
+    ]
+   },
+   "description": {
+    "en": "Populated calculation, cooling and insulation/covering extension flags.",
+    "de": "Vorhandene Kennzeichen zu Berechnung, Kühlung und Erweiterbarkeit von Dämmung und Überdeckung."
+   }
+  },
+  {
+   "id": "VD-18-71007",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.3, correction 18-0004",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.710.07",
+     "vdi3805.18.retainedRegisterFactor.",
+     "vdi3805.18.registerReferenceBasis."
+    ]
+   },
+   "description": {
+    "en": "Corrected register-element field positions, retained unused factor and unverified reference targets.",
+    "de": "Berichtigte Registerelement-Feldpositionen, beibehaltener nicht zu verwendender Faktor und ungeprüfte Verweisziele."
+   }
+  },
+  {
+   "id": "VD-18-400",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.1, corrections 18-0014 and 18-0015",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.record.400",
+     "vdi3805.18.electricPerformanceBasis."
+    ]
+   },
+   "description": {
+    "en": "Hydraulic or electric operating-mode codes and unverified calculation data for applicable electric floor heating.",
+    "de": "Hydraulische oder elektrische Betriebsart und ungeprüfte Berechnungsdaten für anwendbare elektrische Fußbodenheizungen."
+   }
+  },
+  {
+   "id": "VD-18-TGA",
+   "clause": "VDI 3805 Blatt 18:2013-09 §5.2.4, correction 18-0009",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.18.tgaExtensionBasis."
+    ]
+   },
+   "description": {
+    "en": "Reports the unverified optional TGA-number extension for pipe, register and wall-mat records.",
+    "de": "Meldet die ungeprüfte optionale TGA-Nummer-Erweiterung für Rohr-, Register- und Wandmattensätze."
+   }
+  },
+  {
+   "id": "VD-20-300",
+   "clause": "VDI 3805 Blatt 20:2017-02 §4.2.1, correction 20-0015",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.300"
+    ]
+   },
+   "description": {
+    "en": "Storage installation codes including the January 2019 standing-or-hanging addition and manufacturer-specific range.",
+    "de": "Aufstellungskennziffern einschließlich der Ergänzung stehend oder hängend ab Januar 2019 und des herstellerspezifischen Bereichs."
+   }
+  },
+  {
+   "id": "VD-20-400",
+   "clause": "VDI 3805 Blatt 20:2017-02 §4.2.1, correction 20-0016",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "vdi3805.20.record.400"
+    ]
+   },
+   "description": {
+    "en": "Storage construction codes and manufacturer-specific range under the corrected table name.",
+    "de": "Speicherbauartkennziffern und herstellerspezifischer Bereich unter dem berichtigten Tabellennamen."
+   }
+  },
+  {
+   "id": "VD-20-IDENTITY",
+   "clause": "VDI 3805 Blatt 20:2017-02 §4.2.1, corrections 20-0017 to 20-0019",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The native record-100 identity projection conflicts with the published storage-type field. The complete header, hierarchy and article-number encoding are needed before this can be corrected safely.",
+     "de": "Die native Satzart-100-Identitätsabbildung widerspricht dem veröffentlichten Feld für die Speicherart. Für eine sichere Korrektur werden vollständige Vorlauf-, Hierarchie- und Artikelnummernkodierungen benötigt."
+    }
+   },
+   "description": {
+    "en": "Native storage type, manufacturer and article identity encoding.",
+    "de": "Native Kodierung von Speicherart, Hersteller- und Artikelidentität."
+   }
+  },
+  {
+   "id": "VD-20-97001",
+   "clause": "VDI 3805 Blatt 20:2017-02 §4.2.5, correction 20-0013",
+   "entity": "NativeRecord",
+   "realisation": {
+    "kind": "not-modelled",
+    "reason": {
+     "en": "The published correction names four added connection designations but does not establish their field position or the complete code set; the report surfaces this as unverified.",
+     "de": "Die veröffentlichte Berichtigung nennt vier zusätzliche Anschlussbezeichnungen, belegt aber weder deren Feldposition noch die vollständige Kennungsliste; der Bericht meldet dies als ungeprüft."
+    }
+   },
+   "description": {
+    "en": "Storage connection designation encoding and correction codes.",
+    "de": "Kodierung der Speicheranschlussbezeichnungen und Berichtigungskennungen."
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "fundamentals",
+   "title": {
+    "en": "Fundamentals and file records",
+    "de": "Grundlagen und Dateisätze"
+   },
+   "specIds": [
+    "VD-01",
+    "VD-02"
+   ]
+  },
+  {
+   "id": "building-services",
+   "title": {
+    "en": "Building services product sheets",
+    "de": "Produktblätter der Gebäudetechnik"
+   },
+   "specIds": [
+    "VD-02-SCOPE",
+    "VD-02-700",
+    "VD-02-RECORDS",
+    "VD-03",
+    "VD-04",
+    "VD-05",
+    "VD-06",
+    "VD-07",
+    "VD-08",
+    "VD-09",
+    "VD-10",
+    "VD-11",
+    "VD-12",
+    "VD-16",
+    "VD-19",
+    "VD-20",
+    "VD-08-SCOPE",
+    "VD-22-SCOPE",
+    "VD-26-SCOPE",
+    "VD-26-700",
+    "VD-26-RECORDS",
+    "VD-27-SCOPE",
+    "VD-27-IDENTITY",
+    "VD-27-71003",
+    "VD-27-71031",
+    "VD-27-71032",
+    "VD-27-71004",
+    "VD-27-700",
+    "VD-28-SCOPE",
+    "VD-28-RECORDS",
+    "VD-33-SCOPE",
+    "VD-33-RECORDS",
+    "VD-35-SCOPE",
+    "VD-35-RECORDS",
+    "VD-37-SCOPE",
+    "VD-37-RECORDS",
+    "VD-40-SCOPE",
+    "VD-40-RECORDS",
+    "VD-43-SCOPE",
+    "VD-43-RECORDS",
+    "VD-18-SCOPE",
+    "VD-18-71009",
+    "VD-18-71005",
+    "VD-18-71052",
+    "VD-18-RECORDS",
+    "VD-18-71002",
+    "VD-18-71012",
+    "VD-18-71051",
+    "VD-18-71082",
+    "VD-18-71021",
+    "VD-18-700",
+    "VD-18-71007",
+    "VD-18-400",
+    "VD-18-TGA"
+   ]
+  },
+  {
+   "id": "water-and-sanitary",
+   "title": {
+    "en": "Water products and sanitary installations",
+    "de": "Wasserprodukte und Sanitärinstallationen"
+   },
+   "specIds": [
+    "VD-17-SCOPE",
+    "VD-17-RECORDS",
+    "VD-21-SCOPE",
+    "VD-38-SCOPE",
+    "VD-38-RECORDS",
+    "VD-21-200",
+    "VD-21-700",
+    "VD-21-RECORDS",
+    "VD-04-71011",
+    "VD-04-RECORDS",
+    "VD-04-71004",
+    "VD-04-71001",
+    "VD-04-71041"
+   ]
+  },
+  {
+   "id": "storage-records",
+   "title": {
+    "en": "Storage tanks and instantaneous water heaters",
+    "de": "Speicher und Durchlauferhitzer"
+   },
+   "specIds": [
+    "VD-20-SCOPE",
+    "VD-20-110",
+    "VD-20-71003",
+    "VD-20-71015",
+    "VD-20-71041",
+    "VD-20-71004",
+    "VD-20-300",
+    "VD-20-400",
+    "VD-20-IDENTITY",
+    "VD-20-97001"
+   ]
+  },
+  {
+   "id": "pipes",
+   "title": {
+    "en": "Pipes and fittings",
+    "de": "Rohre und Formstücke"
+   },
+   "specIds": [
+    "VD-29",
+    "VD-30",
+    "VD-29-71022",
+    "VD-29-700",
+    "VD-29-71001",
+    "VD-29-71002",
+    "VD-29-FUNCTIONS"
+   ]
+  },
+  {
+   "id": "electrical",
+   "title": {
+    "en": "Electrical product sheets and drafts",
+    "de": "Elektroproduktblätter und Entwürfe"
+   },
+   "specIds": [
+    "VD-66",
+    "VD-67",
+    "VD-53-SCOPE",
+    "VD-60-SCOPE",
+    "VD-61-SCOPE",
+    "VD-62-SCOPE",
+    "VD-63-SCOPE",
+    "VD-64-SCOPE",
+    "VD-65-DRAFT"
+   ]
+  },
+  {
+   "id": "systems",
+   "title": {
+    "en": "Systems and components",
+    "de": "Systeme und Komponenten"
+   },
+   "specIds": [
+    "VD-100",
+    "VD-101"
+   ]
+  },
+  {
+   "id": "heat-pump-records",
+   "title": {
+    "en": "Heat pump record corrections",
+    "de": "Korrekturen der Wärmepumpensätze"
+   },
+   "specIds": [
+    "VD-22-71015",
+    "VD-22-71016",
+    "VD-22-71017",
+    "VD-22-110",
+    "VD-22-400",
+    "VD-22-700",
+    "VD-22-71009",
+    "VD-22-71010"
+   ]
+  },
+  {
+   "id": "ventilation-records",
+   "title": {
+    "en": "Ventilation record corrections",
+    "de": "Korrekturen der Lüftungsgerätesätze"
+   },
+   "specIds": [
+    "VD-23-SCOPE",
+    "VD-23-110",
+    "VD-23-71003",
+    "VD-23-71017",
+    "VD-23-71011"
+   ]
+  },
+  {
+   "id": "air-terminal-records",
+   "title": {
+    "en": "Air terminal record corrections",
+    "de": "Korrekturen der Luftdurchlassdatensätze"
+   },
+   "specIds": [
+    "VD-05-71004",
+    "VD-05-71005",
+    "VD-05-71006",
+    "VD-05-71007",
+    "VD-05-71008",
+    "VD-05-71081",
+    "VD-05-CURVE-ORDER",
+    "VD-05-WALL-TERMINAL"
+   ]
+  },
+  {
+   "id": "actuator-records",
+   "title": {
+    "en": "Actuators for building-services components",
+    "de": "Stellantriebe für TGA-Komponenten"
+   },
+   "specIds": [
+    "VD-24-SCOPE",
+    "VD-24-71012",
+    "VD-24-71002",
+    "VD-24-71003",
+    "VD-24-71004",
+    "VD-24-97001"
+   ]
+  },
+  {
+   "id": "manifold-collector-records",
+   "title": {
+    "en": "Manifold and collector record corrections",
+    "de": "Korrekturen der Verteiler- und Sammlersätze"
+   },
+   "specIds": [
+    "VD-32-SCOPE",
+    "VD-32-71003",
+    "VD-32-71004",
+    "VD-32-71005",
+    "VD-32-71008",
+    "VD-32-71023",
+    "VD-32-71031",
+    "VD-32-71032",
+    "VD-32-71041",
+    "VD-32-71051",
+    "VD-32-71052",
+    "VD-32-CABINET-COMPONENT",
+    "VD-32-SETTING-COMPONENT"
+   ]
   }
  ]
 }

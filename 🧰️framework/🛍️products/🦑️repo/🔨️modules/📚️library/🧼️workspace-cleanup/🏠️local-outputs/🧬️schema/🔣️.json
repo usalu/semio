@@ -10,6 +10,7 @@
         "bigBytes": 1073741824,
         "bigIdleMilliseconds": 3600000,
         "pressureIdleMilliseconds": 1800000,
+        "abandonedOpenIdleMilliseconds": 604800000,
         "holderTimeoutMilliseconds": 20000,
         "auditPath": [".cache", "f", "local-outputs", "audit.jsonl"],
         "auditMaxBytes": 4194304

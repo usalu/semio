@@ -2,6 +2,7 @@
 use super::*;
 use semio_framework_value::{RetainedCloneGrant as Grant,RetainedCloneProgress as Progress,RetainedCloneStep as Step,RetainedWorkOutcome as Turn,RetirementDemand as Demand,ValueError,ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
+use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, PagedListReservationFailure, PagedListReservationOutcome, paged::PagedBytes};
 fn refused(message:&'static str)->Turn<Step>{Turn{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,message)),work:0}}
 fn waiting()->Turn<Step>{Turn{result:Ok(Step::Progress(Default::default())),work:0}}
 fn complete(progress:Progress,work:u128)->Turn<Step>{Turn{result:Ok(Step::Complete(progress)),work}}
@@ -25,6 +26,40 @@ impl PagedCommandReader{
  pub fn source_page_exhausted(&self)->bool{self.command.pages.front().is_some_and(|page|self.offset==page.len())}
  /// 🏁️ Checks logical input completion independently of retained page and spine ownership.
  pub fn source_input_consumed(&self)->bool{self.command.byte_len==self.offset}
+ /// 📑 Copies a funded fragment into paged field storage, retaining the reader on denial.
+ pub fn copy_paged_source_step<const MAX:usize>(&mut self,output:&mut PagedBytes<MAX>,length:usize,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Progress,OriginalRetirementFailure>{
+  let boundary=effect.performed_boundary();
+  let result=self.copy_paged_source(output,length,effect);
+  semio_framework_value::RetainedWorkOutcome{work:effect.performed_since(boundary).expect("command page transfer retains its work effect"),result}
+ }
+ fn copy_paged_source<const MAX:usize>(&mut self,output:&mut PagedBytes<MAX>,length:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Progress,OriginalRetirementFailure>{
+  if length>MAX||length>COMMAND_MAXIMUM_BYTES||output.len()>length{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"paged command field exceeds its exact authority").into())}
+  if output.len()==length||self.source_page_exhausted(){return Ok(Default::default())}
+  let Some(page)=self.command.pages.front()else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"paged command ended inside a field").into())};
+  let Some(available)=page.as_slice().get(self.offset..)else{return Err(ValueError::invariant("command reader offset exceeds its retained page").into())};
+  let list=output.retained_bytes_mut();
+  if !list.has_reserved_slot(){return match list.reserve_capacity_one_funded(length,effect).result{
+   Ok(PagedListReservationOutcome::Ready(progress))=>Ok(progress),Ok(PagedListReservationOutcome::Denied)=>Ok(Default::default()),
+   Err(PagedListReservationFailure::Work(error))=>Err(error.into()),
+   Err(PagedListReservationFailure::Allocation{error,copied_bytes})=>Err(ValueError::from(error.refusal()).with_retained_progress(Progress{copied_items:usize::from(error.allocated_bytes!=0||copied_bytes!=0),copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()}).into())
+  }}
+  let demand=list.push_reserved_source_demand().map_err(ValueError::from)?;
+  let path_work = 1 + list.push_reserved_source_work_demand().map_err(ValueError::from)?;
+  let grant = effect.grant();
+  let metadata = size_of::<usize>() + demand.copy_bytes;
+  if grant.maximum_items == 0 || grant.maximum_depth < demand.depth { return Ok(Default::default()); }
+  let leaf = list.whole_page_extent(list.len() + 1) - list.len();
+  let work_bytes = usize::try_from(effect.remaining_work_units()?.saturating_sub(path_work)).unwrap_or(usize::MAX);
+  let count = (length - list.len()).min(available.len()).min(list.capacity() - list.len()).min(leaf)
+   .min(grant.maximum_copy_bytes.saturating_sub(metadata)).min(work_bytes);
+  if count == 0 || !effect.performed(path_work + count as u64)? { return Ok(Default::default()); }
+  let copy = metadata + count;
+  let written = list.extend_reserved_from_slice(&available[..count]);
+  self.offset += written;
+  let progress = Progress { copied_items: 1, copied_bytes: metadata + written, ..Default::default() };
+  if written!=count{return Err(ValueError::invariant("command field lost its reserved page").with_retained_progress(progress).into())}
+  debug_assert_eq!(progress.copied_bytes,copy);Ok(progress)
+ }
  /// 🔎️ Borrows one original byte only after funding its output and cursor placements.
  pub fn read_byte_source_step(&mut self,output:&mut Option<u8>,grant:Grant,work:u64)->Turn<Step>{
   if output.is_some(){return refused("command byte admission requires an empty destination")}

@@ -33,7 +33,7 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 /** 🧹️ The retention a capture applies before and after it; every field defaults to the protocol. */
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
-export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputLinks:boolean}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -416,7 +416,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    return value;
   };
   const {table,seenDirectories,attempts}=await(async()=>{
-  const seen=await(request.churn==="tolerant"?observeChurningTreeV1:observeStableTreeV1)(roots,consume,{...request.observation,signal,environment,include:selected,leaf:link,
+  const seen=await(request.churn!=="stable"?observeChurningTreeV1:observeStableTreeV1)(roots,consume,{...request.observation,signal,environment,include:selected,leaf:link,
    prepareRetry:async roster=>{
     const obsolete:string[]=[],discard:Array<readonly [Set<string>,string]>=[];
     for(const [staged,current] of [[stagedDirectories,roster.directories],[stagedLeaves,roster.entries]] as const){

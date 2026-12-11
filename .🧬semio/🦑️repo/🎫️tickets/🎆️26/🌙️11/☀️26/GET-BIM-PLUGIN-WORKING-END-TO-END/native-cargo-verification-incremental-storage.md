@@ -1,0 +1,7 @@
+# Native Cargo verification incremental storage
+
+The active official IFC4 test was started through verified physical repo generation `27bda5eb…`, using shared store, prototype and one repo-owned job. Its managed lane is `p955cd`. At 22:21 UTC its incremental directory had 514 recent children. At 22:22 UTC active rustc PID 28668, under the managed native Cargo root 2524, was observed passing `-C incremental=/Users/ueli/Documents/semio/.cache/b/r/m/u/l/p955cd/debug/incremental` for `semio_plugin_job_receiving`. This directly establishes current incremental compilation during a verification operation. It is not explained by old files alone. Managed observations `20261209T222159958Z-24990-pm7rxr` and `20261209T222242347Z-28796-lspmii`.
+
+The authored unit-cache policy classifies non-interactive Cargo subcommands as verification. Its TypeScript lane adapter explicitly maps that purpose to the policy-owned `CARGO_INCREMENTAL` setting and overrides the profile. The native public Cargo session has separate lane setup. The execution discrepancy is confirmed, and the native launch path is under review for a durable policy alignment. Neither running build was restarted or changed.
+
+The 22:22 UTC capacity sample had 23.27 GiB host free and 7.79 GiB Rust image free. The Rust soft and hard floors are 4.75 GiB and 1.75 GiB. Normal automatic reclaim was cooling. The managed reclaim preview could reclaim no held compiler lanes. Memory pressure remained normal. [Previous capacity audit](codex-2026-12-09-rust-live-capacity.md)

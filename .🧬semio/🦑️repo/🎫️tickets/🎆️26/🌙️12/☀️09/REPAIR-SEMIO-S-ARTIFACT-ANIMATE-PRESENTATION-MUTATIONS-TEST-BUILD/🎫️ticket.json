@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Animate Presentation Mutations Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-animate-presentation-mutations` (✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0277 the trait bound `PresentationMutation: DslOwnedReceivingVariants` is not satisfied (🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/../../🫴️receiving/🦀️.rs:16). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml --jobs 1 -p semio-s-artifact-animate-presentation-v1 -p semio-s-artifact-animate-presentation-animation -p semio-s-artifact-animate-presentation-video -p semio-s-artifact-animate-presentation-animate -p semio-s-artifact-animate-presentation-viewer -p semio-s-artifact-animate-presentation-examples -p semio-s-artifact-animate-presentation-inferences -p semio-s-artifact-animate-presentation-tests -p semio-s-artifact-animate-presentation-schema -p semio-s-artifact-animate-presentation-mutations -p semio-s-artifact-animate-presentation-mut-family -p semio-s-artifact-animate-presentation-tile-grid -p semio-s-artifact-animate-presentation -p semio-s-artifact-animate-presentation-host`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 07:55:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-animate-presentation-mutations` (✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0277 the trait bound `PresentationMutation: DslOwnedReceivingVariants` is not satisfied (🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/../../🫴️receiving/🦀️.rs:16). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml --jobs 1 -p semio-s-artifact-animate-presentation-v1 -p semio-s-artifact-animate-presentation-animation -p semio-s-artifact-animate-presentation-video -p semio-s-artifact-animate-presentation-animate -p semio-s-artifact-animate-presentation-viewer -p semio-s-artifact-animate-presentation-examples -p semio-s-artifact-animate-presentation-inferences -p semio-s-artifact-animate-presentation-tests -p semio-s-artifact-animate-presentation-schema -p semio-s-artifact-animate-presentation-mutations -p semio-s-artifact-animate-presentation-mut-family -p semio-s-artifact-animate-presentation-tile-grid -p semio-s-artifact-animate-presentation -p semio-s-artifact-animate-presentation-host`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

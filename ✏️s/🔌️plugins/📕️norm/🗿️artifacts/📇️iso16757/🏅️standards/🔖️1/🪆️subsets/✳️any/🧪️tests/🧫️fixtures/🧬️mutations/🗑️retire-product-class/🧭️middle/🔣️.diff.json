@@ -1,6 +1,7 @@
 {
   "catalogueName": null,
   "manufacturerName": null,
+  "manufacturerId": null,
   "productGroups": null,
   "productClasses": {
     "removed": [

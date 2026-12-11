@@ -1,0 +1,6 @@
+[
+  {"stderr":"error: failed to load manifest for workspace member `/private/project`\n\nCaused by:\n  failed to read `/private/dependency/Cargo.toml`\n\nCaused by:\n  Permission denied (os error 13)\n","stdout":"","expected":"Permission denied (os error 13)"},
+  {"stderr":"error: missing manifest\n\nCaused by:\n  No such file or directory (os error 2)\n","stdout":"","expected":"No such file or directory (os error 2)"},
+  {"stderr":"error: token=private Permission denied (os error 13)\n","stdout":"","expected":null},
+  {"stderr":"","stdout":"  Access is denied. (os error 5)\n","expected":"Access is denied (os error 5)"}
+]

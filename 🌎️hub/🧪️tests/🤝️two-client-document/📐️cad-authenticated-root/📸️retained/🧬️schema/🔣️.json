@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "environment": "SEMIO_HUB_CAD_RETAINED_DIGEST",
+        "scope": "private-snapshot"
+      }
+    }
+  }
+}

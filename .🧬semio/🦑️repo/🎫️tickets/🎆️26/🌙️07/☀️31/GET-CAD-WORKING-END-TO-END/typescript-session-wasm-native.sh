@@ -2,7 +2,7 @@
 # Native fallback for @semio-tech/s-spatial-kernel-semio-session-rs:wasm: cargo cdylib (wasm32-unknown-unknown) + pinned wasm-bindgen --target web into 🕸️bindings.
 set -eu
 unset RUSTC_WRAPPER
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 root=/Users/ueli/Documents/semio
 tgt=${CAD_WASM_SESSION_TARGET:-/Users/ueli/t/cad-wasm}
 ver=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' "$root/Cargo.lock")

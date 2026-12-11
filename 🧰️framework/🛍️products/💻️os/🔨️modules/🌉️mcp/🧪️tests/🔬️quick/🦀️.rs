@@ -71,7 +71,7 @@ fn http_options_round_trip_without_a_credential_carrier() {
 fn tools_list_is_the_full_real_gateway_surface() {
     let server = fixture_server();
     let tools = server.tools.list();
-    assert_eq!(tools.len(), 28, "tools: {:?}", tools.iter().map(|tool| &tool.name).collect::<Vec<_>>());
+    assert_eq!(tools.len(), 29, "tools: {:?}", tools.iter().map(|tool| &tool.name).collect::<Vec<_>>());
     for name in GATEWAY_TOOL_NAMES {
         assert!(tools.iter().any(|tool| tool.name == name), "missing tool {name}");
     }

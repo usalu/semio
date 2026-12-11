@@ -1,0 +1,5 @@
+# Retained Acceptance Lifecycle
+
+The managed launcher records the watcher verdict as soon as it terminates, then aborts and awaits only its own managed owner. If the owner exits first, it aborts and awaits the watcher and returns failure. `results.json` records both outcomes; an intentionally aborted child is `cancelled`, because `runOwnedCommand` reports its cancellation refusal rather than the underlying operating-system terminal status. Natural exits include their original status and signal. An interrupt returns 130 after both managed operations settle.
+
+The owned execution API supervises an isolated process tree and supplies the platform-specific termination strategy. The queued holder invokes the Bun entry directly; the Python entry delegates to the same entry for existing invocations. The real-child fixture checks successful and failing watcher results, early owner exit and POSIX interruption while an unrelated process remains alive. The fixture has not been run on Windows or Linux in this session.

@@ -7,6 +7,7 @@
   "heatedVolumeM3": null,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
+  "thermalBridgeCorrection": null,
   "automationClass": null,
   "zones": {
     "removed": [],
@@ -27,7 +28,8 @@
           "internalGainsWM2": null,
           "lightingPowerWM2": 7.5,
           "thermalMassClass": "Medium",
-          "cWirkWhM2k": 90.0
+          "cWirkWhM2k": 90.0,
+          "fanSchedule": null
         }
       }
     ]

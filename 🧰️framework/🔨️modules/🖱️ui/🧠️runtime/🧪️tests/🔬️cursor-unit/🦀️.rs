@@ -78,6 +78,31 @@ fn semantic_census_low_fuel_wide_container_and_deep_value_advance_one_unit_witho
     assert!(cursor.flat.is_empty());
 }
 //#endregion ⏭️ResumableCursor
+#[test]
+fn duplicate_assembly_refusal_keeps_its_actual_reason() {
+    let _guard = registry_guard();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let ids = fixture["records"].as_array().unwrap();
+    let current = SurfaceShadow::from_text("duplicate-assembly");
+    let mut cursor = SurfaceReconcileCursor::new(tree(leaf("unused")), &current);
+    for (index, value) in ids.iter().enumerate() {
+        let id = ui_contract::UiNodeId(value.as_u64().unwrap());
+        let record = build_record_owned(id, leaf("node"), Default::default(), None);
+        cursor.record_diff = Some(RecordDiffCursor { id, record: record.into(), field: 8, fresh: None, owned_copy: None });
+        let mut fault = None;
+        for _ in 0..4096 {
+            match cursor.advance_record_assembly() {
+                SurfaceReconcileStep::Yield { .. } if cursor.record_diff.is_none() => break,
+                SurfaceReconcileStep::Yield { .. } => {},
+                SurfaceReconcileStep::Fault(found) => { fault = Some(found); break; },
+                _ => panic!("unexpected assembly outcome"),
+            }
+        }
+        if index == 0 { assert!(cursor.record_diff.is_none() && fault.is_none()); }
+        else { assert_eq!(fault, Some(SurfaceReconcileFault::DocumentAssembly(ui_contract::UiDocumentAssemblyErrorKind::DuplicateNode))); }
+    }
+    while !cursor.retire_one() {}
+}
 //#region 🔖️FirstReconcileAndIdempotence
 #[test]
 fn first_reconcile_emits_set_root_and_one_upsert_per_node_then_is_idempotent() {

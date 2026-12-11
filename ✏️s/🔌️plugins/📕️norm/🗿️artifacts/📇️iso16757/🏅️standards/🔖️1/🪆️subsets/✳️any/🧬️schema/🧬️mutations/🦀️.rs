@@ -55,6 +55,8 @@ use semio_s_artifact_norm_iso16757_mut_selection::remove_part_number_input;
 use semio_s_artifact_norm_iso16757_mut_selection::remove_selection_constraint;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_catalogue;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_manufacturer;
+use semio_s_artifact_norm_iso16757_mut_catalogue::change_manufacturer_id;
+use semio_s_artifact_norm_iso16757_mut_products::set_product_type5_evidence;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product_group;
 use semio_s_artifact_norm_iso16757_mut_selection::replace_part_number_rule;
@@ -85,12 +87,14 @@ pub enum Iso16757Mutation {
     RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint),
     RenameCatalogue(rename_catalogue::mutation::RenameCatalogue),
     RenameManufacturer(rename_manufacturer::mutation::RenameManufacturer),
+    ChangeManufacturerId(change_manufacturer_id::mutation::ChangeManufacturerId),
     IntroduceProductGroup(introduce_product_group::mutation::IntroduceProductGroup),
     RetireProductGroup(retire_product_group::mutation::RetireProductGroup),
     RenameProductGroup(rename_product_group::mutation::RenameProductGroup),
     IntroduceProduct(introduce_product::mutation::IntroduceProduct),
     RetireProduct(retire_product::mutation::RetireProduct),
     RenameProduct(rename_product::mutation::RenameProduct),
+    SetProductType5Evidence(set_product_type5_evidence::mutation::SetProductType5Evidence),
     IntroducePropertyDefinition(introduce_property_definition::mutation::IntroducePropertyDefinition),
     RetirePropertyDefinition(retire_property_definition::mutation::RetirePropertyDefinition),
     IntroduceSubject(introduce_subject::mutation::IntroduceSubject),
@@ -122,12 +126,14 @@ pub const KINDS: &[&str] = &[
     "remove-selection-constraint",
     "rename-catalogue",
     "rename-manufacturer",
+    "change-manufacturer-id",
     "introduce-product-group",
     "retire-product-group",
     "rename-product-group",
     "introduce-product",
     "retire-product",
     "rename-product",
+    "set-product-type5-evidence",
     "introduce-property-definition",
     "retire-property-definition",
     "introduce-subject",

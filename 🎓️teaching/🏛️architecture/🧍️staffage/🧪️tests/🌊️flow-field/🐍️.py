@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import quad, solve_ivp
 
+from semio_repo_test import Adapter, Outcome
+
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🌊️flow-field" / "🔣️.json"
 G = 9.80665
 ALPHA_JET, ALPHA_PLUME = 0.076, 0.116
@@ -234,6 +236,87 @@ def generate(fixture):
             case["parcels"] = [p for emitter in case["emitters"] for p in jet_parcels({**case, "emitter": emitter}, fixture["ambient"])]
         else:
             case["parcels"] = jet_parcels(case, fixture["ambient"])
+
+
+_LIVE = {}
+
+
+def live():
+    if not _LIVE:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        _LIVE["fixture"], _LIVE["computed"] = fixture, compute(fixture)
+    return _LIVE["fixture"], _LIVE["computed"]
+
+
+def field_of(fixture, case_id):
+    return Field(fixture, next(c for c in fixture["cases"] if c["id"] == case_id))
+
+
+def field_matches_numpy(ctx):
+    fixture, computed = live()
+    worst = 0.0
+    for case_id, result in computed.items():
+        for mine, theirs in zip(result["samples"], fixture["expected"][case_id]["samples"]):
+            worst = max(worst, *(abs(a - b) for a, b in zip([*mine["u"], mine["inducedMS"], mine["excessK"], mine["vapourExcessKgPerKg"]], [*theirs["u"], theirs["inducedMS"], theirs["excessK"], theirs["vapourExcessKgPerKg"]])))
+    return Outcome({"holds": worst < 1e-9})
+
+
+def overlapping_streams_mix(ctx):
+    fixture, _ = live()
+    twin, jet = field_of(fixture, "twin"), field_of(fixture, "jet")
+    pair = next(c for c in fixture["cases"] if c["id"] == "twin")
+    hottest = max(p["excessK"] for p in pair["parcels"])
+    ok = True
+    for at in pair["axisPoints"]:
+        (vb, sb), (vo, so) = twin.sample(at), jet.sample(at)
+        ok = ok and so[0] > 1 and abs(sb[0] - so[0]) < 1e-9 and abs(sb[1] - so[1]) < 1e-12
+    for at in pair["points"]:
+        (vb, sb), (vo, so) = twin.sample(at), jet.sample(at)
+        ok = ok and float(np.linalg.norm(vb - 2 * vo)) < 1e-9 and sb[0] <= CENTRELINE_SHARE * hottest and sb[0] >= so[0] - 1e-9 and sb[0] <= 2 * so[0] + 1e-9
+    edge = [2, 1.2, 0.5]
+    ok = ok and abs(twin.sample(edge)[1][0] - 2 * jet.sample(edge)[1][0]) < 1e-9
+    return Outcome({"holds": bool(ok)})
+
+
+def line_sink_of_plume(ctx):
+    fixture, computed = live()
+    rows = fixture["expected"]["plume"]["lineSink"]
+    return Outcome({"holds": all(r["radialInflowMS"] > 0 and abs(m["radialInflowMS"] / r["radialInflowMS"] - 1) < 1e-6 for m, r in zip(computed["plume"]["lineSink"], rows)) and len(rows) > 0})
+
+
+def volume_flux(ctx):
+    fixture, computed = live()
+    ok = True
+    for mine, theirs in zip(computed["plume"]["flux"], fixture["expected"]["plume"]["flux"]):
+        ok = ok and abs(mine["sampledM3S"] / theirs["sampledM3S"] - 1) < 1e-6 and abs(mine["sampledM3S"] / (mine["similarityM3S"] + mine["inducedM3S"]) - 1) < fixture["tolerances"]["fluxRelative"]
+    return Outcome({"holds": bool(ok)})
+
+
+def impermeable_ground(ctx):
+    fixture, _ = live()
+    return Outcome({"holds": all(abs(field_of(fixture, c["id"]).sample([x, 0.0, z])[0][1]) < 1e-12 for c in fixture["cases"] for x in (-2, -0.3, 0.05, 0.4, 1.7) for z in (-0.6, 0, 0.9))})
+
+
+def streams_and_tracers(ctx):
+    fixture, computed = live()
+    ok = True
+    for case_id, result in computed.items():
+        for mine, theirs in zip(result["streams"], fixture["expected"][case_id]["streams"]):
+            ok = ok and float(np.max(np.abs(np.array(mine["points"]) - np.array(theirs["points"])))) < 1e-6 and float(np.max(np.abs(np.array(mine["travelS"]) - np.array(theirs["travelS"])))) < 1e-6
+            ok = ok and all(max(abs(a - b) for a, b in zip(m["at"], t["at"])) < 1e-6 for m, t in zip(mine["advected"], theirs["advected"]))
+    return Outcome({"holds": bool(ok)})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("field-matches-numpy", field_matches_numpy)
+        .oracle("overlapping-streams-mix", overlapping_streams_mix)
+        .oracle("line-sink", line_sink_of_plume)
+        .oracle("volume-flux", volume_flux)
+        .oracle("impermeable-ground", impermeable_ground)
+        .oracle("streams-and-tracers", streams_and_tracers)
+    )
 
 
 if __name__ == "__main__":

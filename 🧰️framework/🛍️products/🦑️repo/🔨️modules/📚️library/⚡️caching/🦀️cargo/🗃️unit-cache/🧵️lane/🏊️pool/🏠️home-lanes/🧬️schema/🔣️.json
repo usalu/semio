@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-home-lanes/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "reserveBytes": 2147483648,
+        "minimumLaneBytes": 1073741824
+      }
+    },
+    "Lane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "bytes", "peakBytes", "idle", "lastUsedMs"],
+      "properties": {
+        "id": {"type": "string"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "peakBytes": {"type": "integer", "minimum": 0},
+        "idle": {"type": "boolean"},
+        "lastUsedMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["homeFreeBytes", "needBytes", "lanes"],
+      "properties": {
+        "homeFreeBytes": {"type": "integer", "minimum": 0},
+        "needBytes": {"type": "integer", "minimum": 1},
+        "lanes": {"type": "array", "items": {"$ref": "#/definitions/Lane"}}
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "input", "expect"],
+      "properties": {
+        "name": {"type": "string"},
+        "input": {"$ref": "#/definitions/Input"},
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "growthBytes", "evict"],
+          "properties": {
+            "kind": {"enum": ["home", "shard"]},
+            "growthBytes": {"type": "integer", "minimum": 0},
+            "evict": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "result": "ok",
+      "admitted": true,
+      "fault": false
+    },
+    {
+      "result": "Cancelled",
+      "admitted": false,
+      "fault": false
+    },
+    {
+      "result": "Deadline",
+      "admitted": false,
+      "fault": false
+    },
+    {
+      "result": "InterruptedClose",
+      "admitted": false,
+      "fault": false
+    },
+    {
+      "result": "ValidationPending",
+      "admitted": false,
+      "fault": false
+    },
+    {
+      "result": "StaleGeneration",
+      "admitted": false,
+      "fault": true
+    },
+    {
+      "result": "Invalid",
+      "admitted": false,
+      "fault": true
+    }
+  ],
+  "frameAdmission": [
+    {
+      "enabled": false,
+      "newSession": true,
+      "logged": false
+    },
+    {
+      "enabled": true,
+      "newSession": true,
+      "logged": true
+    },
+    {
+      "enabled": true,
+      "newSession": false,
+      "logged": false
+    },
+    {
+      "enabled": false,
+      "newSession": false,
+      "logged": false
+    }
+  ]
+}

@@ -5,6 +5,55 @@ fn catalogue_fixture() -> serde_json::Value {
     serde_json::from_str(&std::fs::read_to_string(path).expect("catalogue fixture")).expect("catalogue json")
 }
 
+#[test]
+fn rectangular_eccentricity_uses_each_axis_independently() {
+    use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_outcomes, Case, Mode};
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📇️catalogue/eccentricity.json");
+    let rows: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for row in rows.as_array().unwrap() {
+        let b = row["b"].as_f64().unwrap();
+        let l = row["l"].as_f64().unwrap();
+        let eb = row["eb"].as_f64().unwrap();
+        let el = row["el"].as_f64().unwrap();
+        let case = Case::new("eccentricity", AnnexChoice::En).with_n("b", b).with_n("l", l).with_n("v_d", 100.0).with_n("mb_d", 100.0 * eb).with_n("ml_d", 100.0 * el).with_n("cu_k", 100.0);
+        let outcomes = evaluate_outcomes("GEO-F02", &case).unwrap();
+        for (key, expected) in [("eccentricity_b", "b_trigger"), ("eccentricity_l", "l_trigger")] {
+            let outcome = outcomes.iter().find(|o| o.key == key).unwrap();
+            assert_eq!(outcome.mode, Mode::Limit);
+            assert_eq!(outcome.utilization() > 1.0, row[expected].as_bool().unwrap(), "{row}");
+        }
+        assert!(outcomes.iter().all(|o| o.key != "eccentricity_ellipse"));
+    }
+}
+
+#[test]
+fn eccentricity_review_requires_documented_assessment_and_preserves_bearing_failure() {
+    use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_case, Case};
+    let case = Case::new("review", AnnexChoice::En).with_n("b", 3.0).with_n("l", 6.0).with_n("v_d", 1000.0).with_n("mb_d", 1100.0).with_n("cu_k", 1.0);
+    let verdict = |c: &Case, key: &str| evaluate_case("GEO-F02", c).into_iter().find(|r| r.id.contains(key)).unwrap().status;
+    assert_eq!(verdict(&case, ".eccentricity_b."), CheckStatus::UnverifiedBasis);
+    assert_eq!(verdict(&case, ".bearing."), CheckStatus::Fail);
+    let reference = case.clone().with_s("precaution_reference", "design note 7");
+    assert_eq!(verdict(&reference, ".eccentricity_b."), CheckStatus::UnverifiedBasis);
+    let assessed = reference.with_s("precaution_assessment", "construction tolerances checked");
+    assert_eq!(verdict(&assessed, ".eccentricity_b."), CheckStatus::UnverifiedBasis);
+    assert_eq!(verdict(&assessed.clone().with_s("precaution_conclusion", "adequate"), ".eccentricity_b."), CheckStatus::Pass);
+    assert_eq!(verdict(&assessed.with_s("precaution_conclusion", "inadequate"), ".eccentricity_b."), CheckStatus::Fail);
+}
+
+#[test]
+fn eccentricity_evidence_is_accepted_through_the_design_case_bridge() {
+    use semio_s_artifact_norm_en1997_checks::catalogue::evaluate_design_case;
+    use semio_s_plugin_norm_compliance::design_case::{CaseValues, DesignCase};
+    let values = CaseValues::default().with_number("b", 3.0).with_number("l", 6.0).with_number("v_d", 1000.0).with_number("mb_d", 1100.0).with_number("cu_k", 1.0)
+        .with_text("precaution_reference", "design note 7").with_text("precaution_assessment", "construction tolerances checked").with_text("precaution_conclusion", "adequate");
+    let case = DesignCase { id: "review".into(), label_en: "Review".into(), label_de: "Prüfung".into(), entry_id: "GEO-F02".into(), values };
+    let results = evaluate_design_case(&case, AnnexChoice::En);
+    assert!(!results.iter().any(|r| r.id.contains(".input.")));
+    assert_eq!(results.iter().find(|r| r.id.contains(".eccentricity_b.")).unwrap().status, CheckStatus::Pass);
+    assert_eq!(results.iter().find(|r| r.id.contains(".bearing.")).unwrap().status, CheckStatus::Fail);
+}
+
 fn catalogue_case(row: &serde_json::Value) -> semio_s_artifact_norm_en1997_checks::catalogue::Case {
     let c = &row["case"];
     let annex = if c["annex"].as_str() == Some("De") { AnnexChoice::De } else { AnnexChoice::En };
@@ -609,4 +658,210 @@ fn the_depth_factor_input_is_labelled_as_outside_en_1997_1_annex_d() {
     let spec = semio_s_artifact_norm_en1997_checks::catalogue::case_inputs::VOCABULARY.iter().find(|s| s.key == "include_depth").expect("include_depth input");
     assert!(spec.en.contains("not in EN 1997-1 Annex D"), "{}", spec.en);
     assert!(spec.de.contains("nicht in EN 1997-1 Anhang D"), "{}", spec.de);
+}
+#[test]
+fn project_footing_eccentricity_uses_each_load_case_and_signed_moment() {
+    let mut doc = compliant_demo();
+    doc.footings.truncate(1);
+    let footing = &mut doc.footings[0];
+    footing.width = 3.0;
+    footing.load_cases.truncate(1);
+    let mut second = footing.load_cases[0].clone();
+    footing.load_cases[0].id = "within".into();
+    footing.load_cases[0].vertical_permanent = 1_000_000.0;
+    footing.load_cases[0].vertical_variable = 0.0;
+    footing.load_cases[0].moment_permanent = 1_000_000.0;
+    footing.load_cases[0].moment_variable = 0.0;
+    second.id = "exceeded".into();
+    second.vertical_permanent = 1_000_000.0;
+    second.vertical_variable = 0.0;
+    second.moment_permanent = -1_010_000.0;
+    second.moment_variable = 0.0;
+    footing.load_cases.push(second);
+    let report = check_project(&doc);
+    let status = |suffix: &str| report.checks.iter().find(|c| c.id == format!("en1997.6.5.4.eccentricity.{}.{}", doc.footings[0].id, suffix)).unwrap().status;
+    assert_eq!(status("within"), CheckStatus::Pass);
+    assert_eq!(status("exceeded"), CheckStatus::UnverifiedBasis);
+}
+
+
+#[test]
+fn project_footing_precaution_evidence_is_scoped_to_its_load_case() {
+    let mut doc = compliant_demo();
+    doc.footings.truncate(1);
+    let footing = &mut doc.footings[0];
+    footing.width = 3.0;
+    footing.load_cases.truncate(1);
+    let case = &mut footing.load_cases[0];
+    case.vertical_permanent = 1_000_000.0;
+    case.vertical_variable = 0.0;
+    case.moment_permanent = -1_010_000.0;
+    case.moment_variable = 0.0;
+    case.id = "evidence".into();
+    let mut other = case.clone();
+    other.id = "other".into();
+    footing.load_cases.push(other);
+    for (reference, assessment, conclusion, expected) in [
+        (None, None, None, CheckStatus::UnverifiedBasis),
+        (Some("drawing"), None, None, CheckStatus::UnverifiedBasis),
+        (Some("drawing"), Some("review"), None, CheckStatus::UnverifiedBasis),
+        (Some("drawing"), Some("review"), Some("adequate"), CheckStatus::Pass),
+        (Some("drawing"), Some("review"), Some("inadequate"), CheckStatus::Fail),
+    ] {
+        let case = &mut doc.footings[0].load_cases[0];
+        case.precaution_reference = reference.map(str::to_owned);
+        case.precaution_assessment = assessment.map(str::to_owned);
+        case.precaution_conclusion = conclusion.map(str::to_owned);
+        let report = check_project(&doc);
+        let status = |id: &str| report.checks.iter().find(|c| c.id == format!("en1997.6.5.4.eccentricity.{}.{}", doc.footings[0].id, id)).unwrap().status;
+        assert_eq!(status("evidence"), expected);
+        assert_eq!(status("other"), CheckStatus::UnverifiedBasis);
+    }
+}
+
+#[test]
+fn project_drained_sliding_excludes_effective_cohesion() {
+    use semio_s_artifact_norm_en1997_model::ApproachChoice;
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📇️catalogue/sliding-cohesion.json");
+    let row: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut doc = compliant_demo();
+    doc.annex = AnnexChoice::En;
+    doc.design_approach = ApproachChoice::Da1Str;
+    doc.layers.truncate(1);
+    doc.layers[0].phi_prime_deg = 30.0;
+    doc.layers[0].cpt_qc = 0.0;
+    doc.layers[0].spt_n = 0.0;
+    doc.footings.truncate(1);
+    doc.footings[0].embedment = 0.0;
+    doc.footings[0].load_cases.truncate(1);
+    let lc = &mut doc.footings[0].load_cases[0];
+    lc.vertical_permanent = row["verticalPermanentN"].as_f64().unwrap();
+    lc.vertical_variable = 0.0;
+    lc.horizontal_permanent = 0.0;
+    lc.horizontal_variable = row["horizontalVariableN"].as_f64().unwrap();
+    lc.moment_permanent = 0.0;
+    lc.moment_variable = 0.0;
+    let p = resolve_params(DesignApproach::Da1Str, AnnexChoice::En, "persistent");
+    assert!((p.gamma_phi - 1.0).abs() < 1e-12 && (p.gamma_r_h - 1.0).abs() < 1e-12 && (p.gamma_q - 1.5).abs() < 1e-12);
+    for cohesion in row["cohesionValuesPa"].as_array().unwrap() {
+        doc.layers[0].cohesion_effective = cohesion.as_f64().unwrap();
+        let report = check_project(&doc);
+        let id = format!("en1997.6.5.3.sliding.{}.{}", doc.footings[0].id, doc.footings[0].load_cases[0].id);
+        let check = report.checks.iter().find(|c| c.id == id).unwrap();
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+        assert!(check.utilization > 1.0);
+        assert!(check.explanation.en.contains("interface friction"));
+        assert!((check.limit.value - row["expectedResistanceN"].as_f64().unwrap()).abs() < 1e-6);
+    }
+    doc.footings[0].load_cases[0].horizontal_variable = 1.0;
+    let report = check_project(&doc);
+    let id = format!("en1997.6.5.3.sliding.{}.{}", doc.footings[0].id, doc.footings[0].load_cases[0].id);
+    let check = report.checks.iter().find(|c| c.id == id).unwrap();
+    assert!(check.utilization < 1.0);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+    assert!(!report.summary.complies);
+}
+
+#[test]
+fn drained_sliding_catalogue_checks_the_supplied_interface_angle() {
+    use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_outcomes, Case};
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📇️catalogue/sliding-angle.json");
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let factors = resolve_params(DesignApproach::Da1Str, AnnexChoice::En, "persistent");
+    assert!((factors.gamma_phi - fixture["gammaPhi"].as_f64().unwrap()).abs() < 1e-12);
+    assert!((factors.gamma_r_h - fixture["gammaRh"].as_f64().unwrap()).abs() < 1e-12);
+    for row in fixture["cases"].as_array().unwrap() {
+        let c = Case::new("interface", AnnexChoice::En).with_s("approach", "da1str").with_s("situation", "persistent")
+            .with_n("v_k", fixture["verticalPermanentN"].as_f64().unwrap()).with_n("h_g", 1.0)
+            .with_n("delta_deg", row["angleDeg"].as_f64().unwrap());
+        let result = evaluate_outcomes("GEO-F04", &c);
+        if row["invalid"].as_bool().unwrap_or(false) { assert!(result.is_err(), "{row}"); }
+        else {
+            let outcomes = result.unwrap();
+            let base = outcomes.iter().find(|o| o.key == "r_t_k").unwrap();
+            assert!((base.capacity - row["expectedResistanceN"].as_f64().unwrap()).abs() < 1e-6, "{row}");
+        }
+    }
+}
+
+#[test]
+fn project_interface_evidence_controls_drained_sliding() {
+    use semio_s_artifact_norm_en1997_model::ApproachChoice;
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📇️catalogue/sliding-project-interface.json");
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut doc = compliant_demo();
+    doc.annex = AnnexChoice::En;
+    doc.design_approach = ApproachChoice::Da1Str;
+    doc.layers.truncate(1);
+    doc.layers[0].phi_prime_deg = 30.0;
+    doc.layers[0].cpt_qc = 0.0;
+    doc.layers[0].spt_n = 0.0;
+    doc.footings.truncate(1);
+    doc.footings[0].load_cases.truncate(1);
+    doc.footings[0].base_interface_friction_deg = fixture["angleDeg"].as_f64();
+    let lc = &mut doc.footings[0].load_cases[0];
+    lc.vertical_permanent = fixture["verticalPermanentN"].as_f64().unwrap();
+    lc.vertical_variable = 0.0;
+    lc.horizontal_permanent = 0.0;
+    lc.horizontal_variable = fixture["horizontalVariableN"].as_f64().unwrap();
+    lc.moment_permanent = 0.0;
+    lc.moment_variable = 0.0;
+    for row in fixture["cases"].as_array().unwrap() {
+        doc.footings[0].base_interface_reference = row["reference"].as_str().map(str::to_owned);
+        doc.footings[0].base_interface_friction_deg = if row["angleMissing"].as_bool().unwrap_or(false) { None } else { Some(row["angleDeg"].as_f64().unwrap_or(fixture["angleDeg"].as_f64().unwrap())) };
+        doc.footings[0].load_cases[0].horizontal_variable = row["horizontalVariableN"].as_f64().unwrap_or(fixture["horizontalVariableN"].as_f64().unwrap());
+        doc.footings[0].embedment = row["embedment"].as_f64().unwrap();
+        let report = check_project(&doc);
+        let id = format!("en1997.6.5.3.sliding.{}.{}", doc.footings[0].id, doc.footings[0].load_cases[0].id);
+        let check = report.checks.iter().find(|c| c.id == id).unwrap();
+        let expected = match row["status"].as_str().unwrap() { "fail" => CheckStatus::Fail, "pass" => CheckStatus::Pass, _ => CheckStatus::UnverifiedBasis };
+        assert_eq!(check.status, expected, "{row}");
+        if doc.footings[0].embedment == 0.0 && row["angleDeg"].is_null() && !row["angleMissing"].as_bool().unwrap_or(false) { assert!((check.limit.value - fixture["expectedResistanceN"].as_f64().unwrap()).abs() < 1e-6); }
+        if let Some(resistance) = row["expectedResistanceN"].as_f64() { assert!((check.limit.value - resistance).abs() < 1e-6); }
+    }
+}
+
+#[test]
+fn embedded_footing_reports_unverified_active_earth_action_without_passive_credit() {
+    use semio_s_artifact_norm_en1997_model::{ApproachChoice, SituationChoice};
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📇️catalogue/sliding-embedded-basis.json");
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut doc = compliant_demo();
+    doc.annex = AnnexChoice::En;
+    doc.design_approach = ApproachChoice::Da1Str;
+    doc.layers.truncate(1);
+    doc.layers[0].phi_prime_deg = fixture["frictionDeg"].as_f64().unwrap();
+    doc.layers[0].cpt_qc = 0.0;
+    doc.layers[0].spt_n = 0.0;
+    doc.footings.truncate(1);
+    doc.footings[0].load_cases.truncate(1);
+    doc.footings[0].base_interface_friction_deg = fixture["frictionDeg"].as_f64();
+    doc.footings[0].base_interface_reference = Some("ground report 7".into());
+    let lc = &mut doc.footings[0].load_cases[0];
+    lc.vertical_permanent = fixture["verticalPermanentN"].as_f64().unwrap();
+    lc.vertical_variable = 0.0;
+    lc.horizontal_permanent = 0.0;
+    lc.horizontal_variable = fixture["horizontalVariableN"].as_f64().unwrap();
+    lc.moment_permanent = 0.0;
+    lc.moment_variable = 0.0;
+    for row in fixture["cases"].as_array().unwrap() {
+        doc.footings[0].embedment = row["embedmentM"].as_f64().unwrap();
+        let report = check_project(&doc);
+        let footing = &doc.footings[0];
+        let sliding_id = format!("en1997.6.5.3.sliding.{}.{}", footing.id, footing.load_cases[0].id);
+        let action_id = format!("en1997.6.5.3.active-earth-basis.{}.{}", footing.id, footing.load_cases[0].id);
+        let sliding = report.checks.iter().find(|c| c.id == sliding_id).unwrap();
+        assert!((sliding.limit.value - fixture["expectedBaseResistanceN"].as_f64().unwrap()).abs() < 1e-6, "{row}");
+        let action = report.checks.iter().find(|c| c.id == action_id);
+        if doc.footings[0].embedment > 0.0 { assert_eq!(action.unwrap().status, CheckStatus::UnverifiedBasis); }
+        else { assert!(action.is_none()); }
+    }
+    doc.footings[0].embedment = 1.0;
+    doc.layers[0].cohesion_undrained = 50_000.0;
+    doc.footings[0].load_cases[0].design_situation = SituationChoice::Transient;
+    let report = check_project(&doc);
+    let footing = &doc.footings[0];
+    let action_id = format!("en1997.6.5.3.active-earth-basis.{}.{}", footing.id, footing.load_cases[0].id);
+    assert_eq!(report.checks.iter().find(|c| c.id == action_id).unwrap().status, CheckStatus::UnverifiedBasis);
+    assert!(report.checks.iter().any(|c| c.id.contains("sliding.undrained")));
 }

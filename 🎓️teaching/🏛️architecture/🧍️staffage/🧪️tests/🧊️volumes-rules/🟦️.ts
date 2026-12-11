@@ -5,10 +5,8 @@
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🧊️volumes-rules/🔣️.json — the vectors */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { Box3, BoxGeometry, ExtrudeGeometry, Matrix4, Quaternion, Shape, SphereGeometry, Triangle, Vector2, Vector3 } from "three";
 import type { Asset, AuthoredVolume, ScaleDenominator } from "../../🧬️schema/🟦️.ts";
 import { validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
@@ -20,8 +18,7 @@ import { minimumWidth, slendernessOf, sortedExtents } from "../../🔨️modules
 import { CUT, Mask, bodyOutline, projectedBodyDistance, TILE_CELLS, extentOf, measureAsset, measureView, referenceOf, worldSolids, type World } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
-import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
+import { fixture } from "../🧰️support/🧰️.ts";
 
 type Operation = { op: "replace" | "add" | "remove"; path: string; value?: unknown };
 type Boxes = { centre: number[]; size: number[]; sectionFaces?: string[] }[];
@@ -60,11 +57,30 @@ type Vectors = {
   copied: { valid: { name: string; scales: number[]; patch: Operation[] }; referencesOnly: { name: string; scale: number; patch: Operation[] }; lists: { fine: unknown[]; cases: { name: string; kind: string; denominator: number; fineDenominator: number; coarse: unknown[] }[] } };
   boxes: { cell: number; cases: { name: string; boxes: { centre: number[]; size: number[] }[]; unionVolume: number; meshVolume: number; outerArea: number | null; view: "elevation" | "front" | "plan"; silhouetteArea: number }[] };
 };
-type Oracle = Record<string, { unionVolume?: number; meshVolume: number; outerArea?: number; triangles: number; iou?: number; hausdorff?: number; area?: number }>;
+type Test = { name: string; run: () => unknown };
+const scenarios = new Map<string, Test[]>();
+let current: Test[] = [];
+const scenario = (id: string): void => {
+  if (!scenarios.has(id)) scenarios.set(id, []);
+  current = scenarios.get(id)!;
+};
+const describe = (_title: string, build: () => void): void => build();
+const bodyOf = (a: unknown, b: unknown): (...args: never[]) => unknown => (typeof a === "function" ? a : b) as (...args: never[]) => unknown;
+const label = (name: string, row: unknown): string => name.replace(/\$(\w+)/g, (_, key: string) => String((row as Record<string, unknown>)?.[key] ?? key));
+function it(name: string, a: unknown, b?: unknown): void {
+  const run = bodyOf(a, b);
+  current.push({ name, run: () => run() });
+}
+it.each = <T>(rows: readonly T[]) => (name: string, a: unknown, b?: unknown): void => {
+  const run = bodyOf(a, b) as (row: T) => unknown;
+  for (const row of rows) current.push({ name: label(name, row), run: () => run(row) });
+};
+const references: Record<string, unknown>[] = [];
+const reference = (id: string, payload: Record<string, unknown>): void => void references.push({ id, ...payload });
+const rawOf = (document: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(document));
 
 const vectors = fixture<Vectors>("🧊️volumes-rules");
 const sample: Asset = fixture<{ asset: Asset }>("👤️sample-figure").asset;
-const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/🧊️volumes-rules/🐍️.py");
 
 function patch(document: any, operations: readonly Operation[]): any {
   const root = structuredClone(document);
@@ -98,6 +114,7 @@ const baselineFindings = checkVolumes(sample);
 const value = (list: readonly { name: string; scale?: number; value: number }[], name: string, scale: number): number | undefined => list.find((m) => m.name === name && m.scale === scale)?.value;
 
 describe("🧊️ the limits and rules of the volumes are those of the design", () => {
+  scenario("closed-part-containment");
   it("limits closed-solid containment to the relevant component of a translated assembly", () => {
     type Point = [number, number, number];
     const { boxes, samples, copies } = fixture<{ closedPartBounds: {
@@ -131,7 +148,8 @@ describe("🧊️ the limits and rules of the volumes are those of the design", 
     }
   });
 
-  it("lists the fourteen rule ids and the thresholds of the design, unweakened", () => {
+  scenario("limits-design");
+  it("lists the fifteen rule ids and the thresholds of the design, unweakened", () => {
     expect([...VOLUME_RULES]).toEqual(vectors.rules);
     expect(JSON.parse(JSON.stringify(VOLUME_LIMITS))).toEqual(vectors.limits);
     expect(featureOf(50)).toBeCloseTo(0.0075, 9);
@@ -153,6 +171,7 @@ describe("🧊️ the limits and rules of the volumes are those of the design", 
 });
 
 describe("🧊️ the rules that the sample figure satisfies", () => {
+  scenario("sample-satisfies");
   for (const [rule, scales] of Object.entries(vectors.baselinePasses))
     it(`${rule} reports nothing at 1:${scales.join(", 1:")}`, () => {
       for (const scale of scales) expect(baselineFindings.filter((f) => f.rule === rule && f.scale === scale), `${rule} 1:${scale}`).toEqual([]);
@@ -183,6 +202,7 @@ describe("🧊️ the rules that the sample figure satisfies", () => {
 });
 
 describe("🧊️ one invalid vector per rule", () => {
+  scenario("broken-variants");
   it("has a vector for every rule that has a broken variant", () => {
     expect(new Set(vectors.invalid.map((c) => c.rule))).toEqual(new Set(VOLUME_RULES));
   });
@@ -205,6 +225,7 @@ describe("🧊️ one invalid vector per rule", () => {
     }
   });
 
+  scenario("fine-scale-tolerance");
   it("reports the applied fine-scale body area tolerance in both languages", () => {
     const broken = patch(sample, [{ op: "replace", path: "/thermal/regions/id=feet/areaM2", value: 2 }]) as Asset;
     const finding = checkVolumes(broken, { scale: 50, rules: ["volumes-thermal-coverage"] }).find((f) => f.measurements.some((m) => m.name === "areaDeviation:feet"));
@@ -213,6 +234,7 @@ describe("🧊️ one invalid vector per rule", () => {
     expect(finding?.message.de).toContain("Grenze 30 %");
   });
 
+  scenario("broken-variants");
   it("only reports the rules asked for and only the scale asked for", () => {
     const only = checkVolumes(mechanical, { scale: 500, rules: ["volumes-bones", "volumes-bounds"] });
     expect(only.every((f) => f.scale === 500 && (f.rule === "volumes-bones" || f.rule === "volumes-bounds"))).toBe(true);
@@ -221,6 +243,7 @@ describe("🧊️ one invalid vector per rule", () => {
 });
 
 describe("🧊️ volumes-copied, the 3D twin of representation-copied", () => {
+  scenario("copied");
   it.each(vectors.copied.lists.cases)("$name is $kind", ({ kind, coarse, denominator, fineDenominator }) => {
     expect(compareSolidLists(coarse as never, vectors.copied.lists.fine as never, denominator, fineDenominator).kind).toBe(kind);
   });
@@ -246,6 +269,7 @@ describe("🧊️ volumes-copied, the 3D twin of representation-copied", () => {
 });
 
 describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7), supports (C6), instancing and fixed quality (C4)", () => {
+  scenario("exposed-bands-winding");
   const FRAME = { u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 }, w: { x: 0, y: 0, z: 1 } };
   const worlds = (boxes: Boxes): World[] => boxes.map((b, i) => ({ ...cuboid(`b${i}`, b.centre, b.size), frame: FRAME, ...(b.sectionFaces === undefined ? {} : { sectionFaces: b.sectionFaces }) }));
 
@@ -274,6 +298,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(relative(filled, area)).toBeLessThan(0.01);
   });
 
+  scenario("typified-row");
   it("compares an envelope prism with the convex hull of the bars it replaces", () => {
     const { bars, prism, feature } = vectors.envelope;
     const lattice = bars.map((b, i) => ({ ...cuboid(`bar${i}`, b.centre, b.size), bone: "mast" }));
@@ -296,18 +321,10 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(hulled.p95M).toBeLessThanOrEqual(hulled.cellM);
     const undeclared = silhouetteAgreement(row("post", posts, false), fine, "elevation", feature, 0, { hullBones: new Set(["balustrade"]) });
     expect(undeclared.rawIou).toBeLessThan(0.5);
-    const directory = mkdtempSync(join(tmpdir(), "staffage-typified-"));
-    try {
-      const input = join(directory, "input.json");
-      writeFileSync(input, JSON.stringify({ cases: [{ name: "typified", meshes: coarse.map(mesh), other: fine.map(mesh), view: "elevation", hull: true }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [input])) as Record<string, { iou: number; iouHull: number }>;
-      expect(Math.abs(reference.typified!.iouHull - hullIou), "shapely convex hulls").toBeLessThan(1e-6);
-      expect(reference.typified!.iou, "shapely rows").toBeLessThan(0.5);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("typified", { cases: [{ name: "typified", meshes: coarse.map(mesh), other: fine.map(mesh), view: "elevation", hull: true }], hullIou });
   });
 
+  scenario("tiled-measures");
   it("measures the same IoU and distances in tiles as on one raster", () => {
     const [a, b] = [cuboid("a", [0, 0, 0], [3, 2, 1]), cuboid("b", [0.3, 0.1, 0], [3, 2, 1])];
     const one = silhouetteAgreement([a], [b], "elevation", 0.2);
@@ -326,6 +343,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(Math.abs(whole.p95M - tiles.p95M)).toBeLessThanOrEqual(2 * whole.cell);
   });
 
+  scenario("translated-components");
   it("shares reference geometry and preserves thermal area across separated and touching translated boxes", () => {
     const volume = sample.volumes["50"] as AuthoredVolume;
     const state = evaluate(sample, { kind: "pose", pose: sample.presentation.defaultPose });
@@ -359,6 +377,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     }
   });
 
+  scenario("repeated-solids");
   it("instances the copies of a repeat exactly as the kernel tessellates them", () => {
     const pose = sample.presentation.defaultPose;
     const state = evaluate(sample, { kind: "pose", pose }, { kind: "scale", scale: { denominator: 50 } });
@@ -386,6 +405,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(fixedTriangleCount([capsule(0.05)])).toBe(fixedTriangleCount([capsule(0.5)]));
   });
 
+  scenario("support-anchors");
   it("requires exactly one support solid per support anchor and checks the anchor name", () => {
     const missing = patch(sample, vectors.support.missing.patch) as Asset;
     expect(checkVolumes(missing, { scale: 100, rules: ["volumes-structure-coverage"] }).some((f) => f.data?.anchor === "contact-l")).toBe(true);
@@ -395,6 +415,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(checkVolumes(valid, { rules: ["volumes-structure-coverage"] }).filter((f) => f.data?.anchor !== undefined)).toEqual([]);
   });
 
+  scenario("breath-outlet");
   it("checks the physical extent of a declared physiological breath aperture", () => {
     const v = vectors.breathApertures;
     for (const c of v.cases) {
@@ -426,6 +447,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     }
   });
 
+  scenario("elliptical-member");
   it("measures a slender member against its independently specified elliptical section", () => {
     const f=vectors.ellipticMember, b=sample.rig.bones[1]!, material=sample.materials[0]!.id;
     const angle=f.azimuthDeg*Math.PI/180, radius=Math.hypot(f.radiusXM*Math.sin(angle),f.radiusYM*Math.cos(angle));
@@ -448,6 +470,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     geometry.dispose();
   });
 
+  scenario("sheet-gauge");
   it("retains the physical gauge of a broad sheet bound to its thermal material, and lets an unbound broad sheet pass only when it declares `sheet`", () => {
     const f = vectors.sheetStock;
     const region = sample.thermal.regions[0]!;
@@ -477,6 +500,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
     expect(size(f.depthM,f.inflatedM,true,true)).toBe(true);
   });
 
+  scenario("tissue-merge");
   it("keeps the measured tissue diameter when the drawing merges its region", () => {
     const tissue = { id: "tissue", bone: "head", kind: "ellipsoid", radii: [0.001, 0.001, 0.001], material: "skin", tone: 0.5, role: "body", region: "head" };
     const individual = patch(sample, [{ op: "add", path: "/volumes/50/thermal/-", value: tissue }]) as Asset;
@@ -504,6 +528,7 @@ describe("🧊️ exposed thermal area (C1), bands (C3), winding and tiling (C7)
 });
 
 describe("🧊️ C17: an unfilled closed outline that the 3D fills counts as filled", () => {
+  scenario("outlines");
   it("gives the same IoU and boundary distances as the filled shape", () => {
     const outlined = patch(sample, vectors.outlines.patch) as Asset;
     const [was, now] = [measureVolumes(sample, { scale: vectors.outlines.scale, rules: ["volumes-silhouette"] }), measureVolumes(outlined, { scale: vectors.outlines.scale, rules: ["volumes-silhouette"] })];
@@ -512,6 +537,7 @@ describe("🧊️ C17: an unfilled closed outline that the 3D fills counts as fi
 });
 
 describe("🧊️ C20 and the defects of the tool owner", () => {
+  scenario("tool-owner-defects");
   const circle = (r: number, n = 64): [number, number][] => Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]);
   const quality = { chordM: 0.002, minSegments: 32, maxSegments: 64 };
   const kernel = (id: string, solid: Record<string, unknown>): World => {
@@ -566,8 +592,8 @@ describe("🧊️ C20 and the defects of the tool owner", () => {
     const [was, now] = [measureVolumes(sample, { scale: 100, rules: ["volumes-views-disagree"] }), measureVolumes(taller, { scale: 100, rules: ["volumes-views-disagree"] })];
     expect(now.find((m) => m.name === "extentDifferenceM:y")!.value).toBeGreaterThan(was.find((m) => m.name === "extentDifferenceM:y")!.value + 1);
   });
+  scenario("views-place");
   it.each(vectors.viewsPosition.cases)("$name", { timeout: 300_000 }, (c) => {
-    requireTool("uv");
     const v = vectors.viewsPosition;
     const rect = { id: "footprint", bone: sample.rig.root, role: "body", z: 0, filled: true, tone: 0.5, kind: "rect", x: v.elevationM[0]! + c.shiftM, y: -v.widthM / 2, w: v.elevationM[1]! - v.elevationM[0]!, h: v.widthM };
     const moved = patch(sample, [{ op: "replace", path: `/representations/${v.scale}/geometry/plan`, value: [rect] }]) as Asset;
@@ -583,19 +609,12 @@ describe("🧊️ C20 and the defects of the tool owner", () => {
     if (c.finding) expect((findings[0]!.data as unknown as { firstM: number[]; secondM: number[] }).secondM[0]! - (findings[0]!.data as unknown as { firstM: number[] }).firstM[0]!).toBeCloseTo(c.shiftM, 3);
     const state = evaluate(moved, { kind: "pose", pose: moved.presentation.defaultPose }, { kind: "scale", scale: { denominator: v.scale } } as never);
     const points = (view: "elevation" | "plan") => (state.shapes[view] as readonly { shape: { role: string }; rings: readonly (readonly { x: number; y: number }[])[] }[]).filter((item) => ["body", "detail", "glazing"].includes(item.shape.role)).flatMap((item) => item.rings.flat().map((q) => [q.x, q.y]));
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: [{ name: "place", bounds: { first: points("elevation"), second: points("plan"), axis: 0 } }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { shift: number; extentDifference: number }>;
-      expect(Math.abs(reference.place!.shift - place.value)).toBeLessThan(1e-9);
-      expect(Math.abs(reference.place!.extentDifference - extent.value)).toBeLessThan(1e-9);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("views-place", { cases: [{ name: "place", bounds: { first: points("elevation"), second: points("plan"), axis: 0 } }], place: place.value, extent: extent.value });
   });
 });
 
 describe("🧊️ C21: small regions", () => {
+  scenario("small-regions");
   it("skips the per-region area comparison of a region below 6 feature squared and keeps it in the total", () => {
     const tiny = patch(sample, [{ op: "replace", path: "/thermal/regions/id=feet/areaM2", value: 0.0001 }]) as Asset;
     const found = measureVolumes(tiny, { scale: 500, rules: ["volumes-thermal-coverage"] });
@@ -607,6 +626,7 @@ describe("🧊️ C21: small regions", () => {
 });
 
 describe("📏 Total component area with pose-dependent exposure", () => {
+  scenario("total-surface");
   it("measures the complete stock, excludes internal joints and rejects a wrong declaration", () => {
     const { stockM: [x, y, z], areaM2, wrongAreaM2 } = vectors.totalSurface;
     const candidate = structuredClone(sample);
@@ -633,6 +653,7 @@ describe("📏 Total component area with pose-dependent exposure", () => {
 });
 
 describe("🧊️ C19: areaBasis exchange", () => {
+  scenario("area-basis");
   it("reports a leaf region without areaBasis and exempts a declared one from the exposed-area comparison", () => {
     const undeclared = patch(sample, vectors.areaBasis.undeclared) as Asset;
     expect(validateAsset(undeclared).some((issue) => issue.code === "thermal-area-basis" && issue.path === "thermal.regions.head.areaBasis")).toBe(true);
@@ -644,6 +665,7 @@ describe("🧊️ C19: areaBasis exchange", () => {
 });
 
 describe("🧊️ C22: envelope solids and thermal area", () => {
+  scenario("envelope-area");
   const areas = (asset: Asset, scale: ScaleDenominator): Map<string, number> => new Map(measureVolumes(asset, { scale, rules: ["volumes-thermal-coverage"] }).filter((m) => m.name.startsWith("info:outerAreaM2:")).map((m) => [m.name.slice(17), m.value] as const));
 
   it("gives the region coverage but leaves the porous hull out of the sums", () => {
@@ -669,6 +691,7 @@ describe("🧊️ C22: envelope solids and thermal area", () => {
 });
 
 describe("🧊️ C23: a section declares the retained side", () => {
+  scenario("section-retained");
   const { cell, toleranceM2, cases, sampleSection } = vectors.retained;
   const projectedArea = (groups: readonly (readonly (readonly { x: number; y: number }[])[])[]): number => {
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -696,7 +719,6 @@ describe("🧊️ C23: a section declares the retained side", () => {
   });
 
   it("agrees with the silhouette of the halves cut by trimesh and shapely", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const input: Record<string, unknown>[] = [];
     const own: Record<string, number> = {};
     for (const c of cases)
@@ -706,14 +728,7 @@ describe("🧊️ C23: a section declares the retained side", () => {
         input.push({ name: `${c.view}-${retained}`, meshes: solids.map(mesh), view: c.view, half: { axis: CUT[c.view].axis, plane: 0, keepHigh } });
         own[`${c.view}-${retained}`] = projectedArea(referenceOf(c.view, solids, { plane: 0, label: { en: "A-A", de: "A-A" }, retained }).visible);
       }
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: input }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number }>;
-      for (const [key, value] of Object.entries(own)) expect(Math.abs(value - reference[key]!.area), `${key} ${value} against shapely ${reference[key]!.area}`).toBeLessThan(toleranceM2);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("halves", { cases: input, own, toleranceM2 });
   });
 
   it("changes the silhouette measurement of an authored section view", () => {
@@ -725,6 +740,7 @@ describe("🧊️ C23: a section declares the retained side", () => {
 });
 
 describe("🧊️ emitters, huge bands and the names of the solids behind a finding", () => {
+  scenario("emitters-bands");
   const areas = (asset: Asset, scale: ScaleDenominator): Map<string, number> => new Map(measureVolumes(asset, { scale, rules: ["volumes-thermal-coverage"] }).filter((m) => m.name.startsWith("info:outerAreaM2:")).map((m) => [m.name.slice(17), m.value] as const));
 
   it("leaves a solid tagged with an emitter id out of the exposed area of its region, as if it were removed", () => {
@@ -775,6 +791,7 @@ describe("🧊️ emitters, huge bands and the names of the solids behind a find
 });
 
 describe("🧊️ burial is sampled over the area of a face, so no mesh needs tiling", () => {
+  scenario("burial");
   it("buries the footprint of a laptop on a table top and not the two big triangles of the whole top", () => {
     const { table, laptop, area, probeM, toleranceM2 } = vectors.burial;
     const [top, base] = [cuboid("table", table.centre, table.size), cuboid("laptop", laptop.centre, laptop.size)];
@@ -783,6 +800,7 @@ describe("🧊️ burial is sampled over the area of a face, so no mesh needs ti
 });
 
 describe("🧊️ C29: the outer area of a region is the surface of the union of its own solids", () => {
+  scenario("outer-area");
   const { solids: boxes, area, toleranceFraction } = vectors.outer;
   const worlds = boxes.map((b, i) => cuboid(`o${i}`, b.centre, b.size));
 
@@ -791,15 +809,7 @@ describe("🧊️ C29: the outer area of a region is the surface of the union of
   });
 
   it("equals the surface samples of trimesh", { timeout: 300_000 }, () => {
-    requireTool("uv");
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: [{ name: "union", meshes: worlds.map(mesh), unionOuter: { eps: 0.0005 } }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number }>;
-      expect(relative(exposedArea(worlds, worlds, [], () => false, 0.0005), reference.union!.area)).toBeLessThan(toleranceFraction);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("union-outer", { cases: [{ name: "union", meshes: worlds.map(mesh), unionOuter: { eps: 0.0005 } }], own: exposedArea(worlds, worlds, [], () => false, 0.0005), toleranceFraction });
   });
 
   it("leaves faces covered by the solids of other regions in, and measures the exposure beside it", () => {
@@ -814,6 +824,7 @@ describe("🧊️ C29: the outer area of a region is the surface of the union of
 });
 
 describe("🧊️ C30: a hollow part is judged by its overall extents, not by its wall", () => {
+  scenario("hollow-part");
   it("measures the section path and wire diameter of a closed loft", () => {
     const { radiusM, stationsM, lengthM, diameterM } = vectors.sweptRod;
     const sections = stationsM.map((at) => ({ at, rx: radiusM, ry: radiusM, exponent: 2 }));
@@ -836,6 +847,7 @@ describe("🧊️ C30: a hollow part is judged by its overall extents, not by it
 });
 
 describe("🧊️ C26: exchange regions are porous masses", () => {
+  scenario("porous");
   const { scale, patch: operations } = vectors.porous;
   const porous = patch(sample, operations) as Asset;
 
@@ -857,6 +869,7 @@ describe("🧊️ C26: exchange regions are porous masses", () => {
 });
 
 describe("🧊️ C24: a slender solid is drawn as a stroke", () => {
+  scenario("stroke");
   const { pen, cases } = vectors.stroke;
   const slender = (c: (typeof cases)[number]): World => {
     const parts = c.centres.map((centre, i) => cuboid(`s${i}`, centre, c.size));
@@ -879,20 +892,13 @@ describe("🧊️ C24: a slender solid is drawn as a stroke", () => {
   });
 
   it("agrees with the buffered centre lines of shapely", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const input = cases.map((c) => ({ name: c.name, stroke: { lines: c.centres.map((p) => [[p[0]! - c.size[0]! / 2, p[1]!], [p[0]! + c.size[0]! / 2, p[1]!]]), width: Math.max(pen, c.size[1]!) } }));
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: input }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number }>;
-      for (const c of cases) expect(Math.abs(area(slender(c)) - reference[c.name]!.area), c.name).toBeLessThan(0.004);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("stroke", { cases: input, own: Object.fromEntries(cases.map((c) => [c.name, area(slender(c))])), toleranceM2: 0.004 });
   });
 });
 
 describe("🧊️ every raster measure is independent of the resolution", () => {
+  scenario("raster-resolution");
   const CELLS = [600, 900, 1200] as const;
   const variants: { name: string; asset: Asset; scale: ScaleDenominator }[] = [
     { name: "the sample", asset: sample, scale: 200 },
@@ -939,6 +945,7 @@ describe("🧊️ every raster measure is independent of the resolution", () => 
 });
 
 describe("🧊️ solids that touch exactly leave no hairline in the silhouette raster", () => {
+  scenario("tangent-closing");
   const { cell, roof, cases } = vectors.tangent;
   const covered = (c: (typeof cases)[number], seal: boolean): number => {
     const groups = referenceOf("elevation", [cuboid("roof", roof.centre, roof.size), cuboid("bar", c.bar.centre, c.bar.size)], undefined).cut;
@@ -953,20 +960,13 @@ describe("🧊️ solids that touch exactly leave no hairline in the silhouette 
   });
 
   it("agrees with the morphological closing of shapely", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const rects = (c: (typeof cases)[number]): number[][] => [[-1, 0, 1, roof.size[1]!], [c.bar.centre[0]! - c.bar.size[0]! / 2, c.bar.centre[1]! - c.bar.size[1]! / 2, c.bar.centre[0]! + c.bar.size[0]! / 2, c.bar.centre[1]! + c.bar.size[1]! / 2]];
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: cases.map((c) => ({ name: c.name, closing: { rects: rects(c), radius: cell / 8 } })) }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number; closedArea: number }>;
-      for (const c of cases) expect(reference[c.name]!.closedArea - reference[c.name]!.area > 1e-9, c.name).toBe(c.closed);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("closing", { cases: cases.map((c) => ({ name: c.name, closing: { rects: rects(c), radius: cell / 8 } })), closed: Object.fromEntries(cases.map((c) => [c.name, c.closed])) });
   });
 });
 
 describe("🧊️ C24 refined: a slender solid is drawn at the width of the 2D shape it follows, along its own centre line", () => {
+  scenario("follow-width");
   const { bar, cases, hoop } = vectors.follow;
   const slender = (w: World): World => ({ ...w, bone: "b", slender: true, copyVertices: w.positions.length / 3 });
   const area = (w: World, drawn: Parameters<typeof referenceOf>[3], view: "elevation" | "front" | "plan" = "elevation"): number => {
@@ -986,39 +986,24 @@ describe("🧊️ C24 refined: a slender solid is drawn at the width of the 2D s
     expect(Math.abs(area(w, shapes(c)) - (1 + c.widthM) * c.widthM)).toBeLessThan(0.004);
   });
 
+  scenario("hoop-centre-line");
   it("finds the centre line of a closed hoop: its length is the path and its thickness the tube, and it qualifies as slender", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const w = tube();
     const line = centreLineOf(w.positions, w.positions, w.indices)!;
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: [{ name: "hoop", pappus: { mesh: mesh(w), profile: hoop.solid.profile } }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { pathLength: number }>;
-      expect(Math.abs(line.length - reference.hoop!.pathLength) / reference.hoop!.pathLength).toBeLessThan(0.05);
-      expect(Math.abs(line.thickness - 2 * hoop.tubeM) / (2 * hoop.tubeM)).toBeLessThan(0.2);
-      const solid = { id: "hoop", bone: "head", material: "skin", role: "body", tone: 0.5, slender: true, ...hoop.solid } as never;
-      expect(slendernessOf(sample, solid)).toBeGreaterThanOrEqual(20);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("pappus", { cases: [{ name: "hoop", pappus: { mesh: mesh(w), profile: hoop.solid.profile } }], ownLength: line.length });
+    expect(Math.abs(line.thickness - 2 * hoop.tubeM) / (2 * hoop.tubeM)).toBeLessThan(0.2);
+    const solid = { id: "hoop", bone: "head", material: "skin", role: "body", tone: 0.5, slender: true, ...hoop.solid } as never;
+    expect(slendernessOf(sample, solid)).toBeGreaterThanOrEqual(20);
   });
 
   it("draws a hoop as the annulus of shapely: the centre line follows the circle at the pen of the outline it follows", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const w = slender(tube());
     const drawn = [{ bone: "b", closed: true, filled: false, rings: [hoop.outline.map(([x, y]) => ({ x: x!, y: y! }))], penM: hoop.penM }];
     const faceOn = Math.max(...(["elevation", "front", "plan"] as const).map((view) => area(w, drawn, view)));
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: [{ name: "ring", annulus: { radius: hoop.radiusM, width: hoop.penM } }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number }>;
-      expect(Math.abs(faceOn - reference.ring!.area) / reference.ring!.area).toBeLessThan(0.08);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("annulus", { cases: [{ name: "ring", annulus: { radius: hoop.radiusM, width: hoop.penM } }], own: faceOn });
   });
+  scenario("body-edge");
   it("keeps a slender solid along the outline of a body at its true width: the centre line of the outline is the body edge, the pen is convention", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const edge = vectors.follow.bodyEdge;
     const [plate, wire] = [{ ...cuboid("plate", edge.plate.centre, edge.plate.size), bone: "b" }, slender(cuboid("wire", edge.wire.centre, edge.wire.size))];
     const rings = [edge.outline.map(([x, y]) => ({ x: x!, y: y! }))];
@@ -1034,19 +1019,12 @@ describe("🧊️ C24 refined: a slender solid is drawn at the width of the 2D s
     expect(Math.abs(own - edge.edgeAreaM2)).toBeLessThan(0.002);
     expect(edge.penAreaM2 - own).toBeGreaterThan(0.035);
     expect(Math.abs(covered([wire]) - edge.voidAreaM2)).toBeLessThan(0.002);
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: [{ name: "edge", closing: { rects: edge.rects, radius: 1e-6 } }] }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { area: number }>;
-      expect(Math.abs(reference.edge!.area - edge.edgeAreaM2)).toBeLessThan(1e-9);
-      expect(Math.abs(own - reference.edge!.area)).toBeLessThan(0.002);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("edge", { cases: [{ name: "edge", closing: { rects: edge.rects, radius: 1e-6 } }], own, edgeAreaM2: edge.edgeAreaM2 });
   });
 });
 
 describe("🧊️ volumes-feature reads the true cross extent of a shape turned off the axes (C13, office-swivel-chair)", () => {
+  scenario("min-width");
   const { cases } = vectors.minimumWidth;
   const points = (c: (typeof cases)[number]) => c.points.map(([x, y]) => ({ x: x!, y: y! }));
 
@@ -1055,23 +1033,16 @@ describe("🧊️ volumes-feature reads the true cross extent of a shape turned 
   });
 
   it("agrees with the minimum rotated rectangle of shapely and is never larger than the box around the shape", { timeout: 300_000 }, () => {
-    requireTool("uv");
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      writeFileSync(join(directory, "input.json"), JSON.stringify({ cases: cases.map((c) => ({ name: c.name, minrect: c.points })) }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, { width: number }>;
-      for (const c of cases) {
-        expect(minimumWidth(points(c)), c.name).toBeCloseTo(reference[c.name]!.width, 3);
-        const [xs, ys] = [c.points.map((p) => p[0]!), c.points.map((p) => p[1]!)];
-        expect(minimumWidth(points(c))).toBeLessThanOrEqual(Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1e-9);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
+    for (const c of cases) {
+      const [xs, ys] = [c.points.map((p) => p[0]!), c.points.map((p) => p[1]!)];
+      expect(minimumWidth(points(c))).toBeLessThanOrEqual(Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1e-9);
     }
+    reference("minrect", { cases: cases.map((c) => ({ name: c.name, minrect: c.points })), own: Object.fromEntries(cases.map((c) => [c.name, minimumWidth(points(c))])) });
   });
 });
 
 describe("🧊️ cancellation and progress", () => {
+  scenario("progress-cancel");
   it("reports progress up to the total for the expensive rules", () => {
     const calls: [number, number][] = [];
     checkVolumes(sample, { scale: 100, rules: ["volumes-silhouette"] }, { progress: (done, total) => void calls.push([done, total]) });
@@ -1088,6 +1059,7 @@ describe("🧊️ cancellation and progress", () => {
 });
 
 describe("🧊️ the geometry the rules measure, on hand-computed cuboids", () => {
+  scenario("geometry-cuboids");
   it.each(vectors.boxes.cases)("$name: the owned union volume, outer area and silhouette equal the hand values", ({ boxes, unionVolume: hand, outerArea: outer, view, silhouetteArea }) => {
     const solids = boxes.map((b, i) => cuboid(`b${i}`, b.centre, b.size));
     expect(relative(unionVolume(solids, vectors.boxes.cell), hand)).toBeLessThan(0.02);
@@ -1107,8 +1079,8 @@ describe("🧊️ the geometry the rules measure, on hand-computed cuboids", () 
 });
 
 describe("🧊️ the owned geometry equals shapely and trimesh on the same triangles", () => {
+  scenario("geometry-independent");
   it("reproduces unions, meshes volumes, outer areas, IoUs and Hausdorff distances", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const cases: Record<string, unknown>[] = [];
     const expected: Record<string, { union?: number; outer?: number; iou?: number; hausdorff?: number; cell: number }> = {};
     for (const c of vectors.boxes.cases) {
@@ -1139,34 +1111,13 @@ describe("🧊️ the owned geometry equals shapely and trimesh on the same tria
       const own = silhouetteAgreement(bodies.get(200)!, bodies.get(50)!, view, feature);
       expected[`cross-${view}`] = { iou: own.iou, hausdorff: own.hausdorffM, cell: own.cellM };
     }
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      const input = join(directory, "input.json");
-      writeFileSync(input, JSON.stringify({ cases }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [input])) as Oracle;
-      for (const c of vectors.boxes.cases) {
-        const r = reference[c.name]!;
-        expect(relative(r.meshVolume, c.meshVolume), `${c.name} mesh volume`).toBeLessThan(1e-9);
-        expect(relative(r.unionVolume!, c.unionVolume), `${c.name} union against the hand value`).toBeLessThan(0.02);
-        expect(relative(expected[c.name]!.union!, r.unionVolume!), `${c.name} union against trimesh`).toBeLessThan(0.03);
-        if (c.outerArea !== null) expect(relative(r.outerArea!, c.outerArea), `${c.name} outer area`).toBeLessThan(1e-9);
-      }
-      for (const scale of [50, 200]) expect(relative(expected[`body-${scale}`]!.union!, reference[`body-${scale}`]!.unionVolume!), `body 1:${scale} union`).toBeLessThan(0.03);
-      expect(relative(expected["torso-50"]!.outer!, reference["torso-50"]!.outerArea!), "torso outer area").toBeLessThan(0.02);
-      for (const view of ["elevation", "front", "plan"]) {
-        const [own, r] = [expected[`cross-${view}`]!, reference[`cross-${view}`]!];
-        expect(Math.abs(own.iou! - r.iou!), `${view} IoU ${own.iou} against shapely ${r.iou}`).toBeLessThan(0.02);
-        expect(Math.abs(own.hausdorff! - r.hausdorff!), `${view} Hausdorff ${own.hausdorff} against shapely ${r.hausdorff}`).toBeLessThanOrEqual(3 * own.cell + 0.005);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("geometry", { cases, expected });
   });
 });
 
 describe("🧊️ the amended measures equal shapely, trimesh and scipy", () => {
+  scenario("amended-measures");
   it("reproduces exposed areas, eroded and dilated volumes, non-zero outlines and tolerant IoUs", { timeout: 300_000 }, () => {
-    requireTool("uv");
     const FRAME = { u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 }, w: { x: 0, y: 0, z: 1 } };
     const AXIS: Record<string, number[]> = { "+u": [1, 0, 0], "-u": [-1, 0, 0], "+v": [0, 1, 0], "-v": [0, -1, 0], "+w": [0, 0, 1], "-w": [0, 0, -1] };
     const cases: Record<string, unknown>[] = [];
@@ -1187,26 +1138,12 @@ describe("🧊️ the amended measures equal shapely, trimesh and scipy", () => 
     const [a, b] = [cuboid("a", [0, 0, 0], [1, 1, 1]), cuboid("b", [0.3, 0.1, 0], [1, 1, 1])];
     cases.push({ name: "tolerant", meshes: [mesh(a)], other: [mesh(b)], view: "elevation", tolerance: 0.1 });
     const agreement = silhouetteAgreement([a], [b], "elevation", 0.1, 0.1);
-    const directory = mkdtempSync(join(tmpdir(), "staffage-volumes-"));
-    try {
-      const input = join(directory, "input.json");
-      writeFileSync(input, JSON.stringify({ cases }));
-      const reference = JSON.parse(python(ORACLE, "geometry", [input])) as Record<string, any>;
-      vectors.exposed.forEach((c, n) => {
-        expect(Math.abs(reference[`exposed-${n}`].exposedArea - c.area), `${c.name} (trimesh)`).toBeLessThan(1e-9);
-        expect(Math.abs(reference[`exposed-${n}`].exposedArea - own[`exposed-${n}`]!), `${c.name} owned`).toBeLessThan(1e-9);
-      });
-      for (const key of ["fine", "coarse", "dilated", "eroded"] as const) expect(relative(ownBand[key], reference.band[key]), `band ${key}`).toBeLessThan(0.03);
-      expect(relative(reference.outline.outlineArea, vectors.winding.area)).toBeLessThan(1e-3);
-      expect(Math.abs(agreement.iou - reference.tolerant.iouTolerant), `tolerant IoU ${agreement.iou} against shapely ${reference.tolerant.iouTolerant}`).toBeLessThan(0.03);
-      expect(Math.abs(agreement.rawIou - reference.tolerant.iou)).toBeLessThan(0.02);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    reference("amended", { cases, own, ownBand: { fine: ownBand.fine, coarse: ownBand.coarse, dilated: ownBand.dilated, eroded: ownBand.eroded }, agreement: { iou: agreement.iou, rawIou: agreement.rawIou } });
   });
 });
 
 describe("🧊️ authored volumes of the sample", () => {
+  scenario("authored-volumes");
   it("has an authored volume for every authored representation, with all three lists", () => {
     for (const scale of ["50", "100", "200", "500"] as const) {
       const volume = sample.volumes[scale] as AuthoredVolume;
@@ -1214,4 +1151,18 @@ describe("🧊️ authored volumes of the sample", () => {
       for (const list of ["body", "thermal", "structure"] as const) expect(volume[list].length, `${scale} ${list}`).toBeGreaterThan(0);
     }
   });
+});
+
+
+const run = (id: string): { raw: Uint8Array; projection: { tests: number } } => {
+  const tests = scenarios.get(id);
+  if (tests === undefined) throw new Error(`no scenario ${id}`);
+  references.length = 0;
+  for (const test of tests) test.run();
+  return { raw: rawOf({ checks: [...references] }), projection: { tests: tests.length } };
+};
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: Object.fromEntries([...scenarios.keys()].map((id) => [id, { subject: () => run(id) }])),
 });

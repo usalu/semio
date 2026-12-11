@@ -223,7 +223,9 @@ export class DocumentAttachmentLaneV1 {
 export interface AttachedDocumentReplacementPortsV1 {
   readonly retired: Promise<void> | undefined;
   readonly load: () => Promise<void>;
+  readonly loadFailed?: ((error: unknown) => void) | undefined;
   readonly bind: () => Promise<void>;
+  readonly onCommitted?: (() => Promise<void>) | undefined;
 }
 
 /** 🔁️ Replaces the content of a document that stays attached (a folder read-back, a tutorial restore): the port is retired,
@@ -241,8 +243,18 @@ export async function replaceAttachedDocumentV1(lane: DocumentAttachmentLaneV1, 
       await ports.load();
     } catch (error) {
       failed = { error };
+      if (exact()) {
+        try {
+          ports.loadFailed?.(error);
+        } catch (reportError) {
+          console.error("[os-shell] could not report an attached document load failure", reportError);
+        }
+      }
     }
-    if (exact()) await ports.bind();
+    if (exact()) {
+      await ports.bind();
+      if (failed === null && exact()) await ports.onCommitted?.();
+    }
   });
   if (failed !== null) throw (failed as { readonly error: unknown }).error;
 }

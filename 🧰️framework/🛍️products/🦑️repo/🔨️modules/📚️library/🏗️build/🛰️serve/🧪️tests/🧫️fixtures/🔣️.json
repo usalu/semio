@@ -1,0 +1,536 @@
+{
+ "version": 1,
+ "lines": [
+  {
+   "line": "  VITE v7.1.0  ready in 412 ms",
+   "url": null,
+   "failure": false
+  },
+  {
+   "line": "  ➜  Local:   http://localhost:5173/",
+   "url": "http://localhost:5173/",
+   "failure": false
+  },
+  {
+   "line": "\u001b[32m➜\u001b[39m  \u001b[1mLocal\u001b[22m:   \u001b[36mhttp://127.0.0.1:6033/\u001b[39m",
+   "url": "http://127.0.0.1:6033/",
+   "failure": false
+  },
+  {
+   "line": "Listening on http://0.0.0.0:8080/app",
+   "url": "http://0.0.0.0:8080/app",
+   "failure": false
+  },
+  {
+   "line": "  ➜  Network: http://192.168.1.4:5173/",
+   "url": null,
+   "failure": false
+  },
+  {
+   "line": "Error: listen EADDRINUSE: address already in use :::5173",
+   "url": null,
+   "failure": true
+  },
+  {
+   "line": "error[E0425]: cannot find value `x` in this scope",
+   "url": null,
+   "failure": true
+  },
+  {
+   "line": "error TS2304: Cannot find name 'y'.",
+   "url": null,
+   "failure": true
+  },
+  {
+   "line": "thread 'main' panicked at src/lib.rs:4:1",
+   "url": null,
+   "failure": true
+  },
+  {
+   "line": "warning: unused variable `z`",
+   "url": null,
+   "failure": false
+  },
+  {
+   "line": "Compiling semio-framework v0.1.0",
+   "url": null,
+   "failure": false
+  },
+  {
+   "line": "0 errors, 0 warnings",
+   "url": null,
+   "failure": false
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "starting-without-output-is-starting",
+   "now": 1500,
+   "heartbeatAtMs": 1400,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    }
+   ],
+   "expect": {
+    "phase": "starting",
+    "url": null,
+    "firstFailure": null,
+    "failure": null
+   }
+  },
+  {
+   "id": "output-moves-to-building",
+   "now": 3000,
+   "heartbeatAtMs": 2900,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "spawned",
+     "atMs": 1100,
+     "childPid": 4300
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    }
+   ],
+   "expect": {
+    "phase": "building",
+    "url": null,
+    "firstFailure": null,
+    "failure": null
+   }
+  },
+  {
+   "id": "ready-address-is-recorded",
+   "now": 9000,
+   "heartbeatAtMs": 8900,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "ready",
+     "atMs": 5000,
+     "url": "http://localhost:5173/"
+    }
+   ],
+   "expect": {
+    "phase": "ready",
+    "url": "http://localhost:5173/",
+    "firstFailure": null,
+    "failure": null
+   }
+  },
+  {
+   "id": "first-ready-wins",
+   "now": 9000,
+   "heartbeatAtMs": 8900,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "ready",
+     "atMs": 5000,
+     "url": "http://localhost:5173/"
+    },
+    {
+     "kind": "ready",
+     "atMs": 6000,
+     "url": "http://localhost:9999/"
+    }
+   ],
+   "expect": {
+    "phase": "ready",
+    "url": "http://localhost:5173/",
+    "firstFailure": null,
+    "failure": null
+   }
+  },
+  {
+   "id": "exit-before-ready-is-failed-with-first-failure",
+   "now": 9000,
+   "heartbeatAtMs": 8500,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "failure-line",
+     "atMs": 3000,
+     "line": "Error: listen EADDRINUSE"
+    },
+    {
+     "kind": "failure-line",
+     "atMs": 3100,
+     "line": "error[E0425]: later"
+    },
+    {
+     "kind": "exited",
+     "atMs": 4000,
+     "code": 1,
+     "signal": null,
+     "line": "last"
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": "Error: listen EADDRINUSE",
+    "failure": "exited"
+   }
+  },
+  {
+   "id": "exit-without-failure-line-keeps-the-last-line",
+   "now": 9000,
+   "heartbeatAtMs": 8500,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "exited",
+     "atMs": 4000,
+     "code": 0,
+     "signal": null,
+     "line": "Bye"
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": "Bye",
+    "failure": "exited"
+   }
+  },
+  {
+   "id": "no-output-fails-as-no-log",
+   "now": 70000,
+   "heartbeatAtMs": 69000,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "failed",
+     "atMs": 61000,
+     "reason": "no-log",
+     "line": ""
+    },
+    {
+     "kind": "exited",
+     "atMs": 61500,
+     "code": null,
+     "signal": "SIGKILL",
+     "line": ""
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": null,
+    "failure": "no-log"
+   }
+  },
+  {
+   "id": "failed-then-exited-keeps-the-first-reason",
+   "now": 70000,
+   "heartbeatAtMs": 69000,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "failed",
+     "atMs": 61000,
+     "reason": "ready-timeout",
+     "line": "Compiling"
+    },
+    {
+     "kind": "exited",
+     "atMs": 61500,
+     "code": 1,
+     "signal": null,
+     "line": "x"
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": "Compiling",
+    "failure": "ready-timeout"
+   }
+  },
+  {
+   "id": "stop-requested-then-exit-is-stopped",
+   "now": 20000,
+   "heartbeatAtMs": 19000,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "ready",
+     "atMs": 5000,
+     "url": "http://localhost:5173/"
+    },
+    {
+     "kind": "stop-requested",
+     "atMs": 10000
+    },
+    {
+     "kind": "exited",
+     "atMs": 10500,
+     "code": null,
+     "signal": "SIGTERM",
+     "line": ""
+    }
+   ],
+   "expect": {
+    "phase": "stopped",
+    "url": "http://localhost:5173/",
+    "firstFailure": null,
+    "failure": null
+   }
+  },
+  {
+   "id": "dead-supervisor-is-supervisor-lost",
+   "now": 20000,
+   "heartbeatAtMs": 5000,
+   "supervisorAlive": false,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "ready",
+     "atMs": 5000,
+     "url": "http://localhost:5173/"
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": "http://localhost:5173/",
+    "firstFailure": null,
+    "failure": "supervisor-lost"
+   }
+  },
+  {
+   "id": "stale-heartbeat-is-supervisor-lost",
+   "now": 20000,
+   "heartbeatAtMs": 5000,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": null,
+    "failure": "supervisor-lost"
+   }
+  },
+  {
+   "id": "missing-heartbeat-after-boot-grace-is-supervisor-lost",
+   "now": 20000,
+   "heartbeatAtMs": null,
+   "supervisorAlive": true,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    }
+   ],
+   "expect": {
+    "phase": "failed",
+    "url": null,
+    "firstFailure": null,
+    "failure": "supervisor-lost"
+   }
+  },
+  {
+   "id": "dead-supervisor-after-stop-request-is-stopped",
+   "now": 20000,
+   "heartbeatAtMs": 5000,
+   "supervisorAlive": false,
+   "events": [
+    {
+     "kind": "started",
+     "atMs": 1000,
+     "name": "play",
+     "argv": [
+      "repo",
+      "run",
+      "play:serve"
+     ],
+     "supervisorPid": 4242,
+     "logFile": "/x/output.log"
+    },
+    {
+     "kind": "output",
+     "atMs": 2000
+    },
+    {
+     "kind": "stop-requested",
+     "atMs": 6000
+    }
+   ],
+   "expect": {
+    "phase": "stopped",
+    "url": null,
+    "firstFailure": null,
+    "failure": null
+   }
+  }
+ ]
+}

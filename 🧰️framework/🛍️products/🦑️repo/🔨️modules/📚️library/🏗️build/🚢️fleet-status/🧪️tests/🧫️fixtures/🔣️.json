@@ -9668,7 +9668,8 @@
        "attempts": 48,
        "recordAgeSeconds": 7200,
        "heartbeatAgeSeconds": null,
-       "refusal": null
+       "refusal": null,
+       "fault": null
       },
       {
        "origin": "g1-m09",
@@ -9681,7 +9682,8 @@
        "attempts": 30,
        "recordAgeSeconds": 600,
        "heartbeatAgeSeconds": 3,
-       "refusal": null
+       "refusal": null,
+       "fault": null
       }
      ]
     },
@@ -10704,6 +10706,7 @@
        "recordAgeSeconds": 7200,
        "heartbeatAgeSeconds": null,
        "refusal": null,
+       "fault": null,
        "memory": {
         "origin": "g1-m04",
         "ageSeconds": 60,
@@ -10758,6 +10761,7 @@
        "recordAgeSeconds": 600,
        "heartbeatAgeSeconds": 3,
        "refusal": null,
+       "fault": null,
        "memory": {
         "origin": "g1-m09",
         "ageSeconds": 59,

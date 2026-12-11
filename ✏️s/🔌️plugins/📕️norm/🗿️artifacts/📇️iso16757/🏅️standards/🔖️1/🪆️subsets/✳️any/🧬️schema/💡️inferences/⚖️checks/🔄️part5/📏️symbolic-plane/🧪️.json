@@ -1,0 +1,423 @@
+[
+  {
+    "id": "flat",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "expected": "Pass"
+  },
+  {
+    "id": "thick",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0.1
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "lifted",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        2,
+        4,
+        0.2
+      ],
+      "rotationDeg": [
+        0,
+        0,
+        45
+      ],
+      "child": {
+        "node": "primitive",
+        "kind": "box",
+        "parameters": {
+          "width": 2,
+          "height": 1,
+          "depth": 0
+        }
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "tilted",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotationDeg": [
+        12,
+        0,
+        0
+      ],
+      "child": {
+        "node": "primitive",
+        "kind": "box",
+        "parameters": {
+          "width": 2,
+          "height": 1,
+          "depth": 0
+        }
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "nested-cancellation",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        0,
+        -0.5
+      ],
+      "rotationDeg": [
+        30,
+        0,
+        30
+      ],
+      "child": {
+        "node": "transform",
+        "translation": [
+          0,
+          0.25,
+          0.4330127018922193
+        ],
+        "rotationDeg": [
+          -30,
+          0,
+          0
+        ],
+        "child": {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 2,
+            "height": 1,
+            "depth": 0
+          }
+        }
+      }
+    },
+    "expected": "Pass"
+  },
+  {
+    "id": "turned-circle",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "rotationDeg": [
+        90,
+        0,
+        0
+      ],
+      "child": {
+        "node": "primitive",
+        "kind": "cylinder",
+        "parameters": {
+          "radius": 1,
+          "height": 0
+        }
+      }
+    },
+    "expected": "Pass"
+  },
+  {
+    "id": "nearly-turned-circle",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "rotationDeg": [
+        90.00000001,
+        0,
+        0
+      ],
+      "child": {
+        "node": "primitive",
+        "kind": "cylinder",
+        "parameters": {
+          "radius": 1,
+          "height": 0
+        }
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "unaligned-circle",
+    "geometry": {
+      "node": "primitive",
+      "kind": "cylinder",
+      "parameters": {
+        "radius": 1,
+        "height": 0
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "union",
+    "geometry": {
+      "node": "boolean",
+      "operator": "Union",
+      "children": [
+        {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 2,
+            "height": 1,
+            "depth": 0
+          }
+        },
+        {
+          "node": "transform",
+          "translation": [
+            0,
+            0,
+            -1
+          ],
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "child": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 2,
+              "height": 1,
+              "depth": 0
+            }
+          }
+        }
+      ]
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "subtract",
+    "geometry": {
+      "node": "boolean",
+      "operator": "Difference",
+      "children": [
+        {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 2,
+            "height": 1,
+            "depth": 0.1
+          }
+        },
+        {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 2,
+            "height": 1,
+            "depth": 0.1
+          }
+        }
+      ]
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "empty",
+    "geometry": {
+      "node": "boolean",
+      "operator": "Union",
+      "children": []
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "unknown",
+    "geometry": {
+      "node": "primitive",
+      "kind": "arc",
+      "parameters": {
+        "radius": 2
+      }
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "negative",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": -1
+      }
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "sphere",
+    "geometry": {
+      "node": "primitive",
+      "kind": "sphere",
+      "parameters": {
+        "radius": 1
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "unresolved",
+    "geometry": {
+      "node": "reference",
+      "geometryId": "other"
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "parameter-binding",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "expected": "UnverifiedBasis",
+    "bound": true
+  },
+  {
+    "id": "reference-flat",
+    "geometry": {
+      "node": "reference",
+      "geometryId": "target"
+    },
+    "target": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "expected": "Pass"
+  },
+  {
+    "id": "reference-lifted",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        0,
+        1
+      ],
+      "rotationDeg": [
+        0,
+        0,
+        0
+      ],
+      "child": {
+        "node": "reference",
+        "geometryId": "target"
+      }
+    },
+    "target": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "reference-tilted",
+    "geometry": {
+      "node": "transform",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotationDeg": [
+        30,
+        0,
+        0
+      ],
+      "child": {
+        "node": "reference",
+        "geometryId": "target"
+      }
+    },
+    "target": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "expected": "Fail"
+  },
+  {
+    "id": "reference-bound",
+    "geometry": {
+      "node": "reference",
+      "geometryId": "target"
+    },
+    "target": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "targetBound": true,
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "reference-cycle",
+    "geometry": {
+      "node": "reference",
+      "geometryId": "target"
+    },
+    "target": {
+      "node": "reference",
+      "geometryId": "target"
+    },
+    "expected": "UnverifiedBasis"
+  }
+]

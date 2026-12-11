@@ -1,0 +1,49 @@
+{
+  "chunkBytes": 4096,
+  "copyTurnBytes": 512,
+  "cases": [
+    {
+      "length": 0,
+      "chunks": []
+    },
+    {
+      "length": 1,
+      "chunks": [
+        1
+      ]
+    },
+    {
+      "length": 512,
+      "chunks": [
+        512
+      ]
+    },
+    {
+      "length": 513,
+      "chunks": [
+        513
+      ]
+    },
+    {
+      "length": 4096,
+      "chunks": [
+        4096
+      ]
+    },
+    {
+      "length": 4097,
+      "chunks": [
+        4096,
+        1
+      ]
+    },
+    {
+      "length": 8209,
+      "chunks": [
+        4096,
+        4096,
+        17
+      ]
+    }
+  ]
+}

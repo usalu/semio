@@ -230,9 +230,10 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     }
     if (current()) { established = true; entry.resolveReady(); }
   }, [receiveDocumentBackbone]);
+  type DocumentArchiveLoadTaskV1 = { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void; readonly loadFailed?: (error: unknown) => void; readonly onCommitted?: (runtimeKey: string, entry: OpenDocumentSession) => Promise<void> };
   /** 🗃️ Loads one archive into a program through the stepped, ACK-owned archive load: `task` hears every polled status and
    * cancels it; a cancelled or faulted load leaves the previous document exactly as it was and its backbone bound again. */
-  const loadDocumentArchive = useCallback(async (plugin: PluginWasmHandle, instanceId: number, archive: DocumentArchivePack, current: () => boolean, task?: { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void }): Promise<boolean> => {
+  const loadDocumentArchive = useCallback(async (plugin: PluginWasmHandle, instanceId: number, archive: DocumentArchivePack, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> => {
     const archiveBytes = encodeDocumentArchiveBytes(archive);
     if (archiveBytes.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document-backbone.archive-capacity");
     if (!plugin.loadAppDocumentArchive) throw new Error("document-backbone.archive-loader-unavailable");
@@ -260,7 +261,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
         entry.port = null;
         return entry.replacements.replace(archive, (candidate, latest) => {
           const exact = () => latest() && current() && openDocumentSessionsRef.current.get(runtimeKey) === entry;
-          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => load(instanceId, candidate, task?.signal, task?.progress), bind: () => bindDocumentBackbone(runtimeKey, entry, latest) });
+          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => load(instanceId, candidate, task?.signal, task?.progress), loadFailed: task?.loadFailed, bind: () => bindDocumentBackbone(runtimeKey, entry, latest), onCommitted: task?.onCommitted === undefined ? undefined : () => task.onCommitted!(runtimeKey, entry) });
         });
       },
     );
@@ -268,7 +269,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
       releaseLoadGate();
     }
   }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef]);
-  const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void }): Promise<boolean> =>
+  const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> =>
     loadDocumentArchive(plugin, instanceId, { parent_pack: Array.from(pack), parent_spr: Array.from(spr), members: [] }, current, task), [loadDocumentArchive]);
   const captureDialogOrigin = useCallback((target: ActiveSession | null): ShellDialogOriginV1 | null =>
     shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry }))), []);

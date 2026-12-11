@@ -1,0 +1,62 @@
+[
+  {
+    "name": "accepted",
+    "sent": "a",
+    "received": "a",
+    "batch": 1,
+    "ack": 1,
+    "document": "doc",
+    "frontier": "doc",
+    "persisted": true,
+    "applied": true,
+    "expected": true
+  },
+  {
+    "name": "cross-socket",
+    "sent": "a",
+    "received": "b",
+    "batch": 1,
+    "ack": 1,
+    "document": "doc",
+    "frontier": "doc",
+    "persisted": true,
+    "applied": true,
+    "expected": false
+  },
+  {
+    "name": "wrong-batch",
+    "sent": "a",
+    "received": "a",
+    "batch": 1,
+    "ack": 2,
+    "document": "doc",
+    "frontier": "doc",
+    "persisted": true,
+    "applied": true,
+    "expected": false
+  },
+  {
+    "name": "wrong-document",
+    "sent": "a",
+    "received": "a",
+    "batch": 1,
+    "ack": 1,
+    "document": "doc",
+    "frontier": "other",
+    "persisted": true,
+    "applied": true,
+    "expected": false
+  },
+  {
+    "name": "not-persisted",
+    "sent": "a",
+    "received": "a",
+    "batch": 1,
+    "ack": 1,
+    "document": "doc",
+    "frontier": "doc",
+    "persisted": false,
+    "applied": true,
+    "expected": false
+  }
+]

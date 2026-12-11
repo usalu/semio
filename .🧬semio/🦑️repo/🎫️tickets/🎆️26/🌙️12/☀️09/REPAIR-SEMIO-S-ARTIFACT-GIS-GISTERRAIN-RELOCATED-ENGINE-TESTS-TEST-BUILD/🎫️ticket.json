@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Gis Gisterrain Relocated Engine Tests Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-gis-gisterrain-relocated-engine-tests` (✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0599 no method named `clone` found for type parameter `T` in the current scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../✏️editor/🎭️modes/👁️view/🪟️windows/🏔️terrain/🎚️config/🧪️tests/🧬️direct/🦀️.rs:179). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml --jobs 1 -p semio-s-artifact-gis-gisterrain-editor -p semio-s-artifact-gis-gisterrain-operations -p semio-s-artifact-gis-gisterrain-inferences -p semio-s-artifact-gis-gisterrain-schema -p semio-s-artifact-gis-gisterrain-relocated-engine-tests -p semio-s-artifact-gis-gisterrain-terrain-descriptor -p semio-s-artifact-gis-gisterrain`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 06:36:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-gis-gisterrain-relocated-engine-tests` (✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0599 no method named `clone` found for type parameter `T` in the current scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../✏️editor/🎭️modes/👁️view/🪟️windows/🏔️terrain/🎚️config/🧪️tests/🧬️direct/🦀️.rs:179). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.toml --jobs 1 -p semio-s-artifact-gis-gisterrain-editor -p semio-s-artifact-gis-gisterrain-operations -p semio-s-artifact-gis-gisterrain-inferences -p semio-s-artifact-gis-gisterrain-schema -p semio-s-artifact-gis-gisterrain-relocated-engine-tests -p semio-s-artifact-gis-gisterrain-terrain-descriptor -p semio-s-artifact-gis-gisterrain`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

@@ -209,7 +209,14 @@ const browserDiagnostics: string[] = [];
 const transportDiagnostics: string[] = [];
 const errors: string[] = [];
 async function recordBrowserDiagnostics(page: Page) {
-  page.on("response", response => { const url=decodeURIComponent(response.url()); if(url.includes("🔌️plugin-modules/🖨️raster/")) console.log("[NETWORK] Raster",response.status(),url); });
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    const pathname = decodeURIComponent(url.pathname);
+    if (pathname.includes("🔌️plugin-modules/🖨️raster/")) console.log("[NETWORK] Raster", response.status(), response.url());
+    else if (process.env.RASTER_WORKFLOW_TRACE_GPU === "1" && /(?:surface[_-]rs|\.wasm$)/i.test(pathname)) {
+      console.log("[NETWORK] Raster graphics", response.status(), pathname);
+    }
+  });
   const preview = new URL(address);
   await page.routeWebSocket((url) => url.host === preview.host && url.pathname === "/" && url.searchParams.has("token"), (socket) => {
     const upstream = socket.connectToServer();
@@ -312,7 +319,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await recordBrowserDiagnostics(page);
   await boot(page);
-  if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") {
+  if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1" && process.env.RASTER_WORKFLOW_PROBE_IMPORT !== "1") {
     const selectionFixture = new URL("../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️selection/🔣️.json", import.meta.url);
     const {demoOpenLayerId} = JSON.parse(await readFile(selectionFixture, "utf8"));
     const layers = JSON.parse(await page.locator(composite).first().getAttribute("data-layers-json") ?? "[]") as Array<{ id: string; name: string }>;
@@ -405,7 +412,7 @@ try {
       .filter((entry) => entry.name.startsWith("semio.hop.") && /^(importPng|exportPng)/.test(String(entry.detail?.actionId)))
       .slice(-18).map(({ name, duration, detail }) => ({ name, duration, action: detail?.actionId, effects: detail?.effects, failed: detail?.failed }))).catch(() => []);
     await page.screenshot({path:join(generated,"raster-mixed-failure.png"),fullPage:true}).catch(()=>undefined);
-    console.error("[DEBUG] Raster semantic state", await page.locator(composite).evaluateAll(items=>items.map(item=>({layers:item.getAttribute("data-layers-json"),assets:item.getAttribute("data-assets-json")}))).catch(()=>[]), (await page.locator("body").innerText().catch(()=>"")).slice(0,12000));
+    console.error("[DEBUG] Raster semantic state", await page.locator(composite).evaluateAll(items=>items.map(item=>({layers:JSON.parse(item.getAttribute("data-layers-json") ?? "[]"),assetKeys:Object.keys(JSON.parse(item.getAttribute("data-assets-json") ?? "{}"))}))).catch(()=>[]), (await page.locator("body").innerText().catch(()=>"")).slice(0,12000));
     console.error("[DEBUG] Raster browser failure", { status: status.map((value) => value.trim().slice(0, 300)), notices, inputs, invocations, transportDiagnostics, errors, browserDiagnostics });
   }
   throw error;

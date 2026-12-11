@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "same-hash-recreated",
+      "steps": 1,
+      "mutation": "recreate",
+      "result": "stale"
+    },
+    {
+      "name": "different-hash-reuses-slot",
+      "steps": 1,
+      "mutation": "replace",
+      "result": "stale"
+    },
+    {
+      "name": "duplicate-put-preserves-owner",
+      "steps": 1,
+      "mutation": "duplicate",
+      "result": "success"
+    },
+    {
+      "name": "delete-after-final-page",
+      "steps": 2,
+      "mutation": "delete",
+      "result": "stale"
+    },
+    {
+      "name": "delete-during-yielding-seal",
+      "steps": 3,
+      "mutation": "delete",
+      "result": "stale"
+    },
+    {
+      "name": "cancel-after-first-page",
+      "steps": 1,
+      "mutation": "cancel",
+      "result": "cancelled"
+    }
+  ]
+}

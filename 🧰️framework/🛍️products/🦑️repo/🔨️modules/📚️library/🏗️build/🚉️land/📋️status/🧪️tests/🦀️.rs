@@ -8,7 +8,8 @@ fn physical_door_matches_the_neutral_holder_status() {
     let fixture: Value = serde_json::from_str(include_str!("../../🚦️admission/🧪️tests/status-holders.json")).unwrap();
     let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let root = base.join(format!("land-status-{}", std::process::id()));
-    let directory = door_board::directory(&root);
+    let publication = root.join(semio_framework_repo_library_build_graph::graph_file());
+    let directory = door_board::directory(&publication);
     std::fs::create_dir_all(&directory).unwrap();
     for (index, row) in fixture["rows"].as_array().unwrap().iter().enumerate().rev() {
         let token = format!("{:024x}", index);
@@ -26,7 +27,7 @@ fn physical_door_matches_the_neutral_holder_status() {
     let gone = status(&root, fixture["now"].as_u64().unwrap(), |_, _| false).unwrap();
     assert_eq!(json!(gone)["reads"], json!([]));
     std::fs::remove_dir_all(&directory).unwrap();
-    assert!(door_board::read(&root, |_, _| false).unwrap().is_empty());
+    assert!(door_board::read(&publication, |_, _| false).unwrap().is_empty());
     std::fs::write(&directory, "unreadable as a directory").unwrap();
     assert!(status(&root, fixture["now"].as_u64().unwrap(), |_, _| true).unwrap().reads.is_none());
     std::fs::remove_dir_all(&root).unwrap();

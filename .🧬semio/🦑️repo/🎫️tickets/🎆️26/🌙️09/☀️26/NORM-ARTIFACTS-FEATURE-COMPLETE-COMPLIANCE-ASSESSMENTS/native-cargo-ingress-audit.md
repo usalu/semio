@@ -1,0 +1,11 @@
+# Native Cargo compiler ingress audit
+
+The failing run `20261211T000136418Z-30521-jow6ki` recorded `repo tools exec cargo -- test ...` in its local run receipt. It was not the `repo cargo --store=shared --configuration=prototype` launcher. The tools-exec route admitted a cargo process for capacity but did not issue compiler store authority; `.cargo/config.toml` deliberately routes an unissued compiler probe through the rejecting ingress. Its exit 101 therefore preserves the authenticity gate rather than demonstrating a defect in the supported native Cargo path.
+
+Six runs started at 00:01 used the raw tools-exec route: DIN16798, the Norm compliance test, DIN4108, ISO16757, DIN18599 and VDI3805. At inspection the first two had failed and the other four were still present as PIDs 30523–30526. A separate raw DIN16798 example-pack cargo run was PID 46647. The coordinator decides which of their own jobs to cancel and requeue.
+
+The process table independently showed authentic `repo cargo --store=shared --configuration=prototype` commands for the EN1993 example pack and Norm compliance test. Three `native-exec.ts` processes were starting the base, Eurocode and materials component drivers; that adapter validates retained host capacity and issues script process capabilities before starting the component driver. Tool session identifiers do not map directly to OS PIDs, so the three requested session numbers were not independently correlated here. No production code, policy or grants were changed, and no build was started.
+
+## Corrected Norm test requests
+
+The original DIN EN 16798 request reached Cargo after host admission and was rejected by the default compiler ingress before compilation. The persisted run records identified the old native batch as calls through the tools route. The remaining four family calls and the DIN EN 16798 example-pack call were interrupted. Their exact package and test selections were reissued through the repository Cargo ingress with the shared prototype store, normal host admission and local test execution. The golden update is set only for the example-pack producer. The existing authentic EN 1993 pack and shared compliance test requests remained in place.

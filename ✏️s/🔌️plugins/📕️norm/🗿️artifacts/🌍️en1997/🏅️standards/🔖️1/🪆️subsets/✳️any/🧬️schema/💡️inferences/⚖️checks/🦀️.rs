@@ -169,6 +169,8 @@ pub fn lookup_field_meta(path: &str) -> Option<semio_s_plugin_norm_app_surface::
         ("footings[].width", FieldSpec::quantity("Width B", "Breite B", UnitId::Metre)),
         ("footings[].length", FieldSpec::quantity("Length L", "Länge L", UnitId::Metre)),
         ("footings[].embedment", FieldSpec::quantity("Embedment D_f", "Einbindetiefe D_f", UnitId::Metre)),
+        ("footings[].baseInterfaceFrictionDeg", FieldSpec::quantity("Characteristic base interface friction angle", "Charakteristischer Sohlenreibungswinkel", UnitId::Degree)),
+        ("footings[].baseInterfaceReference", FieldSpec::new("Base interface evidence reference", "Nachweisreferenz der Sohlengrenzfläche")),
         ("footings[].baseInclinationDeg", FieldSpec::quantity("Base inclination", "Sohlneigung", UnitId::Degree)),
         ("footings[].settlementLimit", FieldSpec::quantity("Settlement limit", "Setzungsgrenze", UnitId::Metre)),
         ("footings[].loadCases", FieldSpec::new("Load cases", "Lastfälle")),

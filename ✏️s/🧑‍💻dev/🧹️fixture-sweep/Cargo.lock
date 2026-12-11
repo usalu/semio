@@ -7438,6 +7438,7 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-io-base64",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-intrinsic",
@@ -9285,6 +9286,7 @@ dependencies = [
  "semio-os-store-cursor",
  "semio-os-store-document",
  "semio-os-store-durable-group",
+ "semio-os-store-durable-group-commit",
  "semio-os-store-durable-group-wire",
  "semio-os-store-engine",
  "semio-os-store-engine-branch",
@@ -9776,6 +9778,41 @@ dependencies = [
 
 [[package]]
 name = "semio-os-store-durable-group"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-dsl",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-durable-group-commit",
+ "semio-os-store-durable-group-wire",
+ "semio-os-store-engine",
+ "semio-os-store-engine-stage",
+ "semio-os-store-envelope",
+ "semio-os-store-ledger",
+ "semio-os-store-one-item",
+ "semio-os-store-one-item-batch",
+ "semio-os-store-one-item-publication",
+ "semio-os-store-read",
+ "semio-os-store-space-schema",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-os-store-durable-group-commit"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
@@ -11617,6 +11654,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
+ "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -19843,6 +19881,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din16798-diff",
  "semio-s-artifact-norm-din16798-model",
+ "semio-s-artifact-norm-din16798-mut-thermal",
  "semio-s-artifact-norm-din16798-mut-zones-more",
  "semio-ui-locale",
 ]
@@ -19996,6 +20035,7 @@ dependencies = [
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-results-config",
  "semio-s-plugin-norm-structural-scene",
+ "semio-ui-contract",
  "semio-ui-locale",
 ]
 
@@ -20298,13 +20338,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-din4108-bonding-cases"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-din4108-checks"
 version = "0.1.0"
 dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-din4108-bonding-cases",
+ "semio-s-artifact-norm-din4108-connection-cases",
+ "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-artifact-norm-din4108-detail-cases",
  "semio-s-artifact-norm-din4108-model",
+ "semio-s-artifact-norm-din4108-mould-cases",
+ "semio-s-artifact-norm-din4108-rain-cases",
+ "semio-s-artifact-norm-din4108-roof-cases",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-connection-cases"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-construction-rules"
+version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-detail-cases"
+version = "0.1.0"
+dependencies = [
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -20434,6 +20506,13 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-norm-contract",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-mould-cases"
+version = "0.1.0"
+dependencies = [
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -20581,6 +20660,21 @@ dependencies = [
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-rain-cases"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-roof-cases"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -25333,6 +25427,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-en1993-checks",
  "semio-s-artifact-norm-en1993-diff",
  "semio-s-artifact-norm-en1993-model",
  "semio-s-plugin-norm-compliance",
@@ -29788,6 +29883,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -33657,6 +33753,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-schema",
+ "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-iso16757-model",
@@ -33815,6 +33912,7 @@ dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -33827,11 +33925,24 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
+ "semio-s-artifact-norm-iso16757-model-catalogue",
  "semio-s-artifact-norm-iso16757-model-graphql",
  "semio-s-artifact-norm-iso16757-model-json-schema",
  "semio-s-artifact-norm-iso16757-model-proto",
  "semio-s-artifact-norm-iso16757-model-typescript",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-iso16757-model-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-s-plugin-norm-compliance",
 ]
 

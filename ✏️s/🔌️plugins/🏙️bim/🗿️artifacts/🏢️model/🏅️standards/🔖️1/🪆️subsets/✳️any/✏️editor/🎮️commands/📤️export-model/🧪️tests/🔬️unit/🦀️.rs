@@ -241,10 +241,19 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
             }
         }
         work.begin_close();
+        let mut retired_items = 0;
         for _ in 0..(1 << 18) {
             if work.terminal_is_empty() { break; }
-            caller.retirement_turn(CLOSE_GRANT, |cx| work.close_step(cx)).expect("spatial IFC closes under funding");
+            retired_items += caller.retirement_turn(CLOSE_GRANT, |cx| {
+                let before = cx.retained_progress();
+                let reserved_before = cx.reserved_return_progress();
+                let step = work.close_step(cx)?;
+                let posted = cx.fresh_retained_progress_since(before, reserved_before)?;
+                assert_eq!(step.progress(), posted, "the spatial IFC close receipt must match its original owner effects");
+                Ok(posted.copied_items)
+            }).expect("spatial IFC closes under funding");
         }
+        assert!(retired_items > 0, "spatial IFC must retire its original work for {format} {cancel_at:?}");
         assert!(work.terminal_is_empty(), "spatial IFC did not retire, next demand {:?}", work.next_close_release_byte_demand());
         caller.retire(CLOSE_STOCK);
     }

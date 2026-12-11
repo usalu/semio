@@ -318,7 +318,9 @@
     "layout": {
       "environments": "python/environments",
       "interpreters": "python/interpreters",
-      "cache": "python/uv-cache"
+      "cache": "python/uv-cache",
+      "oracles": "python/oracle-environments",
+      "pip": "python/pip-cache"
     },
     "variables": {
       "UV_NO_CONFIG": "1",

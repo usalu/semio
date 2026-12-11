@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Demonstrator Playground Editor Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-demonstrator-playground-editor` (✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0599 no method named `keys` found for struct `mirror::editor::playground::component::PlaygroundCommandJobFactory` in the current scope (🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧪️tests/🔬️unit/🦀️.rs:47). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.toml --jobs 1 -p semio-s-artifact-demonstrator-playground-editor -p semio-s-artifact-demonstrator-playground-examples -p semio-s-artifact-demonstrator-playground-inferences -p semio-s-artifact-demonstrator-playground-schema -p semio-s-artifact-demonstrator-playground`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 08:33:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-demonstrator-playground-editor` (✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0599 no method named `keys` found for struct `mirror::editor::playground::component::PlaygroundCommandJobFactory` in the current scope (🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧪️tests/🔬️unit/🦀️.rs:47). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.toml --jobs 1 -p semio-s-artifact-demonstrator-playground-editor -p semio-s-artifact-demonstrator-playground-examples -p semio-s-artifact-demonstrator-playground-inferences -p semio-s-artifact-demonstrator-playground-schema -p semio-s-artifact-demonstrator-playground`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

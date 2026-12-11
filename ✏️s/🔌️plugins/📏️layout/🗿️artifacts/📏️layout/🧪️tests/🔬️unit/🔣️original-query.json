@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "link": "a",
+      "hash": "blake3:abababababababababababababababababababababababababababababababab",
+      "state": null,
+      "expect": "available"
+    },
+    {
+      "id": "missing",
+      "link": "b",
+      "hash": "not-an-address",
+      "state": "missing",
+      "expect": "missing"
+    },
+    {
+      "id": "invalid",
+      "link": "c",
+      "hash": "blake3:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "state": null,
+      "expect": "invalid"
+    }
+  ]
+}

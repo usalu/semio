@@ -1,0 +1,69 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/module-hold/v1",
+ "title": "Module hold of the shared worktree replica: the policy, the findings and the language-agnostic fixture of the export and import index that holds back a half-finished module edit",
+ "definitions": {
+  "Policy": {
+   "description": "The delete of a module that a live module still imports is held the same way. A changed TypeScript or JavaScript module whose export set lost a name that another module of the tree still imports, or whose relative import target does not exist, is not published for at most `holdMilliseconds`; it is published at once when it is consistent again, and after the bound with a `module-inconsistent` finding that names the importer. Only files up to `maximumBytes` with one of `extensions` are read. `warmFiles` is how many indexed files one publish turn may read to fill the importer index, `warmVisits` how many manifest rows it may look at, `findingMilliseconds` how long a finding of a published inconsistent module stays in the health record. Both the TypeScript and the Rust implementation read these numbers from here.",
+   "const": {
+    "holdMilliseconds": 120000,
+    "maximumBytes": 1048576,
+    "warmFiles": 200,
+    "warmVisits": 4000,
+    "findingMilliseconds": 600000,
+    "findingLimit": 8,
+    "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
+   }
+  },
+  "Decision": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["action", "reason", "detail", "importer", "released"],
+   "properties": {
+    "action": {"enum": ["pass", "hold", "force"]},
+    "reason": {"enum": ["consistent", "lost-export", "missing-import", "deleted-module", "syntax-error"]},
+    "detail": {"type": ["string", "null"], "description": "The export name that was lost or the relative import specifier that does not resolve."},
+    "importer": {"type": ["string", "null"], "description": "The module that still imports the lost name."},
+    "released": {"type": "boolean", "description": "True when this decision ended a hold."}
+   }
+  },
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "source", "exports", "open", "imports"],
+   "properties": {
+    "name": {"type": "string"},
+    "source": {"type": "string"},
+    "exports": {"type": "array", "items": {"type": "string"}},
+    "open": {"type": "boolean", "description": "True when the module re-exports a whole module or destructures an export: its export set is not closed."},
+    "imports": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["spec", "names"], "properties": {"spec": {"type": "string"}, "names": {"type": "array", "items": {"type": "string"}}}}}
+   }
+  },
+  "Step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["op", "path"],
+   "properties": {
+    "op": {"enum": ["observe", "publish", "gate", "delete", "syntax", "findings"]},
+    "path": {"type": "string"},
+    "source": {"type": "string"},
+    "now": {"type": "integer", "minimum": 0},
+    "exists": {"type": "array", "items": {"type": "string"}},
+    "decision": {"$ref": "#/definitions/Decision"},
+    "findings": {"type": "array", "items": {"type": "object"}}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "parse", "candidates", "syntax", "cases"],
+   "properties": {
+    "version": {"const": 1},
+    "parse": {"type": "array", "items": {"$ref": "#/definitions/Facts"}},
+    "syntax": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "path", "source", "error"], "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "source": {"type": "string"}, "error": {"type": ["string", "null"]}}}},
+    "candidates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["importer", "spec", "paths"], "properties": {"importer": {"type": "string"}, "spec": {"type": "string"}, "paths": {"type": "array", "items": {"type": "string"}}}}},
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "steps"], "properties": {"name": {"type": "string"}, "steps": {"type": "array", "items": {"$ref": "#/definitions/Step"}}}}}
+   }
+  }
+ }
+}

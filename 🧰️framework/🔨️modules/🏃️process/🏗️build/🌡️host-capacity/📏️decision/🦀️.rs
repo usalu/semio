@@ -18,8 +18,14 @@ mod light_lane;
 pub mod grow;
 #[path = "🧾️blockers/🦀️.rs"]
 mod blockers;
+#[path = "⏳️eta/🦀️.rs"]
+mod eta;
+#[path = "🪙️job-tokens/🦀️.rs"]
+mod job_tokens;
 
 pub use blockers::{blockers,Blocker};
+pub use eta::wait_reports;
+pub use job_tokens::job_tokens;
 
 pub use grow::{decide_growth, Growth, GrowthStep, GrowthWindow};
 
@@ -117,6 +123,15 @@ pub fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
     let idle=now-grant.optional("lowSinceMs")?;
     let orphaned=grant.optional("childlessSinceMs").is_some_and(|at|now-at>=memory["idle"].number("childlessAfterMilliseconds"));
     Some(json!({"kind":if orphaned{"orphaned"}else{"idle"},"idleMilliseconds":idle as u64,"chargedMegabytes":charged as u64}))
+}
+
+/// ♻️ Whether the ledger may take a grant back and why: `dead` when its holder process is gone, `idle` when it is an orphaned grant (no job and no compiler under it) that holds at most `memory.idle.keepMegabytes`; a resident service never is.
+/// @see ./🟦️.ts (`reclaimHostGrantV1`)
+pub fn reclaim(policy:&Value,grant:&Value,now:u64,holder_alive:bool)->Option<&'static str>{
+    if !holder_alive{return Some("dead");}
+    let keep=policy["memory"].get("idle")?.number("keepMegabytes");
+    let orphaned=idle_report(policy,grant,now).is_some_and(|report|report["kind"]=="orphaned");
+    (orphaned&&grant.text("operation")!="interactive-service"&&grant.optional("observedMegabytes").is_some_and(|used|used<=keep)).then_some("idle")
 }
 
 /// 💳️ The memory a grant commits against the admission budget under one memory policy.

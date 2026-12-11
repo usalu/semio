@@ -1,0 +1,1 @@
+{"version":1,"stages":["capture","prepare-proof","dependency-open","overlay-open","pin-open","components","browser","pin-close","overlay-close","dependency-close"],"failureStages":["capture","prepare-proof","dependency-open","overlay-open","pin-open","overlay-close","dependency-close"]}

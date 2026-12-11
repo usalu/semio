@@ -1,16 +1,16 @@
 //! 📬 Owns the proved creation mutation and its Store publication pages.
 
-use semio_framework_value::{ErasedSnapshotRetirement, RetirementDemand, RetainedWorkOutcome, RetainedWorkPoll, ValueError};
+use semio_framework_value::{ErasedSnapshotRetirement, RetirementDemand, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ValueError};
 use semio_os_kernel::os_store::snapshot_read::{
     artifact_retirement_admit_owned, artifact_retirement_admit_shared_lease,
     artifact_retirement_box_close_step, artifact_retirement_box_demands,
     artifact_retirement_owned_birth_demands, artifact_retirement_shared_lease_birth_demands,
 };
-use semio_plugin::{Emit, retained_command::__job::{OriginalTurnFailure, StepContext, close_original_source_effect_step}};
+use semio_plugin::{Emit, retained_command::__job::{OriginalTurnFailure, StepContext, close_original_source_effect_step, receive_original_retained_work}};
 use semio_s_artifact_stdio_xlsx_base_commands::{
     array_preview::NumericPreview,
     retained_source::{
-        OriginalWorksheetRead, array_creation_transfer::ArrayCreationTransfer,
+        OriginalWorksheetRead, array_creation_transfer::{ArrayCreationTransfer, ArrayCreationTransferIdentity},
         array_publication::ArrayMutationPublication, insertion_revision::InsertionRevisionOutput,
     },
 };
@@ -22,6 +22,7 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct ArrayCreationPublication {
     proof: Option<ArrayCreationTransfer>,
+    proof_loan: Option<ArrayCreationTransferIdentity>,
     mutation: Option<XlsxMutation>,
     alias: Option<Arc<XlsxSnapshot>>,
     pages: ArrayMutationPublication,
@@ -39,11 +40,53 @@ impl ArrayCreationPublication {
         owner: &Arc<XlsxSnapshot>,
         cx: &mut StepContext<'_>,
     ) -> Result<bool, OriginalTurnFailure> {
+        if self.proof_loan.is_some() { return Err(ValueError::invariant("array creation proof remains on loan").into()); }
         numeric.witness_array_creation(proof, generation, revision, owner, &mut self.proof, cx)
     }
 
     /// 📍 Reports whether the revision witness reached this publication owner.
     pub fn has_proof(&self) -> bool { self.proof.is_some() }
+
+    /// 🔐 Borrows the original creation witness while its staged insertion remains alive.
+    pub fn creation_proof(&self) -> Option<&ArrayCreationTransfer> { self.proof.as_ref() }
+
+    /// 📏 Quotes movement of the exact creation proof and its loan identity.
+    pub fn proof_transfer_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Option<ArrayCreationTransfer>>() + std::mem::size_of::<Option<ArrayCreationTransferIdentity>>(), depth: 1, ..Default::default() }
+    }
+
+    /// 📤 Lends the original creation proof to a movable dependent owner.
+    pub fn take_proof(&mut self, read: &OriginalWorksheetRead, output: &mut Option<ArrayCreationTransfer>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;
+        let identity = self.proof.as_ref().and_then(ArrayCreationTransfer::identity).ok_or_else(|| ValueError::invariant("creation proof is not available"))?;
+        if !read.matches_turn(cx) || !read.current() || !self.proof.as_ref().is_some_and(|proof| proof.matches_source(read, cx)) || self.proof_loan.is_some() || output.is_some() { return Err(ValueError::invariant("creation proof loan source changed").into()); }
+        let demand = Self::proof_transfer_demand();
+        if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let Some((result, work)) = cx.with_original_source_effect(cx.retained_grant(), |_, effect| -> Result<RetainedCloneStep, ValueError> {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            *output = self.proof.take(); self.proof_loan = Some(identity);
+            Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+        })? else { return Ok(false); };
+        receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
+        Ok(output.is_some())
+    }
+
+    /// ♻️ Returns the same proof, including after cancellation or source staleness.
+    pub fn return_proof(&mut self, read: &OriginalWorksheetRead, input: &mut Option<ArrayCreationTransfer>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;
+        let identity = self.proof_loan.ok_or_else(|| ValueError::invariant("creation proof loan missing"))?;
+        if !read.matches_turn(cx) || (!cx.original_retirement_active() && !read.current()) || self.proof.is_some() || !input.as_ref().is_some_and(|proof| proof.matches_source(read, cx)) || input.as_ref().and_then(ArrayCreationTransfer::identity) != Some(identity) { return Err(ValueError::invariant("creation proof return source changed").into()); }
+        let demand = Self::proof_transfer_demand();
+        if cx.original_retirement_active() { if cx.retirement_should_yield() || !cx.admit_work_step(demand)? { return Ok(false); } }
+        else if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let Some((result, work)) = cx.with_original_source_effect(cx.retained_grant(), |_, effect| -> Result<RetainedCloneStep, ValueError> {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            self.proof = input.take(); self.proof_loan = None;
+            Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+        })? else { return Ok(false); };
+        receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
+        Ok(input.is_none())
+    }
 
     /// 🔎 Borrows the pending original creation and its exact workbook alias.
     pub fn pending_creation(&self) -> Option<(&XlsxMutation, &Arc<XlsxSnapshot>)> {
@@ -122,7 +165,7 @@ impl ArrayCreationPublication {
 
     /// ✅ Reports that all temporary original owners have been returned.
     pub fn is_retired(&self) -> bool {
-        self.pages.terminal_is_empty() && self.mutation.is_none() && self.alias.is_none() && self.retirement.is_none()
+        self.pages.terminal_is_empty() && self.mutation.is_none() && self.alias.is_none() && self.retirement.is_none() && self.proof_loan.is_none()
     }
 
     /// 📉 Quotes the next owned page, mutation or shared-alias retirement.
@@ -147,6 +190,7 @@ impl ArrayCreationPublication {
             return Err(ValueError::invariant("array creation publication requires original retirement").into());
         }
         if self.is_retired() { return Ok(true); }
+        if self.proof_loan.is_some() { return Err(ValueError::invariant("array creation proof remains on loan").into()); }
         if !self.pages.terminal_is_empty() {
             self.pages.close_step(read, cx)?;
             return Ok(false);

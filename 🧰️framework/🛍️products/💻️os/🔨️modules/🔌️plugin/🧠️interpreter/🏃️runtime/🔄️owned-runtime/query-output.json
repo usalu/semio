@@ -1,0 +1,183 @@
+{
+  "cases": [
+    {
+      "id": "running-empty",
+      "state": "running",
+      "length": 0,
+      "pages": [
+        {
+          "offset": 0,
+          "closed": true
+        }
+      ],
+      "ack": true,
+      "expect": "continue"
+    },
+    {
+      "id": "complete",
+      "state": "done",
+      "length": 3,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "offset": 1
+        },
+        {
+          "offset": 1,
+          "bytes": [
+            2,
+            3
+          ]
+        },
+        {
+          "offset": 3,
+          "closed": true
+        }
+      ],
+      "ack": true,
+      "expect": "ready"
+    },
+    {
+      "id": "wait-for-ack",
+      "state": "done",
+      "length": 1,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "closed": true
+        }
+      ],
+      "ack": false,
+      "expect": "pending"
+    },
+    {
+      "id": "foreign-offset",
+      "state": "done",
+      "length": 2,
+      "pages": [
+        {
+          "offset": 1,
+          "bytes": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "early-close",
+      "state": "done",
+      "length": 2,
+      "pages": [
+        {
+          "offset": 0,
+          "closed": true
+        }
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "excess-bytes",
+      "state": "done",
+      "length": 1,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "post-close-page",
+      "state": "done",
+      "length": 1,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "closed": true
+        },
+        {
+          "offset": 1
+        }
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "unfunded-empty-page",
+      "state": "done",
+      "length": 1,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": []
+        }
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "ack-before-retirement",
+      "state": "done",
+      "length": 1,
+      "pages": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        }
+      ],
+      "ack": true,
+      "expect": "refused"
+    },
+    {
+      "id": "empty-terminal",
+      "state": "done",
+      "length": 0,
+      "pages": [],
+      "expect": "refused"
+    },
+    {
+      "id": "over-cap",
+      "state": "done",
+      "length": 193,
+      "pages": [],
+      "expect": "refused"
+    },
+    {
+      "id": "running-payload",
+      "state": "running",
+      "length": 1,
+      "pages": [],
+      "expect": "refused"
+    },
+    {
+      "id": "failed",
+      "state": "failed",
+      "length": 3,
+      "pages": [],
+      "expect": "refused"
+    }
+  ]
+}

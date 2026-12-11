@@ -1,0 +1,97 @@
+[
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nW1 | 12 | 0.22 | 0.15 | Detail W1\nF2 | 4 | -0.02 | unlisted | Project study | rev. 2",
+    "wire": {
+      "category": "B",
+      "coverageConfirmed": true,
+      "bridges": [
+        {
+          "id": "W1",
+          "lengthM": 12,
+          "actualPsiWMk": 0.22,
+          "referencePsiWMk": 0.15,
+          "source": "Detail W1"
+        },
+        {
+          "id": "F2",
+          "lengthM": 4,
+          "actualPsiWMk": -0.02,
+          "referencePsiWMk": null,
+          "source": "Project study | rev. 2"
+        }
+      ]
+    }
+  },
+  {
+    "draft": "Kategorie = A\nAbdeckung bestätigt = nein\nD3 | 2,5 | -0,01 | nicht gelistet | Berechnung",
+    "wire": {
+      "category": "A",
+      "coverageConfirmed": false,
+      "bridges": [
+        {
+          "id": "D3",
+          "lengthM": 2.5,
+          "actualPsiWMk": -0.01,
+          "referencePsiWMk": null,
+          "source": "Berechnung"
+        }
+      ]
+    }
+  },
+  {
+    "draft": "Category = A\nCoverage confirmed = yes",
+    "wire": {
+      "category": "A",
+      "coverageConfirmed": true,
+      "bridges": []
+    }
+  },
+  {
+    "draft": "entfernen",
+    "wire": null
+  },
+  {
+    "draft": "remove",
+    "wire": null
+  },
+  {
+    "draft": "Category =\nCoverage confirmed = no"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = maybe"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nD1 | 4 | NaN | unlisted | Study"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nD1 | -4 | 0.02 | unlisted | Study"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nD1 | 4 | 0.02 | | Study"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nD1 | 4 | 0.02 | unlisted |"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\nD1 | 4 | 0.02 | unlisted | Study\nD1 | 2 | 0.03 | 0.03 | W1"
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\n\" ID | first\\nsecond \\\"quoted\\\" \\\\ \" | 3 | -0.02 | unlisted | \"  Quelle | Zeile\\n二  \"",
+    "wire": {
+      "category": "B",
+      "coverageConfirmed": true,
+      "bridges": [
+        {
+          "id": " ID | first\nsecond \"quoted\" \\ ",
+          "source": "  Quelle | Zeile\n二  ",
+          "lengthM": 3,
+          "actualPsiWMk": -0.02,
+          "referencePsiWMk": null
+        }
+      ]
+    }
+  },
+  {
+    "draft": "Category = B\nCoverage confirmed = yes\n\"broken | 3 | 0.1 | unlisted | source"
+  }
+]

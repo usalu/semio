@@ -1,0 +1,26 @@
+[
+  {
+    "request": [],
+    "accepted": true
+  },
+  {
+    "request": [
+      "alpha",
+      "beta-1"
+    ],
+    "accepted": true
+  },
+  {
+    "request": [
+      "alpha",
+      "alpha"
+    ],
+    "accepted": false
+  },
+  {
+    "request": [
+      "BAD"
+    ],
+    "accepted": false
+  }
+]

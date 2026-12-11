@@ -6,7 +6,7 @@ import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { makeEffectDispatchOne, ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -17,6 +17,8 @@ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
 
 /**
  * 📦️ Loads a pack and spr pair through the program's stepped archive loader with progress and cancellation.
@@ -24,12 +26,13 @@ import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦
  * 🚧️ `Effect::LoadDocument` is pack+spr bytes only (no JSON-text fallback exists on the wire) and loads through the
  * stepped archive load — a program without `loadAppDocumentArchive` simply cannot receive this effect.
  */
-export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
+export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
   readonly baseSession: ActiveSession;
   readonly effect: Extract<Effect, Readonly<Record<"loadDocument", unknown>>>;
   readonly core: ShellCoreAfterSpawnedSession;
   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
   readonly operation?: DocumentLoadOperationV1;
+  readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
 }) {
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
   const payload = effect.loadDocument;
@@ -56,16 +59,32 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
       core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: restoration.visibleExampleId });
     };
     const showLoad = (load: { readonly completed: number; readonly total: number } | null) => historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(baseSession), load));
+    let reportedFailure: { readonly error: unknown; readonly cancelled: boolean } | undefined;
+    const reportLoadFailure = (error: unknown) => {
+      if (reportedFailure !== undefined) return reportedFailure.cancelled;
+      const cancelled = documentLoadCancelledV1(error, signal);
+      reportedFailure = { error, cancelled };
+      console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
+      core.documentTransferRef.current.notifyDocumentTransfer(cancelled ? "load-cancelled" : "load-failed", file, cancelled ? "info" : "error");
+      return cancelled;
+    };
     try {
       signal.throwIfAborted();
-      const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+      const persistenceCurrent = () => current() && effectOwner.plugin === pluginEntry.handle && effectOwner.session.pluginId === baseSession.pluginId && effectOwner.session.instanceId === baseSession.instanceId;
+      const selected = await selectedFileReplacementV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, operation, persistenceCurrent, signal);
+      signal.throwIfAborted();
+      let persistenceFailure: { error: unknown } | undefined;
+      const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, loadFailed: reportLoadFailure, onCommitted: selected === undefined ? undefined : async (key, entry) => {
+        if (key !== selected.key || entry !== selected.entry || !persistenceCurrent() || core.openDocumentSessionsRef.current.get(key) !== entry) return;
+        try { await entry.persistence.published(); } catch (error) { persistenceFailure = { error }; }
+      }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
       ownedLoad?.finish(loaded);
+      if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
       return loaded;
     } catch (error) {
-      const cancelled = documentLoadCancelledV1(error, signal);
-      console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
-      core.documentTransferRef.current.notifyDocumentTransfer(cancelled ? "load-cancelled" : "load-failed", file, cancelled ? "info" : "error");
+      if (reportedFailure !== undefined && reportedFailure.error !== error) console.warn("[os-shell] attached document recovery failed", error);
+      const cancelled = reportLoadFailure(error);
       noteDocumentLoadEndV1(effectOwner, cancelled);
       if (!cancelled) restoreExample();
     } finally {
@@ -80,11 +99,12 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
 }
 
 /** 📂️ Reads the files the user picks and imports them through the program's import action. */
-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly core: ShellCoreAfterSpawnedSession;
   readonly applyDeferredResponse: EffectInvocationSink;
+  readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
 }) {
   const { accept, readAs, importAction, multiple, args, maxFileBytes } = effect.requestFileOpen;
@@ -97,6 +117,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
     const current = () => isCurrentEffectOwner(effectOwner);
     const host = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
     if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
+    if (!current() || effectOwner.plugin !== host || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId) return;
     if (multiple) throw new Error("original-media.selection-count");
     const request = originalMediaRequest(issued, baseSession.instanceId);
     const exchange = host.openOriginalMediaIngress(baseSession.instanceId, request);
@@ -121,7 +142,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
   const picked = selected ?? unbounded;
   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
-  if (!pluginEntry) return;
+  if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
 
   const transfers = core.documentTransferRef.current;
   const task = transfers.trackDocumentTransfer(picked.map((file) => file.name).join(", "), baseSession.pluginId);
@@ -131,7 +152,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
     const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
       await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
     const dispatchOne: EffectDispatchOne = actor === null
-      ? makeEffectDispatchOne(pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null })
+      ? selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, () => isCurrentEffectOwner(effectOwner), [pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])
       : async (action, args) => {
         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
         const viewState = resolvedTargetViewState(baseSession);

@@ -1,6 +1,6 @@
 //! 🧬️ XlsxArtifact schema — full artifact state.
 
-use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxWorkbook, XlsxXmlPart};
+use crate::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart;
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use framework_schema::ArtifactSchema;
 use semio_s_artifact_stdio_zip::opc::OpcPackage;
@@ -58,46 +58,6 @@ pub fn empty_xlsx_snapshot() -> XlsxSnapshot {
     XlsxSnapshot::default()
 }
 
-/// 📄️ The demo `stdio.xlsx` document — a genuinely non-trivial `XlsxSnapshot` with `SharedString`, `Number`, `Boolean`,
-/// `Formula` (with a cached value) and `InlineString` cells on two sheets, plus one unmodeled XML part (`xl/styles.xml`)
-/// carried verbatim in the XML authority lane. Stated in the package
-/// normal form (XML parts path-ascending), so it is a fixed point of `encode_xlsx`/`decode_xlsx`. The single source of truth
-/// for `📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio`/`🎒️.pack.semio` (literally this snapshot's `print_dsl`/`encode_pack`
-/// output, asserted by `fixture_honesty_law`).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn demo_xlsx_snapshot() -> XlsxSnapshot {
-    use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxSheet};
-    use crate::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
-    use semio_s_artifact_stdio_xml::schema::snapshot::{XmlDocument, XmlNode};
-    const STYLES_PART: &str = "xl/styles.xml";
-    const STYLES_CONTENT_TYPE: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml";
-    let workbook = XlsxWorkbook {
-        sheets: vec![
-            XlsxSheet {
-                name: "Sheet1".into(),
-                cells: vec![
-                    XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) },
-                    XlsxCell { row: 1, col: 1, value: XlsxCellValue::SharedString(1) },
-                    XlsxCell { row: 2, col: 0, value: XlsxCellValue::SharedString(2) },
-                    XlsxCell { row: 2, col: 1, value: XlsxCellValue::Number(95.5) },
-                    XlsxCell { row: 3, col: 0, value: XlsxCellValue::Boolean(true) },
-                    XlsxCell { row: 3, col: 1, value: XlsxCellValue::Formula { expr: "SUM(B2:B2)".into(), cached: Some(Box::new(XlsxCellValue::Number(95.5))) } },
-                ],
-            },
-            XlsxSheet { name: "Totals".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Total Score".into()) }] },
-        ],
-        shared_strings: vec!["Name".into(), "Score".into(), "Alice".into()],
-    };
-    let mut snap = build_minimal_xlsx(workbook);
-    snap.opc.content_types.set_override(STYLES_PART, STYLES_CONTENT_TYPE);
-    snap.xml_parts.push(XlsxXmlPart {
-        path: STYLES_PART.into(),
-        content_type: STYLES_CONTENT_TYPE.into(),
-        document: XmlDocument { root: Some(XmlNode::Element { name: "styleSheet".into(), attrs: vec![crate::standards::v_ecma_376::subsets::base::schema::vocabulary::attr("xmlns", crate::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS)], children: Vec::new() }), ..XmlDocument::default() },
-    });
-    snap.xml_parts.sort_by(|left, right| left.path.cmp(&right.path));
-    snap
-}
 //#endregion 🔖️DocumentHelpers
 
 //#region 🧬️DerivedArtifactFacets

@@ -1,0 +1,5 @@
+# WGPU Download Terminal Retirement
+
+The page-owned WGPU download door removed a session before awaiting its sink close or abort. Mount disposal could therefore return while that terminal operation still owned the stream. The door retains each session and its pending terminal operation until close or abort settles. Disposal waits for that operation and does not issue a second abort after a completed close or abort. A failed close retains ownership through its abort and preserves the close failure when cleanup succeeds.
+
+The held-close regression reproduced the early disposal in 20261210T233621605Z-18800-jcmi8m. The full focused suite passed 17 cases after the fix in 20261210T233655114Z-19560-6sdqpz. After adding failed-close coverage the narrow door suite passed all nine cases in 20261210T233822923Z-21178-pg6vjg; the broad rerun was canceled while waiting under host load. The neutral close and abort sequences matched SQLite in 20261210T233725638Z-20082-t6idg1. These use controlled sinks, not a mounted browser download.

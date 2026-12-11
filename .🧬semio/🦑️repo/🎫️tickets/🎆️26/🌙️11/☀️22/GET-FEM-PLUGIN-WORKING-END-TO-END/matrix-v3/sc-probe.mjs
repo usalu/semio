@@ -1,0 +1,21 @@
+/** 🔍 Dumps the House support Node reference picker DOM. Usage: node sc-probe.mjs <outdir> */
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const a = APPS["3d"]; const x = new Ctx(a, browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(300000);
+const cb = x.page.getByRole("combobox", { name: "Example" }).first();
+await x.chooseOption(cb, /^House$/);
+await x.until(async () => ((await cb.textContent()) ?? "").trim() === "House", 150000, 200);
+await x.solved(400000);
+const sel = await x.selectRow(/^s0_0\b/, { group: "Supports" }); console.log(JSON.stringify(sel).slice(0, 300));
+const dump = async tag => console.log(tag, JSON.stringify(await x.inspTree().evaluate(t => [...t.querySelectorAll("[id]")].filter(e => !/^(ui\.tree\.description|semio-coll)/.test(e.id)).slice(0, 80).map(e => `${e.tagName}#${e.id.slice(-90)}[${e.getAttribute("role") ?? ""}|${e.getAttribute("aria-expanded") ?? ""}] ${e.innerText.slice(0, 40).replace(/\n/g, "/")}`)), null, 1));
+await dump("selected");
+await x.page.screenshot({ path: `${out}/shots/selected.png` });
+const row = x.inspTree().getByRole("treeitem", { name: /^Node\b/ }).first(); console.log("picker rows", await x.inspTree().getByRole("treeitem", { name: /^Node\b/ }).count());
+await row.click({ timeout: 8000 }); await x.page.waitForTimeout(2500);
+await dump("opened");
+await x.page.screenshot({ path: `${out}/shots/opened.png` });
+await browser.close();

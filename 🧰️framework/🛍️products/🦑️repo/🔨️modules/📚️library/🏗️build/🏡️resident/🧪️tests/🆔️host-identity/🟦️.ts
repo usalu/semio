@@ -7,7 +7,7 @@ import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 const shortBase=process.platform==="win32"?tmpdir():"/tmp";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {HOST_SOCKET_BYTES_V1,HostRuntimePathErrorV1,checkoutRootOfV1,hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {verifiedLaunchdHostLogV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 import logVectors from "./🔣️log-vectors.json";
@@ -15,10 +15,10 @@ import logVectors from "./🔣️log-vectors.json";
 const digest="a".repeat(64),base=mkdtempSync(join(shortBase,"hid-")),own=(extra:Record<string,string>={})=>({XDG_RUNTIME_DIR:base,...extra});
 
 test("the launchd log path is accepted only when the inherited descriptor names the same regular file",()=>{
- const runtime=hostEndpointsV1(digest,own(),"linux","501",base),candidate=join(runtime.directory,"host-"+"b".repeat(12)+".log"),file={dev:4,ino:9,isFile:()=>true};
+ const runtime=hostEndpointsV1(digest,own(),"linux","501",base),candidate=join(dirname(runtime.log),"host-"+"b".repeat(12)+".log"),file={dev:4,ino:9,isFile:()=>true};
  const ports={stat:()=>file,fstat:()=>file};
  const db=new Database(":memory:");try{for(const row of logVectors){
-  const path=row.location==="runtime"?candidate:row.location==="bad-name"?join(runtime.directory,"other.log"):join(base,"host-"+"b".repeat(12)+".log"),oracle=db.query("select ?1='darwin' and ?2='launchd' and ?3='runtime' and ?4").get(row.platform,row.route,row.location,Number(row.same)) as Record<string,number>;
+  const path=row.location==="runtime"?candidate:row.location==="bad-name"?join(dirname(runtime.log),"other.log"):join(base,"host-"+"b".repeat(12)+".log"),oracle=db.query("select ?1='darwin' and ?2='launchd' and ?3='runtime' and ?4").get(row.platform,row.route,row.location,Number(row.same)) as Record<string,number>;
   expect(Boolean(Object.values(oracle)[0])).toBe(row.expected);
   expect(verifiedLaunchdHostLogV1(runtime,{SEMIO_SERVICE_ROUTE:row.route,SEMIO_SERVICE_LOG_PATH:path},row.platform,{...ports,fstat:()=>row.same?file:{...file,ino:10}})).toBe(row.expected?candidate:runtime.log);
  }}finally{db.close();}
@@ -31,6 +31,12 @@ test("two machine state roots on one checkout get two services, and the same ide
  expect(new Set([first.log,second.log,none.log]).size).toBe(3);
  expect(hostEndpointsV1(digest,own({SEMIO_MACHINE_STATE_DIRECTORY:"/state/one"}),"linux","501",base)).toEqual(first);
  expect(first.identity).toEqual({implementation:digest,root:realpathSync(base),state:"/state/one"});
+});
+
+test("a machine state that names the checkout's own cache is the same service as no declaration, so a launchd start and a shell client meet",()=>{
+ const none=hostEndpointsV1(digest,own(),"linux","501",base),spelled=hostEndpointsV1(digest,own({SEMIO_MACHINE_STATE_DIRECTORY:join(base,".cache")}),"linux","501",base),slashed=hostEndpointsV1(digest,own({SEMIO_MACHINE_STATE_DIRECTORY:join(base,".cache")+"/"}),"linux","501",base);
+ expect(spelled).toEqual(none);expect(slashed).toEqual(none);expect(none.identity.state).toBe("");
+ expect(hostEndpointsV1(digest,own({SEMIO_MACHINE_STATE_DIRECTORY:"/state/one"}),"linux","501",base).tag).not.toBe(none.tag);
 });
 
 test("two checkouts and two code digests get two services",()=>{

@@ -15,7 +15,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
     leftoverInspectionIdsRef, refreshHistorySnapshot, hostAppId, hostCatalogueTabId, windowMeasuresByWindowId,
     appLabelsOverlay, activeToolId, panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId,
     mobilePanelPath, extraWindowInstances, introductionStepIndex, uiRefreshCacheRef, sessionRef,
-    applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, loadedPluginsRef, reportRefreshFault,
+    applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, loadedPluginsRef, reportRefreshFault, captureDialogOrigin, makeOwnedDialog, liveDialogRef,
     dockLayoutStore, dockUiStateStore, panel, spawnedAppsRef, spawnedIdsRef, focusedProgram, toolRunPanelNode,
     focusedToolMeasuresByToolId, focusedTimeTravel, activeIntroduction, activeToolIdRef, toolGeneration,
     activeWindowIdRef, completeIntroductionInteraction, refreshUi, noteShellCommand, onActionRef, onActionStable,
@@ -83,7 +83,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
     });
     return [...anchorTabs, appTab];
   }, [defaultDock, exampleSelectElement, modeSwitcherElement]);
-  return { dock, defaultDock, dockLayoutStore, dispatch, dockUiStateStore, panels, panelPathMemory, treeOpenStates, noteShellCommand, hostMode, session, hostAppId, panel, hostCatalogueTabId, activeIntroduction, introductionStepIndex, appLabelsOverlay, uiTerminology, uiLocale, windowMeasuresByWindowId, extraWindowInstances, focusedToolMeasuresByToolId, activeToolIdRef, onActionStable, mobile, mobilePanelTabs, completeIntroductionInteraction, refreshHistorySnapshot, focusedProgram, mobilePanelPath, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, activeToolId, toolGeneration };
+  return { dock, defaultDock, dockLayoutStore, dispatch, dockUiStateStore, panels, panelPathMemory, treeOpenStates, noteShellCommand, hostMode, session, hostAppId, panel, hostCatalogueTabId, activeIntroduction, introductionStepIndex, appLabelsOverlay, uiTerminology, uiLocale, windowMeasuresByWindowId, extraWindowInstances, focusedToolMeasuresByToolId, activeToolIdRef, onActionStable, mobile, mobilePanelTabs, completeIntroductionInteraction, refreshHistorySnapshot, focusedProgram, mobilePanelPath, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, captureDialogOrigin, makeOwnedDialog, liveDialogRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, activeToolId, toolGeneration };
 }
 
 /** 💾 Persists the dock skeleton and ui state once and on every change and builds the tab and tree unit drop handlers. */

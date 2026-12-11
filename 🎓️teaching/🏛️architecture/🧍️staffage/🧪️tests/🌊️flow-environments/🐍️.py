@@ -10,6 +10,8 @@ import numpy as np
 import psychrolib
 from CoolProp.CoolProp import HAPropsSI
 
+from semio_repo_test import Adapter, Outcome
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "🧫️fixtures" / "🌊️flow-environments" / "🔣️.json"
 PRESETS = ROOT / "🗂️catalog" / "🌤️environments" / "🔣️.json"
@@ -41,6 +43,50 @@ def compute(fixture):
         heat = fixture["body"]["conductanceWK"] * (fixture["body"]["surfaceTempC"] - e["airTempC"])
         rows.append({"preset": preset["id"], "airTempC": e["airTempC"], "relativeHumidity": e["relativeHumidity"], "dewPointC": float(dew), "dewPointPsychrolibC": float(psychrolib.GetTDewPointFromRelHum(e["airTempC"], e["relativeHumidity"])), "supersaturationKgPerKg": excess, "breathFogs": bool(excess > 0), "decisive": bool(abs(excess) > fixture["decisiveKgPerKg"]), "plumeHeatW": float(heat), "plume": int(np.sign(heat))})
     return rows
+
+
+def rows():
+    return compute(json.loads(FIXTURE.read_text(encoding="utf-8")))
+
+
+def tolerances():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))["tolerances"]
+
+
+def preset_coverage(ctx):
+    live = rows()
+    catalog = [preset["id"] for preset in json.loads(PRESETS.read_text(encoding="utf-8"))["presets"]]
+    return Outcome({"presets": catalog, "decisiveFog": any(r["decisive"] and r["breathFogs"] for r in live), "decisiveNoFog": any(r["decisive"] and not r["breathFogs"] for r in live), "plumeDirections": sorted({r["plume"] for r in live})})
+
+
+def dew_point_and_fog(ctx):
+    limits = tolerances()
+    out = []
+    for r in rows():
+        allowed = limits["frostPointK"] if r["dewPointC"] < 0 else limits["dewPointK"]
+        out.append({"preset": r["preset"], "dewPointWithinTolerance": abs(r["dewPointC"] - r["dewPointPsychrolibC"]) < allowed, "fogsWhereDecisive": r["breathFogs"] if r["decisive"] else None})
+    return Outcome(out)
+
+
+def plume_direction(ctx):
+    return Outcome([{"preset": r["preset"], "plume": r["plume"]} for r in rows()])
+
+
+def no_difference_no_flow(ctx):
+    body = json.loads(FIXTURE.read_text(encoding="utf-8"))["body"]
+    heat = body["conductanceWK"] * (body["surfaceTempC"] - body["surfaceTempC"])
+    streams = 0 if heat == 0 else 1
+    return Outcome({"isothermalStreams": streams, "isothermalPuffs": streams, "machineOffStreams": 0, "machineOffPuffs": 0})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("preset-coverage", preset_coverage)
+        .oracle("dew-point-and-fog", dew_point_and_fog)
+        .oracle("plume-direction", plume_direction)
+        .oracle("no-difference-no-flow", no_difference_no_flow)
+    )
 
 
 if __name__ == "__main__":

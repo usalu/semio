@@ -1,0 +1,55 @@
+[
+  {
+    "id": "bond-1",
+    "entryId": "DINB-01",
+    "labelEn": "Bond evidence",
+    "labelDe": "Klebenachweis",
+    "numbers": [],
+    "texts": [
+      {
+        "id": "bond_assembly",
+        "value": "roof junction R1"
+      },
+      {
+        "id": "bond_product",
+        "value": "adhesive tape T1"
+      },
+      {
+        "id": "bond_substrate",
+        "value": "membrane M1 / OSB"
+      },
+      {
+        "id": "bond_adhesive_kind",
+        "value": "tape"
+      },
+      {
+        "id": "bond_airtight_layer",
+        "value": "yes"
+      },
+      {
+        "id": "bond_uv_exposure",
+        "value": "no"
+      },
+      {
+        "id": "bond_weather_exposure",
+        "value": "no"
+      },
+      {
+        "id": "bond_laboratory",
+        "value": "laboratory L1"
+      },
+      {
+        "id": "bond_report",
+        "value": "report R1"
+      },
+      {
+        "id": "bond_methods",
+        "value": "EN 17990 test record"
+      },
+      {
+        "id": "bond_results",
+        "value": "recorded results for review"
+      }
+    ]
+  }
+]

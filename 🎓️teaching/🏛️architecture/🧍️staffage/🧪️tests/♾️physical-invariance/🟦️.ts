@@ -1,10 +1,13 @@
-/** ♾️ Invariance of the physical scenario under the representation selector and the zoom; oracle: vitest deep equality (`toEqual`) of the JSON of the physical parts.
+/** ♾️ Invariance of the physical scenario under the representation selector and the zoom; subject: canonical JSON text, oracle: fast-deep-equal of the parsed physical parts and mathjs for the nominal height.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/👤️sample-figure/🔣️.json — the figure
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { evaluate as evaluateExpression } from "mathjs";
+import deepEqual from "fast-deep-equal";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { AssetDocument } from "../../🧬️schema/🟦️.ts";
 import type { EvaluationQuery, RepresentationSelector } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { evaluate, rigBounds } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
@@ -18,43 +21,78 @@ const queries: EvaluationQuery[] = [{ kind: "pose", pose: "stand" }, { kind: "po
 const physical = (state: ReturnType<typeof evaluate>) => JSON.parse(JSON.stringify({ timeS: state.timeS, frame: state.frame, phase: state.phase, bones: state.bones, anchors: state.anchors, contacts: state.contacts, loads: state.loads, thermal: state.thermal, respiration: state.respiration, cycle: state.cycle, kinematics: state.kinematics, rig: rigBounds(state) }));
 const geometry = (state: ReturnType<typeof evaluate>) => JSON.stringify(state.shapes.elevation.map((e) => [e.shape.id, e.rings]));
 
-describe("♾️ physical invariance", () => {
-  it("keeps bones, anchors, loads, thermal inputs, respiration and kinematics identical for every selector", () => {
-    for (const query of queries) {
-      const reference = physical(evaluate(asset, query));
-      for (const selector of selectors) expect(physical(evaluate(asset, query, selector))).toEqual(reference);
-    }
-  });
+const pairs = (): [EvaluationQuery, RepresentationSelector][] => queries.flatMap((query) => selectors.map((selector): [EvaluationQuery, RepresentationSelector] => [query, selector]));
+const standQuery: EvaluationQuery = { kind: "pose", pose: "stand" };
+const drawnAt = (denominator: number) => geometry(evaluate(asset, standQuery, { kind: "scale", scale: { denominator } }));
+const carry: EvaluationQuery = { kind: "pose", pose: "carry-bag" };
+const transportQuery: EvaluationQuery = { kind: "pose", pose: "stand", timeS: 3 };
+const heightAt = (denominator: number): number => {
+  const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator } });
+  return state.bounds.maxY - state.bounds.minY;
+};
 
-  it("changes the drawn geometry between scales", () => {
-    const query: EvaluationQuery = { kind: "pose", pose: "stand" };
-    const drawn = [200, 100, 50].map((denominator) => geometry(evaluate(asset, query, { kind: "scale", scale: { denominator } })));
-    expect(new Set(drawn).size).toBe(3);
-    expect(geometry(evaluate(asset, query, { kind: "scale", scale: { denominator: 120 } }))).toBe(drawn[1]);
-  });
-
-  it("yields the same thermal field and structure from every selector", () => {
-    const query: EvaluationQuery = { kind: "pose", pose: "carry-bag" };
-    const thermal = JSON.stringify(solveThermal(evaluate(asset, query)));
-    const structure = JSON.stringify(solveStructure(evaluate(asset, query)));
-    for (const selector of selectors) {
-      const state = evaluate(asset, query, selector);
-      expect(JSON.stringify(solveThermal(state))).toBe(thermal);
-      expect(JSON.stringify(solveStructure(state))).toBe(structure);
-    }
-  });
-
-  it("yields the same transport at every time regardless of the selector", () => {
-    const query: EvaluationQuery = { kind: "pose", pose: "stand", timeS: 3 };
-    const field = JSON.stringify(solveTransport(asset, query, asset.thermal.environment));
-    expect(JSON.stringify(solveTransport(asset, query, asset.thermal.environment))).toBe(field);
-    expect(JSON.parse(field).emitters.length).toBeGreaterThan(0);
-  });
-
-  it("reproduces the nominal dimensions in the default pose at every authored scale", () => {
-    for (const denominator of [200, 100, 50]) {
-      const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator } });
-      expect(state.bounds.maxY - state.bounds.minY).toBeCloseTo(asset.dimensions.heightM, 1);
-    }
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "selector-invariance": {
+      subject: () => {
+        for (const query of queries) {
+          const reference = JSON.stringify(physical(evaluate(asset, query)));
+          for (const selector of selectors) assert.equal(JSON.stringify(physical(evaluate(asset, query, selector))), reference);
+        }
+        return { projection: { identicalForEverySelector: true, comparisons: pairs().length } };
+      },
+      oracle: () => ({ projection: { identicalForEverySelector: pairs().every(([query, selector]) => deepEqual(physical(evaluate(asset, query)), physical(evaluate(asset, query, selector)))), comparisons: pairs().length } }),
+    },
+    "drawn-geometry-differs": {
+      subject: () => {
+        const drawn = [200, 100, 50].map(drawnAt);
+        assert.equal(new Set(drawn).size, 3);
+        assert.equal(drawnAt(120), drawn[1]);
+        return { projection: { pairwiseDifferent: true, scale120EqualsScale100: true } };
+      },
+      oracle: () => {
+        const [a, b, c] = [200, 100, 50].map(drawnAt);
+        return { projection: { pairwiseDifferent: !deepEqual(a, b) && !deepEqual(b, c) && !deepEqual(a, c), scale120EqualsScale100: deepEqual(drawnAt(120), b) } };
+      },
+    },
+    "solutions-invariance": {
+      subject: () => {
+        const thermal = JSON.stringify(solveThermal(evaluate(asset, carry)));
+        const structure = JSON.stringify(solveStructure(evaluate(asset, carry)));
+        for (const selector of selectors) {
+          const state = evaluate(asset, carry, selector);
+          assert.equal(JSON.stringify(solveThermal(state)), thermal);
+          assert.equal(JSON.stringify(solveStructure(state)), structure);
+        }
+        return { projection: { thermalIdentical: true, structureIdentical: true } };
+      },
+      oracle: () => {
+        const thermal = solveThermal(evaluate(asset, carry));
+        const structure = solveStructure(evaluate(asset, carry));
+        const states = selectors.map((selector) => evaluate(asset, carry, selector));
+        return { projection: { thermalIdentical: states.every((state) => deepEqual(JSON.parse(JSON.stringify(solveThermal(state))), JSON.parse(JSON.stringify(thermal)))), structureIdentical: states.every((state) => deepEqual(JSON.parse(JSON.stringify(solveStructure(state))), JSON.parse(JSON.stringify(structure)))) } };
+      },
+    },
+    "transport-purity": {
+      subject: () => {
+        const field = JSON.stringify(solveTransport(asset, transportQuery, asset.thermal.environment));
+        assert.equal(JSON.stringify(solveTransport(asset, transportQuery, asset.thermal.environment)), field);
+        assert.ok(JSON.parse(field).emitters.length > 0);
+        return { projection: { identical: true, hasEmitters: true } };
+      },
+      oracle: () => {
+        const first = JSON.parse(JSON.stringify(solveTransport(asset, transportQuery, asset.thermal.environment)));
+        const second = JSON.parse(JSON.stringify(solveTransport(asset, transportQuery, asset.thermal.environment)));
+        return { projection: { identical: deepEqual(first, second), hasEmitters: first.emitters.length > 0 } };
+      },
+    },
+    "nominal-dimensions": {
+      subject: () => {
+        for (const denominator of [200, 100, 50]) assert.ok(Math.abs(heightAt(denominator) - asset.dimensions.heightM) < 0.05);
+        return { projection: { heightWithin0p05m: [200, 100, 50] } };
+      },
+      oracle: () => ({ projection: { heightWithin0p05m: [200, 100, 50].filter((denominator) => evaluateExpression("abs(measured - nominal) < 0.05", { measured: heightAt(denominator), nominal: asset.dimensions.heightM }) === true) } }),
+    },
+  },
 });

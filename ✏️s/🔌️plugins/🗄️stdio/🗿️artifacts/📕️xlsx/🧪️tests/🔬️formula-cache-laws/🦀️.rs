@@ -35,11 +35,26 @@ fn fixture() -> XlsxSnapshot {
 }
 
 #[test]
-fn imported_formula_caches_survive_unrelated_edits_and_stale_dependents_are_cleared() {
+fn imported_formula_caches_survive_unrelated_edits_and_dependents_recalculate() {
     let expected: serde_json::Value = serde_json::from_str(include_str!("../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🧮️formula-cache/🔣️.json")).unwrap();
-    let base = fixture();
-    for (case, row, column, value) in [("unrelated_edit", 1, "E", 11.0), ("dependency_edit", 2, "A", 5.0)] {
-        let mutations = recalculation::xlsx_with_recalculated_caches(&base, vec![set_cell_at(&base, row, column, value)]);
+    let imported = fixture();
+    let mut ranked = imported.clone();
+    for (row, reference) in [(2, "E2"), (3, "E3")] {
+        use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_set_cell_plan;
+        let column = column_index("E").unwrap();
+        let revision = cell_address::xlsx_cell_target_revision(&ranked, "Data", row, column).unwrap();
+        let formula = expected["rank_setup"][reference].as_str().unwrap();
+        let edit = xlsx_set_cell_plan(&ranked, "Data", row, column, &revision, formula, None, "stdio.xlsx").unwrap();
+        for mutation in recalculation::xlsx_with_recalculated_caches(&ranked, edit) {
+            assert!(recalculation::apply_checked(&mut ranked, &mutation).is_some());
+        }
+    }
+    for (case, base, row, column, value) in [
+        ("unrelated_edit", &imported, 1, "E", 11.0),
+        ("dependency_edit", &imported, 2, "A", 5.0),
+        ("rank_edit", &ranked, 2, "A", 10.0),
+    ] {
+        let mutations = recalculation::xlsx_with_recalculated_caches(base, vec![set_cell_at(base, row, column, value)]);
         let mut after = base.clone();
         let mut inverses = Vec::new();
         for mutation in mutations {
@@ -57,13 +72,19 @@ fn imported_formula_caches_survive_unrelated_edits_and_stale_dependents_are_clea
             assert_eq!(*cached, expected, "{case}: {reference}");
         }
         for inverse in inverses.into_iter().rev().flatten() { assert!(recalculation::apply_checked(&mut after, &inverse).is_some()) }
-        assert_eq!(after, base, "{case}: undo restores the original workbook");
+        assert_eq!(&after, base, "{case}: undo restores the original workbook");
     }
 }
 
 #[test]
 fn manual_calculation_clears_stale_caches_without_enabling_automatic_calculation() {
     let mut base = fixture();
+    let unsupported = XlsxMutation::SetCell(set_cell::SetCell {
+        address: cell_address::xlsx_cell_address(&base, "Data", 1, 1).unwrap(),
+        value: XlsxCellValue::Formula { expr: "SQRT(A2^2)".into(), cached: Some(Box::new(XlsxCellValue::Number(3.0))) },
+        node: None,
+    });
+    assert!(recalculation::apply_checked(&mut base, &unsupported).is_some());
     let manual = XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties {
         part_path: base.workbook_part_path().unwrap(),
         node: Some(XmlNode::Element { name: "calcPr".into(), attrs: vec![XmlAttr { name: "calcMode".into(), value: "manual".into() }], children: vec![] }),

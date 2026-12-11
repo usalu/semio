@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"plugins":[],"cargo":[],"expected":"refuse"},{"plugins":[],"cargo":["renderer"],"expected":"cargo"},{"plugins":["sourcing"],"cargo":[],"expected":"component"},{"plugins":["sourcing"],"cargo":["renderer"],"expected":"component"}]}

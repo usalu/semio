@@ -20,7 +20,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
-    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue").expect("catalogue");
+    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("norm-catalogue.examples") || json.contains("Examples") || json.contains("Beispiele") || json.contains("catalogue"), "{json}");
     let tables = reference_tables(semio_ui_locale::Locale::En);
@@ -69,5 +69,18 @@ fn the_verification_catalogue_table_has_one_row_per_catalogue_entry() {
     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
         let table = reference_tables(locale).into_iter().find(|t| t.id == "verification-cases").expect("verification table");
         assert_eq!(table.rows.len(), En1993Cases::entries().len());
+    }
+}
+
+#[test]
+fn catalogue_exposes_linked_direct_design_cases_in_both_languages() {
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        let node = render(Vec::new(), locale, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
+        let tables = reference_tables(locale);
+        for (id, entry) in [("V-505", "C93-31"), ("V-453", "C93-33")] {
+            let row = tables.iter().flat_map(|table| &table.rows).find(|row| row.id == id).expect("trace row");
+            assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(value) if *value == entry)), "missing link for {id}");
+        }
     }
 }

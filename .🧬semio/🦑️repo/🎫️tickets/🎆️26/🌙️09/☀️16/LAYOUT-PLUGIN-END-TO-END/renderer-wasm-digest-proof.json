@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "hex": "",
+      "repeat": 1
+    },
+    {
+      "id": "multiple-stream-pages",
+      "hex": "00010203fcfdfeff",
+      "repeat": 262145
+    }
+  ],
+  "cancel": "multiple-stream-pages"
+}

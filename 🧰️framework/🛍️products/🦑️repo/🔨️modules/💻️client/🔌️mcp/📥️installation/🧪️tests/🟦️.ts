@@ -181,6 +181,13 @@ test("the install target is fixed to release and no launcher or publication path
 test("the stale-repo install wait is bounded by its declared policy and its scenarios hold in an independent implementation",()=>{
  const admission="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/",read=(path:string)=>JSON.parse(readFileSync(process.cwd()+"/"+admission+path,"utf8"));
  const policy=read("🧬️schema/🔁️reinstall.json"),vector=read("🧪️tests/🔁️reinstall/🔣️.json");
+ const properties=Object.fromEntries([...vector.policy.text.map((key:string)=>[key,{type:"string",minLength:1}]),...vector.policy.number.map((key:string)=>[key,{type:"integer",minimum:1}])]);
+ const validate=new Ajv().compile({type:"object",required:[...vector.policy.text,...vector.policy.number],properties});
+ expect(validate(policy)).toBe(true);
+ for(const key of [...vector.policy.text,...vector.policy.number]){const missing={...policy};delete missing[key];expect(validate(missing)).toBe(false);}
+ expect(policy.argvEnvironment).toBe(vector.policy.argvEnvironment);
+ const source=["🔁️reinstall/🦀️.rs","🔁️reinstall/✈️flight/🦀️.rs"].map(path=>readFileSync(process.cwd()+"/"+admission+path,"utf8")).join("\n");
+ for(const kind of ["text","number"] as const)expect(new Set([...source.matchAll(new RegExp(`\\b${kind}\\("([^"]+)"\\)`,"g"))].map(match=>match[1]))).toEqual(new Set(vector.policy[kind]));
  for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
  type Look={elapsed:number;active:string|null;cancelled?:boolean};
  const step=(baseline:string|null,maximum:number,look:Look):string=>{

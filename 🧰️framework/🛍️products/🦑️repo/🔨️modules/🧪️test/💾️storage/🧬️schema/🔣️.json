@@ -79,6 +79,10 @@
         "minimumAgeMilliseconds": 600000,
         "reservedChildren": [
           "results"
+        ],
+        "bulkyChildren": [
+          "cache",
+          "hosts"
         ]
       }
     },

@@ -1,0 +1,9 @@
+{"name":"repeated","root":"root","objects":{"root":{"node":"boolean","children":[{"node":"reference","id":"leaf"},{"node":"transform","child":{"node":"reference","id":"leaf"}},{"node":"primitive","kind":"box"}]},"leaf":{"node":"primitive","kind":"cylinder"}},"expected":"count:3"}
+{"name":"nested","root":"root","objects":{"root":{"node":"boolean","children":[{"node":"reference","id":"a"},{"node":"reference","id":"b"}]},"a":{"node":"boolean","children":[{"node":"primitive","kind":"box"},{"node":"primitive","kind":"sphere"}]},"b":{"node":"transform","child":{"node":"reference","id":"a"}}},"expected":"count:4"}
+{"name":"empty","root":"root","objects":{"root":{"node":"boolean","children":[]}},"expected":"count:0"}
+{"name":"missing","root":"root","objects":{"root":{"node":"reference","id":"absent"}},"expected":"missing:absent"}
+{"name":"missing-shape","root":"root","objects":{"root":{"node":"reference","id":"empty"},"empty":null},"expected":"shape:empty"}
+{"name":"cycle","root":"root","objects":{"root":{"node":"reference","id":"a"},"a":{"node":"reference","id":"root"}},"expected":"cycle:root"}
+{"name":"distinct-primitive-kinds","root":"root","objects":{"root":{"node":"boolean","children":[{"node":"primitive","kind":"box"},{"node":"primitive","kind":"custom"},{"node":"primitive","kind":"sphere"}]}},"expected":"count:3"}
+{"name":"breadth-at-budget","root":"root","maxNodes":13,"objects":{"root":{"node":"boolean","children":[{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"},{"node":"primitive","kind":"box"}]}},"expected":"count:12"}
+{"name":"missing-root","root":"absent","objects":{},"expected":"missing:absent"}

@@ -168,6 +168,7 @@ export function projectInferenceObservationsV1(cachePath:string):readonly Source
 /** 🚀️ Runs a partial inference in project scope without an all-or-nothing round. */
 export function observeInferenceSnapshotV1<T>(compute:()=>T|PromiseLike<T>):Promise<Awaited<T>>;
 /** 📈️ Reports original Source and memo bookkeeping without exposing or discarding facts. */
+export function sourceAnalysisCountersV1():Readonly<{process:number;record:number;store:number;parsed:number;storeEnabled:boolean}>;
 export function sourceObservationStatsV1():Readonly<{loadObservations:number;projectImages:number;projectImageBytes:number;originalInferencePublications:number;projectObservationRows:number;captureObservations:number;recordStores:number;analysisEntries:number;analysisBytes:number}>;
 
 export function requireCurrentObservationV1():void;
@@ -196,6 +197,7 @@ export function jsonPointerValueV1(document:unknown,pointer:string):unknown;
 export function retainObservedRowsV1(rows:readonly unknown[]):void;
 /** 🪢️ Makes the rows of a stored or detached closure one live instance per distinct row, in place, and answers the same array. */
 export function shareObservationRowsV1<Row>(rows:Row[]):Row[];
+export function rebaseGlobalRowsV1<Row>(rows:readonly Row[],root:string):readonly Row[];
 /** 🫧️ Runs a synchronous computation with its observations returned, not recorded into the running scope. */
 export function observeDetachedSyncV1<T>(compute:()=>T):Readonly<{value:T;rows:readonly SourceObservationV1[];layers:readonly (readonly SourceObservationV1[])[]}>;
 /** 🔁️ Runs a computation inside a caller-owned validation round. */

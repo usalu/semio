@@ -113,10 +113,11 @@ impl Glue {
         if self.noted.insert(key.to_owned()) { emit(note(event, message, variables)); }
     }
 
-    /// 🩺️ Every thirty seconds: whether git can read the repository (repairing a config it cannot parse and a shallow marker), the stage health, and the sweep of the shared git paths every ten minutes or at once when something is wrong.
+    /// 🩺️ On every turn the paced drain of loose objects a kept pack holds (`drain_loose_step`); every thirty seconds: whether git can read the repository (repairing a config it cannot parse and a shallow marker), the stage health, and the sweep of the shared git paths every ten minutes or at once when something is wrong.
     pub fn watch(&mut self, replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) {
         let worktree = replica.settings.worktree.clone();
         if !matches!(replica.manifest.get(".git/HEAD").map(|entry| &entry.operation), Some(semio_framework_replica_journal::event::Operation::Put { .. })) { self.heal = None; return; }
+        if let Some(step) = replica.drain_loose_step(now).filter(|step| step.drained > 0) { emit(note("progress", "git.loose-drained", &[("count", step.drained.to_string()), ("done", replica.loose.drained.to_string()), ("total", replica.loose.witness.objects().to_string())])); }
         if let Some(sweep) = self.heal.as_mut() {
             if replica.heal_slice(sweep, HEAL_SLICE_ROWS, cancelled) {
                 let queued = sweep.queued;

@@ -162,6 +162,7 @@
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-footing-settlement-limit/schema.json"
     },
+    { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-footing-interface/schema.json" },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-load-case-design-situation/schema.json"
     },

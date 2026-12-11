@@ -1,0 +1,29 @@
+{
+  "parentPack": "parent",
+  "parentSpr": "history",
+  "members": [
+    {
+      "ordinal": 0,
+      "artifactId": "catalog-1",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "kit",
+      "ownerId": "curation-1",
+      "slot": "catalog",
+      "childId": "catalog-1",
+      "envelope": "child-before"
+    },
+    {
+      "ordinal": 1,
+      "artifactId": "attachment-2",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "file",
+      "ownerId": "curation-1",
+      "slot": "attachment",
+      "childId": "attachment-2",
+      "envelope": "attachment"
+    }
+  ],
+  "changedMemberEnvelope": "child-after"
+}

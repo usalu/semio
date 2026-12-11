@@ -30,7 +30,7 @@ fn render_drawing_body(
     let active_utility = drawing_active_utility(view_state);
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     let root = match body_key {
-        DRAWING_PLAY_BODY_COMPOSITE => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(),|plan,revision,fresh|{let idle=DrawingGesturePreview::default();canvas_window::render(plan,revision,document,config,if fresh{preview}else{&idle},active_utility,if fresh{selection}else{&[]},if fresh{point_selection}else{&[]},view_state.locale)}),
+        DRAWING_PLAY_BODY_COMPOSITE => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(),|plan,revision,fresh,assets,artboard|{let idle=DrawingGesturePreview::default();canvas_window::render(plan,revision,document,config,if fresh{preview}else{&idle},active_utility,if fresh{selection}else{&[]},if fresh{point_selection}else{&[]},assets,artboard,view_state)}),
         DRAWING_PLAY_BODY_LAYERS => layers_panel::render(document, labels, &windows),
         DRAWING_PLAY_BODY_CATALOGUE => catalogue_panel::render(document, labels, &windows),
         DRAWING_PLAY_BODY_PROPERTIES => properties_panel::render(document, &[], labels, &windows),
@@ -50,6 +50,9 @@ impl Default for DrawingPlayApp {
 }
 
 impl ArtifactEditor for DrawingPlayApp {
+    fn build_original_picker_job(request:&mut Option<semio_plugin::app::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::app::ArtifactReservedJob+Send>>,construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx:&mut semio_plugin::__job::StepContext<'_>)->Result<bool,semio_plugin::__job::OriginalTurnFailure>{
+        semio_plugin::app::admit_reserved_work::<semio_plugin::EditorApp<Self>,crate::draw_reserved_image::DrawReservedImage>(request,body,construction,cx)
+    }
     fn completion_retirement_demand(value:&semio_plugin::ArtifactToolCompletionValue<semio_plugin::EditorApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{completion::demand(value)}
     fn admit_completion_retirement(value:&mut Option<semio_plugin::ArtifactToolCompletionValue<semio_plugin::EditorApp<Self>>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,semio_framework_value::retained_clone::RetainedCloneProgress)>>{completion::admit(value,effect)}
     /// 🎯️ What a selection or hover of the canvas domains repaints; the framework default never refreshes engagements, and the status line counts the selection.
@@ -187,6 +190,7 @@ impl ArtifactEditor for DrawingPlayApp {
         let controller = registry.controller_id().to_string();
         registry.register(DrawingGestureOperationJobFactory::new(&controller))?;
         registry.register(DrawingBoundedCommandJobFactory::new(&controller))?;
+        registry.register(DrawingAddLayerCommandJobFactory::new(&controller))?;
         registry.register(DrawingPathCommandJobFactory::new(&controller))?;
         registry.register(DrawingImageCommandJobFactory::new(&controller))?;
         registry.register(DrawingSvgCommandJobFactory::new(&controller))?;
@@ -200,7 +204,7 @@ impl ArtifactEditor for DrawingPlayApp {
         if DRAWING_IMAGE_TOOL_IDS.contains(&tool_id) {return image_job::build(request, output, cx);}
         if DRAWING_SVG_TOOL_IDS.contains(&tool_id) {return svg_job::build(request, output, cx);}
         if DRAWING_PATH_TOOL_IDS.contains(&tool_id) {return path_job::build(request, output, cx);}
-        if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
+        if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) || DRAWING_ADD_LAYER_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
         if DRAWING_GESTURE_TOOL_IDS.contains(&tool_id) {return drawing_gesture_tool_job(request, output, cx);}
         Ok(false)
     }
@@ -222,7 +226,7 @@ impl ArtifactEditor for DrawingPlayApp {
     /// body for every port on this app, not just the new one).
     fn export_media(port: &str, doc: &ArtifactView<'_, DrawingSnapshot>) -> Result<Media, MediaError> {
         match port {
-            "vector:out" => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, _, fresh| drawing_vector_media(prepared.filter(|_| fresh).map(|scene| &scene.plan), doc.snapshot)),
+            "vector:out" => semio_s_artifact_draw_drawing_scene_mounted::with_visual(doc.render_operation(), |prepared, _, fresh, _, _| drawing_vector_media(prepared.filter(|_| fresh).map(|scene| &scene.plan), doc.snapshot)),
             "artifact:out" => {
                 let media_type = Self::io().map_or(MediaType { class: MediaClass::Data, form: MediaForm::Value }, |io| io.artifact_media_type);
                 let bytes = doc.snapshot.encode_pack();

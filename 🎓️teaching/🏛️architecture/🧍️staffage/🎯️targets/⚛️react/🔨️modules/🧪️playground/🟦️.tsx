@@ -27,7 +27,8 @@ import { flowsIn } from "../🌊️flow/🟦️.ts";
 import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
 import { VIEWPOINT_NAMES, isViewpoint } from "../🔭️viewpoints/🟦️.ts";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
-import { BACKGROUNDS, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
+import { fitGround } from "../⭐️collections/🧮️actions/🟦️.ts";
+import { BACKGROUNDS, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
 import { matches, NO_FILTERS, type Row } from "../🔎️search/🟦️.ts";
 import { useAssetLoading, useCatalog, usePlacedStyleLoading } from "../📚️catalog/🟦️.ts";
@@ -59,7 +60,7 @@ const TAB_ICONS = { section: "layout", plan: "layout-grid", model: "box" } as co
 
 function nextX(pg: Playground, rows: ReadonlyMap<string, Row>): number {
   const end = Math.max(1.5, ...pg.placements.map((placement) => placement.xM + (rows.get(placement.asset)?.asset?.dimensions.widthM ?? 0.6) + 0.5));
-  return snap(end > pg.lengthM - 1 ? pg.lengthM / 2 : end);
+  return snap(end > MAX_GROUND_M - 1 ? MAX_GROUND_M / 2 : end);
 }
 
 /** 🔭️ The playgrounds page; the background copy is a cheap, inert preview of the local scene. */
@@ -152,6 +153,8 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const react = (id: string): void => setReaction((previous) => ({ id, token: (previous?.token ?? 0) + 1 }));
   const add = (row: Row): void => {
     const placement: Placement = { id: newId(), asset: row.entry.id, xM: nextX(pg, byId), pick: null, offsetS: 0, mirrored: false, zM: 0, yawDeg: 0, ...TRACK_DEFAULTS };
+    const patch = fitGround(pg, placement.xM + (row.asset?.dimensions.widthM ?? 0.6) / 2 + 0.5, [row.asset?.dimensions.depthM ?? 0]);
+    if (patch !== null) config(patch);
     act({ type: "placement-added", placement }, t("playground.said.added", { title: row.entry.title[language] }));
     setSelected(placement.id);
     react(placement.id);
@@ -266,8 +269,8 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
                 })} />
               ) : null}
               <Segmented inline label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
-              <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={200} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= 200 && config({ lengthM })} className="lg:max-w-40" />
-              <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={200} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= 200 && config({ depthM })} className="lg:max-w-40" />
+              <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={MAX_GROUND_M} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= MAX_GROUND_M && config({ lengthM })} className="lg:max-w-40" />
+              <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={MAX_GROUND_M} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= MAX_GROUND_M && config({ depthM })} className="lg:max-w-40" />
             </Bar>
             {tab === "model" ? null : (
               <Bar below="never" wrap>

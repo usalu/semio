@@ -1,0 +1,42 @@
+[
+  {
+    "utility": "shapeRect",
+    "press": true,
+    "cancel": false,
+    "samples": [
+      [
+        10,
+        20
+      ],
+      [
+        60,
+        70
+      ]
+    ],
+    "moved": true
+  },
+  {
+    "utility": "shapeEllipse",
+    "press": true,
+    "cancel": true,
+    "samples": [
+      [
+        22,
+        20
+      ]
+    ],
+    "moved": false
+  },
+  {
+    "utility": "shapeLine",
+    "press": false,
+    "cancel": false,
+    "samples": [
+      [
+        35,
+        60
+      ]
+    ],
+    "moved": false
+  }
+]

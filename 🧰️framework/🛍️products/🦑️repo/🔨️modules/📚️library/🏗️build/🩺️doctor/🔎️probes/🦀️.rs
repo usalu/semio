@@ -94,7 +94,26 @@ fn tools_probe(ctx: &Ctx, input: &Input) -> Read {
     let mut tools_facts = Json::obj().with("rows", Json::Arr(rows));
     let locks = wasm_locks(&ctx.root);
     if !locks.is_empty() { tools_facts.set("wasmLocks", Json::Arr(locks)); }
+    let shadows = path_shadows(&ctx.root, &entries, ctx.cancelled.as_ref(), deadline);
+    if !shadows.is_empty() { tools_facts.set("pathShadows", Json::Arr(shadows)); }
     Ok(Outcome::Sections(vec![("tools", tools_facts)]))
+}
+
+/// 🪞️ The tools of the policy list whose first match on the PATH is not the registered pinned executable and answers another version than the pin: a plain `bun` typed in a shell then starts the wrong runtime.
+fn path_shadows(root: &Path, entries: &[tools::DoctorTool], cancel: &(dyn Fn() -> bool + Sync), deadline: u64) -> Vec<Json> {
+    let listed: Vec<String> = semio_framework_repo_doctor::POLICY.g("tools").g("pathShadowed").as_array().iter().map(|row| row.s().to_owned()).collect();
+    entries.iter().filter(|entry| listed.contains(&entry.id)).filter_map(|entry| {
+        let ((pinned_path, _, _), (arguments, pattern), pin) = (entry.command.as_ref()?, entry.probe.as_ref()?, entry.pin_version.as_ref()?);
+        let first = locate(&entry.id)?;
+        let same = fs::canonicalize(&first).ok().zip(fs::canonicalize(pinned_path).ok()).is_some_and(|(left, right)| left == right);
+        if same || cancel() || ports::now() >= deadline { return None; }
+        let mut command = std::process::Command::new(&first);
+        command.args(arguments).current_dir(root);
+        let result = crate::repo_cli::owned_child::capture_output_scoped(command, Duration::from_secs(10), 1 << 20, Some(cancel), || {}).ok();
+        let found = result.filter(|result| result.exit == Some(0)).and_then(|result| capture(pattern, &format!("{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr))));
+        if found.as_ref().is_some_and(|found| pin.starts_with(found.as_str()) || found.starts_with(pin.as_str())) { return None; }
+        Some(Json::obj().with("tool", Json::str(&entry.id)).with("path", Json::str(first.to_string_lossy().into_owned())).with("version", found.into()).with("pinned", Json::str(pin)))
+    }).collect()
 }
 
 /// 🧠️ Where the doctor remembers the version a tool answered, so a warm run spawns nothing for a tool whose files did not change.

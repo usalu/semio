@@ -1,0 +1,9 @@
+# WGPU Started Supported Path Check
+
+The WGPU turn driver still discards PluginDispatchHintV1.onOperationStarted: runQueuedTurn forwards only dispatch.order into serializeWgpuActorCall, and runQueuedTurnSerialized has no dispatch argument. The shared observer in PluginRuntime/📥️invocation-frames/started-operation.ts needs the AppChannel command sequence, callback and current-owner predicate, and observes accepted turn effects without consuming their frames. The React driver invokes it only after acceptUiPatches returns.
+
+This callback has no mounted WGPU caller yet: pluginHandleForBridge exposes handleCommand(instanceId, invocationPack, contextJson, order) and bridgeDispatchHint reconstructs only { order }. A local observer connection would therefore be unused by the mounted shell. Adding a callback to that private JS signature alone would also be unused by Rust and would not provide durable publication or cancellation.
+
+The shell command owner is still held over program.handle_command(...).await in dispatch_session_command_with_view; only after its answer does apply_settled_session_command fold history, interaction output, requested effects and mutations into the shell. A frame-driven Started publication cannot produce a usable task while this borrow holds the action owner. Moving that await into a detached task without retaining and later validating the original input, session and effect custody would falsely settle the input or apply old effects to a new owner.
+
+A supported phase needs the shell command inventory, exact non-lossy owner-qualified publication and frame acceptance together. Cancellation also needs the scoped ingress and correlated effect custody described in wgpu-split-phase-transition.md; a wake or observer by itself does not provide it. No source was changed and no build or test was started in this check.

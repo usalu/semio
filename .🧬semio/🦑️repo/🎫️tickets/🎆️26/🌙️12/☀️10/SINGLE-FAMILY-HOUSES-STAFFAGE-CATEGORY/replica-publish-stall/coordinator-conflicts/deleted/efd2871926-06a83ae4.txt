@@ -1,0 +1,99 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/delete-breaker/ledger/v1",
+ "title": "The delete ledger of the shared worktree replica: the audit record of every batch of own deletes in the store (the trash index of the restore), and the delete intents an agent declares beforehand",
+ "definitions": {
+  "Trash": {
+   "description": "EN: The batches of the last `retentionMilliseconds` name the blobs the blob reclaim keeps, so `repo replica restore` works after the journal segments are retired. DE: Die Stapel der letzten `retentionMilliseconds` nennen die Blobs, die die Blob-Rückgewinnung behält, damit `repo replica restore` auch nach dem Abbau der Journal-Segmente geht.",
+   "const": {"retentionMilliseconds": 86400000}
+  },
+  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+  "Path": {"type": "string", "minLength": 1, "maxLength": 1024},
+  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Reason": {"enum": ["within-limits", "intent"]},
+  "Header": {
+   "description": "EN: The first line of `<store>/v1/deletes/<origin>/<id>.jsonl`: who deleted how many paths when and under which audit (`reason` intent names the intent in `intent`, the agent in `process` and the declared reason in `note`). DE: Die erste Zeile von `<store>/v1/deletes/<origin>/<id>.jsonl`: wer wann wie viele Pfade unter welchem Audit gelöscht hat.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "id", "origin", "sample", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[0-9a-z]+-[0-9a-f]{6}$"},
+    "origin": {"$ref": "#/definitions/Origin"},
+    "machine": {"type": "string", "maxLength": 255},
+    "pid": {"$ref": "#/definitions/Count"},
+    "reason": {"$ref": "#/definitions/Reason"},
+    "process": {"type": "string", "maxLength": 255},
+    "intent": {"type": "string", "maxLength": 255},
+    "note": {"type": "string", "maxLength": 1024},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "count": {"$ref": "#/definitions/Count"},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}
+   }
+  },
+  "Row": {
+   "description": "EN: One deleted path: the sha256 of its content (`null` when the replica knew none), and what to put back: a file with its executable mode or a link with its target. DE: Ein gelöschter Pfad: der sha256 seines Inhalts (`null`, wenn die Replik keinen kannte) und was zurückzulegen ist.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["base", "path"],
+   "properties": {
+    "path": {"$ref": "#/definitions/Path"},
+    "base": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]},
+    "kind": {"enum": ["file", "link"]},
+    "executable": {"type": "boolean"},
+    "target": {"type": "string", "minLength": 1}
+   }
+  },
+  "Intent": {
+   "description": "EN: A declared delete (`repo replica intend`): `origin` may delete up to `maximum` paths at or below `prefix` until `untilMs`; the batch that uses it is audited as `intent`. DE: Ein angekündigtes Löschen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "maximum", "origin", "prefix", "reason", "untilMs", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[0-9a-z]+-[0-9a-f]{6}$"},
+    "origin": {"$ref": "#/definitions/Origin"},
+    "prefix": {"$ref": "#/definitions/Path"},
+    "maximum": {"type": "integer", "minimum": 1, "maximum": 10000000},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "untilMs": {"$ref": "#/definitions/Count"},
+    "reason": {"type": "string", "maxLength": 1024},
+    "agent": {"type": "string", "maxLength": 255}
+   }
+  },
+  "Batch": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["header", "name", "rows"],
+   "properties": {
+    "name": {"type": "string"},
+    "header": {"$ref": "#/definitions/Header"},
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}}
+   }
+  },
+  "Case": {
+   "description": "EN: A store of batches and the questions asked of it: the batches listed since `sinceMs` (newest first) and the blobs the trash keeps at `nowMs`. DE: Ein Speicher mit Stapeln und die Fragen an ihn.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["batches", "name", "nowMs", "listSinceMs"],
+   "properties": {
+    "name": {"type": "string"},
+    "batches": {"type": "array", "items": {"$ref": "#/definitions/Batch"}},
+    "nowMs": {"$ref": "#/definitions/Count"},
+    "listSinceMs": {"$ref": "#/definitions/Count"},
+    "listed": {"type": "array", "items": {"type": "string"}},
+    "trash": {"type": "array", "items": {"$ref": "#/definitions/Sha256"}}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["cases", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}}
+   }
+  }
+ }
+}

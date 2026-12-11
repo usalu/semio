@@ -6,5 +6,5 @@ A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 case "$1" in 2d) DIR="$A/◻️2d";; 3d) DIR="$A/🧊️3d";; fw) DIR="/c/semio/🧰️framework";; esac
 LOG="$T/🗑️generated/hang/law-$5.log"
 if [ "$3" = "--lib" ]; then SEL="--lib"; else SEL="--test $3"; fi
-(cd "$DIR" && CARGO_TARGET_DIR='C:\t\hang' cargo test -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p "$2" $SEL -- --nocapture "$4") > "$LOG" 2>&1
+(cd "$DIR" && CARGO_TARGET_DIR='C:\t\hang' cargo test -j 3 -p "$2" $SEL -- --nocapture "$4") > "$LOG" 2>&1
 echo "rc=$?" >> "$LOG"

@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.framework.operation-host-receipt.v1",
+  "title": "Operation Host Terminal Receipt",
+  "description": "A shell-authenticated terminal document-load result for the exact producer effect. The receiving guest owns the actor and activation authority; the token alone is not authentication. The guest assigns its own lifecycle cursor after admitting this immutable receipt. Wire encoding is the UTF-8 marker semio.operation-document-outcome.v1 followed by NUL, then receiver u32, operation u64, generation u64, sequence u32 in little endian, attempt u8, and outcome u8 (ready=0, cancelled=1, fault=2, superseded=3). Exact length is required. Guest acknowledgement has the identical 26-byte body and uses the distinct marker semio.operation-document-outcome-ack.v1 followed by NUL. A cancel request uses semio.operation-document-cancel.v1 followed by NUL and the same 25-byte token body, with no outcome byte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiver",
+    "operation",
+    "generation",
+    "sequence",
+    "attempt",
+    "outcome"
+  ],
+  "properties": {
+    "receiver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "operation": {
+      "$ref": "#/definitions/u64"
+    },
+    "generation": {
+      "$ref": "#/definitions/u64"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "outcome": {
+      "enum": [
+        "ready",
+        "cancelled",
+        "fault",
+        "superseded"
+      ]
+    }
+  },
+  "definitions": {
+    "u64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    }
+  }
+}

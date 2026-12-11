@@ -1,0 +1,10 @@
+name	visual_access	visual_report	measurement_access	measurement_report	expected_visual	expected_measurement
+complete	accessible	Walkthrough V4	accessible	Test M2	Info	Info
+only-visual	accessible	Walkthrough V4	accessible		Info	UnverifiedBasis
+only-measurement	accessible		accessible	Test M2	UnverifiedBasis	Info
+not-yet	accessible		accessible		UnverifiedBasis	UnverifiedBasis
+finished-building	covered	Final handover V8	covered	Final pressure test M7	UnverifiedBasis	UnverifiedBasis
+unknown-access	unknown	V4	unknown	M2	UnverifiedBasis	UnverifiedBasis
+blank	accessible	    	accessible	  	UnverifiedBasis	UnverifiedBasis
+unrecognised	partial	V4	partial	M2	UnverifiedBasis	UnverifiedBasis
+different-stages	accessible	Walkthrough V4	covered	Final test F6	Info	UnverifiedBasis

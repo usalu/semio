@@ -1,15 +1,16 @@
 import {INDEX_BASE_V1,INDEX_PREFIX_V1,gitStateV1,indexRealmV1,normaliseGitConfigV1,resolveGitV1,stageHealthV1,verifyIndexV1} from "../../🌿️git/🟦️.ts";
 import {tornVerdictV1,zeroFileV1} from "../⚓️durable/🟦️.ts";
-import {blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
+import {blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetEventV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
 import {readAccessV1} from "../../🔐️access/🟦️.ts";
 import {cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pruneSnapshotsV1,reclaimBlobsV1,reclaimLitterV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,storeReportV1,type CompactionSettingsV1,type ReclaimResultV1,type SnapshotRefV1,withCompactionLockV1,writeCompactionRecordV1} from "../../🗜️compaction/🟦️.ts";
 import {canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,maximumWaitMsV1,readRefusalsV1,type CanaryLimitsV1,type CanaryPeerV1,type CanaryTrackerV1,type CanaryVerdictV1} from "../../🚦️canary/🟦️.ts";
 import {compileIgnoreV1,hashFileV1,scanSharedV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
 import {NO_REFUSED_PATHS_V1,codeDirectoryV1,existingCompanionsV1,importClosureV1,listStoreCodeV1,moduleSourcesV1,readBeatV1,readHealthV1,readRefusedPathsV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
-import {readAttestationV1,readAttestationsV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
+import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
 import {packLocalV1} from "../🧷️packgate/🟦️.ts";
 import {machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {fallbackCodeV1,PUBLISH_FLOOR_POLICY_V1,heldReleaseVerdictV1,publishGateVerdictV1,type PublishObservationV1} from "../../🎣️tiers/🟦️.ts";
 import {createHash} from "node:crypto";
 import {createReadStream,type Stats} from "node:fs";
 import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
@@ -17,7 +18,7 @@ import {tmpdir} from "node:os";
 import {join,relative,resolve,sep} from "node:path";
 import {judgeApplyV1,readApplySpaceV1} from "../🛑️apply-guard/🟦️.ts";
 import {trashHashesV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
-import {Bits,ReplicaFoundV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
+import {Bits,ReplicaFoundV1,heldFoldV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
 
 const segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,driftLimit=1000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048;
 /** 🌱️ Seeds the store from the first machine: creates the store directories, keeps Spotlight out of the store (it lives on the seeding machine's disk, where every published blob and code snapshot would otherwise queue an import in `mds_stores`), and publishes the whole shared tree with batched events, reporting done/total. */
@@ -29,8 +30,25 @@ export async function seedV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
  try{return await publishOnceV1(replica,signal);}finally{await closeReplicaV1(replica);}
 }
 
-export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1,now:()=>number):Promise<Readonly<{cursors:Record<string,FleetCursorV1>;hlc:string}>>{
- const snapshot=await readNewestSnapshotV1(storeRoot,undefined,()=>{manifest.clear();return manifest;}),cursors:Record<string,FleetCursorV1>={...snapshot?.cursors},origins=await listOriginsV1(storeRoot);
+/** 🔓️ How a fold of the whole store treats the origins the publish gate holds: they are folded after every other origin, so the manifest already holds the heads their puts are judged against, and only the puts `release` lets through are applied (a held origin's base-less stale tree never wins a rebuild). */
+export type HeldFoldV1=Readonly<{isHeld:(origin:string)=>Promise<boolean>;release:(origin:string,events:readonly FleetEventV1[],manifest:CompactTableV1)=>readonly FleetEventV1[]}>;
+
+/** 🔓️ The held-origin rule of a fold that has no replica (status, verify, compact, bootstrap, consolidate): the gate verdict comes from the attestation of the origin, and a put is released when it is no stale tree against the head of the fold so far (`heldReleaseVerdictV1`, no ring). */
+export function storeHeldFoldV1(storeRoot:string):HeldFoldV1{
+ return {
+  isHeld:async origin=>!publishGateVerdictV1(await readPublishObservationV1(storeRoot,origin).catch(():PublishObservationV1=>({state:"unreadable"})),PUBLISH_FLOOR_POLICY_V1.minimumPublishCode,false,fallbackCodeV1()).admit,
+  release:(_origin,events,manifest)=>events.filter(event=>{
+   if(event.operation!=="put"||event.sha256===undefined||event.path.startsWith(".git/")||event.path===".cache/f"||event.path.startsWith(".cache/f/"))return false;
+   const id=manifest.book.find(event.path),head=id!==undefined&&manifest.live(id)&&manifest.operationAt(id)==="put"?manifest.shaAt(id):null;
+   return heldReleaseVerdictV1([],head,event.sha256,event.base??null)==="release";
+  }),
+ };
+}
+
+export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1,now:()=>number,held:HeldFoldV1):Promise<Readonly<{cursors:Record<string,FleetCursorV1>;hlc:string}>>{
+ const snapshot=await readNewestSnapshotV1(storeRoot,undefined,()=>{manifest.clear();return manifest;}),cursors:Record<string,FleetCursorV1>={...snapshot?.cursors},listed=await listOriginsV1(storeRoot),holds=new Set<string>();
+ for(const origin of listed)if(await held.isHeld(origin))holds.add(origin);
+ const origins=[...listed.filter(origin=>!holds.has(origin)),...listed.filter(origin=>holds.has(origin))];
  let hlc=snapshot?.hlc??"";
  for(const [index,origin] of origins.entries()){
   signal?.throwIfAborted();
@@ -57,7 +75,7 @@ export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:A
    }
    const wall=now(),taken=admit(read,cursors[origin],wall),before=cursors[origin];
    if(taken.late!==undefined)sink({version:1,...skew(taken.late,origin,wall)});
-   foldEventsV1(manifest,taken.events);
+   foldEventsV1(manifest,holds.has(origin)?held.release(origin,taken.events,manifest):taken.events);
    for(const event of taken.events)if(event.hlc>hlc)hlc=event.hlc;
    if(taken.cursor!==undefined)cursors[origin]=taken.cursor;
    const after=cursors[origin];
@@ -69,8 +87,8 @@ export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:A
 }
 
 /** 🧮️ Folds the store to one manifest: the newest snapshot (streamed), then every event after its cursors, read one segment at a time; an origin is folded only up to its first event more than 60 s ahead of the wall clock (reported as `clock-skew`), and its cursor stays in front of that event, so snapshots and compaction never pass it. The manifest is a compact table that behaves like a `Map`. */
-export async function foldStoreV1(storeRoot:string,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now):Promise<StoreFoldV1>{
- const manifest=new CompactTableV1(new ReplicaBookV1(),false),{cursors,hlc}=await foldInto(storeRoot,manifest,signal,sink,now);
+export async function foldStoreV1(storeRoot:string,held:HeldFoldV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now):Promise<StoreFoldV1>{
+ const manifest=new CompactTableV1(new ReplicaBookV1(),false),{cursors,hlc}=await foldInto(storeRoot,manifest,signal,sink,now,held);
  return {manifest,cursors,hlc};
 }
 
@@ -83,7 +101,7 @@ export async function joinV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
   await normaliseGitConfigV1(settings.worktree,undefined,signal);
   let adopted=0;
   if(replica.files.size===0&&replica.queue.size===0){
-   const folded=await foldInto(settings.storeRoot,replica.manifest,signal,sink,settings.now),{manifest,files,book}=replica;
+   const folded=await foldInto(settings.storeRoot,replica.manifest,signal,sink,settings.now,heldFoldV1(replica)),{manifest,files,book}=replica;
    Object.assign(replica.cursors,folded.cursors);
    if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,settings.now());}catch{}}
    const rules=manifest.get(".gitignore");
@@ -135,7 +153,7 @@ export class JoinRefusedV1 extends Error{
 export async function snapshotV1(storeRoot:string,originId:string,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<SnapshotResultV1|undefined>{
  requireOriginIdV1(originId);
  let incomplete=false;
- const folded=await foldStoreV1(storeRoot,signal,event=>{if(event.event==="rejoin-required")incomplete=true;sink(event);});
+ const folded=await foldStoreV1(storeRoot,storeHeldFoldV1(storeRoot),signal,event=>{if(event.event==="rejoin-required")incomplete=true;sink(event);});
  if(incomplete){sink({version:1,event:"refused",stage:"snapshot",reason:"rejoin-required"});return undefined;}
  if(folded.hlc===""||folded.manifest.size===0)return undefined;
  const existing=join(storePathsV1(storeRoot).snapshots,originId,`${folded.hlc}.json`);
@@ -179,7 +197,7 @@ export async function compactV1(storeRoot:string,originId:string,retentionDays:n
  const staging=await reclaimStagingV1(storeRoot,{olderThanMilliseconds:staleStagingMilliseconds,now:now()});
  bytes+=staging.bytes;
  if(snapshot===undefined)return {snapshot,segments,blobs,snapshots,staging:staging.files,bytes};
- const folded=await foldStoreV1(storeRoot,signal,track),own=(await snapshotCursors(snapshot.file))[originId],directory=join(store.origins,originId,"segments");
+ const folded=await foldStoreV1(storeRoot,storeHeldFoldV1(storeRoot),signal,track),own=(await snapshotCursors(snapshot.file))[originId],directory=join(store.origins,originId,"segments");
  if(own!==undefined&&!incomplete){
   for(const name of await readdir(directory).catch(()=>[] as string[])){
    if(!segmentPattern.test(name)||Number(name.slice(0,12))>=own.segment)continue;
@@ -239,7 +257,7 @@ export async function fleetCompactV1(storeRoot:string,originId:string,settings:C
   }else ref=(await listSnapshotsV1(storeRoot))[0];
   if(ref===undefined)return {...blank,skipped:"nosnapshot"};
   const referenced=new Set<string>(),entries=await scanSnapshotV1(ref.file,ref.hlc,options.blobs===false?undefined:sha=>{referenced.add(sha);});
-  const plan=await planRetirementV1(storeRoot,ref,{now:now(),safetyMilliseconds:safety,staleMilliseconds:stale,signal});
+  const plan=await planRetirementV1(storeRoot,ref,{now:now(),safetyMilliseconds:safety,staleMilliseconds:stale,behindEvents:settings.catchUpEvents,signal});
   let segments=plan.segments,segmentBytes=plan.bytes,reclaimed:ReclaimResultV1={scanned:0,blobs:0,bytes:0,pending:0,pendingBytes:0,restored:0,aborted:false},snapshots=0;
   if(mode==="apply"){const removed=await retireSegmentsV1(storeRoot,plan,{signal,progress:(done,total)=>sink({version:1,event:"progress",stage:"retire",done,total})});segments=removed.segments;segmentBytes=removed.bytes;}
   if(options.blobs!==false)reclaimed=await reclaimBlobsV1(storeRoot,ref,{now:now(),safetyMilliseconds:safety,apply:mode==="apply",signal,referenced,progress:(done,total,blobs,bytes)=>sink({version:1,event:"progress",stage:"reclaim",done,total,count:blobs,bytes})});
@@ -273,6 +291,33 @@ export function autoCompactV1(replica:ReplicaV1,signal?:AbortSignal):Promise<voi
  })().catch(error=>{if(signal?.aborted!==true)noteOnce(replica,`compaction:${messageOf(error)}`,{event:"error",stage:"compaction",message:messageOf(error)});}).finally(()=>{compacting.delete(replica);});
 }
 
+/** 🧮️ Counts drift rows by kind and path prefix (`.git/<directory>` below `.git/`, else the first path segment), sorted by kind then prefix. */
+export function driftSummaryV1(rows:readonly Drift[]):readonly Readonly<{kind:string;prefix:string;count:number}>[]{
+ const counts=new Map<string,number>();
+ for(const row of rows){
+  const parts=row.path.split("/"),prefix=parts[0]===".git"&&parts.length>2?`.git/${parts[1]}`:parts[0]!;
+  const key=`${row.kind}\u0000${prefix}`;
+  counts.set(key,(counts.get(key)??0)+1);
+ }
+ return [...counts].map(([key,count])=>{const [kind,prefix]=key.split("\u0000");return {kind:kind!,prefix:prefix!,count};}).sort((left,right)=>left.kind===right.kind?(left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0):left.kind<right.kind?-1:1);
+}
+
+const looseObjectV1=/^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
+
+/** 📦️ The ids among `ids` that the local git object database holds (a loose object that a local consolidation packed away is still held, so its missing loose file is no drift); one `git cat-file --batch-check`, empty when git cannot answer. */
+async function packedObjectsV1(worktree:string,ids:readonly string[]):Promise<ReadonlySet<string>>{
+ const {spawn}=await import("node:child_process");
+ return await new Promise(resolve=>{
+  const held=new Set<string>();let buffer="";
+  const child=spawn("git",["-C",worktree,"cat-file","--batch-check"],{stdio:["pipe","pipe","ignore"]});
+  child.on("error",()=>resolve(new Set()));
+  child.stdout.on("data",chunk=>{buffer+=String(chunk);});
+  child.on("close",()=>{for(const line of buffer.split("\n")){const [id,kind]=line.split(" ");if(id!==undefined&&kind!==undefined&&kind!=="missing")held.add(id);}resolve(held);});
+  child.stdin.on("error",()=>{});
+  child.stdin.end(ids.join("\n")+"\n");
+ });
+}
+
 /** 🔍️ Rehashes the local shared tree and compares it with the persisted state and with the folded store; the drift list is empty exactly when all three agree on every shared path. A path the pack gate keeps on its machine (see `packLocalV1`) is not shared, as for the running replica, even when the store still holds an entry of it. Every entry is compared as soon as it is hashed, so the tree is never held as hashes. */
 export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<VerifyReportV1>{
  const settings=settle(options),paths=localPathsV1(settings.worktree),tables=tablesV1(),{book,files,manifest,queue}=tables;
@@ -280,9 +325,10 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
  const fleetPacks=():boolean=>{if(packs===undefined){packs=false;for(const id of manifest.ids())if(manifest.operationAt(id)==="put"){const name=book.name(id);if(name.startsWith(".git/objects/pack/")&&name.endsWith(".pack")){packs=true;break;}}}return packs;};
  const ignore=guarded(compileIgnoreV1(await readIgnoreText(paths)),path=>packLocalV1(path,pack=>manifest.get(pack)?.operation==="put",fleetPacks,settings.worktree));
  await loadLocal(paths,tables);
- await foldInto(settings.storeRoot,manifest,signal,sink,settings.now);
+ await foldInto(settings.storeRoot,manifest,signal,sink,settings.now,storeHeldFoldV1(settings.storeRoot));
  const found=new ReplicaFoundV1(book),seen=new Bits(),drifted=new Bits(),drift:Drift[]=[],links=settings.symlinks??await linksWork(paths.tmp);
  const {refused}=await scanSharedV1(settings.worktree,ignore,signal,entry=>{found.push(entry);});
+ const loose:Drift[]=[];
  let total=0;
  for(let index=0;index<found.length;index++)if((found.flags[index]!&1)===0)total++;
  let hashed=0;
@@ -303,7 +349,8 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
    if(entry.kind!=="link"||entry.target!==manifest.targets.get(id!))drift.push({path,kind:"target",expected:manifest.targets.get(id!),actual:entry.target??"file"});else bad=false;
   }else if(entry.kind!=="file"||sha===undefined||!manifest.shaIs(id!,sha)){
    const torn=sha!==undefined&&tornVerdictV1({operation:"put",bytes:manifest.bytes[id!],sha256:manifest.shaAt(id!)},{bytes,sha256:sha,zero:await zeroFileV1(absolute(settings.worktree,path)).catch(()=>false)})==="restore";
-   drift.push({path,kind:torn?"torn":"content",expected:manifest.shaAt(id!),actual:sha??"link"});
+   const row:Drift={path,kind:torn?"torn":"content",expected:manifest.shaAt(id!),actual:sha??"link"};
+   if(looseObjectV1.test(path))loose.push(row);else drift.push(row);
   }
   else bad=false;
   if(bad){if(id!==undefined)drifted.mark(id);return;}
@@ -317,8 +364,14 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
   if(seen.has(id)||operation==="delete"||!sharedV1(path,false,ignore))continue;
   if(files.live(id)&&files.operationAt(id)==="delete"&&files.sameHlcAs(manifest,id))continue;
   if(operation==="link"&&!links)continue;
-  drift.push({path,kind:"missing-local",expected:operation==="put"?manifest.shaAt(id):manifest.targets.get(id)});
+  const row:Drift={path,kind:"missing-local",expected:operation==="put"?manifest.shaAt(id):manifest.targets.get(id)};
+  if(operation==="put"&&looseObjectV1.test(path))loose.push(row);else drift.push(row);
   drifted.mark(id);
+ }
+ let pruned=0;
+ if(loose.length>0){
+  const name=(row:Drift):string=>row.path.slice(".git/objects/".length).replace("/",""),held=await packedObjectsV1(settings.worktree,loose.map(name));
+  for(const row of loose){if(held.has(name(row)))continue;if(row.kind==="missing-local")pruned++;else drift.push(row);}
  }
  for(const id of files.ids()){
   if(seen.has(id)||drifted.has(id)||queue.hasId(id)||files.operationAt(id)==="delete"||indexRealmV1(book.name(id))||ignore.local?.(book.name(id))===true||(files.operationAt(id)==="link"&&!links))continue;
@@ -326,8 +379,9 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
  }
  const stage=await verifyIndexV1({worktree:settings.worktree,server:false,archivist:`${settings.groupId}-server`,now:settings.now,base:()=>manifest.get(INDEX_BASE_V1),each:visit=>{for(const id of manifest.ids()){const path=book.name(id);if(path.startsWith(INDEX_PREFIX_V1))visit(path,manifest.entryAt(id));}},held:()=>{},pending:()=>new Map(),emit:async()=>undefined,settle:()=>{},enqueue:()=>{},say:()=>{}},signal);
  if(!stage.ok)drift.push({path:".git/index",kind:"content",expected:stage.expected??undefined,actual:stage.actual??undefined});
- drift.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
- return {version:1,ok:drift.length===0,checked:found.length,total:drift.length,truncated:drift.length>driftLimit,drift:drift.slice(0,driftLimit),refusedTotal:refused.length,refused:refused.slice(0,driftLimit)};
+ const git=(path:string):number=>path.startsWith(".git/")?1:0;
+ drift.sort((left,right)=>git(left.path)-git(right.path)||(left.path<right.path?-1:left.path>right.path?1:0));
+ return {version:1,ok:drift.length===0,checked:found.length,total:drift.length,truncated:drift.length>driftLimit,drift:drift.slice(0,driftLimit),summary:[...driftSummaryV1(drift),...pruned>0?[{kind:"pruned-loose",prefix:".git/objects",count:pruned}]:[]],refusedTotal:refused.length,refused:refused.slice(0,driftLimit)};
 }
 
 async function countLines(file:string,start:number,end:number):Promise<number>{

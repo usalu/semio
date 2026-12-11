@@ -130,3 +130,18 @@ pub(in crate::standards::v_ecma_376::subsets::base::io) fn pack_limits(limits: &
         ..SqliteDatabaseLimits::default()
     }
 }
+
+pub(in crate::standards::v_ecma_376::subsets::base::io) fn decode_source(source:&dyn semio_framework_value::ByteReadSource, control:&mut SqliteSnapshotControl<'_>)->Result<XlsxSnapshot,ValueError>{
+ let limits=control.limits();
+ if source.byte_len()>limits.max_file_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"XLSX native input exceeds caller file ceiling"));}
+ let header=b"\x89SEM\r\n\x1a\n\x12\x00\x00\x00stdio.xlsx.pack v1";
+ if source.byte_len()<header.len()||header.iter().enumerate().any(|(i,byte)|source.byte_at(i)!=Some(*byte)){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"XLSX native header differs"));}
+ let mut observer=|_|true;let mut native=NativeDecodeControl::new(limits.max_allocation_bytes,&mut observer);native.begin_stage(source.byte_len()-header.len())?;
+ let mut reader=semio_s_artifact_stdio_zip::opc::native::OpcPagedReader{source,position:header.len(),rows:0,limits,control:&mut native};
+ reader.rows(1)?;if reader.byte()?!=1{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"XLSX native revision differs"));}
+ let schema=reader.string()?;let opc=reader.package()?;let count=usize::try_from(reader.unsigned()?).map_err(|_|ValueError::new(ValueRefusalKind::InvalidValue,"XLSX native part length exceeds platform width"))?;reader.rows(count)?;
+ let mut parts=Parts(reader.control.allocate_vec::<XlsxXmlPart>(count)?);
+ for _ in 0..count{let path=reader.string()?;let content_type=reader.string()?;let document=reader.document()?;parts.0.push(XlsxXmlPart{path,content_type,document});}
+ if reader.position!=source.byte_len(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"XLSX native input has trailing fields"));}
+ reader.control.checkpoint()?;Ok(XlsxSnapshot{schema,opc,xml_parts:std::mem::take(&mut parts.0)})
+}

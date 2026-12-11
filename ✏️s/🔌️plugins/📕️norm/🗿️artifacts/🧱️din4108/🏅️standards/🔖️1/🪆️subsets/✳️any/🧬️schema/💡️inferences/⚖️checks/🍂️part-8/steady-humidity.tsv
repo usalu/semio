@@ -1,0 +1,15 @@
+source	indoor_c	surface_c	indoor_rh	expected
+Log A	20	13	50	info
+Log A	20	13	52	warning
+Log B	20	10	50	warning
+Log B	20	10	40	info
+Log C	20	20	80	info
+Log C	20	20	80.01	warning
+Log D	20	25	99	info
+Log E	10	50	100	info
+Log F	20	15	0	info
+Log G	20	15	101	unverified
+Log G	20	15	-1	unverified
+Log H	20	-1	50	unverified
+Log H	20		50	unverified
+	20	15	50	unverified

@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","title":"Development Hub Module Source","type":"object","additionalProperties":false,"required":["source"],"properties":{"source":{"const":"external-hub"}}}

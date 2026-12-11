@@ -1,4 +1,4 @@
-//! 🧷️ The pack gate of a replica: a pack the fleet does not hold, that the consolidator did not authorise, stays on its machine (never scanned, never published, its deletion never published); the same rules as the TypeScript gate, checked against the shared membership cases.
+//! 🧷️ The pack gate of a replica (and, in `loose`, the drain of loose objects a kept pack holds): a pack the fleet does not hold, that the consolidator did not authorise, stays on its machine (never scanned, never published, its deletion never published); the same rules as the TypeScript gate, checked against the shared membership cases.
 //! @see ./🟦️.ts
 //! @see ./🧪️tests/🦀️.rs
 
@@ -49,6 +49,9 @@ pub fn retire_allowed(path: &str, authorisation: &Authorisation) -> bool {
     if !path.starts_with(".git/objects/") { return true; }
     pack_parts(path).is_some_and(|(stem, _)| authorisation.retire.contains(&stem))
 }
+
+#[path = "🪨️loose/🦀️.rs"]
+pub mod loose;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

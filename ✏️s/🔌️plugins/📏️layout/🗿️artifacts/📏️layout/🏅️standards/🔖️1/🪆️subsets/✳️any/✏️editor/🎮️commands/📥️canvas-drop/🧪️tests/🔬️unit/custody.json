@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "artifactRef": "",
+      "proxyDataUrl": "",
+      "state": "missing"
+    },
+    {
+      "artifactRef": "",
+      "proxyDataUrl": "data:image/png;base64,AA==",
+      "state": "missing"
+    },
+    {
+      "artifactRef": "asset",
+      "proxyDataUrl": "",
+      "state": "ready"
+    },
+    {
+      "artifactRef": "asset",
+      "proxyDataUrl": "data:image/png;base64,AA==",
+      "state": "ready"
+    }
+  ]
+}

@@ -2166,6 +2166,79 @@
       "example": 0.03
     },
     {
+      "key": "pipe_alignment_basis",
+      "scope": "C98-28",
+      "kind": "choice",
+      "en": "Potential ground rupture area identified",
+      "de": "Möglicher Bodenbruchbereich bestimmt",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Area and applicability unconfirmed",
+          "de": "Bereich und Anwendbarkeit unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Pipeline in a potential ground rupture area",
+          "de": "Rohrleitung im möglichen Bodenbruchbereich"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "pipe_alignment_route",
+      "scope": "C98-28",
+      "kind": "choice",
+      "en": "Alignment through the potential rupture area",
+      "de": "Rohrleitungsführung im möglichen Bodenbruchbereich",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Alignment evidence unconfirmed",
+          "de": "Nachweis der Rohrleitungsführung unbestätigt"
+        },
+        {
+          "value": "aligned",
+          "en": "Relatively straight without sharp changes of direction or elevation",
+          "de": "Relativ geradlinig ohne scharfe Richtungs- oder Höhenänderungen"
+        },
+        {
+          "value": "concern",
+          "en": "Sharp changes or non-straight sections identified",
+          "de": "Scharfe Änderungen oder nicht geradlinige Abschnitte festgestellt"
+        }
+      ],
+      "example": "aligned"
+    },
+    {
+      "key": "pipe_alignment_fittings",
+      "scope": "C98-28",
+      "kind": "choice",
+      "en": "Potentially anchoring fittings in the rupture area",
+      "de": "Möglicherweise verankernde Formstücke im Bodenbruchbereich",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Fittings evidence unconfirmed",
+          "de": "Nachweis zu Formstücken unbestätigt"
+        },
+        {
+          "value": "avoided",
+          "en": "Anchoring field bends, elbows and flanges avoided where possible",
+          "de": "Verankernde Feldbögen, Krümmer und Flansche soweit möglich vermieden"
+        },
+        {
+          "value": "concern",
+          "en": "Potentially anchoring fittings require review",
+          "de": "Möglicherweise verankernde Formstücke erfordern Prüfung"
+        }
+      ],
+      "example": "avoided"
+    },
+    {
       "key": "pipe_fault_basis",
       "scope": "C98-22",
       "kind": "choice",
@@ -2438,6 +2511,75 @@
       "unit": "Pa",
       "unitId": "Pascal",
       "example": 10000.0
+    },
+    {
+      "key": "pipe_burial_basis",
+      "scope": "C98-29",
+      "kind": "choice",
+      "en": "Buried pipeline fault-crossing evidence",
+      "de": "Nachweis der erdverlegten Rohrleitung an der Verwerfungsquerung",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Crossing and project evidence unconfirmed",
+          "de": "Querung und Projektnachweise unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Applicable buried pipeline and crossing documented",
+          "de": "Anwendbare erdverlegte Rohrleitung und Querung dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "pipe_burial_selected",
+      "scope": "C98-29",
+      "kind": "number",
+      "en": "Selected burial depth",
+      "de": "Gewählte Verlegetiefe",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 1.0
+    },
+    {
+      "key": "pipe_burial_practical",
+      "scope": "C98-29",
+      "kind": "number",
+      "en": "Lowest practical project burial depth",
+      "de": "Niedrigste praktisch mögliche Verlegetiefe des Projekts",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 1.0
+    },
+    {
+      "key": "pipe_burial_friction",
+      "scope": "C98-29",
+      "kind": "choice",
+      "en": "Project evidence for pipe-soil interface friction",
+      "de": "Projektnachweis zur Reibung an der Rohr-Boden-Grenzfläche",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Interface evidence unconfirmed",
+          "de": "Grenzflächennachweis unbestätigt"
+        },
+        {
+          "value": "reduced",
+          "en": "Reduced friction documented, for example by hard smooth coating",
+          "de": "Verminderte Reibung dokumentiert, zum Beispiel durch harte glatte Beschichtung"
+        },
+        {
+          "value": "concern",
+          "en": "Friction reduction requires review",
+          "de": "Verminderung der Reibung ist zu prüfen"
+        }
+      ],
+      "example": "reduced"
     }
   ]
 }

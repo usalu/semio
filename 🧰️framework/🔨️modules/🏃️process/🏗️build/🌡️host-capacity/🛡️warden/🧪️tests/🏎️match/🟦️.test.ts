@@ -4,7 +4,7 @@
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {classifyWardenSubjectsV1,hostWardenMatchEvaluationsV1,HOST_WARDEN_TABLES_V1,shortenWardenBunRuntimeV1,wardenOwnerLabelV1,wardenTreeV1,type HostWardenRowV1} from "../../🟦️.ts";
+import {classifyWardenSubjectsV1,hostWardenMatchEvaluationsV1,HOST_WARDEN_TABLES_V1,shortenWardenBunRuntimeV1,unadmittedWardenRootsV1,wardenOwnerLabelV1,wardenTreeV1,type HostWardenRowV1} from "../../🟦️.ts";
 import sample from "./🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schema=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url));
@@ -84,4 +84,19 @@ test("the tree of the state shortens long command lines after it chose its rows 
 
 test("the owner label equals the oracle by code points",()=>{
  expect(sample.labels.map(item=>wardenOwnerLabelV1(item.command,item.prefixes))).toEqual(model<string>("labels"));
+});
+
+test("the incident tree of 2026-12-10: an agent's direct script below the repository runtime is an unadmitted script subject, the agent app, its shell, the launcher and the reaper are not",()=>{
+ const bun="/Users/x/Library/Caches/semio/runtimes/bun/ab/bun",rows:HostWardenRowV1[]=[init,
+  {...rowOf(10,"/Applications/Claude.app/Contents/MacOS/Claude"),parent:1},
+  {...rowOf(11,"/bin/zsh -c source /Users/x/.claude/shell-snapshots/s.sh && eval 'bun r3-validate.ts'"),parent:10},
+  {...rowOf(12,`${bun} r3-validate.ts --file ${sample.workspace}/a.json --volumes`),parent:11,memoryKilobytes:1032192,elapsedSeconds:59},
+  {...rowOf(13,`${bun} ${sample.workspace}/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/📜️script.ts 12`),parent:12},
+  {...rowOf(20,`${bun} ${sample.workspace}/script.ts repo capacity run -- bun x.ts`),parent:11},
+ ];
+ const subjects=classifyWardenSubjectsV1(rows,HOST_WARDEN_TABLES_V1,{workspaces:[sample.workspace]});
+ expect(subjects.map(subject=>[subject.pid,subject.kind,subject.admission,subject.canSuspend,subject.signal])).toEqual([[12,"script",512,false,"SIGTERM"]]);
+ expect(subjects[0]!.megabytes,"the reaper below the script is counted in its tree").toBe(1010);
+ expect(unadmittedWardenRootsV1(rows,subjects,[]).map(subject=>subject.pid)).toEqual([12]);
+ expect(unadmittedWardenRootsV1(rows,subjects,[{pid:11}]).map(subject=>subject.pid),"a script below a granted ancestor is covered by its grant").toEqual([]);
 });

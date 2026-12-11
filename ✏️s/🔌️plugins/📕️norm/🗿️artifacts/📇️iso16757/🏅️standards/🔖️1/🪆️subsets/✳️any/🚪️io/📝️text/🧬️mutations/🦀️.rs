@@ -34,6 +34,8 @@ use semio_s_artifact_norm_iso16757_mut_selection::remove_part_number_input::muta
 use semio_s_artifact_norm_iso16757_mut_selection::remove_selection_constraint::mutation::RemoveSelectionConstraint;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_catalogue::mutation::RenameCatalogue;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_manufacturer::mutation::RenameManufacturer;
+use semio_s_artifact_norm_iso16757_mut_catalogue::change_manufacturer_id::mutation::ChangeManufacturerId;
+use semio_s_artifact_norm_iso16757_mut_products::set_product_type5_evidence::mutation::SetProductType5Evidence;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product::mutation::RenameProduct;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product_group::mutation::RenameProductGroup;
 use semio_s_artifact_norm_iso16757_mut_selection::replace_part_number_rule::mutation::ReplacePartNumberRule;
@@ -163,12 +165,14 @@ fn print_iso16757_mutation(mutation: &Iso16757Mutation) -> String {
         Iso16757Mutation::RemoveSelectionConstraint(p) => format!("remove-selection-constraint index={}", enc_usize(p.index)),
         Iso16757Mutation::RenameCatalogue(p) => format!("rename-catalogue new-name={}", enc_str(&p.new_name)),
         Iso16757Mutation::RenameManufacturer(p) => format!("rename-manufacturer new-name={}", enc_str(&p.new_name)),
+        Iso16757Mutation::ChangeManufacturerId(p) => format!("change-manufacturer-id new-id={}", enc_str(&p.new_id)),
         Iso16757Mutation::IntroduceProductGroup(p) => format!("introduce-product-group product-group={} index={}", enc_json(&p.product_group), enc_opt_usize(&p.index)),
         Iso16757Mutation::RetireProductGroup(p) => format!("retire-product-group id={}", enc_str(&p.id)),
         Iso16757Mutation::RenameProductGroup(p) => format!("rename-product-group id={} new-name={}", enc_str(&p.id), enc_str(&p.new_name)),
         Iso16757Mutation::IntroduceProduct(p) => format!("introduce-product product={} index={}", enc_json(&p.product), enc_opt_usize(&p.index)),
         Iso16757Mutation::RetireProduct(p) => format!("retire-product id={}", enc_str(&p.id)),
         Iso16757Mutation::RenameProduct(p) => format!("rename-product id={} new-name={}", enc_str(&p.id), enc_str(&p.new_name)),
+        Iso16757Mutation::SetProductType5Evidence(p) => format!("set-product-type5-evidence product-id={} variant-id={} new-evidence={}", enc_str(&p.product_id), enc_opt_str(&p.variant_id), enc_json(&p.new_evidence)),
         Iso16757Mutation::IntroducePropertyDefinition(p) => format!("introduce-property-definition property-definition={} index={}", enc_json(&p.property_definition), enc_opt_usize(&p.index)),
         Iso16757Mutation::RetirePropertyDefinition(p) => format!("retire-property-definition id={}", enc_str(&p.id)),
         Iso16757Mutation::IntroduceSubject(p) => format!("introduce-subject subject={} index={}", enc_json(&p.subject), enc_opt_usize(&p.index)),
@@ -204,12 +208,14 @@ fn parse_iso16757_mutation(line: &str) -> Result<Iso16757Mutation, String> {
         "remove-selection-constraint" => Ok(Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: dec_usize(&arg("index")?)? })),
         "rename-catalogue" => Ok(Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: dec_str(&arg("new-name")?)? })),
         "rename-manufacturer" => Ok(Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: dec_str(&arg("new-name")?)? })),
+        "change-manufacturer-id" => Ok(Iso16757Mutation::ChangeManufacturerId(ChangeManufacturerId { new_id: dec_str(&arg("new-id")?)? })),
         "introduce-product-group" => Ok(Iso16757Mutation::IntroduceProductGroup(IntroduceProductGroup { product_group: dec_json(&arg("product-group")?)?, index: dec_opt_usize(&arg("index")?)? })),
         "retire-product-group" => Ok(Iso16757Mutation::RetireProductGroup(RetireProductGroup { id: dec_str(&arg("id")?)? })),
         "rename-product-group" => Ok(Iso16757Mutation::RenameProductGroup(RenameProductGroup { id: dec_str(&arg("id")?)?, new_name: dec_str(&arg("new-name")?)? })),
         "introduce-product" => Ok(Iso16757Mutation::IntroduceProduct(IntroduceProduct { product: dec_json(&arg("product")?)?, index: dec_opt_usize(&arg("index")?)? })),
         "retire-product" => Ok(Iso16757Mutation::RetireProduct(RetireProduct { id: dec_str(&arg("id")?)? })),
         "rename-product" => Ok(Iso16757Mutation::RenameProduct(RenameProduct { id: dec_str(&arg("id")?)?, new_name: dec_str(&arg("new-name")?)? })),
+        "set-product-type5-evidence" => Ok(Iso16757Mutation::SetProductType5Evidence(SetProductType5Evidence { product_id: dec_str(&arg("product-id")?)?, variant_id: dec_opt_str(&arg("variant-id")?)?, new_evidence: dec_json(&arg("new-evidence")?)? })),
         "introduce-property-definition" => Ok(Iso16757Mutation::IntroducePropertyDefinition(IntroducePropertyDefinition { property_definition: dec_json(&arg("property-definition")?)?, index: dec_opt_usize(&arg("index")?)? })),
         "retire-property-definition" => Ok(Iso16757Mutation::RetirePropertyDefinition(RetirePropertyDefinition { id: dec_str(&arg("id")?)? })),
         "introduce-subject" => Ok(Iso16757Mutation::IntroduceSubject(IntroduceSubject { subject: dec_json(&arg("subject")?)?, index: dec_opt_usize(&arg("index")?)? })),
@@ -284,11 +290,12 @@ pub(crate) fn demo_mutation_cases() -> Vec<Iso16757Mutation> {
         Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 0 }),
         Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: "Renamed \"Catalogue\"".into() }),
         Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: "Renamed Mfg".into() }),
+        Iso16757Mutation::ChangeManufacturerId(ChangeManufacturerId { new_id: "mfg-2".into() }),
         Iso16757Mutation::IntroduceProductGroup(IntroduceProductGroup { product_group: part_1::ProductGroup { id: "group-new".into(), names: names("New Group"), dictionary_subject_id: None }, index: Some(0) }),
         Iso16757Mutation::RetireProductGroup(RetireProductGroup { id: "group-valves".into() }),
         Iso16757Mutation::RenameProductGroup(RenameProductGroup { id: "group-valves".into(), new_name: "Renamed Group".into() }),
         Iso16757Mutation::IntroduceProduct(IntroduceProduct {
-            product: part_1::Product { id: "product-new".into(), series_id: "series-cv".into(), names: names("New Product"), parameter_domains: Vec::new(), variants: Vec::new(), static_properties: Vec::new() },
+            product: part_1::Product { id: "product-new".into(), series_id: "series-cv".into(), names: names("New Product"), parameter_domains: Vec::new(), variants: Vec::new(), static_properties: Vec::new(), type5: None },
             index: None,
         }),
         Iso16757Mutation::RetireProduct(RetireProduct { id: "product-cv".into() }),

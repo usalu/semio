@@ -1,0 +1,102 @@
+[
+  {
+    "id": "bavaria-b",
+    "base": "B",
+    "area": 512,
+    "bridges": [
+      {
+        "length": 48.3,
+        "actual": 0.18,
+        "reference": 0.07
+      },
+      {
+        "length": 15.2,
+        "actual": 0.25,
+        "reference": 0.1
+      }
+    ],
+    "expected": 0.044830078125
+  },
+  {
+    "id": "bavaria-a",
+    "base": "A",
+    "area": 611,
+    "bridges": [
+      {
+        "length": 12,
+        "actual": 0.7,
+        "reference": 0.22
+      },
+      {
+        "length": 22.4,
+        "actual": 0.14,
+        "reference": 0.11
+      }
+    ],
+    "expected": 0.06052700490998364
+  },
+  {
+    "id": "negative-listed",
+    "base": "B",
+    "area": 100,
+    "bridges": [
+      {
+        "length": 10,
+        "actual": -0.1,
+        "reference": 0.1
+      }
+    ],
+    "expected": 0.03
+  },
+  {
+    "id": "negative-unlisted",
+    "base": "B",
+    "area": 100,
+    "bridges": [
+      {
+        "length": 10,
+        "actual": -0.1,
+        "reference": null
+      }
+    ],
+    "expected": 0.02
+  },
+  {
+    "id": "combined",
+    "base": "A",
+    "area": 100,
+    "bridges": [
+      {
+        "length": 10,
+        "actual": 0.3,
+        "reference": 0.1
+      },
+      {
+        "length": 5,
+        "actual": -0.1,
+        "reference": null
+      }
+    ],
+    "expected": 0.065
+  },
+  {
+    "id": "invalid-area",
+    "base": "A",
+    "area": 0,
+    "bridges": [],
+    "expected": null
+  },
+  {
+    "id": "invalid-length",
+    "base": "B",
+    "area": 100,
+    "bridges": [
+      {
+        "length": -1,
+        "actual": 0.2,
+        "reference": 0.1
+      }
+    ],
+    "expected": null
+  }
+]

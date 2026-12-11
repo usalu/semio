@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Streaming JPEG Metadata Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "segments",
+    "chunkSizes",
+    "width",
+    "height",
+    "invalidSegments"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "marker",
+          "payloadLength",
+          "prefixHex",
+          "fill"
+        ],
+        "properties": {
+          "marker": {
+            "type": "integer",
+            "minimum": 224,
+            "maximum": 239
+          },
+          "payloadLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65533
+          },
+          "prefixHex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})*$"
+          },
+          "fill": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    },
+    "chunkSizes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "invalidSegments": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[0-9a-f]{2})+$"
+      }
+    }
+  }
+}

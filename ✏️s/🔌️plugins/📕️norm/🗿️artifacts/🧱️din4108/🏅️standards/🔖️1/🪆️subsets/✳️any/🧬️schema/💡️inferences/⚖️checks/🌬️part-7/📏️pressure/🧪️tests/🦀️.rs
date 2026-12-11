@@ -1,4 +1,6 @@
-use super::*;
+use semio_s_artifact_norm_din4108_checks::part_7::pressure_test::{AirflowBasis, PressureTest, TestScope, evaluate_pressure_test};
+use semio_s_artifact_norm_din4108_checks::part_7::pressure_test::catalogue::Din4108PressureCases;
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus, Quantity, QuantityKind, design_case::{CaseCatalogue, evaluate_case, seed}};
 
 #[test]
 fn gmodg_pressure_test_fixtures() {
@@ -41,3 +43,52 @@ fn gmodg_pressure_test_fixtures() {
         }
     }
 }
+
+    #[test]
+    fn pressure_examples_show_both_directions_and_surface_input_gaps() {
+        for entry in Din4108PressureCases::entries() {
+            let mut case = seed::<Din4108PressureCases>(&entry, "example");
+            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+            assert_eq!(results.len(), 2, "{}", entry.id);
+            assert!(results.iter().all(|row| row.status == CheckStatus::Pass));
+            let (kind, divisor) = if entry.id == "G26-02" || case.values.numbers["test_volume"] > 1500.0 {
+                (QuantityKind::AirPermeability, case.values.numbers["test_area"])
+            } else {
+                (QuantityKind::VentilationRate, case.values.numbers["test_volume"])
+            };
+            assert_eq!(results[0].computed, Quantity::new(kind, case.values.numbers["test_pressurisation"] / divisor));
+            assert_eq!(results[1].computed, Quantity::new(kind, case.values.numbers["test_depressurisation"] / divisor));
+            assert_eq!(results[0].limit.kind, kind);
+            case.values.numbers.insert("test_depressurisation".into(), 50_000.0);
+            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+            assert_eq!(results[0].status, CheckStatus::Pass);
+            assert_eq!(results[1].status, CheckStatus::Fail);
+            assert!(results[1].remedies.iter().any(|remedy| !remedy.applicable && remedy.target.path.ends_with("numbers[id=test_depressurisation].value")));
+            case.values.texts.insert("test_protocol".into(), "unconfirmed".into());
+            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+            assert_eq!(results.len(), 1);
+            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
+        }
+    }
+
+    #[test]
+    fn volume_boundary_selects_the_statutory_basis_for_zones_and_samples() {
+        for id in ["G26-01", "G26-03", "G26-04"] {
+            let entry = Din4108PressureCases::entries().into_iter().find(|entry| entry.id == id).unwrap();
+            let mut case = seed::<Din4108PressureCases>(&entry, id);
+            case.values.numbers.insert("test_volume".into(), 1500.0);
+            assert_eq!(evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De)[0].limit.kind, QuantityKind::VentilationRate);
+            case.values.numbers.insert("test_volume".into(), 1500.01);
+            if id == "G26-01" {
+                let result = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+                assert_eq!(result[0].status, CheckStatus::UnverifiedBasis);
+                continue;
+            }
+            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+            assert_eq!(results[0].limit, Quantity::new(QuantityKind::AirPermeability, 2.5));
+            assert_eq!(results[1].limit.kind, QuantityKind::AirPermeability);
+            case.values.numbers.remove("test_area");
+            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
+            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
+        }
+    }

@@ -1,0 +1,5 @@
+# Signed Upload Refusal Terminal
+
+The Store original upload worker used the same cancellation state for an invalid page and an explicit cancel. Once the Hub closed its loan, the invalid page was incorrectly reported as a successful closed receipt. The worker now remembers a protocol or delivery refusal until the Hub terminal and reports failure, while explicit cancellation still reports closed. An unsolicited close is also a failure. A failed cancellation send after ownership mismatch returns immediately to avoid a second reply. The worker continues retaining its owner until the Hub terminal when cancellation is delivered.
+
+The existing actual worker test exposed the wrong closed result in 20261210T235204236Z-52367-9bdccg. Eight worker and signed-caller tests passed after the fix in 20261210T235250395Z-53310-fmdzun. Neutral explicit and refused terminal outcomes independently matched SQLite in 20261210T235250394Z-53308-xa8tau. Hub and socket state were mocked; no live browser or Hub run was made.

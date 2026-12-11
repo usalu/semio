@@ -83,10 +83,16 @@ export function buildShellStateFrame(state: ShellState): ShellToGateway {
   return { variant: "shellState", revision: BigInt(state.revision), state: encodeJsonPayload(state) };
 }
 
+/** 🚪️ The host's veto over one inbound `ShellCommand`, asked BEFORE the mirror reducer runs: a fault string refuses it (`ok: false`, that fault) and leaves the mirror untouched, `null` admits it. A command the real chrome cannot honour (a dialog the focused app never declared) is therefore never acknowledged and never mirrored as open. */
+export type AdmitShellCommandV1 = (command: ShellCommand) => string | null;
+
+/** 🎛️ How a host moves its real chrome for the gateway's shell commands: `admit` is the veto above, `apply` runs once the mirror reduced the admitted command. */
+export type AgentShellCommandPortV1 = Readonly<{ admit: AdmitShellCommandV1; apply: (command: ShellCommand) => void }>;
+
 export type ApplyInboundShellCommandOutcome = {
   /** 🎮️ `null` only when `commandBytes` failed to decode — no `ShellCommand` ever existed to reduce. */
   readonly command: ShellCommand | null;
-  /** ❌️ `null` only when `commandBytes` failed to decode; otherwise the real `reduce()` outcome
+  /** ❌️ `null` when `commandBytes` failed to decode or the host's {@link AdmitShellCommandV1} refused the command; otherwise the real `reduce()` outcome
    * (which itself may be `{ok:false}` for a command the reducer rejects — that is NOT a decode
    * failure and is reported via `result.error`, not `null`). */
   readonly result: ReduceResult | null;
@@ -97,7 +103,7 @@ export type ApplyInboundShellCommandOutcome = {
  * `@semio-tech/framework-os-shell` reducer twin, returning the decoded command, the reducer's own
  * {@link ReduceResult}, and the `shellCommandResult` frame to send back — the exact seam
  * `useAgentBridge`'s socket handler and this file's own tests both call. */
-export function applyInboundShellCommand(state: ShellState, seq: bigint, commandBytes: Uint8Array, nowMs: number): ApplyInboundShellCommandOutcome {
+export function applyInboundShellCommand(state: ShellState, seq: bigint, commandBytes: Uint8Array, nowMs: number, admit?: AdmitShellCommandV1): ApplyInboundShellCommandOutcome {
   let command: ShellCommand;
   try {
     command = decodeJsonPayload<ShellCommand>(commandBytes);
@@ -105,6 +111,8 @@ export function applyInboundShellCommand(state: ShellState, seq: bigint, command
     const fault = error instanceof Error ? error.message : "malformed ShellCommand payload";
     return { command: null, result: null, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: false, fault } };
   }
+  const fault = admit?.(command) ?? null;
+  if (fault !== null) return { command, result: null, resultFrame: { variant: "shellCommandResult", inReplyTo: seq, ok: false, fault } };
   const result = reduce(state, command, nowMs);
   const resultFrame: ShellToGateway = { variant: "shellCommandResult", inReplyTo: seq, ok: result.ok, fault: result.ok ? null : result.error.kind };
   return { command, result, resultFrame };
@@ -197,16 +205,21 @@ export function appendConversationEntry(current: readonly AgentConversationEntry
   return next.length > AGENT_CONVERSATION_MAX_ENTRIES ? next.slice(next.length - AGENT_CONVERSATION_MAX_ENTRIES) : next;
 }
 
-/** 🔁️ Replaces the entry with `id`, leaving the rest untouched — how a `toolCall` becomes its own
- * result and a `pending` approval becomes a resolved one, in place, rather than as a second row. */
+/** 🔁️ Replaces the NEWEST entry with `id`, leaving the rest untouched — how a `toolCall` becomes its
+ * own result and a `pending` approval becomes a resolved one, in place, rather than as a second row.
+ * Gateway ids (`inv_1`, `rep_1`) restart at 1 with every gateway process, so an older settled row can
+ * share an id with the live one and must never be rewritten by it. */
 export function updateConversationEntry(current: readonly AgentConversationEntry[], id: string, update: (entry: AgentConversationEntry) => AgentConversationEntry): readonly AgentConversationEntry[] {
-  let found = false;
-  const next = current.map((entry) => {
-    if (entry.id !== id) return entry;
-    found = true;
-    return update(entry);
-  });
-  return found ? next : current;
+  const at = current.map((entry) => entry.id).lastIndexOf(id);
+  return at < 0 ? current : current.map((entry, index) => (index === at ? update(entry) : entry));
+}
+
+/** 🔌️ Settles what a lost connection can no longer settle: running tool calls become `failed`, streaming
+ * replies `complete`, so no row keeps a live Cancel button for a gateway that is gone. */
+export function interruptConversation(current: readonly AgentConversationEntry[], summary: string): readonly AgentConversationEntry[] {
+  const interrupted = (entry: AgentConversationEntry) => (entry.kind === "toolCall" && (entry.state === "running" || entry.state === "cancelling")) || (entry.kind === "agentMessage" && entry.state === "streaming");
+  if (!current.some(interrupted)) return current;
+  return current.map((entry) => (entry.kind === "toolCall" && interrupted(entry) ? { ...entry, state: "failed" as const, summary } : entry.kind === "agentMessage" && interrupted(entry) ? { ...entry, state: "complete" as const } : entry));
 }
 
 export type UseAgentBridgeOptions = {
@@ -227,6 +240,8 @@ export type UseAgentBridgeOptions = {
   readonly flags?: BridgeFlags;
   readonly initialState?: ShellState;
   readonly onCommandApplied?: (command: ShellCommand | null, result: ReduceResult | null) => void;
+  /** 🚪️ See {@link AdmitShellCommandV1}. */
+  readonly admitShellCommand?: AdmitShellCommandV1;
   /** 🔸️ Makes this shell the agent's document owner. Omit it and every inbound `appCommand` is
    * answered with {@link NO_ARTIFACT_ROUTE_MESSAGE} — the shell still renders the agent surface,
    * it just does not claim to execute mutations. */

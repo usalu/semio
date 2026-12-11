@@ -242,3 +242,22 @@ test("the 24 h trash keeps the blob of every published delete through a reclaim,
   expect(await listDeleteBatchesV1(store,0)).toEqual([]);
  }finally{await closeReplicaV1(replica);}
 },120_000);
+
+test("a paused burst survives a restart of the origin and is published only after the confirmation",async()=>{
+ const store=temp("store"),a=options(store,"a");
+ await seedV1(a);
+ let replica=await openReplicaV1(a);
+ try{
+  const paths=fill(a.worktree,limit+100);survivors(a.worktree);
+  await publishOnceV1(replica);
+  rmSync(join(a.worktree,"bulk"),{recursive:true,force:true});
+  expect((await publishOnceV1(replica)).deleted).toBe(0);
+  await closeReplicaV1(replica);
+  replica=await openReplicaV1(a);
+  expect((await publishOnceV1(replica)).deleted).toBe(0);
+  expect(states(replica,paths,"put")).toBe(paths.length);
+  expect(deleteFindingsV1(replica)[0]).toMatchObject({kind:"publish-paused",count:paths.length});
+  await writeDeleteConfirmV1(replica.paths.directory,{version:1,wallMs:Date.now(),scope:"publish",decision:"confirm",count:paths.length});
+  expect((await publishOnceV1(replica)).deleted).toBe(paths.length);
+ }finally{await closeReplicaV1(replica);}
+},240_000);

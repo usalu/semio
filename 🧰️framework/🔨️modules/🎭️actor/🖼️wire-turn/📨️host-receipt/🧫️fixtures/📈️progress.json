@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "name": "exact host progress",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "completed": "0000000000000010"
+      },
+      "valid": true
+    },
+    {
+      "name": "full counter width",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "completed": "ffffffffffffffff"
+      },
+      "valid": true
+    },
+    {
+      "name": "rounded count",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "completed": 16
+      },
+      "valid": false
+    },
+    {
+      "name": "negative count",
+      "value": {
+        "receiver": 7,
+        "operation": "0000000000000001",
+        "generation": "0000000000000002",
+        "sequence": 3,
+        "attempt": 1,
+        "completed": "-000000000000001"
+      },
+      "valid": false
+    }
+  ]
+}

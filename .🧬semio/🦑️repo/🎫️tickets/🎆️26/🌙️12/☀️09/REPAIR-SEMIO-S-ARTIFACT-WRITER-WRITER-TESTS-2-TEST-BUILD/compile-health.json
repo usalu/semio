@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-writer-writer-tests-2",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796777369620,
+ "digest": "d033e8308676ada6",
+ "firstError": {
+  "code": "E0050",
+  "target": "lib:semio_s_artifact_writer_writer_tests_2",
+  "message": "method `retire_owned` has 3 parameters but the declaration in trait `retire_owned` has 4",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./../../../../../../../../../../../🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 44
+ }
+}

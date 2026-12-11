@@ -1,0 +1,17 @@
+# Fleet origin projection
+
+At 21:07 UTC, an origin-scoped storage/memory request for g1-m06 returned local g1-m15 facts. The cause was `filterFleetReportV1`: it filtered worker rows, fleet machine rows, rates and findings, but preserved local-only report sections, and `selectFleetSectionsV1` labeled the selected document with the requested origin. The local memory reader's missing fields can also default to numeric zero, so a zero-filled remote section would be misleading.
+
+The schema now defines origin-scoped sections as workers, rates and findings. An explicit `--origin` request for any other section refuses with a bilingual message; an origin request without a section prints only the scoped sections in text and JSON. Unscoped commands retain their existing sections. Worker rows are filtered by origin; their existing `counts` field remains the aggregate fleet count, matching the native worker report's established contract. This change does not invent remote per-image or per-grant measurements. Incomplete worker readers and unknown origins retain their prior refusal/partial behavior.
+
+The new neutral fixture and focused TypeScript test first failed on the old local-only memory section (`20261209T211000745Z-36826-ub7off`) and then passed, including a public command with injected remote worker facts (`20261209T211141996Z-43658-igrz2u`: two pass, three native-dependent cases skipped). An independent SQLite policy check passed (`20261209T211117040Z-42015-n3noxn`). The schema's compact native subset was regenerated using its owned generator and all six parity tests passed (`20261209T211117040Z-42016-3fxja0`). No native build or service restart was performed; already running or sealed old implementations continue to exhibit the old behavior until refreshed.
+
+The g1-m06 exact regression offer subsequently returned `no-idle-machine` with zero eligible workers before execution. The worker's previously observed 12.16 GiB host free was already several minutes old, and no trustworthy foreign Rust image or grant state was established. No native regression ran in this audit.
+
+The existing fleet-status suite filtered to origin-related cases also passed nine cases, with one native-dependent case skipped (`20261209T211210771Z-45521-jo0g1q`).
+
+## Native parity
+
+After the TypeScript seals refreshed, the actual installed native CLI still returned local storage under `g1-m06` with exit 0. The native route had a separate unchecked renderer, confirmed independently in [native parity audit](fleet-native-origin-parity.md). The Rust source now refuses an explicit foreign-origin section outside the shared policy before reading facts, limits both default JSON and text to allowed sections, and filters the lower-level JSON selector as well. Rust regressions use the existing shared origin fixture; the existing renderer's golden case now expects the scoped JSON subset. The installed binary still needs the ordinary matching generation promotion before it can demonstrate the new behavior.
+
+The repository-managed TypeScript fixture `20261209T212049295Z-79182-r17uxb` passed two checks with three native-dependent cases skipped. Independent SQLite `20261209T212049309Z-79181-h4gexx` passed. The pinned rustfmt parser accepted both Rust entrypoints, their tests and the BIM export source and tests without editing them in managed run `20261209T212151385Z-83133-1xnlnv`. A full Rust build and native runtime check are pending.

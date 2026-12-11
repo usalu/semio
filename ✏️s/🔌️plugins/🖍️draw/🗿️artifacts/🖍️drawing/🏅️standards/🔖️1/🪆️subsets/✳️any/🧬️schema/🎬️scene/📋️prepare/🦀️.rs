@@ -112,7 +112,7 @@ impl Frame{const EMPTY:Self=Self{path:[0;32],depth:0,at:0,matrix:[1.0,0.0,0.0,1.
 /// 🧱️ Inline bounded traversal retains only the output payloads admitted by the original work ledger.
 struct DocumentSceneCursor{
  limits:DocumentSceneLimits,frames:[Frame;33],frame_count:usize,path:[usize;32],depth:usize,parent:Frame,node:Option<DocumentSceneNode>,plan:DocumentScenePlan,output_taken:bool,
- asset_samples:Vec<u8>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,asset_char:usize,text_chunk:usize,
+ asset_samples:semio_framework_pixels::PagedRaster,pending_asset:Option<RasterSceneAsset>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,asset_char:usize,text_chunk:usize,
  phase:&'static str,layers:usize,assets:usize,segments:usize,references:usize,source_bytes:usize,work:u64,last_turn_work:u64,last_turn_semantic_work:u64,step_work:u64,pending:semio_framework_value::RetirementDemand,
  at:usize,stroke_at:usize,text_at:usize,text_chars:usize,text_chunk_offset:usize,group_at:usize,
  validate_at:usize,ref_at:usize,cycle_at:usize,graph:[(usize,usize);1024],graph_len:usize,visited:[bool;1024],visiting:[bool;1024],cancelled:bool,failure:Option<DocumentSceneError>,
@@ -234,7 +234,7 @@ fn scene_text_copy(source:&(impl Utf8Text+?Sized),target:&mut String,chunk:&mut 
 impl DocumentSceneCursor{
  pub fn new(document:&impl DrawingSceneSource,limits:DocumentSceneLimits)->Result<Self,DocumentSceneError>{
   if !(1..=1024).contains(&limits.max_nodes)||!(1..=32).contains(&limits.max_depth)||!(1..=65536).contains(&limits.max_segments)||!(1..=32768).contains(&limits.max_references)||!(1..=268439552).contains(&limits.max_source_bytes)||document.root_count()>limits.max_nodes||document.asset_count()>1024{return Err(preparation_invalid("Invalid scene preparation limits or document"));}
-  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:1,path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_samples:Vec::new(),asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:"assets",layers:0,assets:0,segments:0,references:0,source_bytes:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],cancelled:false,failure:None})
+  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:1,path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_samples:semio_framework_pixels::PagedRaster::default(),pending_asset:None,asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:"assets",layers:0,assets:0,segments:0,references:0,source_bytes:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],cancelled:false,failure:None})
  }
  fn layer<'d>(&self,document:&'d impl DrawingSceneSource)->Result<&'d DrawingLayerNode,DocumentSceneError>{scene_layer_at(document,&self.path[..self.depth])}
  fn transition(&mut self,phase:&'static str){self.phase=phase;self.text_chunk=0;}
@@ -264,10 +264,10 @@ impl DocumentSceneCursor{
    },
    "samples"=>{
     let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid("Captured scene asset disappeared"))?;
-    if let Some(sample)=asset.samples.get(self.asset_char){if !work.reserve_vec(&mut self.asset_samples,(self.asset_char+1)*4,effect.actual()).map_err(preparation_invalid)?{return Ok(false);}if !work.copy_bytes(4){return Ok(false);}self.asset_samples.extend_from_slice(sample);self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
-    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::RasterImage>().map_err(preparation_invalid)?{return Ok(false);}
-    let image=work.arc_new(semio_framework_pixels::RasterImage{width:asset.width,height:asset.height,pixels:std::mem::take(&mut self.asset_samples)},effect.actual()).map_err(|(error,_)|preparation_invalid(error))?;
-    work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}).map_err(|(error,_)|preparation_invalid(error))?;self.assets+=1;self.transition("assets");
+     if let Some(sample)=asset.samples.get(self.asset_char){if !work.slot(&mut self.asset_samples.samples,effect).map_err(|_|preparation_invalid("Scene sample page admission failed"))?{return Ok(false);}work.push(&mut self.asset_samples.samples,*sample).map_err(|_|preparation_invalid("Scene sample page placement failed"))?;self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
+    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
+    let image=match work.arc_new(semio_framework_pixels::PagedRaster{width:asset.width,height:asset.height,samples:std::mem::take(&mut self.asset_samples.samples)},effect.actual()){Ok(image)=>image,Err((error,raster))=>{self.asset_samples=raster;return Err(preparation_invalid(error))}};
+    if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.assets+=1;self.transition("assets");
    },
    "layers"=>{
     if self.frame_count==0{if work.can_step(){self.transition("validation");}return Ok(true);}
@@ -360,10 +360,10 @@ impl DocumentSceneCursor{
 }
 #[derive(semio_framework_value::RetireOwned)]
 #[doc(hidden)]
-pub struct DocumentSceneOwners{node:Option<DocumentSceneNode>,plan:DocumentScenePlan,asset_samples:Vec<u8>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,failure:Option<DocumentSceneError>}
+pub struct DocumentSceneOwners{node:Option<DocumentSceneNode>,plan:DocumentScenePlan,asset_samples:semio_framework_pixels::PagedRaster,pending_asset:Option<RasterSceneAsset>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,failure:Option<DocumentSceneError>}
 impl RetireOwned for DocumentSceneCursor{
  type RetirementCursor=<DocumentSceneOwners as RetireOwned>::RetirementCursor;
- fn retirement_seed(self)->Self::RetirementCursor{DocumentSceneOwners{node:self.node,plan:self.plan,asset_samples:self.asset_samples,asset_id:self.asset_id,reference:self.reference,group:self.group,failure:self.failure}.retirement_seed()}
+ fn retirement_seed(self)->Self::RetirementCursor{DocumentSceneOwners{node:self.node,plan:self.plan,asset_samples:self.asset_samples,pending_asset:self.pending_asset,asset_id:self.asset_id,reference:self.reference,group:self.group,failure:self.failure}.retirement_seed()}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
  fn controlled_retirement_supported()->bool{DocumentSceneOwners::controlled_retirement_supported()}
 }

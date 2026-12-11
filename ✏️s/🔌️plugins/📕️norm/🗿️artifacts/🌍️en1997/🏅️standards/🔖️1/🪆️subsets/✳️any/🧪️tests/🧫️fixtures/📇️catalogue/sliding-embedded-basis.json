@@ -1,0 +1,22 @@
+{
+  "edition": "EN 1997-1:2004",
+  "clause": "6.5.3(2)-(5)",
+  "verticalPermanentN": 400000,
+  "horizontalVariableN": 200000,
+  "frictionDeg": 30,
+  "expectedBaseResistanceN": 230940.10767585033,
+  "cases": [
+    {
+      "embedmentM": 0,
+      "activeActionBasis": "notApplicable"
+    },
+    {
+      "embedmentM": 1,
+      "activeActionBasis": "unverifiedBasis"
+    },
+    {
+      "embedmentM": 2,
+      "activeActionBasis": "unverifiedBasis"
+    }
+  ]
+}

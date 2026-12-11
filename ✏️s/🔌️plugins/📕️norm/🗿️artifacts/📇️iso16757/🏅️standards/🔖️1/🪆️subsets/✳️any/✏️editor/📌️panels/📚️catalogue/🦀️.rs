@@ -9,6 +9,9 @@ use semio_plugin::PanelTabDefinition;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
+#[path = "../../../🧭️spec-trace/🦀️.rs"]
+mod spec_trace;
+
 //#region 🔖️Constants
 pub const BODY_CATALOGUE: &str = "norm.iso16757.play.catalogue";
 //#endregion 🔖️Constants
@@ -22,7 +25,8 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples — same consts `evaluate()` reads.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![
+    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
+    tables.extend([
         edition_profile_table(),
         exchange_process_table(),
         lifecycle_status_table(),
@@ -30,7 +34,8 @@ pub fn reference_tables() -> Vec<CatalogueTable> {
         space_kind_table(),
         property_kind_table(),
         installation_clearance_table(),
-    ]
+    ]);
+    tables
 }
 
 fn code_list_columns() -> Vec<CatalogueColumn> {
@@ -142,8 +147,14 @@ fn installation_clearance_table() -> CatalogueTable {
 //#endregion 🔖️Tables
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+pub fn render(
+    examples: Vec<semio_plugin::ExampleSource>,
+    locale: semio_ui_locale::Locale,
+    controller_id: &'static str,
+    windows: &semio_plugin::TreeWindows<'_>,
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
+) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

@@ -3,7 +3,7 @@
 # Usage: sh ts-framework-wasm-native.sh surface|editor
 set -eu
 unset RUSTC_WRAPPER
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=/Users/ueli/Documents/semio
 tgt=/Users/ueli/t/cad-wasm

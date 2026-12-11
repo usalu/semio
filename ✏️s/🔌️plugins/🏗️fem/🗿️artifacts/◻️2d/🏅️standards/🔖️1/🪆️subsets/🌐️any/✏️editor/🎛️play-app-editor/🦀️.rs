@@ -169,51 +169,55 @@ impl ArtifactEditor for Fem2dPlayApp {
         artifact_schema: "fem.2d",
         factory: "Fem2dRetainedCommandJobFactory",
         factory_type: Fem2dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
-        tools: [
-            "addNode",
-            "addBar",
-            "addBeam",
-            "addMaterial",
-            "addSection",
-            "addSupport",
-            "addNodalLoad",
-            "addMemberUdl",
-            "addAreaLoad",
-            "addRegion",
-            "addLoadCase",
-            "addCombination",
-            "setSelfWeight",
-            "setAnalysisSettings",
-            "removeSelection",
-            "setActiveExample",
-            "setCamera",
-            "setResultDisplay",
-            "canvasPointerDown",
-            "canvasPointerMove",
-            "canvasPointerUp",
-            "patchNode",
-            "patchElement",
-            "patchMaterial",
-            "patchSection",
-            "patchSupport",
-            "patchRegion",
-            "patchLoad",
-            "patchLoadCase",
-            "patchCombination",
-            "setResultAnimation",
-            "resultAnimationTick",
-            "focusEntity",
-            "translateSelection",
-            "rotateSelection",
-            "scaleSelection",
-            "setTransformGumballFlag",
-        ]
+        tools: {
+            "addNode" => fem2d_tool_contract("addNode"),
+            "addBar" => fem2d_tool_contract("addBar"),
+            "addBeam" => fem2d_tool_contract("addBeam"),
+            "addMaterial" => fem2d_tool_contract("addMaterial"),
+            "addSection" => fem2d_tool_contract("addSection"),
+            "addSupport" => fem2d_tool_contract("addSupport"),
+            "addNodalLoad" => fem2d_tool_contract("addNodalLoad"),
+            "addMemberUdl" => fem2d_tool_contract("addMemberUdl"),
+            "addAreaLoad" => fem2d_tool_contract("addAreaLoad"),
+            "addRegion" => fem2d_tool_contract("addRegion"),
+            "addLoadCase" => fem2d_tool_contract("addLoadCase"),
+            "addCombination" => fem2d_tool_contract("addCombination"),
+            "setSelfWeight" => fem2d_tool_contract("setSelfWeight"),
+            "setAnalysisSettings" => fem2d_tool_contract("setAnalysisSettings"),
+            "removeSelection" => fem2d_tool_contract("removeSelection"),
+            "setActiveExample" => fem2d_tool_contract("setActiveExample"),
+            "setCamera" => fem2d_tool_contract("setCamera"),
+            "setResultDisplay" => fem2d_tool_contract("setResultDisplay"),
+            "canvasPointerDown" => fem2d_tool_contract("canvasPointerDown"),
+            "canvasPointerMove" => fem2d_tool_contract("canvasPointerMove"),
+            "canvasPointerUp" => fem2d_tool_contract("canvasPointerUp"),
+            "patchNode" => fem2d_tool_contract("patchNode"),
+            "patchElement" => fem2d_tool_contract("patchElement"),
+            "patchMaterial" => fem2d_tool_contract("patchMaterial"),
+            "patchSection" => fem2d_tool_contract("patchSection"),
+            "patchSupport" => fem2d_tool_contract("patchSupport"),
+            "patchRegion" => fem2d_tool_contract("patchRegion"),
+            "patchLoad" => fem2d_tool_contract("patchLoad"),
+            "patchLoadCase" => fem2d_tool_contract("patchLoadCase"),
+            "patchCombination" => fem2d_tool_contract("patchCombination"),
+            "setResultAnimation" => fem2d_tool_contract("setResultAnimation"),
+            "resultAnimationTick" => fem2d_tool_contract("resultAnimationTick"),
+            "focusEntity" => fem2d_tool_contract("focusEntity"),
+            "translateSelection" => fem2d_tool_contract("translateSelection"),
+            "rotateSelection" => fem2d_tool_contract("rotateSelection"),
+            "scaleSelection" => fem2d_tool_contract("scaleSelection"),
+            "setTransformGumballFlag" => fem2d_tool_contract("setTransformGumballFlag")
+        }
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(Fem2dRetainedCommandJobFactory::new(&controller))
+    }
+
+    /// 🎯️ The one reducer pass of the tools declared `ToolExecutionShape::BoundedOneShot`.
+    fn bounded_one_shot_reduce(input: &semio_plugin::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Fem2dMutation, NoConfigMutation, Self::DraftMutation>, Fault> {
+        fem2d_one_shot_reduce(input)
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_framework_job::OriginalConstructionAdmission,cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {

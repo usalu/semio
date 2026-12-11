@@ -1,0 +1,11 @@
+[
+ {"id":"static","definitions":[["p","Static",null]],"dictionary":[],"expected":"Static"},
+ {"id":"dynamic","definitions":[["p","Dynamic",null]],"dictionary":[],"expected":"Runtime"},
+ {"id":"external","definitions":[["p","External","d"]],"dictionary":[["d","External"]],"expected":"Runtime"},
+ {"id":"selection","definitions":[["p","Selection",null]],"dictionary":[],"expected":"Unknown"},
+ {"id":"missing-definition","definitions":[],"dictionary":[],"expected":"Unknown"},
+ {"id":"duplicate-definition","definitions":[["p","Static",null],["p","Dynamic",null]],"dictionary":[],"expected":"Unknown"},
+ {"id":"missing-dictionary","definitions":[["p","Static","d"]],"dictionary":[],"expected":"Unknown"},
+ {"id":"conflicting-dictionary","definitions":[["p","Static","d"]],"dictionary":[["d","Dynamic"]],"expected":"Unknown"},
+ {"id":"duplicate-dictionary","definitions":[["p","Static","d"]],"dictionary":[["d","Static"],["d","Static"]],"expected":"Unknown"}
+]

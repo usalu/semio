@@ -422,10 +422,11 @@ pub fn positioned_worksheet_children<'a: 'scope, 'scope>(
 }
 
 
-/// 🧭️ Visits the first qualified sheetData's cells without retaining their positions or namespace scopes.
+/// 🧭️ Positions every row and visits cells only in selected rows; callers validate excluded rows separately.
 pub fn visit_worksheet_cells<'a, E>(
     root: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,
     error: impl Fn(String) -> E,
+    mut include_row: impl FnMut(u32) -> bool,
     mut visit: impl FnMut([usize; 3], u32, PositionedWorksheetChild<'a>, &str) -> Result<(), E>,
 ) -> Result<bool, E> {
     use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
@@ -436,7 +437,7 @@ pub fn visit_worksheet_cells<'a, E>(
         let scope = namespace_scope(&root_scope, child);
         if !element_matches(child, &scope, &[namespace.as_str()], "sheetData").map_err(&error)? { continue; }
         let XmlNode::Element { children: rows, .. } = child else { unreachable!() };
-        for row in positioned_worksheet_children(rows, &scope, &namespace, WorksheetAxis::Rows) {
+        for row in positioned_worksheet_children(rows, &scope, &namespace, WorksheetAxis::Rows).filter(|row| row.as_ref().map_or(true, |row| include_row(row.position))) {
             let row = row.map_err(&error)?;
             let XmlNode::Element { children: row_children, .. } = row.node else { unreachable!() };
             for cell in positioned_worksheet_children(row_children, &row.scope, &namespace, WorksheetAxis::Columns(row.position)) {

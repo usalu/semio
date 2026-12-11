@@ -1,0 +1,5 @@
+# React History and Command Scope Audit
+
+The pinned Actions rail and global Command drawer use separate registries. ShellHelpers/🪟️window-panes/🟦️.tsx builds per-window actions, explaining why the post-Undo Composite rail can contain selection controls without Raster export. ShellHelpers/🎛️command-registry/🟦️.tsx:126–160 and ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx:175–178 build global commands from the focused plugin, app and mode. The source does not establish that Undo changed the focused app or opened another session.
+
+The global Transfer category is panel tab command.category.transfer; its rows use command.<owner-key>, not action.category.transfer or action.exportPng. The retry helper targets the latter window-action IDs. If further diagnosis is needed, focus the Composite window, open Command once, inspect the active panel path and select the Transfer tab, then select Export PNG by its visible label or description. Capture focused app/mode and visible panel IDs before and after the History action to distinguish focus changes from a drawer toggle issue. This UI route is source-derived and not browser-verified. No browser or build was run.

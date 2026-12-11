@@ -1,7 +1,23 @@
 //! 🧱️ EN 1998-3:2005 Annex A strengthening models.
 
+#[path = "🧵️frp-confinement/🦀️.rs"]
+pub mod frp_confinement;
+
+#[path = "🧵️frp-cyclic-shear/🦀️.rs"]
+pub mod frp_cyclic_shear;
+
+#[path = "🧵️frp-confinement-demand/🦀️.rs"]
+pub mod frp_confinement_demand;
+
+#[path = "🧵️frp-effective/🦀️.rs"]
+pub mod frp_effective;
+
 #[path = "🧵️frp-shear/🦀️.rs"]
 pub mod frp_shear;
+
+#[path = "🧵️frp-splice/🦀️.rs"]
+mod frp_splice;
+pub use frp_splice::FrpSpliceClamp;
 
 /// 🧮️ Applies (A.17)–(A.20) to the capacities of the monolithic section before the overall Annex A factor.
 pub fn concrete_jacket(shear_n: f64, moment_nm: f64, yield_rotation: f64, ultimate_rotation: f64) -> Option<[f64; 4]> {

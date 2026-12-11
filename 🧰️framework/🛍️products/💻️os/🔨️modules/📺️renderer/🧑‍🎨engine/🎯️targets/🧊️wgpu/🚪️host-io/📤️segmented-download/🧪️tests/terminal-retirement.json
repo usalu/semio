@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "close",
+    "events": [
+      "close-start",
+      "close-end"
+    ]
+  },
+  {
+    "mode": "abort",
+    "events": [
+      "abort-start",
+      "abort-end"
+    ]
+  }
+]

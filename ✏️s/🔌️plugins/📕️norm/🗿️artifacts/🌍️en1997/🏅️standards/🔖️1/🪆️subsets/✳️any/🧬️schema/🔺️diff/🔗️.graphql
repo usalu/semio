@@ -149,6 +149,12 @@ type En1997FootingsLoadCasesPatch {
   horizontalVariable: JSON
   momentPermanent: JSON
   momentVariable: JSON
+  precautionReference: JSON
+  clearPrecautionReference: JSON
+  precautionAssessment: JSON
+  clearPrecautionAssessment: JSON
+  precautionConclusion: JSON
+  clearPrecautionConclusion: JSON
 }
 type En1997FootingsLoadCasesRemoved {
   id: String!
@@ -176,6 +182,10 @@ type En1997FootingsPatch {
   baseInclinationDeg: JSON
   settlementLimit: JSON
   loadCases: En1997FootingsLoadCasesRows
+  baseInterfaceFrictionDeg: JSON
+  clearBaseInterfaceFrictionDeg: JSON
+  baseInterfaceReference: JSON
+  clearBaseInterfaceReference: JSON
 }
 type En1997FootingsRemoved {
   id: String!

@@ -25,6 +25,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/process/watchdog/linux/schema.json": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧬️schema/🔣️.json",
     "https://semio.dev/native/recomputable-retirement/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🧬️schema/🔣️.json",
     "https://semio.dev/schemas/testing/sandbox-image-sweep.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/native-build/image-drain/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/agent-sessions/v1": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/build-mode/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/🎚️mode/🧬️schema/🔣️.json",
     "https://semio.tech/framework/process/build/checkout-snapshot/overlay-volume/v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/💽️volume/🧬️schema/🔣️.json",

@@ -43,7 +43,7 @@ const installWith=(source:string,entry:string,worktree:string,store:string|null,
  return {status:done.exitCode??-1,result:out===undefined?{action:"none",reason:done.stderr.toString()}:JSON.parse(out) as {action:string;reason?:string}};
 };
 
-const workingSupervisor=`import {mkdirSync,writeFileSync} from "node:fs";\nimport {join} from "node:path";\nconst root=process.env.SEMIO_FLEET_BOOT_ROOT;\nmkdirSync(join(root,".cache","f","boot"),{recursive:true});\nwriteFileSync(join(root,"ran.txt"),process.env.SEMIO_FLEET_BOOT_SOURCE+" "+(process.env.SEMIO_FLEET_BOOT_BASE??""));\nwriteFileSync(join(root,".cache","f","boot","ready.json"),JSON.stringify({pid:process.pid,waiting:false}));\nprocess.on("SIGTERM",()=>{process.exit(0);});\nsetInterval(()=>{},1000);\n`;
+const workingSupervisor=`import {mkdirSync,writeFileSync} from "node:fs";\nimport {join} from "node:path";\nif(process.argv.includes("--boot-child")){\nconst root=process.env.SEMIO_FLEET_BOOT_ROOT;\nmkdirSync(join(root,".cache","f","boot"),{recursive:true});\nwriteFileSync(join(root,"ran.txt"),process.env.SEMIO_FLEET_BOOT_SOURCE+" "+(process.env.SEMIO_FLEET_BOOT_BASE??""));\nwriteFileSync(join(root,".cache","f","boot","ready.json"),JSON.stringify({pid:process.pid,waiting:false}));\nprocess.on("SIGTERM",()=>{process.exit(0);});\nsetInterval(()=>{},1000);\n}\n`;
 const failingSupervisor="import \"./does-not-exist.ts\";\nexport const x=1;\n";
 const writeSnapshot=(codeDirectory:string,seed:string,body:string,tamper=false):string=>{
  const digest=sha(seed),directory=join(codeDirectory,digest),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`;
@@ -561,7 +561,7 @@ test("a daemon refuses an incoming change of the trampoline that does not pass t
  const store=temp("store"),a=temp("a"),b=temp("b");
  const good=readFileSync(trampoline,"utf8"),path=entryScriptPathV1;
  put(a,path,good);
- const optionsA:ReplicaOptionsV1={worktree:a,storeRoot:store,originId:"a1",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false},optionsB:ReplicaOptionsV1={worktree:b,storeRoot:store,originId:"b1",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false};
+ const optionsA:ReplicaOptionsV1={worktree:a,storeRoot:store,originId:"a1",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false,moduleHold:{enabled:false}},optionsB:ReplicaOptionsV1={worktree:b,storeRoot:store,originId:"b1",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false};
  await seedV1(optionsA);mkdirSync(b,{recursive:true});await joinV1(optionsB);
  expect(readFileSync(join(b,...path.split("/")),"utf8")).toBe(good);
  const ra=await openReplicaV1(optionsA),events:ReplicaEventV1[]=[],rb=await openReplicaV1(optionsB,event=>events.push(event));
@@ -645,4 +645,68 @@ test("the Windows entry shim keeps the output of the boot program in a size-limi
  expect(text).toContain("-Tail 20000");
  expect(text.indexOf("Limit-Log\n")).toBeLessThan(text.indexOf("function Get-CachedBun"));
  expect(text).toContain("exit $code");
+});
+
+test("the boot program judges an order file with the rows of the supervisor fixture, like the stage and the Rust twin",async()=>{
+ const {directiveVerdictV1,bootRefreshDueV1}=await import("../🟨️.mjs");
+ const rows=(JSON.parse(readFileSync(join(sourceDirectory,"..","🛟️supervisor","🧪️tests","🧫️fixtures","🔣️.json"),"utf8")) as {directive:{name:string;present:boolean;content?:unknown;originId:string;handled:number;expected:string}[]}).directive;
+ expect(rows.length).toBeGreaterThan(10);
+ for(const row of rows){const got=directiveVerdictV1(row.present?row.content:undefined,row.originId,row.handled);expect(got.kind==="refused"?`refused-${got.why}`:got.kind,row.name).toBe(row.expected);}
+ expect(bootRefreshDueV1(temp("no-manifest"),"a",1,"/x/boot.mjs")).toBe(false);
+});
+
+test("a directive in the origin folder stops the daemon gracefully, the boot stage ends 75 with a bilingual outcome, the shim starts it again in place, the new boot stage confirms it and never runs the same sequence twice",async()=>{
+ const box=sandbox("directive"),origin=join(box.store,"v1","origins","w1"),extra={SEMIO_FLEET_ENTRY_DIRECTIVE_MS:"100"};
+ mkdirSync(origin,{recursive:true});
+ const shim=startShim(box,extra);
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
+ writeFileSync(join(origin,"supervisor-restart.json"),JSON.stringify({version:1,originId:"w1",by:"g1-server",sequence:5,wallMs:Date.now(),reason:"store guard latched",drainMs:3000}));
+ await until(()=>existsSync(join(origin,"supervisor-outcome.json")));
+ await until(()=>(JSON.parse(readFileSync(join(origin,"supervisor-outcome.json"),"utf8")) as {state:string}).state==="restarted",60_000);
+ const outcome=JSON.parse(readFileSync(join(origin,"supervisor-outcome.json"),"utf8")) as Record<string,unknown>;
+ expect(outcome).toMatchObject({state:"restarted",sequence:5,by:"g1-server",classification:"directed-restart"});
+ expect((outcome.message as {en:string;de:string}).de).toContain("Neustart");
+ expect(shim.out()).toContain("asked to be started again");
+ expect(existsSync(join(box.repo,".cache","f","boot","loop-blocked-restart.json"))).toBe(false);
+ expect(JSON.parse(readFileSync(join(box.repo,".cache","f","boot","directed-handled.json"),"utf8"))).toEqual({version:1,sequence:5});
+ await until(()=>phaseOf(box)==="running");
+ await Bun.sleep(1500);
+ expect(shim.proc.exitCode,"a handled sequence must not stop the daemon again").toBeNull();
+ expect(await stopShim(shim)).not.toBe(75);
+});
+
+test("a directive is refused while the worktree entry does not import: the daemon keeps running, the outcome and the state name the refusal in both languages",async()=>{
+ const box=sandbox("refused-swap"),origin=join(box.store,"v1","origins","w1"),extra={SEMIO_FLEET_ENTRY_DIRECTIVE_MS:"100"};
+ mkdirSync(origin,{recursive:true});
+ const shim=startShim(box,extra);
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
+ writeFileSync(join(box.repo,...relative.split("/"),"🔁️replica","🛟️supervisor","🟦️.ts"),'import {gone} from "./absent.ts";\nexport const x=gone;\n');
+ writeFileSync(join(origin,"supervisor-restart.json"),JSON.stringify({version:1,originId:"w1",by:"g1-server",sequence:6,wallMs:Date.now(),reason:"swap to broken code",drainMs:3000}));
+ await until(()=>existsSync(join(origin,"supervisor-outcome.json"))&&(JSON.parse(readFileSync(join(origin,"supervisor-outcome.json"),"utf8")) as {state:string}).state==="refused",60_000);
+ const outcome=JSON.parse(readFileSync(join(origin,"supervisor-outcome.json"),"utf8")) as {message:{en:string;de:string}};
+ expect(outcome.message.en).toContain("does not import");expect(outcome.message.de).toContain("nicht importieren");
+ const state=readEntryStateV1(box.entry) as {phase:string;finding?:{code:string;en:string;de:string}};
+ expect(state.phase).toBe("running");expect(state.finding?.code).toBe("swap-refused");
+ expect(state.finding?.en).toContain("stays");expect(state.finding?.de).toContain("bleibt");
+ expect(shim.proc.exitCode).toBeNull();
+ expect(await stopShim(shim)).not.toBe(75);
+});
+
+test("an installed boot program of a higher version makes the running one stop its daemon and end 75 so that the shim starts it again from the new program in place, and the old one never refreshes twice",async()=>{
+ const box=sandbox("refresh"),extra={SEMIO_FLEET_ENTRY_REFRESH_MS:"100"};
+ const shim=startShim(box,extra);
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
+ await Bun.sleep(600);
+ expect(shim.proc.exitCode).toBeNull();
+ const newer=installWith(makeSource(join(box.base,"src2"),{version:99,variant:"newer"}),box.entry,box.repo,box.store);
+ expect(newer.result.action,newer.result.reason).toBe("installed");
+ await until(()=>shim.out().includes("asked to be started again"),60_000);
+ expect(shim.out()).toContain("A newer boot program is installed");
+ expect(shim.proc.exitCode,"the shim stays: it starts the boot program again itself").toBeNull();
+ await stopShim(shim);
+});
+
+test("the boot self-test bounds grow with the load per core instead of assuming an idle machine",async()=>{
+ const {selfTestScaleV1}=await import("../🟨️.mjs");
+ expect([selfTestScaleV1(0,10),selfTestScaleV1(9.9,10),selfTestScaleV1(10.1,10),selfTestScaleV1(47,10),selfTestScaleV1(5000,10),selfTestScaleV1(3,0)]).toEqual([1,1,2,5,10,3]);
 });

@@ -16,7 +16,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 export function snapshotDoorRequestV1(root:string,typed:readonly string[],operation:readonly string[],environment:NodeJS.ProcessEnv,mode:NonNullable<ReturnType<typeof snapshotDueV1>>,entry:string,cwd:string,source?:SnapshotSourcePlanV1,pin?:string):Parameters<typeof snapshotRunV1>[0]{
  const cargo=operation[0]==="cargo"?snapshotCargoArgumentDirectoryV1(root,cwd,typed):undefined,scope=snapshotScopeOfOperationV1({root,cwd,operation,arguments:typed}),directories=[...cargo===undefined?[]:[cargo],...scope.directories];
  const lane=source?.kind==="snapshot"?snapshotSourceLaneV1(source.roots):undefined,automatic=environment[policy.environment.reuse],chosen=pin??(automatic!==undefined&&snapshotPinV1(automatic)?automatic:undefined);
- return {root,cwd,operation,mode,entry,arguments:typed,environment,extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{},...source?.kind==="snapshot"?{retain:{key:snapshotReuseKeyV1(source.task,source.roots),task:source.task,roots:source.roots,...chosen===undefined?{}:{pin:chosen},explicit:pin!==undefined}}:{}};
+ return {root,cwd,operation,mode,entry,arguments:typed,environment,...source?.kind==="snapshot"?{required:true}:{},extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{},...source?.kind==="snapshot"?{retain:{key:snapshotReuseKeyV1(source.task,source.roots),task:source.task,roots:source.roots,...chosen===undefined?{}:{pin:chosen},explicit:pin!==undefined}}:{}};
 }
 
 /** 🚦️ The capacity and scheduler admission the door waits for before it captures; the real one is `withBuildCapacityV1`, and its body runs once the machine has admitted the command (again after a preemption). */
@@ -73,6 +73,7 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
   source=due!==undefined&&!inside?snapshotSourcePlanV1({root,operation,...ports.source===undefined?{}:{choice:ports.source},environment}):undefined;
   if(ports.pin!==undefined&&!inside&&source?.kind!=="snapshot")throw snapshotSourceRefusalV1(environment,"pin.needs",{task:operation[1]??""});
  }catch(error){if(error instanceof SnapshotRefusalV1){process.stderr.write(error.message+"\n");return 2;}throw error;}
+ if(!inside&&ports.source==="snapshot"&&due===undefined&&!operation.some(word=>word==="--help"||word==="-h"||word==="--dry-run"))throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-required");
  const mode=source?.kind==="snapshot"&&due!==undefined?"root" as const:due;
  if(terminal&&!inside&&(operation[0]!=="test-file"||mode!=="root"||!environment.SEMIO_TEST_ARTIFACT_DIR))throw refuseBuildV1("failed","snapshot.snapshot-terminal-receipt-requires-a-root-mode");
  if(mode===undefined)return undefined;
@@ -90,7 +91,7 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
   const attempt=async(signal:AbortSignal,stop?:AbortSignal):Promise<SnapshotAdmittedV1>=>{
    if(mode==="root"){
     const wait=ports.wait??(await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts")).waitForHealthyTreeV1;
-    const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope:()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation:snapshotAdmissionArgumentsV1(typed)}),languages:["en","de"],signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
+    const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope:()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation:snapshotAdmissionArgumentsV1(typed)}),languages:["en","de"],signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);},note:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
     if(health==="cancelled"||signal.aborted){admissionStopped=!controller.signal.aborted;return "cancelled";}
    }
    return (ports.capture??snapshotRunV1)(snapshotDoorRequestV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source,ports.pin),{signal,...stop===undefined?{}:{stop}},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));

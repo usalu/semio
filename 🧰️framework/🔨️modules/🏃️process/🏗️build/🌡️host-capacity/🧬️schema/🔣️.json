@@ -352,7 +352,8 @@
             "maximumRamping": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 64
+              "maximum": 64,
+              "description": "The least number of grants sized below the default (`rampSlot`) that may ramp at once. A host that carries more default cargo reservations (`gates.cargo.megabytes`) above its floor than this lets that many ramp at once (a 32 GB host with a 4096 MB default: 7), so the bound on what a wrong estimate may overshoot is the one the default reservation would have had, and ten agents on one machine do not queue behind two ramps."
             },
             "rampIdleAfterMilliseconds": {
               "type": "integer",
@@ -844,6 +845,18 @@
               "maximum": 2592000000,
               "description": "How old a file beside a grant (`<id>.upgrade`, `.phases`, `.rebuild.*`, `.need`, `.wait.*`, `.preempt`) must be, once its grant row `<id>.json` is gone, before the ledger removes it: the leftovers of a holder that died without its cleanup. Absent: never swept."
             },
+            "persistentOperations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "description": "Optional. The operations whose grants never release by design (a resident service): the memory they hold does not count as reachable for a head of the line, so a head that fits only once such a grant has ended is unreachable, holds no line and no barrier (it takes its reduced floor or the refusal of an unreachable request instead of freezing every later request behind it). / Optional. Die Operationen, deren Zusagen entwurfsgemäß nie enden (ein residenter Dienst): ihr Speicher gilt für einen Kopf der Warteschlange nicht als erreichbar, ein Kopf, der erst nach ihrem Ende passt, hält weder Reihe noch Sperre."
+            },
+            "parkedOperations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "description": "Optional. The operations whose request waits in the small native door, without any runtime process, while `maximumSpawnedWaiters` runtimes already wait in the queue (a waiting request then costs a few megabytes instead of the 50 to 300 MB of the door and loader chain that only awaits its queued child). Never a read, the capacity and scheduler commands, nor the install that unblocks a starved queue. / Optional. Die Operationen, deren Anfrage in der kleinen nativen Tür ohne Laufzeitprozess wartet, solange schon `maximumSpawnedWaiters` Laufzeiten in der Warteschlange warten (eine wartende Anfrage kostet dann wenige Megabyte statt der 50 bis 300 MB der Kette aus Tür und Lader, die nur auf ihr eingereihtes Kind wartet). Nie ein Lesebefehl, die Kapazitäts- und Planerbefehle und nicht die Installation, die eine verhungerte Warteschlange löst."
+            },
             "farHeadBasisPoints": {
               "type": "integer",
               "minimum": 1,
@@ -883,7 +896,7 @@
           }
         },
         "gates": {
-          "description": "The cold reservation of each land gate before its class has learned a peak: the typecheck of the compiler, the test files of a landing and the cargo build; a learned class replaces it (see `sizeGateRequestV1`).",
+          "description": "The cold reservation of each land gate before its class has learned a peak: the typecheck of the compiler, the test files of a landing and the cargo build; a learned class replaces it (see `sizeGateRequestV1`). This is the generic default: a lane whose command needs more declares its own requirement instead of changing it; the edit-health TypeScript lane declares the compiler heap minimum plus `memory.childStartMegabytes` (4096 + 512 = 4608 MB, `editHealthTypescriptBudgetV1`), so the typecheck gate default and the lane never state the same number twice.",
           "type": "object",
           "additionalProperties": false,
           "required": ["typecheck", "tests", "cargo"],
@@ -1855,6 +1868,16 @@
           "type": "integer",
           "minimum": 0
         },
+        "chargedMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional, present only when positive: the memory the admission view takes back from the sampled available memory for compressed and swapped pages (`memory.pressureCharge`), so the wait line shows it between the available memory and the floor."
+        },
+        "laneMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional, present only when positive: the unused part of the light lane (`lightLane`) that the heavy requests never see, so the wait line shows it between the available memory and the floor."
+        },
         "reachableMegabytes": {
           "type": "integer",
           "description": "The most the host could give to one request if every holder released its grant: the smaller of the memory above the floor with every observed grant returned and the budget share."
@@ -1964,6 +1987,8 @@
         "grantQuiet",
         "grantIdle",
         "grantOrphaned",
+        "grantReclaimable",
+        "grantReleased",
         "waiterUpgrade",
         "quietFollowUp",
         "reducedGrows",
@@ -1971,6 +1996,11 @@
         "blocker",
         "blockerHost",
         "blockerStates",
+        "waitReport",
+        "etaIn",
+        "etaNow",
+        "etaUnknown",
+        "etaBases",
         "shrunk",
         "shrunkStopped",
         "waitingAgain",
@@ -1980,6 +2010,8 @@
         "waitingShort",
         "waitingUnreachable",
         "waitingBudget",
+        "waitingCharge",
+        "waitingLane",
         "foreignGrant",
         "grantForeign",
         "foreignRelations",
@@ -1997,6 +2029,23 @@
         },
         "blockerHost": {
           "type": "string"
+        },
+        "waitReport": {"type": "string"},
+        "etaIn": {"type": "string"},
+        "etaNow": {"type": "string"},
+        "etaUnknown": {"type": "string"},
+        "etaBases": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fits", "grant-ends", "ramp-ends", "queue", "host", "unknown"],
+          "properties": {
+            "fits": {"type": "string"},
+            "grant-ends": {"type": "string"},
+            "ramp-ends": {"type": "string"},
+            "queue": {"type": "string"},
+            "host": {"type": "string"},
+            "unknown": {"type": "string"}
+          }
         },
         "blockerStates": {
           "type": "object",
@@ -2319,6 +2368,12 @@
         "grantOrphaned": {
           "type": "string"
         },
+        "grantReclaimable": {
+          "type": "string"
+        },
+        "grantReleased": {
+          "type": "string"
+        },
         "waiterUpgrade": {
           "type": "string"
         },
@@ -2356,6 +2411,12 @@
           "type": "string"
         },
         "waitingBudget": {
+          "type": "string"
+        },
+        "waitingCharge": {
+          "type": "string"
+        },
+        "waitingLane": {
           "type": "string"
         },
         "foreignGrant": {
@@ -2418,9 +2479,14 @@
     "Messages": {
       "const": {
         "en": {
-          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{budget}{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
+          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available{lane}{charge} - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{budget}{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
           "blocker": "{label} ({state}, {jobs} job(s), {megabytes} MB)",
           "blockerHost": "the host itself (nothing of ours)",
+          "waitReport": "[capacity]   {id} {operation}: {reason}; waited {seconds}s, needs {need} MB ({short} MB short), starts {eta}; held back by {behind}",
+          "etaIn": "in about {seconds}s (after {label}, pid {pid})",
+          "etaNow": "now",
+          "etaUnknown": "at an unknown time ({basis})",
+          "etaBases": {"fits": "it fits", "grant-ends": "no grant declares its end that frees enough", "ramp-ends": "no ramping grant ends", "queue": "the head of the line has no estimate", "host": "only the host itself can change this", "unknown": "no estimate"},
           "blockerStates": {
             "running": "running",
             "growing": "waiting to grow",
@@ -2444,7 +2510,7 @@
             "pressure-warn": "memory pressure is raised",
             "files": "the machine has too many open files",
             "attaches": "too many disk images are attached",
-            "load": "the cores are fully booked by our own running jobs",
+            "load": "the cores are busy: the processes we observe use them, or our running grants book them",
             "queue-order": "an earlier request has priority for the next reservation",
             "session-cap": "this agent session already holds its share of the memory reservations",
             "run-slots": "this host already runs as many runs at once as its memory carries",
@@ -2513,6 +2579,8 @@
           "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed} MB observed, pid {pid}, since {seconds}s",
           "grantIdle": "[capacity]   idle {id} {operation}: {reserved} MB reserved but only {observed} MB observed for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
           "grantOrphaned": "[capacity]   orphaned {id} {operation}: {reserved} MB reserved but only {observed} MB observed and no job or compiler under it for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
+          "grantReclaimable": "[capacity]   reclaimable {id} {operation}: {reserved} MB reserved, {observed} MB observed and no job or compiler under it for {idle}s; its holder (pid {pid}) releases it at its next heartbeat",
+          "grantReleased": "[capacity] released the {operation} grant {id}: {reserved} MB were reserved but only {observed} MB held and no job or compiler ran under it for {idle} s; the work that still runs here is no longer booked, so start it again to book capacity",
           "waiterUpgrade": "[capacity]   growing {id} {operation}: wants {jobs} job(s), {need} MB, since {seconds}s, pid {pid}",
           "quietFollowUp": "[capacity] {operation}: forecast quiet because the earlier run of its class finished {seconds}s ago and left its results cached: {reserved} MB reserved now, the full {full} MB only if work has to run",
           "reducedGrows": "[capacity] admitted {operation} with {jobs} of {preferred} job(s): the host cannot carry more right now; the run grows to more jobs once memory frees up",
@@ -2526,6 +2594,8 @@
           "waitingShort": ", short by {megabytes} MB",
           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
+          "waitingCharge": " - {megabytes} MB charged for compressed and swapped memory",
+          "waitingLane": " - {megabytes} MB kept free in the light lane for small requests",
           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
           "foreignRelations": {
@@ -2543,9 +2613,14 @@
           "nestedLease": "[capacity] {operation} runs inside the grant of {holder}: {reserved} of its {granted} MB, {jobs} job(s); the machine budget is not charged again"
         },
         "de": {
-          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{budget}{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
+          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar{lane}{charge} - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{budget}{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
           "blocker": "{label} ({state}, {jobs} Job(s), {megabytes} MB)",
           "blockerHost": "dem Rechner selbst (nichts von uns)",
+          "waitReport": "[capacity]   {id} {operation}: {reason}; wartet seit {seconds} s, benötigt {need} MB ({short} MB fehlen), startet {eta}; gehalten von {behind}",
+          "etaIn": "in etwa {seconds} s (nach {label}, pid {pid})",
+          "etaNow": "jetzt",
+          "etaUnknown": "zu einem unbekannten Zeitpunkt ({basis})",
+          "etaBases": {"fits": "es passt", "grant-ends": "keine Zusage nennt ein Ende, das genug frei gibt", "ramp-ends": "keine anlaufende Zusage endet", "queue": "der Kopf der Schlange hat keine Schätzung", "host": "nur der Rechner selbst kann das ändern", "unknown": "keine Schätzung"},
           "blockerStates": {
             "running": "läuft",
             "growing": "wartet aufs Wachsen",
@@ -2569,7 +2644,7 @@
             "pressure-warn": "der Speicherdruck ist erhöht",
             "files": "der Rechner hat zu viele offene Dateien",
             "attaches": "zu viele Disk-Images sind eingehängt",
-            "load": "die Kerne sind von unseren laufenden Jobs voll belegt",
+            "load": "die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie",
             "queue-order": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung",
             "session-cap": "diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen",
             "run-slots": "dieser Rechner führt schon so viele Läufe gleichzeitig aus, wie sein Speicher trägt",
@@ -2638,6 +2713,8 @@
           "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed} MB beobachtet, pid {pid}, seit {seconds} s",
           "grantIdle": "[capacity]   untätig {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
           "grantOrphaned": "[capacity]   verwaist {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet und kein Job und kein Compiler darunter, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
+          "grantReclaimable": "[capacity]   rückholbar {id} {operation}: {reserved} MB reserviert, {observed} MB beobachtet und seit {idle} s kein Job und kein Compiler darunter; der Halter (pid {pid}) gibt sie bei seinem nächsten Herzschlag frei",
+          "grantReleased": "[capacity] die Zusage {operation} {id} wurde freigegeben: {reserved} MB waren reserviert, aber nur {observed} MB belegt und seit {idle} s lief kein Job und kein Compiler darunter; was hier noch läuft, ist nicht mehr eingeplant, daher die Arbeit erneut starten, um Kapazität zu buchen",
           "waiterUpgrade": "[capacity]   wächst {id} {operation}: möchte {jobs} Job(s), {need} MB, seit {seconds} s, pid {pid}",
           "quietFollowUp": "[capacity] {operation}: ruhig prognostiziert, weil der frühere Lauf seiner Klasse vor {seconds} s endete und seine Ergebnisse zwischengespeichert hinterließ: jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
           "reducedGrows": "[capacity] {operation} mit {jobs} von {preferred} Job(s) zugelassen: der Rechner trägt gerade nicht mehr; der Lauf wächst auf mehr Jobs, sobald Speicher frei wird",
@@ -2651,6 +2728,8 @@
           "waitingShort": ", es fehlen {megabytes} MB",
           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
+          "waitingCharge": " - {megabytes} MB für komprimierten und ausgelagerten Speicher angerechnet",
+          "waitingLane": " - {megabytes} MB in der leichten Spur für kleine Anfragen freigehalten",
           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
           "foreignRelations": {

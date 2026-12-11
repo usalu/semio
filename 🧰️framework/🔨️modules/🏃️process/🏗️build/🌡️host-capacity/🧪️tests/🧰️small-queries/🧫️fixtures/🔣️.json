@@ -1,0 +1,19 @@
+{
+  "_comment": "Hand-authored. The shipped policy (light lane and the 20 percent floor included) on a host that a running build and a queued build have saturated for the heavy requests: 6144 MB reserved by the build, 6000 MB free of 16384 MB. A small fixed request (a tool query, a formatter run, one test file) is admitted by the lane at once at its least need and is never left waiting for the exact booking; `memory` is that need, `reason` the grant reason the gate reports (`shrunk` when the need is below the booking).",
+  "nowMs": 1000000,
+  "totalMegabytes": 16384,
+  "availableMegabytes": 6000,
+  "grants": [
+    {"id": "running-1234", "operation": "cargo", "jobs": 4, "cpu": 4, "reservedMegabytes": 6144, "observedMegabytes": 1024, "admittedAtMs": 995000, "pid": 321, "startMs": 1000, "bootAtMs": 100000}
+  ],
+  "queued": {
+    "request": {"id": "queued-build", "operation": "run", "label": "build", "cpuPerJob": 1, "fixedMegabytes": 2048, "perJobMegabytes": 877, "minimumJobs": 1, "preferredJobs": 8, "minimumMegabytes": 2304, "priority": "batch", "envelopePerJobMegabytes": 2048, "rampMilliseconds": 300000, "rampSlot": false},
+    "pid": 322, "startMs": 1000, "arrivedAtMs": 1000, "weight": 1
+  },
+  "cases": [
+    {"name": "a tool-query takes the lane beside a running build and a queued build", "operation": "tool-query", "kind": "script", "priority": "batch", "fixedMegabytes": 512, "memory": 512, "reason": "fits"},
+    {"name": "a tool-format takes the lane beside a running build and a queued build", "operation": "tool-format", "kind": "script", "priority": "batch", "fixedMegabytes": 512, "memory": 512, "reason": "fits"},
+    {"name": "an interactive tool-query takes the lane though the ordinary decision would loan", "operation": "tool-query", "kind": "script", "priority": "interactive", "fixedMegabytes": 512, "memory": 512, "reason": "fits"},
+    {"name": "a test-file that books 768 MB is admitted at its 512 MB least need", "operation": "test-file", "kind": "test", "priority": "batch", "fixedMegabytes": 768, "minimumMegabytes": 512, "memory": 512, "reason": "shrunk"}
+  ]
+}

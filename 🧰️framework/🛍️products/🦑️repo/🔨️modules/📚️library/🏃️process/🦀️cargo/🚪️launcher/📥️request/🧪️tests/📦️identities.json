@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "manifest": "../📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-repo-cargo-launcher-request"
+    },
+    {
+      "manifest": "../../../../../🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-repo-cargo-request"
+    }
+  ]
+}

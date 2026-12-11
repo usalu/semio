@@ -1,5 +1,24 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts",
-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🚀️entry/🟦️.ts"
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🚀️entry/🟦️.ts",
+  "prototypeComponent": {
+    "version": 1,
+    "pluginId": "stdio-office",
+    "componentPackageId": "semio:stdio-office",
+    "productionPackage": "semio-hub-stdio-office-component",
+    "alternatePackage": "semio-hub-stdio-office-xlsx-prototype-component",
+    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust/Cargo.toml",
+    "outputName": "semio_hub_stdio_office_xlsx_prototype_component.wasm",
+    "variants": [
+      "stdio-xlsx",
+      "stdio-xlsx-strict",
+      "stdio-xlsx-transitional"
+    ],
+    "apps": [
+      "s.stdio.xlsx@ecma-376/*#editor",
+      "s.stdio.xlsx@ecma-376/strict#editor",
+      "s.stdio.xlsx@ecma-376/transitional#editor"
+    ]
+  }
 }

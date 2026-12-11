@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-monthly-fan-evidence/schema.json",
+  "title": "ChangeVentMonthlyFanEvidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ventId",
+    "newMonthlyFanEvidence"
+  ],
+  "properties": {
+    "ventId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Ventilation system",
+          "de": "Lüftungsanlage"
+        },
+        "description": {
+          "en": "The ventilation system this mutation addresses.",
+          "de": "Die Lüftungsanlage, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "ventSystem"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newMonthlyFanEvidence": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/MonthlyFanEvidence",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Monthly fan evidence",
+          "de": "Monatlicher Ventilatornachweis"
+        },
+        "description": {
+          "en": "Documented Slovenian monthly installed fan power inputs.",
+          "de": "Dokumentierte Eingaben zum slowenischen monatlichen Ventilatorstrombedarf."
+        },
+        "group": "record",
+        "order": 20
+      }
+    }
+  }
+}

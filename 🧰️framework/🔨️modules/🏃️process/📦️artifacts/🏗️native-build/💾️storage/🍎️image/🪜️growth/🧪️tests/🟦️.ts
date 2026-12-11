@@ -30,7 +30,7 @@ test("the growth plan of every corpus row equals the independent oracle, and the
  expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:27*GiB,deltaBytes:11*GiB});
  expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:27*GiB});
  expect(by("host keeps 3 GiB")).toMatchObject({action:"refused",reason:"host-short",deltaBytes:0});
- expect(by("at cap")).toMatchObject({action:"none",reason:"at-cap"});expect(by("below threshold").action).toBe("none");
+ expect(by("at cap")).toMatchObject({action:"grow",reason:"ok"});expect(by("m live rust image 40 GiB at its cap, 34 GiB used, host 106 GiB free: grows by the host share, detached image")).toMatchObject({action:"grow",targetBytes:68*GiB});expect(by("m live rust image 40 GiB at its cap, a holder waits for the quiet moment").action).toBe("wait");expect(by("m image of 120 GiB stops at the host-derived maximum").targetBytes).toBe(128*GiB);expect(by("below threshold").action).toBe("none");
  expect(by("budget room only 2 GiB")).toMatchObject({action:"grow",deltaBytes:2*GiB});expect(by("budget exhausted")).toMatchObject({action:"refused",reason:"budget"});
  expect(by("linux online while held")).toMatchObject({action:"grow",mode:"online"});expect(by("unknown platform")).toMatchObject({action:"refused",reason:"unsupported"});
  expect(by("keep raised by machine floor, clamped").action).toBe("grow");
@@ -41,7 +41,7 @@ test("a plan never shrinks, never passes the cap, never leaves the host below it
   const facts=row.facts as {capacityBytes:number;usedBytes:number;hostFreeBytes:number;budgetRoomBytes?:number},out=plan(row);
   expect(out.targetBytes).toBeGreaterThanOrEqual(facts.capacityBytes);expect(out.targetBytes).toBeGreaterThanOrEqual(Math.min(facts.usedBytes,out.targetBytes));
   if(out.action==="grow"||out.action==="wait"){
-   grows++;expect(out.deltaBytes).toBeGreaterThanOrEqual(GiB);expect(out.targetBytes%GiB).toBe(0);expect(out.targetBytes).toBeLessThanOrEqual(32*GiB*(row.platform==="darwin"?1:4));
+   grows++;expect(out.deltaBytes).toBeGreaterThanOrEqual(GiB);expect(out.targetBytes%GiB).toBe(0);expect(out.targetBytes).toBeLessThanOrEqual(Math.max(32*GiB*(row.platform==="darwin"?1:4),facts.capacityBytes>=32*GiB*(row.platform==="darwin"?1:4)?128*GiB:0));
    expect(facts.hostFreeBytes-out.deltaBytes-NATIVE_IMAGE_GROWTH_V1.initialBytes).toBeGreaterThanOrEqual(NATIVE_IMAGE_GROWTH_V1.hostKeepBytes);
    if(facts.budgetRoomBytes!==undefined)expect(out.deltaBytes).toBeLessThanOrEqual(facts.budgetRoomBytes);
   }else expect(out.deltaBytes).toBe(0);
@@ -55,7 +55,7 @@ test("the lane sizing equals the oracle, lowers the gate of a small host to the 
  const choose=(given:NativeImageShardRuleV1,hostFreeBytes:number)=>nativeImageShardSelectV1({rule:given,platform:"darwin",live:new Map(),path:"u/l/lane1/x",hostFreeBytes});
  const scaled=(given:NativeImageShardRuleV1)=>({...given,volumeBytes:400e9});
  expect(choose(scaled(rule),21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
- const small=choose(scaled(sized.rule),40e9+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
+ const small=choose(scaled(sized.rule),34359738368+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
  const roomy=choose(scaled(sized.rule),200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
  expect(nativeImageLaneSizingV1(rule,0,[]).rule).toBe(rule);
 });

@@ -1,0 +1,24 @@
+name	family	date	field_count	overrides	bad_positions
+window-vent	710.04	202103	3	3=Pair	-
+window-vent-at-description-limit	710.04	202103	3	3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	-
+window-vent-long-description	710.04	202103	3	3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	3
+window-vent-short	710.04	202103	2		3
+window-vent-prior-month	710.04	202102	2		scope
+roof-terminal	710.05	202103	8	3=1;5=0;6=8;7=42;8=Flat roof	-
+custom-terminal-needs-description	710.05	202103	8	3=99;7=42	4
+terminal-bad-geometry-format	710.05	202103	8	3=2;5=NaN;6=30 degrees;7=inf	5,6,7
+terminal-other-with-description	710.05	202103	8	3=99;4=Custom	-
+air-curve-bidirectional	710.06	202103	5	3=3;4=18;5=27	-
+air-curve-invalid-direction-and-zeros	710.06	202103	5	3=4;4=0;5=-1	3,4,5
+air-curve-required-numbers	710.06	202103	5	3=2;4=;5=	4,5
+transfer-element	710.07	202103	7	3=2;5=20;6=100;7=140	-
+transfer-invalid-installation	710.07	202103	7	3=3;5=bad;6=100;7=140	3,5
+transfer-other-described	710.07	202103	7	3=99;4=Door casing	-
+heater-before-correction	710.08	202107	6	3=5	scope
+heater-supply-reheat	710.08	202108	9	3=100;4=800;5=45;6=60;7=6;8=1/N/PE 230V;9=1	-
+heater-frost-protection	710.08	202108	9	3=200;4=200;5=40;6=65;8=2/N/PE400V;9=2	-
+heater-invalid-wiring-and-mode	710.08	202108	9	3=bad;8=7/N/PE;9=3	3,8,9
+heater-stage	710.81	202108	7	3=2;4=Boost;5=15;6=275;7=1100	-
+heater-stage-invalid-formats	710.81	202108	7	2=0;3=1.5;5=inf;6=300cfm;7=1300	2,3,5,6
+heater-stage-missing-power-position	710.81	202108	6	3=1	7
+unaffected-record	710.16	202108	4		scope

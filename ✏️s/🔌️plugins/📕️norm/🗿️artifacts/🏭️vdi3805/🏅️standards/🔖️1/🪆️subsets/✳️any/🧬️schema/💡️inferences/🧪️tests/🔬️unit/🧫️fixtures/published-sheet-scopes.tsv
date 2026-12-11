@@ -1,5 +1,6 @@
 sheet	year	month	title_de	title_en
 1	2022	7	Grundlagen	Fundamentals
+2	2021	12	Armaturen für Heizungen	Heating valve assemblies
 3	2023	3	Wärmeerzeuger	Heat generators
 4	2021	2	Kreiselpumpen	Centrifugal pumps
 5	2020	3	Luftdurchlässe	Air terminals
@@ -9,12 +10,27 @@ sheet	year	month	title_de	title_en
 9	2022	12	Modulare RLT-Geräte	Modular air handling units
 10	2003	7	Luftfilter	Air filters
 16	2020	11	Brandschutz- und Entrauchungsklappen	Fire and smoke control dampers
+17	2025	2	Trinkwasserarmaturen und Komponenten für die Trinkwasserbehandlung	Drinking water fittings and components for drinking water treatment
 19	2022	3	Thermische Solarkollektoren	Thermal solar collectors
+20	2017	2	Speicher und Durchlauferhitzer	Storage tanks and instantaneous water heaters
+21	2019	3	Sanitär-Installationselemente	Sanitary installation elements
 22	2019	3	Wärmepumpen	Heat pumps
+23	2019	3	Wohnungslüftungsgeräte	Ventilation devices for flats
+24	2019	4	Stellantriebe für TGA-Komponenten	Actuators used in building services
+26	2018	10	Kraft-Wärme-Kopplung	Combined heat and power generation
 29	2020	7	Rohre, Kanäle und Formstücke	Pipes, ducts, and fittings
+32	2013	11	Verteiler und Sammler	Manifolds and collectors
+38	2023	11	Abläufe und Rückstauverschlüsse für Gebäude- und Grundstücksentwässerung	Drains and backwater valves for building and property drainage
 53	2024	8	Schaltschränke	Control cabinets
 60	2026	4	Schalter und Steckdosen	Switches and sockets
 61	2024	2	Installationssteckverbinder-Systeme	Installation connector systems
 62	2025	7	Elektrische Infrastrukturverkabelung	Electrical infrastructure wiring
 63	2024	3	Kabeltrassen, Verlegesysteme und Elektroinstallationskanalsysteme	Cable trays, laying systems, and electrical installation trunking systems
 64	2024	8	Schienenverteilersysteme	Busbar trunking systems
+28	2022	2	Elektrisch und gasbefeuerte Strahlungsheizungen	Electric and gas-fired radiant heaters
+33	2018	9	Regelungseinrichtungen und Zubehör	Controls and accessories
+35	2008	1	Klappen, Blenden und Volumenstromregler	Dampers, blinds and volume-flow controls
+37	2011	11	Dezentrale Fassadenlüftungsgeräte	Decentralized façade ventilation units
+40	2022	12	Abscheideranlagen für die Entwässerung	Drainage separator systems
+43	2019	4	Druckhalteeinrichtungen	Pressure-maintaining devices
+18	2013	9	Flächenheizung und -kühlung	Panel heating and cooling

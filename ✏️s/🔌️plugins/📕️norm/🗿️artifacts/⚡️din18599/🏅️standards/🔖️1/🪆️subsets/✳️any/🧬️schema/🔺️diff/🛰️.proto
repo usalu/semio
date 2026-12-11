@@ -13,6 +13,11 @@ message Din18599ZonesPatch {
   optional double lighting_power_w_m2 = 9;
   optional string thermal_mass_class = 10;
   optional double c_wirk_wh_m2k = 11;
+  Din18599ZonesPatchFanScheduleValue fan_schedule = 12;
+}
+
+message Din18599ZonesPatchFanScheduleValue {
+  optional string value = 1;
 }
 
 message Din18599ZonesRemoved {
@@ -52,6 +57,11 @@ message Din18599ElementsPatch {
   optional double tilt_deg = 7;
   optional double g_value = 8;
   optional double fc = 9;
+  Din18599ElementsPatchTransparentAreaRatioValue transparent_area_ratio = 10;
+}
+
+message Din18599ElementsPatchTransparentAreaRatioValue {
+  optional double value = 1;
 }
 
 message Din18599ElementsRemoved {
@@ -113,7 +123,12 @@ message Din18599LightingPatch {
   optional double control_factor = 1;
 }
 
+message Din18599RenewablesPatchPvMonthlyValue {
+  bytes value = 1;
+}
+
 message Din18599RenewablesPatch {
+  Din18599RenewablesPatchPvMonthlyValue pv_monthly = 4;
   optional double pv_area_m2 = 1;
   optional double pv_efficiency = 2;
   optional double solar_thermal_kwh_a = 3;
@@ -122,7 +137,27 @@ message Din18599RenewablesPatch {
 message Din18599ClimatePatch {
 }
 
+message ThermalBridgeEvidence {
+  string id = 1;
+  string source = 2;
+  double length_m = 3;
+  double actual_psi_w_mk = 4;
+  optional double reference_psi_w_mk = 5;
+}
+message AirTreatmentEvidence { string period = 1; string process = 2; double indicator_kwh_per_m3_h = 3; double airflow_m3_h = 4; string indicator_reference = 5; string airflow_reference = 6; string scope = 7; }
+message AirTreatmentEvidencePatch { optional AirTreatmentEvidence value = 1; }
+message ThermalBridgeCorrectionEvidence {
+  string category = 1;
+  bool coverage_confirmed = 2;
+  repeated ThermalBridgeEvidence bridges = 3;
+}
+message ThermalBridgeCorrectionPatch {
+  optional ThermalBridgeCorrectionEvidence value = 1;
+}
+
 message Din18599Diff {
+  optional ThermalBridgeCorrectionPatch thermal_bridge_correction = 20;
+  optional AirTreatmentEvidencePatch air_treatment_evidence = 21;
   optional double net_floor_area_m2 = 1;
   optional double heated_volume_m3 = 2;
   optional double geg_qp_factor = 3;

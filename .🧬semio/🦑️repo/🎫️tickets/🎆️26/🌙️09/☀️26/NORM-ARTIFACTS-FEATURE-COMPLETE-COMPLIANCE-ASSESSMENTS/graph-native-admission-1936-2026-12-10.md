@@ -1,0 +1,7 @@
+# Graph and native test admission, 2026-12-10 19:36 UTC
+
+The graph rebuild is making progress. Service PID 52175 holds the 4,725 MB graph-plan reservation; its slice worker PID 66125 advanced from 505 to 509 of 634 during this audit, reported `state=progressing`, and had accumulated 42 minutes of CPU. The ready workspace log also advanced to 508 of 634. The worker exceeded its expected duration but is not shown to be stale. The orphaned ready wrapper PID 64855 still has the live run-many descendant PID 64869.
+
+Native app-surface test PID 22065 is alive and waiting for 2,436 MB. Admission reports `queue-order`: live earlier workspace Cargo PID 80964 requests 3,064 MB; live rustc door PID 80607 requests 3,584 MB and reports insufficient memory. Headroom changed from -934 MB to 900 MB during sampling, still below the test reservation. The graph grant observed about 2,746 MB while reserving 4,725 MB; that difference alone does not establish a stale or invalid grant. Other active edit-health, test-file and maintenance work also consumes capacity. The current lease report shows no wait cycle. This establishes capacity pressure and queue ordering, not a proven deadlock or scheduler defect.
+
+The safe route is to preserve the existing owned test and graph runs and check their admission and progress again as current work finishes. Escalate to the owner only if progress actually ceases or a holder is verified dead; age, an orphaned wrapper, or an overdue estimate alone is insufficient. No process, cache, or admission state was changed in this audit.

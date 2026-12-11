@@ -200,7 +200,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         run: impl AsyncFnOnce(&mut MountedTypedCommandFullOperation<A>, &mut EntityIdentityAuthority<'_>) -> Result<T, Fault>,
     ) -> Result<T, Fault> {
         if let Some(identity) = borrowed {
-            return run(mounted, identity).await;
+            return semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| run(mounted, scoped).await)
+                .await.map_err(|error| error.into_fault())?;
         }
         let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| plugin_sdk_fault("mounted publication lacks its original cancellation lease"))?;
         let token = lease.token.clone();

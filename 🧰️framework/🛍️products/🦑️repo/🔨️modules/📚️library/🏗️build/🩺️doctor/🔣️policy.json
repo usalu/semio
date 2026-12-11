@@ -76,6 +76,9 @@
     "essential": [
       "repo",
       "git"
+    ],
+    "pathShadowed": [
+      "bun"
     ]
   },
   "sessions": {
@@ -146,6 +149,11 @@
     "orphanAgeSeconds": 600,
     "idleHolderSeconds": 600,
     "idleCpuPercent": 1
+  },
+  "mesh": {
+    "serveStaleSeconds": 60,
+    "rosterStaleSeconds": 3600,
+    "stateStaleSeconds": 600
   },
   "repairs": [
     {

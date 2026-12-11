@@ -1,0 +1,29 @@
+{
+  "edition": "EN 1997-1:2004",
+  "clause": "6.5.3(8)-(10)",
+  "verticalPermanentN": 400000,
+  "gammaPhi": 1,
+  "gammaRh": 1,
+  "cases": [
+    {
+      "angleDeg": 20,
+      "expectedResistanceN": 145588.09370648093
+    },
+    {
+      "angleDeg": 0,
+      "expectedResistanceN": 0
+    },
+    {
+      "angleDeg": -1,
+      "invalid": true
+    },
+    {
+      "angleDeg": 90,
+      "invalid": true
+    },
+    {
+      "angleDeg": 120,
+      "invalid": true
+    }
+  ]
+}

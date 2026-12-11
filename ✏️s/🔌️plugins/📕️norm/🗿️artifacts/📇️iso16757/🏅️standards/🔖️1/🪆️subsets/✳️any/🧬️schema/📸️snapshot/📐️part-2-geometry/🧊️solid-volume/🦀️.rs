@@ -94,20 +94,67 @@ fn parameter(parameters: &crate::IdMap<f64>, key: &'static str) -> Result<f64, S
     parameters.get(key).copied().ok_or(SolidError::Missing(key))
 }
 
+fn primitive_shape(kind: &str, parameters: &crate::IdMap<f64>) -> Result<Shape, SolidError> {
+    match kind {
+        "box" => Ok(Shape::Box([parameter(parameters, "width")?, parameter(parameters, "height")?, parameter(parameters, "depth")?])),
+        "cylinder" => Ok(Shape::Cylinder(parameter(parameters, "radius")?, parameter(parameters, "height")?)),
+        "sphere" => Ok(Shape::Sphere(parameter(parameters, "radius")?)),
+        _ => Err(SolidError::UnknownKind),
+    }
+}
+
+fn compose_frame(rot: M3, origin: V3, translation: V3, rotation_deg: V3) -> (M3, V3) {
+    let moved = apply(&rot, translation);
+    (mul(&rot, &rotation(rotation_deg)), [0, 1, 2].map(|i| origin[i] + moved[i]))
+}
+
+/// 📏️ Checks whether a static primitive or union of primitives lies on the catalogue XY plane.
+/// A one-picometre numerical tolerance absorbs rotation round-off. Returns no verdict for
+/// unsupported, missing, invalid or over-budget geometry.
+pub fn static_symbolic_xy(node: &GeometryNode) -> Option<bool> {
+    const Z_ROUND_OFF_M: f64 = 1e-12;
+    const MAX_NODES: usize = 10_000;
+    let mut pending = vec![(node, IDENTITY, [0.0; 3])];
+    let mut remaining = MAX_NODES;
+    let mut planar = true;
+    while let Some((node, rot, origin)) = pending.pop() {
+        remaining = remaining.checked_sub(1)?;
+        match node {
+            GeometryNode::Primitive { kind, parameters } => {
+                if parameters.values().any(|value| !value.is_finite() || *value < 0.0) {
+                    return None;
+                }
+                let shape = primitive_shape(kind, parameters).ok()?;
+                let bounds = Primitive { shape, rot, origin }.bounds();
+                if !bounds.min.into_iter().chain(bounds.max).all(f64::is_finite) {
+                    return None;
+                }
+                planar &= bounds.min[2].abs() <= Z_ROUND_OFF_M && bounds.max[2].abs() <= Z_ROUND_OFF_M;
+            }
+            GeometryNode::Transform { translation, rotation_deg, child } => {
+                let (rot, origin) = compose_frame(rot, origin, *translation, *rotation_deg);
+                pending.push((child, rot, origin));
+            }
+            GeometryNode::Boolean { operator: BooleanOperator::Union, children }
+                if !children.is_empty() && children.len() <= remaining.saturating_sub(pending.len()) =>
+            {
+                pending.extend(children.iter().map(|child| (child, rot, origin)));
+            }
+            _ => return None,
+        }
+    }
+    Some(planar)
+}
+
 fn build(node: &GeometryNode, catalogue: &GeometryCatalogue, rot: M3, origin: V3, depth: usize) -> Result<Solid, SolidError> {
     match node {
         GeometryNode::Primitive { kind, parameters } => {
-            let shape = match kind.as_str() {
-                "box" => Shape::Box([parameter(parameters, "width")?, parameter(parameters, "height")?, parameter(parameters, "depth")?]),
-                "cylinder" => Shape::Cylinder(parameter(parameters, "radius")?, parameter(parameters, "height")?),
-                "sphere" => Shape::Sphere(parameter(parameters, "radius")?),
-                _ => return Err(SolidError::UnknownKind),
-            };
+            let shape = primitive_shape(kind, parameters)?;
             Ok(Solid::Leaf(Primitive { shape, rot, origin }))
         }
         GeometryNode::Transform { translation, rotation_deg, child } => {
-            let moved = apply(&rot, *translation);
-            build(child, catalogue, mul(&rot, &rotation(*rotation_deg)), [origin[0] + moved[0], origin[1] + moved[1], origin[2] + moved[2]], depth)
+            let (rot, origin) = compose_frame(rot, origin, *translation, *rotation_deg);
+            build(child, catalogue, rot, origin, depth)
         }
         GeometryNode::Boolean { operator, children } => {
             if children.is_empty() {
@@ -149,8 +196,8 @@ impl Primitive {
             let half = match self.shape {
                 Shape::Box(s) => (0..3).map(|j| self.rot[i][j].abs() * s[j] / 2.0).sum(),
                 Shape::Cylinder(r, h) => {
-                    let ax = self.rot[i][1];
-                    ax.abs() * h / 2.0 + r * (1.0 - ax * ax).max(0.0).sqrt()
+                    let [x, y, z] = self.rot[i];
+                    y.abs() * h / 2.0 + r * x.hypot(z)
                 }
                 Shape::Sphere(r) => r,
             };

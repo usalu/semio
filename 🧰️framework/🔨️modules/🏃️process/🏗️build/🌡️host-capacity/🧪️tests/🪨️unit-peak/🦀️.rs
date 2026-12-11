@@ -18,12 +18,6 @@ fn plain() -> Value {
     policy
 }
 
-fn uncapped() -> Value {
-    let mut policy = shipped();
-    policy["memory"]["pressureCharge"].as_object_mut().unwrap().remove("maximumBasisPoints");
-    policy
-}
-
 fn host(fixture: &Value, over: &Value) -> Value {
     let mut host = fixture["host"].clone();
     for (key, value) in over.as_object().into_iter().flatten() { host[key] = value.clone(); }
@@ -80,23 +74,12 @@ fn compressed_memory_counts_fully_and_swap_pressure_counts_for_admission() {
     for case in fixture["pressure"].as_array().unwrap() {
         let sample = host(&fixture, &case["hostOverride"]);
         let per_job = case["perJobMegabytes"].as_u64().unwrap();
-        assert_eq!(admission_host(&uncapped(), &sample)["availableMegabytes"], case["admittedAvailable"], "{}", case["name"]);
+        assert_eq!(admission_host(&shipped(), &sample)["availableMegabytes"], case["admittedAvailable"], "{}", case["name"]);
         let busy = [fixture["busy"].clone()];
         assert_eq!(verdict(&fixture, &plain(), &sample, &busy, per_job).0, case["plain"].as_str().unwrap(), "{}", case["name"]);
-        assert_eq!(verdict(&fixture, &uncapped(), &sample, &busy, per_job).0, case["charged"].as_str().unwrap(), "{}", case["name"]);
-        assert_eq!(verdict(&fixture, &uncapped(), &sample, &[], per_job).0, case["idle"].as_str().unwrap(), "progress: {}", case["name"]);
+        assert_eq!(verdict(&fixture, &shipped(), &sample, &busy, per_job).0, case["charged"].as_str().unwrap(), "{}", case["name"]);
+        assert_eq!(verdict(&fixture, &shipped(), &sample, &[], per_job).0, case["idle"].as_str().unwrap(), "progress: {}", case["name"]);
     }
-}
-
-#[test]
-fn the_charge_is_capped_at_the_declared_share_of_the_physical_memory() {
-    let fixture = fixture();
-    let cap = &fixture["cap"];
-    assert_eq!(admission_host(&shipped(), &host(&fixture, &cap["hostOverride"]))["availableMegabytes"], cap["admittedAvailable"], "{}", cap["name"]);
-    let sample = host(&fixture, &cap["hostOverride"]);
-    let per_job = cap["perJobMegabytes"].as_u64().unwrap();
-    assert_eq!(verdict(&fixture, &shipped(), &sample, &[fixture["busy"].clone()], per_job).0, cap["charged"].as_str().unwrap(), "busy");
-    assert_eq!(verdict(&fixture, &shipped(), &sample, &[], per_job).0, cap["idle"].as_str().unwrap(), "idle");
 }
 
 #[test]
@@ -114,4 +97,36 @@ fn the_growth_of_a_grants_own_unit_counts_its_unrealized_reservation_as_room() {
     };
     assert_eq!(decide(json!({"id":growth["growth"]["id"],"label":growth["growth"]["label"]})), expected(&growth["growthVerdict"]));
     assert_eq!(decide(json!({"id":growth["stranger"]["id"]})), expected(&growth["strangerVerdict"]));
+}
+
+fn uncapped() -> Value {
+    let mut policy = shipped();
+    policy["memory"]["pressureCharge"].as_object_mut().unwrap().remove("maximumBasisPoints");
+    policy
+}
+
+#[test]
+fn the_charge_is_capped_and_the_oldest_request_that_fits_the_raw_room_runs_when_it_took_all_the_available_memory() {
+    let fixture = fixture();
+    let log = &fixture["gateLog"];
+    let sample = host(&fixture, &log["hostOverride"]);
+    let waiters: Vec<Value> = ["older", "newer"].iter().map(|key| {
+        let mut waiter = fixture["waiter"].clone();
+        waiter["request"]["id"] = log[*key]["id"].clone();
+        waiter["request"]["perJobMegabytes"] = log[*key]["perJobMegabytes"].clone();
+        waiter["arrivedAtMs"] = log[*key]["arrivedAtMs"].clone();
+        waiter
+    }).collect();
+    let now = fixture["host"]["atMs"].as_f64().unwrap();
+    let verdicts = |policy: &Value, ledger: &[Value]| {
+        let evaluation = evaluate(policy, &sample, ledger, &waiters, now, &|| false).unwrap();
+        ["older", "newer"].map(|key| { let row = evaluation["decisions"].as_array().unwrap().iter().find(|row| row["id"] == log[key]["id"]).unwrap(); (row["verdict"].as_str().unwrap().to_owned(), row["reason"].as_str().unwrap().to_owned()) })
+    };
+    let pair = |value: &Value| ["exec-4096", "command-993"].map(|id| (value[id]["verdict"].as_str().unwrap().to_owned(), value[id]["reason"].as_str().unwrap().to_owned()));
+    assert_eq!(admission_host(&shipped(), &sample)["availableMegabytes"], log["capped"]["admittedAvailable"]);
+    assert_eq!(verdicts(&shipped(), &[]), pair(&log["capped"]["verdicts"]));
+    assert_eq!(verdicts(&shipped(), &[fixture["busy"].clone()]), pair(&log["capped"]["verdicts"]));
+    assert_eq!(admission_host(&uncapped(), &sample)["availableMegabytes"], log["uncapped"]["admittedAvailable"]);
+    assert_eq!(verdicts(&uncapped(), &[]), pair(&log["uncapped"]["idle"]));
+    assert_eq!(verdicts(&uncapped(), &[fixture["busy"].clone()]), pair(&log["uncapped"]["busy"]));
 }

@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/store/signed-original-media-worker-request.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "spaceId",
+    "documentId",
+    "clientInstanceId",
+    "requestId",
+    "issued"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "signed-original-media-open",
+        "signed-original-media-cancel"
+      ]
+    },
+    "spaceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "issued": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$id": "https://json.schemas.assets.semio-tech.com/os/store/signed-original-media-loan.json",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "maximumFileBytes",
+        "loan"
+      ],
+      "properties": {
+        "kind": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "maximumFileBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "loan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "generation",
+            "instanceId",
+            "documentId",
+            "baseRevision"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "instanceId": {
+              "const": 0
+            },
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "baseRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,11 +4,13 @@
 
 #[cfg(test)]
 extern crate semio_os_kernel as store;
+#[cfg(test)]
 extern crate semio_plugin_testing_laws as app_testing;
 #[cfg(test)]
 extern crate semio_os_kernel as protocol;
 #[cfg(test)]
 extern crate semio_os_kernel as pack;
+#[cfg(test)]
 extern crate semio_os_kernel as dsl;
 
 #[cfg(test)]

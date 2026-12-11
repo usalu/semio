@@ -1,0 +1,9 @@
+# Workflow Run SQLite Test API Drift
+
+The managed Cargo test log reported 19 compile errors, all in the Run artifact's SQLite snapshot test file. Its native host and erased codec calls still expected direct results, while current production interfaces publish into owned output slots and return a retained-work turn. The test now uses the existing native-caller slot adapter for concrete snapshots and a matching test-local adapter for erased IO results, preserving primary refusal and retirement handling. Normal registration is read from the current `ArtifactStoreSnapshot` owner. The malformed SQL test now checks the length of the actual neutral corpus, which has grown from 18 to 20 cases. No product interface changed.
+
+Pinned Rust parse succeeded. The actual independent Bun SQLite suite passed 58 tests and 346 assertions, including all 20 malformed rows and the authored exact semantic-cell fixture. Native compilation and execution of the repaired Rust suite remain pending; syntax parsing is not a typecheck. No Cargo build was started by this repair.
+
+## Low-resource follow-up
+
+Both current Run and Workflow fixture sources pass the pinned Rust syntax parser. Their exact `erased_slot` functions were also extracted without modifying source, compiled under pinned `rustc` against minimal stubs matching the current production `IoResult` and retained-turn type shapes, and exercised for success and refusal. Both small tests passed. This checks local generic result and closure shape only: stubs cannot prove type resolution, actual owner lifetimes, or runtime retirement against the real dependency graph. Source review confirms the concrete slot argument positions and the native-caller `slot` and `primary` contracts. A real dependency-linked Cargo test remains necessary and was not launched under the current capacity and disk constraints.

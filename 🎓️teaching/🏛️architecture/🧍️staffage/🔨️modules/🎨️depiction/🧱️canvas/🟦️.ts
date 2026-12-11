@@ -38,7 +38,7 @@ export type Ctx = { readonly state: EvaluatedState; readonly options: DepictionO
 export type PathOptions = { readonly stroke?: Stroke; readonly fill?: Fill; readonly value?: ItemValue; readonly bone?: Slug; readonly region?: Slug };
 
 /** 📝️ The optional parts of a text item. */
-export type TextOptions = { readonly anchor?: "start" | "middle" | "end"; readonly weight?: "normal" | "bold" };
+export type TextOptions = { readonly anchor?: "start" | "middle" | "end"; readonly weight?: "normal" | "bold"; readonly rotationDeg?: number };
 
 /** 📤️ Layer store with extent tracking. */
 export class Canvas {
@@ -70,14 +70,15 @@ export class Canvas {
     this.push(layer, { kind: "path", id: this.unique(id), commands, ...options });
   }
 
-  /** 💬️ Adds a text item and grows the extent over its estimated box. */
+  /** 💬️ Adds a text item and grows the extent over its estimated box, turned counter-clockwise by `rotationDeg` about the anchor. */
   text(layer: LayerId, id: string, at: Vec, text: string, sizeMm: number, color: string, options: TextOptions = {}): void {
     const anchor = options.anchor ?? "start";
     const w = textWidthMm(text, sizeMm, options.weight === "bold") * TEXT_SLACK;
-    const x0 = anchor === "start" ? at.x : anchor === "end" ? at.x - w : at.x - w / 2;
-    this.reach({ x: x0, y: at.y - sizeMm * 0.8 });
-    this.reach({ x: x0 + w, y: at.y + sizeMm * 0.25 });
-    this.push(layer, { kind: "text", id: this.unique(id), x: at.x, y: at.y, text, sizeMm, color, anchor, ...(options.weight ? { weight: options.weight } : {}) });
+    const x0 = anchor === "start" ? 0 : anchor === "end" ? -w : -w / 2;
+    const turn = ((options.rotationDeg ?? 0) * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    for (const [dx, dy] of [[x0, -sizeMm * 0.8], [x0 + w, -sizeMm * 0.8], [x0, sizeMm * 0.25], [x0 + w, sizeMm * 0.25]] as const) this.reach({ x: at.x + dx * cos + dy * sin, y: at.y - dx * sin + dy * cos });
+    this.push(layer, { kind: "text", id: this.unique(id), x: at.x, y: at.y, text, sizeMm, color, anchor, ...(options.weight ? { weight: options.weight } : {}), ...(options.rotationDeg ? { rotationDeg: options.rotationDeg } : {}) });
   }
 
   private push(layer: LayerId, item: DrawingItem): void {

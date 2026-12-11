@@ -1,0 +1,16 @@
+route	outboard_basis	inboard_sd_m	outboard_sd_m	protective_sd_m	joints	status
+cladding	diffusion-open	2	0.3		yes	pass
+cladding	diffusion-open	2	0.301		yes	fail
+cladding	documented-product	2			yes	pass
+cladding		2	0.2		yes	unverified
+cladding	documented-product	1.99			yes	fail
+small-elements	diffusion-open	2	0.3	0.3	yes	pass
+small-elements	documented-product	2.1		0.301	yes	fail
+small-elements	documented-product	2.1			yes	unverified
+etics-interior		2		0.7	yes	pass
+etics-interior		2		0.71	yes	fail
+etics-both	documented-product	2	0.3	0.7	yes	pass
+etics-both	documented-product	2	0.4	0.7	yes	fail
+etics-both		2		0.7	yes	unverified
+etics-interior		2		0.6	no	fail
+etics-interior		2		0.6		unverified

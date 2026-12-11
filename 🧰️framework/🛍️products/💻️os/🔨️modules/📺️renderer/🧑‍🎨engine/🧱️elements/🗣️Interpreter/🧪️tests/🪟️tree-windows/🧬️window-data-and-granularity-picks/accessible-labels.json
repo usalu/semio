@@ -1,0 +1,15 @@
+{
+  "leaf": {
+    "visible": "Check",
+    "accessible": "Check EN 1997 clause 6.5.3: sliding"
+  },
+  "group": {
+    "visible": "Group",
+    "accessible": "Engineering checks"
+  },
+  "property": {
+    "visible": "Value",
+    "accessible": "Characteristic friction angle"
+  },
+  "fallback": "Ordinary row"
+}

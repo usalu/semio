@@ -1,0 +1,29 @@
+{
+  "initial": "12",
+  "cases": [
+    {
+      "id": "untouched",
+      "value": null,
+      "expected": []
+    },
+    {
+      "id": "unchanged",
+      "value": "12",
+      "expected": []
+    },
+    {
+      "id": "changed",
+      "value": "27",
+      "expected": [
+        27
+      ]
+    },
+    {
+      "id": "lexical-change",
+      "value": "12.0",
+      "expected": [
+        12
+      ]
+    }
+  ]
+}

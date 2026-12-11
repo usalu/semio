@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[path = "📋️array-calculation/🦀️.rs"]
 mod array_calculation;
+mod cursor;
+pub use cursor::{XlsxCalculationCursor, XlsxCalculationIndex, XlsxCalculationStep};
 pub use array_calculation::{affected_array_formula_evaluations, evaluate_array_formula_after_edit, MAX_ARRAY_FORMULA_CELLS};
 
 //#region 🔖️Result
@@ -65,24 +67,18 @@ pub fn affected_array_formulas(before: &XlsxWorkbook, workbook: &XlsxWorkbook, o
 
 /// 🔄️ Recalculates scalar dependents against fully refreshed groups and reports remaining stale groups separately.
 pub fn recalculate_after_edit_with_refreshed_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange], refreshed: &[usize]) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
-    let calc = Calc::after_edit(before, workbook, old_names, names, arrays, refreshed);
+    let mut index = XlsxCalculationIndex::new(before, workbook);
+    while !index.is_complete() { index.advance(); }
+    let mut cursor = XlsxCalculationCursor::after_edit(index, old_names, names, arrays, refreshed, false).expect("completed calculation index");
+    let affected = cursor.affected_arrays();
     let mut changed = Vec::new();
-    let affected = calc.affected_arrays();
     let mut incomplete = false;
-    for (sheet_index, sheet) in workbook.sheets.iter().enumerate() {
-        for cell in &sheet.cells {
-            let XlsxCellValue::Formula { expr, cached } = &cell.value else { continue };
-            if calc.array_at(sheet_index, cell.row, cell.col).is_some() { continue; }
-            let computed = match calc.formula_value(sheet_index, cell.row, cell.col) {
-                Ok(value) => Some(value.into_cached()),
-                Err(Fail::Excel(error)) => Some(XlsxCellValue::Error(error.into())),
-                Err(Fail::Unsupported) => { incomplete = true; None },
-                Err(Fail::Unresolved) if cached.is_some() && calc.cache_is_unchanged(sheet_index, cell.row, cell.col) => continue,
-                Err(Fail::Unresolved) => { incomplete = true; None },
-            };
-            if computed.as_ref().map_or(cached.is_some(), |value| !calc.same_cache(cached.as_deref(), value)) {
-                changed.push(XlsxCacheUpdate { sheet: sheet.name.clone(), row: cell.row, col: cell.col, expr: expr.clone(), cached: computed });
-            }
+    loop {
+        match cursor.advance() {
+            XlsxCalculationStep::Scalar { update, incomplete: missing } => { changed.extend(update); incomplete |= missing; }
+            XlsxCalculationStep::Skipped => {},
+            XlsxCalculationStep::Complete => break,
+            XlsxCalculationStep::Array { .. } => unreachable!("scalar calculation cursor"),
         }
     }
     (changed, affected, incomplete)
@@ -133,6 +129,28 @@ const VALUE: Fail = Fail::Excel("#VALUE!");
 const NAME: Fail = Fail::Excel("#NAME?");
 const REF: Fail = Fail::Excel("#REF!");
 const NUM: Fail = Fail::Excel("#NUM!");
+const NA: Fail = Fail::Excel("#N/A");
+
+fn information_result(name: &str, value: Eval<Val>) -> Eval<Val> {
+    let result = match value {
+        Ok(value) => match name {
+            "ISBLANK" | "ISERROR" | "ISERR" | "ISNA" => false,
+            "ISNUMBER" => matches!(value, Val::Num(_)),
+            "ISTEXT" => matches!(value, Val::Text(_)),
+            "ISNONTEXT" => !matches!(value, Val::Text(_)),
+            "ISLOGICAL" => matches!(value, Val::Bool(_)),
+            _ => return Err(Fail::Unsupported),
+        },
+        Err(Fail::Excel(error)) => match name {
+            "ISERROR" | "ISNONTEXT" => true,
+            "ISERR" => error != "#N/A",
+            "ISNA" => error == "#N/A",
+            _ => false,
+        },
+        Err(error) => return Err(error),
+    };
+    Ok(Val::Bool(result))
+}
 
 impl Val {
     fn into_cached(self) -> XlsxCellValue {
@@ -350,7 +368,7 @@ impl<'a> Calc<'a> {
             Expr::Name(name) => self.definition(home, name).and_then(|definition| parse_formula(definition.expression.trim_start_matches('='))).filter(stable_defined_expression).is_some_and(|expr| self.unchanged_expr(before, home, &expr, visiting, depth + 1)),
             Expr::Neg(expr) | Expr::Percent(expr) => self.unchanged_expr(before, home, expr, visiting, depth + 1),
             Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => self.unchanged_expr(before, home, left, visiting, depth + 1) && self.unchanged_expr(before, home, right, visiting, depth + 1),
-            Expr::Call(name, arguments) => matches!(name.as_str(), "MEDIAN" | "SUM" | "PRODUCT" | "AVERAGE" | "MIN" | "MAX" | "COUNT" | "COUNTA" | "IF" | "IFERROR" | "AND" | "OR" | "NOT" | "ABS" | "ROUND" | "LEN" | "UPPER" | "LOWER" | "CONCAT" | "CONCATENATE") && arguments.iter().flatten().all(|expr| self.unchanged_expr(before, home, expr, visiting, depth + 1)),
+            Expr::Call(name, arguments) => matches!(name.as_str(), "ISBLANK" | "ISNUMBER" | "ISTEXT" | "ISNONTEXT" | "ISLOGICAL" | "ISERROR" | "ISERR" | "ISNA" | "NA" | "MEDIAN" | "LARGE" | "SMALL" | "SUM" | "PRODUCT" | "AVERAGE" | "MIN" | "MAX" | "COUNT" | "COUNTA" | "COUNTBLANK" | "IF" | "IFERROR" | "AND" | "OR" | "NOT" | "ABS" | "ROUND" | "LEN" | "UPPER" | "LOWER" | "CONCAT" | "CONCATENATE") && arguments.iter().flatten().all(|expr| self.unchanged_expr(before, home, expr, visiting, depth + 1)),
             _ => true,
         }
     }
@@ -360,8 +378,16 @@ impl<'a> Calc<'a> {
             let anchor = (sheet, group.first_row, group.first_col);
             !visiting.contains(&anchor) && self.unchanged_cell(before, sheet, group.first_row, group.first_col, visiting)
         });
-        let keys: HashSet<_> = self.before_cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).chain(self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX))).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
-        groups_stable && keys.into_iter().all(|(row, col)| self.unchanged_cell(before, sheet, row, col, visiting))
+        if !groups_stable { return false; }
+        let mut previous = Self::area_entries(&self.before_cells[sheet], rows, cols);
+        let mut current = Self::area_entries(&self.cells[sheet], rows, cols);
+        loop {
+            match (previous.next(), current.next()) {
+                (Some((old, _)), Some((new @ (row, col), _))) if old == new && self.unchanged_cell(before, sheet, row, col, visiting) => {},
+                (None, None) => return true,
+                _ => return false,
+            }
+        }
     }
 
     fn formula_value(&self, sheet: usize, row: u32, col: u32) -> Eval<Val> {
@@ -394,8 +420,12 @@ impl<'a> Calc<'a> {
     }
 
     fn cell_value(&self, sheet: usize, row: u32, col: u32) -> Eval<Val> {
+        self.stored_cell_value(sheet, row, col, self.cells[sheet].get(&(row, col)).copied())
+    }
+
+    fn stored_cell_value(&self, sheet: usize, row: u32, col: u32, stored: Option<&XlsxCellValue>) -> Eval<Val> {
         if self.array_at(sheet, row, col).is_some() { return self.formula_value(sheet, row, col) }
-        Ok(match self.cells[sheet].get(&(row, col)) {
+        Ok(match stored {
             None | Some(XlsxCellValue::Empty) => Val::Empty,
             Some(XlsxCellValue::Number(number)) => Val::Num(*number),
             Some(XlsxCellValue::SharedString(index)) => Val::Text(self.shared(*index)),
@@ -406,20 +436,22 @@ impl<'a> Calc<'a> {
         })
     }
 
-    fn area_cells(&self, sheet: usize, rows: (u32, u32), cols: (u32, u32)) -> Vec<Eval<Val>> {
-        let keys: Vec<(u32, u32)> = self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
+    fn area_entries<'b>(cells: &'b BTreeMap<(u32, u32), &'a XlsxCellValue>, rows: (u32, u32), cols: (u32, u32)) -> impl Iterator<Item = ((u32, u32), &'a XlsxCellValue)> + 'b {
+        cells.range((rows.0, cols.0)..=(rows.1, cols.1)).filter_map(move |(&(row, col), &value)| (cols.0..=cols.1).contains(&col).then_some(((row, col), value)))
+    }
+
+    fn area_cells(&self, sheet: usize, rows: (u32, u32), cols: (u32, u32)) -> impl Iterator<Item = (Option<&XlsxCellValue>, Eval<Val>)> + use<'_, 'a> {
         let missing_array_cache = self.arrays.iter().filter(|group| group.sheet == self.workbook.sheets[sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col).any(|group| {
             let first_row = rows.0.max(group.first_row);
             let last_row = rows.1.min(group.last_row);
             let first_col = cols.0.max(group.first_col);
             let last_col = cols.1.min(group.last_col);
             let area = u64::from(last_row - first_row + 1) * u64::from(last_col - first_col + 1);
-            let present = keys.iter().filter(|(row, col)| (first_row..=last_row).contains(row) && (first_col..=last_col).contains(col)).count() as u64;
-            !self.array_stable(sheet, group) || present < area
+            !self.array_stable(sheet, group) || (Self::area_entries(&self.cells[sheet], (first_row, last_row), (first_col, last_col)).count() as u64) < area
         });
-        let mut values: Vec<_> = keys.into_iter().map(|(row, col)| self.cell_value(sheet, row, col)).collect();
-        if missing_array_cache { values.push(Err(Fail::Unresolved)); }
-        values
+        Self::area_entries(&self.cells[sheet], rows, cols)
+            .map(move |((row, col), stored)| (Some(stored), self.stored_cell_value(sheet, row, col, Some(stored))))
+            .chain(missing_array_cache.then_some((None, Err(Fail::Unresolved))))
     }
 
     fn reference_area(&self, home: usize, expr: &Expr) -> Eval<Area> {
@@ -460,8 +492,8 @@ impl<'a> Calc<'a> {
         }
     }
 
-    fn area_values(&self, area: Area) -> impl Iterator<Item = Eval<Val>> + '_ {
-        (area.first_sheet..=area.last_sheet).flat_map(move |sheet| self.area_cells(sheet, area.rows, area.cols))
+    fn area_values(&self, area: Area) -> impl Iterator<Item = Eval<Val>> + use<'_, 'a> {
+        (area.first_sheet..=area.last_sheet).flat_map(move |sheet| self.area_cells(sheet, area.rows, area.cols).map(|(_, value)| value))
     }
 
     fn scalar(&self, home: usize, expr: &Expr) -> Eval<Val> {
@@ -493,22 +525,21 @@ impl<'a> Calc<'a> {
         }
     }
 
-    fn numbers(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Vec<f64>> {
-        let mut numbers = Vec::new();
+    fn fold_numbers<T>(&self, home: usize, arguments: &[Option<Expr>], mut result: T, mut fold: impl FnMut(T, f64) -> T) -> Eval<T> {
         for argument in arguments {
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose()? {
-                None => numbers.push(0.0),
-                Some(Operand::Value(value)) => numbers.push(value.number()?),
+                None => result = fold(result, 0.0),
+                Some(Operand::Value(value)) => result = fold(result, value.number()?),
                 Some(Operand::Area(area)) => {
                     for value in self.area_values(area) {
                         if let Val::Num(number) = value? {
-                            numbers.push(number);
+                            result = fold(result, number);
                         }
                     }
                 }
             }
         }
-        Ok(numbers)
+        Ok(result)
     }
 
     fn texts(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<String> {
@@ -527,24 +558,28 @@ impl<'a> Calc<'a> {
         Ok(joined)
     }
 
-    fn booleans(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Vec<bool>> {
-        let mut flags = Vec::new();
+    fn fold_booleans(&self, home: usize, arguments: &[Option<Expr>], conjunction: bool) -> Eval<Val> {
+        let mut result = None;
+        let mut include = |flag| {
+            let current = result.unwrap_or(conjunction);
+            result = Some(if conjunction { current && flag } else { current || flag });
+        };
         for argument in arguments {
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose()? {
                 None => {}
-                Some(Operand::Value(value)) => flags.push(value.boolean()?),
+                Some(Operand::Value(value)) => include(value.boolean()?),
                 Some(Operand::Area(area)) => {
                     for value in self.area_values(area) {
                         match value? {
-                            Val::Num(number) => flags.push(number != 0.0),
-                            Val::Bool(flag) => flags.push(flag),
+                            Val::Num(number) => include(number != 0.0),
+                            Val::Bool(flag) => include(flag),
                             Val::Text(_) | Val::Empty => {}
                         }
                     }
                 }
             }
         }
-        if flags.is_empty() { Err(VALUE) } else { Ok(flags) }
+        result.map(Val::Bool).ok_or(VALUE)
     }
 
     fn count(&self, home: usize, arguments: &[Option<Expr>], all: bool) -> Eval<Val> {
@@ -576,23 +611,102 @@ impl<'a> Calc<'a> {
         Ok(Val::Num(count as f64))
     }
 
+    fn count_blank(&self, home: usize, argument: &Expr) -> Eval<Val> {
+        let Operand::Area(area) = self.operand(home, argument)? else { return Err(Fail::Unsupported) };
+        if area.first_sheet != area.last_sheet || area.rows.0 == 0 || area.rows.1 > XLSX_MAX_ROW || area.cols.1 > XLSX_MAX_COLUMN { return Err(Fail::Unsupported); }
+        let mut blanks = u64::from(area.rows.1 - area.rows.0 + 1) * u64::from(area.cols.1 - area.cols.0 + 1);
+        for (stored, value) in self.area_cells(area.first_sheet, area.rows, area.cols) {
+            match value {
+                Ok(Val::Empty) if !matches!(stored, Some(XlsxCellValue::Formula { .. })) => {},
+                Ok(Val::Text(text)) if text.is_empty() => {},
+                Ok(_) | Err(Fail::Excel(_)) => blanks -= 1,
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(Val::Num(blanks as f64))
+    }
+
+    fn information(&self, home: usize, name: &str, expr: &Expr) -> Eval<Val> {
+        let observes_error = matches!(name, "ISERROR" | "ISERR" | "ISNA");
+        let value = match self.operand(home, expr) {
+            Ok(Operand::Area(Area { first_sheet: sheet, last_sheet, rows: (row, last_row), cols: (col, last_col) })) if sheet == last_sheet && row == last_row && col == last_col => {
+                let stored = self.cells[sheet].get(&(row, col)).copied();
+                if name == "ISBLANK" { return Ok(Val::Bool(self.array_at(sheet, row, col).is_none() && matches!(stored, None | Some(XlsxCellValue::Empty)))); }
+                match self.cell_value(sheet, row, col) {
+                    Ok(Val::Empty) if matches!(stored, Some(XlsxCellValue::Formula { .. })) && !observes_error => return Err(Fail::Unsupported),
+                    value => value,
+                }
+            }
+            Ok(Operand::Area(_)) => return Err(Fail::Unsupported),
+            Ok(Operand::Value(Val::Empty)) if name != "ISBLANK" && !observes_error => return Err(Fail::Unsupported),
+            Ok(Operand::Value(value)) => Ok(value),
+            Err(error) => Err(error),
+        };
+        information_result(name, value)
+    }
+
     fn call(&self, home: usize, name: &str, arguments: &[Option<Expr>]) -> Eval<Val> {
         let arity = |minimum: usize, maximum: usize| if (minimum..=maximum).contains(&arguments.len()) { Ok(()) } else { Err(VALUE) };
         let text = |position: usize| self.argument(home, arguments, position).map(|value| value.text());
         match name {
-            "SUM" => finite(self.numbers(home, arguments)?.iter().sum()),
+            "ISBLANK" | "ISNUMBER" | "ISTEXT" | "ISNONTEXT" | "ISLOGICAL" | "ISERROR" | "ISERR" | "ISNA" => {
+                arity(1, 1)?;
+                self.information(home, name, arguments[0].as_ref().ok_or(Fail::Unsupported)?)
+            }
+            "NA" => { arity(0, 0)?; Err(NA) }
+            "SUM" => finite(self.fold_numbers(home, arguments, -0.0, |sum, value| sum + value)?),
             "PRODUCT" => {
-                let numbers = self.numbers(home, arguments)?;
-                finite(if numbers.is_empty() { 0.0 } else { numbers.iter().product() })
+                let product = self.fold_numbers(home, arguments, None, |product, value| Some(product.unwrap_or(1.0) * value))?;
+                finite(product.unwrap_or(0.0))
             }
             "AVERAGE" => {
-                let numbers = self.numbers(home, arguments)?;
-                if numbers.is_empty() { Err(DIV0) } else { finite(numbers.iter().sum::<f64>() / numbers.len() as f64) }
+                let (sum, count) = self.fold_numbers(home, arguments, (-0.0, 0usize), |(sum, count), value| (sum + value, count + 1))?;
+                if count == 0 { Err(DIV0) } else { finite(sum / count as f64) }
             }
-            "MIN" => Ok(Val::Num(self.numbers(home, arguments)?.into_iter().reduce(f64::min).unwrap_or(0.0))),
-            "MAX" => Ok(Val::Num(self.numbers(home, arguments)?.into_iter().reduce(f64::max).unwrap_or(0.0))),
+            "LARGE" | "SMALL" => {
+                arity(2, 2)?;
+                let mut numbers = match arguments[0].as_ref().map(|expr| self.operand(home, expr)).transpose()? {
+                    Some(Operand::Area(area)) if area.first_sheet == area.last_sheet => self.area_values(area).filter_map(|value| match value { Ok(Val::Num(number)) => Some(Ok(number)), Ok(_) => None, Err(error) => Some(Err(error)) }).collect::<Eval<Vec<_>>>()?,
+                    Some(Operand::Area(_)) => return Err(Fail::Unsupported),
+                    Some(Operand::Value(Val::Num(number))) => vec![number],
+                    _ => return Err(Fail::Unsupported),
+                };
+                let rank = match self.argument(home, arguments, 1)? {
+                    Val::Num(rank) => rank,
+                    Val::Empty => 0.0,
+                    Val::Text(text) if parse_number(&text).is_none() => return Err(VALUE),
+                    _ => return Err(Fail::Unsupported),
+                }.trunc();
+                if !rank.is_finite() || rank < 1.0 || rank > numbers.len() as f64 { return Err(NUM); }
+                let rank = rank as usize - 1;
+                let index = if name == "LARGE" { numbers.len() - rank - 1 } else { rank };
+                finite(*numbers.select_nth_unstable_by(index, f64::total_cmp).1)
+            }
+            "MEDIAN" => {
+                let mut numbers = self.fold_numbers(home, arguments, Vec::new(), |mut values, value| {
+                    values.push(value);
+                    values
+                })?;
+                if numbers.is_empty() { return Err(NUM); }
+                let middle = numbers.len() / 2;
+                let odd = numbers.len() % 2 == 1;
+                let (lower, right, _) = numbers.select_nth_unstable_by(middle, f64::total_cmp);
+                if odd { finite(*right) } else {
+                    let left = *lower.iter().max_by(|a, b| a.total_cmp(b)).expect("even median has a lower value");
+                    finite(if left.signum() == right.signum() { left + (*right - left) / 2.0 } else { left / 2.0 + *right / 2.0 })
+                }
+            }
+            "MIN" | "MAX" => {
+                let select: fn(f64, f64) -> f64 = if name == "MIN" { f64::min } else { f64::max };
+                let extreme = self.fold_numbers(home, arguments, None, |extreme, value| Some(extreme.map_or(value, |previous| select(previous, value))))?;
+                Ok(Val::Num(extreme.unwrap_or(0.0)))
+            }
             "COUNT" => self.count(home, arguments, false),
             "COUNTA" => self.count(home, arguments, true),
+            "COUNTBLANK" => {
+                arity(1, 1)?;
+                self.count_blank(home, arguments[0].as_ref().ok_or(Fail::Unsupported)?)
+            }
             "IF" => {
                 arity(2, 3)?;
                 match (self.argument(home, arguments, 0)?.boolean()?, arguments.get(2)) {
@@ -608,8 +722,7 @@ impl<'a> Calc<'a> {
                     other => other,
                 }
             }
-            "AND" => Ok(Val::Bool(self.booleans(home, arguments)?.into_iter().all(|flag| flag))),
-            "OR" => Ok(Val::Bool(self.booleans(home, arguments)?.into_iter().any(|flag| flag))),
+            "AND" | "OR" => self.fold_booleans(home, arguments, name == "AND"),
             "NOT" => {
                 arity(1, 1)?;
                 Ok(Val::Bool(!self.argument(home, arguments, 0)?.boolean()?))

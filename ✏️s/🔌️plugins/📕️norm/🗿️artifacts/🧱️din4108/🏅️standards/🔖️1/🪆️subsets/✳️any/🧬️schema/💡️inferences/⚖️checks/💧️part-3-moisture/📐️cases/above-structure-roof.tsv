@@ -1,0 +1,14 @@
+vapour_route	inboard_sd_m	insulation_sd_m	timber	room_share_percent	cover	waterproofing_sd_m	vapour	timber_status	share	waterproofing
+layer	100		none	20	green-or-bedded	100	pass	pass	pass	pass
+layer	99.99		detailing	15	green-or-bedded	99	fail	pass	pass	unverified
+fully-bonded			none	20	other		pass	pass	pass	not-applicable
+fully-bonded			structural	21			pass	fail	fail	unverified
+unknown	120		unknown	19	green-or-bedded	105	unverified	unverified	pass	pass
+layer			none		green-or-bedded		unverified	pass	unverified	unverified
+layer	0		structural	100	green-or-bedded	-1	fail	fail	fail	unverified
+layer	120		detailing	101	other	1	pass	pass	unverified	not-applicable
+tight-insulation		1500	none	20	green-or-bedded	10	pass	pass	pass	pass
+tight-insulation		1499	none	20	green-or-bedded	10	fail	pass	pass	warning
+layer	100	1500	none	20	green-or-bedded		pass	pass	pass	unverified
+layer	100	1200	none	20	green-or-bedded	0	pass	pass	pass	warning
+layer	100	1500	none	20	green-or-bedded	0	pass	pass	pass	pass

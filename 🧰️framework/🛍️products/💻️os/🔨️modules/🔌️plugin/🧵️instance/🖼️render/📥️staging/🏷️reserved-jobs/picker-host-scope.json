@@ -1,0 +1,35 @@
+{
+  "instance": 73,
+  "document": "layout-one",
+  "revision": 7,
+  "cases": [
+    {
+      "name": "exact",
+      "instance": 73,
+      "document": "layout-one",
+      "revision": 7,
+      "accepted": true
+    },
+    {
+      "name": "foreign-instance",
+      "instance": 74,
+      "document": "layout-one",
+      "revision": 7,
+      "accepted": false
+    },
+    {
+      "name": "foreign-document",
+      "instance": 73,
+      "document": "layout-two",
+      "revision": 7,
+      "accepted": false
+    },
+    {
+      "name": "stale-revision",
+      "instance": 73,
+      "document": "layout-one",
+      "revision": 8,
+      "accepted": false
+    }
+  ]
+}

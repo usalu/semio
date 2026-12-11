@@ -923,5 +923,83 @@
    "beats": 2,
    "leftovers": 0
   }
+ ],
+ "storeDeadlines": [
+  {
+   "name": "first attempt",
+   "overruns": 0,
+   "deadlineMs": 10000
+  },
+  {
+   "name": "one overrun",
+   "overruns": 1,
+   "deadlineMs": 20000
+  },
+  {
+   "name": "three overruns",
+   "overruns": 3,
+   "deadlineMs": 80000
+  },
+  {
+   "name": "capped",
+   "overruns": 4,
+   "deadlineMs": 120000
+  },
+  {
+   "name": "far beyond the cap",
+   "overruns": 40,
+   "deadlineMs": 120000
+  }
+ ],
+ "healthPulse": [
+  {
+   "name": "a record younger than the minimum is left alone",
+   "last": {
+    "wallMs": 1000
+   },
+   "wallMs": 1500,
+   "phase": "walk",
+   "minimum": 1000,
+   "want": null
+  },
+  {
+   "name": "the first pulse starts the verifying span at the last write",
+   "last": {
+    "wallMs": 1000
+   },
+   "wallMs": 2000,
+   "phase": "walk",
+   "minimum": 1000,
+   "want": {
+    "wallMs": 2000,
+    "sweep": {
+     "state": "verifying",
+     "phase": "walk",
+     "sinceMs": 1000
+    }
+   }
+  },
+  {
+   "name": "later pulses keep the start and follow the phase",
+   "last": {
+    "wallMs": 2000,
+    "sweep": {
+     "state": "verifying",
+     "phase": "walk",
+     "sinceMs": 1000
+    }
+   },
+   "wallMs": 9000,
+   "phase": "scan:stat",
+   "minimum": 1000,
+   "want": {
+    "wallMs": 9000,
+    "sweep": {
+     "state": "verifying",
+     "phase": "scan:stat",
+     "sinceMs": 1000
+    }
+   }
+  }
  ]
 }

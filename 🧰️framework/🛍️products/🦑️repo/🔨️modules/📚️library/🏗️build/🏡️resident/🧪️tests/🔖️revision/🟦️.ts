@@ -67,6 +67,7 @@ test("only plan-semantics inputs move the identity: an edit of a test, a text, a
   write("\u{1F3E1}️resident/\u{1F9EA}️tests/\u{1F9EC}️generation-cap/\u{1F7E6}️.ts","another test");
   expect(hostServiceRevisionV1(deep)).toBe(before);
   expect(HOST_POLICY_V1.serviceRevisionFiles.some((path:string)=>path.includes("launchd"))).toBe(false);
+  for(const path of ["🕸️graph/📥️inference/🔎️owner-discovery/🕸️wasm-outputs/🟦️.ts","🕸️graph/📥️inference/🔎️owner-discovery/🕸️wasm-outputs/🧬️schema/🔣️.json","../../../../../🔨️modules/🧬️schema/✅️validator/🟦️.ts"]){const previous=hostServiceRevisionV1(deep);write(path,"changed "+path);expect(hostServiceRevisionV1(deep),path).not.toBe(previous);}
   write("\u{1F3E1}️resident/\u{1F50C}️ports/\u{1F9ED}️plan/\u{1F7E8}️.mjs","plan code, edited");
   const planEdited=hostServiceRevisionV1(deep);expect(planEdited).not.toBe(before);
   write("\u{1F3E1}️resident/\u{1F9EC}️schema/\u{1F523}️.json","{\"schema\":2}");

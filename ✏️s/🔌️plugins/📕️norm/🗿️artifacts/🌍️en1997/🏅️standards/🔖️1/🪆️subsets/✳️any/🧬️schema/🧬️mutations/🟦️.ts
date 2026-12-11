@@ -82,6 +82,7 @@ import { type ChangeStructureId, parseChangeStructureId } from "./🏗️change-
 import { type ChangeFootingBaseInclDeg, parseChangeFootingBaseInclDeg } from "./🏛️change-footing-base-incl-deg/🧬️schema/🟦️.ts";
 import { type ChangeFootingLength, parseChangeFootingLength } from "./🏛️change-footing-length/🧬️schema/🟦️.ts";
 import { type ChangeFootingSettlementLimit, parseChangeFootingSettlementLimit } from "./🏛️change-footing-settlement-limit/🧬️schema/🟦️.ts";
+import { type ChangeFootingInterface, parseChangeFootingInterface } from "./🏛️change-footing-interface/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseDesignSituation, parseChangeLoadCaseDesignSituation } from "./🏛️change-load-case-design-situation/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseHorizPermanent, parseChangeLoadCaseHorizPermanent } from "./🏛️change-load-case-horiz-permanent/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseHorizVariable, parseChangeLoadCaseHorizVariable } from "./🏛️change-load-case-horiz-variable/🧬️schema/🟦️.ts";
@@ -264,6 +265,7 @@ export type En1997Mutation =
   | ChangeFootingLength
   | ChangeFootingBaseInclDeg
   | ChangeFootingSettlementLimit
+  | ChangeFootingInterface
   | ChangeLoadCaseDesignSituation
   | ChangeLoadCaseVerticalPerm
   | ChangeLoadCaseVerticalVar
@@ -473,6 +475,7 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeFootingLength: parseChangeFootingLength,
   changeFootingBaseInclDeg: parseChangeFootingBaseInclDeg,
   changeFootingSettlementLimit: parseChangeFootingSettlementLimit,
+  changeFootingInterface: parseChangeFootingInterface,
   changeLoadCaseDesignSituation: parseChangeLoadCaseDesignSituation,
   changeLoadCaseVerticalPerm: parseChangeLoadCaseVerticalPerm,
   changeLoadCaseVerticalVar: parseChangeLoadCaseVerticalVar,

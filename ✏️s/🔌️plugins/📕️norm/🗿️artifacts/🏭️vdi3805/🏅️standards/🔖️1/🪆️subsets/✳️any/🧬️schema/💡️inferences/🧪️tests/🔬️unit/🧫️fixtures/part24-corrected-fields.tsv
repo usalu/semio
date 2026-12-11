@@ -1,0 +1,23 @@
+case	family	date	field_count	overrides	bad_positions
+before-effective-month	710.12	202009	5	4=100	scope
+reserved-index-boundary	710.12	202010	5	4=99;5=1	scope
+missing-trigger	710.12	202010	3		scope
+non-integer-trigger	710.12	202010	5	4=100.1;5=n/a	scope
+missing-connection-description	710.12	202010	5	4=100	11
+both-connection-descriptions	710.12	202010	12	4=100;5=101;11=Supply;12=Drive	-
+wrong-position	710.12	202010	12	4=100;12=Supply	11
+trimmed-custom-index	710.12	202010	11	4= 100 ;11=Wide connection	-
+blank-connection-description	710.12	202010	12	5=102;12=   	12
+mixed-unknown-and-failure	710.12	202010	12	4=unknown;5=102	12
+limit-and-direction-missing	710.02	202010	22	11=100;12=109	21,22
+limit-only-valid	710.02	202010	21	11=100;12=99;21=Travel limit	-
+direction-only-valid	710.02	202010	22	11=7;12=100;22=Reverse	-
+signals-all-absent	710.03	202010	12	4=100;8=100;9=100;10=100;11=100;12=100	26,27,28,29,30,31
+signals-all-described	710.03	202604	31	4=100;8=100;9=100;10=100;11=100;12=100;26=Analog;27=Custom bus;28=Sensor;29=Address;30=Unit;31=Link	-
+signals-non-consecutive-triggers	710.03	202010	31	4=99;8=100;9=104;10=99;11=101;12=99;28=Sensor	27,30
+emergency-all-absent	710.04	202010	9	4=100;5=100;9=100	10,11,12
+emergency-all-described	710.04	202010	12	4=100;5=100;9=100;10=Spring;11=Open;12=Closed	-
+safety-only	710.04	202010	12	4=99;5=99;9=100	12
+code-retired-unverified	970.01	202010	3	3=AD	scope
+code-replacement-unverified	970.01	202010	3	3=ADP	scope
+other-family	710.08	202010	9	4=100	scope

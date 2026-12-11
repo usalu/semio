@@ -1,0 +1,7 @@
+# Native Stdio Worker Replica Recovery
+
+The live worker Rust source, its tests and contract schema were restored by replication to the same baseline as release cut `7507463f05fb`; the neutral fixture was absent in the live tree. `repo replica conflicts --json` named g1-server as the winning origin for all three baseline replacements and g1-m15 as their losing origin. Recovered exact lost bytes by digest through `repo replica conflicts --show`, and recovered the matching neutral fixture from a read-only retained lane. All three live source files matched the independent released baseline before replacement. The four expected digests matched immediately after `20261210T003402149Z-44558-2khw84`. [Exact four-file patch](stdio-native-worker-selection-recovered.patch)
+
+Run `20261210T003412963Z-45236-in9egw` re-executed the Ajv oracle and passed all eight selection vectors. The Rust regression and registered test-file ingress need execution against a native executable built from these bytes. A detached repository installer was observed in the production capacity queue; no second installer was started. Its eventual input receipt must be verified before trusting it to contain the worker fix.
+
+The direct public Cargo Stdio request and native House launch are still waiting in Warden. The browser build has reached 534 completed units including 391 reused. Its final link and smoke results remain pending.

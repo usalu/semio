@@ -46,8 +46,7 @@ use semio_s_artifact_draw_drawing_editor_interaction::clipboard::media_type;
 use semio_framework::kernel::PasteAnchor;
 use semio_framework::kernel::ClipboardFragment;
 use semio_framework::kernel::PastePlacement;
-#[path="📋️metadata/🦀️.rs"]
-pub mod metadata;
+use semio_s_artifact_draw_drawing_editor_interaction::clipboard::metadata;
 struct TreeCursor{address:DrawingLayerAddress,children:[usize;MAX_DEPTH],base:usize,entered:bool,complete:bool,all_roots:bool}
 impl TreeCursor{
     fn new(address:DrawingLayerAddress,all_roots:bool)->Self{Self{base:address.length,address,children:[0;MAX_DEPTH],entered:false,complete:false,all_roots}}

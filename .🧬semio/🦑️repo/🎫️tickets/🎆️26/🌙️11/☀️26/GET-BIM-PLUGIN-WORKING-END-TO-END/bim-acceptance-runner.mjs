@@ -3,15 +3,30 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join, resolve, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export function argumentsV1(args) {
-  const values = { sources: [], scenarios: [], worldFormats: false, houseSheetsBcf: false };
+  const values = { sources: [], sourcePins: new Map(), scenarios: [], worldFormats: false, houseSheetsBcf: false };
   for (let i = 0; i < args.length; i++) {
-    const key = args[i], value = args[++i];
+    const key = args[i];
+    if (key === "--keep-going") {
+      assert.equal(values.keepGoing, undefined, "Duplicate option --keep-going");
+      values.keepGoing = true;
+      continue;
+    }
+    const value = args[++i];
     assert.ok(value && !value.startsWith("--"), `Missing value for ${key}`);
-    if (key === "--source") values.sources.push(value);
+    if (key === "--source") values.sources.push(value.replaceAll("\\", "/"));
+    else if (key === "--source-sha256") {
+      const match = /^([a-f0-9]{64})=(.+)$/u.exec(value);
+      assert.ok(match, "Provide --source-sha256 as sha256=relative/source/path");
+      const [, digest, raw] = match;
+      const path = raw.replaceAll("\\", "/");
+      assert.ok(!values.sourcePins.has(path), "Duplicate source pin " + path);
+      values.sourcePins.set(path, digest);
+      values.sources.push(path);
+    }
     else if (key === "--scenario") {
       const scenario = scenariosV1.find(row => row.name === value);
       assert.ok(scenario, `Unknown scenario ${value}`);
@@ -39,7 +54,8 @@ export function argumentsV1(args) {
     assert.ok(values["--source-cut"], "A cut-scoped publication requires an exact source cut");
   }
   if (values["--ifc-reader"] !== undefined) assert.equal(values["--ifc-reader"], "installed", "Unknown IFC reader");
-  assert.ok(values.sources.length > 0 && values.sources.every(path => !isAbsolute(path) && !path.split(/[\\/]/u).includes("..")), "Provide relative source paths");
+  values.sources = [...new Set(values.sources)];
+  assert.ok(values.sources.length > 0 && values.sources.every(path => !isAbsolute(path) && !win32.isAbsolute(path) && path.split("/").every(part => part && part !== "." && part !== "..")), "Provide relative source paths");
   if (values.scenarios.length === 0) values.scenarios.push(...scenariosV1);
   assert.ok(!values.worldFormats || values.scenarios.some(row => row.name === "house"), "World formats require the House scenario");
   const isolated = values["--house-isolated"];
@@ -105,6 +121,33 @@ export function provenanceInputsV1(native, sourceRoot, paths) {
   return hashes;
 }
 
+export function verifyBimCompilerArtifactV1(native, expectedSha256) {
+  const component = "semio_hub_bim_component";
+  const normalize = path => path.replaceAll("\\", "/");
+  let matches = 0;
+  for (const { message, artifacts } of native.units) {
+    if (message.reason !== "compiler-artifact" || message.target?.name !== component) continue;
+    const outputs = new Set((message.filenames ?? []).map(normalize).filter(file => file.includes("/wasm32-wasip2/") && file.endsWith("/" + component + ".wasm")));
+    for (const artifact of artifacts ?? []) {
+      const file = native.strings[artifact.path] ?? artifact.path;
+      if (typeof file !== "string" || !outputs.has(normalize(file))) continue;
+      if (artifact.sha256 === expectedSha256 && (artifact.stagedSha256 === undefined || artifact.stagedSha256 === expectedSha256)) matches++;
+    }
+  }
+  assert.equal(matches, 1, "No unique compiled BIM component matches the requested raw SHA-256");
+}
+
+export async function verifySourceDigestsV1(sourceRoot, inputs, sourcePins) {
+  const actual = new Map();
+  for (const [path, hashes] of inputs) {
+    const digest = createHash("sha256").update(await readFile(resolve(sourceRoot, path))).digest("hex");
+    assert.ok(hashes.has(digest), "Compiler provenance differs from pinned source: " + path);
+    actual.set(path, digest);
+  }
+  for (const [path, expected] of sourcePins) assert.equal(actual.get(path), expected, "Captured source differs from required fix: " + path);
+  return actual;
+}
+
 export const scenariosV1 = [
   { name: "house-viewer", example: "house", viewer: true },
   { name: "house", example: "house", file: "Family-House.ifc", oracle: "house" },
@@ -119,11 +162,31 @@ export function scenarioEnvironmentV1(env, sha, scenario, worldFormats = false, 
   const hasGbxml = scenario.format === "gbxml" || houseWorld;
   const observe = gbxmlDiagnostics === "observe" && scenario.name === "house-gbxml" && scenario.format === "gbxml" && !worldFormats;
   const clean = Object.fromEntries(Object.entries(env).filter(([key]) => !["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"].includes(key)));
-  return { ...clean, BIM_SMOKE_HOUSE_FORMAT: scenario.format ?? "", BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", ...(observe ? { BIM_SMOKE_GUEST_DIAGNOSTICS: "1", BIM_SMOKE_GUEST_CONSOLE: "observe", BIM_SMOKE_GBXML_GUARD: "1", BIM_SMOKE_GBXML_PROCESS: "1" } : hasGbxml ? { BIM_SMOKE_GUEST_DIAGNOSTICS: "0" } : {}), BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0", BIM_SMOKE_WORLD_FORMATS: houseWorld ? "1" : "0", BIM_SMOKE_HOUSE_SHEETS_BCF: houseSheetsBcf && scenario.name === "house" ? "1" : "0" };
+  return { ...clean, BIM_SMOKE_HOUSE_FORMAT: scenario.format ?? "", BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", ...(hasGbxml ? { BIM_SMOKE_GUEST_DIAGNOSTICS: observe ? "1" : "0", BIM_SMOKE_GBXML_GUARD: "1" } : {}), ...(observe ? { BIM_SMOKE_GUEST_CONSOLE: "observe", BIM_SMOKE_GBXML_PROCESS: "1" } : {}), BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0", BIM_SMOKE_WORLD_FORMATS: houseWorld ? "1" : "0", BIM_SMOKE_HOUSE_SHEETS_BCF: houseSheetsBcf && scenario.name === "house" ? "1" : "0" };
 }
 
-export async function runScenariosV1(runScenario, scenarios = scenariosV1) {
-  for (const scenario of scenarios) await runScenario(scenario);
+export async function scenarioOutputV1(folder, scenario) {
+  assert.match(scenario.name, /^[a-z][a-z0-9-]*$/u);
+  const output = join(folder, scenario.name);
+  await mkdir(output);
+  return output;
+}
+
+export async function runScenariosV1(runScenario, scenarios = scenariosV1, { keepGoing, signal, afterScenario } = {}) {
+  const failures = [];
+  for (const scenario of scenarios) {
+    signal?.throwIfAborted();
+    try {
+      await runScenario(scenario);
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!keepGoing) throw error;
+      failures.push({ scenario: scenario.name, error });
+    }
+    signal?.throwIfAborted();
+    await afterScenario?.();
+  }
+  return failures;
 }
 
 export function acceptanceEvidenceV1(folder, scenarios) {
@@ -179,33 +242,32 @@ export async function withAcceptanceSourceCutV1(workspace, sourceRoot, digest, s
 
 export async function main(args) {
   const options = argumentsV1(args);
-  if (!options["--source-cut"]) return runAcceptanceV1(options);
-  const workspace = process.cwd();
-  const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
   const controller = new AbortController();
   const interrupt = () => controller.abort(new Error("Acceptance interrupted"));
   process.once("SIGINT", interrupt);
   process.once("SIGTERM", interrupt);
   try {
-    return await withAcceptanceSourceCutV1(workspace, options["--source-root"], options["--source-cut"], controller.signal, module.withExistingCheckoutSnapshotV1, () => runAcceptanceV1(options));
+    if (!options["--source-cut"]) return await runAcceptanceV1(options, controller.signal);
+    const workspace = process.cwd();
+    const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
+    return await withAcceptanceSourceCutV1(workspace, options["--source-root"], options["--source-cut"], controller.signal, module.withExistingCheckoutSnapshotV1, () => runAcceptanceV1(options, controller.signal));
   } finally {
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
   }
 }
 
-async function runAcceptanceV1(options) {
+async function runAcceptanceV1(options, signal) {
   const { home } = options;
   const moduleUrl = new URL("/🔌️plugin-modules/🏬️bim/", home);
   const sourceRoot = options["--source-root"], provenance = options["--provenance"];
   assert.ok((await stat(sourceRoot)).isDirectory());
   assert.ok((await stat(provenance)).isFile());
-  const inputs = provenanceInputsV1(JSON.parse(await readFile(provenance, "utf8")), sourceRoot, options.sources);
-  for (const [path, hashes] of inputs) {
-    const actual = createHash("sha256").update(await readFile(resolve(sourceRoot, path))).digest("hex");
-    assert.ok(hashes.has(actual), `Compiler provenance differs from pinned source: ${path}`);
-  }
+  const compiler = JSON.parse(await readFile(provenance, "utf8"));
   const sha = options["--component-sha256"];
+  const inputs = provenanceInputsV1(compiler, sourceRoot, options.sources);
+  verifyBimCompilerArtifactV1(compiler, sha);
+  const sourceDigests = await verifySourceDigestsV1(sourceRoot, inputs, options.sourcePins);
   const publicationModule = await publicationModuleV1(process.cwd(), options);
   const folder = join(generated, `acceptance-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`);
   await mkdir(generated, { recursive: true });
@@ -213,7 +275,9 @@ async function runAcceptanceV1(options) {
   const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("BIM_")));
   const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_REQUIRE_CURRENT: "1", PYTHONDONTWRITEBYTECODE: "1" };
   const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], env, join(folder, name + ".log"));
+  signal.throwIfAborted();
   await verify("publication-before");
+  signal.throwIfAborted();
   const receipt = await json(new URL("🧾️receipt.json", moduleUrl));
   assert.equal(receipt.wasmSha256, sha, "Served component does not match the requested run");
   const manifest = await json(new URL("🔣️.json", moduleUrl));
@@ -221,20 +285,14 @@ async function runAcceptanceV1(options) {
   assert.deepEqual(manifest, localManifest, "Served manifest differs from publication");
   validateManifestV1(manifest);
   await writeFile(join(folder, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
+  await writeFile(join(folder, "source-inputs.json"), JSON.stringify(Object.fromEntries(sourceDigests), null, 2) + "\n");
   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-  await runScenariosV1(async scenario => {
+  const failures = await runScenariosV1(async scenario => {
     const extra = options.worldFormats && scenario.name === "house" ? ["Family-House.glb", "Family-House.gbxml", "Family-House.svg"] : [];
     const sheetsBcf = options.houseSheetsBcf && scenario.name === "house" ? ["Family-House.bcfzip", "Family-House-sheets.pdf"] : [];
-    for (const file of [...extra, ...sheetsBcf]) {
-      try { await rename(join(generated, file), join(folder, `previous-${file}`)); }
-      catch (error) { if (error.code !== "ENOENT") throw error; }
-    }
-    const original = scenario.file && join(generated, scenario.file);
-    if (original) {
-      try { await rename(original, join(folder, `previous-${scenario.file}`)); }
-      catch (error) { if (error.code !== "ENOENT") throw error; }
-    }
-    const smokeEnv = scenarioEnvironmentV1(env, sha, scenario, options.worldFormats, options.houseSheetsBcf, options["--gbxml-diagnostics"]);
+    const output = await scenarioOutputV1(folder, scenario);
+    const original = scenario.file && join(output, scenario.file);
+    const smokeEnv = scenarioEnvironmentV1({ ...env, BIM_SMOKE_OUTPUT_DIR: output }, sha, scenario, options.worldFormats, options.houseSheetsBcf, options["--gbxml-diagnostics"]);
     await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"));
     if (original) {
       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
@@ -245,7 +303,7 @@ async function runAcceptanceV1(options) {
       else await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-single-format-oracle.py"), scenario.format, download], env, join(folder, scenario.name + "-oracle.log"));
     }
     for (const file of [...extra, ...sheetsBcf]) {
-      const original = join(generated, file), download = join(folder, file);
+      const original = join(output, file), download = join(folder, file);
       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
       await rename(original, download);
     }
@@ -254,10 +312,21 @@ async function runAcceptanceV1(options) {
       await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-world-format-oracle.py"), join(folder, extra[1]), join(folder, extra[2])], env, join(folder, "house-xml.log"));
     }
     if (sheetsBcf.length) await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-exports-oracle.py"), ...sheetsBcf.map(file => join(folder, file))], env, join(folder, "house-sheets-bcf.log"));
-    assert.deepEqual(await json(new URL("🧾️receipt.json", moduleUrl)), receipt, "Publication changed during acceptance");
-    assert.deepEqual(await json(new URL("🔣️.json", moduleUrl)), manifest, "Manifest changed during acceptance");
-  }, options.scenarios);
+  }, options.scenarios, {
+    keepGoing: options.keepGoing,
+    signal,
+    afterScenario: async () => {
+      assert.deepEqual(await json(new URL("🧾️receipt.json", moduleUrl)), receipt, "Publication changed during acceptance");
+      assert.deepEqual(await json(new URL("🔣️.json", moduleUrl)), manifest, "Manifest changed during acceptance");
+    },
+  });
+  signal.throwIfAborted();
   await verify("publication-after");
+  signal.throwIfAborted();
+  if (failures.length > 0) {
+    await writeFile(join(folder, "failures.json"), JSON.stringify(failures.map(({ scenario, error }) => ({ scenario, message: String(error) })), null, 2) + "\n");
+    throw new AggregateError(failures.map(({ error }) => error), "Failed BIM scenarios " + failures.map(({ scenario }) => scenario).join(", ") + ". Evidence " + folder);
+  }
   console.log(acceptanceEvidenceV1(folder, options.scenarios));
 }
 

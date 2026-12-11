@@ -1,12 +1,14 @@
-/** 〰️ SVG path flattening against analytic curves from three.js.
+/** 〰️ SVG path flattening against analytic curves from three.js (also the oracle of the endpoints and the length).
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/〰️path-flattening/🔣️.json — the vectors
+ * @see https://threejs.org/docs/#api/en/extras/curves/CubicBezierCurve
  */
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CubicBezierCurve, EllipseCurve, QuadraticBezierCurve, Vector2 } from "three";
 import type { Curve } from "three";
-import { describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { FLATTEN_TOLERANCE_M, flattenPath } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 
 type Analytic = { type: string; points?: number[][]; cx?: number; cy?: number; rx?: number; ry?: number; rotationDeg?: number; fromDeg?: number; toDeg?: number };
@@ -32,35 +34,66 @@ function distanceToPolyline(p: { x: number; y: number }, line: readonly { x: num
   return best;
 }
 
-describe("〰️ path flattening", () => {
-  for (const c of fixture.curves) {
-    it(`flattens "${c.name}" within the tolerance, both ways`, () => {
-      const flat = flattenPath(c.d);
-      const ring = flat.rings[0]!;
-      const references = [curveOf(c.analytic), ...(c.second ? [curveOf(c.second)] : [])];
-      for (const curve of references) {
-        for (let i = 0; i <= 2000; i++) {
-          const q = curve.getPoint(i / 2000);
-          expect(distanceToPolyline({ x: q.x, y: q.y }, ring)).toBeLessThanOrEqual(fixture.toleranceM);
-        }
-      }
-      const dense = references.map((curve) => Array.from({ length: 8001 }, (_, i) => curve.getPoint(i / 8000)));
-      for (const p of ring) expect(Math.min(...dense.map((line) => distanceToPolyline(p, line)))).toBeLessThanOrEqual(1e-6);
-      expect(ring.length).toBeGreaterThan(3);
-    });
-  }
+const round9 = (value: number): number => Math.round(value * 1e9) / 1e9 + 0;
+const centimetres = (metres: number): number => Math.round(metres * 100) / 100;
+const point = (p: { x: number; y: number }): number[] => [round9(p.x), round9(p.y)];
+const referencesOf = (c: { analytic: Analytic; second?: Analytic }): Curve<Vector2>[] => [curveOf(c.analytic), ...(c.second ? [curveOf(c.second)] : [])];
 
-  it("keeps the 0.5 mm constant in sync with the fixture", () => {
-    expect(FLATTEN_TOLERANCE_M).toBe(fixture.toleranceM);
-  });
-
-  for (const c of fixture.polylines) {
-    it(`keeps exact vertices of "${c.name}"`, () => {
-      const flat = flattenPath(c.d);
-      expect(flat.rings.map((ring) => ring.map((p) => [p.x, p.y]))).toEqual(c.rings);
-      expect(flat.closed).toBe(c.closed);
-    });
-  }
-
-  for (const d of fixture.invalid) it(`rejects "${d}"`, () => expect(() => flattenPath(d)).toThrow(/invalid path data/));
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "curves-within-tolerance": {
+      subject: () => ({
+        projection: fixture.curves.map((c: { name: string; d: string; analytic: Analytic; second?: Analytic }) => {
+          const ring = flattenPath(c.d).rings[0]!;
+          const references = referencesOf(c);
+          for (const curve of references) {
+            for (let i = 0; i <= 2000; i++) {
+              const q = curve.getPoint(i / 2000);
+              assert.ok(distanceToPolyline({ x: q.x, y: q.y }, ring) <= fixture.toleranceM, `${c.name}: reference point ${i}`);
+            }
+          }
+          const dense = references.map((curve) => Array.from({ length: 8001 }, (_, i) => curve.getPoint(i / 8000)));
+          for (const p of ring) assert.ok(Math.min(...dense.map((line) => distanceToPolyline(p, line))) <= 1e-6, `${c.name}: flattened point on the curve`);
+          assert.ok(ring.length > 3);
+          let length = 0;
+          for (let i = 1; i < ring.length; i++) length += Math.hypot(ring[i]!.x - ring[i - 1]!.x, ring[i]!.y - ring[i - 1]!.y);
+          return { name: c.name, start: point(ring[0]!), end: point(ring[ring.length - 1]!), lengthM: centimetres(length) };
+        }),
+      }),
+      oracle: () => ({
+        projection: fixture.curves.map((c: { name: string; analytic: Analytic; second?: Analytic }) => {
+          const references = referencesOf(c);
+          return { name: c.name, start: point(references[0]!.getPoint(0)), end: point(references[references.length - 1]!.getPoint(1)), lengthM: centimetres(references.reduce((sum, curve) => sum + curve.getLength(), 0)) };
+        }),
+      }),
+    },
+    "tolerance-constant": {
+      subject: () => {
+        assert.equal(FLATTEN_TOLERANCE_M, fixture.toleranceM);
+        return { projection: { toleranceM: FLATTEN_TOLERANCE_M } };
+      },
+      oracle: () => ({ projection: { toleranceM: fixture.toleranceM } }),
+    },
+    "exact-vertices": {
+      subject: () => ({
+        projection: fixture.polylines.map((c: { name: string; d: string; rings: number[][][]; closed: boolean }) => {
+          const flat = flattenPath(c.d);
+          assert.deepEqual(flat.rings.map((ring) => ring.map((p) => [p.x, p.y])), c.rings);
+          assert.equal(flat.closed, c.closed);
+          return { name: c.name, rings: flat.rings.map((ring) => ring.map((p) => [p.x, p.y])), closed: flat.closed };
+        }),
+      }),
+      oracle: () => ({ projection: fixture.polylines.map((c: { name: string; rings: number[][][]; closed: boolean }) => ({ name: c.name, rings: c.rings, closed: c.closed })) }),
+    },
+    "invalid-rejected": {
+      subject: () => ({
+        projection: fixture.invalid.map((d: string) => {
+          assert.throws(() => flattenPath(d), /invalid path data/);
+          return { d, rejected: true };
+        }),
+      }),
+      oracle: () => ({ projection: fixture.invalid.map((d: string) => ({ d, rejected: true })) }),
+    },
+  },
 });

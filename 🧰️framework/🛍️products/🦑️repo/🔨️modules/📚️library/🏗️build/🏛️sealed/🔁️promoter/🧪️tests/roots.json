@@ -1,0 +1,20 @@
+[
+  {
+    "source": "source",
+    "store": "isolated",
+    "stage": true,
+    "accepted": true
+  },
+  {
+    "source": "source",
+    "store": "source",
+    "stage": true,
+    "accepted": false
+  },
+  {
+    "source": "source",
+    "store": "isolated",
+    "stage": false,
+    "accepted": false
+  }
+]

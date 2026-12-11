@@ -1,0 +1,48 @@
+{
+  "steps": [
+    {
+      "completed": [],
+      "drain": true,
+      "reported": null
+    },
+    {
+      "completed": [
+        1,
+        2
+      ],
+      "drain": false,
+      "reported": null
+    },
+    {
+      "completed": [
+        3
+      ],
+      "drain": true,
+      "reported": 3
+    },
+    {
+      "completed": [
+        3,
+        2
+      ],
+      "drain": true,
+      "reported": null
+    },
+    {
+      "completed": [
+        6,
+        7,
+        5
+      ],
+      "drain": false,
+      "reported": null
+    },
+    {
+      "completed": [
+        8
+      ],
+      "drain": true,
+      "reported": 8
+    }
+  ]
+}

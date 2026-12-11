@@ -1,0 +1,11 @@
+[
+  {"op": "loft", "scale": "50", "solid": "hand-l", "id": "hand-l-skin", "views": ["elevation", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "hand-l", "views": ["front"]},
+  {"op": "loft", "scale": "50", "solid": "thumb-l", "like": "hand-l-skin", "views": ["elevation", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "thumb-l", "like": "hand-l", "views": ["front"]},
+  {"op": "loft", "scale": "50", "solid": "thumb-tip-l", "like": "hand-l-skin", "views": ["elevation", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "thumb-tip-l", "like": "hand-l", "views": ["front"]},
+  {"op": "loft", "scale": "500", "solid": "shirt"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "After the stretch was corrected, the left hand is drawn as the lofts of its body solids, one definition for the three views: hand-l, thumb-l, thumb-tip-l.", "de": "Nach der Korrektur der Dehnung ist die linke Hand als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hand-l, thumb-l, thumb-tip-l."},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "After the stretch was corrected, shirt is drawn as the loft of its body solid, one definition for the three views.", "de": "Nach der Korrektur der Dehnung ist shirt als Loft seines Körpers gezeichnet, eine Definition für die drei Ansichten."}
+]

@@ -11,12 +11,10 @@ $env:TEMP = "$lane/tmp"
 $env:TMP = $env:TEMP
 $env:TMPDIR = $env:TEMP
 $env:SEMIO_BUILD_MODE = 'prototype'
-$env:CARGO_BUILD_RUSTC = 'C:/Users/Ueli/.rustup/toolchains/nightly-2026-07-20-x86_64-pc-windows-msvc/bin/rustc.exe'
-$env:RUSTC = $env:CARGO_BUILD_RUSTC
 $env:CARGO_PROFILE_DEV_DEBUG = '0'
 $env:CARGO_PROFILE_TEST_DEBUG = '0'
 $env:CARGO_INCREMENTAL = '0'
 $env:RUST_MIN_STACK = '67108864'
 $filter = if ($args.Count -eq 1) { $args[0] } else { 'draw_measurement_tests::' }
-repo tools exec cargo -- --config 'build.rustc-wrapper=""' test --offline --locked --jobs 1 --manifest-path $manifest --lib $filter *> (Join-Path $g 'fem-draw-law-native-retry.log')
+repo tools exec cargo -- test --offline --locked --jobs 1 --manifest-path $manifest --lib $filter *> (Join-Path $g 'fem-draw-law-native-retry.log')
 exit $LASTEXITCODE

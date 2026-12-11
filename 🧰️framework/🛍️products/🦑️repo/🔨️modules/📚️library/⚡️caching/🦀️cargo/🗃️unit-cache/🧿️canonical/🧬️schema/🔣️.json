@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.unit-cache.canonical-output/v1",
+  "title": "The canonical output of a unit key: the one crate hash (SVH) every consumer of the key converges on, so the keys of dependants stay stable",
+  "definitions": {
+    "Policy": {
+      "description": "EN: One key names one canonical output. Its crate hash is recorded where this machine first served it (`<state>/<directory>/<key prefix>/<key>`, first writer wins); the fleet cache keeps the first writer for every machine. A restore whose crate hash differs from the record is refused when the fleet could still deliver the canonical output, and moves the record when the fleet itself delivered it; a compile (local or offloaded) first asks the fleet for the canonical output and adopts it, and only replaces the record when nobody holds one. The crate hash is read from the `.rmeta` without a compiler: after the 8 byte magic (`rust` and three zero bytes, then the metadata version) a little-endian `u64` names the position of the crate root; there stand a tag byte `0`, the length of the target triple (one byte), the triple, the marker byte `193` and the 16 bytes of the hash (little-endian `u128`). Anything else is not read and the compiler is asked. DE: Ein Schluessel benennt genau eine kanonische Ausgabe. Ihr Crate-Hash wird dort festgehalten, wo diese Maschine sie zuerst geliefert hat (`<Zustand>/<Verzeichnis>/<Schluesselpraefix>/<Schluessel>`, der erste Schreiber gewinnt); der Fleet-Cache behaelt den ersten Schreiber fuer alle Maschinen. Eine Wiederherstellung mit abweichendem Crate-Hash wird abgelehnt, solange die Flotte die kanonische Ausgabe noch liefern kann, und verschiebt den Eintrag, wenn die Flotte selbst sie geliefert hat; eine Uebersetzung (lokal oder ausgelagert) fragt zuerst die Flotte nach der kanonischen Ausgabe und uebernimmt sie, und ersetzt den Eintrag nur, wenn niemand eine hat. Der Crate-Hash wird ohne Compiler aus der `.rmeta` gelesen: nach den 8 Byte Magie (`rust` und drei Nullbytes, dann die Metadatenversion) benennt ein `u64` (little-endian) die Position der Crate-Wurzel; dort stehen ein Tag-Byte `0`, die Laenge des Zieltripels (ein Byte), das Tripel, das Markierungsbyte `193` und die 16 Bytes des Hashes (`u128`, little-endian). Alles andere wird nicht gelesen und der Compiler gefragt.",
+      "const": {
+        "version": 1,
+        "directory": "canonical",
+        "prefix": 2,
+        "rmeta": {
+          "magic": [114, 117, 115, 116, 0, 0, 0],
+          "rootAt": 8,
+          "rootBytes": 8,
+          "tag": 0,
+          "marker": 193,
+          "hashBytes": 16,
+          "triple": "^[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+){1,4}$"
+        },
+        "origins": ["fleet", "local", "compiled", "offloaded"]
+      }
+    },
+    "Messages": {
+      "description": "EN: What the wrapper says when a restore or a compile does not agree with the canonical output. DE: Was der Wrapper sagt, wenn eine Wiederherstellung oder Uebersetzung nicht zur kanonischen Ausgabe passt.",
+      "const": {
+        "en": {
+          "adopted": "{crate}: the compiled output ({produced}) differs from the canonical output ({canonical}) of key {key}; adopted the canonical one",
+          "replaced": "{crate}: no canonical output is available for key {key}; {produced} replaces {previous} as the canonical crate hash",
+          "refused": "{crate}: the stored output ({restored}) differs from the canonical output ({canonical}) of key {key}; not served",
+          "moved": "{crate}: the fleet delivered {restored} for key {key}; it replaces {canonical} as the canonical crate hash"
+        },
+        "de": {
+          "adopted": "{crate}: die uebersetzte Ausgabe ({produced}) weicht von der kanonischen Ausgabe ({canonical}) des Schluessels {key} ab; die kanonische wurde uebernommen",
+          "replaced": "{crate}: fuer den Schluessel {key} ist keine kanonische Ausgabe verfuegbar; {produced} ersetzt {previous} als kanonischen Crate-Hash",
+          "refused": "{crate}: die gespeicherte Ausgabe ({restored}) weicht von der kanonischen Ausgabe ({canonical}) des Schluessels {key} ab; nicht ausgeliefert",
+          "moved": "{crate}: die Flotte lieferte {restored} fuer den Schluessel {key}; es ersetzt {canonical} als kanonischen Crate-Hash"
+        }
+      }
+    }
+  }
+}

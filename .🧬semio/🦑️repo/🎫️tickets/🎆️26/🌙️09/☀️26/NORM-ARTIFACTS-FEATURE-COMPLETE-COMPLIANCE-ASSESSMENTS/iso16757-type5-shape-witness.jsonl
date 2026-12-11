@@ -1,0 +1,12 @@
+{"name":"single","root":"box","objects":{"box":{"kind":"box","params":[["width",2],["height",3],["depth",4]]}}}
+{"name":"reordered","root":"box","sameAs":"single","objects":{"box":{"kind":"box","params":[["depth",4],["height",3],["width",2]]}}}
+{"name":"reference","root":"root","objects":{"root":{"translation":[0,1.5,-2],"rotation":[30,0,0],"child":{"ref":"box"}},"box":{"kind":"box","params":[["width",2],["height",3],["depth",4]]}}}
+{"name":"editedReference","root":"root","changes":"reference","objects":{"root":{"translation":[0,1.5,-2],"rotation":[30,0,0],"child":{"ref":"box"}},"box":{"kind":"box","params":[["width",2],["height",3],["depth",5]]}}}
+{"name":"boolean","root":"root","objects":{"root":{"operation":"Difference","children":[{"ref":"ball"},{"ref":"ball"}]},"ball":{"kind":"sphere","params":[["radius",1]]}}}
+{"name":"cycle","root":"root","failure":"CyclicReference","objects":{"root":{"ref":"loop"},"loop":{"ref":"root"}}}
+{"name":"missing","root":"root","failure":"MissingGeometry","objects":{"root":{"ref":"unknown"}}}
+{"name":"boundShape","root":"root","failure":"ParameterBindings","bindings":["root"],"objects":{"root":{"kind":"sphere","params":[["radius",1]]}}}
+{"name":"empty","root":"root","failure":"EmptyBoolean","objects":{"root":{"operation":"Union","children":[]}}}
+{"name":"numeric","root":"root","failure":"NonFiniteNumber","objects":{"root":{"kind":"sphere","params":[["radius","nan"]]}}}
+{"name":"zero","root":"root","objects":{"root":{"translation":[0,0,0],"rotation":[0,0,0],"child":{"kind":"sphere","params":[["radius",1]]}}}}
+{"name":"negativeZero","root":"root","sameAs":"zero","objects":{"root":{"translation":["-0",0,0],"rotation":[0,0,0],"child":{"kind":"sphere","params":[["radius",1]]}}}}

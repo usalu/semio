@@ -1,54 +1,113 @@
-"""🛋️ Independent oracle of the ISO 7730 comfort model: pythermalcomfort `pmv_ppd_iso` (model `7730-2005`, inputs unlimited so the extrapolation is compared too).
+"""🛋️ Oracle of the ISO 7730 comfort: pythermalcomfort `pmv_ppd_iso` (model `7730-2005`, inputs unlimited so the extrapolation is compared too) computes PMV, PPD and the sensation again and judges the votes the TypeScript subject computed.
 
-Each case lists the six ISO parameters; the library's `pmvPpd` and the fixtures' `bodyComfort` of the Gagge two-node asset (same clothing, same environment) must reproduce PMV, PPD and the sensation class.
-Run `uv run --project 🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python --group test python -I 🐍️.py [--write]`.
+@see https://pythermalcomfort.readthedocs.io/en/latest/reference/pythermalcomfort.html
+@see ./🥒️.feature
+@see ./🟦️.ts — the subject
 """
 import json
-import sys
+import math
 from pathlib import Path
 
 from pythermalcomfort.models import pmv_ppd_iso
 
-FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🛋️pmv-comfort" / "🔣️.json"
-CASES = [
-    {"id": "neutral-office", "tdb": 24.0, "tr": 24.0, "v": 0.1, "rh": 50.0, "met": 1.2, "clo": 0.6},
-    {"id": "iso-example-b", "tdb": 22.0, "tr": 22.0, "v": 0.1, "rh": 60.0, "met": 1.2, "clo": 0.5},
-    {"id": "warm-summer-clothes", "tdb": 28.0, "tr": 28.0, "v": 0.2, "rh": 50.0, "met": 1.0, "clo": 0.4},
-    {"id": "cool-winter-indoor", "tdb": 18.0, "tr": 18.0, "v": 0.1, "rh": 40.0, "met": 1.0, "clo": 1.0},
-    {"id": "cold-radiant-wall", "tdb": 21.0, "tr": 14.0, "v": 0.1, "rh": 50.0, "met": 1.2, "clo": 0.8},
-    {"id": "hot-radiant-sun", "tdb": 26.0, "tr": 38.0, "v": 0.1, "rh": 50.0, "met": 1.2, "clo": 0.5},
-    {"id": "walking-indoors", "tdb": 22.0, "tr": 22.0, "v": 0.3, "rh": 50.0, "met": 2.0, "clo": 0.7},
-    {"id": "light-work-fan", "tdb": 27.0, "tr": 27.0, "v": 0.6, "rh": 60.0, "met": 1.6, "clo": 0.5},
-    {"id": "sleeping-bedding", "tdb": 17.0, "tr": 17.0, "v": 0.05, "rh": 50.0, "met": 0.9, "clo": 2.0},
-    {"id": "outdoor-cold-extrapolated", "tdb": 5.0, "tr": 5.0, "v": 1.0, "rh": 70.0, "met": 1.4, "clo": 1.5},
-    {"id": "outdoor-hot-extrapolated", "tdb": 36.0, "tr": 40.0, "v": 0.5, "rh": 40.0, "met": 1.8, "clo": 0.3},
-]
+from semio_repo_test import Adapter, Outcome
+
+FIXTURES = Path(__file__).resolve().parent.parent.parent / "🧫️fixtures"
+FX = json.loads((FIXTURES / "🛋️pmv-comfort/🔣️.json").read_text(encoding="utf-8"))
+GAGGE = json.loads((FIXTURES / "🫀️two-node-gagge/🔣️.json").read_text(encoding="utf-8"))
+TOLERANCE = FX["tolerances"]
+MET_W = 58.15
 
 
-def compute(case):
-    r = pmv_ppd_iso(tdb=case["tdb"], tr=case["tr"], vr=case["v"], rh=case["rh"], met=case["met"], clo=case["clo"], model="7730-2005", limit_inputs=False, round_output=False)
-    return {"pmv": float(r.pmv), "ppd": float(r.ppd), "tsv": str(r.tsv)}
+def live(tdb, tr, v, rh, met, clo, limit=False):
+    r = pmv_ppd_iso(tdb=tdb, tr=tr, vr=v, rh=rh, met=met, clo=clo, model="7730-2005", limit_inputs=limit, round_output=False)
+    return float(r.pmv), float(r.ppd), str(r.tsv)
 
 
-def build():
-    return [{"id": c["id"], "inputs": c, "expected": compute(c)} for c in CASES]
+def vote(**patch):
+    base = {"tdb": 22.0, "tr": 22.0, "v": 0.1, "rh": 50.0, "met": 1.2, "clo": 0.6}
+    return live(**{**base, **patch})[0]
 
 
-if __name__ == "__main__":
-    cases = build()
-    document = {
-        "id": "pmv-comfort",
-        "oracle": "pythermalcomfort pmv_ppd_iso(model='7730-2005', limit_inputs=False, round_output=False); vr is the relative air speed",
-        "tolerances": {"pmv": 0.01, "ppdPercent": 0.1},
-        "cases": cases,
-    }
-    if "--write" in sys.argv:
-        FIXTURE.parent.mkdir(parents=True, exist_ok=True)
-        FIXTURE.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    else:
-        stored = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        for case, ref in zip(cases, stored["cases"]):
-            assert abs(case["expected"]["pmv"] - ref["expected"]["pmv"]) < 1e-6, case["id"]
-            assert abs(case["expected"]["ppd"] - ref["expected"]["ppd"]) < 1e-6, case["id"]
-    for case in cases:
-        print(case["id"], {k: (round(v, 3) if isinstance(v, float) else v) for k, v in case["expected"].items()})
+def relative_air_speed(speed, met):
+    return speed + 0.0052 * max(0.0, met * MET_W - 58)
+
+
+def pmv_ppd_cases(ctx):
+    ours = json.loads(ctx.subject_raw_bytes("typescript"))
+    projection = {}
+    for case in FX["cases"]:
+        i = case["inputs"]
+        pmv, ppd, tsv = live(i["tdb"], i["tr"], i["v"], i["rh"], i["met"], i["clo"])
+        mine = ours[case["id"]]
+        projection[case["id"]] = {"pmvOk": abs(mine["pmv"] - pmv) < TOLERANCE["pmv"], "ppdOk": abs(mine["ppd"] - ppd) < TOLERANCE["ppdPercent"], "sensation": tsv.lower().replace(" ", "-")}
+    return Outcome(projection)
+
+
+def unit_conversions(ctx):
+    clo = 0.155
+    return Outcome({"cloM2KW": clo, "metWM2": MET_W, "oneClo": round(1 * clo, 12), "roundTrip": round((0.73 * clo) / clo, 12), "metToWatts": round(1.2 * MET_W, 10)})
+
+
+def relative_air_speed_scenario(ctx):
+    return Outcome([round(relative_air_speed(0.1, met), 12) for met in (0.9, 1, 2)])
+
+
+def validity_limits(ctx):
+    neutral = FX["cases"][0]["inputs"]
+    cold = next(case for case in FX["cases"] if case["id"] == "outdoor-cold-extrapolated")["inputs"]
+    pmv = live(cold["tdb"], cold["tr"], cold["v"], cold["rh"], cold["met"], cold["clo"])[0]
+    limited = live(neutral["tdb"], neutral["tr"], neutral["v"], neutral["rh"], neutral["met"], neutral["clo"], limit=True)[0]
+    cold_limited = live(cold["tdb"], cold["tr"], cold["v"], cold["rh"], cold["met"], cold["clo"], limit=True)[0]
+    return Outcome({
+        "neutralValid": not math.isnan(limited),
+        "coldValid": not math.isnan(cold_limited),
+        "airOutside": not 10 <= cold["tdb"] <= 30,
+        "radiantOutside": not 10 <= cold["tr"] <= 40,
+        "voteOutside": not -2 <= pmv <= 2,
+    })
+
+
+def monotone_response(ctx):
+    return Outcome({
+        "warmerAir": vote(tdb=24.0) > vote(),
+        "warmerRadiant": vote(tr=30.0) > vote(),
+        "moreActivity": vote(met=1.8) > vote(),
+        "moreClothing": vote(clo=1.0) > vote(),
+        "moreWind": vote(v=0.8) < vote(),
+    })
+
+
+def ppd_floor_and_classes(ctx):
+    floor = all(live(c["inputs"]["tdb"], c["inputs"]["tr"], c["inputs"]["v"], c["inputs"]["rh"], c["inputs"]["met"], c["inputs"]["clo"])[1] >= 5 for c in FX["cases"])
+    return Outcome({"everyPpdAtLeastFive": floor, "classes": ["cold", "cool", "slightly-cool", "neutral", "slightly-warm", "warm", "hot"]})
+
+
+def clothing_readback(ctx):
+    ours = json.loads(ctx.subject_raw_bytes("typescript"))
+    projection = {}
+    for case in GAGGE["cases"]:
+        i = case["inputs"]
+        env = case["asset"]["thermal"]["environment"]
+        pmv = live(env["airTempC"], env["meanRadiantTempC"], relative_air_speed(env["windMS"], i["met"]), env["relativeHumidity"] * 100, i["met"], i["clo"])[0]
+        mine = ours[case["id"]]
+        projection[case["id"]] = {"cloReadBack": abs(mine["clo"] - i["clo"]) < 1e-9, "pmvAgrees": abs(mine["pmv"] - pmv) < TOLERANCE["pmv"]}
+    return Outcome(projection)
+
+
+def asset_without_body(ctx):
+    return Outcome({"clothingInsulationClo": None})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("pmv-ppd-cases", pmv_ppd_cases)
+        .oracle("unit-conversions", unit_conversions)
+        .oracle("relative-air-speed", relative_air_speed_scenario)
+        .oracle("validity-limits", validity_limits)
+        .oracle("monotone-response", monotone_response)
+        .oracle("ppd-floor-and-classes", ppd_floor_and_classes)
+        .oracle("clothing-readback", clothing_readback)
+        .oracle("asset-without-body", asset_without_body)
+    )

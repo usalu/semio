@@ -37,6 +37,7 @@ test("foreign, escaping, ambiguous and unlisted Wasm outputs refuse",()=>{
  const undeclared=data(managed);
  expect(()=>wasmCompileOutputIndexV1(root,owners,path=>undeclared.get(canonical(path)))).toThrow("build.graph.exact-authored-wasm-compile-producer-required");
  const wrong=[{...fixture.owner,name:"@fixture/other"}];expect(()=>wasmCompileOutputIndexV1(root,wrong,read)).toThrow("build.graph.exact-authored-wasm-compile-producer-required");
+ try{wasmCompileOutputIndexV1(root,wrong,read);}catch(error){expect((error as {values:unknown}).values).toMatchObject({owner:"@fixture/other",manifest:fixture.owner.manifest,target:"wasm",reason:"owner-name"});}
  const project=structuredClone(fixture.project) as any;project.targets.second=structuredClone(project.targets.wasm);project.targets.second.outputs=["{projectRoot}/.🧾️store/second.json"];const ambiguous=data(project);expect(()=>wasmCompileOutputIndexV1(root,owners,path=>ambiguous.get(canonical(path)))).toThrow("build.graph.ambiguous-wasm-compile-output-producer");
 });
 

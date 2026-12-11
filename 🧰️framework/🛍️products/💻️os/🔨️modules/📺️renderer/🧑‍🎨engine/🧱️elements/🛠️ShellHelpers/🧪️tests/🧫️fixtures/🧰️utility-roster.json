@@ -1,0 +1,63 @@
+{
+  "app": {
+    "utilities": [
+      "select",
+      "pan",
+      "orbit",
+      "shared",
+      "orphan-a",
+      "orphan-b"
+    ],
+    "windowKinds": [
+      {
+        "id": "canvas",
+        "utilities": [
+          "pan",
+          "select",
+          "pan",
+          "missing",
+          "shared"
+        ]
+      },
+      {
+        "id": "inspector",
+        "utilities": [
+          "orbit",
+          "shared"
+        ]
+      },
+      {
+        "id": "empty",
+        "utilities": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "windowKindId": "canvas",
+      "expected": [
+        "pan",
+        "select",
+        "shared",
+        "orphan-a",
+        "orphan-b"
+      ]
+    },
+    {
+      "windowKindId": "inspector",
+      "expected": [
+        "orbit",
+        "shared",
+        "orphan-a",
+        "orphan-b"
+      ]
+    },
+    {
+      "windowKindId": "empty",
+      "expected": [
+        "orphan-a",
+        "orphan-b"
+      ]
+    }
+  ]
+}

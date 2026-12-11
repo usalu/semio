@@ -1,0 +1,5 @@
+# Signed Original Caller Close
+
+The focused integration test runs the actual `ReservationOriginalReads` signed actor caller together with the actual updated `canvasOriginalRequest` and `canvasOriginalFrame` worker, mocking only Store state and the Hub wire. It proves that the second replay page remains available to the guest when the Hub's automatic `OriginalClosed` arrives before the guest close effect; the later close settles without sending an extra cancel. It also checks that an explicit close stays pending and blocks another signed open until the real Hub terminal, and that an `Unavailable` terminal is returned as a failure rather than a successful close.
+
+All three tests passed through `repo tools exec --light vitest` with the ticket's `signed-original-close.vitest.config.mjs`, using the existing language-neutral worker fixture; receipt `20261210T223250591Z-93532-dsilwo`. No caller production change was needed for these observed sequences. This is the real browser worker/caller boundary with mocked wire, not a compiled Layout guest or an actual Hub/browser acceptance run.

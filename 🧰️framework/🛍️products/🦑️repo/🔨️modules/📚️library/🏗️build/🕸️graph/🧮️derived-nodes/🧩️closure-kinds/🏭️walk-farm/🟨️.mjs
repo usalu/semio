@@ -1,11 +1,13 @@
 import{createHash}from"node:crypto";
-import{availableParallelism,freemem}from"node:os";
+import{availableParallelism}from"node:os";
 import{spawn as nodeSpawn}from"node:child_process";
+import{hostAvailableOrFreeBytesV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import{fileURLToPath}from"node:url";
 import{rowKeyV1}from"../../../🕰️generations/🧮️fact-rows/🟨️.mjs";
 import{planFarmWorkersV1,reserveFarmV1}from"../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import{localMachineSpeedFactorV1,scaledMillisecondsV1}from"../../../../🐢️speed/🟨️.mjs";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import{capturedWalkFarmLaunchV1}from"./🪆️captured/🟨️.mjs";
 
 /** 🏭️ The declared limits of the closure walk farm; the schema file is the single source. */
 export const WALK_FARM_V1=Object.freeze(structuredClone(schema.definitions.Policy.const));
@@ -34,11 +36,14 @@ const farmFailure=(code,message)=>Object.assign(new Error(message),{code});
 /**
  * 🏭️ Walks closure questions in child processes (`./👷️child`) so independent closures run on several processors: `derive(row, signal)` answers `{fact, parts:[{id, rows?}]}` (a part the child already sent to this parent comes by its id alone, so a closure of a hundred thousand rows costs the wire a few kilobytes) or rejects with code `WALK_FARM_*` so the caller walks the question itself. At most `size` children, started on demand, each fed up to `policy.batch` questions at once so it never waits for a round trip; a child that dies, stalls past the request limit or ends on memory is replaced on the next request; a child whose stdin closes ends, so none outlives the parent. Messages are lines `<marker>{json}`; anything else a child prints is ignored.
  * @see ./🧬️schema/🔣️.json
- * @param {{root:string;size:number;module?:string;spawn?:typeof nodeSpawn;policy?:typeof WALK_FARM_V1;lease?:{release():void};speed?:number;environment?:Record<string,string>}} options
+ * With `launch` (the captured launch of the implementation the parent runs from) every child starts from that same snapshot and serves its role, so what it imports and reads answers from the snapshot of the parent and never from files a peer edits meanwhile; `module` (a file) cannot be handed over, so a captured child names a registered `moduleName` instead and a farm given a `module` without one starts from the files.
+ * @param {{root:string;size:number;module?:string;moduleName?:string;launch?:{command:string;arguments:readonly string[];environment:Readonly<Record<string,string>>;implementation:string;text:()=>string}|null;spawn?:typeof nodeSpawn;policy?:typeof WALK_FARM_V1;lease?:{release():void};speed?:number;environment?:Record<string,string>}} options
  */
-export function createWalkFarmV1({root,size,module,spawn=nodeSpawn,policy=WALK_FARM_V1,lease,speed=localMachineSpeedFactorV1(),environment}){
- const command=[process.execPath,CHILD,root,...module===undefined?[]:[module]],marker=policy.marker;
- const children=new Set(),queue=[],stats={started:0,answered:0,failed:0,recycled:0,bytes:0,byPid:new Map()};
+export function createWalkFarmV1({root,size,module,moduleName,launch,spawn=nodeSpawn,policy=WALK_FARM_V1,lease,speed=localMachineSpeedFactorV1(),environment}){
+ if(launch!=null&&module!==undefined&&moduleName===undefined)throw new Error("A captured walk farm requires a registered deriver name");
+ const captured=launch==null?undefined:capturedWalkFarmLaunchV1(launch,{root,...moduleName===undefined?{}:{moduleName}});
+ const command=captured===undefined?[process.execPath,CHILD,root,...module===undefined?[]:[module]]:[captured.command,...captured.arguments],marker=policy.marker;
+ const children=new Set(),snapshotProcesses=new Set(),queue=[],stats={started:0,answered:0,failed:0,recycled:0,bytes:0,byPid:new Map()};
  let closed=false,sequence=0,failedStarts=0;
  const waiters=new Set();
  const finish=(child,error)=>{
@@ -65,8 +70,9 @@ export function createWalkFarmV1({root,size,module,spawn=nodeSpawn,policy=WALK_F
  };
  const start=()=>{
   stats.started++;
-  const process_=spawn(command[0],command.slice(1),{stdio:["pipe","pipe","inherit"],windowsHide:true,env:{...process.env,SEMIO_WALK_FARM_RECYCLE_BYTES:String(policy.recycleBytes),...environment}}),child={process:process_,pid:process_.pid,ready:false,jobs:new Map(),recycling:false,startTimer:undefined,pending:[]};
+  const process_=spawn(command[0],command.slice(1),{stdio:["pipe","pipe","inherit"],windowsHide:true,env:{...process.env,SEMIO_WALK_FARM_RECYCLE_BYTES:String(policy.recycleBytes),...environment,...captured?.environment}}),child={process:process_,pid:process_.pid,ready:false,jobs:new Map(),recycling:false,startTimer:undefined,pending:[]};
   children.add(child);
+  if(captured!==undefined){snapshotProcesses.add(process_);process_.on("close",()=>{snapshotProcesses.delete(process_);if(closed&&snapshotProcesses.size===0)captured.cleanup();});}
   child.startTimer=setTimeout(()=>{failedStarts++;process_.kill("SIGKILL");finish(child,farmFailure("WALK_FARM_START_TIMEOUT","A walk child did not become ready"));},policy.startTimeoutMilliseconds);child.startTimer.unref?.();
   process_.stdout.setEncoding("utf8");process_.unref?.();
   process_.stdout.on("data",chunk=>{
@@ -105,7 +111,7 @@ export function createWalkFarmV1({root,size,module,spawn=nodeSpawn,policy=WALK_F
    queue.push(job);pump();
   }),
   stats:()=>({started:stats.started,answered:stats.answered,failed:stats.failed,recycled:stats.recycled,bytes:stats.bytes,children:children.size,byPid:Object.fromEntries(stats.byPid)}),
-  close(){closed=true;lease?.release();for(const child of[...children]){clearTimeout(child.startTimer);try{child.process.stdin.end();}catch{}child.process.kill("SIGTERM");}pump();},
+  close(){closed=true;lease?.release();if(snapshotProcesses.size===0)captured?.cleanup();for(const child of[...children]){clearTimeout(child.startTimer);try{child.process.stdin.end();}catch{}child.process.kill("SIGTERM");}pump();},
  });
 }
 
@@ -121,7 +127,7 @@ export function reserveWalkFarmV1(wanted,{yield:onYield,environment=process.env,
  return reserveFarmV1({kind:"walk-farm",workerMegabytes:policy.childBytes/1048576,wanted,environment,yield:onYield,...hostMegabytes===undefined?{}:{hostMegabytes},...residentMegabytes===undefined?{}:{residentMegabytes}});
 }
 
-let capacitySource=()=>({cpus:availableParallelism(),availableBytes:freemem()});
+let capacitySource=()=>({cpus:availableParallelism(),availableBytes:hostAvailableOrFreeBytesV1()});
 /** 🎟️ Binds the capacity the shared farm of closure recipes is sized from (the grant the scheduler admitted to this process). */
 export function bindWalkFarmCapacityV1(source){capacitySource=source;}
 
@@ -136,7 +142,7 @@ process.on("exit",()=>{for(const key of[...recipeFarms.keys()])closeRecipeFarm(k
 
 /**
  * 🏭️ Walks one shared closure entry (a recipe: the command, target or provider closures that owners resolve) in a walk child instead of on the event loop of this process: `{value, rows, layers, sidecar}` (the in-process detached walk plus the walk facts and members of its layers), or `undefined` (farm off, fewer than two children granted, the first `after` recipes of a process, any child failure) so the caller walks it itself. The farm is shared by every caller of the process, lives while recipes keep coming and closes after `policy.idleMilliseconds` without one; the parent only parses the answer and stores it.
- * @param {string} workspaceRoot @param {unknown} recipe @param {{module?:string;size?:number;after?:number;providerDesignation?:string;spawn?:typeof nodeSpawn}} [options]
+ * @param {string} workspaceRoot @param {unknown} recipe @param {{module?:string;launch?:{command:string;arguments:readonly string[];environment:Readonly<Record<string,string>>;implementation:string;text:()=>string}|null;size?:number;after?:number;providerDesignation?:string;spawn?:typeof nodeSpawn}} [options]
  */
 export async function offloadClosureRecipeV1(workspaceRoot,recipe,options={}){
  if(walkFarmOffV1())return undefined;
@@ -148,7 +154,7 @@ export async function offloadClosureRecipeV1(workspaceRoot,recipe,options={}){
   if(++held.calls<=(options.after??WALK_FARM_V1.recipesAfter))return undefined;
   const lease=options.size===undefined?reserveWalkFarmV1(walkFarmSizeV1(capacitySource()),{yield:()=>closeRecipeFarm(key)}):undefined,size=options.size??lease.workers;
   if(size<2){lease?.release();held.calls=-Infinity;return undefined;}
-  held.farm=createWalkFarmV1({root:workspaceRoot,size,...lease?{lease}:{},...options.module?{module:options.module}:{},...options.spawn?{spawn:options.spawn}:{}});held.farm.warm();
+  held.farm=createWalkFarmV1({root:workspaceRoot,size,...options.launch?{launch:options.launch}:{},...lease?{lease}:{},...options.module?{module:options.module}:{},...options.spawn?{spawn:options.spawn}:{}});held.farm.warm();
  }
  if(!await held.farm.whenReady(WALK_FARM_V1.recipeStartWaitMilliseconds))return undefined;
  try{

@@ -1,0 +1,10 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -114,6 +114,7 @@
+         "grantFormat": 8,
+         "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
+         "maximumReexecs": 1,
++        "argvEnvironment": "SEMIO_REPO_ARGV",
+         "formatSuffix": ".format",
+         "foreignGrantFallbackMegabytes": 2048,
+         "grantEnvironment": "SEMIO_HOST_CAPACITY_GRANT",

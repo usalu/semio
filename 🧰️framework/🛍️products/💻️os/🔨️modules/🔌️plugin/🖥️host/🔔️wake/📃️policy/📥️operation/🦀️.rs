@@ -9,7 +9,7 @@ use semio_framework_value_derive::{FromValue,ToValue};
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct GuestRelayOperationCaps {
  pub cleanup:GuestRelayOperationReserve,pub transit:GuestRelayOperationTransit,pub infrastructure:GuestRelayOperationInfrastructure,
  pub turn_fuel:u64,pub operation_fuel:u64,pub turn_execution_fuel:u64,pub operation_execution_fuel:u64,pub maximum_turn_microseconds:u64,pub maximum_lifetime_microseconds:u64,
@@ -18,7 +18,7 @@ pub struct GuestRelayOperationCaps {
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct GuestRelayOperationRequest {pub work_units:u64,pub maximum_elapsed_microseconds:u64,pub retained:RetainedCloneGrant}
 impl GuestRelayOperationCaps {
  /// 📤️ Projects a driver policy into explicit per-operation caps without treating a configured lifetime identity as request funding.
@@ -60,7 +60,7 @@ impl GuestRelayOperationCaps {
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct GuestRelayOperationReserve {pub retained:RetainedCloneGrant,pub work_fuel:u64,pub execution_fuel:u64,pub maximum_microseconds:u64}
 impl GuestRelayOperationReserve {
  /// 🧾️ Cleanup is independently declared before any semantic work receives authority.
@@ -68,7 +68,7 @@ impl GuestRelayOperationReserve {
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct GuestRelayOperationTransit{pub retained:RetainedCloneGrant,pub work_fuel:u64}
 impl GuestRelayOperationTransit{
  /// 🛣️ Keeps a separately declared host transport minimum beside guest and cleanup authority.
@@ -76,7 +76,7 @@ impl GuestRelayOperationTransit{
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct GuestRelayOperationInfrastructure{pub retained:RetainedCloneGrant,pub work_fuel:u64,pub maximum_cleanup_microseconds:u64}
 impl GuestRelayOperationInfrastructure{
  /// 🏗️ Guest bootstrap and close receive explicit authority distinct from transport and client work.

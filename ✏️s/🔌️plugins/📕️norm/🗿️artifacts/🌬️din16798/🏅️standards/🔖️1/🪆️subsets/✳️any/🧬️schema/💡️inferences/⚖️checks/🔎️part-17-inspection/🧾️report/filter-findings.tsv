@@ -1,0 +1,7 @@
+id	findings	survey	status
+intact	No defect observed	Site survey A	info
+damaged	Damaged supply filter	Photo record B	info
+multiple	Missing extract filter and blocked supply filter	Inspection C	info
+no_findings	 	Site survey A	unverified
+no_survey	Damaged filter	 	unverified
+neither			unverified

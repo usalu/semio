@@ -37,9 +37,5169 @@
       ],
       "homepage": "https://github.com/mourner/robust-predicates",
       "rationale": "The owned volume validator decides whether two profile segments meet. The exact orientation predicate is the reference every robust geometry library trusts, so the owned decision must equal it on thousands of random lattice segments."
+    },
+    {
+      "id": "ajv-staffage-schema",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-schema"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "The staffage schema `semio.staffage/v2` is a draft-07 JSON Schema. Whether a document conforms is decided by a conforming validator that shares no code with the owned semantic validator or the TypeScript twin: the reference walker, every catalog asset and every broken variant must be judged by ajv as the fixtures state."
+    },
+    {
+      "id": "python-jsonschema-staffage-houses",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "python-jsonschema",
+        "implementation": "python-jsonschema Draft7Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-houses"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "The house building block and the drawing set are defined by `semio.staffage/v2`. python-jsonschema judges every vector of the house fixture, applies the same patches with its own code, rotates the roof normal with its own quaternion arithmetic and reads the category contract from the schema and the manifest, so nothing is restated from the TypeScript implementation; the TypeScript subject answers with ajv and the owned validator."
+    },
+    {
+      "id": "shapely-staffage-region-merge",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely.geometry.box outline difference (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-region-merge"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The drawing hides the outline of a shape behind every filled shape of a higher z and merges the filled shapes of one region. Shapely subtracts the covering polygons from each outline with GEOS and measures the remaining length, so the visible outline lengths of the drawing must equal it."
+    },
+    {
+      "id": "ajv-staffage-cast",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv draft-07 (strict)",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-cast"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/ajv-validator/ajv",
+      "rationale": "ajv judges the cast manifest and the cast index against the JSON Schema of the cast exporter; @noble/hashes (FIPS 180-4) states the SHA-256 revision and fast-json-stable-stringify the canonical JSON with sorted keys, all sharing no code with the owned dependency-free twin.",
+      "packages": [
+        {
+          "package": "@noble/hashes",
+          "version": "2.4.0",
+          "license": "MIT",
+          "homepage": "https://github.com/paulmillr/noble-hashes",
+          "role": "sha256 of the catalog text"
+        },
+        {
+          "package": "fast-json-stable-stringify",
+          "version": "2.1.0",
+          "license": "MIT",
+          "homepage": "https://github.com/epoberezkin/fast-json-stable-stringify",
+          "role": "canonical JSON with sorted keys"
+        }
+      ]
+    },
+    {
+      "id": "ajv-staffage-catalog",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv draft-07 (strict)",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-catalog"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/ajv-validator/ajv",
+      "rationale": "ajv judges every tag of every asset document of the catalog against `$defs/Tag` of `semio.staffage/v2`; the title rules (unique per asset, equal per id) are restated from the contract with plain set arithmetic."
+    },
+    {
+      "id": "noble-hashes-staffage-revision",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "@noble/hashes",
+      "version": "2.4.0",
+      "source": {
+        "repository": "https://github.com/paulmillr/noble-hashes",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "noble-hashes",
+        "implementation": "@noble/hashes sha2 sha256 (pure TypeScript FIPS 180-4)",
+        "version": "2.4.0"
+      },
+      "capabilities": [
+        "staffage-revision"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/paulmillr/noble-hashes",
+      "rationale": "The owned revision is a dependency-free SHA-256 that runs in a browser. @noble/hashes is an independent audited FIPS 180-4 implementation that states the digest of every block-border length, the catalog file and the line-ending rule; fast-json-stable-stringify states the canonical JSON.",
+      "packages": [
+        {
+          "package": "fast-json-stable-stringify",
+          "version": "2.1.0",
+          "license": "MIT",
+          "homepage": "https://github.com/epoberezkin/fast-json-stable-stringify",
+          "role": "canonical JSON with sorted keys"
+        }
+      ]
+    },
+    {
+      "id": "coolprop-staffage-vapour",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "coolprop",
+        "implementation": "CoolProp IAPWS-95 PropsSI and HAPropsSI",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-vapour"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/CoolProp/CoolProp",
+      "rationale": "CoolProp states the IAPWS-95 saturation pressure and the humid-air humidity ratio; psychrolib (ASHRAE, Hyland-Wexler) cross-checks the saturation pressures within 0.3 percent. The Magnus deviation from IAPWS-95 is compared with the deviation the owned function shows.",
+      "packages": [
+        {
+          "package": "psychrolib",
+          "version": "2.5.0",
+          "license": "MIT",
+          "homepage": "https://github.com/psychrometrics/psychrolib",
+          "role": "saturation pressure cross-check"
+        }
+      ]
+    },
+    {
+      "id": "mathjs-staffage-transport",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs norm, distance, mean, std, sum, min, max",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-transport"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/josdejong/mathjs",
+      "rationale": "The transport solver is judged by physical invariants (distances, speeds, means, spreads, energy and volume budgets). mathjs measures them from the solved fields independently of the solver, and the contract states the required figures."
+    },
+    {
+      "id": "pyet-penman-monteith",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pyet",
+      "version": "1.5.0",
+      "source": {
+        "repository": "https://github.com/pyet-org/pyet",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "pyet",
+        "implementation": "pyet",
+        "version": "1.5.0"
+      },
+      "capabilities": [
+        "staffage-penman-monteith"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pyet.readthedocs.io",
+      "rationale": "The owned Penman-Monteith equation is judged by pyet pm_fao56 and pyet pm, the Python reference implementations of FAO-56, computed live from the daily inputs; no number is restated from the TypeScript implementation."
+    },
+    {
+      "id": "ajv-staffage-legend-units",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv (draft-07 JSON Schema, strict mode): required members, minLength, minItems, minimum/maximum, const, pattern and contains over the legends and legend texts of a drawn scene",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-legend-units"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Whether a legend states unit, title, convention and interpretation in both languages, whether its colour stops lie in [0,1], which lines start with Conditions: or Assumption:, which colours dark paper has and how far apart the tick labels are is decided by ajv with an independent JSON Schema over the scenes the owned depiction draws, so the owned assertions are never the only judge."
+    },
+    {
+      "id": "shapely-staffage-solid-placements",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely affinity rotate/scale and buffer (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-solid-placements"
+      ],
+      "comparisonProfiles": [
+        "staffage-geometry-mm-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The extents of revolved, elliptic and extruded solids placed on a rotated bone are built by shapely from the rotated profile polygon with its own rotate, scale, buffer and union operations, so the owned evaluation never judges itself."
+    },
+    {
+      "id": "shapely-staffage-depth-order",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://shapely.readthedocs.io",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS rotation and bounds of rectangle profiles)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-depth-order"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The paint order of a posed view depends on the physical depth of rectangle profiles. shapely rotates the profiles by the hand-computed world angles, reads their bounds and sorts them with its own topological sort, so the order is not restated from the TypeScript preparation."
+    },
+    {
+      "id": "shapely-staffage-polygon-union",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely.ops.unary_union (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-polygon-union"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The owned union of the drawing polygons (agave leaf profiles, slivers, nearly coincident edges, bead masses) is compared with the GEOS union of shapely, which shares no code with it: the number of rings and the area of every vector must be the ones shapely finds."
+    },
+    {
+      "id": "shapely-staffage-valid-range-coverage",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely one-dimensional difference of unions (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-valid-range-coverage"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The holes of the valid ranges of an asset in the promised preset bands are the difference of two unions of segments on the denominator axis; shapely computes them as one-dimensional geometry, independent of the owned scan."
+    },
+    {
+      "id": "python-jsonschema-staffage-styles",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "python-jsonschema Draft7Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-styles"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "The style documents and the rendition files are defined by `semio.staffage-style/v1` on top of `semio.staffage/v2`. python-jsonschema applies the patches of the vectors with its own code, judges every vector, every style document and every rendition file of the catalog, reads the structure of both schemas, walks the catalog folders for the manifest and the loader and measures the envelope deviation itself, so nothing is restated from the TypeScript implementation; the TypeScript subject answers with ajv and the owned validator."
+    },
+    {
+      "id": "ajv-staffage-lod",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-lod"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "The levels file of the cast levels of detail is validated against its JSON schema by ajv, which shares no code with the owned resolver; the frames of the full and the preview export are parsed with jsdom."
+    },
+    {
+      "id": "ajv-staffage-model-scales",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-model-scales"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Every model document of a scale and mode is a document of the kernel JSON Schema `semio.model/v1`. Ajv, which shares no code with the kernel validator, decides whether the documents of the sample figure conform, and the scenes and solid lists are read from the authored volumes of the asset."
+    },
+    {
+      "id": "three-staffage-model-looks",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-model-looks"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The seven views paint the base materials in linear sRGB. three colour management (`Color.setHex(hex, SRGBColorSpace)`) is the reference of the sRGB to linear conversion of the colours of the 2D depiction, and `Box3` and `Vector3` measure the glyph sizes and the extent of the drawn arrows."
+    },
+    {
+      "id": "gltf-transform-staffage-model-files",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "@gltf-transform/core",
+      "version": "4.5.1",
+      "source": {
+        "repository": "https://github.com/donmccurdy/glTF-Transform",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gltf-transform",
+        "implementation": "glTF-Transform NodeIO",
+        "version": "4.5.1"
+      },
+      "capabilities": [
+        "staffage-model-scale-files"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://gltf-transform.dev",
+      "rationale": "The file set of the four-scale figure is read back by glTF-Transform `NodeIO`, which shares no code with the owned GLB writer: it lists the glTF scenes of the GLB in order and counts their triangles, and Ajv judges the model document."
+    },
+    {
+      "id": "polygon-clipping-staffage-model-silhouette",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "polygon-clipping",
+      "version": "0.15.7",
+      "source": {
+        "repository": "https://github.com/mfogel/polygon-clipping",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "martinez-polygon-clipping",
+        "implementation": "polygon-clipping",
+        "version": "0.15.7"
+      },
+      "capabilities": [
+        "staffage-model-silhouette"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/mfogel/polygon-clipping",
+      "rationale": "The exact union and intersection areas of the authored shapes and the projected solids are computed by polygon-clipping (a Martinez sweep line), and three measures extents and thicknesses; the owned scanline raster must agree with the exact IoU."
+    },
+    {
+      "id": "trimesh-staffage-model-roundness",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-model-roundness"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "Trimesh with numpy reads the very triangles and normals of the kernel from the raw bytes of the subject run: it counts the meridians of every mesh, measures the largest gap between the mesh and the analytic circle or sphere and the angle between every vertex normal and the analytic normal, and recomputes the segments of the rule."
+    },
+    {
+      "id": "d3-staffage-print-size",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-format",
+      "version": "3.1.0",
+      "packages": [
+        {
+          "package": "d3-scale",
+          "version": "4.0.2",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-scale",
+          "role": "Linear scale from model metres to paper millimetres."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-format",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3",
+        "implementation": "d3-format number rendering with d3-scale linear maps",
+        "version": "3.1.0"
+      },
+      "capabilities": [
+        "staffage-units"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-format",
+      "rationale": "The units module converts model metres to paper millimetres and writes quantities with three significant digits and an SI prefix. d3-scale (linear map) and d3-format (.3r and the SI prefix of formatPrefix) are independent implementations of the same arithmetic, so the owned conversion and the owned number rendering must equal them."
+    },
+    {
+      "id": "gl-matrix-staffage-front-projection",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://github.com/toji/gl-matrix",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "gl-matrix mat2d and vec2 (affine transforms of the planar rig)",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "staffage-front"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "A front shape follows its bone by the y travel of the bone from the rest pose, and a cast is sized to the front or the elevation of the raw shapes. gl-matrix mat2d chains the bones of the raw asset document without the affine helpers of the engine, so the travel, the catalogue outline and the extents of the cast never judge themselves."
+    },
+    {
+      "id": "gl-matrix-staffage-plan-projection",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://github.com/toji/gl-matrix",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "gl-matrix mat4 and vec3 (column-major 4x4 transforms of the three-dimensional rig)",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "staffage-plan"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "A plan shape follows its bone by the x travel the bone gains from the rest pose, and a followTip capsule stretches between the origin and the tip of its bone. gl-matrix mat4 chains the three-dimensional bones of the raw asset document (angle, abduction, twist) without the rig solver of the engine, so the footprints of the vectors, the foot and the chest travel, the car and the cast extents never judge themselves."
+    },
+    {
+      "id": "d3-staffage-representation",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "source": {
+        "repository": "https://github.com/d3/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3",
+        "implementation": "d3-scale linear map from model metres to paper millimetres and from the finished drawing to the screen",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "staffage-representation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "A requested scale resolves to an authored, derived, unavailable or unsuitable representation and the paper size follows the requested scale. The decision table is restated from the raw sample figure document and the print profile document, and d3-scale, an independent implementation of the linear map, gives the paper millimetres per metre and the screen size of a zoomed drawing, so the owned resolver and the owned units never judge themselves."
+    },
+    {
+      "id": "pythermalcomfort-staffage-gagge",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pythermalcomfort",
+      "version": "4.8.0",
+      "source": {
+        "repository": "https://github.com/CenterForTheBuiltEnvironment/pythermalcomfort",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "pythermalcomfort",
+        "implementation": "pythermalcomfort two_nodes_gagge",
+        "version": "4.8.0"
+      },
+      "capabilities": [
+        "staffage-two-node-gagge"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pythermalcomfort.readthedocs.io",
+      "rationale": "The two-node thermoregulation of the staffage body is the Gagge, Stolwijk and Nishi model. pythermalcomfort `two_nodes_gagge` is the published implementation; it is run live for every fixture condition and its values, its response ordering, its neutral set points and its heat balance are compared with the owned simulation."
+    },
+    {
+      "id": "pymupdf-staffage-text-width",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pymupdf",
+      "version": "1.26.5",
+      "module": "pymupdf",
+      "source": {
+        "repository": "https://github.com/pymupdf/PyMuPDF",
+        "license": "AGPL-3.0-only"
+      },
+      "engine": {
+        "family": "mupdf",
+        "implementation": "PyMuPDF fitz.Font and get_text_length (MuPDF)",
+        "version": "1.26.5"
+      },
+      "capabilities": [
+        "staffage-caption-fit"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/pymupdf/PyMuPDF",
+      "rationale": "Text widths decide how much room a title, a scale-bar label and a sheet caption need. PyMuPDF measures every character in its built-in Helvetica and Helvetica-Bold and in the Anta files of the repo with MuPDF's font engine, which shares no code and no width table with the owned units module, so the owned table, the fit of every scene text, explanation box line and sheet caption line must equal what MuPDF measures."
+    },
+    {
+      "id": "three-staffage-axonometric",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three.js OrthographicCamera lookAt and inverse world matrix",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-axonometric-projection"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The axonometric camera of the depiction is the orthographic camera that looks at the origin from an azimuth and an elevation. three's OrthographicCamera builds the same camera from the eye position alone, so its basis, its normalisation (the vertical axis true to scale), its axis scales and the picture and depth of forty points are the reference of the owned camera, the planar cameras and the kernel viewer preset."
+    },
+    {
+      "id": "pythermalcomfort-staffage-pmv-comfort",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pythermalcomfort",
+      "version": "4.8.0",
+      "source": {
+        "repository": "https://github.com/CenterForTheBuiltEnvironment/pythermalcomfort",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "pythermalcomfort",
+        "implementation": "pythermalcomfort",
+        "version": "4.8.0"
+      },
+      "capabilities": [
+        "staffage-pmv-comfort"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pythermalcomfort.readthedocs.io",
+      "rationale": "pythermalcomfort pmv_ppd_iso (model 7730-2005, inputs unlimited) computes PMV, PPD and the sensation of every case; the owned comfort model must reproduce them within the tolerances of the fixture.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "python-jsonschema-staffage-line-hierarchy",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "python-jsonschema",
+        "implementation": "jsonschema",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-line-hierarchy"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "python-jsonschema judges the scene the subject drew against a JSON Schema built from the pen table: every outline stroke of a role must have exactly the width of the table, and absent pens must leave no outline. No code is shared with the depiction."
+    },
+    {
+      "id": "python-jsonschema-staffage-textless",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "python-jsonschema",
+        "implementation": "jsonschema",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-textless-depiction"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "python-jsonschema judges the scenes the subject drew against a JSON Schema that forbids every text item and, for the textual scene, requires the unit text in the decimal format of the language."
+    },
+    {
+      "id": "python-zipfile-staffage-zip-reopen",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "python-jsonschema",
+        "implementation": "jsonschema",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-zip-reopen"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "Python's zipfile (CRC-32 of every member, central directory, stored entries) reopens the PNG sequence the subject exported; the manifest is judged by python-jsonschema. Nothing is shared with the ZIP writer."
+    },
+    {
+      "id": "scipy-coolprop-staffage-hydronic",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-hydronic-coupling"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "scipy solve_ivp (LSODA) integrates the nonlinear lumped balances of a circuit-heated plate and a water-coupled wall with CoolProp air properties and the Churchill-Chu natural convection; the owned thermal solver must stay within the tolerances of the fixture.",
+      "packages": [
+        {
+          "package": "CoolProp",
+          "version": "8.0.0",
+          "license": "MIT",
+          "homepage": "http://www.coolprop.org",
+          "role": "supporting reference"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "scipy-staffage-export-performance",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-cast"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "scipy ndimage.distance_transform_edt gives the exact squared distances and shapely applies the opening criterion to the feature widths; the exported frames are re-hashed and re-measured by python from the raw bytes of the subject.",
+      "packages": [
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "supporting reference"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-visible-feature",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "geos",
+        "implementation": "shapely",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-visible-feature"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely subtracts the union of the covering shapes grown by half their pen from the shape and applies the opening criterion; the subject measures the same widths with the owned measure.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "gl-matrix-staffage-loft-depth",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://glmatrix.net",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "gl-matrix mat2d and vec2",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "staffage-loft-depth"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "The rest outline of a loft is carried into the frame of its bone with gl-matrix (mat2d inversion and vec2 transformation), so the flat outline that stands in for the loft is built without the affine helpers of the engine."
+    },
+    {
+      "id": "python-jsonschema-staffage-catalog-load",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "python-jsonschema Draft7Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-bounded-catalog-load"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "A reader that is asked for one asset must open one document. python-jsonschema builds the same folder with its own code, opens only the document it names, judges that document against `semio.staffage/v2` and finds the poison document unparseable, so the expected folders, the first asset and the failure of an unbounded read are not restated from the loader."
+    },
+    {
+      "id": "anastruct-staffage-cantilever",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "anastruct",
+      "version": "1.7.0",
+      "source": {
+        "repository": "https://github.com/ritchie46/anaStruct",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "anastruct",
+        "implementation": "anastruct SystemElements finite-element frame solver (linear analysis)",
+        "version": "1.7.0"
+      },
+      "capabilities": [
+        "staffage-cantilever"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://anastruct.readthedocs.io",
+      "rationale": "The owned structural solver gives the wall reaction, the hogging moment, the constant shear, the extreme-fibre stress and the tip deflection of a tip-loaded cantilever. anastruct is an independent finite-element frame solver that shares no code with it; it solves the beam again and answers every scenario, so the owned solution is not compared with a hand-written number."
+    },
+    {
+      "id": "numpy-staffage-inertial",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy linear algebra (solve) with the d'Alembert load case and a friction-capped contact split",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-inertial"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned solver balances the reactions of a moving two-foot body against Σ m (g + a), caps friction at mu N and lets the flight phase carry no reaction. numpy solves the two-contact moment equilibrium and the friction cap again from the fixture model with its own linear algebra."
+    },
+    {
+      "id": "numpy-staffage-breathing-catalog",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy array arithmetic and isclose over the catalog files read by a Python reader",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-breathing-catalog"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The catalog rules (resting breaths per minute, exhale not shorter than inhale, the four fractions of a cycle summing to one, breath emitters on head anchors of the rig, transpiration on leaf regions, declared operating keys) are judged by a Python reader of the catalog files with numpy sums and isclose, which shares no code with the TypeScript fixture loader of the owned subject."
+    },
+    {
+      "id": "numpy-staffage-rigid-trees-3d",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy matrix products for bone frames and the wrench of every subtree in a right-handed frame",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-rigid-trees-3d"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned solver gives the root reaction, every joint load and member cuts of seeded three-dimensional rigid trees in a left-handed physical frame. numpy composes the frames as matrix products, converts explicitly to a right-handed frame and sums the wrench of each subtree."
+    },
+    {
+      "id": "numpy-staffage-projection",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy cross products, lstsq statics and cameras derived from the viewer position",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-projection"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned solver and projection give reactions, joint loads and the in-plane, line-of-sight and curl parts of forces and moments in side elevation, front elevation and plan. numpy rebuilds the statics with lstsq in a right-handed frame and derives the three cameras from the physical viewer position."
+    },
+    {
+      "id": "numpy-staffage-structure-frames",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy rotation matrices for bone frames and the centre of mass of the segments",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-structure-frames"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The test harness of the structural solver places every bone by the rest transform and every segment mass at its centre. numpy composes the rotations as matrix products and weights the centres, independent of the owned rig solver."
+    },
+    {
+      "id": "shapely-staffage-geometry",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.2.0",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS distance, buffer, convex hull, maximum inscribed circle, intersects)",
+        "version": "2.2.0"
+      },
+      "capabilities": [
+        "staffage-representation",
+        "staffage-dimension-clearance"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "Print suitability measures gaps, feature widths and white slivers on the inked paper geometry and dimension clearance measures the distance of dimension lines to the drawn geometry. shapely builds the same inked polygons and boxes from the stated rectangles and answers with exact GEOS distances, so the owned raster measures and the owned dimension placement must equal geometry computed by an independent library."
+    },
+    {
+      "id": "gl-matrix-staffage-solid-sweep",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://github.com/toji/gl-matrix",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "gl-matrix mat4 and vec3 (column-major 4x4 transforms)",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "staffage-solid-sweep"
+      ],
+      "comparisonProfiles": [
+        "staffage-sweep-extent-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "The profile of an extruded solid is carried through the hand-written basis of its bone by gl-matrix, an independent linear-algebra library, so the extents, the paint depth and the surface-carrier taper of the owned evaluation never judge themselves; the same oracle lets ajv decide whether a document without sweep is a schema violation."
+    },
+    {
+      "id": "khronos-gltf-validator-staffage-models",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gltf-validator",
+      "version": "2.0.0-dev.3.10",
+      "source": {
+        "repository": "https://github.com/KhronosGroup/glTF-Validator",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "khronos-gltf-validator",
+        "implementation": "Khronos glTF Validator (WebAssembly build)",
+        "version": "2.0.0-dev.3.10"
+      },
+      "capabilities": [
+        "staffage-model-digests",
+        "staffage-model-glyph-edges",
+        "staffage-model-exports",
+        "staffage-model-catalog"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/KhronosGroup/glTF-Validator",
+      "rationale": "The 3D exports of the staffage archive are judged by the reference tool of the glTF format: the Khronos validator reads the GLB bytes the owned writer wrote and reports errors and warnings; three's GLTFLoader and FBXLoader, assimp (assimpjs), Ajv and fflate read the same bytes back, and none shares code with the owned encoders."
+    },
+    {
+      "id": "three-staffage-model-geometry",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-model-frame",
+        "staffage-model-bounds"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The staffage to neutral frame conversion, the extents of the skinned model and the contact geometry of the catalog assets are measured with three's Matrix4, Quaternion, Box3, Triangle and the GLTFLoader, which share no code with the owned frame, skeleton and volume modules."
+    },
+    {
+      "id": "three-staffage-model-skeleton",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-model-skeleton"
+      ],
+      "comparisonProfiles": [
+        "staffage-model-skeleton-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The bone frames of the evaluation are composed into neutral world matrices with three's Matrix4, a clip is sampled between its keys with three's Vector3.lerp and Quaternion.slerp, the FBX of a clip is replayed with FBXLoader and AnimationMixer, and the authored parts that ride on the rig are measured with three's Ray and Vector3 on the raw catalog files, so the owned model, FBX writer and catalog accessors never judge themselves."
+    },
+    {
+      "id": "mathjs-staffage-model-sizing",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-model-glyph-size"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mathjs.org",
+      "rationale": "The glyph caps of the 3D model (arrows at 0.35 and the centre-of-mass sphere at 0.06 of the largest extent, stream tubes at 0.012) are restated in mathjs expressions from the amendment D1 and evaluated against the sizes the owned modules build."
+    },
+    {
+      "id": "numpy-staffage-structure",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.linalg (LAPACK singular value decomposition, eigh, pinv)",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-structure"
+      ],
+      "comparisonProfiles": [
+        "staffage-structure-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "Supports that cannot balance a load are judged by linear algebra the owned solver does not share: numpy decomposes the stiffness matrix with LAPACK, gives the lexicographic least-squares wrench and the plain projection, so the solver is never its own judge."
+    },
+    {
+      "id": "anastruct-staffage-centre-of-pressure",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "anastruct",
+      "version": "1.7.0",
+      "source": {
+        "repository": "https://github.com/ritchie46/anaStruct",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "anastruct",
+        "implementation": "anastruct SystemElements finite-element beam",
+        "version": "1.7.0"
+      },
+      "capabilities": [
+        "staffage-structure"
+      ],
+      "comparisonProfiles": [
+        "staffage-structure-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://anastruct.readthedocs.io",
+      "rationale": "The base moment and the normal force of a single foot carrying a leg and a torso are solved by an anastruct fixed-support finite-element beam that shares no code with the owned structural solver; the centre of pressure is that moment over the normal force clamped at half the footprint."
+    },
+    {
+      "id": "mathjs-staffage-chain-state",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-evaluation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mathjs.org",
+      "rationale": "The wrap of the clip phase and the interpolation of blended loads are plain arithmetic that mathjs computes without the owned evaluator; the oracle states the invariants of the chain (poses, bones, permutations) that the subject must reproduce."
+    },
+    {
+      "id": "numpy-staffage-continuous-rotation",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.4",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.interp and vector arithmetic",
+        "version": "2.5.4"
+      },
+      "capabilities": [
+        "staffage-animation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned evaluator samples a looping clip and turns a wheel or shaft through whole turns. numpy recomputes the same angles, velocities, accelerations and the rotated shaft frame analytically from the keys of the fixture with np.interp and the Rodrigues formula, and python-jsonschema judges the joints against the schema, so no line of the owned animation sampler or validator is shared.",
+      "packages": [
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "Judges the joint definitions of the schema."
+        }
+      ]
+    },
+    {
+      "id": "jsdom-staffage-svg",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "jsdom",
+      "version": "24.1.3",
+      "source": {
+        "repository": "https://github.com/jsdom/jsdom",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsdom",
+        "implementation": "jsdom XML/SVG DOM (reads the written SVG)",
+        "version": "24.1.3"
+      },
+      "capabilities": [
+        "staffage-dimension-leader"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/jsdom/jsdom",
+      "rationale": "The overall dimension of a small object lifts its value onto a leader. The drawing scene states where the extension lines, ticks and text stand; jsdom parses the written SVG with its own XML parser and DOM and the layout is read from the document, so the SVG writer and the layout of the scene must agree with an independent reader."
+    },
+    {
+      "id": "shapely-staffage-three-views",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.2.0",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS bounds of unions of polygons, capsules and rectangles)",
+        "version": "2.2.0"
+      },
+      "capabilities": [
+        "staffage-three-views"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "Every authored representation draws the elevation, the front and the plan view of one object. shapely rebuilds the hand-computed vector shapes from their rest-pose coordinates and bone travel, takes the bounds of the evaluated rings that the subject run hands over as raw bytes, reads the catalog documents for the authored views and applies the consistency rules and the tolerance formula to the exported extents with its own arithmetic, so no line of the owned evaluator decides the verdict."
+    },
+    {
+      "id": "python-jsonschema-staffage-style-volumes",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "python-jsonschema Draft7Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-style-volumes"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "The styled 3D body of a rendition is defined by `semio.staffage-style/v1`. python-jsonschema judges the fixture rendition and every broken variant, and an own sRGB transfer function derives the linear colours, emissive factors, hull inks, scene names and file names from the fixture style and rendition, so nothing is restated from the owned model builder, three or the GLB writer."
+    },
+    {
+      "id": "ezdxf-staffage-dxf",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "ezdxf",
+      "version": ">=1.4.2",
+      "source": {
+        "repository": "https://github.com/mozman/ezdxf",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ezdxf",
+        "implementation": "ezdxf DXF reader and auditor",
+        "version": ">=1.4.2"
+      },
+      "capabilities": [
+        "staffage-dxf-export"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ezdxf.mozman.at",
+      "rationale": "The staffage DXF writer is owned code. ezdxf reads the written R2000 file with its own reader, audits it, reports header variables, layers, LWPOLYLINEs, TEXT and the bounding box, and knows the valid DXF lineweights, so the writer must produce a document an independent CAD library accepts and reads back exactly."
+    },
+    {
+      "id": "gl-matrix-staffage-rig",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "gl-matrix",
+      "version": "3.4.3",
+      "source": {
+        "repository": "https://github.com/toji/gl-matrix",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "gl-matrix",
+        "implementation": "gl-matrix mat2d and vec2",
+        "version": "3.4.3"
+      },
+      "capabilities": [
+        "staffage-rig"
+      ],
+      "comparisonProfiles": [
+        "floating-point-v1"
+      ],
+      "packages": [
+        {
+          "package": "d3-hierarchy",
+          "version": "3.1.2",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-hierarchy",
+          "role": "stratify decides which parent tables are trees"
+        }
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://glmatrix.net",
+      "rationale": "The world transforms of a rig are the products of translations and rotations in the [a b c d tx ty] layout of mat2d; gl-matrix composes, applies and inverts them with its own code and d3-hierarchy stratify decides which parent tables are trees, so the owned solver is judged by libraries that share nothing with it."
+    },
+    {
+      "id": "coolprop-scipy-staffage-respiration",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "quad and solve_ivp integrate the flow, the ledger and the lumped balance."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "coolprop-scipy",
+        "implementation": "CoolProp 8.0.0 with scipy 1.18.1",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-respiration"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "http://www.coolprop.org",
+      "rationale": "The owned respiration module integrates a half-sine flow, keeps a breath ledger over clip tracks and computes the respiratory heat of the exhaled state. scipy quad integrates every flow, an independent ledger replays the clip tracks and CoolProp (humid air and IAPWS-95 water) gives the respiratory heat that the owned psychrometrics must match within two percent."
+    },
+    {
+      "id": "coolprop-scipy-staffage-phase-change",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "quad and solve_ivp integrate the flow, the ledger and the lumped balance."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "coolprop-scipy",
+        "implementation": "CoolProp 8.0.0 with scipy 1.18.1",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-phase-change"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "http://www.coolprop.org",
+      "rationale": "The owned thermal solver caps a heated region at its phase-change point and converts the surplus power into mass. scipy solve_ivp (LSODA with a terminal event) integrates the nonlinear lumped balance with CoolProp air properties, IAPWS-95 saturation pressure and latent heat of boiling, and closes the energy balance for every time."
+    },
+    {
+      "id": "shapely-staffage-fill-rule",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "packages": [
+        {
+          "package": "pymupdf",
+          "version": "1.26.5",
+          "license": "AGPL-3.0-only",
+          "homepage": "https://pymupdf.readthedocs.io",
+          "role": "MuPDF raster of the SVG"
+        },
+        {
+          "package": "pypdfium2",
+          "version": "5.15.2",
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "homepage": "https://pypdfium2.readthedocs.io",
+          "role": "PDFium raster of the PDF"
+        },
+        {
+          "package": "pillow",
+          "version": ">=11.3.0",
+          "module": "PIL",
+          "license": "MIT-CMU",
+          "homepage": "https://python-pillow.org",
+          "role": "pixel access of the PDFium bitmap"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely polygonize and symmetric difference (GEOS) with MuPDF and PDFium rasters",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-fill-rule"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The even-odd fill rule is decided by the planar arrangement of the rings and by the symmetric difference of their polygons in shapely; MuPDF rasterises the SVG and PDFium the PDF the owned writers produce, so the painted area and every sample point are held against two renderers and a geometry engine that share no code with the writers; shapely also finds the overlapping subpaths of the filled catalog paths."
+    },
+    {
+      "id": "pymupdf-staffage-svg",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pymupdf",
+      "version": "1.26.5",
+      "source": {
+        "repository": "https://github.com/pymupdf/PyMuPDF",
+        "license": "AGPL-3.0"
+      },
+      "engine": {
+        "family": "mupdf",
+        "implementation": "MuPDF SVG rasteriser through PyMuPDF",
+        "version": "1.26.5"
+      },
+      "capabilities": [
+        "staffage-paper-dimensions"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "AGPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pymupdf.readthedocs.io",
+      "rationale": "The written SVG states a figure of 1.80 m as 3.6, 9, 18 and 36 mm of user units. MuPDF is an independent SVG renderer: it rasterises the figure element at ten pixels per millimetre and the rows it covers must equal the stated paper size within one pixel, so the SVG writer and the scene scale must agree with a renderer that shares no code with them."
+    },
+    {
+      "id": "python-numpy-staffage-style-scales",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "packages": [
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "Judges the multi-scale style and rendition fixtures and the broken variants."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.argmin over |ln(preset / requested)| and python-jsonschema Draft7Validator",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-style-scales"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "Which drawn scale of a rendition answers a request is the nearest preset in the logarithm of the denominator among those whose valid range holds it. numpy computes that argmin over the fixture ranges itself, the outline widths, pens, hull offsets and file scales are derived from the fixtures, and python-jsonschema judges the multi-scale fixtures, so nothing is restated from the owned evaluation or the TypeScript implementation."
+    },
+    {
+      "id": "numpy-shapely-staffage-lateral-spread",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy rotation matrices, shapely hulls and python-jsonschema",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-lateral-spread"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The three-dimensional bone chain of a spread pose is solved with numpy rotation matrices, the stretched and rotated profiles are measured with shapely and the validator rules are restated as JSON Schema; none of it shares code with the owned rig solver or validator.",
+      "packages": [
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "extents of the stretched profiles"
+        },
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "the validator rules as JSON Schema"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-feature-width",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "geos",
+        "implementation": "shapely buffer erosion and opening (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-feature-width"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/shapely/shapely",
+      "rationale": "The owned measure finds the thickness of a filled shape on a raster. Shapely finds it with exact geometry: it erodes the polygon with a mitred buffer and bisects on the width, or opens it with rounded buffers and applies the same area criterion, so the width of every vector of the fixture, the strict growth with the shape, the stability of repeated measuring and the 0.003 mm hairline verdict come from a geometry engine that shares no code with the raster measure."
+    },
+    {
+      "id": "ajv-staffage-axonometric-lazy",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-axonometric"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Whether the planar viewpoints draw without the axonometric chunk, whether the refusal names loadAxonometric in both languages and whether the loaded depiction equals the synchronous one is decided by ajv against schemas the oracle states; the oracle never loads the module before the subject refuses it."
+    },
+    {
+      "id": "mathjs-staffage-foot-plant",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs abs, max, min, diff and mean",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-animation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mathjs.org",
+      "rationale": "The planted feet of the reference walker, the continuity of the root and the contact with the ground are decided on the sampled positions by mathjs (absolute value, maximum, first and second differences, mean), so the verdicts do not share the loops of the subject."
+    },
+    {
+      "id": "numpy-shapely-staffage-axial-twist",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "Rotation matrices of the three-dimensional bone chain."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "numpy rotation matrices and shapely convex hulls and unions (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-axial-twist"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "A bone that twists about its own longitudinal axis carries its subtree through a three-dimensional chain whose side, front and top view are orthographic projections. numpy solves the chain with its own rotation matrices and shapely measures the extents and areas of the planar shapes and of the extruded and revolved solids, so the owned evaluation never judges itself."
+    },
+    {
+      "id": "polygon-clipping-staffage-axonometric",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "polygon-clipping",
+      "version": "0.15.7",
+      "source": {
+        "repository": "https://github.com/mfogel/polygon-clipping",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "polygon-clipping",
+        "implementation": "polygon-clipping with three Raycaster",
+        "version": "0.15.7"
+      },
+      "capabilities": [
+        "staffage-axonometric-visibility"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/mfogel/polygon-clipping",
+      "rationale": "The visible area of a face is the exact polygon boolean difference of the outlines (polygon-clipping, Martinez-Rueda), and the owner of a point and the hidden stretches of a line are decided by three's ray caster over front-facing meshes; neither shares code with the owned visibility structure."
+    },
+    {
+      "id": "pikepdf-staffage-pdf-reopen",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pikepdf",
+      "version": "10.18.0",
+      "source": {
+        "repository": "https://github.com/pikepdf/pikepdf",
+        "license": "MPL-2.0"
+      },
+      "engine": {
+        "family": "pikepdf-qpdf",
+        "implementation": "pikepdf with the bundled qpdf, PDFium (pypdfium2) and reportlab Adobe metrics",
+        "version": "10.18.0"
+      },
+      "capabilities": [
+        "staffage-pdf-export"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MPL-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pikepdf.readthedocs.io",
+      "rationale": "The owned PDF writer produces PDF 1.7 bytes. pikepdf (qpdf) checks the syntax and every stream, reads page boxes and metadata, PDFium renders the page and extracts its text and reportlab measures the Helvetica advances with the Adobe metrics, so the writer is judged by independent readers.",
+      "packages": [
+        {
+          "package": "pypdfium2",
+          "version": "5.15.2",
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "homepage": "https://pypdfium2.readthedocs.io",
+          "role": "PDFium raster and text extraction of the PDF"
+        },
+        {
+          "package": "reportlab",
+          "version": ">=4.0.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://www.reportlab.com",
+          "role": "Adobe AFM Helvetica metrics"
+        },
+        {
+          "package": "pillow",
+          "version": ">=11.3.0",
+          "module": "PIL",
+          "license": "MIT-CMU",
+          "homepage": "https://python-pillow.org",
+          "role": "pixel access of the PDFium bitmap"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-style-paint",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely (GEOS) half-plane intersection",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-depiction"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The areas of the bands of a style paint are the areas of the square clipped by half-planes along the shadow. shapely (GEOS) computes them, and the dots of the screentone and the halftone are judged by shapely for containment and coverage, while an independent FNV-1a and mulberry32 reproduce the seeded streams and the vectors of the fixture state the colours, widths and codes, so nothing is restated from the owned paint."
+    },
+    {
+      "id": "fflate-staffage-model-batch",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "fflate",
+      "version": "0.8.3",
+      "source": {
+        "repository": "https://github.com/101arrowz/fflate",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "fflate",
+        "implementation": "fflate unzipSync",
+        "version": "0.8.3"
+      },
+      "capabilities": [
+        "staffage-model-batch"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/101arrowz/fflate",
+      "rationale": "The batch export writes files, a manifest and a ZIP of the models. fflate, an independent ZIP reader, opens the ZIP and lists its members, and node:crypto SHA-256 hashes every file read back, so the manifest, the bytes and the ZIP are judged by references that share no code with the batch writer; the subject names the checks it claims."
+    },
+    {
+      "id": "scipy-staffage-lateral-rest",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "anchors, joint loads and rotation matrices"
+        },
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "extents of the projected solids"
+        },
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "judges the bone definition of the schema"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy Rotation with numpy, shapely and python-jsonschema",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-lateral-rest"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "A bone rests in any direction in its parent: scipy Rotation (intrinsic Z·Y·X Euler angles) solves the three-dimensional chain and the node placements, numpy places the anchors and sums the joint loads, shapely measures the projected solids and python-jsonschema judges the bone definition; none of it shares code with the owned rig solver, evaluation or validator."
+    },
+    {
+      "id": "numpy-shapely-staffage-member-solid",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "packages": [
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "convex hull of the projected end sections"
+        }
+      ],
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy section frames and shapely convex hulls",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-member-solid"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "A member is a prismatic bar between two bone-local points: numpy builds the section frame and the corners of both end sections in three dimensions and shapely takes the convex hull of their projection, which is the exact outline of a convex prism; none of it shares code with the owned evaluation."
+    },
+    {
+      "id": "pdfjs-sharp-staffage-axonometric-exports",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "pdfjs-dist",
+      "version": "5.7.284",
+      "packages": [
+        {
+          "package": "sharp",
+          "version": "0.34.5",
+          "license": "Apache-2.0",
+          "homepage": "https://sharp.pixelplumbing.com",
+          "role": "librsvg SVG rasteriser compared pixel by pixel with the vector fills"
+        },
+        {
+          "package": "fast-xml-parser",
+          "version": "5.11.2",
+          "license": "MIT",
+          "homepage": "https://github.com/NaturalIntelligence/fast-xml-parser",
+          "role": "well-formed XML and the scene metadata of the SVG"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/mozilla/pdf.js",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "pdfjs",
+        "implementation": "pdf.js with sharp/librsvg, fast-xml-parser, ezdxf and ezdwg readers",
+        "version": "5.7.284"
+      },
+      "capabilities": [
+        "staffage-axonometric-exports"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mozilla.github.io/pdf.js/",
+      "rationale": "The axonometric view written as SVG, PDF, DXF and DWG is reopened by readers that share no code with the writers: pdf.js reads page count and size, sharp rasterises the SVG, fast-xml-parser parses it, ezdxf audits the DXF and ezdwg reads the DWG."
+    },
+    {
+      "id": "shapely-staffage-body-shape",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely hulls and unions (GEOS) of numpy-placed solids",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-body-shape"
+      ],
+      "comparisonProfiles": [
+        "staffage-geometry-mm-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "A body shape is the union of what its solids cast in the side elevation, the front elevation and the plan. numpy places the corners, polyhedron vertices and capsule end discs of the fixture solids by the hand-written basis of the bone and shapely unites the convex hulls of their projections, without the kernel mesh; python-jsonschema judges the schema verdicts of the vector shapes and the refused bodies.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "places the solids by the basis of the bone"
+        },
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "judges the body shapes against the schema"
+        }
+      ]
+    },
+    {
+      "id": "ajv-mathjs-staffage-axonometric-depiction",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "packages": [
+        {
+          "package": "mathjs",
+          "version": "14.0.0",
+          "license": "Apache-2.0",
+          "homepage": "https://mathjs.org",
+          "role": "tessellation chord and pen arithmetic"
+        },
+        {
+          "package": "fast-xml-parser",
+          "version": "5.11.2",
+          "license": "MIT",
+          "homepage": "https://github.com/NaturalIntelligence/fast-xml-parser",
+          "role": "reads the sheet SVG metadata"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv with mathjs and fast-xml-parser",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-axonometric-depiction"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "The axonometric depiction is judged by readers that share no code with it: ajv decides scene metadata, unique ids, sheet bounds and the clip difference against schemas the oracle states, mathjs recomputes the tessellation chord and the pens from the authored numbers, fast-xml-parser reads the sheet SVG, and the hand-computed fixture states bands, shades and the join length."
+    },
+    {
+      "id": "sharp-polygon-clipping-staffage-catalog-silhouette",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "sharp",
+      "version": "0.34.5",
+      "source": {
+        "repository": "https://github.com/lovell/sharp",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "libvips-librsvg",
+        "implementation": "sharp (libvips with librsvg) rasterisation and polygon-clipping exact areas",
+        "version": "0.34.5"
+      },
+      "capabilities": [
+        "staffage-catalog-silhouette"
+      ],
+      "comparisonProfiles": [
+        "staffage-geometry-mm-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sharp.pixelplumbing.com",
+      "rationale": "The catalog silhouette guard compares the owned scanline raster of every asset with the volume. librsvg (through sharp) rasterises the very polygons independently, and polygon-clipping (a Martinez sweep line) computes the exact union and intersection areas for the assets of the fixture; both must agree with the owned IoU. The hand-computed section areas and member widths of the fixture state the reference of the cuts and strokes.",
+      "packages": [
+        {
+          "package": "polygon-clipping",
+          "version": "0.15.7",
+          "license": "MIT",
+          "homepage": "https://github.com/mfogel/polygon-clipping",
+          "role": "exact union and intersection areas"
+        }
+      ]
+    },
+    {
+      "id": "lxml-pymupdf-ezdxf-ezdwg-staffage-multiview",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "lxml",
+      "version": "6.1.3",
+      "source": {
+        "repository": "https://github.com/lxml/lxml",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "lxml-mupdf-ezdxf",
+        "implementation": "lxml, PyMuPDF, ezdxf and ezdwg document readers",
+        "version": "6.1.3"
+      },
+      "capabilities": [
+        "staffage-multiview-sheet"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://lxml.de",
+      "rationale": "The multiview sheet is written as SVG, PDF, DXF and DWG at the physical size metres times 1000 divided by the scale denominator. lxml reads the SVG, PyMuPDF the PDF, ezdxf the DXF and ezdwg the DWG, each measuring the figure of every view from the file alone, so the writers and the sheet composer are judged by readers that share no code with them.",
+      "packages": [
+        {
+          "package": "pymupdf",
+          "version": "1.26.5",
+          "license": "AGPL-3.0",
+          "homepage": "https://pymupdf.readthedocs.io",
+          "role": "PDF reader for page size and drawn extents"
+        },
+        {
+          "package": "ezdxf",
+          "version": "1.4.2",
+          "license": "MIT",
+          "homepage": "https://ezdxf.mozman.at",
+          "role": "DXF reader and auditor"
+        },
+        {
+          "package": "ezdwg",
+          "version": "0.19.2",
+          "license": "MIT",
+          "homepage": "https://github.com/ezdwg/ezdwg",
+          "role": "DWG reader"
+        }
+      ]
+    },
+    {
+      "id": "numpy-staffage-structure-projection",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy wrench sums and least-squares reactions in a right-handed frame, with cameras derived from the viewer position",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-structure-projection"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned solver gives reactions, joint loads and member cuts in the left-handed physical frame and the projection places forces and moments in side elevation, front elevation and plan. numpy converts explicitly to a right-handed frame, solves the supports by least squares, checks equilibrium by the wrench of the loads and derives the three cameras from the physical position of the viewer."
+    },
+    {
+      "id": "trimesh-staffage-volumes-rules",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "packages": [
+        {
+          "package": "shapely",
+          "version": "2.1.2",
+          "license": "BSD-3-Clause",
+          "homepage": "https://shapely.readthedocs.io",
+          "role": "unions, Hausdorff distances, strokes, closings and minimum rotated rectangles of the projected triangles"
+        },
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "Euclidean distance transform of the eroded and dilated band volumes"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh point containment and surface sampling with shapely and scipy",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-volumes-rules"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "The subject hands over the very triangles of the kernel as raw bytes; trimesh measures their volumes, outer areas and surface samples by point containment, shapely their projected unions, Hausdorff distances, strokes, closings and minimum rectangles, and scipy the eroded and dilated bands, so every area, volume and distance of the rules is recomputed without the owned raster."
+    },
+    {
+      "id": "ezdwg-staffage-dwg",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "ezdwg",
+      "version": "0.19.2",
+      "source": {
+        "repository": "https://github.com/ezdwg/ezdwg",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ezdwg",
+        "implementation": "ezdwg DWG reader",
+        "version": "0.19.2"
+      },
+      "capabilities": [
+        "staffage-dwg-export"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/ezdwg/ezdwg",
+      "rationale": "The staffage DWG writer is a dependency-free Rust encoder. ezdwg is a DWG reader that shares no code with it: it reads the written AC1024 file back, reports version, units, layers with colour and lineweight, LWPOLYLINEs and TEXT, so the writer must produce a drawing an independent reader accepts and reads back exactly."
+    },
+    {
+      "id": "shapely-svgelements-scipy-staffage-multiview-coverage",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely-svgelements-scipy",
+        "implementation": "shapely, svgelements and scipy geometry references",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-multiview-coverage"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The coverage matrix of the staffage views is checked against third-party geometry: svgelements recomputes the bounds of exported SVG paths and hatched areas, scipy the Hausdorff distance of derived-view detection, shapely the printable gap, the distance of an anchor to drawn shapes and the extents of bone shapes, and exact rational arithmetic decides the D18 ties.",
+      "packages": [
+        {
+          "package": "svgelements",
+          "version": "1.9.6",
+          "license": "MIT",
+          "homepage": "https://github.com/meerk40t/svgelements",
+          "role": "SVG path bounds"
+        },
+        {
+          "package": "scipy",
+          "version": ">=1.13.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "directed Hausdorff distance"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "point arrays"
+        }
+      ]
+    },
+    {
+      "id": "ajv-staffage-scoped-ids",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-scoped-ids"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Every scene-scoped id of a model document is a `Slug` of the staffage schema and every exported document conforms to the kernel schema `semio.model/v1`. Ajv, which shares no code with the owned id rule, decides validity; the rule itself (readable head, hyphen, 11 hexadecimal digits of the 53-bit hash of the full text) is restated with separate BigInt arithmetic."
+    },
+    {
+      "id": "ajv-staffage-evaluation-state",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-evaluation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "The evaluated state is checked against the JSON schemas of the archive: Ajv, which shares no code with the owned validators, decides whether the ground projection of a style rendition and the in-place velocity of a clip conform to `semio.staffage/v2` and `semio.staffage.style/v1`."
+    },
+    {
+      "id": "trimesh-scipy-staffage-volumes-connected",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "connected components of the contact graph"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "segment arithmetic of the triangle distance and the raster of the rule"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh closest points, containment and rays with scipy connected components and numpy segment arithmetic",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-volumes-connected"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "The owned contact measure decides which solids of a volume touch. Trimesh builds the cuboids of the fixture, measures the distance of every pair of parts (closest points on the remeshed surfaces, containment) and of two triangles (vertex to face, edge to edge, ray through a face), and how far a bone leaves a member solid; scipy labels the connected components of the contact graph. Fed with the same triangles as the kernel, none of it shares code with the owned measure."
+    },
+    {
+      "id": "trimesh-scipy-staffage-volumes-flood",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "connected components of the flooded voxel grid"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "ray parity of the probes and sampling of the faces by area"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh voxelisation with scipy connected components and numpy ray parity",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-volumes-flood"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "The outer area of a thermal region is the surface the air from outside reaches. Trimesh voxelises the very triangles of the kernel, scipy labels the connected components of the free cells (the component of the grid corner is the outside) and numpy decides by ray parity which probes lie inside a solid; none of it shares code with the owned flood."
+    },
+    {
+      "id": "numpy-staffage-playback-clock",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.4",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.floor, numpy.mod, numpy.arange and numpy.linspace",
+        "version": "2.5.4"
+      },
+      "capabilities": [
+        "staffage-playback-clock"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The owned playback clock maps cast time to a frame and the exporter schedules the frame times. numpy recomputes frame = floor(t * fps + 1e-9), the loop wrap with numpy.mod, the hold of the last frame with numpy.clip and the schedule times with numpy.arange and numpy.linspace from the vectors of the fixture, sharing no line with the owned clock or exporter."
+    },
+    {
+      "id": "numpy-staffage-asset-validation",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.4",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy linear algebra (linalg.solve, det, norm)",
+        "version": "2.5.4"
+      },
+      "capabilities": [
+        "staffage-asset-validation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The lateral ambiguity of a flat elevation shape is the distance a point beside the plane of a bone leaves its drawing. numpy solves the bone chain with its full rest placement and maps the rest drawing to the pose with its own linear algebra, so the tilt, the lean and the paper error equal the owned validator without sharing its code. The defects and manifest cases of the fixture are restated by the python side from the fixture."
+    },
+    {
+      "id": "d3-ajv-staffage-thermal-span",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "packages": [
+        {
+          "package": "ajv",
+          "version": "8.20.0",
+          "license": "MIT",
+          "homepage": "https://ajv.js.org",
+          "role": "cast manifest schema verdicts"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-scale",
+        "implementation": "d3-scale piecewise linear scale with ajv",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "staffage-thermal-span"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "The signed fraction of the span and the shared range is read by d3-scale, a piecewise linear scale that shares no code with the owned palette, and the cast schema of thermalSpanK is decided by ajv; the owned scale, depiction and twin validator must answer alike."
+    },
+    {
+      "id": "numpy-scipy-staffage-flow-field",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-flow-field"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The flow field of parcels is re-implemented with numpy from the documented equations, the continuous entrainment line sink and the flux through a disc are integrated by scipy quad, and streams and tracers by scipy solve_ivp (DOP853); none of it shares code with the owned sampler.",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "scipy-staffage-radiation-exchange",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy.constants CODATA Stefan-Boltzmann with numpy arithmetic",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-radiation-exchange"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "The owned radiation exchange is judged by the CODATA Stefan-Boltzmann constant of scipy and numpy arithmetic that applies the view factors, the three environment temperatures and the effective radiant temperature with its own code; nothing is restated from the TypeScript solver."
+    },
+    {
+      "id": "mathjs-staffage-view-synchrony",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs scalar arithmetic and comparison",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-view-synchrony"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mathjs.org",
+      "rationale": "The depiction draws one evaluated state in seven views and two languages. mathjs recomputes the model-space coordinates of every shape from the origin and the scale of the scene, the deviations between views and languages and the overlap of the label boxes with its own subtract, divide, multiply, abs and smaller functions, so no arithmetic of the subject decides the verdict."
+    },
+    {
+      "id": "three-d3-staffage-clip-sampling",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-ease",
+      "version": "3.0.1",
+      "packages": [
+        {
+          "package": "three",
+          "version": "0.182.0",
+          "license": "MIT",
+          "homepage": "https://threejs.org",
+          "role": "MathUtils.smoothstep is the reference of the smooth ease."
+        },
+        {
+          "package": "d3-interpolate",
+          "version": "3.0.1",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-interpolate",
+          "role": "interpolateNumber blends the passenger activity."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-ease",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-ease",
+        "implementation": "d3-ease with three.js MathUtils and d3-interpolate",
+        "version": "3.0.1"
+      },
+      "capabilities": [
+        "staffage-clip-sampling"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-ease",
+      "rationale": "The ease curves of the clip sampler are judged by the curves of d3-ease and by three.js MathUtils.smoothstep on a dense grid, the passenger blend by d3-interpolate interpolateNumber under the smoothstep weight, the spline undershoot by a Hermite segment; the key, track, phase and contact numbers are the hand-computed numbers of the fixture, authored independently of the sampler."
+    },
+    {
+      "id": "scipy-coolprop-staffage-thermal-transient",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-thermal-transient"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "scipy solve_ivp (LSODA, rtol 1e-10) integrates the nonlinear lumped energy balance of a sunlit and a heated plate with CoolProp air properties; the monotone approach, the time constant, the exact exponential, the absolute-grid history plan, the purity and a two-node skin and core model are stated by independent python code, so no verdict is restated from the TypeScript solver.",
+      "packages": [
+        {
+          "package": "CoolProp",
+          "version": "8.0.0",
+          "license": "MIT",
+          "homepage": "https://github.com/CoolProp/CoolProp",
+          "role": "air properties of the convection correlations"
+        }
+      ]
+    },
+    {
+      "id": "d3-staffage-structure-legend",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "packages": [
+        {
+          "package": "d3-array",
+          "version": "3.2.4",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-array",
+          "role": "extent and max take the range of the included members."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-scale",
+        "implementation": "d3-scale scaleLinear with d3-array extent and max",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "staffage-structure-legend"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "The normalised position of zero on the structural legend is the image of 0 under a d3-scale linear scale from [min, max] onto [0, 1], and the range of the included members is the d3-array extent and maximum of their axial forces, so the owned legend is judged by a scale it did not write."
+    },
+    {
+      "id": "numpy-trimesh-staffage-flow-model",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-flow-model"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The flow rules of the model (bins, Ramer-Douglas-Peucker stations, paper widths, arrow stations, puff classes) are re-implemented with numpy on a synthetic field and the volume and area of the unit icospheres come from trimesh; none of it shares code with the owned flow parts.",
+      "packages": [
+        {
+          "package": "trimesh",
+          "version": "4.12.2",
+          "license": "MIT",
+          "homepage": "https://trimesh.org",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "coolprop-scipy-staffage-leaf-transpiration",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "brentq root finding and CODATA constants"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "CoolProp",
+        "implementation": "CoolProp with scipy brentq leaf energy balance",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-leaf-transpiration"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "http://www.coolprop.org",
+      "rationale": "The leaf surface energy balance is solved live by scipy brentq with CoolProp saturation pressure and air properties; the owned solver is judged against it through the tolerances of the fixture."
+    },
+    {
+      "id": "coolprop-scipy-staffage-condensation",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "CoolProp",
+        "implementation": "CoolProp",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-condensation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://www.coolprop.org",
+      "rationale": "CoolProp HAPropsSI (humid air, IAPWS-95 water) and PropsSI (saturated liquid enthalpy) state the mixing line of exhaled and ambient air; scipy brentq finds the saturation adjustment, so temperature, condensate and saturation flag of every mixture come from libraries this repository did not write.",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "brentq finds the condensing equilibrium of the mixing line"
+        }
+      ]
+    },
+    {
+      "id": "numpy-scipy-trimesh-staffage-flow-obstacles",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-flow-obstacles"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The closed-form potential flow past a sphere is evaluated with numpy, its streamlines are integrated by scipy solve_ivp, and the hidden probes of every shape and of the figure are ray cast by trimesh against meshes it builds itself; none of it shares code with the owned obstacle field.",
+      "packages": [
+        {
+          "package": "scipy",
+          "version": "1.18.1",
+          "license": "BSD-3-Clause",
+          "homepage": "https://scipy.org",
+          "role": "supporting reference"
+        },
+        {
+          "package": "trimesh",
+          "version": "4.12.2",
+          "license": "MIT",
+          "homepage": "https://trimesh.org",
+          "role": "supporting reference"
+        },
+        {
+          "package": "rtree",
+          "version": "1.4.1",
+          "license": "MIT",
+          "homepage": "https://rtree.readthedocs.io",
+          "role": "spatial index that the trimesh ray cast needs for the bounds of the triangles"
+        }
+      ]
+    },
+    {
+      "id": "fast-deep-equal-mathjs-staffage-physical-invariance",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "fast-deep-equal",
+      "version": "3.1.3",
+      "source": {
+        "repository": "https://github.com/epoberezkin/fast-deep-equal",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "fast-deep-equal",
+        "implementation": "fast-deep-equal",
+        "version": "3.1.3"
+      },
+      "capabilities": [
+        "staffage-physical-invariance"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/epoberezkin/fast-deep-equal",
+      "rationale": "The physical state of a figure must be identical for every representation selector. fast-deep-equal decides structural equality of the parsed physical parts, the thermal and the structural solutions and the transport; the owned side compares canonical JSON text, so two different equality implementations must give the same verdict. mathjs evaluates the nominal height tolerance.",
+      "packages": [
+        {
+          "package": "mathjs",
+          "version": "14.0.0",
+          "license": "Apache-2.0",
+          "homepage": "https://mathjs.org",
+          "role": "nominal height tolerance expression"
+        }
+      ]
+    },
+    {
+      "id": "ajv-noble-staffage-reference-environment",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "packages": [
+        {
+          "package": "@noble/hashes",
+          "version": "2.4.0",
+          "license": "MIT",
+          "homepage": "https://github.com/paulmillr/noble-hashes",
+          "role": "sha256 digest of the reference drawing"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv with @noble/hashes sha256",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-reference-environment"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "The declaration of the reference environment is decided by ajv on the schema, the catalog and environment JSON are read without the owned loader, and the library drawing is hashed with @noble/hashes; the command line output must equal that reference byte for byte."
+    },
+    {
+      "id": "three-staffage-smooth-continuity",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://threejs.org",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-smooth-continuity"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "Whether the smooth keys follow the uniform Catmull-Rom spline and the stopped segments the cubic Bezier is decided by the three.js curves CatmullRomCurve3 and CubicBezierCurve3, built here from the raw keys of the fixture; they share no code with the owned animation module."
+    },
+    {
+      "id": "d3-array-mathjs-staffage-asset-power",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-array",
+      "version": "3.2.4",
+      "source": {
+        "repository": "https://github.com/d3/d3-array",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-array",
+        "implementation": "d3-array",
+        "version": "3.2.4"
+      },
+      "capabilities": [
+        "staffage-asset-power"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-array",
+      "rationale": "The total power of an asset is a sum of element powers. d3-array states the exact sum (fsum, Shewchuk), the descending order and the universal and existential quantifiers of the catalog invariants; mathjs states the metabolic heat and the engine thresholds from the authored thermal model, sharing no arithmetic with the owned powerOf.",
+      "packages": [
+        {
+          "package": "mathjs",
+          "version": "14.0.0",
+          "license": "Apache-2.0",
+          "homepage": "https://mathjs.org",
+          "role": "metabolic heat max(basal, met * metW * area) and the engine thresholds"
+        }
+      ]
+    },
+    {
+      "id": "mathjs-staffage-catalog-physics",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "mathjs",
+      "version": "14.0.0",
+      "source": {
+        "repository": "https://github.com/josdejong/mathjs",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "mathjs",
+        "implementation": "mathjs",
+        "version": "14.0.0"
+      },
+      "capabilities": [
+        "staffage-catalog-physics"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://mathjs.org",
+      "rationale": "The set of catalog assets, the poses to solve, the clips, the species of the bodies and the passive regions are counted by mathjs from the catalog JSON read directly, without the owned loader, so the thermal solve of every asset must cover exactly what the catalog declares."
+    },
+    {
+      "id": "ajv-jsdom-staffage-cast-export",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv draft-07 (strict) with the jsdom XML/SVG DOM",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-cast-export"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "ajv judges the cast manifest against the JSON Schema of the exporter and jsdom parses every exported frame with its own W3C XML parser, so the viewBox, the marks, the text, the ink and the flow strokes are read by libraries that share no code with the exporter or its string scans.",
+      "packages": [
+        {
+          "package": "jsdom",
+          "version": "24.1.3",
+          "license": "MIT",
+          "homepage": "https://github.com/jsdom/jsdom",
+          "role": "Reads the exported SVG frames."
+        }
+      ]
+    },
+    {
+      "id": "d3-staffage-seven-modes",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-array",
+      "version": "3.2.4",
+      "source": {
+        "repository": "https://github.com/d3/d3-array",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-array",
+        "implementation": "d3-array set arithmetic over the authored figure",
+        "version": "3.2.4"
+      },
+      "capabilities": [
+        "staffage-seven-modes"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-array",
+      "rationale": "The shape sets and the body pens of each representation are read back from the authored fixture figure with d3-array set arithmetic, independent of the depiction pipeline that draws them; the statements that need no computation are stated by the oracle."
+    },
+    {
+      "id": "numpy-staffage-equilibrium",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-equilibrium"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "numpy states the equilibrium of the seeded random rigid trees: determinate supports by the equilibrium equations, indeterminate pins by an independent numpy assembly of the equal-stiffness spring model; its reactions and resultants decide every verdict of the owned structural solver."
+    },
+    {
+      "id": "numpy-staffage-thermal-multiview",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://numpy.org",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-thermal-multiview"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org",
+      "rationale": "The wind drift of a zero-momentum parcel, the orthographic projections of world points, the symmetric auto range and the area-weighted means are recomputed with numpy from the documented laws; none of it shares code with the owned thermal and transport views."
+    },
+    {
+      "id": "d3-staffage-thermal-legend",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "packages": [
+        {
+          "package": "d3-format",
+          "version": "3.1.0",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-format",
+          "role": "writes the air temperature label."
+        },
+        {
+          "package": "d3-array",
+          "version": "3.2.4",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-array",
+          "role": "sum weights the merged regions and counts the painted shapes."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-scale",
+        "implementation": "d3-scale, d3-format and d3-array on the solved thermal field",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "staffage-thermal-legend"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "The thermal legend is judged by d3 on the solved field: d3-format writes the air temperature of the preset, d3-scale places the centre and the zero of a diverging scale on the range, and d3-array weights the merged regions by area times exposed fraction. The solver field is an input of the oracle, never its subject."
+    },
+    {
+      "id": "d3-staffage-flow-view",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "source": {
+        "repository": "https://d3js.org/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-scale",
+        "implementation": "d3-scale",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "staffage-flow-view"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "The square-root width scale, the RGB colour blend, the linear fades and tails of the trails and the quadtree of the generalisation are evaluated by d3 on the hand-derived vectors of the fixture; none of it shares code with the owned flow marks.",
+      "packages": [
+        {
+          "package": "d3-interpolate",
+          "version": "3.0.1",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-interpolate",
+          "role": "supporting reference"
+        },
+        {
+          "package": "d3-quadtree",
+          "version": "3.0.1",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-quadtree",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-section-views",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-section-views"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely builds the cut line of a section marker, cuts its thick ends with substring and moves the end points along the viewing direction, for the hand-computed object and for the evaluated extents of the curtain wall bay and the cooking pot; python reads the authored sections, planes and labels of the catalog assets with its own code and states the captions, so the owned depiction and validator answer against a geometry library and an independent reader."
+    },
+    {
+      "id": "shapely-staffage-house-drawings",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-house-drawings"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "shapely mirrors the reverse elevation of a hand-made box house with affinity.scale, places the cut-line markers that the floor plan and the section host of each other with substring and translate, and measures the point to region distance of the cut agreement rule with Polygon.distance, so the owned drawing depiction answers against a geometry library."
+    },
+    {
+      "id": "pyav-staffage-frame-timing",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "av",
+      "version": ">=17.1.0",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": ">=2.0.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "holds the decoded RGBA pixels."
+        },
+        {
+          "package": "imageio-ffmpeg",
+          "version": ">=0.6.0",
+          "license": "BSD-2-Clause",
+          "homepage": "https://github.com/imageio/imageio-ffmpeg",
+          "role": "names the pinned ffmpeg executable."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/PyAV-Org/PyAV",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "av",
+        "implementation": "PyAV with the ffmpeg of imageio-ffmpeg",
+        "version": ">=17.1.0"
+      },
+      "capabilities": [
+        "staffage-frame-timing"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pyav.basswood-io.com",
+      "rationale": "The frame schedule and the encoded clips of the owned exporter are judged by PyAV, the Python binding of ffmpeg that shares no code with the owned writers: it schedules the frames itself, encodes H.264 yuv420p and VP9 yuva420p clips of the same shape and states the facts of ffprobe (codec, pixel format, constant rate, frame count, packet spacing, alpha tag and decoded alpha) that the owned exports must show."
+    },
+    {
+      "id": "three-staffage-path-flattening",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three.js curves (CubicBezierCurve, QuadraticBezierCurve, EllipseCurve)",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-path-flattening"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "The owned flattening of SVG path data is judged against the analytic curves of three.js: the dense reference curve must lie within 0.5 mm of the polyline and every flattened point on the curve; the oracle restates the endpoints and the arc length of every curve from three.js alone, so the owned ring must reproduce them. Straight commands, the tolerance constant and the rejection of invalid data are stated from the fixture."
+    },
+    {
+      "id": "anastruct-staffage-simply-supported",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "anastruct",
+      "version": "1.7.0",
+      "source": {
+        "repository": "https://github.com/ritchie46/anaStruct",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "anastruct",
+        "implementation": "anaStruct finite-element solver",
+        "version": "1.7.0"
+      },
+      "capabilities": [
+        "staffage-simply-supported"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://anastruct.readthedocs.io",
+      "rationale": "The owned structural solver is judged against anastruct: the python side builds the same two-element beam, solves it with its own finite-element code and states reactions, maximum moment and midspan deflection, so a misread of the beam theory fails against a solver this repository did not write."
+    },
+    {
+      "id": "scipy-staffage-parcel-jet",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.1",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "scipy.integrate.solve_ivp (RK45) and scipy.optimize.brentq",
+        "version": "1.18.1"
+      },
+      "capabilities": [
+        "staffage-parcel-jet"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://scipy.org",
+      "rationale": "The parcel of a turbulent jet or plume is a solution of the documented parcel ODE. scipy re-integrates that ODE with RK45 at rtol 1e-10 and an independent psychrometric implementation, live from the transport fixture, so position, radius, speed, temperature excess and condensate of the owned transport solver are judged against an integrator this repository did not write; the closed round-jet law is checked on the scipy trajectory."
+    },
+    {
+      "id": "coolprop-staffage-flow-environments",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "packages": [
+        {
+          "package": "psychrolib",
+          "version": "2.5.0",
+          "license": "MIT",
+          "homepage": "https://github.com/psychrometrics/psychrolib",
+          "role": "dew point cross-check"
+        },
+        {
+          "package": "numpy",
+          "version": "2.5.4",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "mixing line sampling"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "CoolProp",
+        "implementation": "CoolProp humid air (HAPropsSI)",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-flow-environments"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "http://www.coolprop.org",
+      "rationale": "Whether the flow view answers the environment is a question of humid-air thermodynamics: CoolProp states the dew point of every reference environment, psychrolib cross-checks it, and the adiabatic mixing line of exhaled and ambient air decides whether breath fogs, computed live by python and compared with the fog the owned transport solver shows; Newton cooling gives the direction of the body plume."
+    },
+    {
+      "id": "coolprop-staffage-condensation",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "CoolProp",
+      "version": "8.0.0",
+      "source": {
+        "repository": "https://github.com/CoolProp/CoolProp",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "CoolProp",
+        "implementation": "CoolProp",
+        "version": "8.0.0"
+      },
+      "capabilities": [
+        "staffage-condensation"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://coolprop.org",
+      "rationale": "Humid-air saturation, enthalpy and the mixing-line condensate are reproduced live by CoolProp HAPropsSI and PropsSI with scipy brentq; the owned air-transport module is judged against them, with no value restated from the TypeScript implementation."
+    },
+    {
+      "id": "ezdxf-staffage-flow-exports",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "ezdxf",
+      "version": "1.4.5",
+      "source": {
+        "repository": "https://github.com/mozman/ezdxf",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ezdxf",
+        "implementation": "ezdxf",
+        "version": "1.4.5"
+      },
+      "capabilities": [
+        "staffage-flow-exports"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ezdxf.mozman.at",
+      "rationale": "ezdxf resolves the AutoCAD colour indices of the flow layers of the CAD exports and reopens the written DXF files; the owned flow layer table is stated against the table of the fixture that ezdxf validates, and the flow checks run on files that third-party readers reopen."
+    },
+    {
+      "id": "pythermalcomfort-staffage-thermal-scenarios",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pythermalcomfort",
+      "version": "4.8.0",
+      "source": {
+        "repository": "https://github.com/CenterForTheBuiltEnvironment/pythermalcomfort",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "pythermalcomfort",
+        "implementation": "pythermalcomfort two_nodes_gagge",
+        "version": "4.8.0"
+      },
+      "capabilities": [
+        "staffage-thermal-scenarios"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://pythermalcomfort.readthedocs.io",
+      "rationale": "The sensitivity of the thermal scenarios (activity, clothing, air speed, environment) is the response of the Gagge two-node model; pythermalcomfort two_nodes_gagge is the published implementation and is run again for every scenario of the fixture, so the owned simulation never judges itself."
+    },
+    {
+      "id": "anastruct-staffage-structure",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "anastruct",
+      "version": "1.7.0",
+      "source": {
+        "repository": "https://github.com/ritchie46/anaStruct",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "anastruct",
+        "implementation": "anastruct SystemElements finite-element frame solver (linear analysis)",
+        "version": "1.7.0"
+      },
+      "capabilities": [
+        "staffage-structure-stance",
+        "staffage-structure-canopy"
+      ],
+      "comparisonProfiles": [
+        "staffage-structure-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://anastruct.readthedocs.io",
+      "rationale": "The owned structural solver gives the reactions, forces and deflections of the two-foot stance and the tied canopy; anastruct is an independent finite-element frame solver that shares no code with it and solves the same frames again."
+    },
+    {
+      "id": "anastruct-staffage-indeterminate-member",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "anastruct",
+      "version": "1.7.1",
+      "source": {
+        "repository": "https://github.com/ritchie46/anaStruct",
+        "license": "GPL-3.0"
+      },
+      "engine": {
+        "family": "anastruct",
+        "implementation": "anastruct SystemElements finite-element frame solver (linear analysis)",
+        "version": "1.7.1"
+      },
+      "capabilities": [
+        "staffage-indeterminate-member"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "GPL-3.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://anastruct.readthedocs.io",
+      "rationale": "The owned structural solver gives the reactions, moments and deflection lines of statically indeterminate members (a propped cantilever, a two-span beam) by the stiffness method; anastruct is an independent finite-element frame solver that shares no code with it and solves the same members again, next to the closed forms 3wL/8, wL²/8 and the three-moment equation."
+    },
+    {
+      "id": "trimesh-staffage-exposed-normals",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh with numpy (face normals, area, convex and ray queries)",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-exposed-normals"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "The exposed area of a solid is the area of its faces whose outward normal sees the environment; trimesh and numpy recompute the face normals and areas of the meshes of the subject run, so no line of the owned kernel decides.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "face normals and areas"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-volume-traps",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely validity and simplicity predicates (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-volume-traps"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The traps of a single solid (self-intersecting or degenerate profiles, crossing segments) are judged by shapely `is_valid` and `is_simple`, which share no code with the owned volume validator.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "vector arithmetic"
+        }
+      ]
+    },
+    {
+      "id": "trimesh-staffage-volumes-thermal",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "trimesh",
+      "version": "4.12.2",
+      "source": {
+        "repository": "https://github.com/mikedh/trimesh",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "trimesh",
+        "implementation": "trimesh surface sampling and contains queries",
+        "version": "4.12.2"
+      },
+      "capabilities": [
+        "staffage-volumes-thermal"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://trimesh.org",
+      "rationale": "The outer area of a thermal region is the area of the union of its solids. trimesh samples the surface of the kernel triangles with area weighted points and probes moved along the normal, so no line of the owned union decides the verdict.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "sampling arithmetic"
+        }
+      ]
+    },
+    {
+      "id": "shapely-jsonschema-staffage-volume",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely Polygon.is_valid and LineString.is_simple (GEOS)",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-volume"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The declarative 3D volume of an asset is a schema contract with semantic rules. python-jsonschema judges the schema facts and every patched asset, shapely judges the validity of every profile and every segment intersection, and the bounding box of the sample figure is bounded here from the rest frames of its rig; none of it shares code with ajv, the owned validator or the TypeScript twin.",
+      "packages": [
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "supporting reference"
+        }
+      ]
+    },
+    {
+      "id": "rollup-staffage-deferred-payload",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "rollup",
+      "version": "4.64.10",
+      "source": {
+        "repository": "https://github.com/rollup/rollup",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "rollup",
+        "implementation": "Rollup module bundler (native parser), run by Vite 7.3.7",
+        "version": "4.64.10"
+      },
+      "capabilities": [
+        "staffage-deferred-payload"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://rollupjs.org",
+      "rationale": "The release build hands the bundler a short marker in place of each catalog payload and swaps the payload into the rendered chunk afterwards. Rollup, run by Vite, is the reference: the same plugin without deferral inlines every payload the standard way, and the deferred chunks must equal the chunks Rollup renders from the inlined modules byte for byte. The release gate and the development server are held against the same inlined run.",
+      "packages": [
+        {
+          "package": "vite",
+          "version": "7.3.7",
+          "license": "MIT",
+          "homepage": "https://vite.dev",
+          "role": "runs Rollup with the standard plugins of a production build"
+        }
+      ]
     }
   ],
-  "noOracleDecisions": [],
-  "comparisonProfiles": [],
+  "noOracleDecisions": [
+    {
+      "id": "staffage-bounded-model-export-own-law",
+      "capabilities": [
+        "staffage-bounded-model-export"
+      ],
+      "rationale": "That a pass of the model export keeps no heap of the poses or assets it has finished is a resource policy of this repository measured on the runtime heap after a forced collection. No third-party library defines a heap bound for the owned export, so the scenarios are specified by the authored bound and the executable measurement, not compared with a third party.",
+      "substitutes": [
+        "specification-vectors"
+      ]
+    }
+  ],
+  "comparisonProfiles": [
+    {
+      "id": "staffage-geometry-mm-v1",
+      "description": "Structural identity with an absolute tolerance of 1 mm, the spread between a polygonised circle of the owned evaluation and the GEOS buffer.",
+      "tolerance": 0.001
+    },
+    {
+      "id": "staffage-sweep-extent-v1",
+      "description": "Structural identity with an absolute tolerance of 10 micrometres, the tolerance of the sweep vectors.",
+      "tolerance": 1e-05
+    },
+    {
+      "id": "staffage-model-skeleton-v1",
+      "description": "Structural identity with an absolute tolerance of 7 millimetres: the 6 millimetres of the replay between the keys of a clip and of the FBX against the evaluated frames plus the millimetre the projections lose when they are rounded to three digits; every claim at its own tolerance (1 nm per pose, 1e-12 per joint, 6 mm per FBX position) is asserted inside the subject as well.",
+      "tolerance": 0.007
+    },
+    {
+      "id": "staffage-structure-v1",
+      "description": "Structural identity with an absolute tolerance of 1e-5, the agreement of the owned structural and kinematic solvers with the singular value decompositions, finite-element solutions and rotation matrices of the references.",
+      "tolerance": 1e-05
+    }
+  ],
   "oracleHostPackages": []
 }

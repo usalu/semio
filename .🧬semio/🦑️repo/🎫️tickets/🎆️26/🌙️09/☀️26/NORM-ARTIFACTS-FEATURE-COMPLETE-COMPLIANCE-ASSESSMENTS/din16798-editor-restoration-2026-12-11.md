@@ -1,0 +1,5 @@
+# DIN EN 16798 editor restoration
+
+Restored monthly fan evidence create/clear mutation rules and nested editor dispatch for scope, source, year, all twelve monthly hours, installed fan powers and control factor. Restored nested Part 17 inspection dispatch for measured supply and extract flow, their references, occupancy and control periods, comparison, fan power, reference and filter findings. Each nested edit copies the current evidence and replaces only the selected field, preserving the remaining values. Nullable inputs accept explicit clear; finite numbers and typed year are checked before producing a mutation. English and German field labels and quantities are provided.
+
+The existing `din16798-editor-witness.py` compiled the actual restored dispatch with compatible lightweight model types and passed neighbor-preservation cases for a monthly hour, fan power and filter finding. Native editor create/edit/clear and bilingual field-metadata regression tests were added; full native execution remains pending shared admission. Rust syntax and scoped `git diff --check` passed. Snapshot, diff, aggregate and SQLite restoration were owned by other agents.

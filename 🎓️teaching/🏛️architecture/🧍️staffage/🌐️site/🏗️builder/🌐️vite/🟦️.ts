@@ -5,12 +5,12 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineOwnedBuildConfigFactory, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
+import { defineOwnedBuildConfigFactory, uiMinifyBuildPlugin, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 import { playgroundStaticSiteBuildOptions, semioViteBuild } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, type SemioHostHtmlSpec } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 import { semioReferencedAssetsVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
 import { semioServeCloseVitePlugin, semioServeUpgradeVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
-import { staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
+import { STAFFAGE_MODULE_PREFIXES, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
 // #endregion 🔌️Adapters
 import { STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID } from "../../🛟️recovery/🟦️.ts";
 
@@ -81,6 +81,9 @@ export const staffageHostDocument: SemioHostHtmlSpec = {
 /** 🧊️ The modules of the 3D model pipeline: the volume module, the GLB, FBX, model and bundle exporters of the library and the neutral model kernel with its viewer. The archive reaches them only through dynamic imports (the viewer chunk and the lazy exporters), but the library's barrel re-exports them, so a release build declares them free of import-time side effects: Rollup then drops what the entry does not use and the 2D-only path never downloads them. */
 export const staffageModelPipeline = (id: string): boolean => /\/(?:🧊volume|📤export\/(?:🧊glb|🎬fbx|🗿model|🗜zip\/📦models)|🧊3d\/🗿model)\//u.test(id.replaceAll("\\", "/").replaceAll("\uFE0F", ""));
 
+/** 🗃️ Whether a module is catalog data (a served asset module or a JSON document): a release build leaves chunks made only of it unminified. */
+export const staffageDataModule = (id: string): boolean => STAFFAGE_MODULE_PREFIXES.some((prefix) => id.startsWith(prefix)) || id.split("?")[0]!.endsWith(".json");
+
 /** 🪪️ Seals the release document's inline scripts and installs recovery before the generated entry. */
 export function staffageReleaseHtml(html: string): string {
   const head = [
@@ -149,11 +152,11 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
   root: siteRoot,
   base: "/",
   publicDir: false,
-  worker: { format: "es" as const, plugins: () => [staffageBrowserCastVitePlugin()] },
+  worker: { format: "es" as const, plugins: () => [staffageBrowserCastVitePlugin(), ...(command === "build" && readBuildMode(mode) === "release" ? [uiMinifyBuildPlugin(staffageDataModule)] : [])] },
   cacheDir: viteCacheDirectory(repoRoot, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(mode) }),
   plugins: [
     staffageBrowserCastVitePlugin(),
-    staffageAssetVitePlugin(command === "build" && readBuildMode(mode) === "release"),
+    staffageAssetVitePlugin(command === "build" && readBuildMode(mode) === "release", command === "build" ? { threads: 1, deferred: true } : {}),
     semioServeCloseVitePlugin(),
     semioServeUpgradeVitePlugin(),
     ...semioHostHtmlVitePlugin(repoRoot, staffageHostDocument),
@@ -162,10 +165,11 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     ...uiTailwindBuildPlugins(),
     uiReactBuildPlugin(),
     staffageReleaseDocumentVitePlugin(),
+    ...(command === "build" && readBuildMode(mode) === "release" ? [uiMinifyBuildPlugin(staffageDataModule)] : []),
   ],
   build: (() => {
     const built = semioViteBuild(undefined, buildModePolicy(readBuildMode(mode)));
-    return playgroundStaticSiteBuildOptions({ ...built, outDir: resolve(bundleRoot, "dist", readBuildMode(mode)), rollupOptions: { ...built.rollupOptions, treeshake: built.rollupOptions.treeshake === true ? { moduleSideEffects: (id: string) => !staffageModelPipeline(id) } : built.rollupOptions.treeshake } });
+    return playgroundStaticSiteBuildOptions({ ...built, ...(built.minify === "esbuild" && { minify: false as const, target: "esnext", cssTarget: built.target }), outDir: resolve(bundleRoot, "dist", readBuildMode(mode)), rollupOptions: { ...built.rollupOptions, maxParallelFileOps: 16, treeshake: built.rollupOptions.treeshake === true ? { moduleSideEffects: (id: string) => !staffageModelPipeline(id) } : built.rollupOptions.treeshake } });
   })(),
   define: { "import.meta.vitest": "undefined" },
   server: {

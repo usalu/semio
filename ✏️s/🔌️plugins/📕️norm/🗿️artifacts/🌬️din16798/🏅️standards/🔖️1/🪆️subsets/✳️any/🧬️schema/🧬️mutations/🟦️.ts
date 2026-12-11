@@ -49,6 +49,14 @@ import { type ChangeVentFilterSup, parseChangeVentFilterSup } from "./🧽change
 import { type ChangeVentId, parseChangeVentId } from "./🪪change-vent-id/🧬️schema/🟦️.ts";
 import { type ChangeZoneCo2, parseChangeZoneCo2 } from "./🫧change-zone-co2/🧬️schema/🟦️.ts";
 import { type ChangeVentHumidificationProvided, parseChangeVentHumidificationProvided } from "./🚿change-vent-humidification-provided/🧬️schema/🟦️.ts";
+import { type ChangeZoneLocalThermalComfort, parseChangeZoneLocalThermalComfort } from "./🌡️change-zone-local-thermal-comfort/🧬️schema/🟦️.ts";
+import { type ClearZoneLocalThermalComfort, parseClearZoneLocalThermalComfort } from "./🧊️clear-zone-local-thermal-comfort/🧬️schema/🟦️.ts";
+import { type ChangeZoneHourlyComfort, parseChangeZoneHourlyComfort } from "./🗓️change-zone-hourly-comfort/🧬️schema/🟦️.ts";
+import { type ClearZoneHourlyComfort, parseClearZoneHourlyComfort } from "./🧹️clear-zone-hourly-comfort/🧬️schema/🟦️.ts";
+import { type ChangeVentMonthlyFanEvidence, parseChangeVentMonthlyFanEvidence } from "./📅️change-vent-monthly-fan-evidence/🧬️schema/🟦️.ts";
+import { type ClearVentMonthlyFanEvidence, parseClearVentMonthlyFanEvidence } from "./🧹️clear-vent-monthly-fan-evidence/🧬️schema/🟦️.ts";
+import { type ChangeVentInspectionEvidence, parseChangeVentInspectionEvidence } from "./🗂️change-vent-inspection-evidence/🧬️schema/🟦️.ts";
+import { type ClearVentInspectionEvidence, parseClearVentInspectionEvidence } from "./🧽️clear-vent-inspection-evidence/🧬️schema/🟦️.ts";
 import { type ChangeZoneUnoccupiedVentilation, parseChangeZoneUnoccupiedVentilation } from "./🌛️change-zone-unoccupied-ventilation/🧬️schema/🟦️.ts";
 import { type ClearZoneUnoccupiedVentilation, parseClearZoneUnoccupiedVentilation } from "./🌜️clear-zone-unoccupied-ventilation/🧬️schema/🟦️.ts";
 import { type ChangeZoneComfortCategory, parseChangeZoneComfortCategory } from "./🛋️change-zone-comfort-category/🧬️schema/🟦️.ts";
@@ -106,6 +114,14 @@ export type Din16798Mutation =
   | { ChangeVentDuctTestPressure: ChangeVentDuctTestPressure }
   | { ChangeVentHumidificationRequired: ChangeVentHumidificationRequired }
   | { ChangeVentHumidificationProvided: ChangeVentHumidificationProvided }
+  | { ChangeZoneLocalThermalComfort: ChangeZoneLocalThermalComfort }
+  | { ClearZoneLocalThermalComfort: ClearZoneLocalThermalComfort }
+  | { ChangeZoneHourlyComfort: ChangeZoneHourlyComfort }
+  | { ClearZoneHourlyComfort: ClearZoneHourlyComfort }
+  | { ChangeVentMonthlyFanEvidence: ChangeVentMonthlyFanEvidence }
+  | { ClearVentMonthlyFanEvidence: ClearVentMonthlyFanEvidence }
+  | { ChangeVentInspectionEvidence: ChangeVentInspectionEvidence }
+  | { ClearVentInspectionEvidence: ClearVentInspectionEvidence }
   | { ChangeZoneUnoccupiedVentilation: ChangeZoneUnoccupiedVentilation }
   | { ClearZoneUnoccupiedVentilation: ClearZoneUnoccupiedVentilation };
 
@@ -160,6 +176,14 @@ export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireE
   ChangeVentDuctTestPressure: parseChangeVentDuctTestPressure,
   ChangeVentHumidificationRequired: parseChangeVentHumidificationRequired,
   ChangeVentHumidificationProvided: parseChangeVentHumidificationProvided,
+  ChangeZoneLocalThermalComfort: parseChangeZoneLocalThermalComfort,
+  ClearZoneLocalThermalComfort: parseClearZoneLocalThermalComfort,
+  ChangeZoneHourlyComfort: parseChangeZoneHourlyComfort,
+  ClearZoneHourlyComfort: parseClearZoneHourlyComfort,
+  ChangeVentMonthlyFanEvidence: parseChangeVentMonthlyFanEvidence,
+  ClearVentMonthlyFanEvidence: parseClearVentMonthlyFanEvidence,
+  ChangeVentInspectionEvidence: parseChangeVentInspectionEvidence,
+  ClearVentInspectionEvidence: parseClearVentInspectionEvidence,
   ChangeZoneUnoccupiedVentilation: parseChangeZoneUnoccupiedVentilation,
   ClearZoneUnoccupiedVentilation: parseClearZoneUnoccupiedVentilation,
 });

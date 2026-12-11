@@ -1,5 +1,11 @@
 # 🧬️ Din18599Artifact schema — every field with its state class.
 
+enum FanOperatingSchedule {
+  individualOffice2018
+  groupOffice2018
+  classroomOrKindergarten2018
+}
+
 type ThermalZone {
   id: String! @state(class: ARTIFACT)
   labelEn: String! @state(class: ARTIFACT)
@@ -14,6 +20,7 @@ type ThermalZone {
   lightingPowerWM2: Float! @state(class: ARTIFACT)
   thermalMassClass: String! @state(class: ARTIFACT)
   cWirkWhM2k: Float! @state(class: ARTIFACT)
+  fanSchedule: FanOperatingSchedule @state(class: ARTIFACT)
 }
 
 type EnvelopeElement {
@@ -65,15 +72,46 @@ type LightingSystem {
   controlFactor: Float! @state(class: ARTIFACT)
 }
 
+type PvMonthlyEvidence {
+  meanPeakPowerKw: Float! @state(class: ARTIFACT)
+  performanceFactor: Float! @state(class: ARTIFACT)
+  planeIrradiationKwhM2: [Float!]! @state(class: ARTIFACT)
+}
+
 type Renewables {
   pvAreaM2: Float! @state(class: ARTIFACT)
   pvEfficiency: Float! @state(class: ARTIFACT)
   solarThermalKwhA: Float! @state(class: ARTIFACT)
+  pvMonthly: PvMonthlyEvidence @state(class: ARTIFACT)
 }
 
 type MonthlyClimate {
   thetaEC: [Float!]! @state(class: ARTIFACT)
   gHWM2: [Float!]! @state(class: ARTIFACT)
+}
+
+type ThermalBridgeEvidence {
+  id: String! @state(class: ARTIFACT)
+  source: String! @state(class: ARTIFACT)
+  lengthM: Float! @state(class: ARTIFACT)
+  actualPsiWMk: Float! @state(class: ARTIFACT)
+  referencePsiWMk: Float @state(class: ARTIFACT)
+}
+
+type AirTreatmentEvidence {
+  period: String!
+  process: String!
+  indicatorKwhPerM3H: Float!
+  airflowM3H: Float!
+  indicatorReference: String!
+  airflowReference: String!
+  scope: String!
+}
+
+type ThermalBridgeCorrectionEvidence {
+  category: String! @state(class: ARTIFACT)
+  coverageConfirmed: Boolean! @state(class: ARTIFACT)
+  bridges: [ThermalBridgeEvidence!]! @state(class: ARTIFACT)
 }
 
 type Din18599Artifact {
@@ -85,6 +123,8 @@ type Din18599Artifact {
   heatedVolumeM3: Float! @state(class: ARTIFACT)
   gegQpFactor: Float! @state(class: ARTIFACT)
   deltaUWbWM2k: Float! @state(class: ARTIFACT)
+  thermalBridgeCorrection: ThermalBridgeCorrectionEvidence @state(class: ARTIFACT)
+  airTreatmentEvidence: AirTreatmentEvidence @state(class: ARTIFACT)
   automationClass: String! @state(class: ARTIFACT)
   zones: [ThermalZone!]! @state(class: ARTIFACT)
   elements: [EnvelopeElement!]! @state(class: ARTIFACT)

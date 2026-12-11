@@ -4,7 +4,6 @@ import {fileURLToPath} from "node:url";
 import {openSqliteSharedV1,retrySqliteBusyV1,withSqliteWriteV1,type SqliteDatabaseV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import type {TypecheckDiagnosticV1,TypecheckPolicyV1} from "../🟦️.ts";
 import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import {resolveManagedWasmDeclarationV1} from "./📦️wasm-declaration.ts";
 
 /** 🏭️ One generated input a compile cannot find and the target of the owner that produces it. */
 export type GeneratedInputProducerV1=WasmProducerV1&Readonly<{specifier:string;file:string}>;
@@ -101,7 +100,7 @@ export async function typecheckResolveDeclarationsV1(root:string,producers:reado
  const paths:Record<string,readonly string[]>={},rechecks:(()=>Promise<void>)[]=[];
  for(const row of producers){
   if(row.managedDeclaration!==undefined){
-   const {file,recheck}=await resolveManagedWasmDeclarationV1(live,row,mode??readBuildMode(process.env.SEMIO_BUILD_MODE??"prototype"),signal);
+   const {file,recheck}=await (await import("./📦️wasm-declaration.ts")).resolveManagedWasmDeclarationV1(live,row,mode??readBuildMode(process.env.SEMIO_BUILD_MODE??"prototype"),signal);
    paths[row.specifier]=[file];rechecks.push(recheck);
   }else{
    const file=storeDeclaration(root,row,live);

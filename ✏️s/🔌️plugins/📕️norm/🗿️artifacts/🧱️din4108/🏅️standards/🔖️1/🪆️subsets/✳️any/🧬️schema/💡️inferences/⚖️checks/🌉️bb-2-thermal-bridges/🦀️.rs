@@ -4,6 +4,8 @@
 // #region 🔖️BB2
 use crate::*;
 
+pub(crate) use semio_s_artifact_norm_din4108_detail_cases as detail_corrigendum;
+
 pub const DELTA_U_WB_CONFORM: f64 = 0.05;
 pub const DELTA_U_WB_FLAT: f64 = 0.10;
 

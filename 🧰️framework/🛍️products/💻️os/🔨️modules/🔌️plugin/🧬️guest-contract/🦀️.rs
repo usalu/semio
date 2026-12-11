@@ -141,7 +141,7 @@ pub struct JobBudget {
 /// the sibling variants must be re-derived from the rule, not from the symptom that was reported.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, ToValue, serde::Deserialize, FromValue)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
-#[value(tag = "kind", rename_all = "camelCase")]
+#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum JobStep {
     Running { progress: Option<Vec<u8>> },
     Done { output: Vec<u8> },

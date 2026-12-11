@@ -1,0 +1,17 @@
+# Norm mutation and model recovery
+
+The full catalogue check found event registrations that diverged from the authored vectors in DIN 16798, DIN V 18599, EN 1993, ISO 16757 and VDI 3805. All 15 mutation rosters now match their actual vectors in native declaration order. The bilingual label census also passes after fixing the four DIN 16798 German labels.
+
+DIN 16798 again carries monthly fan evidence and extended inspection evidence in the Rust and TypeScript snapshot and sparse mutation models. The monthly add and clear events are registered with distinct native binary tags and paired text codec branches. The snapshot JSON, GraphQL and Protobuf declarations expose the restored fields. A native text/binary mutation round-trip now reads the existing language-neutral evidence fixture. The current TypeScript wire witness preserves the documented month, inspected fan power and filter findings. The focused Rust calculation and replay witnesses pass with narrow host stubs. The production TS SQLite suite passed 28 tests with 156 assertions. The native SQLite codec and editor have been restored and their integrated tests await local capacity. [DIN editor](din16798-editor-restoration-2026-12-11.md)
+
+ISO 16757 has aligned mutation vectors and restored Type 5 model, diff and storage paths. Its production TS SQLite suite passed 31 tests with 2,291 assertions. Native Type 5 and manufacturer-ID event verification remains pending. [ISO mutation audit](iso16757-mutation-catalogue-audit.md)
+
+VDI 3805 again distinguishes technical record-700 fields from title projections and exposes record edits through the aggregate event. The focused production Rust witnesses and independent SQLite collision cases passed. The consolidated native retry includes the registered published-record correction test. [VDI record recovery](vdi3805-record-event-restoration-2026-12-11.md)
+
+The local replica ledger exposed recent structure conflicts for DIN 16798, ISO 16757 and VDI 3805 fixture paths. A read-only lookup did not locate the exact earlier DIN 16798 model files in the local conflict list. The missing model surfaces were reconstructed from retained input fixtures, source rules and dependent production paths. No fleet-wide recovery operation was run.
+
+The eight-file offline Norm check passed all 39 tests with 404 assertions. All 15 bilingual overview fixtures and generated Rust twins validated again. The native retries were resubmitted with explicit Norm or artifact workspace manifests after checking that the top-level workspace does not own those test packages. The current runs cover the shared compliance report, DIN 4108, DIN 16798, DIN V 18599, ISO 16757 and VDI 3805. They await local capacity.
+
+A separate replica audit verified the retained bytes for 498 sampled Norm conflicts. The `structure` label has several possible causes in the daemon, so the ledger alone does not identify a bootstrap replay or intentional taxonomy operation. [Replica audit](replica-norm-conflict-audit-2026-12-11.md)
+
+The full shared SQLite and browser-source run passed 523 tests and identified four failures confined to the EN 1993 case snapshot and archive paths currently being restored. Forty-six hosted tests waited for Play. All three native inspector payload-binding laws passed after the fixture counts were reconciled against an independent source count for the five restored families. Sparse-patch and demo integrity passed separately, with 1 and 2,802 laws.

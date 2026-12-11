@@ -31,11 +31,45 @@ pub(super) struct HourlyComfort {
     pub warmer: Deviation,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum CategoryIiTemperatureLimits {
+    Within,
+    Outside,
+    DurationBoundary,
+}
+
 impl HourlyComfort {
     /// 📏️ Return the Category II degree-hour allowance for each direction.
     pub(super) fn category_ii_degree_hour_allowance(&self) -> f64 {
         self.occupied_hours * 0.01 * 2.0
     }
+
+    /// 🧭️ Compare cold and warm excursions separately under NA.4.1.3.
+    pub(super) fn category_ii_temperature_limits(&self) -> CategoryIiTemperatureLimits {
+        const MAX_DEPARTURE_K: f64 = 2.0;
+        let allowed_hours = self.occupied_hours / 100.0;
+        let allowed_degree_hours = self.category_ii_degree_hour_allowance();
+        let rounding = self.occupied_hours * f64::EPSILON * 8.0;
+        let mut at_duration_boundary = false;
+        for side in [self.colder, self.warmer] {
+            if side.greatest_k > MAX_DEPARTURE_K
+                || side.hours > allowed_hours + rounding
+                || side.degree_hours > allowed_degree_hours + rounding
+            {
+                return CategoryIiTemperatureLimits::Outside;
+            }
+            at_duration_boundary |= (side.hours - allowed_hours).abs() <= rounding;
+        }
+        if at_duration_boundary {
+            return CategoryIiTemperatureLimits::DurationBoundary;
+        }
+        CategoryIiTemperatureLimits::Within
+    }
+}
+
+/// 🌤️ Return the German national annex comfort temperature for an hourly outdoor mean.
+pub fn german_hourly_comfort_temperature_c(outdoor_mean_c: f64) -> f64 {
+    18.0 + 0.25 * outdoor_mean_c.clamp(16.0, 32.0)
 }
 
 /// 🌡️ Accumulate departures from the applicable band in each direction.
@@ -56,7 +90,7 @@ pub(super) fn hourly_comfort(hours: impl IntoIterator<Item = OccupiedHour>) -> O
         {
             return None;
         }
-        let comfort_c = 18.0 + 0.25 * outdoor_mean_c.clamp(16.0, 32.0);
+        let comfort_c = german_hourly_comfort_temperature_c(outdoor_mean_c);
         outcome.occupied_hours += occupied_fraction;
         outcome.colder.record(comfort_c - 2.0 - operative_c, occupied_fraction);
         outcome.warmer.record(operative_c - (comfort_c + 2.0), occupied_fraction);

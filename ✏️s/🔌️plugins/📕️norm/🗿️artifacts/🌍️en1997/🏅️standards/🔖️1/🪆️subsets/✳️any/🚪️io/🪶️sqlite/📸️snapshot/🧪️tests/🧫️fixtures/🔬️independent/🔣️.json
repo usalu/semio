@@ -147,6 +147,8 @@
             "embedment",
             "base_inclination_deg",
             "settlement_limit",
+            "base_interface_friction_deg",
+            "base_interface_reference",
             "width_ieee754_bits",
             "width_ieee754_class",
             "length_ieee754_bits",
@@ -156,7 +158,9 @@
             "base_inclination_deg_ieee754_bits",
             "base_inclination_deg_ieee754_class",
             "settlement_limit_ieee754_bits",
-            "settlement_limit_ieee754_class"
+            "settlement_limit_ieee754_class",
+            "base_interface_friction_deg_ieee754_bits",
+            "base_interface_friction_deg_ieee754_class"
           ],
           "rows": [
             [
@@ -169,6 +173,8 @@
               14.5,
               15.6,
               16.7,
+              null,
+              null,
               "4623113902481840538",
               "finite",
               "4623733147430603981",
@@ -178,7 +184,9 @@
               "4624971637328130867",
               "finite",
               "4625393849793196851",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -197,6 +205,9 @@
             "horizontal_variable",
             "moment_permanent",
             "moment_variable",
+            "precaution_reference",
+            "precaution_assessment",
+            "precaution_conclusion",
             "vertical_permanent_ieee754_bits",
             "vertical_permanent_ieee754_class",
             "vertical_variable_ieee754_bits",
@@ -223,6 +234,9 @@
               20.2,
               21.3,
               22.4,
+              null,
+              null,
+              null,
               "4625703472267578573",
               "finite",
               "4626013094741960294",
@@ -1394,6 +1408,8 @@
             "embedment",
             "base_inclination_deg",
             "settlement_limit",
+            "base_interface_friction_deg",
+            "base_interface_reference",
             "width_ieee754_bits",
             "width_ieee754_class",
             "length_ieee754_bits",
@@ -1403,7 +1419,9 @@
             "base_inclination_deg_ieee754_bits",
             "base_inclination_deg_ieee754_class",
             "settlement_limit_ieee754_bits",
-            "settlement_limit_ieee754_class"
+            "settlement_limit_ieee754_class",
+            "base_interface_friction_deg_ieee754_bits",
+            "base_interface_friction_deg_ieee754_class"
           ],
           "rows": [
             [
@@ -1416,6 +1434,8 @@
               14.5,
               15.6,
               16.7,
+              null,
+              null,
               "4623113902481840538",
               "finite",
               "4623733147430603981",
@@ -1425,7 +1445,9 @@
               "4624971637328130867",
               "finite",
               "4625393849793196851",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -1444,6 +1466,9 @@
             "horizontal_variable",
             "moment_permanent",
             "moment_variable",
+            "precaution_reference",
+            "precaution_assessment",
+            "precaution_conclusion",
             "vertical_permanent_ieee754_bits",
             "vertical_permanent_ieee754_class",
             "vertical_variable_ieee754_bits",
@@ -1470,6 +1495,9 @@
               20.2,
               21.3,
               22.4,
+              null,
+              null,
+              null,
               "4625703472267578573",
               "finite",
               "4626013094741960294",
@@ -2575,5 +2603,5 @@
     }
   },
   "totalRows": 20,
-  "totalCells": 495
+  "totalCells": 502
 }

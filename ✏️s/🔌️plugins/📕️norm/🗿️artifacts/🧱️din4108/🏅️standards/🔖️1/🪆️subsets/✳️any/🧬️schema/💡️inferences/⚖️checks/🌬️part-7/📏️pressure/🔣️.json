@@ -15,6 +15,22 @@
     "basis",
     "scope"
   ],
+  "if": {
+    "required": ["conditioned_volume_m3"],
+    "properties": {
+      "conditioned_volume_m3": { "exclusiveMinimum": 1500 }
+    }
+  },
+  "then": {
+    "properties": {
+      "basis": { "properties": { "kind": { "const": "envelope_area" } } }
+    }
+  },
+  "else": {
+    "properties": {
+      "basis": { "properties": { "kind": { "const": "volume" } } }
+    }
+  },
   "properties": {
     "before_completion": {
       "type": "boolean"

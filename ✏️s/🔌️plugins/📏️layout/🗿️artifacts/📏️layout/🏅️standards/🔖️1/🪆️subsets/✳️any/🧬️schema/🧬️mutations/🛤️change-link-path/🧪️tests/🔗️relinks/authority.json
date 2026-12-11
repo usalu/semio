@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "name": "addressed original",
+      "before": {
+        "path": "alpha.png",
+        "hash": "blake3:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+        "state": "ready",
+        "proxy": "data:image/png;base64,AA=="
+      },
+      "newPath": "beta.png",
+      "after": {
+        "path": "beta.png",
+        "hash": "",
+        "state": "missing",
+        "proxy": "data:image/png;base64,AA=="
+      },
+      "undo": {
+        "path": "alpha.png",
+        "hash": "blake3:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+        "state": "ready",
+        "proxy": "data:image/png;base64,AA=="
+      }
+    },
+    {
+      "name": "missing source",
+      "before": {
+        "path": "alpha.png",
+        "hash": "",
+        "state": "missing",
+        "proxy": null
+      },
+      "newPath": "beta.png",
+      "after": {
+        "path": "beta.png",
+        "hash": "",
+        "state": "missing",
+        "proxy": null
+      },
+      "undo": {
+        "path": "alpha.png",
+        "hash": "",
+        "state": "missing",
+        "proxy": null
+      }
+    },
+    {
+      "name": "absent state",
+      "before": {
+        "path": "alpha.png",
+        "hash": "old",
+        "state": null,
+        "proxy": "data:image/png;base64,AA=="
+      },
+      "newPath": "beta.png",
+      "after": {
+        "path": "beta.png",
+        "hash": "",
+        "state": "missing",
+        "proxy": "data:image/png;base64,AA=="
+      },
+      "undo": {
+        "path": "alpha.png",
+        "hash": "old",
+        "state": null,
+        "proxy": "data:image/png;base64,AA=="
+      }
+    },
+    {
+      "name": "same path",
+      "before": {
+        "path": "alpha.png",
+        "hash": "old",
+        "state": "ready",
+        "proxy": null
+      },
+      "newPath": "alpha.png",
+      "after": {
+        "path": "alpha.png",
+        "hash": "old",
+        "state": "ready",
+        "proxy": null
+      },
+      "undo": {
+        "path": "alpha.png",
+        "hash": "old",
+        "state": "ready",
+        "proxy": null
+      }
+    }
+  ]
+}

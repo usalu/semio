@@ -133,7 +133,7 @@ describe("⏱️ clock", () => {
   });
 
   it("renders the exact endpoint when a non-looping clock reaches it inside a frame", () => {
-    const vector = JSON.parse(readFileSync(resolve(process.cwd(), "../../../../🧫️fixtures/🎬️playback-clock/🔣️.json"), "utf8")).previewEndpoint;
+    const vector = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../../🧫️fixtures/🎬️playback-clock/🔣️.json"), "utf8")).previewEndpoint;
     const scheduler = manual();
     const clock = new StaffageClock({ fps: vector.fps, durationS: vector.durationS, loop: false, scheduler, playing: true, reducedMotion: false });
     const Probe = () => <span data-probe>{useHeldTime(clock, true)}</span>;

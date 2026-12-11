@@ -55,6 +55,7 @@ semio-framework-io-sqlite-snapshot-testing-backing = { path = "../../../../../..
 semio-s-artifact-stdio-zip = { workspace = true }
 calamine = "0.36.1"
 quick-xml = "0.42"
+zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }

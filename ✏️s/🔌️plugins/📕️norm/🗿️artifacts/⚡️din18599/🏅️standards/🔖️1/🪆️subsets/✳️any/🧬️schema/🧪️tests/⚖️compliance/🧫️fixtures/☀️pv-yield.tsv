@@ -1,0 +1,13 @@
+case	irradiation_kwh_m2	peak_kw	performance	expected_kwh
+nominal	100	5	0.8	400
+zero_sun	0	5	0.8	0
+zero_power	100	0	0.8	0
+zero_factor	100	5	0	0
+invalid_sun	-1	5	0.8	invalid
+invalid_peak	100	-1	0.8	invalid
+invalid_factor	100	5	-0.1	invalid
+overflow	1e308	1e308	1	invalid
+zero_after_large	1e308	1e308	0	0
+recover_overflow	1e200	1e200	1e-200	1e200
+recover_underflow	1e-200	1e-200	1e200	1e-200
+true_underflow	1e-200	1e-200	1e-200	0

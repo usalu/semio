@@ -1,0 +1,3 @@
+# VDI live edition scope audit
+
+Read-only inspection after the recent replica replay found the Part 37 publisher separation and optional-edition renderer intact. The VDI model manifest points to the snapshot root, which publicly reexports `PART_37_DRAFT` with the sheet registry. The registry retains the checked final Part 37 edition 2011-11 and a separate draft edition 2022-11. The handcrafted projection maps optional editions and projects the related draft; the sheet detail renderer conditionally labels editions and the related draft in English and German. The editor and viewer both still mount this shared handcrafted renderer. Existing publisher-record and handcrafted tests cover these properties; they were not run in this audit. No production source changed.

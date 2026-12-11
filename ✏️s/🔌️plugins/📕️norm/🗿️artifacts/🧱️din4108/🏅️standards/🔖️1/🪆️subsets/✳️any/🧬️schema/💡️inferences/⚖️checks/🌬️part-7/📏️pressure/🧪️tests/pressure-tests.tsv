@@ -7,7 +7,7 @@ nat-ventilation	1	1	450	0	675	660	volume	0	whole_building	0	0	0	0	0	0	ok	1350	1	
 at-volume-threshold	1	1	1500	1	675	660	volume	0	whole_building	0	0	0	0	0	0	ok	2250	1	1
 area-at-volume-threshold	1	1	1500	1	675	660	envelope_area	1000	whole_building	0	0	0	0	0	0	IneligibleAreaMethod			
 area-above-threshold	1	1	1500.01	1	2500	2500.01	envelope_area	1000	whole_building	0	0	0	0	0	0	ok	2500	1	0
-large-volume-method	1	1	2000	1	3000	3000	volume	0	whole_building	0	0	0	0	0	0	ok	3000	1	1
+large-volume-method	1	1	2000	1	3000	3000	volume	0	whole_building	0	0	0	0	0	0	RequiredAreaMethod	-	-	-
 area-natural-ventilation	1	1	2000	0	675	660	envelope_area	1000	whole_building	0	0	0	0	0	0	ok	4500	1	1
 missing-volume	1	1	0	1	675	660	volume	0	whole_building	0	0	0	0	0	0	ConditionedVolume			
 missing-area	1	1	2000	1	675	660	envelope_area	0	whole_building	0	0	0	0	0	0	EnvelopeArea			
@@ -22,3 +22,8 @@ sample-qualifies	1	1	450	1	675	660	volume	0	exterior_unit_sample	0	0	0	1	1	1	ok	
 sample-different-units	1	1	450	1	675	660	volume	0	exterior_unit_sample	0	0	0	0	1	1	InvalidTestScope			
 sample-inside-access	1	1	450	1	675	660	volume	0	exterior_unit_sample	0	0	0	1	0	1	InvalidTestScope			
 sample-undocumented	1	1	450	1	675	660	volume	0	exterior_unit_sample	0	0	0	1	1	0	InvalidTestScope			
+at-threshold-positive-boundary	1	1	1500	0	4500	4500.01	volume	0	whole_building	0	0	0	0	0	0	ok	4500	1	0
+just-over-threshold-volume	1	1	1500.01	0	4499	4499	volume	1000	whole_building	0	0	0	0	0	0	RequiredAreaMethod	-	-	-
+large-natural-positive-failure	1	1	2000	0	4500.01	4500	envelope_area	1000	whole_building	0	0	0	0	0	0	ok	4500	0	1
+large-zone-area	1	1	1700	1	2500	2501	envelope_area	1000	non_residential_zone	1	1	0	0	0	0	ok	2500	1	0
+large-sample-area	1	1	1700	0	4500	4500	envelope_area	1000	exterior_unit_sample	0	0	0	1	1	1	ok	4500	1	1

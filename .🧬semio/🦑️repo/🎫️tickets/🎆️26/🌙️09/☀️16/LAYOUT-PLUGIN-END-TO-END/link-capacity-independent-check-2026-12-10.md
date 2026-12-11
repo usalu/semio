@@ -1,0 +1,9 @@
+# Layout Link Capacity Independent Check
+
+The managed retirement build log records 1,130 compiled units and 36 fleet reuses, then semio_hub_layout_component requested 5,000 MB in addition to its retained 2,304 MB command grant. No component was staged. The separate cancellation-admitted log records that the same request timed out after 15 minutes and was requeued before cancellation. These are admission estimates and reservations, not measured linker RSS.
+
+The earlier successful same-component build report wYB5aIV recorded a 6,239 MB final peak on a different cut. The first direct launcher on the cancellation cut was terminated by the warden at 1,501 MiB, so dropping the managed launcher is not a supported capacity solution. The existing audit layout-link-admission-2026-12-10.md finds no proven alternate launcher or lower reservation, and identifies automatic final offload as the owned remote route. SEMIO_OFFLOAD=never avoids a remote placement wait but does not reduce required memory.
+
+A read-only repo capacity status sample reported 6,718 MB available on a 16,384 MB host, two 3,328 MB browser requests queued, and a running host collector. This point-in-time sample does not establish that the 7,304 MB link request can be admitted; capacity, other reservations, swap, and floor must all be rechecked by the governor. No safe lower-memory profile or exact-component alternative was established in this investigation.
+
+The safe immediate next command is repo capacity status --json, or its repo MCP capacity_status equivalent, to observe current admission and waiters. Resume the same governed component build only when the normal governor can admit it or the owned fleet/CAS route is healthy. Do not change the floor, invent a smaller request, stop unrelated work, or assume interrupted unit receipts remain cached. No heavy build was started by this check.

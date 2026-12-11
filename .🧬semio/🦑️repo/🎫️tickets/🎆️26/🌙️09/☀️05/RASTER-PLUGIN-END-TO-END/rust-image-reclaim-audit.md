@@ -1,0 +1,5 @@
+# Rust Image Reclaim Audit
+
+The supported scoped collector is `SEMIO_LANGUAGE=en repo cache gc --area=unit-cache --reclaim=4GiB`; adding `--dry-run` previews it. The target is an aim and may not be met. cache-gc/⌨️command/🟦️.ts:211–220 and 238–256 routes unit-cache to the Rust image single-flight collector. It first collects native outputs, then unlocked incremental sessions, then idle lanes. collectIdleLanesV1 excludes live lanes, restart holds, active compiler lanes and unresolved custody, takes each lane claim and rechecks before removal. No collector was run in this audit.
+
+At component-pass/🟦️.ts:1157–1164 the runtime reserve watchdog supplies laneDevice only if runtimeLaneShortfallDeviceV1 can attribute the sole constrained distinct device and no stage writer or replay/non-warm effect has started. storage-gate/🟦️.ts:53–60 makes this deliberate; its retry helper requires a matching nonempty device. Therefore an undefined laneDevice prevents the automatic lane retry, but the reported 2045/2048 MiB alone cannot establish which attribution condition failed.

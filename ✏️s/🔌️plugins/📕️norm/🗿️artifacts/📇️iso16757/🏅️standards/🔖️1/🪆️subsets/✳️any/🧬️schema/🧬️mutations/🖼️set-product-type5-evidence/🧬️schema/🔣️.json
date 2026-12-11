@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/set-product-type5-evidence/schema.json",
+  "title": "SetProductType5Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["productId", "variantId", "newEvidence"],
+  "properties": {
+    "productId": {"type": "string"},
+    "variantId": {"type": ["string", "null"]},
+    "newEvidence": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Type5Evidence"}, {"type": "null"}]}
+  }
+}

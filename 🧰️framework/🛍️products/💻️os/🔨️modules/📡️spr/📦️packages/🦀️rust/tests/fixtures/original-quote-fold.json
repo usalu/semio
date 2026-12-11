@@ -1,0 +1,38 @@
+{
+  "schema": "semio.history.original-quote-fold/v1",
+  "note": "Every fold turn is quoted exactly as the hydration quotes it. The one-item path (one retained item, the demand of the next action, no slack) is the reference implementation; every batch quotes that many retained items per step and must produce the identical output in at least minimumReduction times fewer turns.",
+  "bodies": [
+    4096,
+    1000,
+    64,
+    8,
+    1
+  ],
+  "maximumIdleTurns": 64,
+  "maximumTurns": 20000,
+  "logs": [
+    {
+      "name": "empty",
+      "edits": 0
+    },
+    {
+      "name": "one-edit",
+      "edits": 1
+    },
+    {
+      "name": "three-edits",
+      "edits": 3
+    },
+    {
+      "name": "twelve-edits",
+      "edits": 12
+    }
+  ],
+  "referenceItems": 1,
+  "batchItems": [
+    64,
+    256,
+    1024
+  ],
+  "minimumReduction": 10
+}

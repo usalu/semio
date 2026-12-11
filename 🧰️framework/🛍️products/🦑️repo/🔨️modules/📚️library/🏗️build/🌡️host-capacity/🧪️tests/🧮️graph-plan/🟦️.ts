@@ -2,12 +2,15 @@
 import {afterAll,expect,test} from "bun:test";
 import {existsSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync} from "node:fs";
 import {Database} from "bun:sqlite";
+import {spawn,spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityWaitV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
-import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
+import {pinnedBuildPolicyV1 as buildPolicy} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📌️policy/🟦️.ts";
 import {graphPlanObserverV1,reserveGraphPlanCapacityV1} from "../../🟦️.ts";
 import {createSlicePoolV1} from "../../../🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
+import inherited from "./🧫️fixtures/🔣️inherited-requester.json" with {type:"json"};
+import {ownedRequesterEnvironmentV1,requesterOfV1,alive} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import custody from "./🧫️fixtures/🔣️custody.json" with {type:"json"};
 import retainedGrant from "./🧫️fixtures/🔣️retained-grant.json" with {type:"json"};
 import oneGrant from "./🧫️fixtures/🔣️one-grant.json" with {type:"json"};
@@ -55,13 +58,14 @@ test("an independently launched process cannot borrow an active graph reservatio
   sample:async()=>({host:host({totalMegabytes:fixture.hostMegabytes,availableMegabytes:fixture.initialAvailableMegabytes}),swappedOutMegabytes:0}),
  });
  const ledger=()=>JSON.parse(readFileSync(join(directory,"grants",grants(directory)[0]!),"utf8"));
- const waitPath=join(directory,"contender-wait.json"),bodyPath=join(directory,"contender-body.json");
+ const waitPath=join(directory,"contender-wait.json"),bodyPath=join(directory,"contender-body.json"),pidPath=join(directory,"contender-pid.json");
  const child= `
 import {renameSync,writeFileSync} from "node:fs";
 import {withHostCapacityV1,newHostCapacityIdV1} from ${JSON.stringify(
   new URL("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts",import.meta.url).href,
  )};
-const {directory,environment,policy,fixture,sample,waitPath,bodyPath}=JSON.parse(process.argv[1]);
+const {directory,environment,policy,fixture,sample,waitPath,bodyPath,pidPath}=JSON.parse(process.argv[1]);
+writeFileSync(pidPath,String(process.pid));
 const signal=AbortSignal.timeout(6000);
 const control={signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
 let reported=false;
@@ -73,14 +77,15 @@ await withHostCapacityV1({directory,environment,policy,control,request:{id:newHo
 },async grant=>writeFileSync(bodyPath,JSON.stringify({pid:process.pid,megabytes:grant.reservedMegabytes})));
 `;
  const db=new Database(":memory:");
- let worker:ReturnType<typeof Bun.spawn>|undefined,contender:ReturnType<typeof Bun.spawn>|undefined;
+ let worker:ReturnType<typeof Bun.spawn>|undefined;const contenderPid=()=>existsSync(pidPath)?Number(readFileSync(pidPath,"utf8")):undefined;
  try{
   worker=Bun.spawn([process.execPath,"-e","setInterval(()=>undefined,1000)"],{stdout:"ignore",stderr:"ignore"});
   reservation.attach(worker.pid);
   expect(await until(()=>ledger().observedMegabytes===fixture.planObservedMegabytes&&Date.now()-ledger().admittedAtMs>=fixture.contenderDelayMilliseconds)).toBe(true);
-  contender=Bun.spawn([process.execPath,"-e",child,JSON.stringify({directory,environment,policy,fixture,waitPath,bodyPath,
+  const launcher='require("node:child_process").spawn(process.execPath,["-e",process.argv[1],process.argv[2]],{detached:true,stdio:"ignore"}).unref()';
+  expect(await Bun.spawn([process.execPath,"-e",launcher,child,JSON.stringify({directory,environment,policy,fixture,waitPath,bodyPath,pidPath,
    sample:host({totalMegabytes:fixture.hostMegabytes,availableMegabytes:fixture.laterAvailableMegabytes}),
-  })],{stdout:"ignore",stderr:"pipe"});
+  })],{stdout:"ignore",stderr:"ignore"}).exited,"the contender is launched by a process that ends at once, so it is not a descendant of the grant holder").toBe(0);
   const expected=db.query("select ?1 - ?2 >= ?3 as alone, ?1 - ?2 - max(0, ?4 - ?5) >= ?3 as together").get(
    fixture.laterAvailableMegabytes,fixture.desktopFloorMegabytes,fixture.contenderMegabytes,fixture.planMegabytes,fixture.planObservedMegabytes,
   );
@@ -91,11 +96,11 @@ await withHostCapacityV1({directory,environment,policy,control,request:{id:newHo
   expect(ledger()).toMatchObject({operation:"graph-plan",retainReservation:true,reservedMegabytes:fixture.planMegabytes});
   worker.kill();expect(await worker.exited).not.toBe(0);
   reservation.release();
-  expect(await contender.exited).toBe(0);
-  expect(JSON.parse(readFileSync(bodyPath,"utf8"))).toEqual({pid:contender.pid,megabytes:fixture.contenderMegabytes});
+  expect(await until(()=>existsSync(bodyPath),10000)).toBe(true);
+  expect(JSON.parse(readFileSync(bodyPath,"utf8"))).toEqual({pid:contenderPid(),megabytes:fixture.contenderMegabytes});
   expect(await until(()=>grants(directory).length===0&&queue(directory).length===0)).toBe(true);
  }finally{
-  if(contender!==undefined){contender.kill();await contender.exited;}
+  if(contenderPid()!==undefined)try{process.kill(contenderPid()!,"SIGKILL");}catch{}
   if(worker!==undefined){worker.kill();await worker.exited;}
   reservation.release();
   db.close();
@@ -286,3 +291,23 @@ test("a growth that waits for memory ends with its signal and leaves neither a w
  expect(await waiting).toBe(reason);expect(await until(()=>queue(directory).length===0)).toBe(true);expect(grants(directory)).toHaveLength(2);
  open();await blocker;reservation.release();expect(await until(()=>grants(directory).length===0)).toBe(true);
 },15000);
+
+
+test("a plan request is owned by the process that makes it, whatever requester the service inherited from the command that spawned it, and is not refused as abandoned while that process lives",async()=>{
+ const other=spawn(process.execPath,["--eval","setTimeout(()=>{},60000)"],{stdio:"ignore"});
+ try{
+  await until(()=>spawnSync("ps",["-o","lstart=","-p",String(other.pid)]).stdout.toString().trim()!=="");
+  const dead=spawnSync(process.execPath,["--eval","0"]).pid,started=(pid:number)=>Date.parse(spawnSync("ps",["-o","lstart=","-p",String(pid)],{env:{...process.env,LC_ALL:"C"}}).stdout.toString().trim());
+  const values:Record<string,string|undefined>={absent:undefined,malformed:"not-a-requester",dead:`${dead}:${Date.now()-60000}`,other:`${other.pid}:${started(other.pid!)}`};
+  for(const row of inherited.cases){
+   const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",...values[row.inherited]===undefined?{}:{[inherited.variable]:values[row.inherited]}};
+   const owned=requesterOfV1(ownedRequesterEnvironmentV1(environment));
+   expect(owned?.pid,row.name).toBe(process.pid);
+   expect(Math.abs((owned?.startMs??0)-(Date.now()-process.uptime()*1000)),row.name).toBeLessThan(5000);
+   expect(alive(owned!.pid,owned!.startMs),row.name).toBe(inherited.expected.stillAlive);
+   const reservation=await reserveGraphPlanCapacityV1({megabytes:6000,environment,directory,policy:fast,write:()=>undefined,sample});
+   expect(grants(directory).length,row.name).toBe(1);reservation.release();
+   expect(await until(()=>grants(directory).length===0)).toBe(true);
+  }
+ }finally{other.kill("SIGKILL");}
+},60000);

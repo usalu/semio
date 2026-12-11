@@ -6,9 +6,11 @@ def transient(lines,root,patterns):
         e=re.compile(p.replace("{root}",re.escape(root)))
         if any(e.search(l) for l in plain):return True
     return False
-def retry(failure,tree,debounce):
-    if failure.get("code")!="source-transient" or failure.get("tree") is None or tree is None or tree["stamp"]==failure["tree"]:return failure["nextAttemptMs"]
-    return min(failure["nextAttemptMs"],max(failure.get("atMs",0),tree["changedMs"])+debounce)
+def retry(failure,tree,debounce,floor,codes):
+    code=failure.get("code")
+    if (code!="source-transient" and code not in codes) or failure.get("tree") is None or tree is None or tree["stamp"]==failure["tree"]:return failure["nextAttemptMs"]
+    at=failure.get("atMs",0);d=max(at,tree["changedMs"])+debounce
+    return min(failure["nextAttemptMs"],d if code=="source-transient" else max(d,at+floor))
 a=json.loads(sys.argv[2])
 if sys.argv[1]=="classify":print(json.dumps([transient(r["lines"],r["root"],r["patterns"]) for r in a]))
-else:print(json.dumps([retry(r["failure"],r["tree"],r["debounce"]) for r in a]))
+else:print(json.dumps([retry(r["failure"],r["tree"],r["debounce"],r["floor"],r["codes"]) for r in a]))

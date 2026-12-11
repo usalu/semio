@@ -1,0 +1,11 @@
+# ISO 16757 snapshot replica recovery
+
+The 23:56 UTC replica structure conflict replaced the ISO snapshot JSON and TypeScript with older content lacking product and variant Type 5 evidence. Restored the precise Type 5 schema, types and readers using the admitted Play capture as evidence. The resulting TypeScript equals the captured twin byte for byte and the JSON equals the captured schema as parsed data. The live Rust Type 5 model, traversal and SQLite Type 5 persistence were retained.
+
+The displaced versions also introduced snake_case names in three tagged unions. The existing ISO Serde contract and neutral fixtures use camelCase. CatalogueValue already had the corresponding native Value field rename; GeometryNode and PartNumberRule now explicitly use the supported `rename_all_fields = "camelCase"` Value attribute. The bounded native-syntax reader now expects the same camelCase keys, and snapshot JSON and TypeScript agree. There is one wire spelling, with no legacy fallback.
+
+The new aggregate Type 5 regression uses the existing language-neutral product mutation after-fixture, adds a variant and recognition evidence, and requires both the production aggregate TypeScript reader and independent Ajv schema validator to accept valid evidence and reject an unknown recognition result. All four ISO TypeScript test files passed: 35 tests and 2,308 assertions, including symbolic geometry and independent SQLite. Ajv ignores its unregistered date-time format; the schema's explicit UTC pattern remains active. Native Rust extraction and compilation were not run here because the existing managed native build is queued.
+
+## Generation ownership
+
+The JSON schema is explicitly included as a handcrafted leaf by `📸️snapshot/🔣️json-schema-twin/🦀️.rs`; no upstream JSON producer was located. The TypeScript header describes an obsolete generator. The current schema-twins runner's dialect is explicitly `projection: off` at the ISO artifact root; a scoped `generate --only typescript` reported zero projections and wrote nothing. Thus the current automatic generator cannot regenerate or erase this Type 5 data, but it also does not enforce drift. The new aggregate reader/schema test is the executable recurrence guard; native Value and Serde extraction still need the already queued build.

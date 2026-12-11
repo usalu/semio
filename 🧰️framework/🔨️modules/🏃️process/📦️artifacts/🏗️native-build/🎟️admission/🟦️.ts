@@ -851,7 +851,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const waitedMs = now() - first.requestMs;
     if (first.forced || waitedMs >= bounds.stallMilliseconds) return;
     const early = waitedMs < (options.waits?.progressMilliseconds ?? ADMISSION_POLICY_V1.waits.progressMilliseconds);
-    if (early && (first.grown === undefined || waiting.length !== 1 || running.size !== 0 || earlyRescues.has(first))) return;
+    if (early && (running.size !== 0 || rescuing.size !== 0 || exclusiveHold() || earlyRescues.has(first))) return;
     const runningBytes = [...running].reduce((sum, entry) => sum + Math.max(entry.predictedBytes, entry.chargedBytes), 0), need = first.predictedBytes + runningBytes + nonCompiler();
     if (first.predictedBytes + runningBytes > parentAllowance || need <= parentAllowance) return;
     if (early) earlyRescues.add(first);

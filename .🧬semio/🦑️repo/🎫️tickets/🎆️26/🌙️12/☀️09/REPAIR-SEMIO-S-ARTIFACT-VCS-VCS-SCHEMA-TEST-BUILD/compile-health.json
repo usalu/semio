@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-vcs-vcs-schema",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796799925576,
+ "digest": "be9af0e98fd7825b",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_vcs_vcs_schema",
+  "message": "the trait bound `VcsSnapshot: serde::Deserialize<'de>` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/./././././././../../🧬️mutations/🏷️add-tag/🧪️tests/🧪️appends-urgent-tag/🦀️.rs",
+  "line": 19
+ }
+}

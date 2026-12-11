@@ -1,0 +1,22 @@
+from pathlib import Path
+import json
+base=Path('✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any'); m=base/'🧬️schema/🧬️mutations'; old=m/'🟢change-zone-usage-profile'; new=m/'🌀change-zone-fan-schedule'
+def edit(p,a,b):
+ s=p.read_text();assert a in s,(p,a);p.write_text(s.replace(a,b,1))
+def load(p): return json.loads(p.read_text())
+def save(p,o): p.write_text(json.dumps(o,ensure_ascii=False,indent=2)+'\n')
+o=load(old/'🔣️.json');o.update(owner=str(new),semanticKind='change-zone-fan-schedule',displayName='Change Zone Fan Schedule',emoji='🌀',aggregateVariant='ChangeZoneFanSchedule',binaryTag=45);save(new/'🔣️.json',o)
+o=load(old/'🧬️schema/🔣️.json');o['$id']=o['$id'].replace('change-zone-usage-profile','change-zone-fan-schedule');o['title']='ChangeZoneFanSchedule';o['required'][-1]='newFanSchedule';o['properties']['mutation']['const']='changeZoneFanSchedule';o['properties'].pop('newUsageProfile');o['properties']['newFanSchedule']={'anyOf':[{'$ref':'https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/FanOperatingSchedule'},{'type':'null'}]};save(new/'🧬️schema/🔣️.json',o)
+p=new/'🧬️schema/🟦️.ts';p.write_text('''/** 🌀 Fan schedule mutation wire payload. */
+import { normWireLiteral, normWireNullable, normWireObject, normWireRequired, normWireString, type NormWireReader } from "../../../../../../../../../../../../../📇️registry/🧬️contract/🌐️wire/🟦️.ts";
+import { parseFanOperatingSchedule, type FanOperatingSchedule } from "../../../📸️snapshot/🟦️.ts";
+export interface ChangeZoneFanSchedule { mutation: "changeZoneFanSchedule"; zoneId: string; newFanSchedule: FanOperatingSchedule | null; }
+export const parseChangeZoneFanSchedule: NormWireReader<ChangeZoneFanSchedule> = normWireObject<ChangeZoneFanSchedule>({ mutation: normWireRequired(normWireLiteral("changeZoneFanSchedule")), zoneId: normWireRequired(normWireString), newFanSchedule: normWireRequired(normWireNullable(parseFanOperatingSchedule)) });
+''')
+# Preserve the existing wire helper import path exactly.
+s=p.read_text(); oldts=(old/'🧬️schema/🟦️.ts').read_text(); helper=next(x for x in oldts.splitlines() if 'type NormWireReader' in x);s=s.replace(next(x for x in s.splitlines() if 'type NormWireReader' in x),helper.replace('normWireLiteral,','normWireLiteral, normWireNullable,'));p.write_text(s)
+o=load(m/'🔣️.json');i=next(i for i,x in enumerate(o['oneOf']) if 'change-zone-usage-profile' in x.get('$ref',''));o['oneOf'].insert(i+1,{'$ref':o['oneOf'][i]['$ref'].replace('change-zone-usage-profile','change-zone-fan-schedule')});save(m/'🔣️.json',o)
+p=m/'🟦️.ts';edit(p,'import { type ChangeZoneUsageProfile, parseChangeZoneUsageProfile }', 'import { type ChangeZoneFanSchedule, parseChangeZoneFanSchedule } from "./🌀change-zone-fan-schedule/🧬️schema/🟦️.ts";\nimport { type ChangeZoneUsageProfile, parseChangeZoneUsageProfile }');edit(p,'  | ChangeZoneUsageProfile','  | ChangeZoneFanSchedule\n  | ChangeZoneUsageProfile');edit(p,'  changeZoneUsageProfile: parseChangeZoneUsageProfile,','  changeZoneFanSchedule: parseChangeZoneFanSchedule,\n  changeZoneUsageProfile: parseChangeZoneUsageProfile,')
+p=base/'🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio';p.write_text(p.read_text()+'record change-zone-fan-schedule tag=45\nfield payload bytes\n')
+p=base/'🧬️schema/🔺️diff/🔣️.json';o=load(p);defs=o['$defs'];z=defs['Din18599ZonesPatch'];z['required'].append('fanSchedule');z['properties']['fanSchedule']={'anyOf':[{'$ref':'#/$defs/Din18599ZonesPatchFanScheduleValue'},{'type':'null'}]};defs['Din18599ZonesPatchFanScheduleValue']={'type':'object','additionalProperties':False,'required':['value'],'properties':{'value':{'anyOf':[{'$ref':'https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/FanOperatingSchedule'},{'type':'null'}]}}};save(p,o)
+p=base/'🧬️schema/🔺️diff/🟦️.ts';edit(p,'import { type CoolingPlant,','import { type FanOperatingSchedule, parseFanOperatingSchedule, type CoolingPlant,');edit(p,'  usageProfile: Din18599UsageProfile | null;','  usageProfile: Din18599UsageProfile | null;\n  fanSchedule: { value: FanOperatingSchedule | null } | null;');edit(p,'usageProfile: normWireRequired(normWireNullable(parseDin18599UsageProfile)), areaM2:', 'usageProfile: normWireRequired(normWireNullable(parseDin18599UsageProfile)), fanSchedule: normWireRequired(normWireNullable(normWireObject<{ value: FanOperatingSchedule | null }>({ value: normWireRequired(normWireNullable(parseFanOperatingSchedule)) }))), areaM2:')

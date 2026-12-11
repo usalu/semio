@@ -24,6 +24,8 @@ use semio_s_artifact_norm_din18599_mut_building::change_net_floor_area_m2;
 use semio_s_artifact_norm_din18599_mut_building::change_heated_volume_m3;
 use semio_s_artifact_norm_din18599_mut_building::change_geg_qp_factor;
 use semio_s_artifact_norm_din18599_mut_building::change_delta_u_wb;
+use semio_s_artifact_norm_din18599_mut_building::change_thermal_bridge_correction;
+use semio_s_artifact_norm_din18599_mut_building::change_air_treatment_evidence;
 use semio_s_artifact_norm_din18599_mut_building::change_automation_class;
 use semio_s_artifact_norm_din18599_mut_systems::specify_heating_system;
 use semio_s_artifact_norm_din18599_mut_systems::specify_dhw_system;
@@ -37,6 +39,7 @@ use semio_s_artifact_norm_din18599_mut_zone_rows::remove_zone;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_label_en;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_label_de;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_usage_profile;
+use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_fan_schedule;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_occupants;
 use semio_s_artifact_norm_din18599_mut_zone_fields::change_zone_area_m2;
 use semio_s_artifact_norm_din18599_mut_zone_fields::change_zone_volume_m3;
@@ -56,6 +59,7 @@ use semio_s_artifact_norm_din18599_mut_element_fields::change_element_orientatio
 use semio_s_artifact_norm_din18599_mut_element_fields::change_element_tilt_deg;
 use semio_s_artifact_norm_din18599_mut_element_fields::change_element_g_value;
 use semio_s_artifact_norm_din18599_mut_element_fields::change_element_fc;
+use semio_s_artifact_norm_din18599_mut_element_fields::change_element_transparent_area_ratio;
 use semio_s_artifact_norm_din18599_mut_element_fields::change_element_adjacency;
 use semio_s_artifact_norm_din18599_mut_zoning::update_climate;
 //#endregion 🔖️Leaves
@@ -89,6 +93,7 @@ pub enum Din18599Mutation {
     ChangeZoneLabelEn(change_zone_label_en::ChangeZoneLabelEn),
     ChangeZoneLabelDe(change_zone_label_de::ChangeZoneLabelDe),
     ChangeZoneUsageProfile(change_zone_usage_profile::ChangeZoneUsageProfile),
+    ChangeZoneFanSchedule(change_zone_fan_schedule::ChangeZoneFanSchedule),
     ChangeZoneOccupants(change_zone_occupants::ChangeZoneOccupants),
     ChangeZoneAreaM2(change_zone_area_m2::ChangeZoneAreaM2),
     ChangeZoneVolumeM3(change_zone_volume_m3::ChangeZoneVolumeM3),
@@ -108,9 +113,12 @@ pub enum Din18599Mutation {
     ChangeElementTiltDeg(change_element_tilt_deg::ChangeElementTiltDeg),
     ChangeElementGValue(change_element_g_value::ChangeElementGValue),
     ChangeElementFc(change_element_fc::ChangeElementFc),
+    ChangeElementTransparentAreaRatio(change_element_transparent_area_ratio::ChangeElementTransparentAreaRatio),
     ChangeElementAdjacency(change_element_adjacency::ChangeElementAdjacency),
     ChangeElementU(change_element_u::ChangeElementU),
     UpdateClimate(update_climate::UpdateClimate),
+    ChangeThermalBridgeCorrection(change_thermal_bridge_correction::ChangeThermalBridgeCorrection),
+    ChangeAirTreatmentEvidence(change_air_treatment_evidence::ChangeAirTreatmentEvidence),
 }
 
 pub const KINDS: &[&str] = &[
@@ -134,6 +142,7 @@ pub const KINDS: &[&str] = &[
     "change-zone-label-en",
     "change-zone-label-de",
     "change-zone-usage-profile",
+    "change-zone-fan-schedule",
     "change-zone-occupants",
     "change-zone-area-m2",
     "change-zone-volume-m3",
@@ -153,9 +162,12 @@ pub const KINDS: &[&str] = &[
     "change-element-tilt-deg",
     "change-element-g-value",
     "change-element-fc",
+    "change-element-transparent-area-ratio",
     "change-element-adjacency",
     "change-element-u",
     "update-climate",
+    "change-thermal-bridge-correction",
+    "change-air-treatment-evidence",
 ];
 //#endregion 🔖️Mutations
 

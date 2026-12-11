@@ -9,3 +9,6 @@ use semio_framework_value_testing_allocator as _;
 
 #[path = "../🔬️unit/🦀️.rs"]
 mod tests;
+
+#[path = "../🔬️unit/encode_cursor.rs"]
+mod encode_cursor_tests;

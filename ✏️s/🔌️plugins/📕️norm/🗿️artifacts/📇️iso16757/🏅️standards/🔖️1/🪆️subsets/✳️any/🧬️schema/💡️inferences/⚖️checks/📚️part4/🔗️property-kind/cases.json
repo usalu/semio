@@ -1,0 +1,10 @@
+[
+ {"id":"static","kind":"Static","link":"d","dictionary":[["d","Static"]],"expected":"Consistent"},
+ {"id":"dynamic","kind":"Dynamic","link":"d","dictionary":[["d","Dynamic"]],"expected":"Consistent"},
+ {"id":"external","kind":"External","link":"d","dictionary":[["d","External"]],"expected":"Consistent"},
+ {"id":"conflict","kind":"Static","link":"d","dictionary":[["d","Dynamic"]],"expected":"Conflict"},
+ {"id":"unlinked","kind":"Static","link":null,"dictionary":[],"expected":"Unknown"},
+ {"id":"missing","kind":"Static","link":"d","dictionary":[],"expected":"Unknown"},
+ {"id":"duplicate","kind":"Static","link":"d","dictionary":[["d","Static"],["d","Static"]],"expected":"Unknown"},
+ {"id":"selection","kind":"Static","link":"d","dictionary":[["d","Selection"]],"expected":"Unknown"}
+]

@@ -1,0 +1,7 @@
+# Norm source-cut retained authority audit
+
+The prepared playground test imports `sourceCutPluginsV1`, but the live cut-flag module does not export it. The bounded retained-source search did not find a coherent authored implementation, so this evidence does not establish a Norm source-cut contract.
+
+Percent-decoded manifests for `main`, `repo`, `repo-2`, `repo-3`, and `repo-4` all record the same pair. The production cut-flag bytes have SHA-256 `17d86c7a897cf86250b623ef28caa266563c4f44678b6c770ab94ca5bbfefba7` and lack the symbol. The prepared test bytes have SHA-256 `d02f4e9f88a72fc55656e44b4dc61166ea1f1aaca6b4d532bc88a995adc313b6` and import it. Both bytes were verified directly in repo-2 and repo-3 and in immutable installer `c/217325ea1145`. The requested older installer `c/ee68cb9e858b` is no longer present at the named location. Current conflict records contain no matching cut-flag or prepared-test entry; the retained adoption journal contains no matching change record. The staging journal includes an inventory mentioning the path, not an implementation.
+
+The complete Play serve entry imports successfully after the separately documented Base64 facade repair. The prepared playground suite fails during test module loading on the missing named export. This does not establish a failure of actual Play serving or browser activation; neither startup nor hosted lane acceptance was exercised here. No source-cut behavior was invented and no production file was changed in this audit.

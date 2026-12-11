@@ -1,0 +1,12 @@
+id	route	basis	evidence	joint	opening	expected
+mortar-below	mortared	confirmed	wall-report	4.99		false
+mortar-boundary	mortared	confirmed	wall-report	5		true
+mortar-maximum	mortared	confirmed	wall-report	100		true
+mortar-invalid	mortared	confirmed	wall-report	101		unknown
+opening-below	one-sided	confirmed	wall-report		99.9	unknown
+opening-boundary	one-sided	confirmed	wall-report		100	true
+opening-above	one-sided	confirmed	wall-report		100.1	unknown
+opening-missing	one-sided	confirmed	wall-report			unknown
+scope-unconfirmed	one-sided	unconfirmed	wall-report		120	unknown
+evidence-missing	mortared	confirmed		10		unknown
+unknown-route	unconfirmed	confirmed	wall-report	10	120	unknown

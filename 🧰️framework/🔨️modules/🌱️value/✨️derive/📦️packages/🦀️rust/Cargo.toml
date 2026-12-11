@@ -54,6 +54,10 @@ name = "deny_unknown_fields_enums"
 path = "../../🧪️tests/🛡️deny-unknown-fields-enums/🦀️.rs"
 
 [[test]]
+name = "serde_agreement"
+path = "../../🧪️tests/🛡️serde-agreement/🦀️.rs"
+
+[[test]]
 name = "flatten_with_skip"
 path = "../../🧪️tests/🪗️flatten-with-skip/🦀️.rs"
 

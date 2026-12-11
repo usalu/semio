@@ -46,6 +46,7 @@ KINDS = [
     "change-zone-label-en",
     "change-zone-label-de",
     "change-zone-usage-profile",
+    "change-zone-fan-schedule",
     "change-zone-occupants",
     "change-zone-area-m2",
     "change-zone-volume-m3",
@@ -65,14 +66,23 @@ KINDS = [
     "change-element-tilt-deg",
     "change-element-g-value",
     "change-element-fc",
+    "change-element-transparent-area-ratio",
     "change-element-adjacency",
     "change-element-u",
     "update-climate",
+    "change-thermal-bridge-correction",
+    "change-air-treatment-evidence",
 ]
 
 #: 🧫️ The committed specification vector each kind is measured on, as (leaf directory, scenario directory), and each
 #: further refusal, no-op or clamp vector, keyed by its `<kind>-<slug>` row as (kind, leaf directory, scenario directory).
 VECTORS = {
+    "change-zone-fan-schedule": ("🌀change-zone-fan-schedule", "✅apply"),
+    "change-zone-fan-schedule-clear": ("change-zone-fan-schedule", "🌀change-zone-fan-schedule", "🧹clear"),
+    "change-zone-fan-schedule-noop": ("change-zone-fan-schedule", "🌀change-zone-fan-schedule", "🟰noop"),
+    "change-zone-fan-schedule-gone": ("change-zone-fan-schedule", "🌀change-zone-fan-schedule", "❓gone"),
+    "change-air-treatment-evidence": ("🌬change-air-treatment-evidence", "✅apply"),
+    "change-thermal-bridge-correction": ("🌉change-thermal-bridge-correction", "✅apply"),
     "change-building-category": ("🏠️change-building-category", "✅apply"),
     "change-attachment": ("🧱change-attachment", "✅apply"),
     "change-use-class": ("🏷️change-use-class", "✅apply"),
@@ -112,6 +122,7 @@ VECTORS = {
     "change-element-tilt-deg": ("🔷change-element-tilt-deg", "✅apply"),
     "change-element-g-value": ("🔸change-element-g-value", "✅apply"),
     "change-element-fc": ("🔹change-element-fc", "✅apply"),
+    "change-element-transparent-area-ratio": ("🔅change-element-transparent-area-ratio", "✅apply"),
     "change-element-adjacency": ("🔻change-element-adjacency", "✅apply"),
     "change-element-u": ("🌡️change-element-u", "✅apply"),
     "update-climate": ("🌦️update-climate", "🚫rule"),
@@ -173,6 +184,10 @@ VECTORS = {
     "change-element-fc-noop": ("change-element-fc", "🔹change-element-fc", "🟰noop"),
     "change-element-fc-gone": ("change-element-fc", "🔹change-element-fc", "❓gone"),
     "change-element-fc-rule": ("change-element-fc", "🔹change-element-fc", "🚫rule"),
+    "change-element-transparent-area-ratio-clear": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🧹clear"),
+    "change-element-transparent-area-ratio-noop": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🟰noop"),
+    "change-element-transparent-area-ratio-gone": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "❓gone"),
+    "change-element-transparent-area-ratio-rule": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🚫rule"),
     "change-element-adjacency-noop": ("change-element-adjacency", "🔻change-element-adjacency", "🟰noop"),
     "change-element-adjacency-gone": ("change-element-adjacency", "🔻change-element-adjacency", "❓gone"),
     "insert-zone-dupe": ("insert-zone", "➕insert-zone", "⛔dupe"),
@@ -229,6 +244,10 @@ VECTORS = {
     "change-element-fc-noop": ("change-element-fc", "🔹change-element-fc", "🟰noop"),
     "change-element-fc-gone": ("change-element-fc", "🔹change-element-fc", "❓gone"),
     "change-element-fc-rule": ("change-element-fc", "🔹change-element-fc", "🚫rule"),
+    "change-element-transparent-area-ratio-clear": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🧹clear"),
+    "change-element-transparent-area-ratio-noop": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🟰noop"),
+    "change-element-transparent-area-ratio-gone": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "❓gone"),
+    "change-element-transparent-area-ratio-rule": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🚫rule"),
     "change-element-adjacency-noop": ("change-element-adjacency", "🔻change-element-adjacency", "🟰noop"),
     "change-element-adjacency-gone": ("change-element-adjacency", "🔻change-element-adjacency", "❓gone"),
     "insert-zone-dupe": ("insert-zone", "➕insert-zone", "⛔dupe"),
@@ -285,6 +304,10 @@ VECTORS = {
     "change-element-fc-noop": ("change-element-fc", "🔹change-element-fc", "🟰noop"),
     "change-element-fc-gone": ("change-element-fc", "🔹change-element-fc", "❓gone"),
     "change-element-fc-rule": ("change-element-fc", "🔹change-element-fc", "🚫rule"),
+    "change-element-transparent-area-ratio-clear": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🧹clear"),
+    "change-element-transparent-area-ratio-noop": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🟰noop"),
+    "change-element-transparent-area-ratio-gone": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "❓gone"),
+    "change-element-transparent-area-ratio-rule": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🚫rule"),
     "change-element-adjacency-noop": ("change-element-adjacency", "🔻change-element-adjacency", "🟰noop"),
     "change-element-adjacency-gone": ("change-element-adjacency", "🔻change-element-adjacency", "❓gone"),
     "insert-zone-dupe": ("insert-zone", "➕insert-zone", "⛔dupe"),
@@ -341,6 +364,10 @@ VECTORS = {
     "change-element-fc-noop": ("change-element-fc", "🔹change-element-fc", "🟰noop"),
     "change-element-fc-gone": ("change-element-fc", "🔹change-element-fc", "❓gone"),
     "change-element-fc-rule": ("change-element-fc", "🔹change-element-fc", "🚫rule"),
+    "change-element-transparent-area-ratio-clear": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🧹clear"),
+    "change-element-transparent-area-ratio-noop": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🟰noop"),
+    "change-element-transparent-area-ratio-gone": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "❓gone"),
+    "change-element-transparent-area-ratio-rule": ("change-element-transparent-area-ratio", "🔅change-element-transparent-area-ratio", "🚫rule"),
     "change-element-adjacency-noop": ("change-element-adjacency", "🔻change-element-adjacency", "🟰noop"),
     "change-element-adjacency-gone": ("change-element-adjacency", "🔻change-element-adjacency", "❓gone"),
 }
@@ -360,9 +387,16 @@ ENVELOPE = "norm.din18599.dsl"
 
 
 # region 🔖️Registration
+def retain_nullable_element_ratio(_base, after):
+    """🪟 Preserve DIN's explicitly nullable transparent-area field in the document projection."""
+    for element in after.get("elements", []):
+        element.setdefault("transparentAreaRatio", None)
+    return after
+
+
 def adapter():
     """🧭️ Registration is by FULL expanded scenario id, so this mirrors the feature's `Examples` tables
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
-    return build_adapter(Subset("DIN V 18599", KINDS, VECTORS, DSL_ASSET, ENVELOPE, schemas=SCHEMAS, documents=DOCUMENTS))
+    return build_adapter(Subset("DIN V 18599", KINDS, VECTORS, DSL_ASSET, ENVELOPE, schemas=SCHEMAS, documents=DOCUMENTS, settle=(retain_nullable_element_ratio,)))
 # endregion 🔖️Registration

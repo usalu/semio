@@ -368,12 +368,12 @@ for(const seed of [1,2,3,4,5,6,7,8,9,10,11,12]){
   const snapshotOf=(who:Machine,name:string):string|null=>existsSync(at(who,name))?read(who,name):null;
   const fleetNow=new Map(names.map(name=>[name,snapshotOf(server,name)])),base=new Map(names.map(name=>[name,snapshotOf(adopter,name)])),edits=new Map<string,string>(),now=Date.now();
   for(const name of names){
-   const roll=draw(),when=now+(draw()<0.5?-1:1)*Math.floor(draw()*60)*24*HOUR;
+   const roll=draw(),when=now+(draw()<0.5?-(31+Math.floor(draw()*30)):Math.floor(draw()*60))*24*HOUR;
    if(roll<0.25){const value=text("local");write(adopter,name,value,when);edits.set(name,value);}
    else if(roll<0.35&&existsSync(at(adopter,name)))rmSync(at(adopter,name));
    else if(existsSync(at(adopter,name))){const file=at(adopter,name);utimesSync(file,when/1000,when/1000);}
   }
-  for(let index=0;index<3;index++){const name=`new${index}.txt`,value=text("new");write(adopter,name,value,now+Math.floor(draw()*20-10)*HOUR);edits.set(name,value);if(draw()<0.4&&!fleetNow.has(name)){write(server,name,text("fleet new"));await publishOnceV1(server.replica!);fleetNow.set(name,read(server,name));}else fleetNow.set(name,null);}
+  for(let index=0;index<3;index++){const name=`new${index}.txt`,value=text("new");write(adopter,name,value,now+Math.floor(draw()*20)*HOUR);edits.set(name,value);if(draw()<0.4&&!fleetNow.has(name)){write(server,name,text("fleet new"));await publishOnceV1(server.replica!);fleetNow.set(name,read(server,name));}else fleetNow.set(name,null);}
   await shut(server);
   const result=await run(adopter);
   expect(result.queued).toBe(0);

@@ -1,0 +1,5 @@
+# Isolated Stage Memory
+
+The isolated candidate retained each complete staged resolution in the lease array through candidate pinning. Only the door and task manifests are read for the physical graph proof; the remaining stages require only the verified pointer for the candidate group and lease release. Each accepted stage now retains its pointer and retains text only for those exact two entries. The original lease, cancellation, graph verification, pin and unpin sequence is unchanged.
+
+A neutral JSON fixture covers the two proof entries, other entries, and a prefix collision. The focused lifecycle test checks the compacted object and compares selection with SQLite JSON membership; existing lifecycle cases cover release and unpin ordering. The queued repository test-file request was cancelled to avoid competing for capacity. The focused lifecycle file passed via `repo tools exec --light bun -- test`: four tests, 26 assertions. No measured peak reduction or end-to-end pass is claimed until the held authenticated run is repeated against this source.

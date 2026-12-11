@@ -1,0 +1,48 @@
+[
+  {
+    "phase": "headers",
+    "error": "AbortError",
+    "events": [
+      "body-cancelled"
+    ]
+  },
+  {
+    "phase": "reader",
+    "error": "AbortError",
+    "events": [
+      "reader-cancelled",
+      "reader-released"
+    ]
+  },
+  {
+    "phase": "bounds",
+    "error": "Error",
+    "events": [
+      "body-cancelled"
+    ]
+  },
+  {
+    "phase": "current",
+    "error": null,
+    "events": [
+      "page-admitted",
+      "reader-released"
+    ]
+  },
+  {
+    "phase": "reader-real",
+    "error": "AbortError",
+    "events": [
+      "reader-cancelled",
+      "reader-released"
+    ]
+  },
+  {
+    "phase": "retained",
+    "error": null,
+    "events": [
+      "page-admitted",
+      "reader-released"
+    ]
+  }
+]

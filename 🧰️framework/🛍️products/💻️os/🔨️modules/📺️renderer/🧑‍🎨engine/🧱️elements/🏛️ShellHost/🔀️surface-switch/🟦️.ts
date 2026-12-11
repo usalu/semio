@@ -112,12 +112,17 @@ export type SealedInstanceLedgerV1 = {
   readonly seal: (owner: object, pluginId: string, instanceId: number) => void;
   readonly unseal: (owner: object, pluginId: string, instanceId: number) => void;
   readonly sealed: (owner: object | null, pluginId: string, instanceId: number) => boolean;
+  readonly onSeal: (owner: object, pluginId: string, instanceId: number, cancel: () => void) => (() => void) | null;
   readonly forget: (owner: object) => void;
   readonly size: () => number;
 };
 
 export function createSealedInstanceLedgerV1(slots: number = SEALED_INSTANCE_LEDGER_SLOTS): SealedInstanceLedgerV1 {
   const entries: { owner: object; key: string }[] = [];
+  const pending = new WeakMap<object, Map<string, Set<() => void>>>();
+  const retiredOwners = new WeakSet<object>();
+  const sealed = (owner: object | null, pluginId: string, instanceId: number): boolean =>
+    entries.some(entry => entry.owner === owner && entry.key === sessionInstanceKeyV1(pluginId, instanceId));
   const remove = (owner: object, key?: string): void => {
     for (let index = entries.length - 1; index >= 0; index--) if (entries[index]!.owner === owner && (key === undefined || entries[index]!.key === key)) entries.splice(index, 1);
   };
@@ -127,10 +132,39 @@ export function createSealedInstanceLedgerV1(slots: number = SEALED_INSTANCE_LED
       if (entries.some(entry => entry.owner === owner && entry.key === key)) return;
       entries.push({ owner, key });
       while (entries.length > Math.max(0, slots)) entries.shift();
+      const registrations = pending.get(owner);
+      const callbacks = registrations?.get(key);
+      registrations?.delete(key);
+      for (const cancel of callbacks ?? []) cancel();
     },
     unseal: (owner, pluginId, instanceId) => remove(owner, sessionInstanceKeyV1(pluginId, instanceId)),
-    sealed: (owner, pluginId, instanceId) => entries.some(entry => entry.owner === owner && entry.key === sessionInstanceKeyV1(pluginId, instanceId)),
-    forget: owner => remove(owner),
+    sealed,
+    onSeal: (owner, pluginId, instanceId, cancel) => {
+      if (retiredOwners.has(owner) || sealed(owner, pluginId, instanceId)) return null;
+      const key = sessionInstanceKeyV1(pluginId, instanceId);
+      let registrations = pending.get(owner);
+      if (!registrations) {
+        registrations = new Map();
+        pending.set(owner, registrations);
+      }
+      let callbacks = registrations.get(key);
+      if (!callbacks) {
+        callbacks = new Set();
+        registrations.set(key, callbacks);
+      }
+      callbacks.add(cancel);
+      return () => {
+        callbacks.delete(cancel);
+        if (callbacks.size === 0 && registrations.get(key) === callbacks) registrations.delete(key);
+      };
+    },
+    forget: owner => {
+      retiredOwners.add(owner);
+      const registrations = pending.get(owner);
+      pending.delete(owner);
+      remove(owner);
+      for (const callbacks of registrations?.values() ?? []) for (const cancel of callbacks) cancel();
+    },
     size: () => entries.length,
   };
 }

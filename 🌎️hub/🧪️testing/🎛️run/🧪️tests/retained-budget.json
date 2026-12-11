@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "scope": "private-snapshot",
+      "role": "build-orchestration",
+      "offline": false,
+      "selected": true
+    },
+    {
+      "scope": "live",
+      "role": "build-orchestration",
+      "offline": false,
+      "selected": false
+    },
+    {
+      "scope": "private-snapshot",
+      "role": "build-orchestration",
+      "offline": true,
+      "selected": false
+    },
+    {
+      "scope": "private-snapshot",
+      "role": "native-owner",
+      "offline": false,
+      "selected": false
+    }
+  ],
+  "clientMs": 5400000,
+  "setupMs": 900000,
+  "releaseCeilingMs": 86400000
+}

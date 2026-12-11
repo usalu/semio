@@ -1,0 +1,7 @@
+# ISO 16757 model Wasm compilation carve
+
+The model Wasm compile unit reported a 2,003 MB peak against the 1,536 MB library budget. The native-build unit ceiling currently has `enforcement: report`; component-pass records a breach and fails only under `fail`, so the recorded overage is advisory in this configuration.
+
+The catalogue model shard owns the existing catalogue core, Parts 1, 4 and 5, and their native intrinsic syntax implementations. The parent model re-exports the existing public paths and iterative catalogue retirement function. Part 2 and its NodeGraph remain in the parent model. Existing record source and schema/wire assets were not changed. The ISO workspace and the Hub, bridge, fixture-sweep and ISO lock graphs include the new crate. Native Cargo resolution and compilation must still confirm the lock graph, trait implementations and memory reduction; the split is not evidence that either resulting unit is under budget.
+
+Validation: `repo limits --strict` passes for the new manifest. An independent Python TOML check confirms workspace ownership, workspace dependencies, module paths and all four lock edges. The existing ISO independent SQLite/neutral snapshot suite passed 31 tests and 2,291 assertions using managed Bun; it verifies the shared semantic data path, not Rust compilation. Cargo metadata was cancelled while waiting for machine capacity, and no duplicate native build was started.

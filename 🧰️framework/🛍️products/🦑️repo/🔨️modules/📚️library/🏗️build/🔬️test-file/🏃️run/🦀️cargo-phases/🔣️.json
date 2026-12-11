@@ -11,6 +11,136 @@
     "verdict": { "type": "string", "minLength": 1, "maxLength": 256 }
   },
   "definitions": {
+    "Selection": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": [
+            {
+              "const": "test"
+            },
+            {
+              "const": "-p"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--lib"
+            },
+            {
+              "const": "--message-format=json-render-diagnostics"
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 5,
+          "maxItems": 5
+        },
+        {
+          "type": "array",
+          "items": [
+            {
+              "const": "test"
+            },
+            {
+              "const": "-p"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--test"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--message-format=json-render-diagnostics"
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 6,
+          "maxItems": 6
+        },
+        {
+          "type": "array",
+          "items": [
+            {
+              "const": "test"
+            },
+            {
+              "const": "--manifest-path"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "-p"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--lib"
+            },
+            {
+              "const": "--message-format=json-render-diagnostics"
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 7,
+          "maxItems": 7
+        },
+        {
+          "type": "array",
+          "items": [
+            {
+              "const": "test"
+            },
+            {
+              "const": "--manifest-path"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "-p"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--test"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^-]"
+            },
+            {
+              "const": "--message-format=json-render-diagnostics"
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 8,
+          "maxItems": 8
+        }
+      ]
+    },
     "Verdict": {
       "type": "object",
       "additionalProperties": false,

@@ -214,17 +214,19 @@
    }
   },
   "SidecarChild": {
-   "description": "One child the replica daemon supervises beside itself: a script below the worktree with its arguments, the machines it runs on (`member`: every machine, `server`: the group server) and what it needs (`platform-peer`: another machine of the same platform has attested within ten minutes).",
+   "description": "One child the replica daemon supervises beside itself: a script below the worktree or the running code (`root`) with its arguments, the machines it runs on (`member`: every machine, `server`: the group server) and what it needs (`platform-peer`: another machine of the same platform has attested within ten minutes).",
    "type": "object",
    "additionalProperties": false,
-   "required": ["name", "script", "arguments", "roles", "requires", "enabled"],
+   "required": ["name", "script", "arguments", "roles", "requires", "enabled", "root", "onRetired"],
    "properties": {
     "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
     "script": {"type": "string", "minLength": 1, "maxLength": 240},
     "arguments": {"type": "array", "maxItems": 16, "items": {"type": "string", "maxLength": 128}},
     "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": {"enum": ["member", "server"]}},
     "requires": {"enum": ["none", "platform-peer"]},
-    "enabled": {"type": "boolean"}
+    "enabled": {"type": "boolean"},
+    "root": {"enum": ["worktree", "code"], "description": "EN: Where `script` resolves: `worktree` (the replicated checkout) or `code` (the tree of the code the daemon itself runs, the worktree or a sealed snapshot, so a sidecar of the daemon's own module runs even while the worktree lags). DE: Wo `script` aufgelöst wird: im Arbeitsverzeichnis oder im Code, den der Daemon selbst ausführt."},
+    "onRetired": {"enum": ["stop", "run"], "description": "EN: Whether the child starts while its origin is retired (paused, `retired.json`): `stop` (it waits with the replica) or `run` (it starts anyway; only for children that write nothing to the tree, such as the mesh and healer, which a retired machine needs most to be repaired). DE: Ob das Kind startet, während sein Ursprung stillgelegt ist: `stop` (es wartet mit dem Replikat) oder `run` (es startet trotzdem; nur für Kinder, die nichts in den Baum schreiben, etwa Netz und Heiler, die eine stillgelegte Maschine zur Reparatur am meisten braucht)."}
    }
   },
   "Sidecars": {

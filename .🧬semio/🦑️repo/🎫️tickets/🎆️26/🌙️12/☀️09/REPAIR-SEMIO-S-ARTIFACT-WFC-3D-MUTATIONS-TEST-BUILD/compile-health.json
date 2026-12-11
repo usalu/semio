@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-3d-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785674880,
+ "digest": "e3d6f8665fc22852",
+ "firstError": {
+  "code": "E0782",
+  "target": "lib:semio_s_artifact_wfc_3d_mutations",
+  "message": "expected a type, found a trait",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/././././././../../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 132
+ }
+}

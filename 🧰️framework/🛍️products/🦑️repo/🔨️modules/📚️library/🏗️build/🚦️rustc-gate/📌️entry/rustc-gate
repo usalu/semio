@@ -1,0 +1,11 @@
+#!/bin/sh
+# Unix entry of `build.rustc` (Windows resolves the same path to rustc-gate.exe beside it). Fails open: without the per-machine gate binary it runs plain rustc and says so.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+root=${here%%/🧰️framework/*}
+gate="$root/.cache/rustc-gate/rustc-gate"
+if [ -x "$gate" ]; then exec "$gate" "$@"; fi
+case " $* " in
+  *" -vV "*|*" --print"*|*" -V "*|*" --version "*) ;;
+  *) echo "rustc-gate: warning: $gate is not built on this machine, compiling unadmitted (bun ${here%/📌️entry}/🚀️ensure/🟦️.ts builds it)" >&2 ;;
+esac
+exec "${SEMIO_RUSTC_GATE_REAL:-rustc}" "$@"

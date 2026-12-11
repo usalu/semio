@@ -1,0 +1,27 @@
+/** 🧪 Check the Blueprint readiness oracle with independent DOM bounds. */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { drawingReadinessScene } from "./wgpu-drawing-readiness.mjs";
+const { JSDOM } = createRequire(import.meta.url)("jsdom");
+const dom = new JSDOM('<canvas id="semio-wgpu-canvas" width="800" height="600"></canvas>');
+const element = dom.window.document.querySelector("canvas");
+const canvas = { x: 0, y: 0, width: element.width, height: element.height };
+const scene = { kind: "componentScene", visible: true, path: "window/blueprint", rect: [100, 100, 400, 300] };
+const structure = { windowId: "blueprint-1", nodes: [scene] };
+assert.deepEqual(drawingReadinessScene(structure, "blueprint-1", canvas).point, [300, 250]);
+assert.throws(() => drawingReadinessScene(structure, "other", canvas));
+assert.throws(() => drawingReadinessScene({ ...structure, nodes: [scene, scene] }, "blueprint-1", canvas));
+assert.throws(() => drawingReadinessScene({ ...structure, nodes: [{ ...scene, visible: false }] }, "blueprint-1", canvas));
+assert.throws(() => drawingReadinessScene({ ...structure, nodes: [{ ...scene, rect: [100, 100, 10, 10] }] }, "blueprint-1", canvas));
+assert.throws(() => drawingReadinessScene(structure, "blueprint-1", { ...canvas, width: 100 }));
+const launcher = readFileSync(new URL("./wgpu-published-browser.py", import.meta.url), "utf8");
+const journey = readFileSync(new URL("./browser-journey.mjs", import.meta.url), "utf8");
+assert.match(launcher, /"demo-drawing-readiness": \["--drawing-readiness"\]/);
+assert.ok(launcher.indexOf('assert mode != "demo-drawing-readiness" or current') < launcher.indexOf("if current:\n    verify_current()"));
+assert.ok(launcher.indexOf("if current:\n    verify_current()") < launcher.indexOf("server = subprocess.Popen"));
+assert.match(launcher, /if current and result\.returncode == 0:\s+verify_current\(\)/);
+assert.match(journey, /drawingReadiness \|\| process\.env\.SEMIO_WGPU_REQUIRE_CURRENT === "1"/);
+assert.match(journey, /step: "demo-drawing-readiness", values: \{ toolPanel: true, rectangle: true, ellipse: true, blueprintTarget: true \}/);
+dom.window.close();
+console.log("WGPU Drawing readiness validates its scene, focused mode and current-publication admission route.");

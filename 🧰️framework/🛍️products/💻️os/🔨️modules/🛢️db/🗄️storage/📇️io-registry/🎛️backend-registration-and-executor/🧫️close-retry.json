@@ -1,0 +1,34 @@
+[
+  {
+    "error": "io",
+    "retry": true
+  },
+  {
+    "error": "unavailable",
+    "retry": true
+  },
+  {
+    "error": "timeout",
+    "retry": true
+  },
+  {
+    "error": "corrupt",
+    "retry": false
+  },
+  {
+    "error": "internal",
+    "retry": false
+  },
+  {
+    "error": "closed",
+    "retry": false
+  },
+  {
+    "error": "fenced",
+    "retry": false
+  },
+  {
+    "error": "invalid",
+    "retry": false
+  }
+]

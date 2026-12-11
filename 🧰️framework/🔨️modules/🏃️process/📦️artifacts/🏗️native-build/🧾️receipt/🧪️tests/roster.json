@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "package": "serde",
+  "source": "pub fn value() {}\n",
+  "artifact": "actual-output",
+  "cases": [
+    {
+      "kind": "discovery",
+      "expected": "accepted"
+    },
+    {
+      "kind": "input",
+      "expected": "refused"
+    }
+  ]
+}

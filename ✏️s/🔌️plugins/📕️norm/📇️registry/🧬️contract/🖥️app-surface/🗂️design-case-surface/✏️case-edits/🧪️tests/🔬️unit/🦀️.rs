@@ -241,3 +241,44 @@ fn a_remedy_writes_the_stored_unit_value_into_the_case_input_and_the_case_then_p
     assert_eq!(fixed.texts[0].value, "C24");
     assert!(report_of(&fixed).checks.iter().all(|check| check.status != semio_s_plugin_norm_compliance::CheckStatus::Fail));
 }
+
+#[test]
+fn trace_case_action_matches_browser_payload_and_skips_unknown_entries() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let rows = [row("c1")];
+    let direct = case_add_action::<Toy>(&rows, "T-01", "trace.supported", Locale::En, "norm.catalogue").unwrap();
+    let direct = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(direct)).unwrap();
+    let expected = serde_json::to_value(edit_args(&insert_case_edit::<Toy>(&rows, "T-01", rows.len()).unwrap()).unwrap()).unwrap();
+    fn contains(value: &serde_json::Value, expected: &serde_json::Value) -> bool {
+        value == expected || match value {
+            serde_json::Value::Object(map) => map.values().any(|value| contains(value, expected)),
+            serde_json::Value::Array(items) => items.iter().any(|value| contains(value, expected)),
+            _ => false,
+        }
+    }
+    assert!(contains(&serde_json::from_str(&direct).unwrap(), &expected), "{direct}");
+    let table = CatalogueTable {
+        id: "trace", title_en: "Trace", title_de: "Spur", clause: ClauseId::new("EN TOY", "", ""),
+        columns: vec![
+            CatalogueColumn { id: "clause", label_en: "Clause", label_de: "Abschnitt", unit: None },
+            CatalogueColumn { id: "kind", label_en: "Kind", label_de: "Art", unit: None },
+            CatalogueColumn { id: "detail", label_en: "Entry", label_de: "Eintrag", unit: None },
+            CatalogueColumn { id: "description", label_en: "Description", label_de: "Beschreibung", unit: None },
+        ],
+        rows: [("supported", "T-01"), ("unknown", "T-99")].into_iter().map(|(id, entry)| CatalogueRow { id: id.into(), cells: vec![CatalogueCell::text("6.1"), CatalogueCell::text("Case"), CatalogueCell::DesignCase(entry), CatalogueCell::SpecDescription { en: "Requirement", de: "Anforderung" }] }).collect(),
+    };
+    let view = semio_plugin::ViewModel {
+        tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: "test".into(), node_key: "norm-catalogue.table-trace".into(), open: Some(true), offset: 0, rows: 8 }],
+        tree_viewport_rows: Some(8),
+        ..semio_plugin::ViewModel::new(Locale::En, Terminology::Native)
+    };
+    let windows = TreeWindows::for_body(&view, "test");
+    let node = render_catalogue_with_case_browser::<Toy>(&[], &[table.clone()], &rows, Locale::En, "norm.catalogue", &windows, None).unwrap();
+    let hosted = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    assert!(contains(&serde_json::from_str(&hosted).unwrap(), &expected), "{hosted}");
+    assert!(hosted.contains("norm-catalogue.case-add.trace.supported") && hosted.contains("norm-cases.add.T-01"), "{hosted}");
+    assert!(!hosted.contains("norm-catalogue.case-add.trace.unknown"), "{hosted}");
+    let preview = render_catalogue(&[], &[table], Locale::En, "norm.catalogue", &windows, None).unwrap();
+    let preview = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(preview)).unwrap();
+    assert!(!preview.contains("norm-catalogue.case-add"), "{preview}");
+}

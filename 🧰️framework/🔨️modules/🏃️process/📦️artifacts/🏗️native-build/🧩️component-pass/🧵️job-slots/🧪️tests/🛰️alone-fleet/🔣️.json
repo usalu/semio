@@ -1,0 +1,10 @@
+{
+  "footprintMegabytes": 512,
+  "peakMegabytes": 3072,
+  "cases": [
+    {"name":"a lone local compile holding the whole grant does not stop the next pass from taking a free worker","grantMegabytes":512,"blindReads":2,"slots":6,"during":"fleet"},
+    {"name":"a lone local compile with no free worker leaves the next pass waiting","grantMegabytes":512,"blindReads":2,"slots":0,"during":"wait"},
+    {"name":"a local reservation that leaves room for the footprint lets the next pass take a free worker","grantMegabytes":4200,"blindReads":0,"slots":3,"during":"fleet"},
+    {"name":"a local reservation that leaves too little room says the grant, not the worker, is what it waits for","grantMegabytes":4000,"blindReads":0,"slots":11,"during":"wait","reason":"fleet-grant","free":416}
+  ]
+}

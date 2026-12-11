@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-product-records/schema.json",
+  "title": "ChangeProductRecords",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "recordIndex",
+    "newFields"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "recordIndex": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "newFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

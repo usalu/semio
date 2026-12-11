@@ -695,6 +695,110 @@
           ]
         },
         {
+          "mutationId": "change-zone-local-thermal-comfort",
+          "sourceMutationDirectoryName": "🌡️change-zone-local-thermal-comfort",
+          "mutationDirectoryName": "🌡️change-zone-local-thermal-comfort",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-zone-local-thermal-comfort",
+          "sourceMutationDirectoryName": "🧊️clear-zone-local-thermal-comfort",
+          "mutationDirectoryName": "🧊️clear-zone-local-thermal-comfort",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-hourly-comfort",
+          "sourceMutationDirectoryName": "🗓️change-zone-hourly-comfort",
+          "mutationDirectoryName": "🗓️change-zone-hourly-comfort",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-zone-hourly-comfort",
+          "sourceMutationDirectoryName": "🧹️clear-zone-hourly-comfort",
+          "mutationDirectoryName": "🧹️clear-zone-hourly-comfort",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-vent-monthly-fan-evidence",
+          "sourceMutationDirectoryName": "📅️change-vent-monthly-fan-evidence",
+          "mutationDirectoryName": "📅️change-vent-monthly-fan-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-vent-monthly-fan-evidence-replace",
+              "directoryName": "🔄️replace"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-vent-monthly-fan-evidence",
+          "sourceMutationDirectoryName": "🧹️clear-vent-monthly-fan-evidence",
+          "mutationDirectoryName": "🧹️clear-vent-monthly-fan-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "clear-vent-monthly-fan-evidence-absent",
+              "directoryName": "⏸️absent"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-vent-inspection-evidence",
+          "sourceMutationDirectoryName": "🗂️change-vent-inspection-evidence",
+          "mutationDirectoryName": "🗂️change-vent-inspection-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-vent-inspection-evidence-replace",
+              "directoryName": "🔄️replace"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-vent-inspection-evidence",
+          "sourceMutationDirectoryName": "🧽️clear-vent-inspection-evidence",
+          "mutationDirectoryName": "🧽️clear-vent-inspection-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "clear-vent-inspection-evidence-absent",
+              "directoryName": "⏸️absent"
+            }
+          ]
+        },
+        {
           "mutationId": "change-zone-unoccupied-ventilation",
           "sourceMutationDirectoryName": "🌛️change-zone-unoccupied-ventilation",
           "mutationDirectoryName": "🌛️change-zone-unoccupied-ventilation",
@@ -768,6 +872,14 @@
         "change-vent-duct-test-pressure",
         "change-vent-humidification-required",
         "change-vent-humidification-provided",
+        "change-zone-local-thermal-comfort",
+        "clear-zone-local-thermal-comfort",
+        "change-zone-hourly-comfort",
+        "clear-zone-hourly-comfort",
+        "change-vent-monthly-fan-evidence",
+        "clear-vent-monthly-fan-evidence",
+        "change-vent-inspection-evidence",
+        "clear-vent-inspection-evidence",
         "change-zone-unoccupied-ventilation",
         "clear-zone-unoccupied-ventilation"
       ]
@@ -1774,6 +1886,170 @@
             "operation": "change-vent-humidification-provided",
             "bridgeVersion": 1,
             "variant": "ChangeVentHumidificationProvided"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-local-thermal-comfort",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-local-thermal-comfort",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneLocalThermalComfort"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-zone-local-thermal-comfort",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-zone-local-thermal-comfort",
+            "bridgeVersion": 1,
+            "variant": "ClearZoneLocalThermalComfort"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-hourly-comfort",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-hourly-comfort",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneHourlyComfort"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-zone-hourly-comfort",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-zone-hourly-comfort",
+            "bridgeVersion": 1,
+            "variant": "ClearZoneHourlyComfort"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-vent-monthly-fan-evidence",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-vent-monthly-fan-evidence",
+            "bridgeVersion": 1,
+            "variant": "ChangeVentMonthlyFanEvidence"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-vent-monthly-fan-evidence",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-vent-monthly-fan-evidence",
+            "bridgeVersion": 1,
+            "variant": "ClearVentMonthlyFanEvidence"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-vent-inspection-evidence",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-vent-inspection-evidence",
+            "bridgeVersion": 1,
+            "variant": "ChangeVentInspectionEvidence"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-vent-inspection-evidence",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-vent-inspection-evidence",
+            "bridgeVersion": 1,
+            "variant": "ClearVentInspectionEvidence"
           },
           "oracleRequirements": [
             {

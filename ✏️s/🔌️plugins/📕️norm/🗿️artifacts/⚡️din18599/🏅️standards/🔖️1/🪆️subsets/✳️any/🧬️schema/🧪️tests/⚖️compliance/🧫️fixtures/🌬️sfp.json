@@ -1,0 +1,13 @@
+{
+  "source": "https://vergabe.niedersachsen.de/Satellite/public/company/project/CXQ6YY5RS31/de/documents/preview/misc/GAEB-Datei_26E30391.X83?projectId=136554",
+  "examples": [
+    {"airflowM3H": 16940, "fanPowerW": 5530, "expectedWPerM3S": 1175.2066115702479},
+    {"airflowM3H": 3600, "fanPowerW": 1000, "expectedWPerM3S": 1000},
+    {"airflowM3H": 3600, "fanPowerW": 0, "expectedWPerM3S": 0}
+  ],
+  "invalid": [
+    {"airflowM3H": 0, "fanPowerW": 100},
+    {"airflowM3H": -1, "fanPowerW": 100},
+    {"airflowM3H": 100, "fanPowerW": -1}
+  ]
+}

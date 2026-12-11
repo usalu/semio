@@ -345,7 +345,13 @@ skew_guard() {
   rm -f "$errors"
   return "$status"
 }
-fleet() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }
+fleet() {
+  local operation=$1; shift
+  if [ -z "${STORE_ORIGIN:-}" ] || [ -z "${NFS_HOST:-}" ]; then
+    if [ "${LANGUAGE_CHOICE:-en}" = de ]; then fail "fleet $operation braucht den Speicher-Ursprung (STORE_ORIGIN) und dessen Adresse (NFS_HOST); beide werden aus der Topologie und der Dienstsuche ermittelt, bevor fleet läuft. Das Skript mit SEMIO_FLEET_GROUP und SEMIO_FLEET_STORE_ADDRESS erneut ausführen."; fi
+    fail "fleet $operation needs the store origin (STORE_ORIGIN) and its address (NFS_HOST); both are derived from the topology and service discovery before fleet runs. Run the script again with SEMIO_FLEET_GROUP and SEMIO_FLEET_STORE_ADDRESS set."
+  fi
+  (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }
 replica() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$FLEET_REPLICA_DIRECTORY/📜️script.ts" "$operation" "$@"); }
 sed_escape() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
 fill() { sed -e "s|__WORKER_USER__|$(sed_escape "$WORKER_USER")|g" -e "s|__WORKER_HOME__|$(sed_escape "${WORKER_HOME%/}")|g"; }

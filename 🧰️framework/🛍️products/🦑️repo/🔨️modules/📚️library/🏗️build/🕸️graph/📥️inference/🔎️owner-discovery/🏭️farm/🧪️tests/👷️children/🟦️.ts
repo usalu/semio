@@ -49,3 +49,9 @@ test("the farm is off by environment and below two children",()=>{
  expect(ownerFarmSizeV1({cpus:64,availableBytes:OWNER_FARM_V1.childBytes*3.5})).toBe(3);
  expect(ownerFarmSizeV1({cpus:64,availableBytes:OWNER_FARM_V1.childBytes*1.5})).toBe(0);
 });
+
+test("a request that carries the projection of the parent is answered as the same facts (the child opens it)",async()=>{
+ const root=await lab(),farm=ownerFactsFarmV1(root,{size:2})!;await ready(farm);
+ const plain=await farm.discover(request(root)) as {facts:unknown},projected=await farm.discover(request(root,{projectSource:{workspace:resolve(root,"..","original-workspace-that-does-not-exist"),sourceRoot:root}})) as {facts:unknown};
+ expect(projected.facts).toEqual(plain.facts);
+});

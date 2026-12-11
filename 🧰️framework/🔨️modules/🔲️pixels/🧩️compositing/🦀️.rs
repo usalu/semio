@@ -1,6 +1,6 @@
 //! 🧩️ Isolated RGBA compositing following https://www.w3.org/TR/compositing-1/.
 use crate::{editing::{validate_extent,validate_image,PixelEditError,PixelProgress},RasterImage};
-use crate::retirement::{RasterLease,MaskLease};
+use crate::retirement::{RasterLease,RasterSourceLease,MaskLease,validate_raster_source};
 use semio_framework_2d::physical_work_retirement;
 use std::{collections::BTreeMap,sync::Arc};
 use semio_framework_value::{work::RetainedWorkLedger,RetirementDemand};
@@ -35,7 +35,7 @@ pub enum CompositeContent {Pixels(String),Group(Vec<CompositeLayer>),Adjustment 
 pub struct CompositeLayer {pub opacity:f64,pub blend:CompositeBlend,pub visible:bool,pub transform:CompositeAffine,pub mask:Option<CompositeMask>,pub content:CompositeContent}
 #[derive(Clone,Debug)]
 #[derive(semio_framework_value::RetireOwned)]
-pub struct CompositeInput {pub width:u32,pub height:u32,pub origin:[f64;2],pub images:BTreeMap<String,RasterLease>,pub layers:Vec<CompositeLayer>}
+pub struct CompositeInput {pub width:u32,pub height:u32,pub origin:[f64;2],pub images:BTreeMap<String,RasterSourceLease>,pub layers:Vec<CompositeLayer>}
 
 #[derive(Clone,Debug)]
 #[derive(semio_framework_value::RetireOwned)]
@@ -45,7 +45,7 @@ struct Mask {pub width:u32,pub height:u32,pub coverage:MaskLease,inverse:Composi
 struct Style {pub opacity:f64,pub blend:CompositeBlend,pub mask:Option<Mask>}
 #[derive(Debug)]
 #[derive(semio_framework_value::RetireOwned)]
-enum Command {Begin,Commit,Draw {image:RasterLease,inverse:CompositeAffine,style:Style},End(Style),Adjust {slope:f64,intercept:f64,style:Style}}
+enum Command {Begin,Commit,Draw {image:RasterSourceLease,inverse:CompositeAffine,style:Style},End(Style),Adjust {slope:f64,intercept:f64,style:Style}}
 #[derive(Debug)]
 #[derive(semio_framework_value::RetireOwned)]
 #[doc(hidden)] pub struct Step {depth:usize,command:Command}
@@ -124,16 +124,16 @@ fn slot<T>(values:&mut Vec<T>,work:&mut RetainedWorkLedger,alloc:&mut Option<usi
 
 /// 🧱️ Incremental tile compositor sharing immutable source assets and retaining a private candidate.
 #[derive(semio_framework_value::RetireOwned)]
-pub struct CompositeJob {#[doc(hidden)] pub images:Vec<(String,RasterLease)>,#[doc(hidden)] pub layers:Vec<CompositeLayer>,#[doc(hidden)] pub commands:Vec<Step>,#[doc(hidden)] pub buffers:Vec<Vec<[f64;4]>>,#[doc(hidden)] pub candidate:Option<RasterImage>,#[doc(hidden)] pub origin:[f64;2],#[doc(hidden)] pub width:usize,#[doc(hidden)] pub count:usize,#[doc(hidden)] pub total:usize,tile:usize,command:usize,offset:usize,#[doc(hidden)] pub completed:usize,cancelled:bool,phase:&'static str,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64,frames:[CompileFrame;33],path:[usize;32],frame_len:usize,nodes:usize,max_depth:usize,validate_at:usize,buffer_at:usize,refused:Option<Step>}
+pub struct CompositeJob {#[doc(hidden)] pub images:Vec<(String,RasterSourceLease)>,#[doc(hidden)] pub layers:Vec<CompositeLayer>,#[doc(hidden)] pub commands:Vec<Step>,#[doc(hidden)] pub buffers:Vec<Vec<[f64;4]>>,#[doc(hidden)] pub candidate:Option<RasterImage>,#[doc(hidden)] pub origin:[f64;2],#[doc(hidden)] pub width:usize,#[doc(hidden)] pub count:usize,#[doc(hidden)] pub total:usize,tile:usize,command:usize,offset:usize,#[doc(hidden)] pub completed:usize,cancelled:bool,phase:&'static str,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64,frames:[CompileFrame;33],path:[usize;32],frame_len:usize,nodes:usize,max_depth:usize,validate_at:usize,buffer_at:usize,refused:Option<Step>}
 impl CompositeJob {
     pub fn new(input:CompositeInput)->Self{Self::from_parts(input.width,input.height,input.origin,input.images.into_iter().collect(),input.layers)}
     /// 🎟️ Retains original ordered image and layer backing for explicitly funded retirement.
-    pub fn new_owned(width:u32,height:u32,origin:[f64;2],images:Vec<(String,RasterLease)>,layers:Vec<CompositeLayer>)->Self{Self::from_parts(width,height,origin,images,layers)}
-    fn from_parts(width:u32,height:u32,origin:[f64;2],images:Vec<(String,RasterLease)>,layers:Vec<CompositeLayer>)->Self{let result=(||{let count=validate_extent(width,height)?;if !origin.iter().all(|v|v.is_finite()){return Err(PixelEditError::Invalid("Origin must contain finite coordinates"));}if images.len()>1024{return Err(PixelEditError::Invalid("Image count exceeds compositor budget"));}Ok(count)})();let(count,failed)=match result{Ok(count)=>(count,None),Err(error)=>(0,Some(error))};Self{images,layers,commands:Vec::new(),buffers:Vec::new(),candidate:Some(RasterImage{width,height,pixels:Vec::new()}),origin,width:width as usize,count,total:0,tile:0,command:0,offset:0,completed:0,cancelled:false,phase:"validating",failed,pending:RetirementDemand{depth:1,..Default::default()},last_work:0,last_semantic:0,step_cpu:0,frames:std::array::from_fn(|_|CompileFrame{at:0,world:IDENTITY,enabled:true,end:None}),path:[0;32],frame_len:1,nodes:0,max_depth:0,validate_at:0,buffer_at:0,refused:None}}
+    pub fn new_owned(width:u32,height:u32,origin:[f64;2],images:Vec<(String,RasterSourceLease)>,layers:Vec<CompositeLayer>)->Self{Self::from_parts(width,height,origin,images,layers)}
+    fn from_parts(width:u32,height:u32,origin:[f64;2],images:Vec<(String,RasterSourceLease)>,layers:Vec<CompositeLayer>)->Self{let result=(||{let count=validate_extent(width,height)?;if !origin.iter().all(|v|v.is_finite()){return Err(PixelEditError::Invalid("Origin must contain finite coordinates"));}if images.len()>1024{return Err(PixelEditError::Invalid("Image count exceeds compositor budget"));}Ok(count)})();let(count,failed)=match result{Ok(count)=>(count,None),Err(error)=>(0,Some(error))};Self{images,layers,commands:Vec::new(),buffers:Vec::new(),candidate:Some(RasterImage{width,height,pixels:Vec::new()}),origin,width:width as usize,count,total:0,tile:0,command:0,offset:0,completed:0,cancelled:false,phase:"validating",failed,pending:RetirementDemand{depth:1,..Default::default()},last_work:0,last_semantic:0,step_cpu:0,frames:std::array::from_fn(|_|CompileFrame{at:0,world:IDENTITY,enabled:true,end:None}),path:[0;32],frame_len:1,nodes:0,max_depth:0,validate_at:0,buffer_at:0,refused:None}}
     fn command(&mut self,step:Step,work:&mut RetainedWorkLedger,alloc:&mut Option<usize>)->Result<(),PixelEditError>{match work.vec_push(&mut self.commands,step){Ok(())=>Ok(()),Err((error,value))=>{self.refused=Some(value);Err(PixelEditError::Invalid(error))}}}
     fn prepare(&mut self,work:&mut RetainedWorkLedger,alloc:&mut Option<usize>)->Result<bool,PixelEditError>{
      if self.phase=="publication"{self.phase="complete";return Ok(true);}
-     if self.phase=="validating"{self.step_cpu=1;if let Some((key,image))=self.images.get(self.validate_at){if self.images[..self.validate_at].iter().any(|(id,_)|id==key){return Err(PixelEditError::Invalid("Image identifiers must be unique"));}validate_image(image)?;self.validate_at+=1;return Ok(true);}self.phase="compiling";return Ok(true);}
+     if self.phase=="validating"{self.step_cpu=1;if let Some((key,image))=self.images.get(self.validate_at){if self.images[..self.validate_at].iter().any(|(id,_)|id==key){return Err(PixelEditError::Invalid("Image identifiers must be unique"));}validate_raster_source(image)?;self.validate_at+=1;return Ok(true);}self.phase="compiling";return Ok(true);}
      if self.phase=="compiling"{self.step_cpu=1;let depth=self.frame_len-1;let frame=&self.frames[depth];let layers=layers_at(&self.layers,&self.path[..depth]);if frame.at==layers.len(){if depth==0{if !slot(&mut self.commands,work,alloc)?{return Ok(false);}self.command(Step{depth:0,command:Command::Commit},work,alloc)?;self.total=self.commands.len().checked_mul(self.count).ok_or(PixelEditError::Invalid("Compositing work exceeds numeric limits"))?;self.phase="buffers";return Ok(true);}if frame.end.is_some(){if !slot(&mut self.commands,work,alloc)?{return Ok(false);}let style=self.frames[depth].end.take().ok_or(PixelEditError::Invalid("end absent"))?;self.command(Step{depth,command:Command::End(style)},work,alloc)?;}self.frame_len-=1;return Ok(true);}let at=frame.at;let layer=&layers[at];if self.nodes>=1024{return Err(PixelEditError::Invalid("Layer count exceeds compositor budget"));}if !layer.opacity.is_finite()||!(0.0..=1.0).contains(&layer.opacity){return Err(PixelEditError::Invalid("Invalid layer opacity"));}inverse(layer.transform)?;let world=multiply(frame.world,layer.transform);let inv=inverse(world)?;let active=frame.enabled&&layer.visible&&layer.opacity>0.0;let mask=if let Some(mask)=&layer.mask{if mask.coverage.len()!=validate_extent(mask.width,mask.height)?{return Err(PixelEditError::Invalid("Invalid mask coverage"));}inverse(mask.transform)?;Some(Mask{width:mask.width,height:mask.height,coverage:MaskLease(Arc::clone(&mask.coverage.0)),invert:mask.invert,inverse:inverse(multiply(world,mask.transform))?})}else{None};let style=Style{opacity:layer.opacity,blend:layer.blend,mask};
       match &layer.content{CompositeContent::Pixels(key)=>{let image=self.images.iter().find(|(id,_)|id==key).map(|(_,image)|image).ok_or(PixelEditError::Invalid("Layer image is missing"))?;if active{if !slot(&mut self.commands,work,alloc)?{return Ok(false);}let step=Step{depth,command:Command::Draw{image:image.clone(),inverse:inv,style}};self.command(step,work,alloc)?;}},CompositeContent::Group(_)=>{if depth==32{return Err(PixelEditError::Invalid("Layer nesting exceeds compositor budget"));}if active&&!slot(&mut self.commands,work,alloc)?{return Ok(false);}if active{self.command(Step{depth:depth+1,command:Command::Begin},work,alloc)?;}self.frames[depth].at+=1;self.frames[depth+1]=CompileFrame{at:0,world,enabled:active,end:active.then_some(style)};self.path[depth]=at;self.frame_len+=1;self.max_depth=self.max_depth.max(depth+1);self.nodes+=1;return Ok(true);},CompositeContent::Adjustment{brightness,contrast}=>{if !brightness.is_finite()||!contrast.is_finite()||!(-1.0..=1.0).contains(brightness)||!(-1.0..=1.0).contains(contrast){return Err(PixelEditError::Invalid("Adjustment exceeds allowed range"));}let slope=2.0_f64.powf(contrast*4.0);if active{if !slot(&mut self.commands,work,alloc)?{return Ok(false);}let step=Step{depth,command:Command::Adjust{slope,intercept:(brightness-0.5)*slope+0.5,style}};self.command(step,work,alloc)?;}}}self.frames[depth].at+=1;self.nodes+=1;return Ok(true);
      }
@@ -152,8 +152,8 @@ impl CompositeJob {
                     self.buffers[0][self.offset]=[0.0;4];
                 }
                 Command::Draw {image,inverse,style}=>{
-                    if let Some(at)=index_at(inverse,x,y,image.width,image.height) {
-                        let data=&image.pixels[at*4..at*4+4];let amount=style.opacity*coverage(&style.mask,x,y);
+                    if let Some(at)=index_at(inverse,x,y,image.width(),image.height()) {
+                        let data=image.rgba(at).ok_or(PixelEditError::Invalid("Captured raster sample disappeared"))?;let amount=style.opacity*coverage(&style.mask,x,y);
                         let front=std::array::from_fn(|c|f64::from(data[c])/255.0);
                         self.buffers[step.depth][self.offset]=source_over(target,front,f64::from(data[3])/255.0*amount,style.blend);
                     }

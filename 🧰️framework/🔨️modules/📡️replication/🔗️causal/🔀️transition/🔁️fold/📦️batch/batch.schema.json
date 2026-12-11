@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["maximumItems", "itemCopyBytes", "itemCapacityBytes", "itemReleaseBytes"],
+  "properties": {
+    "maximumItems": { "type": "integer", "minimum": 1 },
+    "itemCopyBytes": { "type": "integer", "minimum": 1 },
+    "itemCapacityBytes": { "type": "integer", "minimum": 1 },
+    "itemReleaseBytes": { "type": "integer", "minimum": 1 }
+  }
+}

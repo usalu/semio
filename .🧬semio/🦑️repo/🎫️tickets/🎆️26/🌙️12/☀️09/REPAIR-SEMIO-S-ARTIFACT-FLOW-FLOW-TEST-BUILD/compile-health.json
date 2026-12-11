@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792601170,
+ "digest": "753ffaf4daf87ab0",
+ "firstError": {
+  "code": "E0432",
+  "target": "test:set-contributions-registry",
+  "message": "unresolved import `semio_s_artifact_flow_flow::editor::flow::commands::set_contributions::install`",
+  "file": "📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️set-contributions/🧪️tests/🧩️registry/🦀️.rs",
+  "line": 8
+ }
+}

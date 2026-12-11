@@ -73,6 +73,7 @@
     "taskLogTailLines": 40,
     "breakRetries": 2,
     "machineWideTargets": ["repo-mcp:install"],
+    "serialLanePrefix": "serial:",
     "maximumFollowerReruns": 2,
     "breakDelayMs": 20000,
     "fingerprintEntries": 50000,
@@ -125,6 +126,7 @@
     "taskLogTailLines",
     "breakRetries",
     "machineWideTargets",
+    "serialLanePrefix",
     "maximumFollowerReruns",
     "breakDelayMs",
     "fingerprintEntries",
@@ -264,6 +266,11 @@
     "maximumFollowerReruns": {
      "type": "integer",
      "minimum": 0
+    },
+    "serialLanePrefix": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Run-dedupe contract: a lane whose name starts with this prefix is a serial lane of capacity one without being listed in sharedCompilerLanes. Every invocation takes the serial lane of its identity (its command line without presentation flags and without the input fingerprint of its plan). The single-flight key (identity plus fingerprint) makes an identical request join the in-flight run (shared output and exit code, cancelling one participant keeps the run while another remains live); a request whose inputs changed since the in-flight run began has another key, queues behind it in the same serial lane and runs afterwards on its own newer snapshot, so edits landed after the first snapshot are never lost and two runs of one identity never overlap."
     },
     "machineWideTargets": {
      "type": "array",

@@ -1,0 +1,35 @@
+{
+  "schema": "semio.original-query-job/1",
+  "format": "SQO1",
+  "byteOrder": "bigEndian",
+  "headerBytes": 20,
+  "fields": [
+    {
+      "name": "document",
+      "lengthBytes": 4,
+      "minimum": 1,
+      "maximum": 256,
+      "encoding": "utf8"
+    },
+    {
+      "name": "link",
+      "lengthBytes": 4,
+      "minimum": 1,
+      "maximum": 256,
+      "encoding": "utf8"
+    },
+    {
+      "name": "pack",
+      "lengthBytes": 4,
+      "minimum": 1,
+      "encoding": "bytes"
+    },
+    {
+      "name": "spr",
+      "lengthBytes": 4,
+      "minimum": 1,
+      "encoding": "bytes"
+    }
+  ],
+  "trailingBytes": false
+}

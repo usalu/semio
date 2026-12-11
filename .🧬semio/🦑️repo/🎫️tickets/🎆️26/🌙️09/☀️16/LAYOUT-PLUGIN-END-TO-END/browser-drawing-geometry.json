@@ -1,0 +1,13 @@
+{
+  "before": "<svg width=\"64\" height=\"48\" xmlns=\"http://www.w3.org/2000/svg\"><defs><clipPath id=\"omitted\"><rect x=\"0\" y=\"0\" width=\"64\" height=\"48\"/></clipPath></defs><rect id=\"page-mark\" x=\"4\" y=\"5\" width=\"12\" height=\"10\" fill=\"#1865ed\"/></svg>",
+  "committed": "<svg width=\"64\" height=\"48\" xmlns=\"http://www.w3.org/2000/svg\"><defs><clipPath id=\"omitted\"><rect x=\"0\" y=\"0\" width=\"64\" height=\"48\"/></clipPath></defs><rect id=\"page-mark\" x=\"4\" y=\"5\" width=\"12\" height=\"10\" fill=\"#1865ed\"/><g id=\"original-shape\" transform=\"translate(2 3)\"><path d=\"M30 12 H42 V20 Z\"/></g></svg>",
+  "reopened": "<svg width=\"64\" height=\"48\" xmlns=\"http://www.w3.org/2000/svg\"><g id=\"reopened-child\" transform=\"translate(2 3)\"><path d=\"M30 12 H42 V20 Z\"/></g><rect fill=\"#1865ed\" height=\"10\" width=\"12\" y=\"5\" x=\"4\"/></svg>",
+  "invalid": "<svg xmlns=\"http://www.w3.org/2000/svg\"><path>",
+  "initialGeometry": [
+    "[\"rect\",[],[[\"x\",\"4\"],[\"y\",\"5\"],[\"width\",\"12\"],[\"height\",\"10\"]]]"
+  ],
+  "committedGeometry": [
+    "[\"path\",[\"translate(2 3)\"],[[\"d\",\"M30 12 H42 V20 Z\"]]]",
+    "[\"rect\",[],[[\"x\",\"4\"],[\"y\",\"5\"],[\"width\",\"12\"],[\"height\",\"10\"]]]"
+  ]
+}

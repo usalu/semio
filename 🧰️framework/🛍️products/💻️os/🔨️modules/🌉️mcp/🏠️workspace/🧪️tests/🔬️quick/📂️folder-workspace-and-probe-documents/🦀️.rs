@@ -187,3 +187,18 @@ fn folder_test_workspace(path: std::path::PathBuf, scopes: Vec<String>) -> Headl
     HeadlessWorkspace::open_folder(path, "agent:test".into(), scopes, empty_catalog(), serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace")
 }
 
+
+#[test]
+fn a_consumed_kind_is_owned_only_by_the_app_whose_dialect_it_is() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/installed-kind-owners.json")).expect("neutral owner vectors");
+    let root = std::env::current_dir().unwrap().ancestors().find(|dir| dir.join("🌎️hub").is_dir()).expect("repo root").to_path_buf();
+    let descriptors: Vec<_> = fixture["descriptors"].as_array().unwrap().iter().map(|path| load_package_descriptor(&root.join(path.as_str().unwrap())).expect("committed descriptor")).collect();
+    let kinds = HeadlessWorkspace::installed_kinds_of(&descriptors);
+    for row in fixture["owners"].as_array().unwrap() {
+        let schema = row["schema"].as_str().unwrap();
+        let owners: std::collections::BTreeSet<(String, String)> = kinds.iter().filter(|kind| kind.schema == schema).map(|kind| (kind.plugin_id.clone(), kind.app_id.clone())).collect();
+        let expected: std::collections::BTreeSet<(String, String)> = row["owners"].as_array().unwrap().iter().map(|owner| (owner[0].as_str().unwrap().into(), owner[1].as_str().unwrap().into())).collect();
+        assert_eq!(owners, expected, "{}", row["id"]);
+        assert!(HeadlessWorkspace::declared_artifact_owner(schema, &kinds).expect("one owner").is_some(), "{}", row["id"]);
+    }
+}

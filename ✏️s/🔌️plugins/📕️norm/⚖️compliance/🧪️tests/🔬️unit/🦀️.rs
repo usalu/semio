@@ -156,6 +156,14 @@ async fn check_report_value_round_trip_matches_fixture() {
     assert_eq!(decoded, report);
     let via_value = CheckReport::from_value(report.to_value()).expect("FromValue");
     assert_eq!(via_value, report);
+    let native_json = semio_framework_pack_json::to_json_string(&report);
+    let native_value: serde_json::Value = serde_json::from_str(&native_json).expect("native JSON");
+    assert_eq!(native_value, fixture);
+    let native_report: CheckReport = semio_framework_pack_json::from_json_str(
+        &fixture.to_string(),
+        semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).expect("decode fixture");
+    assert_eq!(native_report, report);
 }
 
 fn sample_fixture_report() -> CheckReport {

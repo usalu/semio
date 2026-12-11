@@ -1,0 +1,11 @@
+# DIN EN 16798 Duct Leakage Correction
+
+The CEN 2017 final draft §9.8.6.2/Table 19 and final EN 16798-3:2017 Table 19 identify the system airtightness class limits in m³/(s·m²), with the coefficient multiplied by 10⁻³. REHVA independently reproduces the classes and the same SI units. The table maps A–D to ATC 5–2; ATC 6 and 1 are also defined. The test procedure for installed systems is EN 12599. [CEN final draft, page 44](https://admin.eurovent.eu/wp-content/uploads/pg-fil-1701.71-pren-16798-3e.pdf#page=44), [REHVA](https://www.rehva.eu/rehva-journal/chapter/cen-standard-en-16798-32017-on-ventilation-for-non-residential-buildings-performance-requirements).
+
+The calculation now converts coefficients to SI, accepts supported old and new class designations, and returns unverified for unrecognised classes, nonpositive or nonfinite pressure, and negative or nonfinite measured leakage. The result is attributed to the 2017 Part 3 table and uses the air-permeability quantity. Its wording limits the finding to the recorded leakage value; EN 12599 testing evidence is not represented by the present snapshot. This does not resolve the 2026 Part 3 edition gap.
+
+The default and intentionally weak examples were divided by 1000 to preserve their prior SI interpretation and intended pass/fail behavior. Mutation baseline snapshots were adjusted to match the changed default; the duct-edit mutation and its expected result were likewise converted. The language-neutral fixture covers 17 class, SI, boundary, pressure and invalid-basis scenarios; the independent SQLite oracle verifies all 17. A Rust integration test uses the same fixture, with NaN and infinity checks; the native repository test-file run failed before tests under the existing stale-binary-contract during repository reinstall.
+
+The regenerated VE-11/VE-25 trace passed strict Ajv schema validation, unique ID/section coverage, and the generator’s emitted-fragment checks. The code generator CLI cannot import its optional jsonschema dependency in this environment, so rendering and its artifact-emission checks were called separately.
+
+The repository compliance test file also contains the fixture-driven evaluator test. The failed test-file run was bound to an earlier source snapshot; no Rust assertions were executed.

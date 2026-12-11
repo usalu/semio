@@ -58,7 +58,10 @@
     "en1993_buckling_length",
     "en1993_forming_gain",
     "en1993_material_ductility",
-    "en1993_fastened_joint"
+    "en1993_fastened_joint",
+    "en1993_case",
+    "en1993_case_number",
+    "en1993_case_text"
   ],
   "snapshot": {
     "annex": "De",
@@ -573,7 +576,8 @@
     "bucklingLengths": [],
     "formingGains": [],
     "materialDuctility": [],
-    "fastenedJoints": []
+    "fastenedJoints": [],
+    "cases": []
   },
   "controlledOutput": {
     "textBytes": 100000,

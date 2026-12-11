@@ -1,0 +1,9 @@
+# Layout Clock Attribution
+
+The observed exact SVG run has 3,029,372 WASI monotonic clock calls, 3,262,384 operation-clock-us calls, 6,284,055 work units and 8,441 receipts. Function indexes in the served 192 MB core are stripped; no index-to-symbol identity was established. These counts do not prove any particular source site.
+
+Two cached transpile stages exist at `.cache/b/r/m/components/stages/transpile/49dbe5947a24f32bc8e6e435fa1fcf77d2bdcfd3c2a13a3b74bfe3b9146ca540/` and `62fdd546147b168ebd40baf59d8dbfe8fbd184633e29ca827730cb80612630ff/`. Linked and unlinked component ancestors exist under `.cache/b/r/m/components/runs/*/w/*/component.wasm`; identity and symbols were not verified.
+
+Source candidates: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs:184` routes original_job_clock to operation_clock_us; snapshot close also calls that import. `🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/🪜️stride/🦀️.rs:19` implements adaptive ClockStride, initially one, targeting 512 µs and capped at 4096 calls; a fresh stride or a real read after each expensive unit can still approach one import per work unit. Typed operation grant expiration and reactor executor explicitly use this stride, and the source documents prior per-unit WASI imports. `🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs:351` constructs a fresh stride for payload authority; inspect lifetime, begin/restore, and actual read cadence before concluding recalibration is responsible.
+
+Next decisive check: compare the cached component ancestors with the served core, inspect their name sections and function-index correspondence, or obtain a matching unstripped build and profile under the same fixture. Do not equate numerically similar work and clock counts with proof of shared source.

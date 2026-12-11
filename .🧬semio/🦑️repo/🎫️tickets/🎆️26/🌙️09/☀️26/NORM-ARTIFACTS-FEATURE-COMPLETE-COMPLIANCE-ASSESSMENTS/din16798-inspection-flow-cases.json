@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "id": "missing",
+      "supplyM3H": null,
+      "extractM3H": null,
+      "source": "",
+      "expected": "unverified"
+    },
+    {
+      "id": "supply_calculated",
+      "supplyM3H": 1200,
+      "extractM3H": null,
+      "source": "calculated",
+      "expected": "info"
+    },
+    {
+      "id": "extract_measured",
+      "supplyM3H": null,
+      "extractM3H": 1000,
+      "source": "measured",
+      "expected": "info"
+    },
+    {
+      "id": "both_documented",
+      "supplyM3H": 1200,
+      "extractM3H": 1050,
+      "source": "documented",
+      "expected": "info"
+    },
+    {
+      "id": "zero",
+      "supplyM3H": 0,
+      "extractM3H": null,
+      "source": "measured",
+      "expected": "info"
+    },
+    {
+      "id": "negative",
+      "supplyM3H": -1,
+      "extractM3H": null,
+      "source": "measured",
+      "expected": "unverified"
+    },
+    {
+      "id": "unknown_source",
+      "supplyM3H": 1200,
+      "extractM3H": null,
+      "source": "",
+      "expected": "unverified"
+    }
+  ]
+}

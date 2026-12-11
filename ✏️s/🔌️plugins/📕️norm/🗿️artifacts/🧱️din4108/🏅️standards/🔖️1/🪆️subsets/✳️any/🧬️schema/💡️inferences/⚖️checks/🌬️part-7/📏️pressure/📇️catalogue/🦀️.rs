@@ -1,6 +1,6 @@
 //! 📇️ DIN 4108 worked pressure tests under [GModG §26](https://www.gesetze-im-internet.de/geg/__26.html).
 
-use super::{AirflowBasis, PressureTest, PressureTestGap, TestScope, evaluate_pressure_test};
+use super::{AirflowBasis, PressureTest, PressureTestGap, TestScope, VOLUME_METHOD_MAX_M3, evaluate_pressure_test};
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, DesignCase, InputSpec};
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 
@@ -11,8 +11,8 @@ const STANDARD: &str = "GModG";
 const ENTRIES: &[CaseEntry] = &[
     CaseEntry { id: "G26-01", part: STANDARD, clause: "§26(1)–(2)", en: "Airtightness by conditioned volume", de: "Luftdichtheit mit Bezug auf das Luftvolumen", inputs: &["test_protocol", "test_ventilation", "test_volume", "test_pressurisation", "test_depressurisation"], geometry: None },
     CaseEntry { id: "G26-02", part: STANDARD, clause: "§26(1), (3)", en: "Airtightness by envelope area", de: "Luftdichtheit mit Bezug auf die Hüllfläche", inputs: &["test_protocol", "test_ventilation", "test_volume", "test_area", "test_pressurisation", "test_depressurisation"], geometry: None },
-    CaseEntry { id: "G26-03", part: STANDARD, clause: "§26(1)–(4)", en: "Separate non-residential zone test", de: "Getrennter Nachweis einer Nichtwohngebäudezone", inputs: &["test_protocol", "test_zone_basis", "test_ventilation", "test_volume", "test_basis", "test_area", "test_pressurisation", "test_depressurisation"], geometry: None },
-    CaseEntry { id: "G26-04", part: STANDARD, clause: "§26(1), (2), (5)", en: "Documented sample of identical units", de: "Dokumentierte Stichprobe gleichartiger Nutzeinheiten", inputs: &["test_protocol", "test_sample_basis", "test_ventilation", "test_volume", "test_pressurisation", "test_depressurisation"], geometry: None },
+    CaseEntry { id: "G26-03", part: STANDARD, clause: "§26(1)–(4)", en: "Separate non-residential zone test", de: "Getrennter Nachweis einer Nichtwohngebäudezone", inputs: &["test_protocol", "test_zone_basis", "test_ventilation", "test_volume", "test_area", "test_pressurisation", "test_depressurisation"], geometry: None },
+    CaseEntry { id: "G26-04", part: STANDARD, clause: "§26(1)–(3), (5)", en: "Documented sample of identical units", de: "Dokumentierte Stichprobe gleichartiger Nutzeinheiten", inputs: &["test_protocol", "test_sample_basis", "test_ventilation", "test_volume", "test_area", "test_pressurisation", "test_depressurisation"], geometry: None },
 ];
 
 /// 🗂️ Worked airflow tests available in the DIN 4108 catalogue.
@@ -41,8 +41,10 @@ impl CaseCatalogue for Din4108PressureCases {
         let evaluated = pressure_input(entry.id, case).and_then(|test| evaluate_pressure_test(test).map(|result| (test, result)));
         let (test, result) = match evaluated {
             Ok(value) => value,
-            Err(gap) => return vec![check("input", LocalizedCopy::new(entry.en, entry.de)).not_applicable(missing_basis(gap)).build()],
+            Err(gap) => return vec![check("input", LocalizedCopy::new(entry.en, entry.de))
+                .status(CheckStatus::UnverifiedBasis).explanation(missing_basis(gap)).build()],
         };
+        let paragraph = if matches!(test.basis, AirflowBasis::Volume) { "§26(2)" } else { "§26(3)" };
         [
             ("pressurisation", "test_pressurisation", LocalizedCopy::new("Airflow at +50 Pa", "Volumenstrom bei +50 Pa"), test.pressurisation_m3_h, result.pressurisation_passes),
             ("depressurisation", "test_depressurisation", LocalizedCopy::new("Airflow at −50 Pa", "Volumenstrom bei −50 Pa"), test.depressurisation_m3_h, result.depressurisation_passes),
@@ -53,8 +55,8 @@ impl CaseCatalogue for Din4108PressureCases {
                 .utilization(current, maximum)
                 .status(if passes { CheckStatus::Pass } else { CheckStatus::Fail })
                 .explanation(LocalizedCopy::new(
-                    &format!("Measured {measured:.2} m³/h against the maximum {:.2} m³/h. Both pressure directions must meet the limit.", result.limit_m3_h),
-                    &format!("Gemessen {measured:.2} m³/h gegenüber dem Höchstwert {:.2} m³/h. Beide Druckrichtungen müssen den Grenzwert einhalten.", result.limit_m3_h),
+                    &format!("Measured {measured:.2} m³/h against the {paragraph} maximum of {:.2} m³/h. Both pressure directions must meet the limit.", result.limit_m3_h),
+                    &format!("Gemessen {measured:.2} m³/h gegenüber dem Höchstwert nach {paragraph} von {:.2} m³/h. Beide Druckrichtungen müssen den Grenzwert einhalten.", result.limit_m3_h),
                 ));
             if passes {
                 return assessment.build();
@@ -90,10 +92,13 @@ fn pressure_input(entry_id: &str, case: &DesignCase) -> Result<PressureTest, Pre
         "natural" => false,
         _ => return Err(PressureTestGap::VentilationDeclaration),
     };
-    let basis = match (entry_id, text("test_basis")) {
-        ("G26-02", _) | ("G26-03", "area") => AirflowBasis::EnvelopeArea { envelope_area_m2: number("test_area") },
-        ("G26-01" | "G26-04", _) | ("G26-03", "volume") => AirflowBasis::Volume,
-        _ => return Err(PressureTestGap::NormalisationBasis),
+    let volume = number("test_volume");
+    let basis = match entry_id {
+        "G26-01" => AirflowBasis::Volume,
+        "G26-02" => AirflowBasis::EnvelopeArea { envelope_area_m2: number("test_area") },
+        "G26-03" | "G26-04" if volume > VOLUME_METHOD_MAX_M3 => AirflowBasis::EnvelopeArea { envelope_area_m2: number("test_area") },
+        "G26-03" | "G26-04" => AirflowBasis::Volume,
+        _ => return Err(PressureTestGap::UnknownCase),
     };
     let scope = match entry_id {
         "G26-03" => TestScope::NonResidentialZone {
@@ -110,7 +115,7 @@ fn pressure_input(entry_id: &str, case: &DesignCase) -> Result<PressureTest, Pre
     Ok(PressureTest {
         before_completion: confirmed,
         annex_na_confirmed: confirmed,
-        conditioned_volume_m3: number("test_volume"),
+        conditioned_volume_m3: volume,
         mechanical_ventilation,
         pressurisation_m3_h: number("test_pressurisation"),
         depressurisation_m3_h: number("test_depressurisation"),
@@ -125,43 +130,12 @@ fn missing_basis(gap: PressureTestGap) -> LocalizedCopy {
         PressureTestGap::InvalidTestScope => ("Confirm eligibility for separate zone testing or sampling identical units.", "Zulässigkeit einer Zonenprüfung oder Stichprobe gleichartiger Nutzeinheiten bestätigen."),
         PressureTestGap::ConditionedVolume => ("Enter the heated or cooled air volume.", "Das beheizte oder gekühlte Luftvolumen eingeben."),
         PressureTestGap::MeasuredAirflow => ("Enter the measured airflows at +50 Pa and −50 Pa.", "Die gemessenen Volumenströme bei +50 Pa und −50 Pa eingeben."),
-        PressureTestGap::IneligibleAreaMethod => ("The envelope-area method requires a conditioned air volume above 1,500 m³.", "Das Hüllflächenverfahren setzt ein konditioniertes Luftvolumen über 1.500 m³ voraus."),
+        PressureTestGap::IneligibleAreaMethod => ("Use the conditioned-volume case G26-01 for a building with up to 1,500 m³.", "Für ein Gebäude mit bis zu 1.500 m³ den Luftvolumen-Fall G26-01 verwenden."),
+        PressureTestGap::RequiredAreaMethod => ("For more than 1,500 m³, use the envelope-area case G26-02 and enter the measured envelope area.", "Über 1.500 m³ den Hüllflächen-Fall G26-02 verwenden und die ermittelte Hüllfläche eingeben."),
         PressureTestGap::EnvelopeArea => ("Enter the envelope area for the tested subject.", "Die Hüllfläche des geprüften Bereichs eingeben."),
         PressureTestGap::VentilationDeclaration => ("Specify whether the tested subject has mechanical ventilation.", "Angeben, ob der geprüfte Bereich eine raumlufttechnische Anlage hat."),
-        PressureTestGap::NormalisationBasis => ("Select the normalisation method for the tested zone.", "Bezugsgröße für die geprüfte Zone wählen."),
+        PressureTestGap::UnknownCase => ("Select a recognised §26 test case.", "Einen vorgesehenen Prüffall nach §26 wählen."),
     };
     LocalizedCopy::new(en, de)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use semio_s_plugin_norm_compliance::design_case::{evaluate_case, seed};
-
-    #[test]
-    fn pressure_examples_show_both_directions_and_surface_input_gaps() {
-        for entry in Din4108PressureCases::entries() {
-            let mut case = seed::<Din4108PressureCases>(&entry, "example");
-            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
-            assert_eq!(results.len(), 2, "{}", entry.id);
-            assert!(results.iter().all(|row| row.status == CheckStatus::Pass));
-            let test = pressure_input(entry.id, &case).unwrap();
-            let (kind, divisor) = match test.basis {
-                AirflowBasis::Volume => (QuantityKind::VentilationRate, test.conditioned_volume_m3),
-                AirflowBasis::EnvelopeArea { envelope_area_m2 } => (QuantityKind::AirPermeability, envelope_area_m2),
-            };
-            assert_eq!(results[0].computed, Quantity::new(kind, test.pressurisation_m3_h / divisor));
-            assert_eq!(results[1].computed, Quantity::new(kind, test.depressurisation_m3_h / divisor));
-            assert_eq!(results[0].limit.kind, kind);
-            case.values.numbers.insert("test_depressurisation".into(), 50_000.0);
-            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
-            assert_eq!(results[0].status, CheckStatus::Pass);
-            assert_eq!(results[1].status, CheckStatus::Fail);
-            assert!(results[1].remedies.iter().any(|remedy| !remedy.applicable && remedy.target.path.ends_with("numbers[id=test_depressurisation].value")));
-            case.values.texts.insert("test_protocol".into(), "unconfirmed".into());
-            let results = evaluate_case::<Din4108PressureCases>(&case, AnnexChoice::De);
-            assert_eq!(results.len(), 1);
-            assert_eq!(results[0].status, CheckStatus::NotApplicable);
-        }
-    }
-}

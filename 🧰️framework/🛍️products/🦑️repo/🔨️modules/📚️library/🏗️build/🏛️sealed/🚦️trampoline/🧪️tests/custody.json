@@ -1,0 +1,7 @@
+[
+ {"name":"valid","token":true,"group":true,"door":true,"digest":true,"coverage":true,"accepted":true},
+ {"name":"missing pin","token":true,"group":false,"door":true,"digest":true,"coverage":true,"accepted":false},
+ {"name":"wrong door","token":true,"group":true,"door":false,"digest":true,"coverage":true,"accepted":false},
+ {"name":"wrong digest","token":true,"group":true,"door":true,"digest":false,"coverage":true,"accepted":false},
+ {"name":"missing kernel","token":true,"group":true,"door":true,"digest":true,"coverage":false,"accepted":false}
+]

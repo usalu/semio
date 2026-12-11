@@ -90,6 +90,36 @@ test("test outputs map all task identities to a fixed finite lease set",()=>{con
 /** 📏️ The bytes a run directory really allocates, counted the way the retention policy counts them. */
 function allocatedBytes(path:string):number{const status=lstatSync(path);return status.isDirectory()?status.blocks*512+readdirSync(path).reduce((sum,name)=>sum+allocatedBytes(join(path,name)),0):status.blocks*512;}
 
+test("a finished run's bulky leftovers are swept while its results stay, and a dry run keeps everything",async()=>withBuildTestInvocationV1(async original=>{
+ const taskOf=(scope:string)=>createHash("sha256").update(scope).digest("hex").slice(0,24),shardOf=(scope:string)=>repositoryTestRunShardV1(taskOf(scope));
+ expect(storageSchema.definitions.Protocol.const.bulkyChildren).toEqual(fixture.retention.bulky.swept);
+ for(let attempt=0;attempt<8;attempt+=1){
+  const stamp=process.pid+"-"+Date.now()+"-"+attempt,scope="law/sweep-"+stamp;let driver="law/sweep-driver-"+stamp;
+  for(let salt=0;shardOf(driver)===shardOf(scope);salt+=1)driver="law/sweep-driver-"+stamp+"-"+salt;
+  const task=taskOf(scope);let output="";
+  try{
+   await environment({SEMIO_TEST_OUTPUT_SCOPE:scope},()=>withRepositoryTestArtifactsV1(root,original,artifactEntryControlV1(original,"test:artifact-entry",0),async()=>{output=testCacheRoot(root);for(const child of [...fixture.retention.bulky.swept,"results","reports"]){mkdirSync(join(output,child,"deep"),{recursive:true});writeFileSync(join(output,child,"deep","bytes"),Buffer.alloc(65536,1));}}));
+   for(const child of fixture.retention.bulky.swept)expect(existsSync(join(output,child)),"the run's own end sweeps "+child).toBe(false);
+   for(const child of fixture.retention.bulky.kept)expect(existsSync(join(output,child)),child).toBe(true);
+   const policy={version:1 as const,maximumRetainedBytes:1<<30,maximumRuns:64},calm=()=>({total:10_000,free:9_000});
+   const outcomes=await environment({SEMIO_TEST_OUTPUT_SCOPE:driver},()=>withRepositoryTestArtifactsV1(root,original,artifactEntryControlV1(original,"test:artifact-entry",0),async phase=>{
+    for(const child of fixture.retention.bulky.swept){mkdirSync(join(output,child,"deep"),{recursive:true});writeFileSync(join(output,child,"deep","bytes"),Buffer.alloc(65536,1));}
+    const dry=await retainRepositoryTestArtifactsV1(root,original,phase,policy,[task],{dryRun:true,volume:calm});
+    const dryKept=[...fixture.retention.bulky.swept,...fixture.retention.bulky.kept].map(child=>existsSync(join(output,child)));
+    const real=await retainRepositoryTestArtifactsV1(root,original,phase,policy,[task],{volume:calm});
+    return {dry,dryKept,real,present:Object.fromEntries([...fixture.retention.bulky.swept,...fixture.retention.bulky.kept].map(child=>[child,existsSync(join(output,child))]))};
+   }));
+   if(outcomes.dry.held.length||outcomes.real.held.length||outcomes.dry.swept.length===0)continue;
+   expect(outcomes.dry.swept.sort()).toEqual(fixture.retention.bulky.swept.map(child=>join(output,child)).sort());expect(outcomes.dryKept.every(Boolean)).toBe(true);expect(outcomes.dry.removed).toEqual([]);
+   expect(outcomes.real.removed).toEqual([]);expect(outcomes.real.freedBytes).toBeGreaterThanOrEqual(2*65536);
+   for(const child of fixture.retention.bulky.swept)expect(outcomes.present[child],child).toBe(false);
+   for(const child of fixture.retention.bulky.kept)expect(outcomes.present[child],child).toBe(true);
+   return;
+  }finally{rmSync(join(root,".cache/b/o/m/tests",task),{recursive:true,force:true});}
+ }
+ throw Error("every attempt met a peer holding the task shard of the run: the host is too busy to judge retention");
+}),120000);
+
 test("ended test runs are retired oldest first above the high-water mark, a dry run keeps them and reports in German",async()=>withBuildTestInvocationV1(async original=>{
  const taskOf=(scope:string)=>createHash("sha256").update(scope).digest("hex").slice(0,24),shardOf=(scope:string)=>repositoryTestRunShardV1(taskOf(scope));
  for(let attempt=0;attempt<8;attempt+=1){

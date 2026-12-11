@@ -406,59 +406,13 @@ fn check_geometry_ports_and_bindings(
 ) {
     if obj.ports.is_empty() {
         *port_fail += 1;
-        report.push(fail(
-            format!("iso16757.2.5.4.ports.{id}"),
-            "2",
-            "5.4",
+        report.push(assess(
+            format!("iso16757.2.5.4.ports.{id}"), "2", "5.4",
             subject(id, format!("geometry.objects.{id}.ports"), id, id),
             copy("Connection ports", "Anschlusspunkte"),
-            copy(
-                format!("Geometry '{id}' declares no connection ports."),
-                format!("Geometrie '{id}' deklariert keine Anschlusspunkte."),
-            ),
-            vec![Remedy {
-                target: subject(id, format!("geometry.objects.{id}.ports"), id, id),
-                current: q_dim(0.0),
-                required: q_dim(1.0),
-                bound: RemedyBound::AtLeast,
-                options: Vec::new(),
-                action: copy(
-                    format!("Add at least one PortDefinition on '{id}' with non-zero direction and medium."),
-                    format!("Mindestens eine PortDefinition an '{id}' mit nicht-nuller Richtung und Medium hinzufügen."),
-                ),
-                applicable: false,
-            }],
+            copy("No ports are declared; whether this product needs ports is not established.", "Es sind keine Anschlüsse deklariert; ob dieses Produkt Anschlüsse benötigt, ist nicht nachgewiesen."),
+            CheckStatus::UnverifiedBasis, q_dim(0.0), q_dim(0.0), Vec::new(),
         ));
-    } else {
-        for (_pi, port) in obj.ports.iter().enumerate() {
-            let dir_len = (port.direction[0].powi(2) + port.direction[1].powi(2) + port.direction[2].powi(2)).sqrt();
-            if dir_len < 1e-9 || port.medium.trim().is_empty() || port.port_type.trim().is_empty() {
-                *port_fail += 1;
-                report.push(fail(
-                    format!("iso16757.2.5.4.port.{id}.{}", port.id),
-                    "2",
-                    "5.4",
-                    subject(&port.id, format!("geometry.objects.{id}.ports[id={}]", port.id), &port.id, &port.id),
-                    copy("Port direction and medium", "Port-Richtung und Medium"),
-                    copy(
-                        format!("Port '{}' on '{id}' needs non-zero direction, medium and portType.", port.id),
-                        format!("Port '{}' an '{id}' braucht nicht-nulle Richtung, Medium und portType.", port.id),
-                    ),
-                    vec![Remedy {
-                        target: subject(&port.id, format!("geometry.objects.{id}.ports[id={}].direction", port.id), &port.id, &port.id),
-                        current: q_len(dir_len),
-                        required: q_len(1.0),
-                        bound: RemedyBound::AtLeast,
-                        options: vec!["water".into(), "air".into(), "refrigerant".into()],
-                        action: copy(
-                            format!("Set port '{}' direction to a unit vector and provide medium/portType.", port.id),
-                            format!("Richtung von Port '{}' auf Einheitsvektor setzen und medium/portType angeben.", port.id),
-                        ),
-                        applicable: true,
-                    }],
-                ));
-            }
-        }
     }
 
     for (param, binding) in obj.parameter_bindings.iter() {
@@ -835,46 +789,19 @@ fn check_object_ports(report: &mut CheckReport, id: &str, obj: &semio_s_artifact
                 Vec::new(),
             ));
         }
-        let dir_n = (port.direction[0].powi(2) + port.direction[1].powi(2) + port.direction[2].powi(2)).sqrt();
-        let ok_dir = (dir_n - 1.0).abs() < 1e-3;
-        if !ok_dir {
-            report.push(fail(
-                format!("iso16757.2.6.1.portDir.{id}.{}", port.id),
-                "2",
-                "6.1",
-                subject(id, format!("geometry.objects.{id}.ports[id={}].direction", port.id), id, id),
-                copy("Port direction unit vector", "Anschluss-Richtungs-Einheitsvektor"),
-                copy(
-                    format!("Port '{}' direction magnitude is {dir_n:.4}, expected 1.0.", port.id),
-                    format!("Anschluss '{}' Richtungbetrag ist {dir_n:.4}, erwartet 1.0.", port.id),
-                ),
-                vec![Remedy {
-                    target: subject(id, format!("geometry.objects.{id}.ports[id={}].direction[0]", port.id), id, id),
-                    current: q_dim(dir_n),
-                    required: q_dim(1.0),
-                    bound: RemedyBound::Exactly,
-                    options: vec![],
-                    action: copy("Normalize port.direction to a unit vector.", "port.direction auf einen Einheitsvektor normalisieren."),
-                    applicable: true,
-                }],
-            ));
-        } else {
-            report.push(assess(
-                format!("iso16757.2.6.1.portDir.{id}.{}", port.id),
-                "2",
-                "6.1",
-                subject(id, format!("geometry.objects.{id}.ports[id={}].direction", port.id), id, id),
-                copy("Port direction unit vector", "Anschluss-Richtungs-Einheitsvektor"),
-                copy(
-                    format!("Port '{}' direction is a unit vector (|dir|={dir_n:.4}).", port.id),
-                    format!("Anschluss '{}' Richtung ist ein Einheitsvektor (|dir|={dir_n:.4}).", port.id),
-                ),
-                CheckStatus::Pass,
-                q_dim(dir_n),
-                q_dim(1.0),
-                Vec::new(),
-            ));
-        }
+        let valid = port_placement_valid(port.position, port.direction);
+        report.push(assess(
+            format!("iso16757.5.5.portPlacement.{id}.{}", port.id), "5", "5.5",
+            subject(id, format!("geometry.objects.{id}.ports[id={}]", port.id), id, id),
+            copy("Port position and direction", "Anschlussposition und -richtung"),
+            if valid {
+                copy("The recorded position is finite and the direction is finite and nonzero. Separate symbolic and shape placements are not established by this check.", "Die erfasste Position ist endlich und die Richtung endlich und ungleich null. Getrennte symbolische und Formpositionen werden durch diese Prüfung nicht nachgewiesen.")
+            } else {
+                copy("The port position must be finite and its direction finite and nonzero.", "Die Anschlussposition muss endlich und ihre Richtung endlich und ungleich null sein.")
+            },
+            if valid { CheckStatus::Pass } else { CheckStatus::Fail },
+            q_dim(if valid { 1.0 } else { 0.0 }), q_dim(1.0), Vec::new(),
+        ));
         if port.medium.trim().is_empty() || port.port_type.trim().is_empty() {
             report.push(fail(
                 format!("iso16757.2.6.1.portMeta.{id}.{}", port.id),
@@ -913,6 +840,41 @@ fn check_object_ports(report: &mut CheckReport, id: &str, obj: &semio_s_artifact
                 q_len(pos_n),
                 Vec::new(),
             ));
+        }
+    }
+}
+
+/// 📍️ Checks whether coordinates describe a finite position and a direction.
+fn port_placement_valid(position: [f64; 3], direction: [f64; 3]) -> bool {
+    position.iter().all(|value| value.is_finite())
+        && direction.iter().all(|value| value.is_finite())
+        && direction.iter().any(|value| *value != 0.0)
+}
+
+#[cfg(test)]
+mod port_placement_tests {
+    use super::port_placement_valid;
+
+    #[test]
+    fn report_checks_the_recorded_position_and_direction() {
+        let mut document = super::Iso16757Snapshot::default();
+        let object = document.geometry.objects.values_mut().find(|object| !object.ports.is_empty()).unwrap();
+        object.ports[0].direction = [2.0, 0.0, 0.0];
+        let mut report = super::CheckReport::default();
+        super::check_object_ports(&mut report, "fixture", object);
+        assert_eq!(report.checks.iter().find(|check| check.id.starts_with("iso16757.5.5.portPlacement.")).unwrap().status, super::CheckStatus::Pass);
+        object.ports[0].position[0] = f64::INFINITY;
+        let mut report = super::CheckReport::default();
+        super::check_object_ports(&mut report, "fixture", object);
+        assert_eq!(report.checks.iter().find(|check| check.id.starts_with("iso16757.5.5.portPlacement.")).unwrap().status, super::CheckStatus::Fail);
+    }
+
+    #[test]
+    fn placement_cases() {
+        for line in include_str!("port-placement.tsv").lines() {
+            let fields: Vec<_> = line.split('\t').collect();
+            let values: Vec<f64> = fields[1..7].iter().map(|value| value.parse().unwrap()).collect();
+            assert_eq!(port_placement_valid([values[0], values[1], values[2]], [values[3], values[4], values[5]]), fields[7] == "true", "{}", fields[0]);
         }
     }
 }

@@ -1,0 +1,14 @@
+id	bolts	basis	source	d0	p1	e2	t	anet	fu	gamma	expected
+one	one	confirmed	calc	0.022	-	0.04	0.01	-	400000000	1.25	185600
+two-min	two	confirmed	calc	0.022	0.055	-	-	0.001	400000000	1.25	128000
+two-mid	two	confirmed	calc	0.022	0.0825	-	-	0.001	400000000	1.25	176000
+two-max	two	confirmed	calc	0.022	0.11	-	-	0.001	400000000	1.25	224000
+three-min	three-plus	confirmed	calc	0.022	0.055	-	-	0.001	400000000	1.25	160000
+three-mid	three-plus	confirmed	calc	0.022	0.0825	-	-	0.001	400000000	1.25	192000
+three-max	three-plus	confirmed	calc	0.022	0.11	-	-	0.001	400000000	1.25	224000
+above	three-plus	confirmed	calc	0.022	0.22	-	-	0.001	400000000	1.25	224000
+unconfirmed	two	unconfirmed	calc	0.022	0.055	-	-	0.001	400000000	1.25	-
+no-source	two	confirmed	-	0.022	0.055	-	-	0.001	400000000	1.25	-
+missing-area	two	confirmed	calc	0.022	0.055	-	-	-	400000000	1.25	-
+invalid-edge	one	confirmed	calc	0.022	-	0.011	0.01	-	400000000	1.25	-
+zero-gamma	one	confirmed	calc	0.022	-	0.04	0.01	-	400000000	0	-

@@ -8,6 +8,12 @@
     "mobile"
   ],
   "windowKindPattern": "norm-vdi3805-<role>",
+  "sheetPublications": [
+    { "sheet": 34, "locale": "en", "status": "project", "edition": null, "draft": null },
+    { "sheet": 37, "locale": "en", "status": "checked", "edition": "2011-11", "draft": "2022-11 · Indirectly heated and cooled air heaters/fan coils and decentralized façade ventilation units" },
+    { "sheet": 36, "locale": "de", "status": "Entwurf", "edition": "2026-01", "draft": null },
+    { "sheet": 37, "locale": "de", "status": "geprüft", "edition": "2011-11", "draft": "2022-11 · Indirekt beheizte und gekühlte Lufterhitzer/Fan-Coils und dezentrale Fassadenlüftungsgeräte" }
+  ],
   "modes": [
     {
       "id": "sheets",

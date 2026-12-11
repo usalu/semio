@@ -63,3 +63,19 @@ fn a_quoted_receiving_scope_over_a_held_scope_is_never_served_less_capacity_than
  if let Some(grant)=served{assert!(grant.maximum_capacity_bytes>=quote.0.maximum_capacity_bytes,"a quoted scope was served {grant:?} for a capacity quote of {}",quote.0.maximum_capacity_bytes)}
  close(caller,decoder);
 }
+
+/// 🪣️ A receiving scope opened over a held scope is served every axis it quotes with `exact`, never a shrunken grant whose first action nobody can fund.
+#[test]
+fn an_exact_receiving_scope_over_a_held_scope_is_served_every_axis_it_quotes(){
+ let quote=(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:8240,maximum_release_bytes:4312,maximum_depth:4},4097);
+ let mut caller=caller();let mut decoder=caller.admitted_decoder();let funded=caller.fuel_remaining();
+ assert!(offered(&mut caller,&mut decoder,RetirementDemand::default()).is_some(),"the held scope never opened");
+ let mut served=None;
+ for _ in 0..funded.min(64){
+  measured(&mut caller,&mut decoder,|cx|{let mut out=None;account(cx,|cx|cx.with_native_receiving_exact(&mut out,quote,|_,grant|{served=Some(grant);Ok(())}))?;account(cx,|_|drop(out));if served.is_some(){cx.consume_receiving_retained(cx.receiving_issued_grant().unwrap(),RetainedCloneProgress::default())?;}Ok(())});
+  if served.is_some(){break}
+ }
+ let grant=served.expect("an exact scope over a held scope never opened");
+ assert!(grant.maximum_items>=quote.0.maximum_items&&grant.maximum_copy_bytes>=quote.0.maximum_copy_bytes&&grant.maximum_capacity_bytes>=quote.0.maximum_capacity_bytes&&grant.maximum_release_bytes>=quote.0.maximum_release_bytes&&grant.maximum_depth>=quote.0.maximum_depth,"an exact scope was served {grant:?} for the quote {:?}",quote.0);
+ close(caller,decoder);
+}

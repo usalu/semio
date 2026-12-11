@@ -44,11 +44,3 @@ mod live;
 
 #[path = "🧪️laws/🦀️.rs"]
 mod laws;
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "🧪️tests/⏱️latency/🦀️.rs"]
-mod latency;

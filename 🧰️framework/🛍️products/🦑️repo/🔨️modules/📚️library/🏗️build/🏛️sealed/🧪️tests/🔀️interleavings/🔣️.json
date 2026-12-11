@@ -2119,10 +2119,9 @@
     ]
    ],
    "expected": {
-    "current": "B",
+    "current": "C",
     "blocked": null,
     "captures": {
-     "B": 1,
      "C": 1
     },
     "results": [
@@ -2135,8 +2134,8 @@
       "label": "B"
      },
      {
-      "status": "promoted",
-      "label": "B"
+      "status": "served",
+      "label": "C"
      }
     ],
     "lockFree": true
@@ -3111,16 +3110,15 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "A",
     "blocked": null,
     "captures": {
-     "A": 1,
-     "C": 1
+     "A": 1
     },
     "results": [
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "A"
      },
      {
       "status": "promoted",
@@ -5922,16 +5920,15 @@
     ]
    ],
    "expected": {
-    "current": "A",
+    "current": "B",
     "blocked": null,
     "captures": {
-     "A": 1,
      "B": 1
     },
     "results": [
      {
-      "status": "promoted",
-      "label": "A"
+      "status": "served",
+      "label": "B"
      },
      {
       "status": "promoted",
@@ -8072,11 +8069,10 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "A",
     "blocked": null,
     "captures": {
-     "A": 1,
-     "C": 1
+     "A": 1
     },
     "results": [
      {
@@ -8084,8 +8080,8 @@
       "label": "A"
      },
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "A"
      }
     ],
     "lockFree": true
@@ -11130,11 +11126,10 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "A",
     "blocked": null,
     "captures": {
-     "A": 1,
-     "C": 1
+     "A": 1
     },
     "results": [
      {
@@ -11142,12 +11137,12 @@
       "label": "A"
      },
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "A"
      },
      {
       "status": "served",
-      "label": "C"
+      "label": "A"
      }
     ],
     "lockFree": true
@@ -13270,10 +13265,9 @@
    ],
    "expected": {
     "current": "B",
-    "blocked": "X",
+    "blocked": null,
     "captures": {
-     "B": 1,
-     "X": 1
+     "B": 1
     },
     "results": [
      {
@@ -13281,7 +13275,7 @@
       "label": "B"
      },
      {
-      "status": "blocked",
+      "status": "served",
       "label": "B"
      }
     ],
@@ -15984,17 +15978,16 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "B",
     "blocked": null,
     "captures": {
-     "B": 1,
-     "C": 1
+     "B": 1
     },
     "results": [
      null,
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "B"
      },
      {
       "status": "promoted",
@@ -17302,17 +17295,16 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "B",
     "blocked": null,
     "captures": {
-     "B": 1,
-     "C": 1
+     "B": 1
     },
     "results": [
      null,
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "B"
      },
      {
       "status": "promoted",
@@ -19236,11 +19228,10 @@
     ]
    ],
    "expected": {
-    "current": "B",
+    "current": "A",
     "blocked": null,
     "captures": {
-     "A": 1,
-     "B": 1
+     "A": 1
     },
     "results": [
      {
@@ -19248,8 +19239,8 @@
       "label": "A"
      },
      {
-      "status": "promoted",
-      "label": "B"
+      "status": "served",
+      "label": "A"
      }
     ],
     "lockFree": true
@@ -24429,10 +24420,9 @@
    ],
    "expected": {
     "current": "C",
-    "blocked": "X",
+    "blocked": null,
     "captures": {
-     "C": 1,
-     "X": 1
+     "C": 1
     },
     "results": [
      null,
@@ -24441,7 +24431,7 @@
       "label": "C"
      },
      {
-      "status": "blocked",
+      "status": "served",
       "label": "C"
      }
     ],
@@ -26657,15 +26647,14 @@
    ],
    "expected": {
     "current": "A",
-    "blocked": "X",
+    "blocked": null,
     "captures": {
-     "A": 1,
-     "X": 1
+     "A": 1
     },
     "results": [
      null,
      {
-      "status": "blocked",
+      "status": "served",
       "label": "A"
      },
      {
@@ -28530,16 +28519,15 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "A",
     "blocked": null,
     "captures": {
-     "A": 1,
-     "C": 1
+     "A": 1
     },
     "results": [
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "A"
      },
      {
       "status": "promoted",
@@ -29178,14 +29166,13 @@
    ],
    "expected": {
     "current": "B",
-    "blocked": "X",
+    "blocked": null,
     "captures": {
-     "B": 1,
-     "X": 1
+     "B": 1
     },
     "results": [
      {
-      "status": "blocked",
+      "status": "served",
       "label": "B"
      },
      {
@@ -29387,20 +29374,19 @@
     ]
    ],
    "expected": {
-    "current": "C",
+    "current": "B",
     "blocked": null,
     "captures": {
-     "B": 1,
-     "C": 1
+     "B": 1
     },
     "results": [
      {
-      "status": "promoted",
-      "label": "C"
+      "status": "served",
+      "label": "B"
      },
      {
       "status": "served",
-      "label": "C"
+      "label": "B"
      },
      {
       "status": "promoted",

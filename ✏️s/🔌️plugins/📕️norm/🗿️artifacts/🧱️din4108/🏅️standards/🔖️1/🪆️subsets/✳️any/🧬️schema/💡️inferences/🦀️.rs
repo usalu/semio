@@ -345,7 +345,7 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
     }
 
     if scope.part("airtightness") {
-        report.push(part_7::check_airtightness(document.airtightness_n50, document.has_mechanical_ventilation));
+        report.push(part_7::record_airtightness(document.airtightness_n50));
     }
     for (_, bridge) in document.thermal_bridges.iter().enumerate().filter(|(i, _)| scope.admits("thermalBridges", *i)) {
         report.push(bb_2::check_bridge_category(bridge));
@@ -353,7 +353,14 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
     for (_, row) in document.cases.iter().enumerate().filter(|(index, _)| scope.admits("cases", *index)) {
         use semio_s_plugin_norm_compliance::design_case::{DesignCase, evaluate_case};
         use semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases;
-        for check in evaluate_case::<Din4108Cases>(&DesignCase::from(row), semio_s_plugin_norm_compliance::AnnexChoice::De) {
+        let mut case = DesignCase::from(row);
+        if case.entry_id == part_3::catalogue::DRYING_RESERVE_ENTRY {
+            let linked = case.values.texts.get("reserve_element").is_some_and(|id| document.elements.iter().filter(|element| &element.id == id).count() == 1);
+            if !linked {
+                case.values.texts.remove("reserve_basis");
+            }
+        }
+        for check in evaluate_case::<Din4108Cases>(&case, semio_s_plugin_norm_compliance::AnnexChoice::De) {
             report.push(check);
         }
     }

@@ -1,0 +1,7 @@
+# ISO 16757 port placement assessment
+
+ISO 16757-5:2025 §5.5 requires port position and direction and independently established symbolic and shape placements. The publicly accessible publisher text is [ISO 16757-5:2025](https://standards.iteh.ai/catalog/standards/iso/11cac163-1770-4de9-b913-b5642ae60766/iso-16757-5-2025); the [ISO catalogue](https://www.iso.org/standard/85071.html) confirms the edition and scope. The model already records three-coordinate position and direction arrays.
+
+The report now checks finite coordinates and a finite nonzero direction, without requiring the direction magnitude to equal one. This follows the minimum mathematical representation of a position and direction; it does not assess orientation conventions or independently placed symbolic and shape ports. No declared ports is now unverified instead of an automatic failure: the model does not establish whether the product actually has ports. Other existing medium and type checks remain outside this assessment.
+
+Seven language-neutral cases include non-unit, smallest positive and very large directions, zero, NaN and infinity. `python3 verify-iso16757-port-placement.py` extracted the production predicate, compiled it with the pinned Rust compiler and compared all seven cases with SQLite: all agreed. An in-crate report test checks both an accepted non-unit direction and an invalid position. The in-crate test has not been run because consolidated native builds are already active. The canonical spec-trace generator regenerated the Rust twin after ISO-18 was added.

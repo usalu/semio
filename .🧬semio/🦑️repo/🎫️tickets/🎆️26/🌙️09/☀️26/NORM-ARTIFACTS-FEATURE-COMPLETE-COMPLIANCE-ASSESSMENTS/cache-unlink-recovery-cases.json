@@ -1,0 +1,10 @@
+[
+  {"platform":"darwin","code":"EACCES","entry":"file","mode":292,"calls":["unlink"],"error":"EACCES"},
+  {"platform":"linux","code":"EPERM","entry":"link","mode":511,"calls":["unlink"],"error":"EPERM"},
+  {"platform":"win32","code":"EPERM","entry":"link","mode":511,"calls":["unlink","lstat"],"error":"EPERM"},
+  {"platform":"win32","code":"EACCES","entry":"directory","mode":493,"calls":["unlink","lstat"],"error":"EACCES"},
+  {"platform":"win32","code":"EPERM","entry":"file","mode":292,"calls":["unlink","lstat","chmod:420","unlink"],"error":null},
+  {"platform":"win32","code":"EBUSY","entry":"file","mode":420,"calls":["unlink","lstat","unlink"],"error":null},
+  {"platform":"win32","code":"EACCES","entry":"gone","mode":0,"calls":["unlink","lstat"],"error":null},
+  {"platform":"linux","code":"ENOENT","entry":"gone","mode":0,"calls":["unlink"],"error":null}
+]

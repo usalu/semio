@@ -3,7 +3,7 @@ use semio_framework_job::OriginalRetirementPump;
 use semio_framework_test_fixtures::fixture_text;
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
 use semio_framework_value::{retirement::controlled::ControlledRetirement, RetainedCloneGrant, RetainedWorkPoll};
-use semio_s_artifact_draw_drawing_editor::clipboard_job::metadata::Table;
+use semio_s_artifact_draw_drawing_editor_interaction::clipboard::metadata::Table;
 
 #[test]
 fn clipboard_metadata_replays_neutral_json_patch_membership_and_exact_backing() {

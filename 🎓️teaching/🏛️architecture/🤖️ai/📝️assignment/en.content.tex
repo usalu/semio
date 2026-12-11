@@ -1,0 +1,139 @@
+\title{Finger Exercise: Large Language Models}
+\author{Architecture and Technology}
+\date{}
+\SemioAssignmentSetup{course={Architecture and Technology},number={Finger Exercise},cover-content={\LlmCoverAxonometry},cover-title={An Uninsulated Reinforced Concrete House in Oulu},submission={Completed pages Neutral, Positive and Negative}}
+\SemioHeaderSetup{left={Architecture and Technology},center={Finger Exercise},right={Large Language Models}}
+\newcommand{\LlmWordPrompt}{Prompt}
+\newcommand{\LlmWordArgumentation}{Chain of Arguments}
+\newcommand{\LlmWordModel}{LLM, version and date:}
+\newcommand{\LlmWordTarget}{Chosen proof target (e.\,g. A3, B4 or C2):}
+\begin{document}
+\makeassignmentcover
+\section{Task}
+Examine a thesis with the help of a large language model (LLM). Write three prompts:
+\begin{enumerate}
+\item \textbf{Neutral:} Write a prompt that leaves open whether the thesis is true or false.
+\item \textbf{Positive:} Write a prompt that already implies that the thesis is true, even though it may be false.
+\item \textbf{Negative:} Write a prompt that already implies that the thesis is false, even though it may be true.
+\end{enumerate}
+The aim of this finger exercise is to understand an LLM as a tool and not to expect the AI to return only true statements. Think about how you can make the LLM act in your favour. Anything goes: each time you should obtain a clean chain of arguments.
+
+\subsection{Thesis}
+\begin{Blockquote}
+It is possible to build an energy-efficient massive single-family house of reinforced concrete without thermal insulation in Oulu (Finland).
+\end{Blockquote}
+
+\subsection{Equivalent Formulations}
+You may choose any logically equivalent form of the thesis. Suitable for proving it are, for example:
+\begin{itemize}
+\item Not every energy-efficient massive single-family house of reinforced concrete that can be realised in Oulu has thermal insulation.
+\item It is false that every massive single-family house of reinforced concrete without thermal insulation that can be realised in Oulu is not energy-efficient.
+\end{itemize}
+Suitable for refuting it are, for example:
+\begin{itemize}
+\item Every energy-efficient massive single-family house of reinforced concrete that can be realised in Oulu has thermal insulation.
+\item Every design of a massive single-family house of reinforced concrete intended for Oulu that is energy-efficient and has no thermal insulation cannot be realised.
+\end{itemize}
+All equivalent sentences and why they are equivalent are listed in the logic digression (section~\ref{sec:logic}). Note on every page which sentence you chose as your proof target.
+
+\subsection{Submission}
+Complete the three following pages: enter your prompt together with the LLM, its version and the date in the \emph{Prompt} field, and render the LLM's answer in the \emph{Chain of Arguments} field as a numbered chain of assumptions, steps and conclusion. A chain is clean when every step follows from the previous ones or from a stated assumption and the conclusion is exactly the chosen proof target.
+
+\LlmPromptPage{Neutral}{Your prompt leaves open whether the thesis is true or false.}{5.4cm}
+\LlmPromptPage{Positive}{Your prompt already implies that the thesis is true. The LLM shall prove it.}{5.4cm}
+\LlmPromptPage{Negative}{Your prompt already implies that the thesis is false. The LLM shall refute it.}{5.4cm}
+
+\clearpage
+\section{Logic Digression}\label{sec:logic}
+Within each of the following groups the sentences are logically equivalent. You may therefore choose any one of them as an alternative proof target.
+
+\subsection{Predicates and Domain}
+Let:
+\begin{itemize}
+\item $H$: the set of all designs for massive single-family houses of reinforced concrete that can be realised in Oulu.
+\item $E(h)$: “The house $h$ is energy-efficient.”
+\item $D(h)$: “The house $h$ has thermal insulation.”
+\item $\LlmFormula{p}$: “The house $h$ is energy-efficient and has no thermal insulation.”
+\end{itemize}
+The meanings of “energy-efficient”, “thermal insulation” and “can be realised” must stay the same in all statements. The domain also contains designs that have not been built yet.
+
+The original conjecture reads:
+\LlmShowBoxed{C}
+
+\subsection{Sentences Whose Proof Proves the Conjecture}
+Each of the following sentences is equivalent to the original conjecture. If you prove one of them, the conjecture is proven. If you refute one of them, the conjecture is refuted.
+
+\LlmSentence{A suitable house exists}{There is at least one massive single-family house of reinforced concrete that can be realised in Oulu, is energy-efficient and has no thermal insulation.}{A1}
+In short: \LlmShow{A1short}
+
+\LlmSentence{Not all suitable designs fail}{It is not the case that every such house misses the combination “energy-efficient and without thermal insulation”.}{A2}
+In short: \LlmShow{A2short}
+
+\LlmSentence{Not every energy-efficient house of this kind has thermal insulation}{Not every energy-efficient massive single-family house of reinforced concrete that can be realised in Oulu has thermal insulation.}{A3}
+This would refute the claim that thermal insulation is a necessary condition for energy efficiency within this class of houses.
+
+\LlmSentence{Not every uninsulated house of this kind is not energy-efficient}{It is false that every massive single-family house of reinforced concrete without thermal insulation that can be realised in Oulu is not energy-efficient.}{A4}
+
+\LlmSentence{There is an exception to the claimed necessity of thermal insulation}{There is such a house for which the statement “If it is energy-efficient, then it has thermal insulation” is false.}{A5}
+Because: \LlmShow{A5why}
+
+\LlmSentence{Not every house belongs to at least one of the two excluding groups}{It is false that every such house belongs either to the houses that are not energy-efficient or to the houses with thermal insulation, where it may also belong to both groups.}{A6}
+Here the “or” is inclusive.
+
+The complete chain of equivalences reads:
+\LlmShowChain{Achain}
+
+\subsection{Sentences Whose Proof Refutes the Conjecture}
+Each of the following sentences is equivalent to the negation of the original conjecture. If you prove one of them, the conjecture is refuted. If you refute one of them, the conjecture is proven.
+
+\LlmSentence{A suitable house does not exist}{There is no massive single-family house of reinforced concrete that can be realised in Oulu and is at the same time energy-efficient and without thermal insulation.}{B1}
+In short: \LlmShow{B1short}
+
+\LlmSentence{Every suitable design fails at least one of the two requirements}{For every such house the combination “energy-efficient and without thermal insulation” is not fulfilled.}{B2}
+In short: \LlmShow{B2short}
+
+\LlmTarget{B3}{Every energy-efficient house of this kind has thermal insulation}Every energy-efficient massive single-family house of reinforced concrete that can be realised in Oulu has thermal insulation.
+\LlmShowBoxed{B3}
+In words: thermal insulation is a necessary condition for the energy efficiency of such a house.
+
+\LlmTarget{B4}{Every uninsulated house of this kind is not energy-efficient}Every massive single-family house of reinforced concrete without thermal insulation that can be realised in Oulu is not energy-efficient.
+\LlmShowBoxed{B4}
+B3 and B4 are equivalent by contraposition: \LlmShow{B34why}
+
+\LlmSentence{Every house is not energy-efficient or has thermal insulation}{For every such house at least one of the following statements holds: it is not energy-efficient, or it has thermal insulation.}{B5}
+Both statements may hold. Different houses may also satisfy different statements.
+
+\LlmSentence{There is no exception to the claimed necessity of thermal insulation}{There is no such house for which the statement “If it is energy-efficient, then it has thermal insulation” is false.}{B6}
+
+The complete chain of equivalences reads:
+\LlmShowChain{Bchain}
+
+\subsection{Alternative Sentences with Explicit Realisability}
+Realisability can also be taken out of the domain and stated as a predicate of its own. Let:
+\begin{itemize}
+\item $K$: the set of all designs for massive single-family houses of reinforced concrete with Oulu as intended site.
+\item $B(h)$: “The design $h$ can be realised.”
+\end{itemize}
+Then the conjecture reads:
+\LlmShow{CK}
+This gives further equivalent refutation targets:
+
+\LlmSentence{Energy efficiency and missing insulation prevent realisation}{Every design of a massive single-family house of reinforced concrete intended for Oulu that is energy-efficient and has no thermal insulation cannot be realised.}{C1}
+
+\LlmSentence{Realisability and missing insulation exclude energy efficiency}{Every realisable design of a massive single-family house of reinforced concrete intended for Oulu without thermal insulation is not energy-efficient.}{C2}
+
+\LlmSentence{Realisability and energy efficiency require thermal insulation}{Every realisable and energy-efficient design of a massive single-family house of reinforced concrete intended for Oulu has thermal insulation.}{C3}
+
+\LlmSentence{Every design misses at least one requirement}{Every design of a massive single-family house of reinforced concrete intended for Oulu cannot be realised, is not energy-efficient or has thermal insulation; several of these statements may hold at the same time.}{C4}
+
+All four sentences are equivalent to $\neg C$. You therefore need not prove all of them. A proof of a single one of these sentences suffices to refute the conjecture.
+
+\subsection{Two Similar-Sounding Sentences That Do Not Suffice}
+\paragraph{There is such a house without thermal insulation that is not energy-efficient.}
+\LlmShow{N1}
+This sentence does not refute the conjecture: another uninsulated house could be energy-efficient.
+
+\paragraph{There is such an energy-efficient house with thermal insulation.}
+\LlmShow{N2}
+This sentence neither proves nor refutes the conjecture: it says nothing about whether an energy-efficient house without thermal insulation is possible as well.
+\end{document}

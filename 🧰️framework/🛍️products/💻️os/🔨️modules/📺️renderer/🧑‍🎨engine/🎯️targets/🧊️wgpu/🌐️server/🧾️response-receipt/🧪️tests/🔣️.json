@@ -1,0 +1,40 @@
+{
+  "session": {
+    "schema": "semio.nx.service/v1",
+    "id": "01234567-89ab-cdef-0123-456789abcdef",
+    "owner": "fixture",
+    "pid": 1234
+  },
+  "variant": "sourcing",
+  "profile": "prototype",
+  "rows": [
+    {
+      "route": "/renderer-modules/wgpu/component.wasm",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "route": "/%F0%9F%9A%80%EF%B8%8Fboot.js/%F0%9F%9F%A8%EF%B8%8F.js",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "invalidRoutes": [
+    "//evil.example/x",
+    "/x?y=1",
+    "/x#fragment",
+    "/a/../b",
+    "/a/%2E%2E/b",
+    "/a/%2f/b",
+    "/a/%ZZ",
+    "/a//b",
+    "/a/%61",
+    "/a\\b",
+    "https://evil.example/x",
+    "/",
+    "/🧊️"
+  ],
+  "invalidHashes": [
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+  ]
+}

@@ -80,11 +80,18 @@ export function regionsOf(shape: Shape): readonly Slug[] {
   return shape.region !== undefined ? [shape.region] : (shape.regions ?? []);
 }
 
+/** 🖋️ The pen in paper millimetres a shape is drawn with: its own `penMm`, else the pen of its role; a shape that is cut (`cut: true`, the walls and slabs a section plane passes through) takes the heavy section pen of the representation, its `ground` pen (the next step of the ISO 128 series above the body pen), so the cut reads first at every scale. `null` when the role is not drawn at this scale. */
+export function penOfShape(pens: PenSet, shape: Shape): number | null {
+  if (shape.penMm !== undefined) return shape.penMm;
+  const role = pens[shape.role];
+  return shape.cut === true && role !== null ? Math.max(role, pens.ground) : role;
+}
+
 /** 🔭️ Selects the shapes the representation draws, maps them to paper millimetres (`k` paper mm per metre; paper-unit symbols sit at the model origin), simplifies them and sorts them by z, then by physical depth where a pose reverses it ({@link depthOrder}). */
 export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, source: Source, k: number): Prepared[] {
   const hatches = new Map(source.hatches.map((hatch) => [hatch.id, hatch]));
   const selected = state.shapes[viewpoint].flatMap((e, index) => {
-    const weight = e.shape.penMm ?? source.pens[e.shape.role];
+    const weight = penOfShape(source.pens, e.shape);
     if (weight === null) return [];
     const map = (p: { readonly x: number; readonly y: number }): Vec => (source.paperUnits ? { x: p.x, y: -p.y } : { x: p.x * k, y: -p.y * k });
     const rings = e.rings.map((r) => simplify(r.map(map), e.closed, SIMPLIFY_MM));

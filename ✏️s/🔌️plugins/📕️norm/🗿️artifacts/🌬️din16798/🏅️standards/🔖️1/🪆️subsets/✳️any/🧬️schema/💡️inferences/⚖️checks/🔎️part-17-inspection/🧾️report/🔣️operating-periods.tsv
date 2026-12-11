@@ -1,0 +1,8 @@
+id	building	controls	comparison	expected
+empty				unverified
+missing_building		BMS schedule	Runs longer	unverified
+missing_controls	Occupancy schedule		Runs longer	unverified
+missing_finding	Occupancy schedule	BMS schedule		unverified
+whitespace	 	BMS schedule	No difference	unverified
+same	Office hours, owner	BMS schedule, site	No difference	info
+different	Office hours, owner	BMS schedule, site	Runs two hours longer	info

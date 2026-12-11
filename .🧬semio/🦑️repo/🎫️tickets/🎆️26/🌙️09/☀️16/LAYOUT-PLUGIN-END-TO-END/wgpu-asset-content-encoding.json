@@ -1,0 +1,23 @@
+[
+  {
+    "name": "identity",
+    "encoding": "identity",
+    "decoded": 400,
+    "reserve": 400,
+    "failure": null
+  },
+  {
+    "name": "gzip",
+    "encoding": "gzip",
+    "decoded": 400,
+    "reserve": 512,
+    "failure": null
+  },
+  {
+    "name": "gzip-overflow",
+    "encoding": "gzip",
+    "decoded": 1000,
+    "reserve": 512,
+    "failure": "asset-response-overflow: stream exceeded admitted bytes"
+  }
+]

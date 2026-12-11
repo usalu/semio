@@ -1,0 +1,14 @@
+{
+  "policy": {"observedRampMilliseconds": 20000, "observedSlackBasisPoints": 5000, "observedMarginMegabytes": 64},
+  "rows": [
+    {"name": "the 2700 MB of summed estimates of three owners that hold 1200 MB do not block a 745 MB owner when the measured headroom is 2147 MB", "headroomMegabytes": 2147, "running": 3, "learned": true, "estimateMegabytes": 745, "inflight": [{"estimateMegabytes": 900, "takenMegabytes": 400, "ageMilliseconds": 600000}, {"estimateMegabytes": 900, "takenMegabytes": 400, "ageMilliseconds": 600000}, {"estimateMegabytes": 900, "takenMegabytes": 400, "ageMilliseconds": 600000}], "expect": true},
+    {"name": "the same owners without an age are charged their estimates and block", "headroomMegabytes": 2147, "running": 3, "learned": true, "estimateMegabytes": 745, "inflight": [{"estimateMegabytes": 900, "takenMegabytes": 400}, {"estimateMegabytes": 900, "takenMegabytes": 400}, {"estimateMegabytes": 900, "takenMegabytes": 400}], "expect": false},
+    {"name": "young owners are charged their estimates (cold prior)", "headroomMegabytes": 2147, "running": 2, "learned": true, "estimateMegabytes": 745, "inflight": [{"estimateMegabytes": 900, "takenMegabytes": 0, "ageMilliseconds": 5000}, {"estimateMegabytes": 900, "takenMegabytes": 0, "ageMilliseconds": 5000}], "expect": false},
+    {"name": "an observed owner that keeps growing is charged its growth plus slack and margin", "headroomMegabytes": 1000, "running": 1, "learned": true, "estimateMegabytes": 500, "inflight": [{"estimateMegabytes": 4000, "takenMegabytes": 600, "ageMilliseconds": 30000}], "expect": true},
+    {"name": "the correction never charges above the estimate", "headroomMegabytes": 700, "running": 1, "learned": true, "estimateMegabytes": 500, "inflight": [{"estimateMegabytes": 300, "takenMegabytes": 290, "ageMilliseconds": 30000}], "expect": true},
+    {"name": "a measured shortage still blocks", "headroomMegabytes": 600, "running": 1, "learned": true, "estimateMegabytes": 500, "inflight": [{"estimateMegabytes": 4000, "takenMegabytes": 900, "ageMilliseconds": 30000}], "expect": false},
+    {"name": "an unlearned kind runs beside observed owners that leave room", "headroomMegabytes": 2000, "running": 2, "learned": false, "estimateMegabytes": 256, "inflight": [{"estimateMegabytes": 900, "takenMegabytes": 300, "ageMilliseconds": 40000}, {"estimateMegabytes": 900, "takenMegabytes": 300, "ageMilliseconds": 40000}], "expect": true},
+    {"name": "an unlearned kind runs alone beside an owner not yet observed", "headroomMegabytes": 2000, "running": 2, "learned": false, "estimateMegabytes": 256, "inflight": [{"estimateMegabytes": 900, "takenMegabytes": 300, "ageMilliseconds": 40000}, {"estimateMegabytes": 900, "takenMegabytes": 0, "ageMilliseconds": 1000}], "expect": false},
+    {"name": "the first owner always runs", "headroomMegabytes": 0, "running": 0, "learned": false, "estimateMegabytes": 4000, "inflight": [], "expect": true}
+  ]
+}

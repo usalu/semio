@@ -1,0 +1,8 @@
+[
+  {"id":"ready","reason":"fits","verdict":"admit","finishMs":null,"eta":null,"basis":null,"short":0},
+  {"id":"memory-known","reason":"memory","verdict":"wait","finishMs":29000,"eta":9000,"basis":"grant-ends","short":512},
+  {"id":"memory-overdue","reason":"memory","verdict":"wait","finishMs":17000,"eta":null,"basis":"unknown","short":512},
+  {"id":"memory-unlearned","reason":"memory","verdict":"wait","finishMs":null,"eta":null,"basis":"unknown","short":512},
+  {"id":"swap","reason":"swap","verdict":"wait","finishMs":29000,"eta":null,"basis":"host","short":512},
+  {"id":"queue","reason":"queue-order","verdict":"wait","finishMs":29000,"eta":null,"basis":"unknown","short":512}
+]

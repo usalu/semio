@@ -1,0 +1,11 @@
+case	family	date	count	edits	expected
+before	710.02	201308	9	8=9	scope
+empty	710.02	201309	9		scope
+valid-retained	710.02	201309	9	6=0.85;7=42;8=1;9=0	-
+shifted-reference	710.02	201309	7	6=0.5;7=17	-
+invalid-az	710.02	201309	6	6=NaN	6
+invalid-index	710.02	201309	7	7=x	7
+invalid-zones	710.02	201309	9	8=2;9=-1	8,9
+valid-zones	710.02	201309	9	8=0;9=1	-
+missing-index	710.02	201309	9	8=1	-
+index-overflow	710.02	201309	7	7=2147483648	7

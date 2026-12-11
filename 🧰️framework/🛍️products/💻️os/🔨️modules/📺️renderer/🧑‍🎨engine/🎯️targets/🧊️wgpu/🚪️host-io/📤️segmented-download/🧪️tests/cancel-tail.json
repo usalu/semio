@@ -1,0 +1,10 @@
+{
+  "encoded": "YQ==",
+  "decoded": [
+    97
+  ],
+  "calls": [
+    "write",
+    "abort"
+  ]
+}

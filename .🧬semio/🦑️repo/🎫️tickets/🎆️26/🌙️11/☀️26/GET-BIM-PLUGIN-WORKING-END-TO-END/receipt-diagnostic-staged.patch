@@ -1,0 +1,49 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs
+@@ -51,12 +51,24 @@
+ }
+ 
+ /// 🧮️ Subtracts already posted child effects from the same original producer's full receipt.
++#[track_caller]
+ pub fn original_lifecycle_unposted(progress:RetainedCloneProgress,before:RetainedCloneProgress,after:RetainedCloneProgress)->Result<RetainedCloneProgress,ValueError>{
+- let difference=|whole:usize,earlier:usize,later:usize|later.checked_sub(earlier).and_then(|posted|whole.checked_sub(posted)).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original lifecycle child receipt differs from its whole producer receipt").with_retained_progress(progress));
+- Ok(RetainedCloneProgress{copied_items:difference(progress.copied_items,before.copied_items,after.copied_items)?,copied_bytes:difference(progress.copied_bytes,before.copied_bytes,after.copied_bytes)?,retained_capacity_bytes:difference(progress.retained_capacity_bytes,before.retained_capacity_bytes,after.retained_capacity_bytes)?,released_bytes:difference(progress.released_bytes,before.released_bytes,after.released_bytes)?})
++ static REPORTS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
++ let caller=std::panic::Location::caller();
++ let difference=|axis:&str,whole:usize,earlier:usize,later:usize|later.checked_sub(earlier).and_then(|posted|whole.checked_sub(posted)).ok_or_else(||{
++  if semio_framework_job::runtime_diagnostics_enabled()&&REPORTS.fetch_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|n|(n<8).then_some(n+1)).is_ok(){
++   let file=caller.file();
++   let tail=&file[file.rmatch_indices(['/', '\\']).nth(2).map_or(0,|(index,_)|index+1)..];
++   let site=if tail.len()<=160&&!tail.chars().any(char::is_whitespace){tail}else{"source"};
++   let _=std::io::Write::write_fmt(&mut std::io::stderr().lock(),format_args!("[TRACE] original lifecycle receipt mismatch axis={axis} whole={whole} before={earlier} after={later} site={site}:{}:{}\n",caller.line(),caller.column()));
++  }
++  ValueError::literal(ValueRefusalKind::InvariantViolated,"original lifecycle child receipt differs from its whole producer receipt").with_retained_progress(progress)
++ });
++ Ok(RetainedCloneProgress{copied_items:difference("items",progress.copied_items,before.copied_items,after.copied_items)?,copied_bytes:difference("copy",progress.copied_bytes,before.copied_bytes,after.copied_bytes)?,retained_capacity_bytes:difference("capacity",progress.retained_capacity_bytes,before.retained_capacity_bytes,after.retained_capacity_bytes)?,released_bytes:difference("release",progress.released_bytes,before.released_bytes,after.released_bytes)?})
+ }
+ 
+ /// 🧮️ Returns the exact four-axis difference of two receipts from one original context.
++#[track_caller]
+ pub fn original_lifecycle_delta(before:RetainedCloneProgress,after:RetainedCloneProgress)->Result<RetainedCloneProgress,ValueError>{original_lifecycle_unposted(after,Default::default(),before)}
+ 
+ fn phase_loan_refusal(progress:RetainedCloneProgress,grant:RetainedCloneGrant,ceiling:RetainedCloneGrant,loan:RetainedCloneGrant,cx:&StepContext<'_>)->ValueError{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🧪️tests/🦀️.rs
+@@ -186,3 +186,17 @@
+  })).unwrap();
+  caller.retire(stock);
+ }
++
++/// 🧮️ Each original receipt axis refuses a backward counter and a child larger than its whole producer.
++#[test]
++fn original_lifecycle_unposted_preserves_all_axis_refusals() {
++ fn field(p:&mut RetainedCloneProgress,axis:usize)->&mut usize{match axis{0=>&mut p.copied_items,1=>&mut p.copied_bytes,2=>&mut p.retained_capacity_bytes,_=>&mut p.released_bytes}}
++ for axis in 0..4 {
++  for backwards in [false,true] {
++   let mut whole=RetainedCloneProgress::default();let mut before=RetainedCloneProgress::default();let mut after=RetainedCloneProgress::default();
++   *field(&mut whole,axis)=1;*field(&mut before,axis)=1;*field(&mut after,axis)=if backwards{0}else{3};
++   let error=original_lifecycle_unposted(whole,before,after).unwrap_err();
++   assert_eq!(error.kind,ValueRefusalKind::InvariantViolated);assert_eq!(error.retained_progress(),whole);
++  }
++ }
++}

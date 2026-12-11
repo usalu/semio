@@ -308,7 +308,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   return { manifest, summary: { assets: assets.size, files: all.length, bytes: all.reduce((n, f) => n + f.bytes, 0), written, skipped, writtenBytes, unauthored, unstyled } };
 }
 
-const FLAGS = ["lang", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
+const FLAGS = ["language", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
 const FLAG_LIST = "--language <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
 const USAGE: Text = { en: `usage: ${FLAG_LIST} (every authored scale, every asset and all seven FBX views by default; --scale and --view restrict the FBX files of this run and never delete the files of other scales)`, de: `Aufruf: ${FLAG_LIST} (standardmässig jeder erstellte Massstab, jedes Asset und alle sieben FBX-Ansichten; --scale und --view beschränken die FBX-Dateien dieses Laufs und löschen nie die Dateien anderer Massstäbe)` };
 const bad = (en: string, de: string): BatchUsageError => new BatchUsageError({ en: `${en}\n${USAGE.en}`, de: `${de}\n${USAGE.de}` });
@@ -333,7 +333,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
     values.set(name, value);
     index += 1;
   }
-  const language = values.get("lang");
+  const language = values.get("language");
   if (language === undefined || !(LANGUAGES as readonly string[]).includes(language)) throw bad(`--language must be one of ${LANGUAGES.join(", ")}`, `--language muss eines von ${LANGUAGES.join(", ")} sein`);
   const number = (key: string, fallback?: number): number | undefined => {
     const raw = values.get(key);

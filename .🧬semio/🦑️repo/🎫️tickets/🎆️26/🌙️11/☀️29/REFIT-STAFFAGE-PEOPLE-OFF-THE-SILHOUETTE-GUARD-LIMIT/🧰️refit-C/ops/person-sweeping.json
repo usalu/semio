@@ -1,0 +1,22 @@
+[
+  {"op": "dimensions", "set": {"widthM": 1.32, "heightM": 1.638, "depthM": 0.64}},
+  {"op": "loft", "scale": "50", "solid": "head", "views": ["front"]},
+  {"op": "loft", "scale": "50", "solid": "hoodie"},
+  {"op": "loft", "scale": "50", "solid": "hood"},
+  {"op": "loft", "scale": "50", "solid": "neck"},
+  {"op": "loft", "scale": "100", "solid": "head", "views": ["front"]},
+  {"op": "loft", "scale": "100", "solid": "hair", "views": ["front"]},
+  {"op": "loft", "scale": "100", "solid": "hoodie"},
+  {"op": "loft", "scale": "100", "solid": "hood"},
+  {"op": "loft", "scale": "100", "solid": "hood-roll-l", "like": "hood", "dz": 0.0005},
+  {"op": "loft", "scale": "100", "solid": "hood-roll-r", "like": "hood", "dz": 0.0006},
+  {"op": "loft", "scale": "100", "solid": "neck"},
+  {"op": "loft", "scale": "200", "solid": "hoodie"},
+  {"op": "loft", "scale": "200", "solid": "hood"},
+  {"op": "loft", "scale": "500", "solid": "hoodie", "id": "sil-body"},
+  {"op": "set", "scale": "50", "view": "elevation", "id": "drawstring-0", "set": {"points": [[0.22987, -0.11722], [0.12873, -0.14548]]}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "After the broom stroke was corrected (deeper lean, level broom head), drawn as the lofts of their body solids, one definition for the three views: hoodie, hood, neck, and the head of the front elevation; the drawstring of the side elevation is set by hand onto its cord.", "de": "Nach der Korrektur des Besenstrichs (tiefere Neigung, waagrechter Besenkopf) als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hoodie, hood, neck und der Kopf der Vorderansicht; die Kordel der Seitenansicht ist von Hand auf ihre Schnur gesetzt."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "After the broom stroke was corrected, drawn as the lofts of their body solids, one definition for the three views: hoodie, hood, hood-roll-l, hood-roll-r, neck, and head and hair of the front elevation.", "de": "Nach der Korrektur des Besenstrichs als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hoodie, hood, hood-roll-l, hood-roll-r, neck sowie Kopf und Haar der Vorderansicht."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "After the broom stroke was corrected, drawn as the lofts of their body solids, one definition for the three views: hoodie, hood.", "de": "Nach der Korrektur des Besenstrichs als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hoodie, hood."},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "After the broom stroke was corrected, sil-body is drawn as the loft of the hoodie solid, one definition for the three views.", "de": "Nach der Korrektur des Besenstrichs ist sil-body als Loft des Körpers hoodie gezeichnet, eine Definition für die drei Ansichten."}
+]

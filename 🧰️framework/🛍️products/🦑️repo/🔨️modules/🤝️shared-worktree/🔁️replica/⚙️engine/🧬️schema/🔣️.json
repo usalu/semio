@@ -30,6 +30,7 @@
             "publish",
             "race",
             "follow",
+            "refresh",
             "die",
             "expect"
           ]
@@ -110,6 +111,10 @@
           "type": "string",
           "minLength": 1,
           "description": "EN: why the Python reference model does not play this scenario; the engines still do. DE: Warum das Python-Referenzmodell dieses Szenario nicht spielt; die Engines spielen es trotzdem."
+        },
+        "unjoined": {
+          "type": "boolean",
+          "description": "EN: the machines open on an empty tree without joining, so they have not seen the store before their own first step (a refresh then folds the store into the manifest only). DE: Die Maschinen öffnen einen leeren Baum ohne Beitritt, sie kennen den Speicher also vor ihrem ersten eigenen Schritt nicht (ein refresh faltet den Speicher nur ins Manifest)."
         }
       }
     },

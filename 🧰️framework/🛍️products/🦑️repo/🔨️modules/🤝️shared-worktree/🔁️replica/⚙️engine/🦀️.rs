@@ -2,13 +2,17 @@
 //! @see ./🧪️tests/🧫️fixtures/🌐️scenarios.json
 
 use semio_framework_replica_boundary::{hash::hash_file, ignore::Ignore, policy::{link_refusal, refuse_path, shared}};
+use semio_framework_replica_packgate::loose::loose_object_id;
 use semio_framework_replica_journal::{append::append_events, blob::{store_blob, StoreOptions}, event::{Entry, Event, Kind, Operation}, hlc::{self, Clock}, read::read_event_spans, store::{ensure_directory, list_origins, store_paths}, Cancelled, Error as JournalError};
+use semio_framework_replica_tiers::{fallback_code, held_stays_held, jump_leftover, ring_depth, ring_holds, ring_paths, ring_push, ring_save_seconds, ring_saved, JUMP_MEMO, RING_MEMO, echo_revert_verdict, echo_revert_window_seconds, minimum_publish_code, publish_check_seconds, publish_gate_verdict, stale_base_horizon_seconds, stale_base_is_stale, stale_base_slack_seconds, EchoRecord, EchoVerdict, PublishGate, PublishObservation};
 use semio_framework_watch_policy::{Admit, ChurnGate};
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}, rc::Rc, sync::LazyLock};
 
 #[path = "🛬️follow/🦀️.rs"]
 pub mod follow;
+#[path = "🧬️lineage/🦀️.rs"]
+pub mod lineage;
 #[path = "🔏️rules/🦀️.rs"]
 pub mod rules;
 #[path = "🌿️stage/🦀️.rs"]
@@ -21,8 +25,65 @@ pub mod persist;
 pub mod durable;
 #[path = "🚧️faults/🦀️.rs"]
 pub mod faults;
+#[path = "../🧵️module-hold/🦀️.rs"]
+pub mod module_hold;
 
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+const CASE_TEXTS: &str = include_str!("../🔠️case-guard/📖️texts/🔣️.json");
+
+/// 🔠️ The case-insensitive key of a path: the checked-in fold of the boundary (NFC, the Unicode case-fold table, NFC again); twin of `foldPathV1`.
+pub fn fold_path(path: &str) -> String { semio_framework_replica_boundary::fold::fold_name(path) }
+
+/// 🥇️ Tells whether the entry `path` at `hlc` ranks above the clashing entry `other` at `other_hlc`: a composed (NFC) spelling always ranks above a decomposed one, otherwise the newer hlc ranks higher; twin of `outranksV1`.
+pub fn spelling_outranks(path: &str, hlc: &str, other: &str, other_hlc: &str) -> bool {
+    use semio_framework_replica_boundary::normalize::nfc;
+    let composed = nfc(path) == path;
+    if composed != (nfc(other) == other) { composed } else { hlc > other_hlc }
+}
+
+/// 🔠️ The finding for a refused put of `path` beside its live `twin`, in English and German; twin of `caseCollisionFindingV1`.
+pub fn case_collision_finding(path: &str, twin: &str) -> (String, String) {
+    let texts: Value = serde_json::from_str(CASE_TEXTS).unwrap_or(Value::Null);
+    let message = &texts["messages"]["finding.case-collision"];
+    let fill = |language: &str| message[language].as_str().unwrap_or_default().replace("{path}", path).replace("{twin}", twin);
+    (fill("en"), fill("de"))
+}
+
+/// 🔠️ One rename of a case-only plan: in `directory` (relative, empty for the root) the entry `from` becomes `to`; twin of `CaseRenameStepV1`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaseRenameStep { pub directory: String, pub from: String, pub to: String }
+
+/// 🔠️ The renames that make the disk spell `target` exactly as given: a component listed under another spelling of its fold is renamed (a directory takes its subtree along), one listed exactly is kept, one nothing lists ends the walk; twin of `caseRenamePlanV1`, the same vectors.
+pub fn case_rename_plan(target: &str, listing: &dyn Fn(&str) -> Vec<String>) -> Vec<CaseRenameStep> {
+    let (mut steps, mut directory, mut held) = (Vec::new(), String::new(), String::new());
+    let below = |base: &str, name: &str| if base.is_empty() { name.to_owned() } else { format!("{base}/{name}") };
+    for component in target.split('/') {
+        let names = listing(&held);
+        let mut name = component.to_owned();
+        if !names.iter().any(|item| item == component) {
+            let key = fold_path(component);
+            let Some(found) = names.iter().find(|item| fold_path(item) == key) else { break };
+            steps.push(CaseRenameStep { directory: directory.clone(), from: found.clone(), to: component.to_owned() });
+            name = found.clone();
+        }
+        directory = below(&directory, component);
+        held = below(&held, &name);
+    }
+    steps
+}
+
+/// 🔠️ Renames what the disk holds under another spelling of `target` to its spelling, every step through a temporary name in the same directory; returns the steps done; twin of `renameCaseV1`.
+pub fn rename_case(root: &Path, target: &str) -> io::Result<Vec<CaseRenameStep>> {
+    let at = |directory: &str| directory.split('/').filter(|part| !part.is_empty()).fold(root.to_path_buf(), |path, part| path.join(part));
+    let plan = case_rename_plan(target, &|directory| fs::read_dir(at(directory)).map(|entries| entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()).collect()).unwrap_or_default());
+    for step in &plan {
+        let parent = at(&step.directory);
+        let temporary = parent.join(format!(".{}-{}.case-rename", std::process::id(), step.from.len()));
+        fs::rename(parent.join(&step.from), &temporary)?;
+        fs::rename(&temporary, parent.join(&step.to))?;
+    }
+    Ok(plan)
+}
 
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("engine schema")["definitions"]["Policy"]["const"].clone());
 
@@ -81,7 +142,7 @@ impl Known {
 
 /// 📋️ What one publish turn did.
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Report { pub scanned: u64, pub published: u64, pub deleted: u64, pub touched: u64, pub bytes: u64, pub restored: u64, pub retry: Vec<String> }
+pub struct Report { pub scanned: u64, pub published: u64, pub deleted: u64, pub touched: u64, pub bytes: u64, pub restored: u64, pub retry: Vec<String>, pub echo: Vec<(String, String, String)>, pub stale: Vec<(String, String)>, pub collisions: Vec<(String, String)> }
 
 /// 🪞️ One replica: its files, the manifest folded from every origin, the read cursors and the clock.
 pub struct Replica {
@@ -97,6 +158,12 @@ pub struct Replica {
     pub(crate) dropped: HashMap<String, String>,
     pub queue: BTreeSet<String>,
     pub(crate) bases: HashMap<String, String>,
+    pub(crate) lineage: lineage::Lineage,
+    pub stale_refused: u64,
+    pub(crate) reassert: BTreeSet<String>,
+    pub(crate) reasserted: HashSet<String>,
+    pub(crate) reassert_prior: HashMap<String, (Known, String)>,
+    pub(crate) follow_cursor: Option<(String, String)>,
     pub gate: gate::Gate,
     pub generation: u32,
     pub paused: bool,
@@ -108,7 +175,26 @@ pub struct Replica {
     pub torn: durable::TornLedger,
     pub faults: faults::Faults,
     pub(crate) reader: Option<Reader>,
+    pub loose: stage::LooseDrainState,
+    pub echoes: HashMap<String, EchoRecord>,
+    pub echo_held: HashMap<String, String>,
+    pub echo_restores: HashSet<String>,
+    pub publish_gates: HashMap<String, (u64, PublishGate, Option<u64>)>,
+    pub module_hold: module_hold::Hold,
+    pub(crate) module_cursor: Option<String>,
+    pub(crate) module_stamps: HashMap<String, (u64, u64)>,
+    pub(crate) ring: HashMap<String, RingState>,
+    pub(crate) ring_tick: u64,
+    pub(crate) ring_saved_ms: Option<(u64, bool)>,
+    pub jump_ms: Option<u64>,
 }
+
+/// 🗃️ The recent-hash ring of one path: the head last seen and the contents it replaced, oldest first (schema `RecentHashRingPolicy`), with a touch counter that orders the paths for the bound and for the persist.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct RingState { pub head: Option<String>, pub ring: Vec<String>, pub touched: u64, pub vouched: BTreeSet<String> }
+
+/// 🪪️ The origin a hlc (`ms-counter-origin`) was minted by.
+pub(crate) fn hlc_origin(hlc: &str) -> &str { hlc.splitn(3, '-').nth(2).unwrap_or("") }
 
 /// ⏱️ The wall clock of the settings.
 pub fn wall(settings: &Settings) -> u64 { (settings.now)() }
@@ -118,6 +204,74 @@ pub fn absolute(root: &Path, path: &str) -> PathBuf { path.split('/').fold(root.
 
 pub(crate) fn mtime_of(meta: &fs::Metadata) -> f64 {
     meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0.0, |span| span.as_secs() as f64 * 1000.0 + f64::from(span.subsec_nanos()) / 1e6)
+}
+
+impl Replica {
+    /// 🧵️ Reads one bounded slice of the published modules into the importer index of the module hold, resuming where the last turn stopped and starting again after the last row.
+    fn warm_modules(&mut self) {
+        let policy = module_hold::Policy::standard();
+        let range = match &self.module_cursor { Some(path) => self.files.range::<String, _>((std::ops::Bound::Excluded(path), std::ops::Bound::Unbounded)), None => self.files.range::<String, _>(..) };
+        let (mut visited, mut last, mut rows, mut broke) = (0usize, None, Vec::new(), false);
+        for (path, known) in range {
+            visited += 1;
+            last = Some(path.clone());
+            if let Operation::Put { bytes, .. } = &known.entry.operation {
+                if policy.eligible(path, *bytes) && self.module_stamps.get(path) != Some(&(known.mtime_ms as u64, *bytes)) { rows.push((path.clone(), *bytes, known.mtime_ms)); }
+            }
+            if visited >= policy.warm_visits || rows.len() >= policy.warm_files { broke = true; break; }
+        }
+        self.module_cursor = if broke { last } else { None };
+        for (path, bytes, mtime_ms) in rows {
+            let target = absolute(&self.settings.worktree, &path);
+            let Ok(text) = fs::read_to_string(&target) else { continue };
+            let facts = module_hold::parse(&text);
+            self.module_hold.index.observe(&path, &facts);
+            if fs::metadata(&target).is_ok_and(|meta| mtime_of(&meta) == mtime_ms) { self.module_hold.index.commit(&path, &facts); }
+            self.module_stamps.insert(path, (mtime_ms as u64, bytes));
+        }
+    }
+
+    /// 🗑️ Tells whether the delete of a module is held back this turn: a module that still exists on disk imports it and the hold bound has not passed; the importers that may have been fixed a moment ago are read again first.
+    fn module_delete_blocks(&mut self, path: &str) -> bool {
+        if !module_hold::Policy::standard().eligible(path, 0) { return false; }
+        let now = wall(&self.settings);
+        let Self { module_hold, settings, .. } = self;
+        let exists = |candidate: &str| fs::symlink_metadata(absolute(&settings.worktree, candidate)).is_ok();
+        let mut previous: Option<module_hold::Verdict> = None;
+        for _ in 0..8 {
+            let decision = module_hold.decide_delete(path, &exists, now);
+            if decision.action != "hold" { return false; }
+            let Some(importer) = decision.verdict.importer.clone() else { return true };
+            if previous.as_ref() == Some(&decision.verdict) { return true; }
+            previous = Some(decision.verdict);
+            if let Ok(text) = fs::read_to_string(absolute(&settings.worktree, &importer)) { module_hold.index.observe(&importer, &module_hold::parse(&text)); } else { return true; }
+        }
+        true
+    }
+
+    /// 🧵️ Tells whether a changed module is held back this turn: it lost an export another module still imports, or imports a relative target that does not exist, and the hold bound has not passed.
+    fn module_blocks(&mut self, path: &str, bytes: u64) -> bool {
+        let policy = module_hold::Policy::standard();
+        let (is_module, checked) = (policy.eligible(path, bytes), module_hold::syntax_eligible(policy, path, bytes));
+        if !is_module && !checked { return false; }
+        let Ok(text) = fs::read_to_string(absolute(&self.settings.worktree, path)) else { return false };
+        let now = wall(&self.settings);
+        let error = if checked { module_hold::syntax_error(policy, path, &text) } else { None };
+        if error.is_some() || !is_module { return self.module_hold.decide_syntax(path, error.as_deref(), now).action == "hold"; }
+        let facts = module_hold::parse(&text);
+        let Self { module_hold, settings, .. } = self;
+        let exists = |candidate: &str| fs::symlink_metadata(absolute(&settings.worktree, candidate)).is_ok();
+        let mut previous: Option<module_hold::Verdict> = None;
+        for _ in 0..8 {
+            let decision = module_hold.decide(path, &facts, &exists, now);
+            if decision.action != "hold" { return false; }
+            let Some(importer) = decision.verdict.importer.clone().filter(|_| decision.verdict.reason == "lost-export") else { return true };
+            if previous.as_ref() == Some(&decision.verdict) { return true; }
+            previous = Some(decision.verdict);
+            if let Ok(text) = fs::read_to_string(absolute(&settings.worktree, &importer)) { module_hold.index.observe(&importer, &module_hold::parse(&text)); } else { return true; }
+        }
+        true
+    }
 }
 
 #[cfg(unix)]
@@ -206,10 +360,11 @@ impl Replica {
         fs::create_dir_all(&tmp)?;
         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
         let (now, started_ms) = (settings.now.clone(), (settings.now)());
-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, settings };
+        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), stale_refused: 0, reassert: BTreeSet::new(), reasserted: HashSet::new(), reassert_prior: HashMap::new(), follow_cursor: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), echo_restores: HashSet::new(), publish_gates: HashMap::new(), module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, settings };
         let restored = persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
         let loaded = restored.is_some();
         if let Some(state) = restored { (replica.files, replica.manifest, replica.cursors, replica.clock, replica.memos, replica.generation) = (state.files, state.manifest, state.cursors, state.clock, state.memos, state.generation); }
+        replica.load_ring();
         replica.refresh()?;
         if let Some(head) = semio_framework_replica_journal::read::read_head(&replica.settings.store, &replica.settings.origin)? {
             replica.clock = hlc::merge(replica.clock, &head.hlc, wall(&replica.settings).saturating_add(policy("futureMilliseconds")))?;
@@ -226,19 +381,109 @@ impl Replica {
             None => Some(read_all(&self.settings.store, self.cursors.clone())?),
             Some(reader) => reader.take(&self.cursors).transpose()?,
         };
-        for (origin, used, read) in batch.into_iter().flatten() {
+        let mut batch: Vec<_> = batch.into_iter().flatten().collect();
+        let held: Vec<bool> = batch.iter().map(|(origin, _, _)| self.publisher_held(origin)).collect();
+        let mut order: Vec<usize> = (0..batch.len()).collect();
+        order.sort_by_key(|index| held[*index]);
+        let mut slots: Vec<Option<_>> = batch.drain(..).map(Some).collect();
+        for (origin, used, read) in order.into_iter().filter_map(|index| slots[index].take()) {
             if self.gate.full(&self.settings, &origin) || self.cursors.get(&origin).copied() != used { continue; }
             let spans = match read { Ok(spans) => spans, Err(JournalError::Cancelled) => return Err(Error::Journal(JournalError::Cancelled)), Err(error) => { self.read_failed(&origin, &error); continue; } };
             self.faults.resolve_reads(&origin);
             let cap = spans.events.len() >= policy("readEvents") as usize;
             self.capped.retain(|held| *held != origin);
             if cap { self.capped.push(origin.clone()); }
-            self.fold(&origin, spans.events)?;
+            let events = self.hold_stale_publisher(&origin, spans.events);
+            self.fold(&origin, events)?;
             won += 1;
             self.cursors.insert(origin, spans.cursor);
         }
         if self.manifest.contains_key(".gitignore") { self.reload_ignore(); }
         Ok(won)
+    }
+
+    /// 🚪️ The minimum-publisher-code gate (schema `PublishFloorPolicy`): the events of an origin whose attestation carries a publish level below the floor are not applied and a `publish-held` finding names the origin; the attestation is read at most every `checkSeconds`, a store that cannot be read or an origin without attestation holds nothing.
+    fn hold_stale_publisher(&mut self, origin: &str, events: Vec<Event>) -> Vec<Event> {
+        if events.is_empty() || origin == self.settings.origin { return events; }
+        let now = wall(&self.settings);
+        self.refresh_publish_gate(origin, now);
+        let (_, gate, level) = self.publish_gates[origin];
+        if gate.admit {
+            self.faults.resolve_publish_held(origin);
+            return events;
+        }
+        let total = events.len();
+        let (released, held) = self.partition_held(origin, events);
+        let reason = format!("level {} below the floor {} ({} of {} events held, {} genuine puts released)", level.unwrap_or(0), minimum_publish_code(), held, total, released.len());
+        self.faults.note(faults::Fault { kind: "publish-held", origin: origin.to_owned(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+        released
+    }
+
+    /// 🚪️ Whether the publish gate holds `origin` (never this origin); a held origin is folded after every other origin of a read, so its puts are judged against the heads of the others (a rebuild from empty cursors would otherwise let its base-less stale tree win).
+    fn publisher_held(&mut self, origin: &str) -> bool {
+        if origin == self.settings.origin { return false; }
+        let now = wall(&self.settings);
+        self.refresh_publish_gate(origin, now);
+        !self.publish_gates[origin].1.admit
+    }
+
+    fn refresh_publish_gate(&mut self, origin: &str, now: u64) {
+        let fresh = self.publish_gates.get(origin).is_some_and(|(at, _, _)| now.saturating_sub(*at) < publish_check_seconds() * 1000);
+        if !fresh {
+            let (observation, level) = match fs::read_to_string(self.settings.store.join("v1").join("origins").join(origin).join("attest.json")) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => (PublishObservation::Missing, None),
+                Err(_) => (PublishObservation::Unreadable, None),
+                Ok(text) => match serde_json::from_str::<Value>(&text) {
+                    Ok(value) if value["originId"] == origin => { let level = value["publishCode"].as_u64(); (PublishObservation::Attested(level), level) }
+                    _ => (PublishObservation::Unreadable, None),
+                },
+            };
+            let (was_held, level) = match self.publish_gates.get(origin) { Some((_, gate, known)) => (!gate.admit, if matches!(observation, PublishObservation::Unreadable) { *known } else { level }), None => (false, level) };
+            self.publish_gates.insert(origin.to_owned(), (now, publish_gate_verdict(observation, minimum_publish_code(), was_held, fallback_code()), level));
+        }
+    }
+
+    fn audit_held(&self, row: Value) {
+        let directory = self.settings.worktree.join(".cache").join("f");
+        if fs::create_dir_all(&directory).is_ok() { if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(directory.join("held-stale.jsonl")) { use std::io::Write; let _ = writeln!(handle, "{row}"); } }
+    }
+
+    /// 🔓️ Splits the events of an origin the publish gate holds into the puts that are released (not a stale tree, `held_stays_held`) and the number that stay held (stale puts, deletes, links, Git objects), audited in `.cache/f/held-stale.jsonl` (twin of `partitionHeldV1`).
+    fn partition_held(&mut self, origin: &str, events: Vec<Event>) -> (Vec<Event>, usize) {
+        let (mut release, mut held) = (Vec::new(), 0usize);
+        let now = wall(&self.settings);
+        for event in events {
+            let plain = matches!(event.operation, Operation::Put { .. }) && !event.path.starts_with(".git/") && !event.path.starts_with(".cache/f/");
+            let head = match self.manifest.get(&event.path) { Some(Entry { operation: Operation::Put { sha256, .. }, .. }) if plain => Some(sha256.clone()), _ => None };
+            let ring = match head.as_deref() { Some(head) => self.ring_of(&event.path, head).ring.clone(), None => Vec::new() };
+            let sha = match &event.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None };
+            if plain && !held_stays_held(&ring, head.as_deref(), sha.as_deref().unwrap_or(""), event.base.as_deref()) { release.push(event); continue; }
+            held += 1;
+            if !event.path.starts_with(".git/") { self.audit_held(json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "operation": match event.operation { Operation::Put { .. } => "put", Operation::Delete => "delete", Operation::Link { .. } => "link" }, "sha256": sha, "base": event.base, "head": head, "reason": "publish-held"})); }
+        }
+        (release, held)
+    }
+
+    /// 🔓️ Applies the puts a release sweep queued in `.cache/f/release-queue.jsonl` (`{origin,event}` rows): they enter like any event of that origin and each row is audited as `released` (twin of `drainReleases`).
+    pub(crate) fn drain_releases(&mut self) -> Result<(), Error> {
+        let directory = self.settings.worktree.join(".cache").join("f");
+        let (file, taking) = (directory.join("release-queue.jsonl"), directory.join(format!("release-queue.jsonl.{}.taking", std::process::id())));
+        if fs::rename(&file, &taking).is_err() { return Ok(()); }
+        let mut by_origin: BTreeMap<String, Vec<Event>> = BTreeMap::new();
+        for line in fs::read_to_string(&taking).unwrap_or_default().lines() {
+            let Ok(row) = serde_json::from_str::<Value>(line) else { continue };
+            let (Some(origin), event) = (row["origin"].as_str(), &row["event"]) else { continue };
+            let (Some(hlc), Some(path), Some(sha), Some(bytes), Some(executable)) = (event["hlc"].as_str(), event["path"].as_str(), event["sha256"].as_str(), event["bytes"].as_u64(), event["executable"].as_bool()) else { continue };
+            if event["operation"] != "put" { continue; }
+            by_origin.entry(origin.to_owned()).or_default().push(Event { hlc: hlc.to_owned(), path: path.to_owned(), operation: Operation::Put { sha256: sha.to_owned(), bytes, executable }, base: event["base"].as_str().map(str::to_owned), kind: Some(Kind::File { executable: None }) });
+        }
+        let now = wall(&self.settings);
+        for (origin, events) in by_origin {
+            for event in &events { self.audit_held(json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "operation": "put", "reason": "released"})); }
+            self.fold(&origin, events)?;
+        }
+        let _ = fs::remove_file(&taking);
+        Ok(())
     }
 
     /// 🚧️ One origin could not be read: the fault is published and the other origins and the queue go on. A line that is of a newer event version is never skipped (the origin waits for newer code); a line that stays corrupt for `quarantineCorruptAfterMilliseconds` and `quarantineCorruptAfterTurns` turns is set aside byte for byte and the read continues behind it.
@@ -266,7 +511,8 @@ impl Replica {
         if cursor.is_none_or(|held| (held.segment, held.bytes) < (segment, byte)) {
             let clip = semio_framework_replica_journal::event::Head { segment, bytes: byte, events: 0, hlc: String::new() };
             let good = semio_framework_replica_journal::read::read_event_spans(&self.settings.store, origin, cursor, None, Some(clip), None, &never).map_err(|error| error.message(semio_framework_replica_journal::Language::En))?;
-            self.fold(origin, good.events).map_err(|error| format!("{error:?}"))?;
+            let events = self.hold_stale_publisher(origin, good.events);
+            self.fold(origin, events).map_err(|error| format!("{error:?}"))?;
         }
         let directory = self.settings.worktree.join(".cache").join("f").join("quarantine");
         fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
@@ -278,13 +524,124 @@ impl Replica {
         Ok(())
     }
 
+    /// 🗃️ Loads the recent-hash ring and the snapshot jump time from the replica state memos (the format the TypeScript replica writes).
+    fn load_ring(&mut self) {
+        if let Some(Ok(value)) = self.memos.get(RING_MEMO).map(|bytes| serde_json::from_slice::<Value>(bytes)) {
+            if value["version"] == 1 {
+                for row in value["paths"].as_array().into_iter().flatten() {
+                    let (Some(path), Some(ring)) = (row[0].as_str(), row[2].as_array()) else { continue };
+                    let ring: Vec<String> = ring.iter().filter_map(|item| item.as_str().map(str::to_owned)).collect();
+                    let skip = ring.len().saturating_sub(ring_depth());
+                    let vouched: BTreeSet<String> = row[3].as_array().into_iter().flatten().filter_map(|item| item.as_str().map(str::to_owned)).collect();
+                    self.ring_tick += 1;
+                    self.ring.insert(path.to_owned(), RingState { head: row[1].as_str().map(str::to_owned), ring: ring[skip..].to_vec(), touched: self.ring_tick, vouched });
+                }
+            }
+        }
+        self.jump_ms = self.memos.get(JUMP_MEMO).and_then(|bytes| String::from_utf8_lossy(bytes).trim().parse::<u64>().ok());
+    }
+
+    /// 🗃️ The recent-hash ring of one path (twin of `ringOf`): a head that moved since the last look pushes the content it replaced.
+    fn ring_of(&mut self, path: &str, head: &str) -> &mut RingState {
+        self.ring_tick += 1;
+        let tick = self.ring_tick;
+        let state = self.ring.entry(path.to_owned()).or_default();
+        let mut changed = false;
+        if let Some(known) = state.head.clone() { if known != head { state.ring = ring_push(&state.ring, &known, ring_depth()); changed = true; } }
+        if state.head.as_deref() != Some(head) { state.head = Some(head.to_owned()); state.vouched.clear(); changed = true; }
+        state.touched = tick;
+        if changed { let at = self.ring_saved_ms.map_or(0, |(at, _)| at); self.ring_saved_ms = Some((at, true)); }
+        self.ring.get_mut(path).expect("ring state")
+    }
+
+    /// 🗃️ Writes the ring into the replica state memo, at most every `saveSeconds`: the newest `saved` paths (twin of `keepRing`).
+    fn keep_ring(&mut self) {
+        let Some((at, true)) = self.ring_saved_ms else { return };
+        let now = wall(&self.settings);
+        if now.saturating_sub(at) < ring_save_seconds() * 1000 { return; }
+        if self.ring.len() > ring_paths() + 1000 {
+            let mut order: Vec<(u64, String)> = self.ring.iter().map(|(path, state)| (state.touched, path.clone())).collect();
+            order.sort();
+            for (_, path) in order.into_iter().take(self.ring.len() - ring_paths()) { self.ring.remove(&path); }
+        }
+        let mut rows: Vec<(&u64, &String, &RingState)> = self.ring.iter().map(|(path, state)| (&state.touched, path, state)).collect();
+        rows.sort_by_key(|row| *row.0);
+        let skip = rows.len().saturating_sub(ring_saved());
+        let paths: Vec<Value> = rows[skip..].iter().map(|(_, path, state)| json!([path, state.head, state.ring, state.vouched])).collect();
+        self.memos.insert(RING_MEMO.to_owned(), json!({"version": 1, "paths": paths}).to_string().into_bytes());
+        self.ring_saved_ms = Some((now, false));
+    }
+
+    /// 🗃️ Holds the incoming puts that republish an older content of their path on an older base (`ring_holds`): not applied, audited in `.cache/f/held-stale.jsonl` and named by a `stale-put-held` finding; nothing is dropped.
+    fn hold_stale_puts(&mut self, origin: &str, events: Vec<Event>) -> Vec<Event> {
+        let mut kept = Vec::with_capacity(events.len());
+        for event in events {
+            let Operation::Put { sha256, .. } = &event.operation else { kept.push(event); continue };
+            let (head, head_author) = match self.manifest.get(&event.path) { Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) if *hlc < event.hlc && !event.path.starts_with(".git/") && !event.path.starts_with(".cache/f/") => (head.clone(), hlc_origin(hlc).to_owned()), _ => { kept.push(event); continue } };
+            let state = self.ring_of(&event.path, &head).clone();
+            let saw = state.vouched.contains(hlc_origin(&event.hlc)) || head_author == hlc_origin(&event.hlc);
+            if !ring_holds(&state.ring, &head, sha256, event.base.as_deref(), saw, matches!(event.kind, Some(Kind::Reassert))) { kept.push(event); continue; }
+            self.stale_refused += 1;
+            let now = wall(&self.settings);
+            let row = json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "sha256": sha256, "base": event.base, "head": head});
+            let directory = self.settings.worktree.join(".cache").join("f");
+            if fs::create_dir_all(&directory).is_ok() { if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(directory.join("held-stale.jsonl")) { use std::io::Write; let _ = writeln!(handle, "{row}"); } }
+            let reason = format!("content {} on base {} while the head is {}", &sha256[..12.min(sha256.len())], event.base.as_deref().map_or("-", |base| &base[..12.min(base.len())]), &head[..12.min(head.len())]);
+            self.reassert_head(&event, &head);
+            self.faults.note(faults::Fault { kind: "stale-put-held", origin: origin.to_owned(), path: Some(event.path.clone()), segment: None, byte: None, event: Some(event.hlc.clone()), reason, since_ms: now, last_ms: now, count: 0 }, now);
+        }
+        kept
+    }
+
+    /// 🧲️ Makes the fleet converge on the head after a stale put was held: a holder whose tree is in sync with the head takes the held put as its known state with an unknown stamp (as `keep_newer` does) and merges its clock with the held hlc, so the next publish writes the head again with a newer hlc on top of the held put and every origin, the stale publisher included, folds back to it. Once per held put and path; the republished head never holds, and once folded the held put is older than the head, so two holders cannot ping-pong (twin of `reassertHead` in the TS replica).
+    fn reassert_head(&mut self, event: &Event, head: &str) {
+        let Operation::Put { sha256, bytes, executable } = &event.operation else { return };
+        let key = format!("{}\0{}", event.path, event.hlc);
+        if self.reasserted.contains(&key) || self.queue.contains(&event.path) { return }
+        let Some(Entry { hlc: head_hlc, .. }) = self.manifest.get(&event.path).cloned() else { return };
+        if !self.files.get(&event.path).is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: known_sha, .. } if known_sha == head) && known.entry.hlc == head_hlc) { return }
+        let limit = wall(&self.settings).saturating_add(policy("futureMilliseconds"));
+        let Ok(clock) = hlc::merge(self.clock, &event.hlc, limit) else { return };
+        self.reasserted.insert(key);
+        self.clock = clock;
+        if let Some(prior) = self.files.get(&event.path).cloned() { self.reassert_prior.insert(event.path.clone(), (prior, sha256.clone())); }
+        self.files.insert(event.path.clone(), Known { entry: Entry { hlc: head_hlc, operation: Operation::Put { sha256: sha256.clone(), bytes: *bytes, executable: *executable } }, mtime_ms: 0.0, seen_ms: None });
+        self.reassert.insert(event.path.clone());
+    }
+
+    /// 🗃️ Teaches the ring every content a head is about to replace, own publishes and every put of a batch included (twin of the history evidence of `replacedContents`): a head that moves several times between two looks of `hold_stale_puts` still leaves each of its contents behind.
+    fn learn_heads(&mut self, events: &[Event]) {
+        let mut running: BTreeMap<String, (String, String)> = BTreeMap::new();
+        let mut ordered: Vec<&Event> = events.iter().filter(|event| matches!(event.operation, Operation::Put { .. }) && !event.path.starts_with(".git/") && !event.path.starts_with(".cache/f/")).collect();
+        ordered.sort_by(|left, right| left.hlc.cmp(&right.hlc));
+        for event in ordered {
+            let Operation::Put { sha256, .. } = &event.operation else { continue };
+            let head = running.get(&event.path).cloned().or_else(|| match self.manifest.get(&event.path) { Some(Entry { hlc, operation: Operation::Put { sha256, .. } }) => Some((hlc.clone(), sha256.clone())), _ => None });
+            let by = hlc_origin(&event.hlc).to_owned();
+            if let Some((hlc, head)) = head {
+                if hlc < event.hlc && (head == *sha256 || event.base.as_deref() == Some(head.as_str())) { self.ring_of(&event.path, &head).vouched.insert(by.clone()); }
+                if hlc < event.hlc && head != *sha256 { self.ring_of(&event.path, &head); } else { continue }
+            }
+            self.ring_of(&event.path, sha256).vouched.insert(by);
+            running.insert(event.path.clone(), (event.hlc.clone(), sha256.clone()));
+        }
+    }
+
     pub(crate) fn fold(&mut self, origin: &str, events: Vec<Event>) -> Result<usize, Error> {
         let events = if origin == self.settings.origin { events } else { self.gate.quarantine_incoming(&self.settings, origin, events)? };
+        let events = if origin == self.settings.origin { events } else { self.hold_stale_puts(origin, events) };
+        self.keep_ring();
         let limit = wall(&self.settings).saturating_add(policy("futureMilliseconds"));
         let events: Vec<Event> = events.into_iter().filter(|event| hlc::merge(self.clock, &event.hlc, limit).map(|clock| self.clock = clock).is_ok()).collect();
+        let (events, refused) = lineage::admit(&mut self.lineage, &self.manifest, &self.bases, events);
+        self.stale_refused += refused.len() as u64;
+        self.learn_heads(&events);
         let won = semio_framework_replica_journal::fold::fold_events(&mut self.manifest, &events);
         for index in &won {
             let path = &events[*index].path;
+            if let Some((prior, held)) = self.reassert_prior.remove(path) {
+                if hlc_origin(&events[*index].hlc) != self.settings.origin && self.files.get(path).is_some_and(|known| known.mtime_ms == 0.0 && matches!(&known.entry.operation, Operation::Put { sha256, .. } if *sha256 == held)) { self.files.insert(path.clone(), prior); self.reassert.remove(path); }
+            }
             match &events[*index].base { Some(base) => { self.bases.insert(path.clone(), base.clone()); } None => { self.bases.remove(path); } }
             if self.manifest.get(path).is_some_and(|entry| self.files.get(path).is_none_or(|known| known.entry.hlc != entry.hlc)) { self.queue.insert(path.clone()); }
         }
@@ -359,10 +716,15 @@ impl Replica {
     /// 📤️ Publishes the given paths: a changed file or link becomes a put or link event, a vanished one a delete event; an unchanged one is skipped, a file whose bytes did not change but whose stamp did is only touched.
     pub fn publish_paths(&mut self, paths: &[String]) -> Result<Report, Error> {
         self.reload_ignore();
+        self.warm_modules();
+        let reasserting: BTreeSet<String> = std::mem::take(&mut self.reassert);
+        let all: Vec<String> = paths.iter().cloned().chain(reasserting.iter().cloned()).collect();
+        let paths = all.as_slice();
         let mut report = Report { scanned: paths.len() as u64, ..Report::default() };
         self.paused = false;
         let (mut events, mut updates, mut deletions): (Vec<Event>, Vec<(String, Known)>, Vec<String>) = (vec![], vec![], vec![]);
         let wall_ms = wall(&self.settings) as f64;
+        let mut folded: Option<HashMap<String, String>> = None;
         let mut ordered: Vec<&String> = paths.iter().collect();
         ordered.sort();
         ordered.dedup();
@@ -380,7 +742,12 @@ impl Replica {
                 if current.as_ref().is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) && !self.manifest_queued(path) { deletions.push(path.clone()); }
                 continue;
             };
-            if meta.is_dir() || !admitted[index] || self.manifest_queued(path) { continue; }
+            if meta.is_dir() || !admitted[index] { continue; }
+            if self.manifest_queued(path) && (current.is_some() || self.manifest.get(path).is_some_and(|entry| matches!(entry.operation, Operation::Delete) || follow::is_older_copy(&target, &entry.hlc, wall_ms as u64))) { report.retry.push(path.clone()); continue; }
+            if current.is_none() && !matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. })) {
+                let twins = folded.get_or_insert_with(|| { let mut index: HashMap<String, String> = HashMap::new(); for (name, entry) in &self.manifest { if !matches!(entry.operation, Operation::Delete) { index.entry(fold_path(name)).or_insert_with(|| name.clone()); } } index });
+                if let Some(twin) = twins.get(&fold_path(path)).filter(|twin| twin.as_str() != path.as_str()) { report.collisions.push((path.clone(), twin.clone())); continue; }
+            }
             let (mtime_ms, link) = (mtime_of(&meta), meta.file_type().is_symlink());
             let executable = !self.settings.modeless && !link && executable_of(&meta);
             if link {
@@ -402,6 +769,7 @@ impl Replica {
             }
             let stamp = format!("{mtime_ms}:{}:", meta.len());
             if self.churn.admit(path, &stamp, meta.len()) == Admit::Hold { report.retry.push(path.clone()); continue; }
+            if self.module_blocks(path, meta.len()) { report.retry.push(path.clone()); continue; }
             let recorded = match current.as_ref().map(|known| &known.entry.operation) { Some(Operation::Put { sha256, bytes, executable }) => Some((sha256.clone(), *bytes, *executable)), _ => None };
             let modeless = self.settings.modeless;
             let decide = |sha: &str| if modeless { recorded.as_ref().is_some_and(|row| row.2) } else { executable || recorded.as_ref().is_some_and(|row| row.2 && row.0 != sha) };
@@ -429,11 +797,51 @@ impl Replica {
                 if let Some(known) = current { updates.push((path.clone(), Known { mtime_ms, seen_ms: Some(wall_ms), ..known })); report.touched += 1; }
                 continue;
             }
+            if loose_object_id(path).is_some() {
+                if let Some(Entry { hlc, operation: Operation::Put { sha256: held, bytes: held_bytes, .. } }) = self.manifest.get(path) {
+                    if *held == sha256 && *held_bytes == bytes { updates.push((path.clone(), Known { entry: Entry { hlc: hlc.clone(), operation: Operation::Put { sha256, bytes, executable: exec } }, mtime_ms, seen_ms: Some(wall_ms) })); report.touched += 1; continue; }
+                }
+            }
+            if current.is_none() && self.manifest_queued(path) {
+                if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = self.manifest.get(path).cloned() {
+                    if head != sha256 && ring_holds(&self.ring_of(path, &head).ring.clone(), &head, &sha256, None, true, false) { report.retry.push(path.clone()); continue; }
+                }
+            }
+            let origin = self.settings.origin.clone();
+            let revert = current.as_ref().is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held != sha256)) && self.gate.revert_covers(&self.settings, &origin, wall_ms as u64, path);
+            let echo = if revert { EchoVerdict::Publish } else { self.echo_verdict(path, &sha256, wall_ms as u64) };
+            if echo != EchoVerdict::Publish {
+                if let (EchoVerdict::Hold, Some(record)) = (echo, self.echoes.get(path)) { report.echo.push((path.clone(), record.replaced.clone(), record.applied.clone())); }
+                report.retry.push(path.clone());
+                continue;
+            }
+            if let Some(known) = current.as_ref().filter(|_| !revert) {
+                if let Operation::Put { sha256: held, .. } = &known.entry.operation {
+                    if *held != sha256 && (jump_leftover(self.jump_ms, mtime_ms as u64) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || stale_base_is_stale(hlc::parse_hlc(&known.entry.hlc).ok().map(|parsed| parsed.ms), mtime_ms as u64, wall_ms as u64, stale_base_slack_seconds(), stale_base_horizon_seconds())) {
+                        let _ = follow::keep_lost(self, path, &target, &known.entry.hlc);
+                        let reason = format!("content {} predates its base {}", &sha256[..12.min(sha256.len())], &held[..12.min(held.len())]);
+                        self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+                        updates.push((path.clone(), Known { entry: known.entry.clone(), mtime_ms, seen_ms: Some(wall_ms) }));
+                        self.echo_restores.insert(path.clone());
+                        self.queue.insert(path.clone());
+                        report.stale.push((path.clone(), sha256.clone()));
+                        continue;
+                    }
+                }
+            }
             if exec && !executable && !self.settings.modeless { restore_executable(&target); }
+            if let Some(Known { entry: Entry { operation: Operation::Put { sha256: held, .. }, .. }, .. }) = current.as_ref() {
+                if *held != sha256 && !path.starts_with(".git/") && !path.starts_with(".cache/f/") { let held = held.clone(); self.ring_of(path, &held); self.ring_of(path, &sha256); }
+            }
             let hlc = self.mint()?;
             let base = recorded.map(|row| row.0);
+            if lineage::stale(&self.lineage, path, self.manifest.get(path), self.bases.get(path).map(String::as_str), &sha256, base.as_deref()) {
+                self.stale_refused += 1;
+                self.queue.insert(path.clone());
+                continue;
+            }
             if self.sampling { self.latency.publish(wall_ms - mtime_ms); }
-            events.push(Event { hlc: hlc.clone(), path: path.clone(), operation: Operation::Put { sha256: sha256.clone(), bytes, executable: exec }, base, kind: Some(Kind::File { executable: None }) });
+            events.push(Event { hlc: hlc.clone(), path: path.clone(), operation: Operation::Put { sha256: sha256.clone(), bytes, executable: exec }, base, kind: Some(if reasserting.contains(path) { Kind::Reassert } else { Kind::File { executable: None } }) });
             updates.push((path.clone(), Known { entry: Entry { hlc, operation: Operation::Put { sha256, bytes, executable: exec } }, mtime_ms, seen_ms: Some(wall_ms) }));
             report.bytes += bytes;
         }
@@ -442,9 +850,14 @@ impl Replica {
             self.settings.mutate("append", || Ok(append_events(&self.settings.store, &self.settings.origin, &events, &mut |_| {}, &never).map(|_| ())?))?;
             report.published += events.len() as u64;
         }
-        for event in &events { self.manifest.insert(event.path.clone(), event.entry()); }
+        for event in &events {
+            if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = self.manifest.get(&event.path) { self.lineage.supersede(&event.path, head); }
+            self.manifest.insert(event.path.clone(), event.entry());
+            match &event.base { Some(base) => { self.bases.insert(event.path.clone(), base.clone()); } None => { self.bases.remove(&event.path); } }
+        }
         for (path, known) in updates { self.files.insert(path, known); }
         deletions.sort();
+        for path in std::mem::take(&mut deletions) { if self.module_delete_blocks(&path) { report.retry.push(path); } else { deletions.push(path); } }
         { let rules = self.rules(); deletions.retain(|path| rules.may_retire(path)); }
         let mut gate = std::mem::take(&mut self.gate);
         let admitted = { let files = &self.files; gate.admit_own(&self.settings, &mut deletions, &|prefix| gate::tracked_below(files, prefix), &|| files.values().filter(|known| !matches!(known.entry.operation, Operation::Delete)).count() as u64) };
@@ -473,6 +886,18 @@ impl Replica {
             follow::prune(&self.settings.worktree, &event.path);
         }
         Ok(report)
+    }
+
+    /// 🪞️ The echo-revert verdict on one local write (schema `EchoRevertPolicy`): a write of the content the last apply of the path replaced is held inside the window and answered with a restore of the applied content once the window expired; every other write is published.
+    fn echo_verdict(&mut self, path: &str, sha256: &str, now_ms: u64) -> EchoVerdict {
+        let held = self.echo_held.get(path).is_some_and(|sha| sha == sha256);
+        let verdict = echo_revert_verdict(self.echoes.get(path), sha256, now_ms, echo_revert_window_seconds(), held);
+        match verdict {
+            EchoVerdict::Publish => { self.echo_held.remove(path); }
+            EchoVerdict::Hold => { self.echo_held.insert(path.to_owned(), sha256.to_owned()); }
+            EchoVerdict::Restore => { self.echo_restores.insert(path.to_owned()); self.queue.insert(path.to_owned()); }
+        }
+        verdict
     }
 
     /// 🔭️ Publishes the whole shared tree: every file and link of the worktree and every path this replica holds as live.

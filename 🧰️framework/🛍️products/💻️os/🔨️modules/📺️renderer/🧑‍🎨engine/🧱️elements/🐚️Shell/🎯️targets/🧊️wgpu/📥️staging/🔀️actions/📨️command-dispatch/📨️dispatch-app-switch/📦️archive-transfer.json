@@ -1,0 +1,22 @@
+[
+  {
+    "verb": "exportArtifactDocument",
+    "route": "export"
+  },
+  {
+    "verb": "importArtifactDocument",
+    "route": "import"
+  },
+  {
+    "verb": "exportArtifactFile",
+    "route": "guest"
+  },
+  {
+    "verb": "exportArtifactDocumentExtra",
+    "route": "guest"
+  },
+  {
+    "verb": "",
+    "route": "guest"
+  }
+]

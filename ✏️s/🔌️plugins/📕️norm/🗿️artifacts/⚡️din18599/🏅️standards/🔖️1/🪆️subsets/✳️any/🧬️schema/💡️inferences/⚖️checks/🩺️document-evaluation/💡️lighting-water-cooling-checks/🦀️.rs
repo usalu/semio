@@ -218,7 +218,14 @@ pub(super) fn check_cooling_demand(doc: &Din18599Snapshot, report: &mut CheckRep
         .utilization(energy(q_c), energy(limit))
         .annex(annex)
         .explanation(copy(&format!("Q_C,nd = {q_c:.0} kWh/a (limit 0.5 · Q_H,nd)."), &format!("Q_C,nd = {q_c:.0} kWh/a (Grenzwert 0,5 · Q_H,nd).")));
-        if q_c > limit {
+        let missing_solar = missing_transparent_area_basis(doc);
+        if missing_solar {
+            b = b.status(CheckStatus::UnverifiedBasis).explanation(copy(
+                &format!("Indicative Q_C,nd = {q_c:.0} kWh/a; comparison = {limit:.0} kWh/a. The transparent-area ratio is not recorded."),
+                &format!("Überschlägiger Q_C,nd = {q_c:.0} kWh/a; Vergleichswert = {limit:.0} kWh/a. Das Verhältnis der transparenten Fläche wird nicht erfasst."),
+            ));
+        }
+        if !missing_solar && q_c > limit {
             if let Some(el) = doc.elements.iter().filter(|e| e.kind.transmits_solar_radiation()).max_by(|a, b| a.g_value.partial_cmp(&b.g_value).unwrap()) {
                 let g_req = (el.g_value * din_v_18599_7_g_remedy::REDUCE_FACTOR).max(din_v_18599_7_g_remedy::FLOOR);
                 b = b.remedy(Remedy::at_most(

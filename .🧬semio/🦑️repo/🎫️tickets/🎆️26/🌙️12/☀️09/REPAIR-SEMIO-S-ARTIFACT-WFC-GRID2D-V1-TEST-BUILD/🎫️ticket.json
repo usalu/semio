@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Wfc Grid2d V1 Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-wfc-grid2d-v1` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find value `TOOL_RUN_ARG_WINDOW_ID` in this scope (🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/././././././../../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🧪️tests/🔬️unit/🦀️.rs:128). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml --jobs 1 -p semio-s-artifact-wfc-grid2d-v1 -p semio-s-artifact-wfc-grid2d-inferences -p semio-s-artifact-wfc-grid2d-schema -p semio-s-artifact-wfc-grid2d-snapshot -p semio-s-artifact-wfc-grid2d-diff -p semio-s-artifact-wfc-grid2d-create-tile -p semio-s-artifact-wfc-grid2d-tests-cuts-pinned-corner -p semio-s-artifact-wfc-grid2d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 02:28:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-wfc-grid2d-v1` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find value `TOOL_RUN_ARG_WINDOW_ID` in this scope (🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/././././././../../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🧪️tests/🔬️unit/🦀️.rs:128). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml --jobs 1 -p semio-s-artifact-wfc-grid2d-v1 -p semio-s-artifact-wfc-grid2d-inferences -p semio-s-artifact-wfc-grid2d-schema -p semio-s-artifact-wfc-grid2d-snapshot -p semio-s-artifact-wfc-grid2d-diff -p semio-s-artifact-wfc-grid2d-create-tile -p semio-s-artifact-wfc-grid2d-tests-cuts-pinned-corner -p semio-s-artifact-wfc-grid2d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

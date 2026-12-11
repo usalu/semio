@@ -43,7 +43,7 @@ impl GatePolicy {
         let estimated=forecast(self.plan.document(),&store,&lineage,now)?;
         let cores=std::thread::available_parallelism().map_or(1,|value|value.get() as u64);
         let jobs=cargo::preferred_jobs(args,std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),cores);
-        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::lineage_package(&lineage).and_then(|package|cargo::read_peak_hint(directory,package)).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
+        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::peak_hint_of_lineage(directory,&lineage,std::env::current_dir().ok().and_then(|here|cargo::read_lock(&here)).as_deref()).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
         let sized=semio_framework_capacity_run_request::SizedCargo{request:sized.request.expecting(estimated.expected_milliseconds),..sized};
         Some((sized,lineage))
     }

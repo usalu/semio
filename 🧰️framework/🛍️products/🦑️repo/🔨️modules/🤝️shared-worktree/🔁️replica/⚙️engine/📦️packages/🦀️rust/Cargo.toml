@@ -34,3 +34,6 @@ serde_json = { workspace = true }
 semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
 semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
 semio-framework-replica-packgate = { path = "../../../🧷️packgate/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-schema-validator.workspace = true

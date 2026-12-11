@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Replica Undo Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-replica-undo` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_replica_journal::event::Kind` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/../../🦀️.rs:4). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-repo-move -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-lock -p semio-framework-replica-delete-breaker -p semio-framework-replica-boundary -p semio-framework-repo-contributors -p semio-framework-repo-providers -p semio-repo-test-host -p semio-framework-repo-yaml -p semio-framework-repo-hooks -p semio-framework-repo-identity`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 01:22:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-framework-replica-undo` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_replica_journal::event::Kind` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/../../🦀️.rs:4). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-repo-move -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-lock -p semio-framework-replica-delete-breaker -p semio-framework-replica-boundary -p semio-framework-repo-contributors -p semio-framework-repo-providers -p semio-repo-test-host -p semio-framework-repo-yaml -p semio-framework-repo-hooks -p semio-framework-repo-identity`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

@@ -269,7 +269,7 @@ pub fn test_original_mounted_child_frontier<A:ArtifactApp>(original:impl FnOnce(
  for _ in 0..100000 {
   caller.turn(policy.preparation,|cx|{
    let demand=mounted.result_page_presentation_demands()?;
-   let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,policy.preparation,demand,|_,effect|{let(page,progress)=mounted.take_result_page(effect)?;let complete=page.is_some();projected=page;Ok((if complete{PluginLifecycleStep::Complete(progress)}else{PluginLifecycleStep::Progress(progress)},complete))}));
+   let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_plugin_ownership::bounded_ownership::original_lifecycle_source_effect_step(cx,policy.preparation,demand,|_,effect|{let(page,progress)=mounted.take_result_page(effect)?;let complete=page.is_some();projected=page;Ok((if complete{PluginLifecycleStep::Complete(progress)}else{PluginLifecycleStep::Progress(progress)},complete))}));
    let progress=match step?{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=>progress,_=>Default::default()};
    assert!(progress.fits(policy.preparation));assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));Ok(())
   }).unwrap();

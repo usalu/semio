@@ -28,7 +28,7 @@ export function budgetWorkbook(unusedStrictNamespace = false): Uint8Array {
 }
 
 /** 🧮 A two-sheet Transitional workbook with a shared formula group (`B1:B3` = `A*2`), a shared string `Label` and a cross-sheet source `'Other'!A1` = 21. */
-export function formulaWorkbook(): Uint8Array {
+export function formulaWorkbook(firstSheetRows?: string, sharedEntries?: readonly string[]): Uint8Array {
   const parts: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${ct}.sharedStrings+xml"/></Types>`,
     "_rels/.rels": `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
@@ -38,6 +38,11 @@ export function formulaWorkbook(): Uint8Array {
     "xl/worksheets/sheet1.xml": `<worksheet xmlns="${main}"><sheetData><row r="1"><c r="A1"><v>2</v></c><c r="B1"><f t="shared" ref="B1:B3" si="0">A1*2</f><v>4</v></c><c r="E1" t="s"><v>0</v></c></row><row r="2"><c r="A2"><v>3</v></c><c r="B2"><f t="shared" si="0"/><v>6</v></c></row><row r="3"><c r="A3"><v>5</v></c><c r="B3"><f t="shared" si="0"/><v>10</v></c></row></sheetData></worksheet>`,
     "xl/worksheets/sheet2.xml": `<worksheet xmlns="${main}"><sheetData><row r="1"><c r="A1"><v>21</v></c></row></sheetData></worksheet>`,
   };
+  if (firstSheetRows !== undefined) parts["xl/worksheets/sheet1.xml"] = `<worksheet xmlns="${main}"><sheetData>${firstSheetRows}</sheetData></worksheet>`;
+  if (sharedEntries !== undefined) {
+    const entries = sharedEntries.map(text => `<si><t>${text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</t></si>`).join("");
+    parts["xl/sharedStrings.xml"] = `<sst xmlns="${main}" count="${sharedEntries.length}" uniqueCount="${sharedEntries.length}">${entries}</sst>`;
+  }
   return zipSync(Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, strToU8(head + v)])), {level: 6, mtime: new Date(1980, 0, 1)});
 }
 

@@ -1,0 +1,7 @@
+# WGPU Layout Package Fonts
+
+The observed document identity error was secondary: the worker latched actor-poll.terminal after the earlier semantic reactor fault layout-export-font-source-missing during layout.play.blueprint surface rendering. Layout's WASM export font source requires all 15 declared package fonts from reactor::package_asset. The WGPU renderer atlas is a separate asset and had loaded; it does not populate the guest package asset registry.
+
+WGPU acquirePluginDescriptor read the authenticated descriptor but discarded its assets before registering the ActivationRegistry. The registry therefore fetched and mounted none on the actor's instance-open. React's descriptor route already forwards its package asset declarations. The WGPU route now forwards the descriptor's assets unchanged, so the existing registry's route allowlist, size and SHA-256 verification, actor activation and instance-open splice remain the sole delivery path.
+
+A focused regression first failed with zero delivered assets against the language-neutral render-text font fixture's 15 declarations. After the fix, the managed Bun test passed 1 test with 18 assertions: it executes the WGPU acquire function, real ActivationRegistry and real fetchPackageAssets against all 15 repository fonts, independently checks SHA-256 with Node crypto, and runs the actual worker splice into instance-open. No font bytes or synthetic font assets were introduced. This is a focused host/worker model; actual component rendering and browser boot need the follow-up smoke.

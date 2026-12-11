@@ -3923,6 +3923,150 @@
       "confidence": "high",
       "example": "Inspection plan IP-01, schedule revision C",
       "kind": "text"
+    },
+    {
+      "key": "angle_one_leg_basis",
+      "scope": "C93-33",
+      "kind": "choice",
+      "en": "One-leg angle and net-section applicability",
+      "de": "Anwendbarkeit für einseitig angeschlossenen Winkel und Nettoquerschnitt",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Geometry and effective net area unconfirmed",
+          "de": "Geometrie und wirksamer Nettoquerschnitt unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Single angle, one connected leg and row; applicable net area documented",
+          "de": "Einzelwinkel, ein angeschlossener Schenkel und eine Schraubenreihe; anwendbarer Nettoquerschnitt dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "angle_one_leg_source",
+      "scope": "C93-33",
+      "kind": "text",
+      "en": "Angle geometry and resistance basis reference",
+      "de": "Referenz der Winkelgeometrie und Widerstandsgrundlage",
+      "confidence": "high",
+      "example": "detail calculation A1"
+    },
+    {
+      "key": "angle_one_leg_count",
+      "scope": "C93-33",
+      "kind": "choice",
+      "en": "Bolts in the single row",
+      "de": "Schrauben in der einzelnen Reihe",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "one",
+          "en": "One bolt",
+          "de": "Eine Schraube"
+        },
+        {
+          "value": "two",
+          "en": "Two bolts",
+          "de": "Zwei Schrauben"
+        },
+        {
+          "value": "three-plus",
+          "en": "Three or more bolts",
+          "de": "Drei oder mehr Schrauben"
+        }
+      ],
+      "example": "two"
+    },
+    {
+      "key": "angle_one_leg_d0",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Bolt hole diameter",
+      "de": "Lochdurchmesser",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.022
+    },
+    {
+      "key": "angle_one_leg_pitch",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Bolt pitch p1",
+      "de": "Schraubenabstand p1",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.0825
+    },
+    {
+      "key": "angle_one_leg_edge",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Transverse edge distance e2",
+      "de": "Querrandabstand e2",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.04
+    },
+    {
+      "key": "angle_one_leg_thickness",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Angle thickness t",
+      "de": "Winkeldicke t",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.01
+    },
+    {
+      "key": "angle_one_leg_net_area",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Applicable net area Anet",
+      "de": "Anwendbare Nettofläche Anet",
+      "confidence": "high",
+      "unit": "m²",
+      "unitId": "SquareMetre",
+      "example": 0.001
+    },
+    {
+      "key": "angle_one_leg_fu",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Ultimate steel strength fu",
+      "de": "Stahlzugfestigkeit fu",
+      "confidence": "high",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 400000000.0
+    },
+    {
+      "key": "angle_one_leg_gamma",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Applicable partial factor γM2",
+      "de": "Anwendbarer Teilsicherheitsbeiwert γM2",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.25
+    },
+    {
+      "key": "angle_one_leg_demand",
+      "scope": "C93-33",
+      "kind": "number",
+      "en": "Design tensile action NEd",
+      "de": "Bemessungszugkraft NEd",
+      "confidence": "high",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 100000.0
     }
   ]
 }

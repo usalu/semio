@@ -1,0 +1,20 @@
+[
+  {
+    "name": "original parent and address",
+    "parent": "original",
+    "address": "original",
+    "accept": true
+  },
+  {
+    "name": "equal replacement parent",
+    "parent": "replacement",
+    "address": "original",
+    "accept": false
+  },
+  {
+    "name": "different member address",
+    "parent": "original",
+    "address": "different",
+    "accept": false
+  }
+]

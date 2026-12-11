@@ -2,14 +2,37 @@
 
 use semio_s_artifact_norm_iso16757_checks_common::{Section, ALL_FACETS, assess, copy, fail, na, pass, q_dim, subject, controlled_ordinal, reference_slot_score};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, Remedy, RemedyBound};
-use semio_s_artifact_norm_iso16757_model::CatalogueValue;
 use semio_s_artifact_norm_iso16757_checks_common::part_libraries::part_4 as helpers;
-use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
+use semio_s_artifact_norm_iso16757_model::{CatalogueValue, Iso16757Snapshot};
 use std::collections::HashSet;
+
+#[path = "🪢️inheritance/🦀️.rs"]
+mod inheritance;
+
+#[path = "🧱️block-links/🦀️.rs"]
+mod block_links;
+
+#[path = "🧩️part-links/🦀️.rs"]
+mod part_links;
+
+#[path = "⏱️runtime-values/🦀️.rs"]
+mod runtime_values;
+
+#[path = "🔗️property-kind/🦀️.rs"]
+mod property_kind;
+
+#[path = "🎚️controlled-values/🦀️.rs"]
+mod controlled_values;
 
 /// 🧮️ The sections of Part 4 in report order.
 pub const SECTIONS: &[Section] = &[
     Section { id: "dictionary-typing", reads: ALL_FACETS, run: |d, r| check_dictionary_typing(d, r) },
+    Section { id: "inherited-product-properties", reads: &["dictionary"], run: inheritance::check_inherited_product_properties },
+    Section { id: "block-links", reads: &["dictionary"], run: block_links::check_block_links },
+    Section { id: "part-links", reads: &["dictionary"], run: part_links::check_part_links },
+    Section { id: "runtime-values", reads: &["catalogue", "dictionary"], run: runtime_values::check_runtime_values },
+    Section { id: "property-kind", reads: &["catalogue", "dictionary"], run: property_kind::check_property_kinds },
+    Section { id: "controlled-values", reads: &["catalogue", "dictionary"], run: controlled_values::check_controlled_values },
     Section { id: "dictionary-structure", reads: &["dictionary"], run: |d, r| check_dictionary_structure(d, r) },
 ];
 
@@ -163,55 +186,6 @@ fn check_dictionary_structure(doc: &Iso16757Snapshot, report: &mut CheckReport) 
         }
     }
 
-    for product in &doc.catalogue.products {
-        for pv in product.static_properties.iter().chain(product.variants.iter().flat_map(|v| v.property_values.iter())) {
-            let Some(def) = doc.catalogue.property_definitions.iter().find(|d| d.id == pv.definition_id) else { continue };
-            let Some(dict_id) = &def.dictionary_property_id else { continue };
-            let Some(dict_prop) = helpers::resolve_property(dictionary, dict_id) else { continue };
-            for list in &dictionary.controlled_lists {
-                let applies = list.id == *dict_id || dict_prop.data_type == "controlled" || matches!(&pv.value, CatalogueValue::Controlled { list_id, .. } if list_id == &list.id);
-                if !applies {
-                    continue;
-                }
-                let text = match &pv.value {
-                    CatalogueValue::Decimal { value } => value.to_string(),
-                    CatalogueValue::Integer { value } => value.to_string(),
-                    CatalogueValue::Text { value } | CatalogueValue::Enumeration { value } => value.clone(),
-                    CatalogueValue::Controlled { value, .. } => value.clone(),
-                    _ => continue,
-                };
-                let subject_hint = dict_prop.applicable_subject_ids.first().cloned().unwrap_or_default();
-                let allowed = if subject_hint.is_empty() {
-                    list.values.clone()
-                } else {
-                    helpers::filter_controlled_values(list, &subject_hint, dictionary)
-                };
-                if !allowed.is_empty() && !allowed.iter().any(|a| a == &text) {
-                    failed += 1;
-                    report.push(fail(
-                        format!("iso16757.4.6.3.2.value.{}.{}.{}", product.id, pv.definition_id, text),
-                        "4",
-                        "6.3.2",
-                        subject(&product.id, format!("catalogue.products[id={}]", product.id), &product.names.preferred.text, &product.names.preferred.text),
-                        copy("Controlled value membership", "Zugehörigkeit zu kontrolliertem Wert"),
-                        copy(
-                            format!("Value '{text}' of '{}' is not in controlled list '{}' {:?}.", pv.definition_id, list.id, allowed),
-                            format!("Wert '{text}' von '{}' ist nicht in kontrollierter Liste '{}' {:?}.", pv.definition_id, list.id, allowed),
-                        ),
-                        vec![Remedy::one_of(
-                            subject(&product.id, format!("catalogue.products[id={}]", product.id), &product.names.preferred.text, &product.names.preferred.text),
-                            allowed,
-                            copy(
-                                format!("Set '{}' to one of the allowed controlled values.", pv.definition_id),
-                                format!("'{}' auf einen der zulässigen kontrollierten Werte setzen.", pv.definition_id),
-                            ),
-                        )],
-                    ));
-                }
-            }
-        }
-    }
-
     for media in &doc.catalogue.descriptive_objects {
         let ok = !media.id.trim().is_empty() && !media.media_type.trim().is_empty() && !media.uri.trim().is_empty();
         if ok {
@@ -254,13 +228,12 @@ fn check_dictionary_structure(doc: &Iso16757Snapshot, report: &mut CheckReport) 
     }
 
     if failed == 0 {
-        report.push(pass(
-            "iso16757.4.6.3.2.controlled",
-            "4",
-            "6.3.2",
+        report.push(assess(
+            "iso16757.4.6.3.2.controlled", "4", "6.3.2",
             subject("dictionary", "dictionary.controlledLists", "Controlled lists", "Kontrollierte Listen"),
             copy("Controlled value lists", "Kontrollierte Wertelisten"),
-            copy("Controlled lists filter correctly and catalogue values comply.", "Kontrollierte Listen filtern korrekt und Katalogwerte entsprechen."),
+            copy("Complete context-filtered list applicability remains unverified; explicitly referenced values are assessed separately.", "Die vollständige kontextgefilterte Listenanwendbarkeit bleibt ungeprüft; ausdrücklich referenzierte Werte werden gesondert beurteilt."),
+            CheckStatus::UnverifiedBasis, q_dim(0.0), q_dim(0.0), Vec::new(),
         ));
     }
 

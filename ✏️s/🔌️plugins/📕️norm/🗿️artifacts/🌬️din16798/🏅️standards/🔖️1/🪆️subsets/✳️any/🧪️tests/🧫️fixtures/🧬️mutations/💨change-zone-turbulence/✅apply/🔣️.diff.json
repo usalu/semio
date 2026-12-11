@@ -32,11 +32,15 @@
           "co2Ppm": null,
           "illuminanceLx": null,
           "noiseDb": null,
-          "turbulenceIntensityPercent": 35.0,
+          "turbulenceIntensityPercent": 35,
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": null
+          "clearUnoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

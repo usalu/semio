@@ -9,6 +9,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::{AnnexChoice, ReliabilityClass};
+pub use semio_s_plugin_norm_compliance::design_case::{CaseNumber, CaseRow, CaseText};
 
 use framework_schema::ArtifactSchema;
 
@@ -141,6 +142,9 @@ pub struct En1993Snapshot {
     #[dsl(table)]
     #[state(artifact)]
     pub fastened_joints: Vec<FastenedJoint>,
+    #[dsl(table)]
+    #[state(artifact)]
+    pub cases: Vec<CaseRow>,
 }
 
 /// 🌱 Initial subject of a live evaluation session: the worked example.
@@ -592,6 +596,7 @@ impl En1993Snapshot {
             fatigue_stresses: vec![],
             frame_member_bases: vec![],
             fastened_joints: vec![],
+            cases: vec![],
             frame_actions: vec![],
         }
     }

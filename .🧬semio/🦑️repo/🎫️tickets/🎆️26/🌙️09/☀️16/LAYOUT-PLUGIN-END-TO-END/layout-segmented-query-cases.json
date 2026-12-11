@@ -1,0 +1,42 @@
+[
+  {
+    "name": "short-layout",
+    "doc": "layout-berlin",
+    "link": "bild-1",
+    "pack": 5,
+    "spr": 3,
+    "expected": true
+  },
+  {
+    "name": "canonical-64-mib",
+    "doc": "layout",
+    "link": "original",
+    "pack": 67108855,
+    "spr": 9,
+    "expected": true
+  },
+  {
+    "name": "missing-pack",
+    "doc": "layout",
+    "link": "original",
+    "pack": 0,
+    "spr": 4,
+    "expected": false
+  },
+  {
+    "name": "missing-history",
+    "doc": "layout",
+    "link": "original",
+    "pack": 5,
+    "spr": 0,
+    "expected": false
+  },
+  {
+    "name": "missing-document",
+    "doc": "",
+    "link": "original",
+    "pack": 5,
+    "spr": 5,
+    "expected": false
+  }
+]

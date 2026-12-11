@@ -228,6 +228,28 @@
     }
    ],
    "code": "f8dd0f043c5cd779011b5cbb74f5464f487a29482256d51b76651f362fb78a63"
+  },
+  {
+   "name": "the script of a code sidecar in the module is a source; worktree, outside and missing sidecars are not",
+   "files": [
+    {
+     "path": "🔁️replica/🟦️.ts",
+     "text": "export const replica=2;\n"
+    },
+    {
+     "path": "🗺️topology/🔣️.json",
+     "text": "{\"sidecars\": {\"children\": [{\"name\": \"mesh\", \"script\": \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs\", \"root\": \"code\"}, {\"name\": \"agent\", \"script\": \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/👷️agent/🟨️.mjs\", \"root\": \"worktree\"}, {\"name\": \"outside\", \"script\": \"🧰️framework/other/🟨️.mjs\", \"root\": \"code\"}, {\"name\": \"missing\", \"script\": \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🫥️missing/🟨️.mjs\", \"root\": \"code\"}]}}"
+    },
+    {
+     "path": "🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs",
+     "text": "export const heal=1;\n"
+    },
+    {
+     "path": "🔁️replica/🧷️sidecars/👷️agent/🟨️.mjs",
+     "text": "export const agent=1;\n"
+    }
+   ],
+   "code": "8999e4166200e1578304a13c86f52985a316a919b3f6f7ceb9b67ab3ef00e505"
   }
  ],
  "verdicts": [
@@ -15780,10 +15802,102 @@
   ]
  },
  "gitComparisons": [
-  {"name": "an unavailable stage does not disagree with a known stage", "left": {"cursors": {}, "wallMs": 1700000000000, "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "indexTree": null}, "right": {"cursors": {}, "wallMs": 1700000000000, "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "indexTree": "cccccccccccccccccccccccccccccccccccccccc"}, "known": false, "compared": [{"field": "head.commit", "same": true}]},
-  {"name": "HEAD differs even when its stage is unavailable", "left": {"cursors": {}, "wallMs": 1700000000000, "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "indexTree": "cccccccccccccccccccccccccccccccccccccccc"}, "right": {"cursors": {}, "wallMs": 1700000000000, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "indexTree": null}, "known": false, "compared": [{"field": "head.commit", "same": false}]},
-  {"name": "both absent Git repositories agree", "left": {"cursors": {}, "wallMs": 1700000000000, "head": null, "indexTree": null}, "right": {"cursors": {}, "wallMs": 1700000000000, "head": null, "indexTree": null}, "known": true, "compared": [{"field": "head.commit", "same": true}, {"field": "indexTree", "same": true}]},
-  {"name": "different authoritative staged trees disagree", "left": {"cursors": {}, "wallMs": 1700000000000, "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "indexTree": "cccccccccccccccccccccccccccccccccccccccc"}, "right": {"cursors": {}, "wallMs": 1700000000000, "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "indexTree": "dddddddddddddddddddddddddddddddddddddddd"}, "known": true, "compared": [{"field": "head.commit", "same": true}, {"field": "indexTree", "same": false}]}
+  {
+   "name": "an unavailable stage does not disagree with a known stage",
+   "left": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "indexTree": null
+   },
+   "right": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+   },
+   "known": false,
+   "compared": [
+    {
+     "field": "head.commit",
+     "same": true
+    }
+   ]
+  },
+  {
+   "name": "HEAD differs even when its stage is unavailable",
+   "left": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+   },
+   "right": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "indexTree": null
+   },
+   "known": false,
+   "compared": [
+    {
+     "field": "head.commit",
+     "same": false
+    }
+   ]
+  },
+  {
+   "name": "both absent Git repositories agree",
+   "left": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": null,
+    "indexTree": null
+   },
+   "right": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": null,
+    "indexTree": null
+   },
+   "known": true,
+   "compared": [
+    {
+     "field": "head.commit",
+     "same": true
+    },
+    {
+     "field": "indexTree",
+     "same": true
+    }
+   ]
+  },
+  {
+   "name": "different authoritative staged trees disagree",
+   "left": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "indexTree": "cccccccccccccccccccccccccccccccccccccccc"
+   },
+   "right": {
+    "cursors": {},
+    "wallMs": 1700000000000,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "indexTree": "dddddddddddddddddddddddddddddddddddddddd"
+   },
+   "known": true,
+   "compared": [
+    {
+     "field": "head.commit",
+     "same": true
+    },
+    {
+     "field": "indexTree",
+     "same": false
+    }
+   ]
+  }
  ],
  "agreements": [
   {
@@ -22387,6 +22501,47 @@
     "differing": [],
     "warnings": []
    }
+  }
+ ],
+ "reflogs": [
+  {
+   "name": "identity is dropped and commits are shortened",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb Some One <one@example.test> 1796860000 +0100\tcheckout: moving from main to old\n",
+   "limit": 8,
+   "expect": [
+    "aaaaaaaaaaaa bbbbbbbbbbbb 1796860000 checkout: moving from main to old"
+   ]
+  },
+  {
+   "name": "only the newest lines are kept, newest last",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb A <a@x.test> 1 +0100\tone\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb cccccccccccccccccccccccccccccccccccccccc A <a@x.test> 2 +0100\ttwo\ncccccccccccccccccccccccccccccccccccccccc aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa A <a@x.test> 3 +0100\tthree\n",
+   "limit": 2,
+   "expect": [
+    "bbbbbbbbbbbb cccccccccccc 2 two",
+    "cccccccccccc aaaaaaaaaaaa 3 three"
+   ]
+  },
+  {
+   "name": "a line without a message tab keeps an empty message",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb N <n@x.test> 5 +0000",
+   "limit": 4,
+   "expect": [
+    "aaaaaaaaaaaa bbbbbbbbbbbb 5 "
+   ]
+  },
+  {
+   "name": "a broken line is skipped",
+   "text": "garbage\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb N <n@x.test> 7 +0100\tok",
+   "limit": 8,
+   "expect": [
+    "aaaaaaaaaaaa bbbbbbbbbbbb 7 ok"
+   ]
+  },
+  {
+   "name": "an empty log lists nothing",
+   "text": "",
+   "limit": 8,
+   "expect": []
   }
  ]
 }

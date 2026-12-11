@@ -1,0 +1,5 @@
+# Graph Entry Promotion
+
+The graph closure preflight named two fixed module roots through one computed `new URL(path, import.meta.url)` site. The scanner could not capture that site and the normal tool command fell back to an older sealed implementation. The graph entry now names each of the same two roots with its own literal `new URL`, preserving order and kernel-key conversion without adding an authorizer exception.
+
+A scanner regression first reproduced the refusal as one `null` site, then found both literal roots after the fix. The focused graph closure suite passed eight tests and 15 assertions through the protected Bun runner, including stale-closure and cancellation checks. A normal `repo tools exec --light bun -- --version` then promoted the live entry snapshot `8d3abda3f9b4` (3,745 files) and runtime snapshot `9c339bed0d09` (3,766 files), and returned Bun 1.4.2 with exit 0. The output is recorded in generated `bun-tool-promotion-literal-graph-dec11.log`. This proves these promotions, not native installation or a compiler build.

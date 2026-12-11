@@ -1,0 +1,9 @@
+# CAD provenance prefetch path
+
+During held cut bd2cf1288883, component pass wGmFIqM logged a 293 UTF-16-unit duplicated absolute source path against the 256-unit physical provenance limit. `component-pass/🟦️.ts:970–985` catches each prefetch failure and logs it without failing the pass; it is an optimization, not the final receipt. `native-build/🟦️.ts:895–909` prefetch parses a dep-info source rule, filters to already absolute paths, and resolving an absolute path against a base does not prepend the base. The malformed absolute path therefore entered that prefetch from the parsed rule; the upstream dep-info producer and its exact original record remain unproven.
+
+The affected interaction unit compiler record `p508da6/wasm32-wasip2/prototype/build/semio-s-artifact-cad-cad-interaction/8eb7a9313a7fd766/out/semio_s_artifact_cad_cad_interaction-8eb7a9313a7fd766.d` instead lists `../../〰️curves/🦀️.rs`, correctly relative to the interaction package root. The malformed warning must have come from another record; a bounded scan did not identify it.
+
+The authoritative final `writeInvocation` independently reads candidate dep-info, chooses valid source-owner bases and checksum evidence and applies the same path bound. The warning alone does not fail acceptance, but if malformed absolute evidence survives into the final chosen receipt, final provenance may still refuse. The linked artifact and this warning are not an acceptance verdict.
+
+Fix at the owner that constructs the malformed absolute source: resolve workspace-relative and package-relative names once against an authenticated unique root; keep the physical length bound, digest and custody checks. A neutral fixture should exercise absolute, workspace-relative, package-relative and mixed uplift rules, checksum agreement, ambiguity and path limits. No build or source edit was performed by this audit.

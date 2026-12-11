@@ -1,0 +1,10 @@
+case	family	date	count	edits	expected
+before	710.82	201407	7	4=999	scope
+empty	710.82	201408	7		scope
+known	710.82	201408	7	4=4;5=0.15;6=8	-
+custom	710.82	201408	7	4=999;5=0.12;6=10;7=Cork	-
+missing-custom	710.82	201408	7	4=999	7
+blank-custom	710.82	201408	7	4=999;7= 	7
+invalid-code	710.82	201408	7	4=5	4
+invalid-numbers	710.82	201408	7	5=NaN;6=1.5	5,6
+integer-overflow	710.82	201408	7	6=2147483648	6

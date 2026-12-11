@@ -1,0 +1,11 @@
+{
+  "simulationValidation": "validated model",
+  "testReferenceYear": "TRY 2015",
+  "referencePoint": "occupied zone centre",
+  "temperatureStratified": true,
+  "referenceHeightM": 1.1,
+  "referenceHeightJustification": "seated occupants",
+  "adjustableClothing": false,
+  "sample": {"outdoorMeanC": 15.25, "operativeC": 24.5, "occupiedFraction": 0.75},
+  "hours": 8760
+}

@@ -7,6 +7,7 @@
   "heatedVolumeM3": 5000.5,
   "gegQpFactor": 1.25,
   "deltaUWbWM2k": 0.05,
+  "thermalBridgeCorrection": null,
   "automationClass": "D",
   "zones": [
     {
@@ -22,7 +23,8 @@
       "internalGainsWM2": 7.25,
       "lightingPowerWM2": 10.5,
       "thermalMassClass": "Custom",
-      "cWirkWhM2k": 77.25
+      "cWirkWhM2k": 77.25,
+      "fanSchedule": "individualOffice2018"
     },
     {
       "id": "duplicate zone",
@@ -37,7 +39,8 @@
       "internalGainsWM2": -2.25,
       "lightingPowerWM2": -4.5,
       "thermalMassClass": "Heavy",
-      "cWirkWhM2k": -3.5
+      "cWirkWhM2k": -3.5,
+      "fanSchedule": null
     }
   ],
   "elements": [
@@ -53,6 +56,7 @@
       "tiltDeg": 90.25,
       "gValue": 0.625,
       "fc": 0.75,
+      "transparentAreaRatio": null,
       "adjacency": "Unheated"
     },
     {
@@ -67,6 +71,7 @@
       "tiltDeg": -90.25,
       "gValue": -0.625,
       "fc": -0.75,
+      "transparentAreaRatio": null,
       "adjacency": "Ground"
     }
   ],
@@ -101,7 +106,8 @@
   "renewables": {
     "pvAreaM2": 30.25,
     "pvEfficiency": 0.225,
-    "solarThermalKwhA": 2500.5
+    "solarThermalKwhA": 2500.5,
+    "pvMonthly": null
   },
   "climate": {
     "thetaEC": [
@@ -143,5 +149,6 @@
         "subset": "*"
       }
     }
-  }
+  },
+  "airTreatmentEvidence": null
 }

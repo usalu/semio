@@ -8,7 +8,7 @@ import {installKillPointsV1,KillPointV1} from "../../🛡️resilience/🧪️te
 setDefaultTimeout(280_000);
 const kill=await installKillPointsV1();
 const {appendEventsV1,blobPathV1,formatHlcV1,storeBlobV1,storePathsV1}=await import("../../📒️journal/🟦️.ts");
-const {fleetCompactV1,foldStoreV1}=await import("../../🔁️replica/🟦️.ts");
+const {fleetCompactV1,foldStoreV1,storeHeldFoldV1}=await import("../../🔁️replica/🟦️.ts");
 type FleetEventV1=import("../../📒️journal/🟦️.ts").FleetEventV1;
 type FleetManifestEntryV1=import("../../📒️journal/🟦️.ts").FleetManifestEntryV1;
 
@@ -21,7 +21,7 @@ const put=(origin:string,ms:number,counter:number,path:string,sha:string):FleetE
 const canonical=(value:unknown):string=>JSON.stringify(value,(_key,item:unknown)=>item!==null&&typeof item==="object"&&!Array.isArray(item)?Object.fromEntries(Object.entries(item as object).sort(([left],[right])=>left<right?-1:left>right?1:0)):item);
 const digestOf=(manifest:ReadonlyMap<string,FleetManifestEntryV1>):string=>createHash("sha256").update([...manifest].sort(([left],[right])=>Buffer.compare(Buffer.from(left),Buffer.from(right))).map(([path,entry])=>`${path}\t${canonical(entry)}\n`).join("")).digest("hex");
 async function folded(store:string):Promise<Map<string,FleetManifestEntryV1>>{
- const fold=await foldStoreV1(store),found=new Map<string,FleetManifestEntryV1>();
+ const fold=await foldStoreV1(store,storeHeldFoldV1(store)),found=new Map<string,FleetManifestEntryV1>();
  for(const path of fold.manifest.keys())found.set(path,fold.manifest.get(path)!);
  return found;
 }

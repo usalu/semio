@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "tick": 0,
+      "sample": false
+    },
+    {
+      "tick": 1,
+      "sample": false
+    },
+    {
+      "tick": 1023,
+      "sample": false
+    },
+    {
+      "tick": 1024,
+      "sample": true
+    },
+    {
+      "tick": 2048,
+      "sample": true
+    },
+    {
+      "tick": 65536,
+      "sample": true
+    },
+    {
+      "tick": 66560,
+      "sample": false
+    }
+  ]
+}

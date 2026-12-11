@@ -22,6 +22,7 @@ impl semio_os_command::ColdMutationKind<TestConfig, TestConfigMutation> for Chan
 #[canonical_json(owner = store)]
 #[mutation_leaf(contract=::protocol)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ChangeTestConfigSelection {
     #[serde(deserialize_with = "required_nullable")]
     pub selected: Option<String>,

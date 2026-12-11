@@ -1,0 +1,13 @@
+# Native Inspector Source Review
+
+The current inspector's Puzzle kind access originally dereferenced `Option<Puzzle3dKindCatalogs>` as though it were a struct. This is a compile error; it was reported to the owner, who corrected it. This review did not edit the implementation.
+
+The Kit facade reexports `schema::mutations::SemioKitMutation` through the binary-mutations crate and `schema::snapshot::{SemioKitSnapshot, STDIO_SEMIOKIT_DOCUMENT_SCHEMA}` through the snapshot crate. The Puzzle editor-snapshot crate reexports `Puzzle3dPlaySnapshot`, and its pack implementation delegates to the typed Puzzle3d snapshot. The text IO crate publicly exports `decode_document_pack_bytes` and `text_format::parse_decoded_document_spr`; the space crate publicly exports `lifted_store::validate_member_history_identity`. These are source-level checks, not a linked Rust proof. The generic parse requires the specific snapshot producer plus `OpText + OpBinary + Mutation<P> + ColdMutation<P>` on each mutation; a compile and real archive replay remain required.
+
+For the declared graph's direct edge (`conversion: null`), the runner retains the upstream output fingerprint as the delivered input fingerprint, and records the graph's edge and port IDs. Thus comparing the Puzzle input's upstream and delivered fingerprints to the selected Sourcing output is consistent with the production runner. This is record correlation, and the launcher must separately bind the committed generation to the actual held input and process.
+
+The real mounted app creates its root envelope with `Some(A::DIALECT)` in plugin instance ingress. Its document replacement path stamps the mounted app dialect, and `history_composition_from_envelope` emits composition even for an unowned root when dialect is present. For the genuine mounted export, check that the decoded parent SPR schema, document ID, and dialect match the declared Sourcing identity and the child's full parent reference, then validate the child's persisted owner and dialect. Requiring only matching parent IDs leaves its parent dialect unbound. Actual export has not yet been observed.
+
+`ParsedDocumentText::into_snapshot` disposes of the sibling envelope before returning the reached projection, while `into_envelope` retires the projection. The changed runner/watch sites need the reached Workflow or Run snapshot, so their choice follows the documented ownership split. The caller still owns each returned snapshot and its retirement obligations; this review did not execute error paths or prove all fail-closed nested values are retired. The inspector's selected Curation, Puzzle and Kit snapshots need that same scrutiny during native tests.
+
+No compiler, test suite, or guest was started during this source review.

@@ -1,0 +1,5 @@
+# Wasm Reader Edit Health Review
+
+The g1-m11 entry shown by Stdio run 20261210T000520060Z-90614-kb7bnk groups the retained Wasm reader with an unrelated remodel example test. It gives no diagnostic per file and the gate proceeded after 60 seconds quiet. Local g1-m15 edit-health reports TypeScript unchecked after a 900-second capacity admission timeout, with no diagnostics. Fleet origin worker and broken-section reads were incomplete or timed out; the g1-m11 diagnostic and checked source digest could not be retrieved.
+
+Read-only inspection of current Wasm reader SHA-256 77a8a4c3ab1681bba5f8c5c9c2042ed368b014e25d59a219e5635c74a3deb456 and group reader SHA-256 73aa422fd844ca46c2d7fc0217306693e9ea36d1363452b8142c098a8cdb5a26 found the strict and optional group functions have the same generic arguments, with compatible Promise return types. The strict and optional package overloads follow the corresponding return types. The declaredFiles value is a frozen copy of the validated manifest files. This is static review, not a TypeScript compiler result. No demonstrated defect was found, and no source changes or typecheck were made.

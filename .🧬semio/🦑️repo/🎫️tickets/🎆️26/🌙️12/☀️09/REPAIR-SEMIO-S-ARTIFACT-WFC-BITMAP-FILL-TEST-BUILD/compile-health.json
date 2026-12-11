@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-bitmap-fill",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785275630,
+ "digest": "a7826b5e519a99a1",
+ "firstError": {
+  "code": "E0463",
+  "target": "lib:semio_s_artifact_wfc_bitmap_fill",
+  "message": "can't find crate for `semio_os_kernel`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌡️fill/📦️packages/🦀️rust/🦀️.rs",
+  "line": 3
+ }
+}

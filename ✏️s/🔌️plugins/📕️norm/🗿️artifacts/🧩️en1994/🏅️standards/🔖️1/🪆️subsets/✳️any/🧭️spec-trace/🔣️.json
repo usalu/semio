@@ -922,5 +922,136 @@
     "de": "Zusammengehörige Breiten-, Höhen- und Bewehrungswerte aus Tabelle 4.1 sowie Bewehrungsachsabstände aus Tabelle 4.2."
    }
   }
+ ],
+ "sections": [
+  {
+   "id": "materials-and-analysis",
+   "specIds": [
+    "C-01",
+    "C-02",
+    "C-03",
+    "C-04",
+    "C-05",
+    "C-06"
+   ],
+   "title": {
+    "de": "Werkstoffe, Querschnitte und Tragwerksberechnung",
+    "en": "Materials, sections and global analysis"
+   }
+  },
+  {
+   "id": "composite-beams",
+   "specIds": [
+    "C-07",
+    "C-08",
+    "C-09",
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-13",
+    "C-22",
+    "C-23",
+    "C-24"
+   ],
+   "title": {
+    "de": "Verbundträger",
+    "en": "Composite beams"
+   }
+  },
+  {
+   "id": "shear-connectors",
+   "specIds": [
+    "C-14",
+    "C-15",
+    "C-16",
+    "C-17",
+    "C-18",
+    "C-19",
+    "C-20",
+    "C-21"
+   ],
+   "title": {
+    "de": "Verbundfuge und Dübelermüdung",
+    "en": "Shear connection and connector fatigue"
+   }
+  },
+  {
+   "id": "composite-columns",
+   "specIds": [
+    "C-25",
+    "C-26",
+    "C-27",
+    "C-28",
+    "C-29",
+    "C-30",
+    "C-31"
+   ],
+   "title": {
+    "de": "Verbundstützen",
+    "en": "Composite columns"
+   }
+  },
+  {
+   "id": "composite-slabs",
+   "specIds": [
+    "C-33",
+    "C-34",
+    "C-35",
+    "C-36",
+    "C-37",
+    "C-38",
+    "C-39"
+   ],
+   "title": {
+    "de": "Verbunddecken",
+    "en": "Composite slabs"
+   }
+  },
+  {
+   "id": "serviceability",
+   "specIds": [
+    "C-40",
+    "C-41",
+    "C-42",
+    "C-43"
+   ],
+   "title": {
+    "de": "Gebrauchstauglichkeit",
+    "en": "Serviceability"
+   }
+  },
+  {
+   "id": "fire",
+   "specIds": [
+    "C-32",
+    "C-44",
+    "C-45",
+    "C-46",
+    "C-47",
+    "C-55",
+    "C-56",
+    "C-57"
+   ],
+   "title": {
+    "de": "Brandbemessung",
+    "en": "Fire design"
+   }
+  },
+  {
+   "id": "bridges",
+   "specIds": [
+    "C-48",
+    "C-49",
+    "C-50",
+    "C-51",
+    "C-52",
+    "C-53",
+    "C-54"
+   ],
+   "title": {
+    "de": "Verbundbrücken",
+    "en": "Composite bridges"
+   }
+  }
  ]
 }

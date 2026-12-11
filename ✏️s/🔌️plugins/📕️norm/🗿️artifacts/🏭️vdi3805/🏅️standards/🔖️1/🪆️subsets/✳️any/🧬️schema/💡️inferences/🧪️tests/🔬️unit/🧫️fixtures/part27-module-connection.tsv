@@ -1,0 +1,29 @@
+case	sheet	date	family	fields	invalid
+weld	27	202507	710.04	710.04|1|1|0.6|80	
+pressed-max	27	202507	710.04	710.04|2147483647|4|1.5|95	
+blank-operating	27	202507	710.04	710.04|3|2||	
+missing-operating	27	202507	710.04	710.04|4|3	
+wrong-type	27	202507	710.04	710.03|5|1|1|40	1
+zero-index	27	202507	710.04	710.04|0|1|1|40	2
+index-overflow	27	202507	710.04	710.04|2147483648|1|1|40	2
+invalid-connection	27	202507	710.04	710.04|1|5|1|40	3
+missing-connection	27	202507	710.04	710.04|1||1|40	3
+bad-pressure	27	202507	710.04	710.04|1|1|NaN|40	4
+bad-temperature	27	202507	710.04	710.04|1|1|1|inf	5
+pre-correction	27	202506	710.04	710.04|1|1|1|40	none
+other-sheet	26	202507	710.04	710.04|1|1|1|40	none
+other-record	27	202507	710.03	710.03|1|1|1|40	6
+pipe-spacing	27	202507	700	700|1||||||||||||||||125	
+invalid-spacing	27	202507	700	700|1||||||||||||||||NaN	18
+index-700-overflow	27	202507	700	700|100000||||||||||||||||125	2
+short-700	27	202507	700	700|2	
+old-700	27	202506	700	700|1||||||||||||||||125	none
+unbounded-spacing	27	202507	700	700|9||||||||||||||||-1	
+variant-before	27	202506	710.03	710.03|1|name|1|2|0|10	none
+variant-other-sheet	26	202507	710.03	710.03|1|name|1|2|0|10	none
+variant-parallel	27	202507	710.03	710.03|1|name|1|2|0|10	
+variant-serial	27	202507	710.03	710.03|99999|name|4|1|1|20	
+variant-other	27	202507	710.03	710.03|1|name|99|1|0|	
+variant-disputed-five	27	202507	710.03	710.03|1|name|5|1|0|	
+variant-invalid	27	202507	710.03	710.03|0|name|6|0|-1|NaN	2,4,5,6,7
+variant-missing-counts	27	202507	710.03	710.03|1|name|2|||	5,6

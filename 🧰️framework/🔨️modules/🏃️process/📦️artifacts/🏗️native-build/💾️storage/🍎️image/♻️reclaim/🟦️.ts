@@ -3,7 +3,7 @@ import{chmodSync,lstatSync,mkdtempSync,rmdirSync,statfsSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
-import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
+import{attachNativeImageV1,type NativeImageAttachPortsV1}from"../🔗️attach/🟦️.ts";
 import{admitNativeImageAttachRunnerV1}from"../🚪️attach-admission/🟦️.ts";
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
@@ -100,7 +100,7 @@ function removeReclaimScratchV1(scratch:string):void{
  try{rmdirSync(scratch);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
 /** 🍎️ Builds the macOS port of one image: attach through `diskutil image attach` at a private scratch mount point, detach the whole device through `hdiutil detach`, allocation from the blocks of the backing file. A `quiescent` port belongs to a caller that holds the exclusive image lease, so a busy refusal escalates without waiting for a latched volume, but never while a process still holds a file of the mounted image (a census by `lsof` that fails closed: the lease alone cannot see a compiler that outlives its lease, and a forced unmount under it strands the writers on a dead mount): `hdiutil detach -force`, then `diskutil unmount force` of the mount point and `hdiutil detach -force` again. See https://ss64.com/mac/diskutil.html */
-export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;latched?:(mountPoint:string)=>boolean;holders?:(mountPoint:string)=>Promise<number>;quiescent?:boolean;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
+export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;latched?:(mountPoint:string)=>boolean;holders?:(mountPoint:string)=>Promise<number>;quiescent?:boolean;sleep?:(milliseconds:number)=>Promise<void>;attachPorts?:Partial<NativeImageAttachPortsV1>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
  const bound=(run:CommandRunnerV1,signal=given.signal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds,...signal===undefined?{}:{signal}}),options={...given,run:bound(given.run),...given.cleanupRun===undefined?{}:{cleanupRun:bound(given.cleanupRun,undefined)}};
  let scratch:string|undefined,mounted:string|undefined,failedAttach=false;
  const latched=options.latched??((mountPoint:string)=>{try{const volume=statfsSync(mountPoint),host=statfsSync(dirname(options.image));return nativeImageVolumeLatchedV1(Number(volume.bavail)*volume.bsize,nativeImageContainerFreeBytesSyncV1(mountPoint),Number(host.bavail)*host.bsize);}catch{return false;}});
@@ -129,7 +129,8 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
     const busy=/busy/iu.test(error instanceof Error?error.message:String(error));
     if(phase!=="cleanup"&&(!busy||mounted===undefined||options.quiescent!==true&&!latched(mounted)))throw error;
     const point=mounted;
-    if(point!==undefined&&await(options.holders??(mountPoint=>nativeImageHolderCountV1(runner(phase),mountPoint)))(point)>0)throw error;
+    const holding=point===undefined?0:await(options.holders??(mountPoint=>nativeImageHolderCountV1(runner(phase),mountPoint)))(point);
+    if(holding>0)throw new Error(`Image ${options.image} is busy: ${holding} process(es) keep files open on ${point} (see \`lsof ${point}\`) / Image ${options.image} ist belegt: ${holding} Prozess(e) halten Dateien auf ${point} offen (siehe \`lsof ${point}\`): ${error instanceof Error?error.message:String(error)}`,{cause:error});
     try{await runner(phase)(nativeImageHdiutilProgramV1,[...nativeImageForceDetachArgumentsV1,device]);}
     catch(forced){
      const unmount=options.quiescent===true?nativeImageRefreshMechanismV1("darwin"):null;
@@ -141,7 +142,7 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
    }
    guardDetachedNativeImageMountV1(options.mountPoint);
   },
-  async attach(phase?:"cleanup"){const target=options.mountPoint??(scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix)));try{await attachNativeImageV1(admitNativeImageAttachRunnerV1(runner(phase),{signal:options.signal??neverCancelled}),target,options.image);}catch(error){failedAttach=true;throw error;}},
+  async attach(phase?:"cleanup"){const target=options.mountPoint??(scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix)));try{await attachNativeImageV1(admitNativeImageAttachRunnerV1(runner(phase),{signal:options.signal??neverCancelled}),target,options.image,options.attachPorts);}catch(error){failedAttach=true;throw error;}},
   allocatedBytes(){return lstatSync(options.image).blocks*512;},
   volumeAvailableBytes(){const point=options.mountPoint??mounted;if(point===undefined)return undefined;try{const row=statfsSync(point);return Number(row.bavail)*row.bsize;}catch{return undefined;}},
   dispose(){if(scratch!==undefined){removeReclaimScratchV1(scratch);scratch=undefined;}},

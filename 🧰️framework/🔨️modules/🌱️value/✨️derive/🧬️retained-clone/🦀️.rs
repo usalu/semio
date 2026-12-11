@@ -308,7 +308,7 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenSt
         variants.push(CloneVariant{rows:(first..rows.len()).collect(),construct:construct_fields(name, &variant.fields, &idents, Some(&variant.ident))});
     }
     let select = if selectors.is_empty() { quote!(match *source {}) } else { quote!(match source { #(#selectors),* }) };
-    Ok(expand_record(input, &value_crate, &rows, &variants, select, TokenStream::new()))
+    Ok(expand_record(input, &value_crate, &rows, &variants, select, bitwise_enum_methods(input, data)?))
 }
 
 /// 🏗️ Emits the row table, live-variant selector, constructor and two thin row dispatchers of `retained_clone::record`; the machine itself is shared.
@@ -327,6 +327,7 @@ fn expand_record(input: &DeriveInput, vc: &syn::Path, rows: &[CloneRow], variant
     let projects = rows.iter().map(|row| &row.project).collect::<Vec<_>>();
     let indices = (0..count).collect::<Vec<_>>();
     let counts = variants.iter().map(|variant| variant.rows.len());
+    let cursor = if bitwise.is_empty() { quote!(#record::RetainedRecordCursor<#owner,#rows_name #ty_generics>) } else { quote!(#rc::ScalarCursor<#owner>) };
     let finish = variants.iter().enumerate().map(|(index, variant)| {let construct = &variant.construct;quote!(#index=>Ok(#construct))});
     quote! {
         #[doc(hidden)]
@@ -345,7 +346,7 @@ fn expand_record(input: &DeriveInput, vc: &syn::Path, rows: &[CloneRow], variant
                 fn finish(&mut self,variant:usize)->::core::result::Result<#owner,#vc::ValueError>{match variant{#(#finish,)*_=>Err(#vc::ValueError::invariant("record clone state is invalid"))}}
             }
             impl #impl_generics #rc::RetainedClone for #name #ty_generics #where_clause {
-                type Cursor = #record::RetainedRecordCursor<#owner,#rows_name #ty_generics>;
+                type Cursor = #cursor;
                 fn retained_clone_cursor() -> Self::Cursor { Default::default() }
                 #[inline(never)]
                 fn query_record_field(row: &#record::RetainedRecordRow<Self>, source: Option<#rc::RetainedCloneRef<'_, Self>>, visit: &mut dyn FnMut(&dyn #record::RetainedRecordQuery)) {
@@ -361,7 +362,7 @@ fn expand_record(input: &DeriveInput, vc: &syn::Path, rows: &[CloneRow], variant
     }
 }
 
-/// 🚚️ Reads `#[retained_clone(bitwise)]`: the opt-in that a `Copy` struct of native-copy fields exposes its own native Copy witness to vectors and arrays.
+/// 🚚️ Reads `#[retained_clone(bitwise)]`: the opt-in that a `Copy` struct of native-copy fields exposes its own native Copy witness to vectors and arrays and clones through the one-step scalar cursor instead of a per-field record cursor.
 fn bitwise_opt_in(input: &DeriveInput) -> syn::Result<bool> {
     let mut bitwise = false;
     for attribute in input.attrs.iter().filter(|attribute| attribute.path().is_ident("retained_clone")) {
@@ -373,9 +374,16 @@ fn bitwise_opt_in(input: &DeriveInput) -> syn::Result<bool> {
 }
 
 fn bitwise_methods(input: &DeriveInput, fields: &Fields) -> syn::Result<TokenStream> {
+    bitwise_witness(input, fields.iter().map(|field| &field.ty).collect())
+}
+
+fn bitwise_enum_methods(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<TokenStream> {
+    bitwise_witness(input, data.variants.iter().flat_map(|variant| variant.fields.iter().map(|field| &field.ty)).collect())
+}
+
+fn bitwise_witness(input: &DeriveInput, types: Vec<&Type>) -> syn::Result<TokenStream> {
     let value_crate = crate::component::declared_value_crate(input)?;
     if !bitwise_opt_in(input)? { return Ok(TokenStream::new()); }
-    let types = fields.iter().map(|field| &field.ty);
     Ok(quote! {
         fn native_copy() -> Option<#value_crate::retained_clone::RetainedCopy<Self>> { (true #(&& <#types as #value_crate::retained_clone::RetainedClone>::native_copy().is_some())*).then(#value_crate::retained_clone::RetainedCopy::new) }
     })
@@ -422,4 +430,4 @@ fn borrowed_variant_pattern(name: &syn::Ident, variant: &syn::Variant, variant_i
         }
         Fields::Unit => (quote!(#name::#variant_name), Vec::new()),
     }
-}
+}

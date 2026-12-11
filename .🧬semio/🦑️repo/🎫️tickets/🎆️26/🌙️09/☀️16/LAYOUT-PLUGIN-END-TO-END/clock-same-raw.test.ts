@@ -1,0 +1,14 @@
+import { strict as assert } from 'node:assert';
+import { verifyCoreReceipts, selectReplacement } from './clock-same-raw.ts';
+const a = 'a'.repeat(64), b = 'b'.repeat(64);
+const official = [{path:'x.core.wasm',sha256:a},{path:'x.core2.wasm',sha256:b},{path:'x.js',sha256:a}];
+verifyCoreReceipts(official, official, {'x.core.wasm':a,'x.core2.wasm':b});
+assert.throws(() => verifyCoreReceipts(official, official, {'x.core.wasm':a,'x.core2.wasm':a}));
+assert.throws(() => verifyCoreReceipts(official, official, {'x.core.wasm':a}));
+assert.throws(() => verifyCoreReceipts(official, [...official,{path:'x.core3.wasm',sha256:a}], {'x.core.wasm':a,'x.core2.wasm':b,'x.core3.wasm':a}));
+assert.throws(() => verifyCoreReceipts(official, [...official,official[0]], {'x.core.wasm':a,'x.core2.wasm':b}));
+const mapping = {'/plugin/layout/x.js':{sha256:a,bytes:'loader'}};
+assert.equal(selectReplacement('/plugin/layout/x.js?cache=1',mapping).bytes,'loader');
+assert.equal(selectReplacement('/plugin/layout/x.js/extra',mapping),undefined);
+assert.equal(selectReplacement('/other/x.js',mapping),undefined);
+console.log('8 synthetic core and route checks passed');

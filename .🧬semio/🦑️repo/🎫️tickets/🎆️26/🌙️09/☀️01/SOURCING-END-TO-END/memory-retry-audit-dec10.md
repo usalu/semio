@@ -1,0 +1,15 @@
+# Retained React Component Memory Retry Audit
+
+## Observed evidence
+
+In `🗑️generated/react-retained-graph-dec10/owner.log`, lines 22197–22199 show prototype-00-lean falling back from fleet to local execution with a 512 MB parent grant against a 3584 MB estimate. Lines 24121–24129 show danger, cancelled growth and its exit 143; lines 24131–24133 show prototype-24-lean starting under the same fallback. This excerpt does not itself authenticate that the warden signalled the precise child: danger and a cancelled growth request alone are insufficient evidence of the matching cancellation record. The scan after line 24129 found no requeue notice or terminal native-build failure as of this audit. Continuing compilation does not establish a successful outcome.
+
+## Retry policy
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:267` wraps the component driver in `retryComponentPassWardenV1`, so the original owner automatically retries a qualifying fully unwound component attempt; it does not immediately retry an individual failed child while other passes continue. `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts:1621` requires an authenticated pass cancellation, no abort, stop, execution or stage failure, no linked or staged components, and only replay-safe bookkeeping stages. A separately authenticated stage cancellation has its own replay condition. `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧯️warden-retry/🟦️.ts:14` requires SIGTERM or SIGKILL and a warden record matching the exact child PID and start identity during its lifetime, with the pass eligible and not aborted. A bare exit 143 is not enough to establish this.
+
+`🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts:477` retries host-pressure cancellations but excludes cap, ceiling and unadmitted reasons. The loop (`…/🛡️warden/🔁️loop/🟦️.ts:181`) allows three total attempts, polling every two seconds for calm and no hold, for at most 300 seconds; absent warden counts as calm, and timeout resumes admission even if pressure persists. Cancellation aborts the wait. Ordinary errors and ineligible cancellations propagate; cleanup failures can also prevent retry. The original owner log has not shown the requeue notice, so whether this specific failed pass qualifies is not established.
+
+## If pressure repeats
+
+Let the owner reach its own terminal result and inspect its requeue and failure report; avoid launching duplicate builds while it is active. If retries exhaust or the failure is ineligible, the existing admission guidance (`🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs:559`) recommends retrying when physical pressure subsides, or using a larger active grant, a fleet worker, or a smaller compiler unit for a parent-grant shortfall. No cited policy guarantees waiting for relief beyond the five-minute retry wait. This audit did not change product code or control the owner process.

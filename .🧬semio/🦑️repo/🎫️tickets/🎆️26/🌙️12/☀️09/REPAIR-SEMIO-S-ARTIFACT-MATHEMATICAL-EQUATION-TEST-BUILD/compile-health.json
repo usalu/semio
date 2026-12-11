@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-mathematical-equation",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796780668388,
+ "digest": "8ca4effff65cefb4",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_mathematical_equation",
+  "message": "this function takes 3 arguments but 2 arguments were supplied",
+  "file": "📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 162
+ }
+}

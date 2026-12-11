@@ -26,12 +26,12 @@ semio_framework_value::artifact_retire_leaf!(OriginalJobOutputState);
 /// 💼️ The body remains in its original Entry owner until read and paid full retirement complete.
 #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,ToValue,FromValue,semio_framework_value::RetireOwned)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct OriginalJobOutcome{pub job:u64,pub operation:u64,pub generation:u64,pub state:OriginalJobOutputState,pub byte_length:u64}
 /// 📦️ One paid body span advances its original offset and acknowledges actual source closure.
 #[derive(Debug,serde::Serialize,serde::Deserialize,ToValue,FromValue,semio_framework_value::RetireOwned)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(rename_all="camelCase")]
+#[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct OriginalJobOutputChunk{pub offset:u64,pub bytes:Option<Vec<u8>>,pub output_closed:bool}
 
 /// 🧾️ Returns exact child spending before optional original output or complete-source acknowledgement.

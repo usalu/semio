@@ -1,0 +1,7 @@
+# WGPU Binary Owner Bridge Audit
+
+The browser drain calls `ProgramBridgeEntry::take_attributed_document_effect` from `FramePumpsCtx`, then delegates through `as_window_actions().queue_host_effects`. The delegate method and its `Vec<Effect>` input exist in the window-actions crate. The JS bridge returns `pack`, `spr`, and `origin` in the shape read by the Rust intake; both use decimal strings for 64-bit origin fields and a 16 MiB combined bound. Static tracing did not establish a Rust compilation verdict or a mounted guest-to-shell exchange.
+
+One validation mismatch remains: `wgpuAttributedDocumentEffectV1` rejects an origin with `attempt == 0`, but `decode_attributed_document_origin` accepts it when its receiver and decimal fields are otherwise valid. The ordinary JS producer checks the attempt before enqueueing, so this does not establish a reachable failure in that path. The Rust boundary claims to qualify the token, however, and should reject zero too, with a neutral fixture case exercising both validators. The subsequent authenticated receipt sender already rejects zero attempts. Source references: `🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts:18`, `🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs:107-118`, and `🖼️render-and-turn-drivers/🟦️.ts:437-439`.
+
+No builds or mounted tests were run during this audit; the managed React owner remained active.

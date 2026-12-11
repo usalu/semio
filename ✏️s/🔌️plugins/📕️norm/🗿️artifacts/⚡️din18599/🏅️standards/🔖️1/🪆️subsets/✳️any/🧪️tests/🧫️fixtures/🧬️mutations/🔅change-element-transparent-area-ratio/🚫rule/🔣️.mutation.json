@@ -1,0 +1,5 @@
+{
+  "mutation": "changeElementTransparentAreaRatio",
+  "elementId": "wall-n",
+  "newTransparentAreaRatio": 1.1
+}

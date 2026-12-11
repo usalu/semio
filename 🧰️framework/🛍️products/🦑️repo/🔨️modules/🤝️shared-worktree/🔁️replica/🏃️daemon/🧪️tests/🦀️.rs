@@ -18,7 +18,7 @@ pub fn serial() -> std::sync::MutexGuard<'static, ()> {
 }
 
 fn temp(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("daemon-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    let path = std::env::temp_dir().join(format!("daemon-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
     fs::create_dir_all(&path).unwrap();
     path
 }
@@ -88,7 +88,8 @@ fn two_daemons_converge_in_both_directions_with_deletes_and_links() {
     let status: Value = serde_json::from_str(&fs::read_to_string(a.join(".cache").join("f").join("replica-status.json")).unwrap()).unwrap();
     assert_eq!(status["source"], "daemon");
     assert!(a.join(".cache").join("f").join("state.ckp").exists());
-    assert!(_store.join("v1").join("origins").join("a").join("attest.json").exists());
+    let attest: Value = serde_json::from_str(&fs::read_to_string(_store.join("v1").join("origins").join("a").join("attest.json")).unwrap()).unwrap();
+    assert_eq!(attest["publishCode"].as_u64(), Some(semio_framework_replica_tiers::current_publish_code()), "a Rust daemon attests its publish level, otherwise every receiver holds its events");
 }
 
 #[test]
@@ -150,8 +151,9 @@ fn a_mass_delete_pauses_until_the_operator_confirms() {
     let (_store, a, b) = world();
     let limit = semio_framework_replica_delete_breaker::Policy::standard().maximum_deletes as usize;
     for index in 0..limit + 5 { fs::create_dir_all(a.join("d")).unwrap(); fs::write(a.join("d").join(format!("{index}.txt")), "x").unwrap(); }
+    for index in 0..limit * 2 { fs::create_dir_all(a.join("keep")).unwrap(); fs::write(a.join("keep").join(format!("{index}.txt")), "k").unwrap(); }
     let (first, second) = (start(&a), start(&b));
-    until("copy", 120, || fs::read_dir(b.join("d")).is_ok_and(|list| list.count() == limit + 5));
+    until("copy", 240, || fs::read_dir(b.join("d")).is_ok_and(|list| list.count() == limit + 5) && fs::read_dir(b.join("keep")).is_ok_and(|list| list.count() == limit * 2));
     fs::rename(a.join("d"), a.parent().unwrap().join(format!("{}-gone", a.file_name().unwrap().to_string_lossy()))).unwrap();
     until("finding", 60, || fs::read_to_string(a.join(".cache").join("f").join("health.json")).is_ok_and(|text| text.contains("publish-paused")));
     assert!(b.join("d").join("0.txt").exists());
@@ -162,4 +164,25 @@ fn a_mass_delete_pauses_until_the_operator_confirms() {
     until("delete arrives", 120, || !b.join("d").exists());
     assert_eq!(first.finish().0, Ok(Exit::Stopped));
     assert_eq!(second.finish().0, Ok(Exit::Stopped));
+}
+
+#[test]
+fn a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_nothing() {
+    let _serial = serial();
+    let (store, a, b) = world();
+    let first = start(&a);
+    fs::write(a.join("seed.txt"), "seed").unwrap();
+    let second = start(&b);
+    until("seed reaches b", 30, || fs::read_to_string(b.join("seed.txt")).is_ok_and(|text| text == "seed"));
+    let record = serde_json::json!({"version": 1, "originId": "b", "by": "a", "hlc": "1700000000000-000000-a", "wallMs": 1_700_000_000_000u64, "reason": "left the fleet", "retired": true});
+    semio_framework_attest::record::write_retirement(&store, &record).unwrap();
+    std::thread::sleep(Duration::from_millis(2500));
+    std::thread::sleep(Duration::from_millis(1500));
+    fs::write(b.join("never.txt"), "never").unwrap();
+    fs::write(a.join("later.txt"), "later").unwrap();
+    until("retired b applies", 30, || fs::read_to_string(b.join("later.txt")).is_ok_and(|text| text == "later"));
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(!a.join("never.txt").exists(), "a retired daemon publishes nothing");
+    assert_eq!(second.finish().0, Ok(Exit::Stopped));
+    assert_eq!(first.finish().0, Ok(Exit::Stopped));
 }

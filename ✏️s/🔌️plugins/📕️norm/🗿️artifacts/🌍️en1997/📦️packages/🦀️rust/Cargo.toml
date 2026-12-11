@@ -42,6 +42,7 @@ semio-s-artifact-norm-en1997-checks = { workspace = true }
 semio-s-plugin-norm-mechanics = { workspace = true }
 semio-s-artifact-norm-en1997-diff = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1997-model = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1997-mut-load-case = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1997-mut-foundations = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1997-mut-foundations-more = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1997-mutations = { workspace = true, features = ["test-support"] }

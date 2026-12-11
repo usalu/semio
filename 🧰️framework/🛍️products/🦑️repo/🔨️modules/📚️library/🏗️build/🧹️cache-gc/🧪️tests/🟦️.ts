@@ -575,3 +575,10 @@ test("collection rechecks snapshot custody before removal",async()=>{
  expect(out.out.some(line=>line.includes("pid:"+process.pid))).toBe(true);
  expect(existsSync(join(workspace,"r/cache/snap/abcd/sp/p/source"))).toBe(true);
 });
+
+test("an elastic image inside its rule is no recreate pending while one outside it is",async()=>{
+ const{elasticImageSizeAdmittedV1}=await import("../🏃️runner/🟦️.ts"),GIB=1024**3,elastic={graph:{minimumBytes:6*GIB,maximumBytes:32*GIB}};
+ for(const[partition,bytes,expected]of[["graph",8*GIB,true],["graph",6*GIB,true],["graph",32*GIB,true],["graph",4*GIB,false],["graph",33*GIB,false],["graph",null,false],["tools",8*GIB,false]] as const)
+  expect(elasticImageSizeAdmittedV1(partition,bytes,elastic)).toBe(expected);
+ expect(elasticImageSizeAdmittedV1("graph",8*GIB)).toBe(true);
+});

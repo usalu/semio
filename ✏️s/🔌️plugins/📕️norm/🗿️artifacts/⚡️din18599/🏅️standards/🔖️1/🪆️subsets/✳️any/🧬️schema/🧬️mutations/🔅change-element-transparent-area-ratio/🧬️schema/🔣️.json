@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-element-transparent-area-ratio/schema.json",
+  "title": "ChangeElementTransparentAreaRatio",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "elementId",
+    "newTransparentAreaRatio"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeElementTransparentAreaRatio"
+    },
+    "elementId": {
+      "type": "string"
+    },
+    "newTransparentAreaRatio": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

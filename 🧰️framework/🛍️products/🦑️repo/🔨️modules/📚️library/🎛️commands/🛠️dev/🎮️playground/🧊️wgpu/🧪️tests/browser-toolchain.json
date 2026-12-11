@@ -1,0 +1,5 @@
+[
+  {"profile":"prototype","refuseBinding":false,"expected":["browser-wasm"]},
+  {"profile":"release","refuseBinding":false,"expected":["browser-wasm","binaryen"]},
+  {"profile":"release","refuseBinding":true,"expected":["browser-wasm"]}
+]

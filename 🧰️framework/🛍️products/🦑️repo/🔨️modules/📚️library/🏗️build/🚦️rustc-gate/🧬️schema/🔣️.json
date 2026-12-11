@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/build/rustc-gate/policy/v1",
+  "title": "Machine-wide rustc admission policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "program", "coresPerSlot", "estimateMegabytes", "floorBasisPoints", "floorMinimumMegabytes", "floorMaximumMegabytes", "rampMilliseconds", "pollMinimumMilliseconds", "pollMaximumMilliseconds", "firstProgressMilliseconds", "progressMilliseconds", "ticketGraceMilliseconds"],
+  "properties": {
+    "version": {"const": 1},
+    "program": {"const": ".cache/rustc-gate/rustc-gate"},
+    "coresPerSlot": {"type": "integer", "minimum": 1},
+    "estimateMegabytes": {"type": "integer", "minimum": 1},
+    "floorBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+    "floorMinimumMegabytes": {"type": "integer", "minimum": 0},
+    "floorMaximumMegabytes": {"type": "integer", "minimum": 0},
+    "rampMilliseconds": {"type": "integer", "minimum": 0},
+    "pollMinimumMilliseconds": {"type": "integer", "minimum": 1},
+    "pollMaximumMilliseconds": {"type": "integer", "minimum": 1},
+    "firstProgressMilliseconds": {"type": "integer", "minimum": 1},
+    "progressMilliseconds": {"type": "integer", "minimum": 1},
+    "ticketGraceMilliseconds": {"type": "integer", "minimum": 0}
+  }
+}

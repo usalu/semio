@@ -35,6 +35,27 @@
         "maximumOutputBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
       }
     },
+    "EncodeGrant": {
+      "description": "One retained encoding turn's input work, output copying and private output capacity allowance.",
+      "type": "object", "additionalProperties": false,
+      "required": ["workUnits", "copyBytes", "capacityBytes"],
+      "properties": {
+        "workUnits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "copyBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "capacityBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      }
+    },
+    "EncodeReceipt": {
+      "description": "Actual input work and newly retained output backing for one encoding turn.",
+      "type": "object", "additionalProperties": false,
+      "required": ["workUnits", "readBytes", "copiedBytes", "allocatedCapacityBytes"],
+      "properties": {
+        "workUnits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "readBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "copiedBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "allocatedCapacityBytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      }
+    },
     "Progress": {
       "type": "object",
       "required": ["phase", "completed", "total"],

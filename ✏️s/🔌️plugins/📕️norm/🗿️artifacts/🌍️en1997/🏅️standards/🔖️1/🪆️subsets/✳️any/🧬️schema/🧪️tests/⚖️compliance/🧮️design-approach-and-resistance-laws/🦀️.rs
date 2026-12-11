@@ -93,7 +93,7 @@ fn bs_p_vs_bs_t_changes_bearing_utilization() {
 }
 
 #[test]
-fn passive_earth_pressure_can_change_sliding_pass_fail() {
+fn embedded_footing_does_not_credit_unverified_passive_resistance() {
     let mut doc = compliant_demo();
     doc.annex = AnnexChoice::De;
     doc.design_approach = semio_s_artifact_norm_en1997_model::ApproachChoice::Da2;
@@ -115,9 +115,8 @@ fn passive_earth_pressure_can_change_sliding_pass_fail() {
     let approach = parse_design_approach(doc.design_approach.as_str());
     let p = resolve_params(approach, doc.annex, doc.design_situation.as_str());
     let (footing, v_k) = (&doc.footings[0], doc.footings[0].load_cases[0].vertical_permanent);
-    let a = footing.width * footing.length;
-    let r_base = part_1::sliding_resistance_with_params(layer.phi_prime_deg, layer.cohesion_effective, v_k, a, &p, 0.0, 0.0, layer.gamma, false);
-    let r_pass = part_1::sliding_resistance_with_params(layer.phi_prime_deg, layer.cohesion_effective, v_k, a, &p, footing.embedment, footing.length, layer.gamma, true);
+    let r_base = part_1::sliding_resistance_with_params(layer.phi_prime_deg, 0.0, v_k, footing.width * footing.length, &p, 0.0, 0.0, layer.gamma, false);
+    let r_pass = part_1::sliding_resistance_with_params(layer.phi_prime_deg, 0.0, v_k, footing.width * footing.length, &p, footing.embedment, footing.length, layer.gamma, true);
     assert!(r_pass > r_base + 1.0, "passive must increase R_h; base={r_base} pass={r_pass}");
     let h_target = 0.5 * (r_base + r_pass);
     {
@@ -130,7 +129,8 @@ fn passive_earth_pressure_can_change_sliding_pass_fail() {
     assert!(h_d <= r_pass, "with the secured share of E_p,k it should pass; H={h_d} R={r_pass}");
     let report = check_project(&doc);
     let sliding = report.checks.iter().find(|c| c.id.contains("sliding") && c.id.contains("footing")).expect("sliding");
-    assert_eq!(sliding.status, CheckStatus::Pass, "wired check must count passive; u={}", sliding.utilization);
+    assert_eq!(sliding.status, CheckStatus::UnverifiedBasis, "drained interface friction requires evidence; u={}", sliding.utilization);
+    assert!(sliding.utilization > 1.0, "project estimate must not credit unsupported passive resistance");
 }
 
 #[test]

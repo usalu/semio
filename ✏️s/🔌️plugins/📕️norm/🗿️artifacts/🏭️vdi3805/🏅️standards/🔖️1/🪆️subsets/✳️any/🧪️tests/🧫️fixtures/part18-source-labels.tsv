@@ -1,0 +1,23 @@
+sheet	family	position	date	en	de
+18	710.02	6	201309	Retained factor; do not use	Beibehaltener Faktor; nicht verwenden
+18	710.07	17	201309	Connecting pipe index	Verbindungsrohrindex
+18	710.21	22	201610	Insulation record index	Dämmungsdatensatzindex
+18	710.51	5	201309	Quantity per square metre	Menge je Quadratmeter
+18	710.82	4	201408	Floor-covering code	Oberbodenbelagskennziffer
+18	710.12	4	201904	Connection form	Anschlussform
+18	400	2	201904	Operating mode	Betriebsart
+18	710.21	22	201609	-	-
+20	710.12	4	202612	-	-
+20	300	2	201812	-	-
+20	300	2	201901	Installation position	Aufstellung
+20	400	2	201901	Construction type	Bauart
+2	700	36	202211	Control characteristic	Regelcharakteristik
+2	700	40	202211	Retired medium code; do not use	Entfallene Medienkennzahl; nicht verwenden
+2	700	41	202211	Retired manual control; do not use	Entfallene Handverstellung; nicht verwenden
+2	700	42	202211	Maximum glycol percentage	Maximaler Glykolanteil
+2	700	42	202210	-	-
+27	710.03	4	202507	Heating-network connection	Anschluss ans Heizungsnetz
+27	710.03	5	202507	Parallel water paths	Parallele Wasserwege
+27	710.03	6	202507	Serial water paths	Serielle Wasserwege
+27	710.03	7	202507	Length in millimetres	Länge in Millimetern
+27	710.03	7	202506	-	-

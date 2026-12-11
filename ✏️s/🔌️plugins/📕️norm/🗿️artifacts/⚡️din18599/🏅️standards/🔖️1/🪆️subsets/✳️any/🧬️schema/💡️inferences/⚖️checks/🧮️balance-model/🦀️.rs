@@ -3,6 +3,14 @@
 use super::*;
 use semio_s_artifact_norm_din18599_model::POTSDAM_HORIZONTAL_IRRADIANCE_W_M2;
 
+#[path = "🌉️thermal-bridge-correction.rs"]
+mod thermal_bridge_correction;
+pub use thermal_bridge_correction::{extended_bridge_surcharge, BridgeCategory, BridgeCorrection};
+
+#[path = "🌬️air-treatment-evidence.rs"]
+mod air_treatment_evidence;
+pub use air_treatment_evidence::documented_air_treatment_kwh;
+
 const RHO_CA: f64 = DIN_V_18599_1_RHO_CA;
 
 /// ⚡️ GEG Annex 4 / DIN V 18599-10 primary energy factors f_p (non-renewable).
@@ -67,20 +75,41 @@ fn transmission_coefficient(elements: &[EnvelopeElement], area_m2: f64, delta_u:
         .sum::<f64>() + delta_u * area_m2
 }
 
+/// 🌉️ Calculate selected evidence only when its completeness, sources and envelope area are explicit.
+pub fn documented_bridge_surcharge(doc: &Din18599Snapshot) -> Option<f64> {
+    use semio_s_artifact_norm_din18599_model::ThermalBridgeCategory;
+    let evidence = doc.thermal_bridge_correction.as_ref()?;
+    if !evidence.coverage_confirmed { return None; }
+    let mut ids = std::collections::HashSet::new();
+    let mut bridges = Vec::with_capacity(evidence.bridges.len());
+    for bridge in &evidence.bridges {
+        if bridge.id.trim().is_empty() || bridge.source.trim().is_empty() || !ids.insert(bridge.id.as_str()) { return None; }
+        bridges.push(BridgeCorrection { length_m: bridge.length_m, actual_psi_w_mk: bridge.actual_psi_w_mk, reference_psi_w_mk: bridge.reference_psi_w_mk });
+    }
+    if doc.elements.iter().filter(|e| e.adjacency != Adjacency::Heated).any(|e| !e.area_m2.is_finite() || e.area_m2 < 0.0) { return None; }
+    let category = match evidence.category { ThermalBridgeCategory::A => BridgeCategory::A, ThermalBridgeCategory::B => BridgeCategory::B };
+    extended_bridge_surcharge(category, heat_transferring_envelope_area(&doc.elements), &bridges)
+}
+
+/// 🌉️ Explicit evidence takes precedence only when complete; otherwise retain the entered scalar.
+pub fn effective_thermal_bridge_surcharge(doc: &Din18599Snapshot) -> f64 {
+    documented_bridge_surcharge(doc).unwrap_or(doc.delta_u_wb_w_m2k)
+}
+
 /// 🧱 Transmission heat transfer coefficient H_T [W/K] from the heat-transferring envelope and thermal bridges.
 pub fn transmission_loss_coefficient(doc: &Din18599Snapshot) -> f64 {
-    transmission_coefficient(&doc.elements, heat_transferring_envelope_area(&doc.elements), doc.delta_u_wb_w_m2k, |e| e.u_value_w_m2k)
+    transmission_coefficient(&doc.elements, heat_transferring_envelope_area(&doc.elements), effective_thermal_bridge_surcharge(doc), |e| e.u_value_w_m2k)
 }
 
 /// 🌬️ Ventilation heat transfer coefficient H_V [W/K] (DIN V 18599-6).
 pub fn ventilation_loss_coefficient(doc: &Din18599Snapshot) -> f64 {
-    zone_balances(doc, &doc.elements, doc.delta_u_wb_w_m2k).iter().map(|z| z.h_v).sum()
+    zone_balances(doc, &doc.elements, effective_thermal_bridge_surcharge(doc)).iter().map(|z| z.h_v).sum()
 }
 
 /// 🏠️ Specific transmission heat loss H′T [W/(m²·K)] through the heat-transferring envelope.
 pub fn h_t_prime(doc: &Din18599Snapshot) -> f64 {
     let area_m2 = heat_transferring_envelope_area(&doc.elements);
-    transmission_coefficient(&doc.elements, area_m2, doc.delta_u_wb_w_m2k, |e| e.u_value_w_m2k) / area_m2.max(1e-9)
+    transmission_coefficient(&doc.elements, area_m2, effective_thermal_bridge_surcharge(doc), |e| e.u_value_w_m2k) / area_m2.max(1e-9)
 }
 
 /// 📏 GEG § 16 limit H′T for the same-geometry residential reference envelope under Annex 1.
@@ -166,13 +195,23 @@ fn zone_transmission(elements: &[&EnvelopeElement], thermal_bridge_w_k: f64) -> 
     sum_ua + thermal_bridge_w_k
 }
 
+pub(super) fn heat_recovery_efficiency(value: f64) -> Option<f64> {
+    (0.0..=1.0).contains(&value).then_some(value)
+}
+
+/// 🏡 Indicative reference ventilation loss with the Annex 1 minimum air change and modelled infiltration.
+pub fn residential_reference_ventilation_hv(net_volume_m3: f64, gross_volume_m3: f64) -> f64 {
+    RHO_CA * (GEG_ANLAGE1_REFERENCE_OUTDOOR_AIR_CHANGE_1_H * net_volume_m3
+        + DIN_V_18599_2_INFILTRATION_N_INF * gross_volume_m3)
+}
+
 fn zone_ventilation_hv(zone: &ThermalZone, doc: &Din18599Snapshot, volume_share: f64) -> f64 {
     let row = usage_profile_row(zone.usage_profile);
     let v_mech_zone = doc.ventilation.airflow_m3_h * volume_share;
     let v_profile = row.outdoor_air_change_1_h * zone.volume_m3;
     let v_mech = v_mech_zone + v_profile;
     let v_inf = DIN_V_18599_2_INFILTRATION_N_INF * doc.heated_volume_m3.max(1e-9) * volume_share;
-    let eta = doc.ventilation.heat_recovery_eta.clamp(0.0, 1.0);
+    let eta = heat_recovery_efficiency(doc.ventilation.heat_recovery_eta).unwrap_or(0.0);
     RHO_CA * (v_mech * (1.0 - eta) + v_inf)
 }
 
@@ -201,7 +240,7 @@ fn heating_months(doc: &Din18599Snapshot, zone: &ThermalZone, z_elems: &[&Envelo
             let q_t = h_t * dt * hours / 1000.0;
             let q_v = h_v * dt * hours / 1000.0;
             let q_i = internal_gains * zone.area_m2 * hours / 1000.0;
-            let q_s: f64 = z_elems.iter().filter(|e| e.kind.transmits_solar_radiation() && e.g_value > 0.0).map(|e| solar_irradiance_for_element(climate, m, e) * e.area_m2 * e.g_value * e.fc.clamp(0.0, 1.0) * hours / 1000.0).sum();
+            let q_s: f64 = z_elems.iter().map(|element| solar_gain_for_element(climate, m, element)).sum();
             let loss = q_t + q_v;
             let gain = q_i + q_s;
             let gamma = if loss <= 1e-9 { 1e9 } else { gain / loss };
@@ -226,13 +265,29 @@ pub(super) fn zone_balances_with_bridges(
     elements: &[EnvelopeElement],
     thermal_bridge_w_k: impl Fn(&ThermalZone, &[&EnvelopeElement], f64) -> f64,
 ) -> Vec<ZoneBalance> {
+    zone_balances_using(doc, elements, thermal_bridge_w_k, zone_ventilation_hv)
+}
+
+pub(super) fn residential_reference_zone_balances(doc: &Din18599Snapshot, elements: &[EnvelopeElement]) -> Vec<ZoneBalance> {
+    let bridge = GEG_ANLAGE1_DELTA_U_WB_REF * heat_transferring_envelope_area(elements);
+    zone_balances_using(doc, elements, |_, _, share| bridge * share, |zone, building, share| {
+        residential_reference_ventilation_hv(zone.volume_m3, building.heated_volume_m3 * share)
+    })
+}
+
+fn zone_balances_using(
+    doc: &Din18599Snapshot,
+    elements: &[EnvelopeElement],
+    thermal_bridge_w_k: impl Fn(&ThermalZone, &[&EnvelopeElement], f64) -> f64,
+    ventilation_w_k: impl Fn(&ThermalZone, &Din18599Snapshot, f64) -> f64,
+) -> Vec<ZoneBalance> {
     let v_net: f64 = doc.zones.iter().map(|z| z.volume_m3).sum::<f64>().max(1e-9);
     let mut out = Vec::with_capacity(doc.zones.len());
     for zone in &doc.zones {
         let z_elems = elements_for_zone(elements, &zone.id);
         let share = zone.volume_m3 / v_net;
         let h_t = zone_transmission(&z_elems, thermal_bridge_w_k(zone, &z_elems, share));
-        let h_v = zone_ventilation_hv(zone, doc, share);
+        let h_v = ventilation_w_k(zone, doc, share);
         let row = usage_profile_row(zone.usage_profile);
         let months = heating_months(doc, zone, &z_elems, h_t, h_v);
         let q_h: f64 = months.iter().map(|m| m.q_h_kwh).sum();
@@ -255,7 +310,7 @@ pub(super) fn zone_balances_with_bridges(
 
 /// 📅 The monthly heating balance of every zone of the actual building, by zone id.
 pub fn zone_heating_months(doc: &Din18599Snapshot) -> Vec<(String, Vec<HeatingMonth>)> {
-    zone_balances(doc, &doc.elements, doc.delta_u_wb_w_m2k)
+    zone_balances(doc, &doc.elements, effective_thermal_bridge_surcharge(doc))
         .into_iter()
         .map(|balance| (balance.zone_id, balance.months))
         .collect()
@@ -267,12 +322,21 @@ fn solar_irradiance_for_element(climate: &MonthlyClimate, month: usize, element:
         .map_or(0.0, |plane| climate.g_h_w_m2[month] * (plane / horizontal_reference))
 }
 
-/// ☀️ Monthly solar gains Q_S,m [kWh] from fenestration (DIN V 18599-2).
+fn solar_gain_for_element(climate: &MonthlyClimate, month: usize, element: &EnvelopeElement) -> f64 {
+    if !(element.kind.transmits_solar_radiation() && element.g_value > 0.0) {
+        return 0.0;
+    }
+    let hours = 24.0 * DIN_V_18599_1_DAYS_PER_MONTH[month];
+    let transparent_area = element.area_m2 * element.verified_transparent_area_ratio().unwrap_or(1.0);
+    solar_irradiance_for_element(climate, month, element) * transparent_area * element.g_value * element.fc.clamp(0.0, 1.0) * hours / 1000.0
+}
+
+/// ☀️ Monthly solar gains Q_S,m [kWh] from fenestration using DIN V 18599-2:2018-09 §6.4.1.
+/// A missing ratio uses the gross area for an indicative balance.
 pub fn solar_gains_month_kwh(doc: &Din18599Snapshot, climate: &MonthlyClimate, month: usize) -> f64 {
     doc.elements
         .iter()
-        .filter(|e| e.kind.transmits_solar_radiation() && e.g_value > 0.0)
-        .map(|e| solar_irradiance_for_element(climate, month, e) * e.area_m2 * e.g_value * e.fc.clamp(0.0, 1.0) * 24.0 * DIN_V_18599_1_DAYS_PER_MONTH[month] / 1000.0)
+        .map(|element| solar_gain_for_element(climate, month, element))
         .sum()
 }
 
@@ -328,6 +392,15 @@ pub struct RenewableElectricityMonth {
     pub credit_kwh: f64,
 }
 
+/// ☀️ Source of the photovoltaic generation used in the indicative balance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PvGenerationBasis {
+    NoPv,
+    HorizontalEstimate,
+    ModulePlane,
+    Unverified,
+}
+
 /// 🧮 Derived monthly / annual balance quantities.
 #[derive(Clone, Debug)]
 pub struct BalanceDerived {
@@ -346,6 +419,7 @@ pub struct BalanceDerived {
     pub q_f_light_kwh: f64,
     pub q_f_aux_kwh: f64,
     pub q_pv_kwh: f64,
+    pub pv_generation_basis: PvGenerationBasis,
     pub renewable_electricity_months: [RenewableElectricityMonth; 12],
     pub q_p_kwh: f64,
     pub q_p_ref_kwh: f64,

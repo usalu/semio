@@ -27,7 +27,7 @@ export type HostCommandRunnerV1=(command:string,args:readonly string[],signal?:A
 /** 📄️ Reads one text file, answering null when it does not exist. */
 export type HostTextReaderV1=(path:string)=>Promise<string|null>;
 /** 🔬️ Everything one platform read needs, injectable so every platform parses from fixtures. */
-export type HostProbeV1=Readonly<{platform:HostSampleV1["platform"];run:HostCommandRunnerV1;read:HostTextReaderV1;windows?:WindowsMemoryPortV1;signal?:AbortSignal;notify?:(line:string)=>void}>;
+export type HostProbeV1=Readonly<{platform:HostSampleV1["platform"];run:HostCommandRunnerV1;read:HostTextReaderV1;windows?:WindowsMemoryPortV1;load?:()=>number|null;signal?:AbortSignal;notify?:(line:string)=>void}>;
 /** 🗃️ A shared sample record: the sample plus the cumulative swap traffic counter its successor needs for a rate. */
 export type HostSampleRecordV1=Readonly<{host:HostSampleV1;swappedOutMegabytes:number|null;declared?:string}>;
 
@@ -148,6 +148,13 @@ function busyLoadV1():number|null{
  return before===undefined||total<=before.total?null:Math.round((1-(idle-before.idle)/(total-before.total))*cpus().length*100)/100;
 }
 
+/** 📈️ The load the admission weighs against the cores: the cores our observed CPU use keeps busy (the busy share of two CPU time readings; the first reading waits 100 ms for a second), else the one-minute load average. IO wait and uninterruptible sleepers, which dominate the load average on a host busy with git and NFS, do not count.
+ * @see ../🪞️profile/🦀️.rs (`busy_cores`) */
+async function observedLoadV1(platform:HostSampleV1["platform"]):Promise<number|null>{
+ let busy=busyLoadV1();if(busy===null){await new Promise<void>(resolve=>setTimeout(resolve,100));busy=busyLoadV1();}
+ return busy??(platform==="win32"?null:loadavg()[0]!);
+}
+
 /** ⏱️ Bounds an optional probe to a few seconds on top of the caller's cancellation, so a stalled `hdiutil` can never hold the admission loop. */
 function boundedSignalV1(signal?:AbortSignal):Readonly<{signal:AbortSignal;release:()=>void}>{
  const bound=AbortSignal.timeout(OPTIONAL_PROBE_MILLISECONDS);
@@ -222,6 +229,9 @@ export function createHostAvailableBytesV1(ports:HostAvailablePortsV1={}):()=>nu
 /** 🌡️ The memory this host can still give out in bytes right now, undefined where no source reads (see `createHostAvailableBytesV1`). */
 export const hostAvailableBytesV1:()=>number|undefined=createHostAvailableBytesV1();
 
+/** 🌡️ The memory this host can still give out in bytes right now for sizing a pool, a chunk or a job count: `hostAvailableBytesV1`, or the free pages of `os.freemem()` where no source reads (never zero by the macOS free-page count: it ignores the inactive, speculative and purgeable pages, so a pool sized by it collapsed to nothing on a 16 GB Mac with 10 GB of cache). Use `freemem()` directly only where the free pages themselves are the fact. */
+export const hostAvailableOrFreeBytesV1=():number=>hostAvailableBytesV1()??freemem();
+
 /** 🪞️ Reads the simulated host size from the environment: `SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES` makes a larger host report that many megabytes in total (what is available stays what the real host has free, capped at that total: a busy 32 GB host stays busy), so that a 16 GB machine can be measured on a 32 GB one; an absent or malformed value means the real host. */
 export function simulatedHostTotalV1(environment:Readonly<Record<string,string|undefined>>):number|null{
  const text=environment[totalEnvironment];
@@ -231,7 +241,7 @@ export function simulatedHostTotalV1(environment:Readonly<Record<string,string|u
 /** 🖥️ Reads one host sample: counters, core count, total memory and load; a simulated total (see `simulatedHostTotalV1`) shrinks the host. */
 export async function readHostSampleV1(policy:HostCapacityPolicyV1,probe:HostProbeV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>,now:()=>number=Date.now,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<HostSampleRecordV1>{
  const counters=await readHostCountersV1(probe),realCores=await readHostCoresV1(probe,cpus().length||1),physicalMegabytes=Math.floor(totalmem()/MEGABYTE);
- const {totalMegabytes,cores}=hostProfileV1(environment,{totalMegabytes:physicalMegabytes,cores:realCores,declared:false}),average=probe.platform==="win32"?busyLoadV1():loadavg()[0]!;
+ const {totalMegabytes,cores}=hostProfileV1(environment,{totalMegabytes:physicalMegabytes,cores:realCores,declared:false}),average=probe.load!==undefined?probe.load():await observedLoadV1(probe.platform);
  const host=reduceHostSampleV1(policy,{platform:probe.platform,cores,totalMegabytes,physicalMegabytes,atMs:now(),load:average===null?null:Math.round(average*100)/100},counters,previous);
  return Object.freeze({host,swappedOutMegabytes:counters.swappedOutBytes===null?null:Math.floor(counters.swappedOutBytes/MEGABYTE)});
 }

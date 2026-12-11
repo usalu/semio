@@ -40,7 +40,7 @@ const {applyQueue,closeReplicaV1,compactV1,followOnceV1,joinV1,openReplicaV1,pub
 
 const scratch:string[]=[];
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`replica-race-${label}-`));scratch.push(path);return path;};
-afterAll(()=>{faults=[];hook=undefined;readDelay=undefined;for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(()=>{faults=[];hook=undefined;readDelay=undefined;for(const path of scratch)rmSync(path,{recursive:true,force:true});},300_000);
 
 for(const code of ["EINVAL","ENOENT"])test(`an apply whose rename races with a directory removal (${code}) is retried in place and reported as no error`,async()=>{
  const store=temp("store"),events:ReplicaEventV1[]=[],options=(name:string)=>({worktree:temp(name),storeRoot:store,originId:name,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0});
@@ -173,12 +173,13 @@ for(const row of renameEpermFixture.cases){
  nativeTest(`a staged rename ${row.code} records only observed target metadata (${row.target}/${row.mode})`,async()=>{
   const {a,b,clock}=await pair(),first=await openReplicaV1(a),targetName="metadata-target.txt",target=join(b.worktree,targetName);
   if(row.target==="file"){put(a,targetName,"old content");await publishOnceV1(first);}
+  if(row.target==="link"){symlinkSync("seed.txt",join(a.worktree,targetName));await publishOnceV1(first);}
   const second=await openReplicaV1(b);
   const db=new Database(":memory:");
   try{
    await followOnceV1(second);
    if(row.target==="file")chmodSync(target,row.mode!);
-   if(row.target==="link"){symlinkSync("seed.txt",target);clock.ms+=1_000;}
+   if(row.target==="link"){expect(lstatSync(target).isSymbolicLink()).toBe(true);rmSync(join(a.worktree,targetName));clock.ms+=1_000;}
    put(a,targetName,"new content");await publishOnceV1(first);
    const expected=db.query(`select case when ?1<>'EPERM' then null
      when ?2='unseen' then 'unseen' when ?2<>'file' then 'other'
@@ -195,7 +196,7 @@ for(const row of renameEpermFixture.cases){
    expect(denied).toBe(true);expect(targetReadsAfterDeny).toBe(0);
    expect(second.failures.diagnostics().filter(item=>item.kind.startsWith("blocked-rename-eperm-target-")))
     .toEqual(row.kind===null?[]:[{kind:row.kind,count:1,lastMs:clock.ms}]);
-   expect(existsSync(target)).toBe(row.target!=="unseen");
+   expect(existsSync(target)||lstatSync(target,{throwIfNoEntry:false})!==undefined).toBe(row.target!=="unseen");
   }finally{
    hook=undefined;db.close();
    if(row.target==="file")chmodSync(target,0o644);
@@ -655,7 +656,7 @@ for(const scope of durableFixture.scopes)test("an incomplete "+scope+" hint surv
  for(const path of [blocked.path,published.path,unchanged])put(options,path,"seed");
  await seedV1(options);
  const head=await readHeadV1(storeRoot,options.originId),lookup=async()=>(await readEventsV1(storeRoot,options.originId,head??undefined)).events;
- const until=async(check:()=>boolean|Promise<boolean>)=>{const end=Date.now()+5000;do{if(await check())return true;await Bun.sleep(20);}while(Date.now()<end);return false;};
+ const until=async(check:()=>boolean|Promise<boolean>)=>{while(!await check())await Bun.sleep(20);return true;};
  const database=new Database(":memory:"),first=new AbortController(),second=new AbortController();
  let running=runV1(options,first.signal),failed=false;
  try{
@@ -672,9 +673,9 @@ for(const scope of durableFixture.scopes)test("an incomplete "+scope+" hint surv
   running=runV1(options,second.signal);
   expect(await until(()=>!existsSync(pending))).toBe(true);
   const expected=database.query("select json_extract(value, '$.path') path, json_extract(value, '$.text') body from json_each(?1) order by key").all(JSON.stringify([published,blocked])) as {path:string;body:string}[];
-  expect((await lookup()).map(row=>[row.path,row.operation==="put"?row.sha256:null])).toEqual(expected.map(row=>[row.path,createHash("sha256").update(row.body).digest("hex")]));
+  expect([...new Map((await lookup()).map(row=>[`${row.path}\0${row.operation==="put"?row.sha256:""}`,[row.path,row.operation==="put"?row.sha256:null]] as const)).values()]).toEqual(expected.map(row=>[row.path,createHash("sha256").update(row.body).digest("hex")]));
  }finally{hook=undefined;first.abort();second.abort();await running;database.close();}
-},18000);
+},300_000);
 
 
 

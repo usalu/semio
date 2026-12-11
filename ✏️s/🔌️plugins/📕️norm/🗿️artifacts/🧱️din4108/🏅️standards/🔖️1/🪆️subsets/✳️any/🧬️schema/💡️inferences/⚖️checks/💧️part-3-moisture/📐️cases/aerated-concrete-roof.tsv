@@ -1,0 +1,10 @@
+build_up	waterproofing	no_vapour	no_insulation	status
+yes	yes	yes	yes	pass
+no	yes	yes	yes	fail
+yes	no	yes	yes	fail
+yes	yes	no	yes	fail
+yes	yes	yes	no	fail
+yes	unknown	yes	yes	unverified
+unknown	yes	yes	yes	unverified
+unknown	yes	no	yes	fail
+yes	yes		yes	unverified

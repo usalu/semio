@@ -1,0 +1,5 @@
+# Hub XLSX Broader Custody Audit
+
+Read-only 2026-12-11. The selected missing transitional-editor and strict-editor Cargo.toml paths were absent in the newest 12 journal segments each of fresh g1-m03, m17, m01, m08, m05 and m14, in addition to the prior bounded m11/server scan. The 40fb bootstrap archive entries list and d170 replica-code seal also lack them. A streaming raw and percent-encoded name scan of the latest physically listed g1-server snapshot `1796959125401-000129-g1-server.json` (03:18:51 UTC) found neither exact path. That snapshot predates later writes and does not prove producer-wide absence.
+
+Current local Hub XLSX app tree contains the top-level package and registration only. No Cargo.toml under local Hub stdio declares the exact transitional-editor or strict-editor package names elsewhere. g1-m03 attested no incoming work during the sample, but m11/server and other peers had large queues; neither a fresh attestation nor these bounded scans establish a globally complete source cut. No manifest entry was removed and no source restored.

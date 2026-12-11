@@ -1,0 +1,5 @@
+# Norm Play origin readiness — 2026-12-10
+
+At approximately 18:15 UTC, TCP connections to 127.0.0.1 ports 6070, 6093 and 6193 were refused. The configured https://play.semio-tech.com/ returned HTTP 200 and semio Play HTML from GitHub Pages; its response Last-Modified header was 2026-10-01 16:51:36 UTC. This establishes reachability only. It does not establish that the current Norm plugin or current source closure is deployed, so the response cannot by itself support current browser acceptance.
+
+The repository lease and capacity snapshot did not list the earlier launcher or an ISO Cargo grant. Those status records are not a process completion handle and do not establish that PID 45664 or PID 45939 exited or that the associated operation succeeded. No duplicate build was started. Existing `norm-hosted-route-audit-2026-12-10.md` describes the hosted suite and actual-origin requirement; `norm-play-existing-publication-recovery.md` describes managed publication validation and the provenance gap. No supported route around actor startup was established by this inspection.

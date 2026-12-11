@@ -1,0 +1,15 @@
+[
+  "hub: two different users sign in through the shell's hub form",
+  "hub: user1 creates and shares a space; user2 opens it, both see the studio",
+  "hub: user1 creates a sourcing curation document and user2 opens the same one",
+  "hub: both browsers execute the sourcing module from the trusted generation",
+  "presence: each user's roster lists the other user, accessibly named in the language",
+  "presence: user1's hover and selection of a Pool row mark that row for user2, localized, and not for user1",
+  "presence: user2's Grid marks the object user1 selected",
+  "presence: user2's selection and hover mark the row for user1",
+  "sync: user1's curation edit appears for user2 through the hub",
+  "sync: user2's curation edit appears for user1 and both documents converge",
+  "link: a 5 s link cut neither freezes the shell nor loses an edit typed during it, and both resync",
+  "presence: user1 leaves and user2's roster and marks clear",
+  "sync: a fresh session reopens the document after both original sessions disconnect"
+]

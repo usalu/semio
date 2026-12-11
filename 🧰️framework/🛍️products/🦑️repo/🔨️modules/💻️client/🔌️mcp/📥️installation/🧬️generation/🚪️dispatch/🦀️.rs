@@ -6,7 +6,7 @@ use std::ffi::OsString;
 struct Layout { root: PathBuf, executable: PathBuf, bootstrap: Option<PathBuf> }
 
 fn parts(key: &str) -> PathBuf {
-    policy()[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect()
+    layout_policy()[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect()
 }
 
 fn layout() -> io::Result<Layout> {
@@ -16,7 +16,7 @@ fn layout() -> io::Result<Layout> {
         let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|path| path.is_absolute())
             .ok_or_else(|| refused("Absolute LOCALAPPDATA required"))?;
         let root = local.join(parts("windowsDirectory"));
-        let executable = root.join(policy()["windowsPublicDirectory"].as_str().unwrap()).join(platform.filename());
+        let executable = root.join(layout_policy()["windowsPublicDirectory"].as_str().unwrap()).join(platform.filename());
         return Ok(Layout { root, executable, bootstrap: None });
     }
     let root = home.join(parts("unixReceiptDirectory"));
@@ -32,7 +32,7 @@ fn installed_root(executable: &Path) -> Option<PathBuf> {
     if !same_path(Path::new(file), Path::new(&platform.filename())) { return None; }
     let directory = executable.parent()?;
     if platform == Platform::Windows {
-        let public = Path::new(policy()["windowsPublicDirectory"].as_str().unwrap());
+        let public = Path::new(layout_policy()["windowsPublicDirectory"].as_str().unwrap());
         if !same_path(Path::new(directory.file_name()?), public) { return None; }
         let root = directory.parent()?;
         let suffix = parts("windowsDirectory");
@@ -147,6 +147,16 @@ fn write_dispatch(store: &Store, key: &str, id: &str, digest: &str) -> io::Resul
     sync_dir(&store.root)
 }
 
+/// 🔏️ Whether an executable carries the stable code identity (`codesign --identifier semio.repo`): the code directory of the signature at the end of the image holds the identifier `semio.repo`, the linker's own ad-hoc signature holds `repo`. Reads only the last 256 KiB; a file that cannot be read has none.
+fn stable_identity(file: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    const MARK: &[u8] = b"semio.repo\0";
+    let Ok(mut handle) = fs::File::open(file) else { return false };
+    let Ok(length) = handle.metadata().map(|meta| meta.len()) else { return false };
+    let mut tail = Vec::new();
+    handle.seek(SeekFrom::Start(length.saturating_sub(262_144))).and_then(|_| handle.read_to_end(&mut tail)).is_ok() && tail.windows(MARK.len()).any(|window| window == MARK)
+}
+
 fn install(layout: &Layout, source: InstallSource<'_>, persist_path: bool, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<()> {
     let platform = Platform::host();
     if !path_bound(&layout.root) || !path_bound(&layout.executable.with_extension("stage-0000000000000000")) {
@@ -168,6 +178,7 @@ fn install(layout: &Layout, source: InstallSource<'_>, persist_path: bool, check
         super::windows_path::validate(&layout.root,directory)?;
     }
     install_generation(layout,&store,directory,source,check)?;
+    forget_unreadable_dispatch(&store)?;
     super::retirement::after_install(&store);
     #[cfg(unix)]
     if let Some(profiles) = profiles { profiles.publish(check)?; }
@@ -186,6 +197,15 @@ fn forget(store: &Store, key: &str) -> io::Result<()> {
         other => other,
     }?;
     sync_dir(&store.root)
+}
+
+/// 🩹️ Drops the record of the first published dispatcher (`dispatch`) once the install replaced the native dispatcher and the generation it names cannot be read by this contract (an earlier installer wrote it with a backend digest): nothing can run from it and it would keep that generation referenced and the record stale for ever.
+fn forget_unreadable_dispatch(store: &Store) -> io::Result<()> {
+    let Some((id, _)) = dispatcher(store, "dispatch")? else { return Ok(()) };
+    match store.pair(&id, PathBuf::new(), "release".into()) {
+        Err(error) if unreadable(&error) => forget(store, "dispatch"),
+        _ => Ok(()),
+    }
 }
 
 fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: InstallSource<'_>, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<()> {
@@ -235,7 +255,7 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
         if first.frontend_digest != digest {
             return Err(refused("Dispatcher differs from its stored native generation"));
         }
-        if next.release_digest.is_some() && first.release_digest.is_none() {
+        if next.release_digest.is_some() && (first.release_digest.is_none() || (stable_identity(&next.frontend) && !stable_identity(&first.frontend))) {
             write_dispatch(&store, "pendingDispatch", &next.id, &next.frontend_digest)?;
             (next.frontend.clone(), next.frontend_digest.clone(), true)
         } else {
@@ -575,5 +595,24 @@ mod tests {
         let active = store.active().unwrap().unwrap();
         assert_eq!(active.frontend_digest, source.frontend);
         assert!(digest_matches(&layout.executable, platform, &source.frontend));
+    }
+
+    #[test]
+    fn the_stable_code_identity_is_read_from_the_end_of_the_image() {
+        let scratch = tempfile_dir("stable-identity");
+        let stable = scratch.join("stable");
+        let linker = scratch.join("linker");
+        fs::write(&stable, [vec![0u8; 400_000], b"\xfa\xde\x0c\x02..semio.repo\0..".to_vec()].concat()).unwrap();
+        fs::write(&linker, [vec![0u8; 400_000], b"\xfa\xde\x0c\x02..repo\0..".to_vec()].concat()).unwrap();
+        assert!(stable_identity(&stable));
+        assert!(!stable_identity(&linker));
+        assert!(!stable_identity(&scratch.join("absent")));
+        fs::remove_dir_all(&scratch).unwrap();
+    }
+
+    fn tempfile_dir(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        fs::create_dir_all(&path).unwrap();
+        path
     }
 }

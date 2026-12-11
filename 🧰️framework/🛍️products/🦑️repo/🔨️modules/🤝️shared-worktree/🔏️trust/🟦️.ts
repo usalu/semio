@@ -18,9 +18,9 @@ export type TrustTierV1="unusable"|"verify"|"trusted";
 export type TrustV1=Readonly<{scope:"shared-source";verifiedMs:number|null;lostMs:number|null;lostKind:string|null}>;
 
 /** 🕰️ The times of the rule in milliseconds: health is fresh for 30 s, a verification is believed for 10 min, a change younger than 30 s that a sweep finds is no drift (the faster tiers had no time yet). */
-export const trustPolicyV1=Object.freeze({version:1,healthMaximumAgeMilliseconds:30_000,verifiedMaximumAgeMilliseconds:600_000,driftGraceMilliseconds:30_000} as const);
+export const trustPolicyV1=Object.freeze({version:1,healthMaximumAgeMilliseconds:30_000,verifiedMaximumAgeMilliseconds:600_000,driftGraceMilliseconds:30_000,waitBoundMilliseconds:300_000} as const);
 
-const ticketPrefix=".🧬semio/🦑️repo/🎫️tickets/",neutralHeads=new Set(["attest","skipped","watch","seal","entry-boot","skew","scan","compaction","unsupported"]),originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u;
+const ticketPrefix=".🧬semio/🦑️repo/🎫️tickets/",neutralHeads=new Set(["attest","skipped","watch","seal","entry-boot","skew","scan","compaction","unsupported","publish-held","stale-put-held","stale-base-write"]),originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u;
 
 /** 🎯️ Whether a path belongs to the scope `shared-source`: everything but the git directory, the machine cache, the ticket tree and AppleDouble litter. */
 export function sourcePathV1(path:string):boolean{
@@ -28,15 +28,27 @@ export function sourcePathV1(path:string):boolean{
  return !(name===".git"||name.startsWith(".git/")||name.startsWith(".cache/")||name.startsWith(ticketPrefix)||base.startsWith("._"));
 }
 
-/** 🏷️ Whether a failure key (`kind:rest`, as the daemon notes them) can make the manifest wrong for the scope (`manifest`) or cannot (`neutral`): git objects and packs, paths outside the scope, attestation, skipped names, clock skew, peer journal read errors and failed scans cannot; a failed apply, an unstable read, a refusal or a lost blob for a source path, journal, state and unknown kinds can. Unknown means `manifest`. */
-export function classifyFailureV1(key:string):"manifest"|"neutral"{
+/** 🧭️ What a path a sweep found different or missing means: `live` (the faster tiers know it or it changed within the drift grace), `outside-scope` (git directory, machine cache, tickets, litter: churn by design), `case-pair` (the manifest holds a second path that differs only by case, which a case-insensitive tree cannot hold twice) or `drift` (a real divergence). Only `drift` loses trust. `ageMilliseconds` is how long the file has been unchanged when the sweep began, `null` for a path the tree lacks. */
+export type DriftKindV1="live"|"outside-scope"|"case-pair"|"drift";
+
+/** ⚖️ The verdict on one path a sweep found different or missing; see `DriftKindV1`. */
+export function driftVerdictV1(path:string,ageMilliseconds:number|null,hot:boolean,caseTwin:boolean):DriftKindV1{
+ if(hot||ageMilliseconds!==null&&ageMilliseconds<trustPolicyV1.driftGraceMilliseconds)return "live";
+ if(!sourcePathV1(path))return "outside-scope";
+ return caseTwin?"case-pair":"drift";
+}
+
+/** 🏷️ Whether a failure key (`kind:rest`, as the daemon notes them) can make the manifest wrong for the scope (`manifest`) or cannot (`neutral`): git objects and packs, paths outside the scope, attestation, fleet findings about other origins (`publish-held`, `stale-put-held`, `stale-base-write`: stale puts of old workers are held by design and say nothing about whether this tree matches the manifest), skipped names, clock skew, peer journal read errors and failed scans cannot; a failed apply, an unstable read, a refusal or a lost blob for a source path, journal, state and unknown kinds can. Unknown means `manifest`. */
+export function classifyFailureV1(key:string):"manifest"|"neutral"|"wait"{
  const cut=key.indexOf(":"),head=cut<0?key:key.slice(0,cut),rest=cut<0?"":key.slice(cut+1);
  if(head.startsWith("git-broken-")||neutralHeads.has(head))return "neutral";
+ if(head==="blocked"&&(rest==="publish-lag"||rest.endsWith(":store-ahead")))return "wait";
  if(head==="blocked"){
   if(rest.startsWith("journal:"))return "manifest";
   if(rest.startsWith("objects:"))return "neutral";
   return sourcePathV1(rest)?"manifest":"neutral";
  }
+ if(head==="refused"&&rest.endsWith(":ignored"))return "neutral";
  if(head==="blocked-long"||head==="blob-wanted"||head==="entry-guard"||head==="refused"||head==="unstable")return sourcePathV1(rest)?"manifest":"neutral";
  if(head==="error"){
   if(rest.startsWith("git:"))return "neutral";
@@ -62,16 +74,22 @@ export function decideTrustV1(health:Readonly<{wallMs:number;pid:number;store:st
 export type TrustPartV1="file"|"directory"|"walk";
 
 /** 🔏️ The tracker of the daemon. */
-export type TrustTrackerV1={failure(key:string):boolean;lost(kind:string):void;verified(part:TrustPartV1,startedMs:number):void;record():TrustV1};
+export type TrustTrackerV1={failure(key:string):boolean;resolved(key:string):void;lost(kind:string):void;verified(part:TrustPartV1,startedMs:number):void;record():TrustV1};
 
 /** 🏭️ Creates the tracker: `failure` classifies a noted failure and loses trust when it can make the manifest wrong, `lost` loses it for a drift the sweeps found, `verified` records a sweep that began at `startedMs` and found the manifest equal to the tree; `record` is the statement for the health file. Nothing is verified until a file sweep and a directory sweep (or a walk) completed. */
 export function createTrustTrackerV1(now:()=>number):TrustTrackerV1{
  let lostMs:number|null=null,lostKind:string|null=null;
  const clean:Record<TrustPartV1,number|null>={file:null,directory:null,walk:null};
  const kindOf=(key:string):string=>{const cut=key.indexOf(":"),head=(cut<0?key:key.slice(0,cut)).toLowerCase().replace(/[^a-z0-9-]/gu,"-").replace(/^[^a-z]+/u,"");return (head===""?"failure":head).slice(0,40);};
- const lose=(kind:string):void=>{lostMs=now();lostKind=kind;};
+ const waits=new Map<string,number>(),lose=(kind:string):void=>{lostMs=now();lostKind=kind;};
  return {
-  failure(key){if(classifyFailureV1(key)!=="manifest")return false;lose(kindOf(key));return true;},
+  failure(key){
+   const kind=classifyFailureV1(key);
+   if(kind==="neutral")return false;
+   if(kind==="wait"){const first=waits.get(key)??now();waits.set(key,first);if(now()-first<trustPolicyV1.waitBoundMilliseconds)return false;lose("blocked-long");return true;}
+   lose(kindOf(key));return true;
+  },
+  resolved(key){waits.delete(key);},
   lost:kind=>{lose(kind);},
   verified(part,startedMs){if(clean[part]===null||startedMs>clean[part]!)clean[part]=startedMs;},
   record(){

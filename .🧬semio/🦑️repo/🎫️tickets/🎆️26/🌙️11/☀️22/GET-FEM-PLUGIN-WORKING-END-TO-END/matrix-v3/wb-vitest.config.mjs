@@ -1,0 +1,1 @@
+export default { root: "C:/semio", test: { environment: "jsdom", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️built-node-stores/window-bodies.test.tsx"], exclude: ["**/node_modules/**", ".cache/**"], testTimeout: 120000 } };

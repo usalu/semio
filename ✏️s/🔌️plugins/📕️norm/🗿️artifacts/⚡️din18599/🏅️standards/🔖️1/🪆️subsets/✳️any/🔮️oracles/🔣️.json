@@ -358,6 +358,29 @@
           ]
         },
         {
+          "mutationId": "change-zone-fan-schedule",
+          "sourceMutationDirectoryName": "🌀change-zone-fan-schedule",
+          "mutationDirectoryName": "🌀change-zone-fan-schedule",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-fan-schedule-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-zone-fan-schedule-noop",
+              "directoryName": "🟰noop"
+            },
+            {
+              "id": "change-zone-fan-schedule-gone",
+              "directoryName": "❓gone"
+            }
+          ]
+        },
+        {
           "mutationId": "change-zone-occupants",
           "sourceMutationDirectoryName": "🔵change-zone-occupants",
           "mutationDirectoryName": "🔵change-zone-occupants",
@@ -763,6 +786,33 @@
           ]
         },
         {
+          "mutationId": "change-element-transparent-area-ratio",
+          "sourceMutationDirectoryName": "🔅change-element-transparent-area-ratio",
+          "mutationDirectoryName": "🔅change-element-transparent-area-ratio",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-element-transparent-area-ratio-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-element-transparent-area-ratio-noop",
+              "directoryName": "🟰noop"
+            },
+            {
+              "id": "change-element-transparent-area-ratio-gone",
+              "directoryName": "❓gone"
+            },
+            {
+              "id": "change-element-transparent-area-ratio-rule",
+              "directoryName": "🚫rule"
+            }
+          ]
+        },
+        {
           "mutationId": "change-element-adjacency",
           "sourceMutationDirectoryName": "🔻change-element-adjacency",
           "mutationDirectoryName": "🔻change-element-adjacency",
@@ -802,6 +852,28 @@
               "directoryName": "🚫rule"
             }
           ]
+        },
+        {
+          "mutationId": "change-thermal-bridge-correction",
+          "sourceMutationDirectoryName": "🌉change-thermal-bridge-correction",
+          "mutationDirectoryName": "🌉change-thermal-bridge-correction",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-air-treatment-evidence",
+          "sourceMutationDirectoryName": "🌬change-air-treatment-evidence",
+          "mutationDirectoryName": "🌬change-air-treatment-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -825,6 +897,7 @@
         "change-zone-label-en",
         "change-zone-label-de",
         "change-zone-usage-profile",
+        "change-zone-fan-schedule",
         "change-zone-occupants",
         "change-zone-area-m2",
         "change-zone-volume-m3",
@@ -844,9 +917,12 @@
         "change-element-tilt-deg",
         "change-element-g-value",
         "change-element-fc",
+        "change-element-transparent-area-ratio",
         "change-element-adjacency",
         "change-element-u",
-        "update-climate"
+        "update-climate",
+        "change-thermal-bridge-correction",
+        "change-air-treatment-evidence"
       ]
     }
   ],
@@ -1664,6 +1740,27 @@
           ]
         },
         {
+          "id": "change-element-transparent-area-ratio",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-element-transparent-area-ratio",
+            "bridgeVersion": 1,
+            "variant": "ChangeElementTransparentAreaRatio"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "change-element-adjacency",
           "capability": "din18599-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -1718,6 +1815,46 @@
             "operation": "update-climate",
             "bridgeVersion": 1,
             "variant": "UpdateClimate"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-thermal-bridge-correction",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-thermal-bridge-correction",
+            "bridgeVersion": 1,
+            "variant": "ChangeThermalBridgeCorrection"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-air-treatment-evidence",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-air-treatment-evidence",
+            "bridgeVersion": 1,
+            "variant": "ChangeAirTreatmentEvidence"
           },
           "oracleRequirements": [
             {

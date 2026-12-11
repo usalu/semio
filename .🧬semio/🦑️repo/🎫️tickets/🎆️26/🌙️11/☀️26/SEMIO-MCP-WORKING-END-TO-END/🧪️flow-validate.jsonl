@@ -1,0 +1,4 @@
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"val-note-${run}","kind":"s.note.note"},"attempts":40,"interval":20,"expect":"ok"}
+{"name":"artifact_validate","arguments":{"artifactId":"val-note-${run}"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"val-note-${run}"},"expect":"ok"}

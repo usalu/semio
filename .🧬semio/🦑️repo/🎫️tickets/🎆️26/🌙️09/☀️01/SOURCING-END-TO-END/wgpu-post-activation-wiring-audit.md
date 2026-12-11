@@ -1,0 +1,9 @@
+# WGPU Post-Activation Renderer Wiring
+
+The source trace checked seven immediate playground, compiler, publication and browser-server owners: their relative imports resolve on disk. The lazy compiler-store, Cargo directory, lane verifier and retention named exports exist; the deployment inventory names are provided through their barrel reexports. This is a bounded source check, not an exhaustive runtime module import or proof that the active source cut includes every edit.
+
+The WGPU browser boot requests the same two renderer module/Wasm routes declared by the managed response receipt. The server projects the source-digest publication into the Vite artifact capture; `rootFor` and `sha256For` address the same captured file paths. Existing focused guarded HTTP receipt and managed boundary tests passed (2 tests, 18 assertions). They do not prove a running managed Sourcing service or actual browser boot.
+
+One independent conditional-precondition defect was found: the compiler previously resolved and validated Binaryen unconditionally even though the canonical prototype plan has no optimizer. The plan and compiler now share a profile decision: prototype never asks for Binaryen; release still resolves its prepared tool, records its exact digest/version and verifies its hash around the planned transformation. A focused SQLite-backed profile test failed before the new shared decision existed and passed afterward (1 test, 9 assertions); the existing canonical compiler/transform plan test passed (1 test, 15 assertions). The tests do not compile a renderer or exercise a real Binaryen process. No claim is made about the current machine's Binaryen installation.
+
+The missing held-run-source bridge and empty activation plan are owned by the parallel repair and were not edited here. The actual source-bound renderer compile, receipt verification, server readiness and browser run remain pending; a fresh held cut is needed to include this compiler edit.

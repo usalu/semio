@@ -1,0 +1,9 @@
+# BIM source-cut rebuild after executable identity error
+
+Prepared BIM run `20261209T210446849Z-16160-otymhm` is terminal, status 1. Its final Cargo pass linked zero components and reported E0599 in Stdio registry contract assembly. The held cut `0ca4761a0a9d…` used the removed `ArtifactExecutableIdentity::from_function_pointer`, while the same cut's framework authority no longer supplied that method. Browser acceptance never opened. Its scoped watcher was retired with exit 130 once the failed build was confirmed.
+
+The live Stdio assembly hash `b8791d080d4d69b86892c5c7f03998113dfa213c61d3ea7e91479e6b62d9d17b` uses `ArtifactExecutableIdentity::named(&identity)`; the framework identity file hashes to `7a30b13f9e0c96f69ef2ac05688c6910dc1480f0452f03359b32100d5486fffb`. A broader static scan found no remaining old pointer constructor in the Stdio, Hub and framework Rust registration paths. Both export files still match their required fix hashes. This is source evidence. A new component build must prove the live replacement compiles and publishes.
+
+Replacement normal prepared run `20261209T225726445Z-82692-0zgbhs`, session 19956, uses the verified `041257a54b55…` launcher, the same loopback port 16309, and a standard 2,048 MB reservation request. It is the only new browser build and was waiting initially. Attach a new watcher after its own capture has been identified and verified. Do not use the former cut or the failed compiler lane as publication authority.
+
+The separate official IFC4 file run `20261209T224846105Z-62426-g1rj84` received its 1,024 MB initial grant after the failed browser build released capacity. It is compiling the named IFC4 package. At 22:58 UTC actual rustc PID 84988 was under that run and had no `-C incremental` flag while compiling `semio_framework_value_native_owned`. This is direct witness for a sampled unit and no harness verdict. [IFC4 input and scope record](stdio-official-ifc4-native-2205.md)

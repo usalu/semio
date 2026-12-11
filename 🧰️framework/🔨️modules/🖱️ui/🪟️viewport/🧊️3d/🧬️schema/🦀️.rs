@@ -3,6 +3,7 @@ use semio_framework_value::{DslValue, FromValue, ToValue, ValueError};
 /// 🌐️ Orbit navigation pose; projection and authored scene cameras have separate owners.
 #[derive(semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, Clone, Copy, Debug, PartialEq, serde::Serialize, semio_framework_value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[retained_clone(bitwise)]
 pub struct Viewport3dOrbit {
     pub position: [f64; 3],
     pub target: [f64; 3],

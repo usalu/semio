@@ -1,0 +1,10 @@
+[
+  {"name":"bound", "status":200, "field":null, "value":null, "expected":true},
+  {"name":"other run", "status":200, "field":"runId", "value":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "expected":false},
+  {"name":"unready response", "status":503, "field":null, "value":null, "expected":false},
+  {"name":"redirect", "status":302, "field":null, "value":null, "expected":false},
+  {"name":"other schema", "status":200, "field":"schema", "value":"unknown", "expected":false},
+  {"name":"wrong authentication", "status":200, "field":"authentication.kind", "value":"other", "expected":false},
+  {"name":"bootstrap unready", "status":200, "field":"authentication.bootstrapReady", "value":false, "expected":false},
+  {"name":"no local sign-in", "status":200, "field":"authentication.publicSessionIssuance", "value":false, "expected":false}
+]

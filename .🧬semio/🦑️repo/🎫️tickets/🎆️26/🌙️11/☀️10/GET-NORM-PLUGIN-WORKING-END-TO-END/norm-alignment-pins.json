@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "components": [
+    "norm-eurocode",
+    "norm",
+    "norm-energy",
+    "norm-eurocode-materials",
+    "norm-eurocode-structural"
+  ],
+  "replacements": [
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/🦀️.rs",
+      "sha256": "039bc02c8829e719cc6413aa2b02c409dcd1b43767f344e7e8e91d4d69ff5ad2"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/🏭️construction/🦀️.rs",
+      "sha256": "a32b3609bb0c86da2bdc6f9976ded0cf2df40194c28f5be4a60825eb62a8c9f4"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs",
+      "sha256": "f399ef9286e30dbffbf88cbbea957e636dffdfe690fbe53f071f5b0755f9110b"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+      "sha256": "4eb75be445f22f595dbe09297ccad8f03346463916c346ba1d91c547f109a6ff"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+      "sha256": "a074856d6cb921f1482a1a233762eb09f811653a3b20a02837d4fc6e57f83ac0"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🏃️mounted-run-and-pump/🦀️.rs",
+      "sha256": "f10ac707eba75a292a0f94bf5366493a57b81fba34d4bd61522e333e75b3e65e"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs",
+      "sha256": "a9c7e5595cc842aaa819a7d2c64e39ed72585cac98179c82e725354a146d64b4"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/📨️action-dispatch/🦀️.rs",
+      "sha256": "5a2eed88269c662ec25f5481996a425cd7f8081c68b5bc73ad96d30f92875e7e"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs",
+      "sha256": "24ba23479ea80a86df11be1c23d851bed2687245c747925e8dab620104c55b22"
+    }
+  ]
+}

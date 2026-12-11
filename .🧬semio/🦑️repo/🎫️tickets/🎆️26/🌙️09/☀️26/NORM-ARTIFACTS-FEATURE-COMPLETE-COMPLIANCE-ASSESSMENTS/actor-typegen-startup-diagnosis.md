@@ -1,0 +1,7 @@
+# Actor Typegen Startup Diagnosis
+
+On 10 December 2026, an admitted prototype Cargo test for the DIN 18599 editor and checks reached the actor typegen child. The child remained in `openat`; its open descriptors included `/`, `/Users`, and `/Users/ueli`, but did not identify the pending pathname. The process had a 2.3 MB footprint and a single sampled thread in runtime startup. An attempted debugger attach was denied by macOS, so the syscall argument could not be established.
+
+The pinned Bun executable printed its version successfully. A diagnostic `bun -e` printing a constant succeeded from `/tmp` and `/Users/ueli`, but hung from `/Users/ueli/Documents` and from the actor package directory. Both `ls -f` and `ls -la` of `/Users/ueli/Documents` hung, while metadata lookup of the directory succeeded. The listing returned `Interrupted system call` on cancellation. These results isolate a host directory-access problem affecting Bun startup independently of actor typegen source; they do not prove its underlying filesystem cause. The actor typegen currently renders its schema table in process, but the diagnosis does not establish that its entry point executed.
+
+The admitted test and diagnostic processes started for this investigation were cancelled, and their processes exited. No typegen output, Rust compilation, or test result was obtained. No source, admission rule, or dependency link was changed. Repair requires restoring normal access to the host Documents directory before retrying the admitted test.

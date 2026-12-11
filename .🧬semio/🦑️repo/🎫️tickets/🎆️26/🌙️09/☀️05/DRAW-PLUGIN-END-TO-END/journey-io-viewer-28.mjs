@@ -3,7 +3,9 @@
  * PNG runs first with a section time limit ($IO28_SECTION_MS, default 420000) and no page is reused after an export section. Sections never abort each other: each records pass or the failure text, the process exits non-zero when any section failed. $IO28_ONLY=<section prefixes> narrows the run. */
 import assert from "node:assert/strict";
 import { instrumentIoModule } from "./io-instrumentation.mjs";
-import { isIoConsoleFault } from "./io-console-fault.mjs";
+import { instrumentRasterIngress, rasterReaderProbe } from "./raster-ingress-instrumentation.mjs";
+import { isExpectedArchiveRefusal, isIoConsoleFault } from "./io-console-fault.mjs";
+import { assertMixedPdfImage } from "./mixed-pdf-image-oracle.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -16,10 +18,12 @@ const ticketDir = dirname(fileURLToPath(import.meta.url));
 const [origin = process.env.DRAW_ORIGIN ?? "http://127.0.0.1:50928/", locale = "en", outputArg] = process.argv.slice(2);
 assert(["en", "de"].includes(locale) && outputArg, "Explicit locale en|de and an output directory are required");
 const output = resolve(outputArg);
-assert(join(output, "viewer-zoomed.png").length <= 256, "Output path exceeds 256 characters");
+assert(join(output, "viewer-imported-raster-failed.png").length <= 256, "Output path exceeds 256 characters");
 mkdirSync(output, { recursive: true });
 const fixtureDir = resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser");
 const require = createRequire(join(fixtureDir, "🟦️.mjs"));
+const { repoCacheDirectory } = require(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📍️path/🟦️.ts"));
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoCacheDirectory(process.cwd(), "tools", "ms-playwright");
 const { chromium } = require("playwright");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { assertPdfPainting } = await import(pathToFileURL(join(fixtureDir, "🔮️oracle.mjs")).href);
@@ -49,8 +53,11 @@ const newContext = () => browser.newContext({ locale, viewport: { width: 1600, h
 let page;
 let navigations = 0;
 let activeSection = null;
+let expectedArchiveRefusal = null;
 const guestDiagnostics = process.env.SEMIO_PROBE_GUEST_DIAGNOSTICS === "1";
-const hostDiagnostics = (process.env.IO28_HOST_DIAGNOSTICS ?? (guestDiagnostics ? "1" : "0")) === "1";
+const rasterIngressDiagnostics = process.env.IO28_RASTER_INGRESS_DIAGNOSTICS === "1";
+const generalHostDiagnostics = (process.env.IO28_HOST_DIAGNOSTICS ?? (guestDiagnostics ? "1" : "0")) === "1";
+const hostDiagnostics = rasterIngressDiagnostics || generalHostDiagnostics;
 report.workerDiagnostics = {};
 report.rasterDiagnostics = {};
 const rasterDiagnostic = /(?:^|\s)draw-raster calls=\d+ work=\d+ semantic=\d+ silent=\d+ phase=/;
@@ -84,7 +91,8 @@ const wire = (target, sectionName) => {
   target.on("console", message => {
     const text = message.text();
     if (rasterDiagnostic.test(text)) { if (message.type() === "warning" || message.type() === "error") recordFault(`${message.type()}: ${text.slice(0, 400)}`); return; }
-    if ((process.env.IO28_TRACE_ALL || /IO-ACTION|exportDocument|importSvg|dispatch-failed|archive\/replacement wait/i.test(text)) && (report.trace ??= []).length < 1000) report.trace.push(`${new Date().toISOString().slice(11, 23)} ${message.type()}: ${text.slice(0, 300)}`);
+    if ((process.env.IO28_TRACE_ALL || /IO-ACTION|exportDocument|importSvg|importImage|dispatch-failed|archive\/replacement wait/i.test(text)) && (report.trace ??= []).length < 1000) report.trace.push(`${new Date().toISOString().slice(11, 23)} ${message.type()}: ${text.slice(0, 300)}`);
+    if (target === page && isExpectedArchiveRefusal(message.type(), text, expectedArchiveRefusal)) return;
     if (isIoConsoleFault(message.type(), text)) recordFault(`${message.type()}: ${text.slice(0, 400)}`);
   });
 };
@@ -131,13 +139,22 @@ const layers = async () => {
     await delay(200);
   }
 };
-const waitLayers = async (expected, label) => {
+const waitLayers = async (expected, label, { refusal, selected } = {}) => {
   const deadline = Date.now() + 60000;
-  let last;
+  let last, lastSelected;
   for (;;) {
+    const fault = refusal?.();
+    if (fault) throw Error(`${label}: ${fault}`);
     last = await layers().catch(() => null);
-    if (last === expected) return;
-    if (Date.now() > deadline) throw Error(`${label}: expected ${expected} layers, last ${last}`);
+    if (last === expected) {
+      if (selected === undefined) return;
+      lastSelected = (await readStatus().catch(() => null))?.selected;
+      if (lastSelected === selected) return;
+    }
+    if (Date.now() > deadline) {
+      const expectedSelection = selected === undefined ? "" : `, expected ${selected} selected, last ${lastSelected}`;
+      throw Error(`${label}: expected ${expected} layers, last ${last}${expectedSelection}`);
+    }
     await delay(300);
   }
 };
@@ -189,18 +206,30 @@ const pixelsOf = async bytes => {
 };
 const orange = ({ data }) => { let count = 0; for (let index = 0; index < data.length; index += 4) if (data[index + 3] > 200 && Math.abs(data[index] - 250) < 30 && Math.abs(data[index + 1] - 149) < 30 && data[index + 2] < 40) count++; return count; };
 const surface = role => page.locator(`[data-surface-role="${role}"]:visible`).filter({ has: page.locator("canvas:visible") });
-const canvasPaint = async role => {
-  const area = surface(role);
-  await area.waitFor({ state: "visible", timeout: 60000 });
-  return paintExtent(await area.locator("canvas:visible").first().screenshot({ animations: "disabled", timeout: 10000 }), fixture.bootPaint);
+const captureCanvas = async (role, path) => {
+  const canvas = surface(role).locator("canvas:visible").first();
+  const bounds = await canvas.boundingBox({ timeout: 10000 });
+  if (!bounds) return null;
+  const viewport = page.viewportSize();
+  assert(viewport);
+  const x = Math.max(0, bounds.x), y = Math.max(0, bounds.y);
+  const width = Math.min(viewport.width, bounds.x + bounds.width) - x;
+  const height = Math.min(viewport.height, bounds.y + bounds.height) - y;
+  if (width <= 0 || height <= 0) return null;
+  return page.screenshot({ path, clip: { x, y, width, height }, timeout: 15000 });
 };
-const settledPaint = async (role, matches, label, samples = 2) => {
+const canvasPaint = async (role, paint = fixture.bootPaint) => {
+  await surface(role).waitFor({ state: "visible", timeout: 60000 });
+  const image = await captureCanvas(role);
+  return image ? paintExtent(image, paint) : null;
+};
+const settledPaint = async (role, matches, label, samples = 2, paint = fixture.bootPaint) => {
   const deadline = Date.now() + 45000;
   let last, previous, stable = 0;
   do {
-    last = await canvasPaint(role);
+    last = await canvasPaint(role, paint);
     const evidence = JSON.stringify(last);
-    stable = matches(last) ? (previous === evidence ? stable + 1 : 1) : 0;
+    stable = last && matches(last) ? (previous === evidence ? stable + 1 : 1) : 0;
     if (stable >= samples) return last;
     previous = evidence;
     await delay(300);
@@ -245,6 +274,7 @@ const openPage = async () => {
         }
       };
     });
+    if (rasterIngressDiagnostics) await context.addInitScript(rasterReaderProbe);
     if (process.env.IO28_RECEIPTS === "1") await context.addInitScript(() => {
       const WorkerBase = globalThis.Worker;
       globalThis.Worker = class extends WorkerBase {
@@ -267,9 +297,20 @@ const openPage = async () => {
     });
     await page.route("**/*", async route => {
       const path = decodeURIComponent(new URL(route.request().url()).pathname);
-      if (!path.endsWith("🟦️.ts") || !/request-service-operation|operation-subscriptions|export-effects|program-dispatch/.test(path)) return route.continue();
+      const rasterModule = rasterIngressDiagnostics && ["document-load-effects/🟦️.ts", "media-import/🟦️.ts", "request-service-operation/🟦️.ts", "operation-subscriptions/🟦️.ts"].some(suffix => path.endsWith(suffix));
+      if (!rasterModule && (!generalHostDiagnostics || !path.endsWith("🟦️.ts") || !/request-service-operation|operation-subscriptions|export-effects|program-dispatch/.test(path))) return route.continue();
       const response = await route.fetch();
-      const { source, markers } = instrumentIoModule(path, await response.text());
+      const raw = await response.text();
+      let instrumented;
+      try {
+        instrumented = rasterModule ? instrumentRasterIngress(path, raw) : instrumentIoModule(path, raw);
+      } catch (error) {
+        report.errors.push(`instrumentation: ${String(error).slice(0, 400)}`);
+        await route.fulfill({ response, body: raw });
+        return;
+      }
+      const { source, markers } = instrumented;
+      if (markers.length === 0) return route.fulfill({ response, body: raw });
       const body = `globalThis.__ioProbe?.("instrumentation", ${JSON.stringify({ path, markers })});\n${source}`;
       await route.fulfill({ response, body });
     });
@@ -463,9 +504,18 @@ await section("import-foreign-files-refused-without-crash", async evidence => {
     writeFileSync(path, content);
     const chooser = page.waitForEvent("filechooser", { timeout: 15000 });
     await clickCommand("importArtifactDocument");
-    await (await chooser).setFiles(path);
-    await delay(1500);
-    results[name] = await layers().catch(() => null);
+    expectedArchiveRefusal = name;
+    try {
+      const refusal = page.waitForEvent("console", {
+        predicate: message => isExpectedArchiveRefusal(message.type(), message.text(), name),
+        timeout: 15000,
+      });
+      const [, notice] = await Promise.all([(await chooser).setFiles(path), refusal]);
+      (evidence.refusals ??= {})[name] = notice.text().split("\n", 1)[0];
+      results[name] = await layers();
+    } finally {
+      expectedArchiveRefusal = null;
+    }
   }
   evidence.layersAfterEach = results;
   assert(Object.values(results).every(count => count === before), JSON.stringify(results));
@@ -495,6 +545,137 @@ await section("import-svg", async evidence => {
   }
   evidence.paint = { blue, red, layerStatus: await layers().catch(() => null) };
   assert(blue - evidence.baseline.blue > 100 && red - evidence.baseline.red > 100, `the imported SVG circle (blue) and rectangle (red) must paint on the canvas: ${JSON.stringify(evidence.paint)}`);
+}, { fresh: true });
+
+await section("viewer-imported-raster", async evidence => {
+  const format = process.env.IO28_LARGE_RASTER_FORMAT;
+  let raster, buffer, name = "raster-proof.png", mimeType = "image/png";
+  if (format) {
+    const { largeRaster } = await import("./large-raster-browser.mjs");
+    const large = await largeRaster(format);
+    ({ raster, buffer, mimeType, name } = large);
+    evidence.legacyDataUriBytes = large.uriBytes;
+  } else {
+    raster = JSON.parse(readFileSync(join(ticketDir, "viewer-imported-raster.json"), "utf8"));
+    const { default: Ajv } = await import("ajv");
+    const schema = JSON.parse(readFileSync(join(ticketDir, "viewer-imported-raster.schema.json"), "utf8"));
+    assert(new Ajv({ strict: true }).compile(schema)(raster), "Invalid neutral raster fixture");
+    const { default: sharp } = await import("sharp");
+    const source = createCanvas(raster.width, raster.height);
+    const input = source.getContext("2d");
+    input.fillStyle = `rgb(${raster.color.join(",")})`;
+    input.fillRect(0, 0, raster.width, raster.height);
+    buffer = source.toBuffer("image/png");
+    const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height, info.channels], [raster.width, raster.height, 4]);
+    const expected = Buffer.from([...raster.color, 255]);
+    for (let offset = 0; offset < data.length; offset += 4) assert(data.subarray(offset, offset + 4).equals(expected));
+  }
+
+  const initial = process.env.IO28_RASTER_START ?? (rasterIngressDiagnostics ? "demo" : "blank");
+  assert(["blank", "demo"].includes(initial), "Expected blank or demo for the raster import");
+  evidence.initial = initial;
+  if (initial === "blank") {
+    await byId("playground.navbar.fixture").click({ timeout: 15000 });
+    await page.getByRole("option", { name: locale === "de" ? "Leere Zeichnung" : "Blank Drawing", exact: true }).click({ timeout: 15000 });
+    await waitLayers(0, "blank drawing");
+  } else {
+    await settledPaint("editor", frame => frame.pixels >= fixture.bootPaint.minimumPixels, "initial Demo before image import", 3);
+  }
+  const baseline = await canvasPaint("editor", raster);
+  assert(baseline, "Editor canvas was missing at baseline capture");
+  assert.equal(baseline.pixels, 0, "Raster probe colour already appears before file import");
+  const before = await layers();
+  evidence.layers = { before };
+  await page.evaluate(() => {
+    const picks = [];
+    globalThis.drawRasterPicks = picks;
+    document.addEventListener("change", event => {
+      if (!(event.target instanceof HTMLInputElement) || event.target.type !== "file" || picks.length >= 8) return;
+      picks.push(Array.from(event.target.files ?? [], file => ({ bytes: file.size, mediaType: file.type })).slice(0, 4));
+    }, true);
+  });
+  const execute = await openForm("addLayer");
+  await pick("addLayer", "kind", locale === "de" ? "Bild" : "Image");
+  const chosen = page.waitForEvent("filechooser", { timeout: 30000 });
+  await execute.click({ timeout: 15000 });
+  const started = performance.now();
+  const errorsBefore = report.errors.length;
+  await (await chosen).setFiles({ name, mimeType, buffer });
+  evidence.elapsedMs = { picker: Math.round(performance.now() - started) };
+  evidence.mimeType = mimeType;
+  evidence.fileBytes = buffer.byteLength;
+  try {
+    await waitLayers(before + 1, "imported raster", {
+      refusal: () => report.errors.slice(errorsBefore).find(error => error.includes("shell.documentTransfer.import-failed")),
+      selected: 1,
+    });
+    evidence.layers.after = before + 1;
+    evidence.elapsedMs.published = Math.round(performance.now() - started);
+  } finally {
+    evidence.picker = await page.evaluate(() => globalThis.drawRasterPicks).catch(() => undefined);
+    evidence.observedLayerStatus = await readStatus().catch(() => null);
+  }
+  const paints = frame => frame.pixels >= raster.minimumPixels;
+  evidence.editor = await settledPaint("editor", paints, "imported raster in editor", 2, raster);
+  evidence.elapsedMs.editor = Math.round(performance.now() - started);
+  if (process.env.IO28_MIXED_SVG === "1") {
+    assert.equal(initial, "demo");
+    assert(before > 0, "Mixed SVG needs both the Demo vector drawing and the imported image");
+    const file = await exportFormat("svg", "mixed-raster.svg");
+    const content = await page.evaluate(source => {
+      const doc = new DOMParser().parseFromString(source, "image/svg+xml");
+      const image = doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "image")[0];
+      return {
+        error: doc.querySelector("parsererror")?.textContent ?? null,
+        paths: doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "path").length,
+        images: doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "image").length,
+        xlink: image?.getAttributeNS("http://www.w3.org/1999/xlink", "href"),
+        href: image?.getAttribute("href"),
+      };
+    }, file.bytes.toString("utf8"));
+    assert.equal(content.error, null);
+    assert(content.paths > 0 && content.images === 1, "SVG must carry vector geometry and one raster image");
+    if (process.env.DRAW_REQUIRE_SVG11_XLINK === "1") assert(content.xlink, "SVG 1.1 image must link through XLink");
+    const uri = content.xlink ?? content.href;
+    assert(uri?.startsWith("data:image/png;base64,"), "SVG image must link to its embedded PNG");
+    const { default: sharp } = await import("sharp");
+    const embedded = Buffer.from(uri.slice("data:image/png;base64,".length), "base64");
+    const { data, info } = await sharp(embedded).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height, info.channels], [raster.width, raster.height, 4]);
+    const expected = Buffer.from([...raster.color, 255]);
+    for (let offset = 0; offset < data.length; offset += 4) assert(data.subarray(offset, offset + 4).equals(expected));
+    const composite = await sharp(file.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(composite.info.channels, 4);
+    assert(orange(composite) > 0, "The SVG's vector emblem must still render");
+    let rasterPixels = 0;
+    for (let offset = 0; offset < composite.data.length; offset += 4) {
+      if (composite.data.subarray(offset, offset + 4).equals(expected)) rasterPixels++;
+    }
+    assert(rasterPixels > 0, "The SVG's embedded raster must paint alongside the vector emblem");
+    evidence.mixedSvg = { bytes: file.bytes.length, paths: content.paths, pngBytes: embedded.length, rasterPixels, xlink: Boolean(content.xlink) };
+    const pdf = await exportFormat("pdf", "mixed-raster.pdf");
+    evidence.mixedPdf = { bytes: pdf.bytes.length, ...assertMixedPdfImage(pdf.bytes, raster) };
+  }
+  if (process.env.IO28_RASTER_EDITOR_ONLY === "1") return;
+  await roleButton("viewer").click({ timeout: 30000 });
+  await roleButton("viewer").and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30000 });
+  evidence.viewer = await settledPaint("viewer", paints, "imported raster in viewer", 2, raster);
+  evidence.elapsedMs.viewer = Math.round(performance.now() - started);
+  if (process.env.IO28_RASTER_SCREENSHOT_ORACLE === "1") {
+    const { default: sharp } = await import("sharp");
+    const screenshot = await captureCanvas("viewer", join(output, "viewer-imported-raster.png"));
+    assert(screenshot, "Viewer canvas was missing at independent screenshot verification");
+    const { data, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(info.channels, 3);
+    const target = raster.color;
+    let pixels = 0;
+    for (let offset = 0; offset < data.length; offset += info.channels) {
+      if (target.every((component, index) => Math.abs(data[offset + index] - component) <= raster.tolerance)) pixels++;
+    }
+    assert(pixels >= raster.minimumPixels, `Independent Viewer PNG colour check found ${pixels} pixels`);
+    evidence.viewerScreenshot = { width: info.width, height: info.height, pixels };
+  }
 }, { fresh: true });
 
 await section("viewer-enter-and-paint", async evidence => {
@@ -557,7 +738,10 @@ await section("viewer-actions-export-document", async evidence => {
 });
 await section("viewer-example-switch-reaches-viewer", async evidence => {
   await roleButton("editor").click({ timeout: 30000 });
+  await roleButton("editor").and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30000 });
   await surface("editor").waitFor({ state: "visible", timeout: 30000 });
+  const demoLayers = await layers();
+  assert(demoLayers > 0, "The starting Demo must contain a drawing");
   const fixtureControl = page.locator('[id="playground.navbar.fixture"]');
   await fixtureControl.click({ timeout: 15000 });
   await page.getByRole("option", { name: fixture.blankExample.labels[locale], exact: true }).click({ timeout: 15000 });
@@ -566,12 +750,16 @@ await section("viewer-example-switch-reaches-viewer", async evidence => {
   evidence.blankSwitchMs = Date.now() - started;
   await roleButton("viewer").click({ timeout: 30000 });
   await surface("viewer").waitFor({ state: "visible", timeout: 30000 });
-  evidence.viewerBlank = await canvasPaint("viewer");
-  assert.equal(evidence.viewerBlank.pixels, 0, "Viewer must show the blank example without the emblem");
+  evidence.viewerBlank = await settledPaint("viewer", frame => frame.pixels === 0, "viewer blank without the emblem");
   await roleButton("editor").click({ timeout: 30000 });
+  await roleButton("editor").and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30000 });
+  await surface("editor").waitFor({ state: "visible", timeout: 30000 });
   await fixtureControl.click({ timeout: 15000 });
   await page.getByRole("option", { name: fixture.example.label, exact: true }).click({ timeout: 15000 });
+  await waitLayers(demoLayers, "restored Demo example");
+  evidence.editorDemo = await settledPaint("editor", frame => frame.pixels >= fixture.bootPaint.minimumPixels, "editor Demo before Viewer switch", 2);
   await roleButton("viewer").click({ timeout: 30000 });
+  await roleButton("viewer").and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30000 });
   evidence.viewerDemo = await settledPaint("viewer", frame => frame.pixels >= fixture.bootPaint.minimumPixels, "viewer demo restored", 2);
 });
 await section("editor-restored", async evidence => {
@@ -581,7 +769,7 @@ await section("editor-restored", async evidence => {
 });
 
 if (report.trace) writeFileSync(join(output, "trace-filtered.txt"), report.trace.filter(line => /importSvg|setCamera|undecodable|refused|NAVIGATED|CRASH|DISCONNECT|stage=|rej=/.test(line)).slice(-400).join("\n"));
-report.result = sections.every(row => row.result === "passed") && report.errors.length === 0 ? "passed" : "failed";
+report.result = sections.length > 0 && sections.every(row => row.result === "passed") && report.errors.length === 0 ? "passed" : "failed";
 report.finalErrors = report.errors.slice(0, 20);
 writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2));
 await browser.close().catch(() => undefined);

@@ -1,0 +1,5 @@
+# Unit Eviction Schema Coordinator Audit
+
+Read-only 2026-12-11. Live `🏗️build/🗄️cas/🫂️holders/eviction.ts` SHA-256 c4c699065b797337577146dd46c7b2ee6cfda3d292f662b2869ef971e9ecd7c8 (1721 bytes) evaluates `Eviction.properties.unitKeys.items.pattern` and `UnitEntryVariantName.pattern`; it is absent from the d170 coordinator code seal. The live unit-cache schema SHA-256 eb3ab78841210aa641ad1392daa96176c3477ea0f21548648f02f70096b837e1 matches the physical d170 schema, and does not provide either declaration.
+
+A bounded scan of the most recent 16 journal segments each of g1-server, g1-m11 and g1-m06 found no eviction.ts event and one m11 schema put, HLC 1796925206521-000205-g1-m11 (2026-12-10 17:53:26 UTC), SHA dbd3d7700768212634396d5f8728fab3094e4247ab99e28e2b47e582c0d1a07a. Its shared-store blob at `v1/blobs/db/<sha>` hashes correctly and lacks both declarations. This scoped journal sample cannot rule out events from other origins or older segments. No coordinator schema with the declarations, nor a pending event that would supply one, was established. No files were changed.

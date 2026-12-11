@@ -5,7 +5,7 @@ import {spawnSync} from "node:child_process";
 import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {snapshotAcquireV1,snapshotAdvanceV1,snapshotArgumentPathsV1,snapshotBasePathsV1,snapshotInClosureV1,snapshotRefreshLaneV1,snapshotWithBaseLockV1,type SnapshotAdvancePortsV1} from "../🟦️.ts";
+import {snapshotAcquireV1,snapshotAdvanceV1,snapshotArgumentPathsV1,snapshotBasePathsV1,snapshotBaseReaderEnterV1,snapshotBaseReadersDrainV1,snapshotBaseReadersV1,snapshotInClosureV1,snapshotRefreshLaneV1,snapshotWithBaseLockV1,type SnapshotAdvancePortsV1} from "../🟦️.ts";
 import {snapshotDueV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../../🟦️.ts";
 import {snapshotPlanRootsV1} from "../../📌️read/🟦️.ts";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
@@ -769,4 +769,62 @@ test("a directory that appears in the live tree reaches the next snapshot whethe
  write(root,"🧰️framework/c/m.ts","export const m=1;\n");event(options.store,Date.now(),"🧰️framework/c/m.ts");
  const files=(await acquire(root,"h95",options))!;
  expect(read(files.snapshotRoot,"🧰️framework/c/m.ts")).toBe("export const m=1;\n");
+}));
+
+test("a file that changes on every read ends the advance after the declared rounds at its latest complete version, recorded and retried by the next advance, never a refusal",scratch(async directory=>{
+ const root=live(directory),options=ports(directory);
+ await acquire(root,"h95",options);
+ let counter=0,copies=0;
+ write(root,"🧰️framework/a/x.ts","export const x=100;\n");event(options.store,Date.now(),"🧰️framework/a/x.ts");
+ const churned=(await acquire(root,"h95",{...options,afterCopy:path=>{if(path==="🧰️framework/a/x.ts"){copies++;write(root,path,`export const x=${1000+ ++counter};\n`);}}}))!;
+ expect(copies).toBe(policy.incremental.maximumRounds*policy.capture.fileRetries);
+ expect(churned.consistent).toBe(false);
+ expect(churned.moved).toEqual(["🧰️framework/a/x.ts"]);
+ expect(read(churned.snapshotRoot,"🧰️framework/a/x.ts")).toMatch(/^export const x=1\d{3};\n$/u);
+ const state=JSON.parse(readFileSync(snapshotBasePathsV1(options.base!).state,"utf8")) as {pending?:Record<string,{operation:string}>};
+ expect(state.pending?.["🧰️framework/a/x.ts"]?.operation).toBe("retry");
+ const settled=(await acquire(root,"h95",options))!;
+ expect(settled.consistent).toBe(true);
+ expect(read(settled.snapshotRoot,"🧰️framework/a/x.ts")).toBe(read(root,"🧰️framework/a/x.ts"));
+ expect(settled.digest).toBe(oracle(root,all));
+ expect(JSON.parse(readFileSync(snapshotBasePathsV1(options.base!).state,"utf8")).pending).toBeUndefined();
+}));
+
+test("a command queued behind another advance reports the typed base-queue reason with its position and seconds, and ends after the declared wait",scratch(async directory=>{
+ const options=ports(directory),waits:{reason:string;seconds:number;count:number}[]=[];
+ let clock=0;
+ await snapshotWithBaseLockV1(options.base!,async()=>{
+  await expect(snapshotWithBaseLockV1(options.base!,async()=>{},{now:()=>clock,sleep:async()=>{clock+=1000;},wait:wait=>{waits.push(wait);}})).rejects.toThrow("snapshot-base-lock-busy");
+ });
+ expect(waits.length).toBeGreaterThan(0);
+ expect(waits[0]).toEqual({reason:"base-queue",seconds:policy.capture.waitReportSeconds,count:1});
+ expect(waits.length).toBe(Math.floor(policy.incremental.lockWaitSeconds/policy.capture.waitReportSeconds));
+}));
+
+test("lanes copy from the persistent snapshot in parallel: two commands refreshing their own lane do not wait for each other",scratch(async directory=>{
+ const root=live(directory),options=ports(directory),delay=400;
+ await acquire(root,"h95",options);
+ const {snapshotCloneTreeV1}=await import("../../🪟️copy/🟦️.ts");
+ const slow={...options,clone:async(source:string,target:string,signal?:AbortSignal)=>{await new Promise(done=>setTimeout(done,delay));await snapshotCloneTreeV1(source,target,signal);}};
+ const began=Date.now();
+ const [one,two]=await Promise.all([acquire(root,"par-1",slow),acquire(root,"par-2",slow)]);
+ expect(Date.now()-began).toBeLessThan(delay*2-50);
+ expect(one!.digest).toBe(two!.digest);expect(one!.digest).toBe(oracle(root,all));
+ expect(snapshotBaseReadersV1(options.base!,Date.now())).toBe(0);
+}));
+
+test("an advance waits for the commands still copying their lane, names the typed base-readers reason, and a dead reader's registration is void",scratch(async directory=>{
+ const options=ports(directory),waits:{reason:string;seconds:number;count:number}[]=[];
+ const leave=snapshotBaseReaderEnterV1(options.base!);
+ expect(snapshotBaseReadersV1(options.base!,Date.now())).toBe(1);
+ let clock=0,ran=false;
+ await snapshotBaseReadersDrainV1(options.base!,{now:()=>clock,sleep:async()=>{clock+=1000;if(clock===7000)leave();},wait:wait=>{waits.push(wait);}});ran=true;
+ expect(ran).toBe(true);
+ expect(waits).toEqual([{reason:"base-readers",seconds:policy.capture.waitReportSeconds,count:1}]);
+ const again=snapshotBaseReaderEnterV1(options.base!);
+ expect(snapshotBaseReadersV1(options.base!,Date.now(),policy as never,()=>false)).toBe(0);
+ again();
+ const stuck=snapshotBaseReaderEnterV1(options.base!);clock=0;
+ await expect(snapshotBaseReadersDrainV1(options.base!,{now:()=>clock,sleep:async()=>{clock+=1000;}})).rejects.toThrow("snapshot-base-lock-busy");
+ stuck();
 }));

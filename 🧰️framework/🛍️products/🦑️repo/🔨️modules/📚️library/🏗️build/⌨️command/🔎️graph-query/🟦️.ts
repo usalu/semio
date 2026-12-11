@@ -35,7 +35,7 @@ export async function runBuildGraphQueryV1(root:string,args:readonly string[],in
   await markBuildCapacityPhaseV1("plan");
   const {buildInvocationGraphSelectionV1}=await profilePhaseV1("graph.query.selection",()=>import("../../🕸️graph/🚪️admission/🟦️.ts")),selection=sealedProject?{kind:"all" as const}:buildInvocationGraphSelectionV1(args),whole=selection.kind==="all";
   const subject=args[1],effective=policy??(whole?"current":"fresh");
-  if(command==="show"&&(subject==="projects"||subject==="targets")&&whole&&effective==="current"&&(await import("../../🕸️graph/📍️pin/🟦️.ts")).boundGenerationPinV1()===undefined){
+  if(command==="show"&&(subject==="projects"||subject==="targets"&&(args[2]===undefined||args[2].startsWith("-")))&&whole&&effective==="current"&&(await import("../../🕸️graph/📍️pin/🟦️.ts")).boundGenerationPinV1()===undefined){
     const {buildOptionV1}=await import("../../🧭️selection/🟦️.ts"),presentation=buildOptionV1(args,"file")?undefined:args.includes("--json")?"json":"text";
     const {readCurrentBuildCatalogueV1}=await profilePhaseV1("graph.current.query-module",()=>import("../../🕸️graph/🔎️queries/🟦️.ts")),catalogue=await readCurrentBuildCatalogueV1(root,invocation,phaseControl,subject,presentation);
     await describeWithheldV1(catalogue.unavailable);

@@ -10,7 +10,7 @@ pub type IdMap<V> = semio_framework_value::retained_clone::ordered_map::Retained
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[value(transparent)]
 #[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[cfg_attr(any(test, feature = "test-support"), serde(transparent, rename_all = "camelCase"))]
 pub struct CatalogueId(pub String);
 
 /// 🆔️ Dictionary identifier with version.
@@ -51,7 +51,10 @@ pub struct DimensionSignature {
 
 impl DimensionSignature {
     pub const DIMENSIONLESS: Self = Self { length: 0, mass: 0, time: 0, temperature: 0 };
+    pub const TIME: Self = Self { length: 0, mass: 0, time: 1, temperature: 0 };
+    pub const MASS: Self = Self { length: 0, mass: 1, time: 0, temperature: 0 };
     pub const LENGTH: Self = Self { length: 1, mass: 0, time: 0, temperature: 0 };
+    pub const LENGTH_2: Self = Self { length: 2, mass: 0, time: 0, temperature: 0 };
     pub const LENGTH_3: Self = Self { length: 3, mass: 0, time: 0, temperature: 0 };
 
     pub fn compatible(self, other: Self) -> bool {
@@ -76,7 +79,7 @@ pub struct CatalogueUnit {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase"))]
-#[value(tag = "kind", rename_all = "camelCase")]
+#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum CatalogueValue {
     Boolean { value: bool },
     Integer { value: i64 },

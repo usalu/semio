@@ -1,6 +1,7 @@
 {
   "catalogueName": null,
   "manufacturerName": null,
+  "manufacturerId": null,
   "productGroups": null,
   "productClasses": null,
   "productSeries": null,
@@ -14,7 +15,7 @@
   "selectionConstraints": null,
   "partNumberRule": {
     "kind": "script",
-    "function_id": "partno",
+    "functionId": "partno",
     "source": "height"
   },
   "partNumberInputs": null,

@@ -1,0 +1,10 @@
+{
+  "failed": [
+    5,
+    2
+  ],
+  "opened": 1,
+  "accepted": 2,
+  "committed": 3,
+  "retryOffset": 0
+}

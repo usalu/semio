@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "offered": ["en", "de"],
+  "cases": [
+    {"name": "no-source", "args": ["status"], "environment": {}, "os": [], "language": null},
+    {"name": "flag-equals", "args": ["status", "--language=en"], "environment": {}, "os": [], "language": "en"},
+    {"name": "flag-separate", "args": ["run", "--memory=64", "--language", "de", "--", "true"], "environment": {}, "os": [], "language": "de"},
+    {"name": "flag-not-offered", "args": ["status", "--language=fr"], "environment": {"SEMIO_LANGUAGE": "en"}, "os": ["en"], "language": null},
+    {"name": "flag-after-separator", "args": ["run", "--memory=64", "--", "tool", "--language=en"], "environment": {}, "os": [], "language": null},
+    {"name": "explicit-variable", "args": ["status"], "environment": {"SEMIO_LANGUAGE": "de"}, "os": [], "language": "de"},
+    {"name": "explicit-variable-not-offered", "args": ["status"], "environment": {"SEMIO_LANGUAGE": "zz", "LANG": "en_US.UTF-8"}, "os": ["en"], "language": null},
+    {"name": "locale", "args": ["status"], "environment": {"LANG": "de_CH.UTF-8"}, "os": [], "language": "de"},
+    {"name": "locale-neutral", "args": ["status"], "environment": {"LANG": "C"}, "os": [], "language": null},
+    {"name": "locale-not-offered-falls-to-os", "args": ["status"], "environment": {"LANG": "fr_FR.UTF-8"}, "os": ["en-US"], "language": "en"},
+    {"name": "operating-system", "args": ["status"], "environment": {}, "os": ["fr-CH", "de-CH"], "language": "de"},
+    {"name": "operating-system-not-offered", "args": ["status"], "environment": {}, "os": ["fr-CH"], "language": null}
+  ]
+}

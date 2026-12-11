@@ -1,0 +1,16 @@
+{
+  "record": {
+    "occupiedZoneBasis": "seated occupied zone",
+    "headAirTemperatureC": 24,
+    "ankleAirTemperatureC": 22,
+    "floorSurfaceTemperatureC": null,
+    "warmCeilingAsymmetryK": null,
+    "coolWallAsymmetryK": null,
+    "coolCeilingAsymmetryK": null,
+    "warmWallAsymmetryK": null
+  },
+  "locales": [
+    {"id":"en", "add":"Add local comfort evidence", "clear":"Clear measurement", "remove":"Remove local comfort evidence", "head":"Head air temperature"},
+    {"id":"de", "add":"Nachweis der lokalen Behaglichkeit hinzufügen", "clear":"Messwert löschen", "remove":"Nachweis der lokalen Behaglichkeit entfernen", "head":"Lufttemperatur am Kopf"}
+  ]
+}

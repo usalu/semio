@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "identity": {
+    "plugin": "layout",
+    "package": "pkg-a",
+    "component": "sha-a",
+    "instance": 7,
+    "activation": "11",
+    "commandSequence": "21",
+    "operation": "323",
+    "generation": "1"
+  },
+  "cases": [
+    {
+      "name": "cancel-after-started",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "reveal",
+        "cancel",
+        "wake",
+        "paid-boundary",
+        "cancel-admitted",
+        "terminal-original",
+        "response"
+      ],
+      "effects": [
+        "one-task",
+        "one-cancel",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    },
+    {
+      "name": "quick-completion",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "terminal-original",
+        "response",
+        "reveal"
+      ],
+      "effects": [
+        "zero-visible-tasks",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    },
+    {
+      "name": "terminal-before-cancel",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "reveal",
+        "terminal-original",
+        "cancel",
+        "response"
+      ],
+      "effects": [
+        "one-task",
+        "zero-cancel",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    },
+    {
+      "name": "replacement-before-result",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "reveal",
+        "owner-replaced",
+        "cancel",
+        "response"
+      ],
+      "effects": [
+        "task-retired",
+        "zero-cancel",
+        "no-fold-to-replacement",
+        "original-return-accounted"
+      ]
+    },
+    {
+      "name": "stale-started",
+      "events": [
+        "dispatch",
+        "started-wrong-sequence",
+        "started-wrong-activation",
+        "response"
+      ],
+      "effects": [
+        "zero-visible-tasks",
+        "zero-cancel",
+        "original-return-accounted"
+      ]
+    },
+    {
+      "name": "cancel-refused",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "reveal",
+        "cancel",
+        "wake",
+        "paid-boundary",
+        "cancel-refused",
+        "terminal-original",
+        "response"
+      ],
+      "effects": [
+        "one-task",
+        "one-cancel",
+        "control-reenabled",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    },
+    {
+      "name": "wake-failed",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "reveal",
+        "cancel",
+        "wake-failed",
+        "terminal-original",
+        "response"
+      ],
+      "effects": [
+        "one-task",
+        "zero-cancel-admitted",
+        "control-reenabled",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    },
+    {
+      "name": "duplicate-start-and-cancel",
+      "events": [
+        "dispatch",
+        "started-exact",
+        "started-exact",
+        "reveal",
+        "cancel",
+        "cancel",
+        "wake",
+        "paid-boundary",
+        "cancel-admitted",
+        "terminal-original",
+        "response"
+      ],
+      "effects": [
+        "one-task",
+        "one-cancel",
+        "one-terminal",
+        "one-original-fold"
+      ]
+    }
+  ],
+  "invariants": [
+    "original-reply-never-contains-cancel-reply",
+    "no-concurrent-guest-crossings",
+    "every-paid-receipt-accounted-once",
+    "all-patches-acknowledged-before-side-lane",
+    "normal-actor-causal-frontier-preserved",
+    "terminal-never-synthesized"
+  ]
+}

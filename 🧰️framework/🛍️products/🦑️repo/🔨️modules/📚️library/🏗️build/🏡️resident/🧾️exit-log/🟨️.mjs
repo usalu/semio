@@ -1,5 +1,5 @@
 import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
-import{appendFileSync,readFileSync,renameSync,statSync,writeFileSync}from"node:fs";
+import{appendFileSync,mkdirSync,readFileSync,renameSync,statSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 
 const FILE="exit.log",MAXIMUM_BYTES=16384,MAXIMUM_ROWS=32,MEMORY_EVENTS="memory.events",STARTING_MILLISECONDS=120000;
@@ -15,6 +15,7 @@ function storeRowsV1(file,rows,maximumBytes,maximumRows){
 export function appendServiceExitRowV1(directory,row,{maximumBytes=MAXIMUM_BYTES,maximumRows=MAXIMUM_ROWS}={}){
  const file=join(directory,FILE);
  try{
+  mkdirSync(directory,{recursive:true,mode:0o700});
   appendFileSync(file,JSON.stringify(row)+"\n",{mode:0o600});
   const all=readFileSync(file,"utf8").split("\n").filter(Boolean);
   if(all.length<=maximumRows&&statSync(file).size<=maximumBytes)return true;

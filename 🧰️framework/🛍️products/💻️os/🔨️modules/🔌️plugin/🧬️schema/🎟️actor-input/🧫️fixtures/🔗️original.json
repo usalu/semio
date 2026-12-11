@@ -1,0 +1,40 @@
+{
+  "valid": {
+    "operation": "query-original",
+    "artifactSchema": "layout.layout",
+    "pair": {
+      "pack": [
+        1,
+        2
+      ],
+      "spr": [
+        3
+      ]
+    },
+    "linkId": "image-1"
+  },
+  "invalid": [
+    {
+      "operation": "query-original",
+      "artifactSchema": "layout.layout",
+      "pair": {
+        "pack": [
+          1
+        ],
+        "spr": []
+      },
+      "linkId": "image-1",
+      "hash": "client-controlled"
+    },
+    {
+      "operation": "query-original",
+      "artifactSchema": "layout.layout",
+      "pair": {
+        "pack": [
+          1
+        ]
+      },
+      "linkId": "image-1"
+    }
+  ]
+}

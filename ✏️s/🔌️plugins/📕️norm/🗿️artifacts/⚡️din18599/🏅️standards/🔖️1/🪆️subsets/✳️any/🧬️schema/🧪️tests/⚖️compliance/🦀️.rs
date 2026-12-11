@@ -74,22 +74,6 @@ fn apply_path_f64(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapsh
     }
 }
 
-fn apply_path_text(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapshot, path: &str, value: &str) {
-    if path == "automationClass" {
-        doc.automation_class = match value {
-            "A" => AutomationClass::A,
-            "B" => AutomationClass::B,
-            "C" => AutomationClass::C,
-            "D" => AutomationClass::D,
-            _ => panic!("automation {value}"),
-        };
-        return;
-    }
-    if path == "heating.energyCarrier" {
-        doc.heating.energy_carrier = value.to_string();
-    }
-}
-
 #[test]
 fn ventilation_hv_matches_hand_derivation() {
     let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
@@ -103,10 +87,51 @@ fn ventilation_hv_matches_hand_derivation() {
 }
 
 #[test]
+fn residential_reference_ventilation_uses_its_own_annex_1_basis() {
+    let mut doc = Din18599Snapshot::default();
+    doc.ventilation.airflow_m3_h = 120.0;
+    let mut original_reference = None;
+    for line in include_str!("🧫️fixtures/residential-reference-ventilation.tsv").lines().skip(1) {
+        let [name, net, gross, eta, expected, status]: [&str; 6] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        doc.heated_volume_m3 = gross.parse().unwrap();
+        doc.zones[0].volume_m3 = net.parse().unwrap();
+        doc.ventilation.heat_recovery_eta = eta.parse().unwrap();
+        let hv = crate::residential_reference_ventilation_hv(doc.zones[0].volume_m3, doc.heated_volume_m3);
+        assert!((hv - expected.parse::<f64>().unwrap()).abs() < 1e-9, "{name}");
+        let balance = derive_balance(&doc);
+        if gross == "300" {
+            assert_eq!(balance.q_h_ref_kwh, *original_reference.get_or_insert(balance.q_h_ref_kwh), "{name}");
+        }
+        assert!(balance.h_v.is_finite(), "{name}");
+        let report = evaluate_document(&doc);
+        let check = report.checks.iter().find(|row| row.id == "din18599.6.heat-recovery").unwrap();
+        assert_eq!(check.status, if status == "info" { CheckStatus::Info } else { CheckStatus::UnverifiedBasis }, "{name}");
+        assert!(check.remedies.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn residential_reference_systems_ignore_actual_cooling_carrier_and_automation() {
+    let mut doc = Din18599Snapshot::default();
+    let before = derive_balance(&doc);
+    doc.automation_class = AutomationClass::A;
+    doc.dhw.energy_carrier = "electricity".into();
+    doc.cooling.plant = Some(semio_s_artifact_norm_din18599_model::CoolingPlant { eer: 2.5, energy_carrier: "electricity".into() });
+    let after = derive_balance(&doc);
+    assert_eq!(before.q_p_ref_kwh, after.q_p_ref_kwh);
+    assert_ne!(before.q_p_kwh, after.q_p_kwh);
+    let report = evaluate_document(&doc);
+    let primary = report.checks.iter().find(|row| row.id == "din18599.geg.qp").unwrap();
+    assert_eq!(primary.status, CheckStatus::UnverifiedBasis);
+}
+
+#[test]
 fn potsdam_compliant_house_passes_geg_gates() {
     let doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
     let report = evaluate_document(&doc);
-    assert!(report.complies(), "failed {:?}, unverified {:?}", report.failing().map(|c| &c.id).collect::<Vec<_>>(), report.unverified().map(|c| &c.id).collect::<Vec<_>>());
+    assert!(!report.complies());
+    assert!(report.failing().next().is_none());
+    assert!(report.unverified().any(|c| c.id == "din18599.2.transparent-area-basis"));
     let ht = h_t_prime(&doc);
     let limit = geg_ht_prime_limit(&doc).expect("positive envelope area");
     assert!(ht <= limit, "H'T={ht} limit={limit}");
@@ -190,18 +215,19 @@ fn renewable_electricity_credit_is_bounded_month_by_month() {
 }
 
 #[test]
-fn remedy_law_automation_oneof_makes_automation_pass() {
+fn automation_class_is_informative_and_does_not_impose_an_upgrade() {
+    let rows = include_str!("../../../🧪️tests/🧫️fixtures/🤖️automation/🔣️.tsv");
     let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
-    doc.automation_class = AutomationClass::D;
-    let report = evaluate_document(&doc);
-    let auto = report.checks.iter().find(|c| c.id == "din18599.11.automation").unwrap();
-    assert_eq!(auto.status, CheckStatus::Fail);
-    let remedy = auto.remedies.iter().find(|r| r.applicable).expect("automation remedy");
-    let choice = remedy.options.first().expect("oneof option");
-    apply_path_text(&mut doc, &remedy.target.path, choice);
-    let again = evaluate_document(&doc);
-    let auto2 = again.checks.iter().find(|c| c.id == "din18599.11.automation").unwrap();
-    assert_eq!(auto2.status, CheckStatus::Pass);
+    for row in rows.lines().skip(1) {
+        let cells: Vec<_> = row.split('\t').collect();
+        doc.automation_class = match cells[0] { "A" => AutomationClass::A, "B" => AutomationClass::B, "C" => AutomationClass::C, "D" => AutomationClass::D, _ => panic!("unknown class") };
+        let report = evaluate_document(&doc);
+        let check = report.checks.iter().find(|c| c.id == "din18599.11.automation").unwrap();
+        assert_eq!(check.status, CheckStatus::Info, "{}", cells[0]);
+        assert_eq!(check.computed.value, cells[1].parse::<f64>().unwrap(), "{}", cells[0]);
+        assert!(check.remedies.is_empty(), "{}", cells[0]);
+        assert!(check.explanation.en.contains(cells[0]), "{}", cells[0]);
+    }
 }
 
 #[test]
@@ -246,16 +272,6 @@ fn transmission_ht_increases_with_u() {
 }
 
 #[test]
-fn automation_class_d_fails() {
-    let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
-    doc.automation_class = AutomationClass::D;
-    let report = evaluate_document(&doc);
-    let auto = report.checks.iter().find(|c| c.id == "din18599.11.automation").unwrap();
-    assert_eq!(auto.status, CheckStatus::Fail);
-    assert!(!auto.remedies.is_empty());
-}
-
-#[test]
 fn q_p_ref_changes_with_geometry() {
     let small = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
     let mut large = small.clone();
@@ -295,9 +311,9 @@ fn q_p_ref_changes_when_only_wall_area_grows() {
 fn example_assets_decode_and_match_claimed_verdict() {
     for (id, text, complies) in [
         ("demo", examples::demo::PRIMARY_TEXT, false),
-        ("compliant-detached", examples::compliant_detached::PRIMARY_TEXT, true),
+        ("compliant-detached", examples::compliant_detached::PRIMARY_TEXT, false),
         ("noncompliant-detached", examples::noncompliant_detached::PRIMARY_TEXT, false),
-        ("compliant-two-zone", examples::compliant_two_zone::PRIMARY_TEXT, true),
+        ("compliant-two-zone", examples::compliant_two_zone::PRIMARY_TEXT, false),
         ("cooled-office", examples::cooled_office::PRIMARY_TEXT, false),
     ] {
         let doc = <semio_s_artifact_norm_din18599_model::Din18599Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).unwrap_or_else(|e| panic!("{id} parse: {e}"));
@@ -307,8 +323,11 @@ fn example_assets_decode_and_match_claimed_verdict() {
             assert!(report.failing().next().is_none(), "{id}: the renewable-credit example is indicative");
         } else if id == "cooled-office" {
             assert!(report.checks.iter().any(|c| c.id.starts_with("din18599.geg.mean-u.1.") && c.status == CheckStatus::UnverifiedBasis));
-        } else if !complies {
-            assert!(report.failing().count() >= 2, "{id} fail_count={}", report.failing().count());
+        } else if id == "noncompliant-detached" {
+            assert!(report.failing().count() >= 1, "{id} fail_count={}", report.failing().count());
+        } else {
+            assert!(report.failing().next().is_none(), "{id}");
+            assert!(report.unverified().any(|check| check.id == "din18599.2.transparent-area-basis"));
         }
     }
 }
@@ -370,13 +389,13 @@ fn dhw_remedy_inverts_profile_limit() {
 #[test]
 fn norm_table_rows_match_cited_sources() {
     use crate::{
-        din_v_18599_10_dhw_specific, din_v_18599_10_fan_hours, din_v_18599_10_zone_defaults, din_v_18599_11_automation_factor, din_v_18599_2_adjacency_fx, din_v_18599_2_solar_geometry_factors, din_v_18599_4_lighting_power_density, DIN_V_18599_1_DAYS_PER_MONTH, DIN_V_18599_1_RHO_CA, din_v_18599_2_c_wirk_wh_m2k, zone_heat_capacity_wh_k, DIN_V_18599_2_UTILIZATION_A0, DIN_V_18599_2_UTILIZATION_TAU0_H, DIN_V_18599_5_ETA_SYS_FLOOR, DIN_V_18599_5_ETA_SYS_MIN, DIN_V_18599_7_COOLING_TO_HEATING_RATIO, din_v_18599_7_g_remedy, din_v_18599_8_dhw_loss_fractions, geg_anlage1_tabelle1_heating_eta, GEG_SECTION_16_HT_PRIME_RATIO, geg_anlage1_reference_u, geg_anlage4_primary_energy_factors, GEG_ANLAGE1_DELTA_U_WB_REF, GEG_ANLAGE1_TABELLE1_ETA_WRG_REF, GEG_ANLAGE1_WINDOW_G_REF, GEG_SECTION10_QP_FACTOR_DEFAULT,
+        din_v_18599_10_dhw_specific, din_v_18599_10_fan_hours, din_v_18599_10_zone_defaults, din_v_18599_11_automation_factor, din_v_18599_2_adjacency_fx, din_v_18599_2_solar_geometry_factors, din_v_18599_4_lighting_power_density, DIN_V_18599_1_DAYS_PER_MONTH, DIN_V_18599_1_RHO_CA, din_v_18599_2_c_wirk_wh_m2k, zone_heat_capacity_wh_k, DIN_V_18599_2_UTILIZATION_A0, DIN_V_18599_2_UTILIZATION_TAU0_H, DIN_V_18599_5_ETA_SYS_FLOOR, DIN_V_18599_5_ETA_SYS_MIN, DIN_V_18599_7_COOLING_TO_HEATING_RATIO, din_v_18599_7_g_remedy, din_v_18599_8_dhw_loss_fractions, geg_anlage1_tabelle1_heating_eta, GEG_SECTION_16_HT_PRIME_RATIO, geg_anlage1_reference_u, geg_anlage4_primary_energy_factors, GEG_ANLAGE1_DELTA_U_WB_REF, GEG_ANLAGE1_REFERENCE_OUTDOOR_AIR_CHANGE_1_H, GEG_ANLAGE1_WINDOW_G_REF, GEG_SECTION10_QP_FACTOR_DEFAULT,
     };
     assert!((geg_anlage4_primary_energy_factors::NATURAL_GAS - 1.1).abs() < 1e-12);
     assert!((geg_anlage4_primary_energy_factors::ELECTRICITY_GRID - 1.8).abs() < 1e-12);
     assert!((geg_anlage4_primary_energy_factors::BIOMASS - 0.2).abs() < 1e-12);
     assert!((geg_anlage1_reference_u::WALL_AND_FLOOR_TO_OUTDOORS - 0.28).abs() < 1e-12);
-    assert!((GEG_ANLAGE1_TABELLE1_ETA_WRG_REF - 0.80).abs() < 1e-12);
+    assert!((GEG_ANLAGE1_REFERENCE_OUTDOOR_AIR_CHANGE_1_H - 0.50).abs() < 1e-12);
     assert!((GEG_ANLAGE1_DELTA_U_WB_REF - 0.05).abs() < 1e-12);
     assert!((geg_anlage1_tabelle1_heating_eta::GENERATION - 0.95).abs() < 1e-12);
     assert!((GEG_ANLAGE1_WINDOW_G_REF - 0.60).abs() < 1e-12);
@@ -512,6 +531,43 @@ fn lighting_and_fan_hours_follow_the_zone_profile() {
     }
     doc.building_category = BuildingCategory::Residential;
     assert_eq!(derive_balance(&doc).q_l_kwh, 0.0);
+}
+
+#[test]
+fn named_fan_schedules_apply_only_to_their_zone_usage() {
+    use semio_s_artifact_norm_din18599_model::FanOperatingSchedule;
+
+    let rows = include_str!("../../../🧪️tests/🧫️fixtures/🕰️fan-schedules/🔣️.tsv");
+    let mut document = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
+    document.zones.truncate(1);
+    document.ventilation.fan_power_w = 100.0;
+    for row in rows.lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let zone = &mut document.zones[0];
+        zone.usage_profile = match fields[0] {
+            "Office" => UsageProfile::Office,
+            "School" => UsageProfile::School,
+            "WFH" => UsageProfile::WFH,
+            _ => panic!("unknown zone usage in {row}"),
+        };
+        zone.fan_schedule = match fields[1] {
+            "IndividualOffice2018" => Some(FanOperatingSchedule::IndividualOffice2018),
+            "GroupOffice2018" => Some(FanOperatingSchedule::GroupOffice2018),
+            "ClassroomOrKindergarten2018" => Some(FanOperatingSchedule::ClassroomOrKindergarten2018),
+            "None" => None,
+            _ => panic!("unknown fan schedule in {row}"),
+        };
+        let expected = fields[2].parse::<u16>().ok().zip(fields[3].parse::<u16>().ok());
+        assert_eq!(crate::zone_fan_schedule(zone), expected, "{row}");
+        let selected = zone.fan_schedule.is_some();
+        let id = format!("din18599.10.fan-schedule.{}", zone.id);
+        let hours = fields[5].parse::<f64>().unwrap();
+        assert!((derive_balance(&document).q_f_aux_kwh - hours / 10.0).abs() < 1e-9, "{row}");
+        let report = evaluate_document(&document);
+        let entry = report.checks.iter().find(|check| check.id == id);
+        let status = selected.then_some(if expected.is_some() { CheckStatus::Info } else { CheckStatus::UnverifiedBasis });
+        assert_eq!(entry.map(|check| check.status), status, "{row}");
+    }
 }
 
 #[test]
@@ -1093,4 +1149,209 @@ fn annex2_bridge_covers_only_listed_exterior_components() {
     let components = [&wall, &curtain_wall, &internal_wall];
     assert_eq!(crate::annex2_reference_bridge_w_k(&components, 19.0), 1.0);
     assert_eq!(crate::annex2_reference_bridge_w_k(&components, 18.0), 2.0);
+}
+
+#[test]
+fn standard_photovoltaic_mean_peak_matches_neutral_vectors() {
+    use crate::{PvCrystallineCell, standard_photovoltaic_mean_peak_kw};
+    for line in include_str!("🧫️fixtures/☀️pv-peak.tsv").lines().skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        let cell = match c[2] {
+            "mono" => PvCrystallineCell::Mono,
+            "poly" => PvCrystallineCell::Poly,
+            _ => panic!("invalid cell in fixture"),
+        };
+        let actual = standard_photovoltaic_mean_peak_kw(c[1].parse().unwrap(), cell, c[3].parse().unwrap());
+        let expected = c[4].parse::<f64>().ok();
+        match (actual, expected) {
+            (Some(actual), Some(expected)) => assert!((actual / expected - 1.0).abs() <= 4.0 * f64::EPSILON, "{}", c[0]),
+            _ => assert_eq!(actual, expected, "{}", c[0]),
+        }
+    }
+}
+
+#[test]
+fn monthly_photovoltaic_generation_matches_neutral_vectors() {
+    for row in include_str!("🧫️fixtures/☀️pv-yield.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let actual = crate::monthly_photovoltaic_yield_kwh(c[1].parse().unwrap(), c[2].parse().unwrap(), c[3].parse().unwrap());
+        let expected = c[4].parse::<f64>().ok();
+        match (actual, expected) {
+            (Some(actual), Some(expected)) if expected != 0.0 => assert!((actual / expected - 1.0).abs() <= 4.0 * f64::EPSILON, "{}", c[0]),
+            _ => assert_eq!(actual, expected, "{}", c[0]),
+        }
+    }
+    assert_eq!(crate::monthly_photovoltaic_yield_kwh(f64::NAN, 1.0, 1.0), None);
+}
+
+#[test]
+fn photovoltaic_balance_sources_match_neutral_vectors() {
+    use crate::derived_balance::pv_balance_generation;
+    use semio_s_artifact_norm_din18599_model::PvMonthlyEvidence;
+    for line in include_str!("🧫️fixtures/☀️pv-balance.tsv").lines().skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        let number = |at: usize| c[at].parse::<f64>().unwrap();
+        let evidence = (c[4] != "-").then(|| PvMonthlyEvidence {
+            mean_peak_power_kw: number(4),
+            performance_factor: number(5),
+            plane_irradiation_kwh_m2: [number(6); 12],
+        });
+        let (basis, generation) = pv_balance_generation(number(1), number(2), &[number(3); 12], evidence.as_ref());
+        assert_eq!(format!("{basis:?}"), c[7], "{}", c[0]);
+        for (actual, expected) in [(generation[0], number(8)), (generation[1], number(9)), (generation.iter().sum::<f64>(), number(10))] {
+            assert!((actual - expected).abs() < 1e-9, "{}", c[0]);
+        }
+    }
+}
+
+#[test]
+fn monthly_photovoltaic_evidence_drives_the_indicative_balance_but_keeps_statutory_basis_unverified() {
+    use semio_s_artifact_norm_din18599_model::PvMonthlyEvidence;
+    let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
+    doc.renewables.pv_area_m2 = 0.0;
+    let absent = evaluate_document(&doc);
+    assert_eq!(absent.checks.iter().find(|c| c.id == "din18599.9.photovoltaic-yield.evidence").unwrap().status, CheckStatus::NotApplicable);
+    doc.renewables.pv_area_m2 = 10.0;
+    let before = derive_balance(&doc);
+    let missing = evaluate_document(&doc);
+    let missing_rows: Vec<_> = missing.checks.iter().filter(|c| c.id.starts_with("din18599.9.photovoltaic-yield.")).collect();
+    assert_eq!(missing_rows.len(), 1);
+    assert_eq!(missing_rows[0].status, if doc.renewables.pv_area_m2 > 0.0 { CheckStatus::UnverifiedBasis } else { CheckStatus::NotApplicable });
+    doc.renewables.pv_monthly = Some(PvMonthlyEvidence { mean_peak_power_kw: 5.0, performance_factor: 0.8, plane_irradiation_kwh_m2: [100.0; 12] });
+    let report = evaluate_document(&doc);
+    for month in 1..=12 {
+        let check = report.checks.iter().find(|c| c.id == format!("din18599.9.photovoltaic-yield.{month}")).unwrap();
+        assert_eq!(check.status, CheckStatus::Info);
+        assert!((check.computed.value - 400.0).abs() < 1e-9);
+    }
+    let explicit = derive_balance(&doc);
+    assert_eq!(explicit.pv_generation_basis, crate::PvGenerationBasis::ModulePlane);
+    assert_eq!(explicit.q_p_ref_kwh, before.q_p_ref_kwh);
+    assert!(explicit.renewable_electricity_months.iter().all(|month|
+        month.generation_kwh == 400.0 && month.credit_kwh == 400.0_f64.min(month.eligible_electricity_kwh)
+    ));
+    doc.renewables.pv_area_m2 = 0.0;
+    let report = evaluate_document(&doc);
+    for id in ["din18599.geg.renewable-electricity", "din18599.geg.qp"] {
+        assert_eq!(report.checks.iter().find(|c| c.id == id).unwrap().status, CheckStatus::UnverifiedBasis);
+    }
+    assert_eq!(derive_balance(&doc).q_pv_kwh, explicit.q_pv_kwh);
+    doc.renewables.pv_monthly.as_mut().unwrap().plane_irradiation_kwh_m2[0] = -1.0;
+    let report = evaluate_document(&doc);
+    assert_eq!(report.checks.iter().find(|c| c.id == "din18599.9.photovoltaic-yield.1").unwrap().status, CheckStatus::UnverifiedBasis);
+    assert_eq!(report.checks.iter().find(|c| c.id == "din18599.9.photovoltaic-yield.2").unwrap().status, CheckStatus::Info);
+    let invalid = derive_balance(&doc);
+    assert_eq!(invalid.pv_generation_basis, crate::PvGenerationBasis::Unverified);
+    assert_eq!(invalid.q_pv_kwh, 0.0);
+    assert_eq!(invalid.q_p_ref_kwh, explicit.q_p_ref_kwh);
+}
+
+#[test]
+fn solar_balance_discloses_the_missing_transparent_area_basis() {
+    let mut doc = Din18599Snapshot::default();
+    let before = doc.clone();
+    let report = evaluate_document(&doc);
+    let row = report.checks.iter().find(|c| c.id == "din18599.2.transparent-area-basis").unwrap();
+    assert_eq!(row.status, CheckStatus::UnverifiedBasis);
+    assert_eq!(doc, before);
+    for element in &mut doc.elements { element.g_value = 0.0; }
+    assert!(evaluate_document(&doc).checks.iter().any(|c| c.id == "din18599.2.transparent-area-basis"));
+    doc.elements.retain(|element| !element.kind.transmits_solar_radiation());
+    assert!(evaluate_document(&doc).checks.iter().all(|c| c.id != "din18599.2.transparent-area-basis"));
+}
+
+#[test]
+fn authored_transparent_area_controls_monthly_gain_and_evidence_status() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/☀️transparent-area/🔣️.json")).unwrap();
+    let month = fixture["month"].as_u64().unwrap() as usize;
+    let mut doc = Din18599Snapshot::default();
+    doc.climate.g_h_w_m2[month] = fixture["horizontalIrradianceWM2"].as_f64().unwrap();
+    let mut window = doc.elements.iter().find(|e| e.kind.transmits_solar_radiation()).unwrap().clone();
+    window.tilt_deg = 0.0;
+    window.area_m2 = fixture["grossAreaM2"].as_f64().unwrap();
+    window.g_value = fixture["gValue"].as_f64().unwrap();
+    window.fc = fixture["shadingFactor"].as_f64().unwrap();
+    doc.elements = vec![window];
+    for row in fixture["cases"].as_array().unwrap() {
+        doc.elements[0].transparent_area_ratio = row["ratio"].as_f64();
+        let expected = row["gainKwh"].as_f64().unwrap();
+        let gain = crate::solar_gains_month_kwh(&doc, &doc.climate, month);
+        let zones = zone_heating_months(&doc);
+        assert!((gain - expected).abs() < 1e-10, "{}", row["name"]);
+        assert!((zones[0].1[month].q_s_kwh - expected).abs() < 1e-10, "{}", row["name"]);
+        let report = evaluate_document(&doc);
+        let has_unverified_basis = report.checks.iter().any(|c| c.id == "din18599.2.transparent-area-basis" && c.status == CheckStatus::UnverifiedBasis);
+        assert_eq!(has_unverified_basis, row["unverified"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn solar_dependent_verdicts_preserve_estimates_without_unverified_remedies() {
+    let mut doc = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
+    doc.automation_class = AutomationClass::D;
+    for element in &mut doc.elements { element.u_value_w_m2k *= 10.0; }
+    let before = doc.clone();
+    let balance = derive_balance(&doc);
+    let report = evaluate_document(&doc);
+    for (id, value) in [
+        ("din18599.2.heating-demand", balance.q_h_nd_kwh),
+        ("din18599.7.cooling", balance.q_c_nd_kwh),
+        ("din18599.geg.qp", balance.q_p_kwh),
+    ] {
+        let check = report.checks.iter().find(|c| c.id == id).unwrap();
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
+        assert_eq!(check.computed.value, value, "{id}");
+        assert!(check.remedies.is_empty(), "{id}");
+    }
+    assert_eq!(report.checks.iter().find(|c| c.id == "din18599.11.automation").unwrap().status, CheckStatus::Info);
+    assert_eq!(doc, before);
+    for zone in &mut doc.zones { zone.theta_i_cool_c = -50.0; }
+    let cooling_balance = derive_balance(&doc);
+    assert!(cooling_balance.q_c_nd_kwh > cooling_balance.q_h_nd_kwh.max(1.0) * 0.5);
+    let cooling_report = evaluate_document(&doc);
+    let cooling = cooling_report.checks.iter().find(|c| c.id == "din18599.7.cooling").unwrap();
+    assert_eq!(cooling.status, CheckStatus::UnverifiedBasis);
+    assert!(cooling.remedies.is_empty());
+    doc.cooling.plant = None;
+    let report = evaluate_document(&doc);
+    assert_eq!(report.checks.iter().find(|c| c.id == "din18599.7.cooling").unwrap().status, CheckStatus::NotApplicable);
+    doc.elements.retain(|e| !e.kind.transmits_solar_radiation());
+    assert_ne!(evaluate_document(&doc).checks.iter().find(|c| c.id == "din18599.2.heating-demand").unwrap().status, CheckStatus::UnverifiedBasis);
+}
+
+#[test]
+fn extended_bridge_evidence_drives_actual_balance_and_discloses_fallback() {
+    use semio_s_artifact_norm_din18599_model::{ThermalBridgeCategory, ThermalBridgeCorrectionEvidence, ThermalBridgeEvidence};
+    let mut doc = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
+    for element in &mut doc.elements { element.area_m2 = 0.0; }
+    doc.elements[0].area_m2 = 512.0;
+    doc.elements[0].adjacency = Adjacency::Outdoor;
+    let original = doc.delta_u_wb_w_m2k;
+    let entry = |id: &str, length_m, actual_psi_w_mk, reference_psi_w_mk| ThermalBridgeEvidence { id: id.into(), source: "Bavaria guide figure 9".into(), length_m, actual_psi_w_mk, reference_psi_w_mk: Some(reference_psi_w_mk) };
+    doc.thermal_bridge_correction = Some(ThermalBridgeCorrectionEvidence { category: ThermalBridgeCategory::B, coverage_confirmed: true, bridges: vec![entry("reveal",48.3,0.18,0.07),entry("sill",15.2,0.25,0.10)] });
+    let expected = 0.044830078125;
+    assert!((effective_thermal_bridge_surcharge(&doc) - expected).abs() < 1e-12);
+    assert_eq!(doc.delta_u_wb_w_m2k, original);
+    let report = evaluate_document(&doc);
+    let check = report.checks.iter().find(|c| c.id == "din18599.2.6.2.5.thermal_bridge_correction").unwrap();
+    assert_eq!(check.status, CheckStatus::Info);
+    assert!((check.computed.value - expected).abs() < 1e-12);
+    doc.thermal_bridge_correction.as_mut().unwrap().coverage_confirmed = false;
+    assert_eq!(effective_thermal_bridge_surcharge(&doc), original);
+    let report = evaluate_document(&doc);
+    assert_eq!(report.checks.iter().find(|c| c.id == "din18599.2.6.2.5.thermal_bridge_correction").unwrap().status, CheckStatus::UnverifiedBasis);
+}
+
+#[test]
+fn documented_air_treatment_is_reported_without_claiming_upstream_completeness() {
+    use semio_s_artifact_norm_din18599_model::AirTreatmentEvidence;
+    let mut doc = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
+    let row = |d: &Din18599Snapshot| evaluate_document(d).checks.into_iter().find(|c| c.id == "din18599.3.7.5.documented-air-treatment").unwrap();
+    assert_eq!(row(&doc).status, CheckStatus::UnverifiedBasis);
+    doc.air_treatment_evidence = Some(AirTreatmentEvidence { period: "07".into(), process: "cooling".into(), indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "corrected indicator".into(), airflow_reference: "design airflow".into(), scope: "nonResidentialMechanicalOutsideAir".into() });
+    let check = row(&doc);
+    assert_eq!(check.status, CheckStatus::Info);
+    assert!(check.remedies.is_empty());
+    doc.air_treatment_evidence.as_mut().unwrap().indicator_reference.clear();
+    assert_eq!(row(&doc).status, CheckStatus::UnverifiedBasis);
 }

@@ -176,5 +176,5 @@ test("owners that run in farm children are held to the real free memory of the h
  expect(await lane(undefined)).toBe(8);
  const source=await Bun.file(new URL("../../../🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",import.meta.url)).text();
  expect(source).toContain("...farm===undefined?{budgetBytes:parentBytes}:{}");
- expect(source).toContain("availableMegabytes:await hostAvailableMegabytesV1()");
+ expect(source).toMatch(/availableMegabytes:\s*await hostAvailableMegabytesV1\(\)/u);
 });

@@ -13,9 +13,15 @@ export function clashV1(left:string,right:string):boolean{
  return one===two||two.startsWith(`${one}/`)||one.startsWith(`${two}/`);
 }
 
+/** 🥇️ Tells whether `left` ranks above `right` when both clash: a composed (NFC) spelling always ranks above a decomposed one, because NFC is the canonical form of a name; otherwise the newer hlc ranks higher. */
+export function outranksV1(left:ClashEntryV1,right:ClashEntryV1):boolean{
+ const composed=left.path===left.path.normalize("NFC");
+ return composed!==(right.path===right.path.normalize("NFC"))?composed:left.hlc>right.hlc;
+}
+
 /** 🏆️ The structural conflict rule as a pure function of the live entries: entries are taken newest hlc first and an entry is kept unless it clashes with one that was kept already; the result maps every retired path to the kept path that retired it. The rule reads nothing but the entries, so every machine that folds the same manifest retires the same paths. */
 export function retiredV1(entries:readonly ClashEntryV1[]):ReadonlyMap<string,string>{
- const order=[...entries].sort((left,right)=>left.hlc<right.hlc?1:left.hlc>right.hlc?-1:left.path<right.path?-1:1),kept=new Map<string,string>(),below=new Map<string,string>(),retired=new Map<string,string>();
+ const order=[...entries].sort((left,right)=>outranksV1(left,right)?-1:outranksV1(right,left)?1:left.path<right.path?-1:1),kept=new Map<string,string>(),below=new Map<string,string>(),retired=new Map<string,string>();
  for(const {path} of order){
   const key=clashKeyV1(path);
   let winner=kept.get(key)??below.get(key);

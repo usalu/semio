@@ -1,0 +1,7 @@
+# Native Install Source Custody
+
+The actual `repo-mcp:install` recovery target requires the issued Script Original and phase, starts its declared `repo-mcp:build` child, and only then invokes the owned installer. The install's mode is fixed to release. The target's closed recovery argument schema does not expose a caller-supplied snapshot digest or source-cut option; the build-only dependency exclusion is not an install option.
+
+The CLI release owner does have an internal frozen source contract: `captureFrozenRepoReleaseSourceV1` captures with `churn:"tolerant"`, settles the CLI manifest's Cargo workspace, and hands that cut to `withRepositoryCargoArtifactPlanV1` with the original invocation and issued control. Its publication binds the exact cut, lock, configuration, toolchain, build plan, compiler observation and captured executable. A previously verified installed release can supply a source-observation worker, but it does not let the caller substitute arbitrary provenance.
+
+The first current recovery attempt's observed restart happened before this release stage: generic implementation/source observation reported a change among 186,004 used files and restarted its source snapshot. Thus the later churn-tolerant release capture alone does not remove this earlier whole-tree drift exposure. No existing public supported install entry accepting an independently pinned cut was established by this source audit. The active owner remains the only install attempt; no alternative install, snapshot or build was launched.

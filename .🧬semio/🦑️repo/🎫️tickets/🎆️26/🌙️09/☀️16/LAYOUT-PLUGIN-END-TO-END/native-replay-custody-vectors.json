@@ -1,0 +1,20 @@
+{
+  "capacity": 2,
+  "owner": {
+    "instance": 4,
+    "actor": 16385,
+    "job": 9
+  },
+  "replacement": {
+    "instance": 4,
+    "actor": 16386,
+    "job": 9
+  },
+  "other": {
+    "instance": 5,
+    "actor": 32769,
+    "job": 10
+  },
+  "effect": "export-ready",
+  "page": "terminal-page"
+}

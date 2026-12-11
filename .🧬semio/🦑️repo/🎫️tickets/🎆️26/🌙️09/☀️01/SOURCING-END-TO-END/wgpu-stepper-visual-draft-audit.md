@@ -1,0 +1,5 @@
+# WGPU Table Stepper Visual Draft
+
+The painted WGPU table stepper center renders a Text widget from the committed numeric scene value; its focus target is described as read-only (elements/Scenes/wgpu/table-and-paint2d/🦀️.rs:249 and :548). Its focused native keyboard handler handles arrows, Page, Home and End, but not digit text (:709).
+
+The browser accessibility mirror stores typed stepper drafts locally, sends them only on Enter or blur, and is clipped to a 1 by 1 pixel region (wgpu/accessibility-mirror/🟦️.ts:87, :181, :246). No inspected path paints that local draft into the canvas, so the sighted display continues to show the committed value while a mirror draft is entered. Whether clicking the canvas actually transfers DOM focus to the mirror still requires a real browser check. Native digit entry is not handled by the focused stepper key path. React renders the draft visibly in the actual number input (elements/Table/🟦️.tsx:164 and :230). This is a source-established visual draft parity gap; no running product was tested.

@@ -7,7 +7,7 @@ import { packedTextLeaf } from "../../🔌️PluginRuntime/🧳️packed-text/�
 import { type SceneLane, type SceneLaneRef } from "@semio-tech/framework";
 import { type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type UiNodeId, type UiNodeRecord } from "@semio-tech/framework";
-import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
+import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 
 //#region 🔖️UiInterpreter
 //#region SurfaceBridge
@@ -28,11 +28,11 @@ import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
  * Bounded by {@link SURFACE_SCENE_LANE_CACHE_ENTRIES} with plain insertion-order eviction — an entry
  * is one lane of one live surface node, and a torn-down document simply stops touching its own. */
 const SURFACE_SCENE_LANE_CACHE_ENTRIES = 512;
-export const surfaceSceneLaneCache = new Map<string, { readonly hash: string; readonly text: string }>();
+export const surfaceSceneLaneCache = new Map<string, { readonly hash: string; readonly text: string; readonly verified?: boolean }>();
 
-function rememberSurfaceSceneLane(key: string, hash: string, text: string): void {
+function rememberSurfaceSceneLane(key: string, hash: string, text: string, verified: boolean): void {
   surfaceSceneLaneCache.delete(key);
-  surfaceSceneLaneCache.set(key, { hash, text });
+  surfaceSceneLaneCache.set(key, { hash, text, verified });
   while (surfaceSceneLaneCache.size > SURFACE_SCENE_LANE_CACHE_ENTRIES) {
     const oldest = surfaceSceneLaneCache.keys().next();
     if (oldest.done) break;
@@ -103,6 +103,7 @@ export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: 
   const texts = new Map<string, string>();
   if (declared.length === 0) return texts;
   const refByLane = new Map(declared.map((ref) => [ref.lane, ref]));
+  const canvasWithRasters = refByLane.has("rasterSources");
   for (const childId of record.children ?? []) {
     const child = state.nodes.get(childId);
     if (!child) continue;
@@ -112,13 +113,15 @@ export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: 
     if (child.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))) continue;
     const cacheKey = `${record.id}:${lane.lane}`;
     const cached = surfaceSceneLaneCache.get(cacheKey);
-    if (cached?.hash === ref.hash) {
+    const verify = canvasWithRasters && (lane.lane === "layers" || lane.lane === "rasterSources");
+    if (cached?.hash === ref.hash && (!verify || cached.verified)) {
       texts.set(lane.bodyKey, cached.text);
       continue;
     }
     const text = surfaceSceneLaneText(state, child);
-    if (utf8ByteLength(text) === ref.bytes || (text.length > 0 && lane.optional)) {
-      rememberSurfaceSceneLane(cacheKey, ref.hash, text);
+    const complete = utf8ByteLength(text) === ref.bytes;
+    if (verify ? complete && windowResourceTextDigest([text]) === ref.hash : complete || (text.length > 0 && lane.optional)) {
+      rememberSurfaceSceneLane(cacheKey, ref.hash, text, verify);
       texts.set(lane.bodyKey, text);
     }
   }

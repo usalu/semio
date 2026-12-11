@@ -1,0 +1,6 @@
+[
+ {"name":"a grant of 0 MiB whose growth is refused as unauthenticated refuses the pass at once instead of running it alone","allowance":0,"baseline":256,"peak":3584,"answers":["authentication"],"result":{"refused":{"required":3840,"allowance":0},"asks":[3840],"routes":[],"alone":0}},
+ {"name":"a grant of 0 MiB whose growth ask only timed out in the queue keeps waiting and runs once the wider grant comes","allowance":0,"baseline":256,"peak":3584,"answers":["timeout","granted"],"result":{"asks":[3840,3840],"routes":["local"],"alone":0}},
+ {"name":"a grant of 0 MiB that cannot grow at all refuses the pass at once","allowance":0,"baseline":256,"peak":3584,"answers":[],"exact":true,"result":{"refused":{"required":3840,"allowance":0},"asks":[],"routes":[],"alone":0}},
+ {"name":"a grant that carries something still runs the pass alone with the whole rest of it when its growth is refused","allowance":768,"baseline":256,"peak":3584,"answers":["authentication"],"result":{"asks":[3072],"routes":["local"],"alone":1}}
+]

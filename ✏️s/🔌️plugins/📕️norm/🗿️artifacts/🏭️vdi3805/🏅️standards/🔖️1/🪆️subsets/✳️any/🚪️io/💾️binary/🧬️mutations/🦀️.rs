@@ -37,6 +37,7 @@ use semio_s_artifact_norm_vdi3805_mut_products::rename_product::RenameProduct;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_curve_points::ChangeCurvePoints;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_geometry_parameters::ChangeGeometryParameters;
 use semio_s_artifact_norm_vdi3805_mut_products::change_product_configuration::ChangeProductConfiguration;
+use semio_s_artifact_norm_vdi3805_mut_products::change_product_records::ChangeProductRecords;
 use semio_s_artifact_norm_vdi3805_mut_geometry::resize_geometry::ResizeGeometry;
 use semio_s_artifact_norm_vdi3805_mut_file::change_manufacturer_file::ChangeManufacturerFile;
 use semio_s_artifact_norm_vdi3805_mut_file::change_limits::ChangeLimits;
@@ -105,6 +106,8 @@ const TAG_RENAME_PRODUCT: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "rena
 
 const TAG_REPLACE_PRODUCT_CONFIGURATION: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-product-configuration");
 
+const TAG_REPLACE_PRODUCT_RECORDS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-product-records");
+
 const TAG_CREATE_GEOMETRY: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "add-geometry");
 
 const TAG_DELETE_GEOMETRY: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "remove-geometry");
@@ -137,6 +140,7 @@ impl protocol::OpBinary for Vdi3805Mutation {
             Vdi3805Mutation::RemoveProduct(_) => TAG_DELETE_PRODUCT,
             Vdi3805Mutation::RenameProduct(_) => TAG_RENAME_PRODUCT,
             Vdi3805Mutation::ChangeProductConfiguration(_) => TAG_REPLACE_PRODUCT_CONFIGURATION,
+            Vdi3805Mutation::ChangeProductRecords(_) => TAG_REPLACE_PRODUCT_RECORDS,
             Vdi3805Mutation::AddGeometry(_) => TAG_CREATE_GEOMETRY,
             Vdi3805Mutation::RemoveGeometry(_) => TAG_DELETE_GEOMETRY,
             Vdi3805Mutation::ResizeGeometry(_) => TAG_RESIZE_GEOMETRY,
@@ -170,6 +174,11 @@ impl protocol::OpBinary for Vdi3805Mutation {
             Vdi3805Mutation::ChangeProductConfiguration(p) => {
                 write_str_bin(&mut out, &p.id);
                 write_json_bin(&mut out, &p.new_configuration);
+            }
+            Vdi3805Mutation::ChangeProductRecords(p) => {
+                write_str_bin(&mut out, &p.id);
+                store::pack_rt::write_varint_u64(&mut out, p.record_index as u64);
+                write_json_bin(&mut out, &p.new_fields);
             }
             Vdi3805Mutation::AddGeometry(p) => write_json_bin(&mut out, &p.geometry),
             Vdi3805Mutation::RemoveGeometry(p) => write_str_bin(&mut out, &p.id),
@@ -231,6 +240,12 @@ impl protocol::OpBinary for Vdi3805Mutation {
                 let id = read_str_bin(&mut reader).map_err(|e| malformed("id", reader.position(), e))?;
                 let new_configuration = read_json_bin(&mut reader).map_err(|e| malformed("new_configuration", reader.position(), e))?;
                 Ok(Vdi3805Mutation::ChangeProductConfiguration(ChangeProductConfiguration { id, new_configuration }))
+            }
+            TAG_REPLACE_PRODUCT_RECORDS => {
+                let id = read_str_bin(&mut reader).map_err(|e| malformed("id", reader.position(), e))?;
+                let record_index = usize::try_from(reader.read_varint_u64().map_err(|e| malformed("record_index", reader.position(), e.to_string()))?).map_err(|e| malformed("record_index", reader.position(), e.to_string()))?;
+                let new_fields = read_json_bin(&mut reader).map_err(|e| malformed("new_fields", reader.position(), e))?;
+                Ok(Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id, record_index, new_fields }))
             }
             TAG_CREATE_GEOMETRY => Ok(Vdi3805Mutation::AddGeometry(AddGeometry { geometry: read_json_bin(&mut reader).map_err(|e| malformed("geometry", reader.position(), e))? })),
             TAG_DELETE_GEOMETRY => Ok(Vdi3805Mutation::RemoveGeometry(RemoveGeometry { id: read_str_bin(&mut reader).map_err(|e| malformed("id", reader.position(), e))? })),

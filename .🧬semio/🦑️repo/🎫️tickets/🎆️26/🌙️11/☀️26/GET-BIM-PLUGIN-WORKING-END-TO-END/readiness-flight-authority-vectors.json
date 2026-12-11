@@ -1,0 +1,79 @@
+[
+  {
+    "snapshot": "a",
+    "source": "live",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": true,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "installed"
+  },
+  {
+    "snapshot": "a",
+    "source": "green",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": true,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "run"
+  },
+  {
+    "snapshot": "b",
+    "source": "live",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": true,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "run"
+  },
+  {
+    "snapshot": "a",
+    "source": "live",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": false,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "failed"
+  },
+  {
+    "snapshot": "b",
+    "source": "live",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": false,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "run"
+  },
+  {
+    "snapshot": "a",
+    "source": "heal",
+    "recordSnapshot": "a",
+    "recordSource": "green",
+    "ok": false,
+    "at": 12,
+    "began": 10,
+    "now": 20,
+    "expected": "run"
+  },
+  {
+    "snapshot": "a",
+    "source": "live",
+    "recordSnapshot": "a",
+    "recordSource": "live",
+    "ok": true,
+    "at": 9,
+    "began": 10,
+    "now": 20,
+    "expected": "run"
+  }
+]

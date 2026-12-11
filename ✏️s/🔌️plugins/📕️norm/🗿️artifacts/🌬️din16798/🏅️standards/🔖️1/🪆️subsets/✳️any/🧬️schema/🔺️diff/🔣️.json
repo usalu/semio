@@ -442,6 +442,46 @@
               "type": "null"
             }
           ]
+        },
+        "hourlyComfort": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/HourlyComfortEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearHourlyComfort": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "localThermalComfort": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearLocalThermalComfort": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -717,6 +757,42 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "inspectionEvidence": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/VentilationInspectionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearInspectionEvidence": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monthlyFanEvidence": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/MonthlyFanEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearMonthlyFanEvidence": {
+          "type": [
+            "boolean",
+            "null"
           ]
         }
       }

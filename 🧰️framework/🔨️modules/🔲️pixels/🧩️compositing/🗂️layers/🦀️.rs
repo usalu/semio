@@ -22,14 +22,14 @@ pub enum RasterStackContent {Pixel {width:Option<u32>,height:Option<u32>,image_k
 #[derive(semio_framework_value::RetireOwned)]
 pub struct RasterStackLayer {pub id:String,pub visible:bool,pub opacity:f64,pub blend_mode:CompositeBlend,pub transform:RasterStackTransform,pub mask:Option<RasterStackMask>,pub content:RasterStackContent}
 #[derive(semio_framework_value::RetireOwned)]
-pub struct RasterStackInput {pub layers:Vec<RasterStackLayer>,pub images:Vec<(String,RasterLease)>}
+pub struct RasterStackInput {pub layers:Vec<RasterStackLayer>,pub images:Vec<(String,RasterSourceLease)>}
 #[derive(semio_framework_value::RetireOwned)]
 pub struct RasterStackResult {pub image:RasterImage,pub origin:[f64;2],pub empty:bool}
 #[derive(Clone,Copy)]
 #[derive(semio_framework_value::RetireOwned)]
 struct Frame {world:CompositeAffine,enabled:bool,paint:bool}
 #[derive(semio_framework_value::RetireOwned)]
-struct Building {image:RasterLease,bytes:Vec<u8>,count:usize}
+struct Building {image:RasterSourceLease,bytes:Vec<u8>,count:usize}
 fn matrix(value:RasterStackTransform)->Result<CompositeAffine,PixelEditError>{
     let result=[value.a,value.b,value.c,value.d,value.x,value.y];inverse(result)?;Ok(result)
 }
@@ -41,7 +41,7 @@ fn centered(value:CompositeAffine,width:u32,height:u32,source_width:u32,source_h
 const MASK_CHUNK:usize=256;
 const MASK_BUDGET:usize=67_108_864;
 fn missing()->PixelEditError {PixelEditError::Invalid("Layer image is missing")}
-fn source<'a>(images:&'a [(String,RasterLease)],key:&str)->Result<&'a RasterLease,PixelEditError> {
+fn source<'a>(images:&'a [(String,RasterSourceLease)],key:&str)->Result<&'a RasterSourceLease,PixelEditError> {
     if key.is_empty(){return Err(missing());}
     images.iter().find(|(id,_)|id==key).map(|(_,image)|image).ok_or_else(missing)
 }
@@ -63,7 +63,7 @@ fn refused(error:&'static str)->PixelEditError {PixelEditError::Invalid(error)}
 /// 🧵️ Plans centered layers, converts unique masks and composites them, every step funded by the caller's retained-work ledger; a keyless pixel layer keeps its bounds and composes as the identity adjustment.
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-pub struct RasterStackJob {#[doc(hidden)] pub input:RasterStackInput,layers:Vec<CompositeLayer>,prepared:Vec<(RasterLease,MaskLease)>,building:Option<Building>,scratch:String,composite:Option<CompositeJob>,output:Option<RasterStackResult>,phase:&'static str,frames:[Frame;33],at:[usize;33],depth:usize,nodes:usize,bounds:[f64;4],coverage_total:usize,planned:usize,origin:[f64;2],empty:bool,cancelled:bool,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64}
+pub struct RasterStackJob {#[doc(hidden)] pub input:RasterStackInput,layers:Vec<CompositeLayer>,prepared:Vec<(RasterSourceLease,MaskLease)>,building:Option<Building>,scratch:String,composite:Option<CompositeJob>,output:Option<RasterStackResult>,phase:&'static str,frames:[Frame;33],at:[usize;33],depth:usize,nodes:usize,bounds:[f64;4],coverage_total:usize,planned:usize,origin:[f64;2],empty:bool,cancelled:bool,failed:Option<PixelEditError>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_cpu:u64}
 impl RasterStackJob {
     pub fn new(input:RasterStackInput)->Self {
         Self {input,layers:Vec::new(),prepared:Vec::new(),building:None,scratch:String::new(),composite:None,output:None,phase:"planning",frames:[Frame {world:IDENTITY,enabled:true,paint:true};33],at:[0;33],depth:0,nodes:0,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],coverage_total:0,planned:0,origin:[0.0;2],empty:true,cancelled:false,failed:None,pending:RetirementDemand {depth:1,..Default::default()},last_work:0,last_semantic:0,step_cpu:0}
@@ -78,9 +78,9 @@ impl RasterStackJob {
     pub fn last_turn_semantic_work(&self)->u64 {self.last_semantic}
     pub fn failure_pending(&self)->bool {self.failed.is_some()}
     pub fn settlement_pending(&self)->bool {self.composite.as_ref().is_some_and(CompositeJob::settlement_pending)}
-    fn mask(&mut self,image:RasterLease,work:&mut RetainedWorkLedger,alloc:&mut Option<usize>)->Result<bool,PixelEditError> {
+    fn mask(&mut self,image:RasterSourceLease,work:&mut RetainedWorkLedger,alloc:&mut Option<usize>)->Result<bool,PixelEditError> {
         if self.building.is_none() {
-            validate_image(&image)?;let count=validate_extent(image.width,image.height)?;
+            validate_raster_source(&image)?;let count=validate_extent(image.width(),image.height())?;
             if self.coverage_total+count>MASK_BUDGET{return Err(PixelEditError::Invalid("Mask coverage exceeds 64 MiB preparation budget"));}
             self.coverage_total+=count;self.building=Some(Building {image,bytes:Vec::new(),count});self.step_cpu=1;return Ok(true);
         }
@@ -89,7 +89,7 @@ impl RasterStackJob {
         if building.bytes.len()<building.count {
             let have=building.bytes.len();let take=(building.count-have).min(MASK_CHUNK);
             if !work.copy_bytes(take){return Ok(false);}
-            for index in have..have+take {let at=index*4;let pixel=&building.image.pixels;building.bytes.push(mask_coverage([pixel[at],pixel[at+1],pixel[at+2],pixel[at+3]]));}
+            for index in have..have+take {let pixel=building.image.rgba(index).ok_or(PixelEditError::Invalid("Captured mask sample disappeared"))?;building.bytes.push(mask_coverage(pixel));}
             self.planned+=1;self.step_cpu=1;return Ok(true);
         }
         if self.prepared.capacity()==self.prepared.len() {let target=self.prepared.len().checked_mul(2).ok_or(refused("Mask table overflow"))?.max(4);if !work.reserve_vec(&mut self.prepared,target,alloc).map_err(refused)?{return Ok(false);}}
@@ -127,7 +127,7 @@ impl RasterStackJob {
         let active=frame.paint&&visible&&opacity>0.0;let mut local=transform;
         if let RasterStackContent::Pixel {width,height,image_key}=&layer.content {
             let image=image_key.as_deref().map(|key|source(&self.input.images,key)).transpose()?;
-            let(source_width,source_height)=image.map_or((1,1),|image|(image.width,image.height));
+            let(source_width,source_height)=image.map_or((1,1),|image|(image.width(),image.height()));
             local=centered(transform,width.unwrap_or(if image.is_some(){source_width}else{512}),height.unwrap_or(if image.is_some(){source_height}else{512}),source_width,source_height)?;
             let world=multiply(frame.world,local);
             if visible {for(x,y) in [(0.0,0.0),(f64::from(source_width),0.0),(0.0,f64::from(source_height)),(f64::from(source_width),f64::from(source_height))] {
@@ -145,10 +145,10 @@ impl RasterStackJob {
             if let(Some(width),Some(height))=(spec.width,spec.height){validate_extent(width,height)?;}
             if let(true,Some(key))=(spec.enabled,spec.image_key.as_deref()) {
                 let image=source(&self.input.images,key)?.clone();
-                let mapping=multiply(inverse(local)?,multiply(if spec.linked{transform}else{IDENTITY},centered(placement,spec.width.unwrap_or(image.width),spec.height.unwrap_or(image.height),image.width,image.height)?));
+                let mapping=multiply(inverse(local)?,multiply(if spec.linked{transform}else{IDENTITY},centered(placement,spec.width.unwrap_or(image.width()),spec.height.unwrap_or(image.height()),image.width(),image.height())?));
                 inverse(mapping)?;inverse(multiply(world,mapping))?;
-                let Some(coverage)=self.prepared.iter().find(|(prepared,_)|Arc::ptr_eq(&prepared.0,&image.0)).map(|(_,coverage)|coverage.clone()) else {return self.mask(image,work,alloc);};
-                mask=Some(CompositeMask {width:image.width,height:image.height,coverage,transform:mapping,invert:spec.invert});
+                let Some(coverage)=self.prepared.iter().find(|(prepared,_)|prepared.same_owner(&image)).map(|(_,coverage)|coverage.clone()) else {return self.mask(image,work,alloc);};
+                mask=Some(CompositeMask {width:image.width(),height:image.height(),coverage,transform:mapping,invert:spec.invert});
             }
         }
         let mut blend=layer.blend_mode;

@@ -130,15 +130,37 @@ pub fn fem2d_gesture_window_id_for_render(view: &ViewModel, window_kind_id: &str
     view.window_instances.iter().find(|window| window.window_kind_id == window_kind_id).map(|window| window.id.clone())
 }
 
-pub fn fem2d_finish_canvas_layers_json(mut layers: Vec<semio_framework_pack_json::Value>, window_instance_id: Option<&str>, active_utility: &str, gumball_meta: Option<semio_framework_pack_json::Value>) -> String {
-    layers.insert(0, fem2d_canvas_meta_utility_layer(active_utility));
-    if let Some(meta) = gumball_meta {
-        layers.insert(1, meta);
+/// 🫧️ The two layer lanes of one canvas frame: the structure layers (the document and its results) and the OVERLAY layers
+/// (hover and selection emphasis, the gumball, the marquee) a host draws on top. A selection or hover change moves only
+/// `overlay_layers_json`.
+pub struct Fem2dCanvasLayers {
+    pub layers_json: String,
+    pub overlay_layers_json: String,
+}
+
+/// 🫧️ Whether a layer rides the overlay lane (`"overlay": true`).
+pub fn fem2d_layer_is_overlay(layer: &semio_framework_pack_json::Value) -> bool {
+    layer.as_object().and_then(|object| object.get("overlay")).is_some_and(|flag| matches!(flag, semio_framework_pack_json::Value::Bool(true)))
+}
+
+fn fem2d_mark_overlay(mut layer: semio_framework_pack_json::Value) -> semio_framework_pack_json::Value {
+    if let Some(object) = layer.as_object_mut() {
+        object.insert("overlay", semio_framework_pack_json::Value::Bool(true));
     }
+    layer
+}
+
+/// 🖼️ Finishes a frame: the meta-utility layer first, then the structure layers; the layers already marked overlay, the
+/// gumball meta and the marquee ride the overlay lane.
+pub fn fem2d_finish_canvas_layers(layers: Vec<semio_framework_pack_json::Value>, window_instance_id: Option<&str>, active_utility: &str, gumball_meta: Option<semio_framework_pack_json::Value>) -> Fem2dCanvasLayers {
+    let (mut overlay, mut base): (Vec<_>, Vec<_>) = layers.into_iter().partition(fem2d_layer_is_overlay);
+    base.insert(0, fem2d_canvas_meta_utility_layer(active_utility));
+    overlay.splice(0..0, gumball_meta.map(fem2d_mark_overlay));
     if let Some(window_id) = window_instance_id {
-        layers.extend(fem2d_marquee_overlay_layers(&gesture_for_window(window_id)));
+        overlay.extend(fem2d_marquee_overlay_layers(&gesture_for_window(window_id)).into_iter().map(fem2d_mark_overlay));
     }
-    semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(layers))
+    let encode = |layers| semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(layers));
+    Fem2dCanvasLayers { layers_json: encode(base), overlay_layers_json: encode(overlay) }
 }
 
 fn canvas_to_layer(camera: &Viewport2d, x: f64, y: f64, width: f64, height: f64) -> (f64, f64) {

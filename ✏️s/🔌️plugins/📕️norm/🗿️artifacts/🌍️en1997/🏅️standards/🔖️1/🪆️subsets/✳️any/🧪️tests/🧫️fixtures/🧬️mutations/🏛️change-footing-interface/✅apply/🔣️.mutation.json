@@ -1,0 +1,6 @@
+{
+  "mutation": "changeFootingInterface",
+  "id": "footing-F1",
+  "frictionDeg": 20.0,
+  "reference": "ground report 7"
+}

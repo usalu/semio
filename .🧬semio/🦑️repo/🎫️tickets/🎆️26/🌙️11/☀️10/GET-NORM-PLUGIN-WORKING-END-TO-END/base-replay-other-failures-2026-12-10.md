@@ -1,0 +1,3 @@
+# Base Replay Other Failures
+
+At the time of this inspection, `🗑️generated/norm-final-root-browser.log` identified release Norm snapshot `181f4fa150a92ea49a92ad1ea2d3c46b741984b7ebdf6be1e783de62d2ab4dcb`, reported the five case-table, synthetic-verdict, Python-oracle, route-selection and shared-word checks as passed, and reported DIN 4108 passed in English and German. DIN 16798 failed its German locale check with `Open office · 200 m²`; that defect is separately assigned. No other failure had yet appeared. ISO 16757 and VDI 3805 had not produced verdicts in the log at inspection time, so this is not a completed replay result. No browser or compiler was started by this audit.

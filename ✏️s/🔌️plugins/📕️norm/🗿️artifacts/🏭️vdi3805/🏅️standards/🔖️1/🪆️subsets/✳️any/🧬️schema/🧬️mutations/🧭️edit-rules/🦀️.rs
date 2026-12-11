@@ -69,14 +69,43 @@ fn resolve_map_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) ->
     })
 }
 
+fn record_field_path(path: &str) -> Option<(&str, usize, usize)> {
+    let (id, rest) = path.strip_prefix("catalog.products[id=")?.split_once("].records[")?;
+    let (record, rest) = rest.split_once("].fields[")?;
+    let field = rest.strip_suffix(']')?;
+    Some((id, record.parse().ok()?, field.parse().ok()?))
+}
+
+fn resolve_record_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) -> Option<Result<Vec<Vdi3805Mutation>, String>> {
+    let (id, record_index, field_index) = record_field_path(path)?;
+    Some((|| {
+        let DslValue::String(value) = value else { return Err("Source field must be text".into()); };
+        if value.contains([';', '\n', '\r']) { return Err("Source field contains a record delimiter".into()); }
+        let mut products = document.catalog.products.iter().filter(|product| product.id == id);
+        let product = products.next().ok_or("Source product not found")?;
+        if products.next().is_some() || product.identity.article_number != id || document.catalog.products.iter().filter(|product| product.identity.article_number == id).count() != 1 {
+            return Err("Source product identity is ambiguous".into());
+        }
+        let mut fields = match product.records.get(record_index) {
+            Some(record) => record.fields.clone(),
+            None if record_index == product.records.len() && field_index == 0 => Vec::new(),
+            None => return Err("Source record does not exist".into()),
+        };
+        if field_index > fields.len() { return Err("Source fields must be appended sequentially".into()); }
+        if field_index == fields.len() { fields.push(value.clone()); } else { fields[field_index] = value.clone(); }
+        Ok(vec![Vdi3805Mutation::ChangeProductRecords(crate::change_product_records::ChangeProductRecords { id: id.into(), record_index, new_fields: fields })])
+    })())
+}
+
 /// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`] or of [`MAP_SETTERS`].
 pub fn can_set_field(path: &str) -> bool {
-    EDIT_RULES.can_set_field(path) || map_setter(path).is_some()
+    EDIT_RULES.can_set_field(path) || map_setter(path).is_some() || record_field_path(path).is_some()
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the `geometry[id=…]` and `curves[id=…]` rows of the id-keyed maps first, then row-id removals, then every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &Vdi3805Snapshot, edit: &NormEdit) -> Result<Vec<Vdi3805Mutation>, String> {
     if let NormEdit::SetField { path, value } = edit {
+        if let Some(resolved) = resolve_record_edit(document, path, value) { return resolved; }
         if let Some(resolved) = resolve_map_edit(document, path, value) {
             return resolved;
         }

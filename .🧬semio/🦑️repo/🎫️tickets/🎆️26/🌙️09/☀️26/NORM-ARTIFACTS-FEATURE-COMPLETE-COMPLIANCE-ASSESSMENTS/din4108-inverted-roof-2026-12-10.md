@@ -1,0 +1,7 @@
+# DIN 4108-3 inverted roof resistance
+
+The bilingual moisture overview opens case DINA-13 from D-51. It records applicability of the inverted roof assembly and the evidence reference before assessing the resistance below the waterproofing. A supporting construction below 250 kg/m² needs at least 0.15 m²·K/W below the waterproofing. At 250 kg/m² or above the lightweight criterion is inapplicable. The supporting construction evidence and the related DIN 4108-2 and DIN 4108-10 assembly conformance are recorded as user-supplied evidence. [DIN 4108-3 §5.3.4.2.13](https://de.scribd.com/document/929890470/DIN4108-3) · [DIN Media publication record](https://www.dinmedia.de/de/norm/din-4108-3/373925063)
+
+The actual production Rust calculation matched the independent SQLite result on all nine neutral fixture rows. A catalogue-level native test additionally covers missing assembly evidence and the mapping to report statuses. The offline browser contract passed 10 tests with 143 assertions and has 46 live cases awaiting the Play origin.
+
+The adjacent Part 11 bonding catalogue now compiles in its own internal workspace package with its existing units and test-only JSON dependency. The main catalogue still dispatches the same entries. Locked offline metadata using the workspace's pinned Cargo validates both package locations and the dependency. The main checks compilation unit is 3,760 of its 4,000 active lines after adding the inverted roof case. The package's native tests are submitted through the repository's managed Rust route.

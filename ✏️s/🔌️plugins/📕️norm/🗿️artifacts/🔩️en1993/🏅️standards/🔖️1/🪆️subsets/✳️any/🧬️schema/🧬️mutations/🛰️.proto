@@ -2,6 +2,13 @@ syntax = "proto3";
 package semio.s.norm_eurocode_structural.en1993;
 message En1993Mutation {
   oneof kind {
+    InsertCase insert_case = 695;
+    RemoveCase remove_case = 696;
+    ChangeCaseNumber change_case_number = 697;
+    ChangeCaseText change_case_text = 698;
+    ChangeCaseLabelEn change_case_label_en = 699;
+    ChangeCaseLabelDe change_case_label_de = 700;
+    ChangeCaseEntryId change_case_entry_id = 701;
     ChangeAnnex change_annex = 1;
     ChangeReliabilityClass change_reliability_class = 2;
     InsertMaterial insert_material = 3;
@@ -3461,4 +3468,40 @@ message RemoveFrameMemberBasis {
 }
 message RemoveMaterialDuctility {
   uint64 index = 1;
+}
+
+message InsertCase {
+  uint64 index = 1;
+  CaseRow case = 2;
+}
+
+message RemoveCase {
+  string id = 1;
+}
+
+message ChangeCaseNumber {
+  string case_id = 1;
+  string key = 2;
+  optional double value = 3;
+}
+
+message ChangeCaseText {
+  string case_id = 1;
+  string key = 2;
+  optional string value = 3;
+}
+
+message ChangeCaseLabelEn {
+  string case_id = 1;
+  string new_value = 2;
+}
+
+message ChangeCaseLabelDe {
+  string case_id = 1;
+  string new_value = 2;
+}
+
+message ChangeCaseEntryId {
+  string case_id = 1;
+  string new_value = 2;
 }

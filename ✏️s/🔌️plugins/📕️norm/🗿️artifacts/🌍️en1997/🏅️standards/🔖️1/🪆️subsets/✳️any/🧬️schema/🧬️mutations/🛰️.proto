@@ -209,6 +209,7 @@ message En1997Mutation {
     ChangeCharacteristicBasisParameter change_characteristic_basis_parameter = 205;
     ChangeCharacteristicBasisBasis change_characteristic_basis_basis = 206;
     ChangeLayerCptNkt change_layer_cpt_nkt = 207;
+    ChangeFootingInterface change_footing_interface = 209;
   }
 }
 message ChangeAnnex {
@@ -1037,4 +1038,10 @@ message ChangeCharacteristicBasisBasis {
 message ChangeLayerCptNkt {
   string id = 1;
   double new_cpt_nkt = 2;
+}
+
+message ChangeFootingInterface {
+  string id = 1;
+  optional double friction_deg = 2;
+  optional string reference = 3;
 }

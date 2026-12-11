@@ -1,0 +1,17 @@
+# Segmented Original Dispatch and Canvas Input
+
+## Native signed original dispatch
+
+The exact production `PreparedOriginalQuery::run` and its completion/interpretation helpers passed three focused checks under the workspace-pinned Tokio executor. The small and 64 MiB inputs used the segmented bytes through the blocking dispatch bridge, kept the source storage borrowed across an async yield, reported progress and completed only after release. A foreign serial failed before dispatch touched the native host. The fixture substituted the guest host and typed JSON outcome. Run `20261210T225237207Z-35511-tgc65u`. The real signed two-client Hub run `20261210T215951085Z-38921-0q5kuq` is separate and has no end-to-end pass receipt.
+
+## Canvas gesture flow
+
+Canvas2d already requested newest-sample overflow for a backed-up live batch. The shared input ledger now honors that opt-in with a bounded ring and emits samples in their retained order with world and viewport coordinates still paired. The ledger continues lossless bounded wire batches by default. The language-neutral fixture `layout-gesture-batch-policy.json` verifies several wraps, exact sample order and gesture boundaries. The production Bun route matched the independent Python deque and batching result in runs `20261210T225752563Z-44661-me0pv8` and `20261210T225752550Z-44660-dgr5mk`. Contiguous move batches never cross a discrete phase or keyboard action. Current Layout Page Drawing authors rectangles, ellipses and lines using the latest point and the discrete release point. Details are in [the gesture sample audit](page-drawing-gesture-sample-semantics-2026-12-10.md).
+
+The same ledger now queues one shared keyboard barrier across all currently registered canvases. Subsequent pointer input waits on every lane until the keyboard action settles, including a lane that was idle when the keyboard action arrived. A rejected action releases the barrier and leaves the original failure visible to the keyboard caller. The original implementation reproduced a later pointer sample overtaking the key in `20261210T225552508Z-42096-5ffxzl`. Six keyboard tests passed in `20261210T225641683Z-43169-xil5uu`, including order and failure recovery.
+
+Canvas2d now finishes attaching and enables React pointer listeners while scene images decode, repaints when they are ready and prevents a retired owner from repainting. The pointer and startup suite passed 13 tests in `20261210T225621770Z-42703-6q4t37`. The ReactDOM fixture mounts WasmCanvas and uses a paint spy. See [the image startup check](react-canvas-image-startup-2026-12-10.md). Mounted compiled Layout with WGPU pixels still needs a live run. The separate mounted Canvas2d input suite passed all 33 tests in `20261210T230142826Z-49232-c1q8g1`.
+
+## Signed transport fault coverage
+
+The actual browser reader and Store worker suppressed a late in-flight page and old terminal until the correct successor could read in a controlled wire fixture. The upload caller likewise recovered after a partially accepted upload lost its socket and sent a fresh owner and request starting at byte zero. See [read cancellation](signed-original-inflight-cancel-2026-12-10.md) and [upload retry](signed-upload-retry-2026-12-11.md). The shared segmented download decoder also now aborts a pending final base64 write before delivery in the WGPU door suite. Layout Package uses the identity decoder. See [segmented download tail cancellation](segmented-download-tail-cancel-2026-12-11.md).

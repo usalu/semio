@@ -183,48 +183,52 @@ impl ArtifactEditor for Fem3dPlayApp {
         artifact_schema: "fem.3d",
         factory: "Fem3dRetainedCommandJobFactory",
         factory_type: Fem3dRetainedCommandJobFactory,
-        contract: fem3d_retained_contract(),
-        tools: [
-            "addNode",
-            "addBar",
-            "addFrame",
-            "addMaterial",
-            "addSection",
-            "addSupport",
-            "addNodalLoad",
-            "addMemberUdl",
-            "addAreaLoad",
-            "addSolid",
-            "addLoadCase",
-            "addCombination",
-            "setSelfWeight",
-            "setAnalysisSettings",
-            "removeSelection",
-            "setActiveExample",
-            "setCamera",
-            "setResultDisplay",
-            "patchNode",
-            "patchElement",
-            "patchMaterial",
-            "patchSection",
-            "patchSupport",
-            "patchSolid",
-            "patchLoad",
-            "patchLoadCase",
-            "patchCombination",
-            "setResultAnimation",
-            "resultAnimationTick",
-            "focusEntity",
-            "translateSelection",
-            "rotateSelection",
-            "scaleSelection",
-            "setTransformGumballFlag"
-        ]
+        tools: {
+            "addNode" => fem3d_tool_contract("addNode"),
+            "addBar" => fem3d_tool_contract("addBar"),
+            "addFrame" => fem3d_tool_contract("addFrame"),
+            "addMaterial" => fem3d_tool_contract("addMaterial"),
+            "addSection" => fem3d_tool_contract("addSection"),
+            "addSupport" => fem3d_tool_contract("addSupport"),
+            "addNodalLoad" => fem3d_tool_contract("addNodalLoad"),
+            "addMemberUdl" => fem3d_tool_contract("addMemberUdl"),
+            "addAreaLoad" => fem3d_tool_contract("addAreaLoad"),
+            "addSolid" => fem3d_tool_contract("addSolid"),
+            "addLoadCase" => fem3d_tool_contract("addLoadCase"),
+            "addCombination" => fem3d_tool_contract("addCombination"),
+            "setSelfWeight" => fem3d_tool_contract("setSelfWeight"),
+            "setAnalysisSettings" => fem3d_tool_contract("setAnalysisSettings"),
+            "removeSelection" => fem3d_tool_contract("removeSelection"),
+            "setActiveExample" => fem3d_tool_contract("setActiveExample"),
+            "setCamera" => fem3d_tool_contract("setCamera"),
+            "setResultDisplay" => fem3d_tool_contract("setResultDisplay"),
+            "patchNode" => fem3d_tool_contract("patchNode"),
+            "patchElement" => fem3d_tool_contract("patchElement"),
+            "patchMaterial" => fem3d_tool_contract("patchMaterial"),
+            "patchSection" => fem3d_tool_contract("patchSection"),
+            "patchSupport" => fem3d_tool_contract("patchSupport"),
+            "patchSolid" => fem3d_tool_contract("patchSolid"),
+            "patchLoad" => fem3d_tool_contract("patchLoad"),
+            "patchLoadCase" => fem3d_tool_contract("patchLoadCase"),
+            "patchCombination" => fem3d_tool_contract("patchCombination"),
+            "setResultAnimation" => fem3d_tool_contract("setResultAnimation"),
+            "resultAnimationTick" => fem3d_tool_contract("resultAnimationTick"),
+            "focusEntity" => fem3d_tool_contract("focusEntity"),
+            "translateSelection" => fem3d_tool_contract("translateSelection"),
+            "rotateSelection" => fem3d_tool_contract("rotateSelection"),
+            "scaleSelection" => fem3d_tool_contract("scaleSelection"),
+            "setTransformGumballFlag" => fem3d_tool_contract("setTransformGumballFlag")
+        }
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(Fem3dRetainedCommandJobFactory::new(&controller))
+    }
+
+    /// 🎯️ The one reducer pass of the tools declared `ToolExecutionShape::BoundedOneShot`.
+    fn bounded_one_shot_reduce(input: &semio_plugin::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Fem3dMutation, NoConfigMutation, Self::DraftMutation>, Fault> {
+        fem3d_one_shot_reduce(input)
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_framework_job::OriginalConstructionAdmission,cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {

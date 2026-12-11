@@ -8,17 +8,18 @@ export type NormRouteCheckV1=(typeof NORM_ROUTE_POLICY_V1)["checks"][number];
 export type NormRouteRowV1=(typeof table)["routes"][number];
 export type NormRemedyRowV1=typeof table.remedy;
 export type NormLocaleV1=(typeof table.locales)[number];
-export type NormRouteEvidenceV1=Readonly<{id:string;locale:NormLocaleV1;lang:string;texts:readonly string[];unnamed:number;shell:Readonly<{shellReady?:string;shellError?:string}>;draw?:Readonly<{revision:string;vertices:number}>|null;archiveReceipts:number;picker?:Readonly<{initial:string;selected:string;restored:string;draws:Readonly<{selected:string;restored:string}>}>|null;faults:readonly string[];failedRequests:readonly string[];error?:string;pane:Readonly<{errors:number;overviewButton:boolean;windows:number}>}>;
+export type NormRouteEvidenceV1=Readonly<{id:string;locale:NormLocaleV1;lang:string;texts:readonly string[];unnamed:number;shell:Readonly<{shellReady?:string;shellError?:string}>;draw?:Readonly<{revision:string;vertices:number}>|null;exampleReceipts:readonly number[];picker?:Readonly<{initial:string;selected:string;restored:string;draws:Readonly<{selected:string;restored:string}>}>|null;faults:readonly string[];failedRequests:readonly string[];error?:string;pane:Readonly<{errors:number;overviewButton:boolean;windows:number}>}>;
 export type NormRemedyEvidenceV1=Readonly<{before:Readonly<{percent:number;status:string}>;after:Readonly<{percent:number;status:string}>;undo:Readonly<{percent:number;status:string}>;revisions:readonly string[];actions:Readonly<Record<string,string>>;faults:readonly string[];failedRequests:readonly string[];error?:string}>;
 
-/** ⚖️ The checks a route fails, from the evidence a browser run collected: the shell published its ready state for this route, a canvas drew vertices, the fixture picker selected a distinct example and restored the curated one with a new geometry revision each time, the archive loads were acknowledged (initial, selected, restored), no runtime fault, failed request or probe error, and the pane mounted without error, with its overview button and windows.
+/** ⚖️ The checks a route fails, from the shell, geometry, acknowledged example commits, runtime and localized pane evidence.
  * @see ../🧫️fixtures/🔣️.json */
 export function failedRouteChecksV1(evidence:NormRouteEvidenceV1,row:Pick<NormRouteRowV1,"id"|"minimumWindows"|"shared">,policy=NORM_ROUTE_POLICY_V1,english?:NormRouteEvidenceV1):readonly NormRouteCheckV1[]{
  const failed:NormRouteCheckV1[]=[],picker=evidence.picker;
  if(evidence.shell.shellReady!==row.id||evidence.shell.shellError!==undefined)failed.push("route-loads");
  if(!evidence.draw||!(evidence.draw.vertices>0))failed.push("canvas-draws");
  if(!picker||picker.initial===""||picker.selected===picker.initial||picker.restored!==picker.initial||!evidence.draw||picker.draws.selected===evidence.draw.revision||picker.draws.restored===picker.draws.selected)failed.push("picker-roundtrip");
- if(evidence.archiveReceipts<policy.receiptsPerPicker)failed.push("archive-receipts");
+ const receipts=evidence.exampleReceipts;
+ if(receipts.length!==policy.receiptsPerPicker||receipts.some((sequence,index)=>!Number.isSafeInteger(sequence)||sequence<=(receipts[index-1]??0)))failed.push("example-receipts");
  if(evidence.faults.length>0||evidence.failedRequests.length>0||evidence.error!==undefined)failed.push("zero-faults");
  if(evidence.pane.errors>0||!evidence.pane.overviewButton||evidence.pane.windows<row.minimumWindows)failed.push("pane");
  if(!localeSound(evidence,row,policy,english))failed.push("locale");

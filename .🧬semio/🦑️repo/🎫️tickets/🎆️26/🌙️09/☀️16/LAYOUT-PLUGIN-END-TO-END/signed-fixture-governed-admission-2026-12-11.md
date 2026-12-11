@@ -1,0 +1,7 @@
+# Signed Fixture Governed Admission
+
+The selected existing target is `os-hub-ts:two-client-e2e` with `--exclude-dependencies`, SQLite, and exact first selector `--testNamePattern=isolated Layout original upload`. The governed Hub script recognizes the special finite budget only when that selector is first, the scenario is two-client-document, SQLite is selected, and `HUB_LAYOUT_SIGNED_ORIGINAL_E2E=1`. Its runner injects `HUB_E2E=1` and SQLite storage/directory, holds dependency and diagnostics custody, and requires the completion marker. Before the actual socket test, the fixture must build the real Hub and publish an isolated signed stdio/Layout generation.
+
+At the observed snapshot the run remained marked running, but only the outer door and reaper remained. The capacity warden had cancelled the Hub test script process for host swap-ceiling danger despite that process remaining within its own memory grant. Its scoped output has only the generic command-failed diagnostic, so the actual Vitest fixture entering is not established. Wait for the existing session's final state; do not infer a live retry from the outer door alone.
+
+A direct governed Hub script can avoid outer target graph selection, but still requires the same issued phase, capacity, real Hub build and signed generation. With disk hard and the warden at guard it is not an eligible safe bypass. No build, browser, restart, or duplicate was started.

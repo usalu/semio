@@ -1,0 +1,5 @@
+# Inspection Test Relocation
+
+Move ownership of the complete 154-line `🔗️check-entity-link/🧪️tests/🦀️.rs` test module from `panels-inspection` to `panels`. Remove its `#[cfg(test)]` mount in `🔗️check-entity-link/🦀️.rs`; add a test mount at `🧾️panels/🦀️.rs` pointing to the same file via `../🔗️check-entity-link/🧪️tests/🦀️.rs`. Keeping the file in place preserves the relative `include_str!("🎞️sequence.json")` fixture. This moves the complete six-test check/scene selection suite, exceeding the 82-line reduction required.
+
+Replace its `use super::*` with `use crate::*`; explicitly import `CameraPreset`, `entity_address`, `ShellSelectTarget`, `DslValue`, `StructuralScene`, and `GLOBAL_BADGE`, formerly inherited from the parent module. The tested check-link API is public and reexported by inspection then panels. Check the panels test target's direct dependencies and feature flags for the async macro, serde_json, structural-scene, and plugin test support, and compile its test target to verify imports and visibility. This is a proposed relocation; it was not edited or compiled in this audit.

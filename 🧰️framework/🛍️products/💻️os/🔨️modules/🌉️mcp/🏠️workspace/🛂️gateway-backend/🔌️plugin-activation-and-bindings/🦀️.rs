@@ -157,17 +157,25 @@ impl HeadlessWorkspace {
                 load_plugin_registry(&repo_root)?.into_iter().filter_map(|entry| load_registry_plugin_descriptor(&repo_root, &entry).ok()).collect()
             }
         };
+        Ok(Self::installed_kinds_of(&descriptors))
+    }
+
+    /// 🗂️ The declared editor ownership of the given descriptors: each editor app owns its dialect kind, its io schema and the schemas of the artifact kinds it brings, except a kind whose id is another app's own dialect kind (that app owns it; this one merely consumes it) [Design notes](README.md#source-notes-158).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn installed_kinds_of(descriptors: &[semio_framework::PackageDescriptor]) -> Vec<InstalledArtifactKind> {
         let mut kinds: std::collections::BTreeMap<(String, String, String), InstalledArtifactKind> = std::collections::BTreeMap::new();
-        for descriptor in &descriptors {
+        for descriptor in descriptors {
+            let dialects: std::collections::BTreeSet<&str> = descriptor.manifest.apps.iter().map(|app| app.dialect.artifact_kind.as_str()).collect();
             for app in &descriptor.manifest.apps {
                 if app.role != semio_framework::AppRole::Editor {
                     continue;
                 }
                 let ports = app_media_out_ports(app);
                 let formats: Vec<String> = app.artifact_kinds.iter().flat_map(|kind| kind.export_formats.iter().cloned()).collect();
+                let own = app.artifact_kinds.iter().filter(|kind| kind.id == app.dialect.artifact_kind || !dialects.contains(kind.id.as_str()));
                 for schema in std::iter::once(app.dialect.artifact_kind.clone())
                     .chain(std::iter::once(app.io.artifact_schema.clone()))
-                    .chain(app.artifact_kinds.iter().map(|kind| kind.schema.clone()))
+                    .chain(own.map(|kind| kind.schema.clone()))
                     .filter(|schema| !schema.is_empty())
                 {
                     kinds.entry((schema.clone(), descriptor.manifest.plugin_id.clone(), app.id.clone())).or_insert_with(|| InstalledArtifactKind {
@@ -181,7 +189,7 @@ impl HeadlessWorkspace {
                 }
             }
         }
-        Ok(kinds.into_values().collect())
+        kinds.into_values().collect()
     }
 
 
@@ -224,6 +232,16 @@ impl HeadlessWorkspace {
             backbone_blocked_by: None, relayed: Arc::default(), relay: Arc::default(), used: hub_link_tick(),
         });
         Ok(true)
+    }
+
+    /// 🧷️ Names `artifact_kind` as the stored kind of `artifact_id` without opening a guest, so a gateway test states which kind a document has.
+    #[doc(hidden)]
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn bind_declared_artifact_kind(&self, artifact_id: &str, plugin_id: &str, app_id: &str, artifact_kind: &str) {
+        self.plugin_artifacts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(artifact_id.to_string(), PluginArtifactBinding {
+            schema: artifact_kind.to_string(), artifact_kind: artifact_kind.to_string(), plugin_id: plugin_id.to_string(), app_id: app_id.to_string(), surface_id: None,
+            archive: None, document: None, backbone: None, backbone_blocked_by: None, relayed: Arc::default(), relay: Arc::default(), used: 0,
+        });
     }
 
     /// 🗂️ The plugin binding this workspace minted for `artifact_id`, if any — see

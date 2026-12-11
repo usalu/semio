@@ -14,6 +14,8 @@ const root=(()=>{for(const start of [dirname(fileURLToPath(import.meta.url)),pro
 type Offload=typeof offloadCheckoutTestV1;
 const sharedMemo=mkdtempSync(join(tmpdir(),"semio-h44-"));
 afterAll(()=>{rmSync(sharedMemo,{recursive:true,force:true});});
+let memos=0;
+const freshMemo=():string=>join(sharedMemo,"fresh-"+memos++);
 
 const passed=(file:string,suite="plain"):TestFileResultV1=>({version:1,status:"passed",seconds:0.2,bail:false,counts:{passed:1,failed:0,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite,status:"passed",seconds:0.2,pass:3,fail:0}]});
 const failed=(file:string):TestFileResultV1=>({version:1,status:"failed",seconds:0.2,bail:false,counts:{passed:0,failed:1,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite:"plain",status:"failed",seconds:0.2,pass:1,fail:2,error:"boom",tail:"1 fail"}]});
@@ -28,16 +30,16 @@ test("the remote port does not exist while the mode keeps every file here",async
 
 test("a file leaves only when the host verdict is wait and a machine is idle; a calm host and an empty fleet keep it here and nothing is attempted",async()=>{
  const calls:string[]=[],offload=(async()=>{calls.push("offload");return{kind:"local",reason:"no-idle-machine",detail:"x"};}) as unknown as Offload;
- const remote=(await createTestFileRemoteV1(root,{},{host:async()=>"admit",idle:async()=>5,offload}))!;
+ const remote=(await createTestFileRemoteV1(root,{},{memoRoot:freshMemo(),host:async()=>"admit",idle:async()=>5,offload}))!;
  expect(await remote("a.ts",1000,input())).toEqual({kind:"local",reason:"local-slot",detail:"",attempted:false});
- const crowded=(await createTestFileRemoteV1(root,{},{host:async()=>"wait",idle:async()=>0,offload}))!;
+ const crowded=(await createTestFileRemoteV1(root,{},{memoRoot:freshMemo(),host:async()=>"wait",idle:async()=>0,offload}))!;
  expect(await crowded("a.ts",1000,input())).toEqual({kind:"local",reason:"no-idle-machine",detail:"",attempted:false});
  expect(calls).toEqual([]);
 });
 
 test("the host is asked once for a run of files, not once per file",async()=>{
  let asked=0;
- const remote=(await createTestFileRemoteV1(root,{},{host:async()=>{asked++;return "admit";},idle:async()=>3}))!;
+ const remote=(await createTestFileRemoteV1(root,{},{memoRoot:freshMemo(),host:async()=>{asked++;return "admit";},idle:async()=>3}))!;
  for(const file of ["a.ts","b.ts","c.ts"])await remote(file,1000,input());
  expect(asked).toBe(1);
 });
@@ -256,7 +258,28 @@ test("remote-only fails closed without a remote port or eligible route",async()=
 
 test("remote-only parallel offers never fall through on lost or refused workers",async()=>{let local=0;const remote:TestFileRemoteV1=Object.assign(async(file:string)=>{if(file==="b.ts")throw Error("transport lost");return {kind:"local",reason:"no-idle-machine",detail:"",attempted:false} as const;},{parallel:3});const result=await runTestFileRoutesV1(root,[route("a.ts"),route("b.ts"),route("c.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{remote,notice:()=>{},tables:new Map(),ensureWarden:()=>{local++;},capacity:async()=>{local++;throw Error("local capacity must not run");}});expect(local).toBe(0);expect(result.status).toBe("failed");expect(result.files.map(row=>row.status)).toEqual(["failed","failed","failed"]);expect(result.files.find(row=>row.file==="b.ts")?.error).toContain("transport lost");expect(validateTestFileDocumentV1("Result",result)).toEqual([]);});
 
-test("forced remote offer is attempted even when the local host admits work",async()=>{let calls=0;const offload=(async()=>{calls++;return{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{host:async()=>"admit",idle:async()=>1,offload}))!;expect(await remote("a.ts",1000,input())).toMatchObject({kind:"local",attempted:true});expect(calls).toBe(1);});
+test("forced remote offer is attempted even when the local host admits work",async()=>{let calls=0;const offload=(async()=>{calls++;return{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{memoRoot:freshMemo(),host:async()=>"admit",idle:async()=>1,offload}))!;expect(await remote("a.ts",1000,input())).toMatchObject({kind:"local",attempted:true});expect(calls).toBe(1);});
 
 test("remote-only never provisions local declared tools after worker refusal",async()=>{const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["hdiutil"]}]}} as unknown as TestFilePolicyV1;let calls=0;const needs={platform:"darwin" as const,present:async()=>{calls++;return[];},provision:async()=>{calls++;},system:async()=>{calls++;return false;},condition:async()=>{calls++;return false;}};const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"",attempted:true});const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});expect(result.status).toBe("failed");expect(calls).toBe(0);});
 
+
+test("a file never waits for fleet placement longer than the declared bound: progress lines name the typed reason, then it runs here with queue-timeout",async()=>{
+ const notices:string[]=[];let aborted=false;
+ const offload=((request:{signal:AbortSignal})=>new Promise(resolve=>{request.signal.addEventListener("abort",()=>{aborted=true;resolve({kind:"local",reason:"cancelled",detail:""});});})) as unknown as Offload;
+ const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{host:async()=>"wait",idle:async()=>2,offload,memoRoot:mkdtempSync(join(tmpdir(),"semio-place-")),placementMilliseconds:300,reportMilliseconds:100}))!;
+ const began=Date.now(),outcome=await remote("a.ts",1000,input(notices));
+ expect(Date.now()-began).toBeLessThan(5000);
+ expect(aborted).toBe(true);
+ expect(outcome).toEqual({kind:"local",reason:"queue-timeout",detail:"",attempted:true});
+ expect(notices.some(line=>line.includes("fleet-placement"))).toBe(true);
+ expect(notices.some(line=>line.includes("queue-timeout"))).toBe(true);
+});
+
+test("a file that reached a machine is not cut off by the placement bound",async()=>{
+ const notices:string[]=[];
+ const offload=(async(request:{onStage?:(stage:string)=>void})=>{request.onStage?.("EXECUTING");await new Promise(done=>setTimeout(done,500));return{kind:"local",reason:"no-idle-machine",detail:"x"};}) as unknown as Offload;
+ const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{host:async()=>"wait",idle:async()=>2,offload,memoRoot:mkdtempSync(join(tmpdir(),"semio-place-")),placementMilliseconds:200,reportMilliseconds:100}))!;
+ const outcome=await remote("a.ts",1000,input(notices));
+ expect(outcome).toMatchObject({kind:"local",reason:"no-idle-machine"});
+ expect(notices.some(line=>line.includes("queue-timeout"))).toBe(false);
+});

@@ -104,6 +104,9 @@ pub struct En1993Artifact {
     #[dsl(table)]
     #[state(artifact)]
     pub fastened_joints: Vec<FastenedJoint>,
+    #[dsl(table)]
+    #[state(artifact)]
+    pub cases: Vec<semio_s_plugin_norm_compliance::design_case::CaseRow>,
 }
 //#endregion 🔖️Artifact
 
@@ -148,6 +151,7 @@ impl En1993Artifact {
             fatigue_stresses: self.fatigue_stresses.clone(),
             frame_member_bases: self.frame_member_bases.clone(),
             fastened_joints: self.fastened_joints.clone(),
+            cases: self.cases.clone(),
             frame_actions: self.frame_actions.clone(),
         }
     }
@@ -191,6 +195,7 @@ impl En1993Artifact {
             fatigue_stresses: snapshot.fatigue_stresses,
             frame_member_bases: snapshot.frame_member_bases,
             fastened_joints: snapshot.fastened_joints,
+            cases: snapshot.cases,
             frame_actions: snapshot.frame_actions,
         }
     }

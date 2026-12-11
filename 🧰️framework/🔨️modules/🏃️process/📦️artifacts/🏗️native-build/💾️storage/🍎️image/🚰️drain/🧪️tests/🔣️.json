@@ -1,0 +1,115 @@
+{
+  "vectors": [
+    {
+      "name": "no drain and no need",
+      "input": {
+        "state": null,
+        "nowMs": 1000000000,
+        "wantsGrow": false,
+        "running": true
+      },
+      "expect": "none"
+    },
+    {
+      "name": "the planner wants to grow: start draining",
+      "input": {
+        "state": null,
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "start"
+    },
+    {
+      "name": "builds still run inside the bound: wait",
+      "input": {
+        "state": {
+          "phase": "draining",
+          "sinceMs": 999940000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "wait"
+    },
+    {
+      "name": "nothing runs below the image: grow now",
+      "input": {
+        "state": {
+          "phase": "draining",
+          "sinceMs": 999940000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": false
+      },
+      "expect": "grow"
+    },
+    {
+      "name": "leases outlive the bound: give up",
+      "input": {
+        "state": {
+          "phase": "draining",
+          "sinceMs": 999099000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "give-up"
+    },
+    {
+      "name": "the need is gone: clear",
+      "input": {
+        "state": {
+          "phase": "draining",
+          "sinceMs": 999940000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": false,
+        "running": true
+      },
+      "expect": "clear"
+    },
+    {
+      "name": "cooldown keeps spilling",
+      "input": {
+        "state": {
+          "phase": "cooldown",
+          "sinceMs": 999940000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "cooldown"
+    },
+    {
+      "name": "cooldown over and still wanted: the next drain starts",
+      "input": {
+        "state": {
+          "phase": "cooldown",
+          "sinceMs": 999100000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "start"
+    },
+    {
+      "name": "long after a given-up drain with the image still short: next drain, never re-admission",
+      "input": {
+        "state": {
+          "phase": "cooldown",
+          "sinceMs": 900000000
+        },
+        "nowMs": 1000000000,
+        "wantsGrow": true,
+        "running": true
+      },
+      "expect": "start"
+    }
+  ]
+}

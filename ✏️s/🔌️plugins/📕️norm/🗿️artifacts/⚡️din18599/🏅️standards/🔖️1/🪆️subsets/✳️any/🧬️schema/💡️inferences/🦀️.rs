@@ -65,6 +65,8 @@ impl protocol::InferenceSpec<Din18599Snapshot> for Din18599Inference {
                 "heatedVolumeM3",
                 "gegQpFactor",
                 "deltaUWbWM2k",
+                "thermalBridgeCorrection",
+                "airTreatmentEvidence",
                 "automationClass",
                 "zones",
                 "elements",

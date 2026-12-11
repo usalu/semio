@@ -577,8 +577,7 @@ export type InferenceRetainedPolicy = {
 };
 
 export type InferenceRunInput = {
-  readonly "artifactId"?: string;
-  readonly "artifactKind": string;
+  readonly "artifactId": string;
   readonly "cancellationId": string;
   readonly "documentGeneration": number;
   readonly "inferenceSchema": string;

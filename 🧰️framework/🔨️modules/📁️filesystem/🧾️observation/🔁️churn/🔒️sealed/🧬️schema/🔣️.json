@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sealed phase of a long command",
+  "description": "Once a long command has sealed its inputs (the captured source cut and the implementation it runs) and begun the expensive phase, an edit of the live tree never restarts it: the phase runs again on the same sealed inputs, at most maximumReruns times, and the drift is reported (never silently dropped).",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "maximumReruns": 8,
+        "languages": ["en", "de"],
+        "texts": {
+          "en": {
+            "rerun": "The live tree changed at {path} ({reason}) while the sealed build ran. The sealed inputs are kept; running the phase again, rerun {attempt} of {maximum}.",
+            "drift": "The live tree moved {count} time(s) while this command ran on its sealed inputs (last: {path}). The result describes the sealed cut; run the command again to check the live tree."
+          },
+          "de": {
+            "rerun": "Der Live-Baum änderte sich bei {path} ({reason}), während der versiegelte Build lief. Die versiegelten Eingaben bleiben; die Phase läuft erneut, Wiederholung {attempt} von {maximum}.",
+            "drift": "Der Live-Baum änderte sich {count} Mal, während dieser Befehl auf seinen versiegelten Eingaben lief (zuletzt: {path}). Das Ergebnis beschreibt den versiegelten Schnitt; den Befehl erneut ausführen, um den Live-Baum zu prüfen."
+          }
+        }
+      }
+    }
+  }
+}

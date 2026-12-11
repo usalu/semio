@@ -12,7 +12,7 @@ use std::sync::Arc;
 fn observed<T>(step:impl FnOnce()->T)->(T,(usize,usize)){let(result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(step);assert!(!allocation.overflowed);(result,(allocation.requested_bytes,allocation.released_bytes))}
 fn drain(plan:DocumentScenePlan){
  let retained:Vec<_>=plan.assets.iter().map(|asset|asset.image.clone()).collect();
- let expected:Vec<_>=retained.iter().map(|image|image.pixels.clone()).collect();
+ let expected:Vec<_>=retained.iter().map(|image|image.samples.iter().copied().collect::<Vec<_>>()).collect();
  let mut owner=ScenePlanCloseJob::new(plan);
  for _ in 0..2_000_000{
   if owner.terminal_is_empty(){break;}
@@ -24,7 +24,7 @@ fn drain(plan:DocumentScenePlan){
   assert!(receipt.fits(grant));assert_eq!(physical.0,receipt.retained_capacity_bytes);assert_eq!(physical.1,receipt.released_bytes);
  }
  assert!(owner.terminal_is_empty());let(_,physical)=observed(||drop(owner));assert_eq!(physical,(0,0));
- for(image,expected)in retained.iter().zip(expected.iter()){assert_eq!(&image.pixels,expected);assert_eq!(Arc::strong_count(image),1);}
+ for(image,expected)in retained.iter().zip(expected.iter()){assert_eq!(&image.samples.iter().copied().collect::<Vec<_>>(),expected);assert_eq!(Arc::strong_count(image),1);}
 }
 #[test]
 fn painted_scenes_retirement_funds_original_allocations_and_releases(){
@@ -32,7 +32,7 @@ fn painted_scenes_retirement_funds_original_allocations_and_releases(){
  let contract:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🧹️retire/📏️physical/🔣️.json")).unwrap();
  for row in contract["cases"].as_array().unwrap(){
   if row["source"].is_null(){drain(DocumentScenePlan::default());}
-  else if row["source"]=="raster"{drain(DocumentScenePlan{assets:vec![semio_s_artifact_draw_drawing_scene::raster::RasterSceneAsset{id:"image".into(),image:Arc::new(semio_framework_pixels::RasterImage{width:2,height:2,pixels:vec![255;16]})}],nodes:Vec::new()});}
+  else if row["source"]=="raster"{drain(DocumentScenePlan{assets:vec![semio_s_artifact_draw_drawing_scene::raster::RasterSceneAsset{id:"image".into(),image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width:2,height:2,pixels:vec![255;16]})}],nodes:Vec::new()});}
   else{for source in &sources{let document:semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot=serde_json::from_value(source["document"].clone()).unwrap();let v=&source["limits"];let mut job=DocumentSceneJob::new(&document,DocumentSceneLimits{max_nodes:v["maxNodes"].as_u64().unwrap()as usize,max_depth:v["maxDepth"].as_u64().unwrap()as usize,max_segments:v["maxSegments"].as_u64().unwrap()as usize,max_references:v["maxReferences"].as_u64().unwrap()as usize,max_source_bytes:v["maxSourceBytes"].as_u64().unwrap()as usize}).unwrap();let mut wallet=testkit::scene_wallet();let mut complete=false;for _ in 0..100000{if wallet.turn_effect(4096,|work,effect|job.advance(4096,work,effect)).unwrap().done{complete=true;break;}}assert!(complete,"authored fixture preparation terminates");drain(job.result().unwrap());let(mut closing,output)=job.into_retirement();if let Some(output)=output{drain(output);}semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(closing,wallet,1);}}
  }
 }

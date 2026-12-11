@@ -1,0 +1,18 @@
+[
+  {
+    "window": "page",
+    "expect": "primary"
+  },
+  {
+    "window": "child::board",
+    "expect": "child"
+  },
+  {
+    "window": "child::missing",
+    "expect": "missing"
+  },
+  {
+    "window": "gone::board",
+    "expect": "missing"
+  }
+]

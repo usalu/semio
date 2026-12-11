@@ -43,8 +43,8 @@ export const STYLE_IDS = ["realistic", "goofy", "aquarell", "manga", "futuristic
 /** 🎨️ One of {@link STYLE_IDS}. */
 export type StyleId = (typeof STYLE_IDS)[number];
 
-/** 🗂️ The nine archive categories. */
-export const CATEGORIES = ["humans", "animals", "vegetation", "furniture", "appliances", "objects", "vehicles", "machinery", "components"] as const;
+/** 🗂️ The ten archive categories. */
+export const CATEGORIES = ["humans", "animals", "vegetation", "furniture", "appliances", "objects", "vehicles", "machinery", "components", "houses"] as const;
 
 /** 📁️ One of {@link CATEGORIES}. */
 export type CategoryId = (typeof CATEGORIES)[number];
@@ -301,6 +301,7 @@ export type Shape = ShapeGeometry & {
   readonly swatch?: Slug;
   readonly penMm?: number;
   readonly solid?: Solid;
+  readonly cut?: boolean;
 };
 //#endregion ✏️Geometry
 
@@ -458,11 +459,46 @@ export type AuthoredRepresentation = {
   readonly hatches: readonly Hatch[];
   readonly geometry: { readonly elevation: readonly Shape[]; readonly front: readonly Shape[]; readonly plan: readonly Shape[] };
   readonly sections?: { readonly elevation?: ViewSection; readonly front?: ViewSection; readonly plan?: ViewSection };
+  readonly drawings?: readonly ArchitecturalDrawing[];
   readonly decisions: RepresentationDecisions;
 };
 
 /** ✂️ A viewpoint drawn as a section: the cut plane lies at `plane` metres along the view axis (elevation: the lateral position z of a vertical plane along the forward axis, seen from the right, the part at smaller z removed; front: the forward position x of a plane across the forward axis, seen from ahead, the part at larger x removed; plan: the height y of a horizontal plane, seen from above, the part above removed) and is named by `label` (such as A-A). `retained` (`far` by default) names the half the view shows: `far` the half behind the plane seen from the viewpoint (the conventional section), `near` the half in front of it. The side elevation shows the cut-line marker of a front or plan section, the plan the cut-line marker of an elevation section; sheets and the viewer caption the cut "Section A-A" / "Schnitt A-A" (elevation and front) and "Plan section B-B" / "Grundriss-Schnitt B-B" (plan). */
 export type ViewSection = { readonly plane: number; readonly label: Text; readonly retained?: "far" | "near" };
+
+/** 🪟️ The kinds of an {@link ArchitecturalDrawing}: the floor plan of one storey, the roof plan, the site plan, a vertical section and an elevation. */
+export const DRAWING_KINDS = ["floor-plan", "roof-plan", "site-plan", "section", "elevation"] as const;
+
+/** 🪵️ One of {@link DRAWING_KINDS}. */
+export type DrawingKind = (typeof DRAWING_KINDS)[number];
+
+/** 🛤️ The projections of an architectural drawing: the side elevation, the front elevation and the plan, the standard views the shapes are authored in. */
+export const DRAWING_VIEWPOINTS = ["elevation", "front", "plan"] as const;
+
+/** 🪢️ One of {@link DRAWING_VIEWPOINTS}. */
+export type DrawingViewpoint = (typeof DRAWING_VIEWPOINTS)[number];
+
+/** 🛠️ From which side a drawing is seen: `forward` is exactly the standard view (side elevation from the right of the asset, front from ahead, plan from above), `reverse` the opposite side (side elevation from the left, front from behind); the plan allows `forward` only (validator `drawing-facing-invalid`). */
+export const DRAWING_FACINGS = ["forward", "reverse"] as const;
+
+/** 🪞️ One of {@link DRAWING_FACINGS}. */
+export type DrawingFacing = (typeof DRAWING_FACINGS)[number];
+
+/** 🔤️ A `text` shape of an {@link ArchitecturalDrawing}: a room name with its area, a level, a note. `(x, y)` is the anchor in the metres of the forward view of the drawing (a reverse drawing mirrors the anchor and keeps the glyphs upright), `text` is stated in both languages, `sizeMm` is the paper height (default 1.8 mm, the same at every scale), `rotationDeg` in (-90, 90] turns it counter-clockwise about the anchor (dimension text readable from the bottom or the right). It is drawn in the language of the depiction and absent from a textless one; it has no bone, no role and no pen. */
+export type DrawingText = { readonly kind: "text"; readonly id: Slug; readonly x: number; readonly y: number; readonly text: Text; readonly sizeMm?: number; readonly anchor?: "start" | "middle" | "end"; readonly weight?: "normal" | "bold"; readonly rotationDeg?: number };
+
+/** 🏛️ One drawing of the architectural set of an authored representation (plan, section, elevation). `viewpoint` and `facing` give the projection; `geometry` is authored in the bone-local coordinates of the forward view of its viewpoint (a `reverse` drawing contains what is visible from the opposite side and the depiction mirrors paper x); `section` cuts the drawing (a floor plan 1.0 m above the finished floor of its `storey`, a vertical section across the body); a shape that is cut carries `cut: true`.
+ * @see ViewSection */
+export type ArchitecturalDrawing = {
+  readonly id: Slug;
+  readonly kind: DrawingKind;
+  readonly title: Text;
+  readonly viewpoint: DrawingViewpoint;
+  readonly facing: DrawingFacing;
+  readonly section?: ViewSection;
+  readonly storey?: Slug;
+  readonly geometry: readonly (Shape | DrawingText)[];
+};
 
 /** ↪️ What to offer instead of an unavailable representation: another scale of the asset, a symbol of the asset, or another asset. */
 export type Alternative = { readonly kind: "scale"; readonly denominator: ScaleDenominator } | { readonly kind: "symbol"; readonly symbol: Slug } | { readonly kind: "asset"; readonly asset: Slug };
@@ -838,6 +874,76 @@ export type StructuralModel = {
 };
 //#endregion 🏗️Structure
 
+//#region 🏠️Building
+/** 🌄️ The terrains of a building site: a slope or a plain. */
+export const BUILDING_TERRAINS = ["slope", "plain"] as const;
+
+/** 🚪️ How a building site is entered: from the street or through the garden. */
+export const BUILDING_ACCESSES = ["street", "garden"] as const;
+
+/** 🌉️ How a cantilever is carried: a storey-high bridge wall, pipe columns or a slab. */
+export const CANTILEVER_STRUCTURES = ["bridge-wall", "pipe-supported", "slab"] as const;
+
+/** 🪤️ What the roof of a cantilever is: a balcony, a plain roof or a court. */
+export const CANTILEVER_ROOFS = ["balcony", "plain", "court"] as const;
+
+/** 🪈️ The roles of a curved pipe: column, railing, both, or the fence of the roof court. */
+export const PIPE_ROLES = ["column", "railing", "column-and-railing", "court-fence"] as const;
+
+/** 🪆️ The features a house may have. */
+export const BUILDING_FEATURES = ["cellar", "pool", "veranda", "swing", "loggia", "roof-balcony", "rooftop-court"] as const;
+
+/** 🧭️ What the 1:500 site plan of a house carries besides the plot (ruling 13 of the single-family houses category): its name in both languages (`name`), a north arrow (a shape of the arrow with a text `N`, `north-arrow`) and signed level figures with the decimal comma in German (`levels`). A 1:500 set also holds a floor plan per storey and a section with cut shapes through the cantilever. */
+export const SITE_PLAN_ANNOTATIONS = ["name", "north-arrow", "levels"] as const;
+
+/** 🏀️ The sports of a rooftop court. */
+export const COURT_SPORTS = ["basketball", "football", "badminton", "volleyball", "tennis", "padel"] as const;
+
+/** 🌱️ The plot of a building: terrain kind, access, slope and the ground solids (role `ground`, under bone `site`) of every authored scale's volume that model it. */
+export type BuildingSite = {
+  readonly terrain: (typeof BUILDING_TERRAINS)[number];
+  readonly access: (typeof BUILDING_ACCESSES)[number];
+  readonly slopePercent: number;
+  readonly terrainSolids: readonly Slug[];
+};
+
+/** 🛗️ One storey with its finished floor level (world y, the ground floor near 0) and its clear height; `belowGrade` marks the cellar. */
+export type Storey = { readonly id: Slug; readonly title: Text; readonly floorLevelM: number; readonly heightM: number; readonly belowGrade: boolean };
+
+/** 🪣️ One cantilever of a storey: span, structure and what its roof is. */
+export type Cantilever = {
+  readonly id: Slug;
+  readonly storey: Slug;
+  readonly spanM: number;
+  readonly structure: (typeof CANTILEVER_STRUCTURES)[number];
+  readonly roof: (typeof CANTILEVER_ROOFS)[number];
+};
+
+/** 🪧️ One family of curved colourful pipes with its colour name, optional RAL code and real outer diameter. */
+export type BuildingPipe = {
+  readonly id: Slug;
+  readonly role: (typeof PIPE_ROLES)[number];
+  readonly colour: Text;
+  readonly ral?: string;
+  readonly outerDiameterM: number;
+};
+
+/** 🏟️ The sports court on the roof with its fence. */
+export type Court = { readonly sport: (typeof COURT_SPORTS)[number]; readonly lengthM: number; readonly widthM: number; readonly fenceHeightM: number };
+
+/** 🏠️ The building block of a house (required exactly for category `houses`, forbidden elsewhere): site, storeys, cantilevers, pipes, features, the optional roof court and the gross floor area.
+ */
+export type Building = {
+  readonly site: BuildingSite;
+  readonly storeys: readonly Storey[];
+  readonly cantilevers: readonly Cantilever[];
+  readonly pipes: readonly BuildingPipe[];
+  readonly features: readonly (typeof BUILDING_FEATURES)[number][];
+  readonly court?: Court;
+  readonly grossFloorAreaM2: number;
+};
+//#endregion 🏠️Building
+
 //#region 🧍️Asset
 /** 🧰️ Nominal overall real dimensions and total mass: the physical envelope of everything that belongs to the asset in its rest pose (held items, attachments, plates, flanges, lids, footings), without stroke width, ground shading, plumes, transport or annotations; every authored representation reproduces them in every viewpoint within max(2 % of the declared value, 15 mm).
  * `heightM` is the extent along world y (up), `widthM` along world x (ahead: the real depth of an object drawn in side elevation; paper x of the side elevation and of the plan), `depthM` along world z (lateral: paper x of the front elevation, paper up of the plan; the left-right width of an object drawn in side elevation). */
@@ -867,6 +973,7 @@ export type Asset = {
   readonly structure: StructuralModel;
   readonly presentation: Presentation;
   readonly exports: readonly ExportFormat[];
+  readonly building?: Building;
   readonly completion: Completion;
 };
 

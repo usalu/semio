@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Generator receipt / Generator-Beleg",
+  "description": "What one successful run of a generator target left, so an unchanged generator is not run again / Was ein erfolgreicher Lauf eines Generator-Ziels hinterließ, damit ein unveränderter Generator nicht erneut läuft.",
+  "definitions": {
+    "Policy": {
+      "description": "EN: The pace of the receipts: the verb, the directory under the machine state, the bounds of a digest and the text format of its facts. DE: Das Maß der Belege: das Verb, das Verzeichnis im Maschinenzustand, die Grenzen eines Digests und das Textformat seiner Fakten.",
+      "const": {
+        "arguments": [
+          "run"
+        ],
+        "directory": "generator-receipts",
+        "maximumFiles": 200000,
+        "maximumBytes": 4294967296,
+        "maximumReceiptBytes": 4096,
+        "directoryFact": "directory",
+        "fieldSeparator": "\u0000",
+        "lineSeparator": "\n"
+      }
+    },
+    "Receipt": {
+      "description": "EN: The receipt of a target: its context and the digests of its declared inputs and of its output roots. DE: Der Beleg eines Ziels: sein Kontext und die Digests seiner deklarierten Eingaben und seiner Ausgabewurzeln.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "target",
+        "context",
+        "inputs",
+        "outputs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "inputs": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "outputs": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "Texts": {
+      "description": "EN: The progress line of a run answered from its receipt. DE: Die Fortschrittszeile eines aus seinem Beleg beantworteten Laufs.",
+      "const": {
+        "fresh": {
+          "en": "{target}: up to date, its inputs and outputs equal the receipt of the last success",
+          "de": "{target}: aktuell, Eingaben und Ausgaben entsprechen dem Beleg des letzten Erfolgs"
+        }
+      }
+    }
+  }
+}

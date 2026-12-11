@@ -1,0 +1,5 @@
+# React Transfer Controls Audit
+
+Raster app-assembly/🦀️.rs:137–139 declares zero-argument shell command exportPng, label “Export PNG”, category transfer and the description used by the earlier test. React ShellHelpers/🪟️window-panes/🟦️.tsx:71–83 creates action.category.transfer and action.exportPng inside data-slot=window-action-pane; category defaults open and a zero-argument row executes directly.
+
+If retries still fail after Undo, explicitly switch the visible drawer from History to Command, then scope to the visible action pane and inspect whether Transfer is collapsed before opening it. Click the visible action.exportPng row, scrolling it into view, rather than always toggling Transfer or relying on the description text. An unconditional category click may close a category already open. The unfoldActionsRail helper only unfolds when action row count is zero and does not itself switch History to Command. This is a source-derived alternative, not a browser-verified fix. No browser or build was run.

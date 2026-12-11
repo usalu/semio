@@ -15,6 +15,8 @@ pub mod change_footing_length;
 pub mod change_footing_base_incl_deg;
 #[path = "../🏛️change-footing-settlement-limit/🦀️.rs"]
 pub mod change_footing_settlement_limit;
+#[path = "../🏛️change-footing-interface/🦀️.rs"]
+pub mod change_footing_interface;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -33,5 +35,6 @@ pub enum FootingMutation {
     ChangeFootingLength(change_footing_length::ChangeFootingLength),
     ChangeFootingBaseInclDeg(change_footing_base_incl_deg::ChangeFootingBaseInclDeg),
     ChangeFootingSettlementLimit(change_footing_settlement_limit::ChangeFootingSettlementLimit),
+    ChangeFootingInterface(change_footing_interface::ChangeFootingInterface),
 }
 //#endregion 🔖️Group

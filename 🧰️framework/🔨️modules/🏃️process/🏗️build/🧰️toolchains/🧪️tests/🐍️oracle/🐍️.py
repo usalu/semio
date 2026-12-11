@@ -27,6 +27,11 @@ def environment_row(policy, row):
             "syncArguments": ["sync", "--locked", "--project", project["root"]] + groups,
             "runArguments": ["run", "--locked", "--no-sync", "--project", project["root"]]}
 
+def oracle_row(policy, row):
+    layout = policy["python"]["layout"]
+    key = "oracle-" + digest(canonical({"base": row["base"], "host": row["host"], "requirements": sorted(row["requirements"])}))[:16]
+    return {"key": key, "directory": posixpath.join(row["roots"]["dependencies"], layout["oracles"], key), "cache": posixpath.join(row["roots"]["dependencies"], layout["pip"])}
+
 def tool_row(policy, tool, host, root):
     spec = policy["go"]["tool"] if tool == "go" else policy["python"]["tool"] if tool == "uv" else policy["cmake"][tool]
     dist = next(row for row in spec["distributions"] if row["host"] == host)
@@ -89,6 +94,7 @@ def main():
     data = json.load(sys.stdin)
     policy = data["policy"]
     out = {
+        "oracles": [oracle_row(policy, row) for row in data["oracles"]],
         "environments": [environment_row(policy, row) for row in data["environments"]],
         "identities": [identity_row(policy, row) for row in data["identities"]],
         "tools": [dict(row, **tool_row(policy, row["tool"], row["host"], row["root"])) for row in data["tools"]],

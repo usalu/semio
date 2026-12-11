@@ -111,6 +111,7 @@
         "rename-sheet",
         "move-sheet",
         "set-cell",
+        "set-numeric-cells",
         "insert-cell",
         "remove-cell",
         "insert-shared-string",

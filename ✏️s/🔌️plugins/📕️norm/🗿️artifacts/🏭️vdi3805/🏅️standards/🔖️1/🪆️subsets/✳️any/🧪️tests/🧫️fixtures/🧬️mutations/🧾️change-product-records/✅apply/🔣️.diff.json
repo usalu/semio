@@ -1,0 +1,39 @@
+{
+  "manufacturerFile": null,
+  "products": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "VLV-50-001",
+        "patch": {
+          "title": null,
+          "configuration": null,
+          "records": [
+            {
+              "family": "100",
+              "fields": [
+                "100",
+                "ACME",
+                "HV",
+                "VLV-50-001",
+                "2"
+              ],
+              "extensions": {
+                "fields": {}
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "catalogExtensions": null,
+  "editionProfile": null,
+  "correctionAsOf": null,
+  "strictMode": null,
+  "geometry": null,
+  "curves": null,
+  "limits": null
+}

@@ -180,7 +180,9 @@ fn many_sources() -> Boot {
   }}
   false
 ")).collect();
-    let text = semio_s_artifact_fem_3d_io::examples::house::PRIMARY_TEXT.replacen("combinations [", &format!("{extra}combinations ["), 1);
+    let mut text = semio_s_artifact_fem_3d_io::examples::house::PRIMARY_TEXT.to_owned();
+    let close = text[..text.find("combinations [").expect("the demo declares combinations")].rfind('}').expect("the load-case block closes");
+    text.insert_str(close, &extra);
     Boot(Some(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&text).expect("many-sources house parses")), semio_plugin::artifact_app_laws::FixtureUiArena::admit())
 }
 

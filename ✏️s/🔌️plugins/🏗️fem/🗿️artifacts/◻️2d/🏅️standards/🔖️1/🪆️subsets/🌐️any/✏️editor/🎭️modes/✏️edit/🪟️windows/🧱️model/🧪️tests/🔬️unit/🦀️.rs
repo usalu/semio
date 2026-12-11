@@ -55,7 +55,7 @@ fn canvas_scene(node: &BuiltNode) -> Canvas2dScene {
     for carrier in node.children.iter() {
         let mut payload = String::new();
         append_lane_text(carrier, &mut payload);
-        assert!(scene.merge_lane(carrier.key.as_str(), payload));
+        assert!(scene.merge_carrier(carrier.key.as_str(), payload));
     }
     scene
 }
@@ -366,7 +366,7 @@ fn the_model_body_draws_the_gumball_its_window_config_describes() {
     let interaction = Fem2dInteractionSnapshot { selected_ids: vec!["scope:1:4:node2:n1".into()], ..Default::default() };
     let flags = |config: &Fem2dGumballConfig| {
         let node = render_with_progress(&doc, &Viewport2d::default(), None, &interaction, Some("model-left"), FEM2D_UTILITY_TRANSFORM, config, semio_plugin::Locale::En).expect("model surface");
-        let layers: serde_json::Value = serde_json::from_str(&canvas_scene(&node).layers_json).expect("layers json");
+        let layers: serde_json::Value = serde_json::from_str(&canvas_scene(&node).folded_layers_json()).expect("layers json");
         let meta = layers.as_array().expect("layers").iter().find(|layer| layer["id"] == "meta:gumball").expect("gumball meta layer").clone();
         ["moveAxes", "rotate", "scaleAxes", "scaleUniform"].map(|key| meta["gumball"]["config"][key].as_bool().expect("flag"))
     };

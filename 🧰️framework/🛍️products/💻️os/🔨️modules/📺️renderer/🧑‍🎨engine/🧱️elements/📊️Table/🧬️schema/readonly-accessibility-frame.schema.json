@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Read-only table accepted accessibility frame",
+  "type": "array",
+  "maxItems": 128,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "key",
+      "role",
+      "depth"
+    ],
+    "properties": {
+      "key": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "role": {
+        "enum": [
+          "table",
+          "row",
+          "columnheader",
+          "cell"
+        ]
+      },
+      "depth": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "label": {
+        "type": "string",
+        "maxLength": 1024
+      },
+      "selected": {
+        "type": "boolean"
+      },
+      "rect": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number"
+        }
+      },
+      "target": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rowId",
+          "domainId",
+          "granularityId"
+        ],
+        "properties": {
+          "rowId": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "domainId": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "granularityId": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "role": {
+              "const": "table"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "depth": {
+              "const": 0
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "role": {
+              "const": "row"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "depth": {
+              "const": 1
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "role": {
+              "enum": [
+                "cell",
+                "columnheader"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "depth": {
+              "const": 2
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "target"
+          ]
+        },
+        "then": {
+          "properties": {
+            "role": {
+              "const": "row"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

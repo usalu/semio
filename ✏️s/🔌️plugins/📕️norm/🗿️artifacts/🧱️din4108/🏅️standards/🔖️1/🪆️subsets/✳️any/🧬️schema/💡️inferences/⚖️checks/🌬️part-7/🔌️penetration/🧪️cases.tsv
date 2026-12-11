@@ -1,0 +1,11 @@
+detail	plan	product	available_mm	required_mm	inspection	seal	expected_plan	expected_installation
+P1	A-100	P-110	35	35	S-10	complete	pass	pass
+P2	A-100	P-110	34.9	35	S-11	complete	fail	pass
+P3	A-100	P-110	40	35	S-12	incomplete	pass	fail
+P4	A-100	P-110	40	35			pass	unverified
+P5	A-100		40	35	S-14	complete	unverified	pass
+P6	A-100	P-110	40	0	S-15	incomplete	unverified	fail
+P7	A-100	P-110	-1	35	S-16	unknown	unverified	unverified
+P8	A-100	P-110		35	S-17	complete	unverified	pass
+	A-100	P-110	40	35	S-18	complete	unverified	unverified
+P10	A-100	P-110	0	35	S-19	complete	fail	pass

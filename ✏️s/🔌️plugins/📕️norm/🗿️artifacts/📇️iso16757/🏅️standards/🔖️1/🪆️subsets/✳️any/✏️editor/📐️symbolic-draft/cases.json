@@ -1,0 +1,71 @@
+[
+  {
+    "id": "flat",
+    "value": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 1,
+        "height": 1,
+        "depth": 0
+      }
+    },
+    "status": "Pass"
+  },
+  {
+    "id": "raised",
+    "value": {
+      "node": "transform",
+      "translation": [
+        0,
+        0,
+        0.2
+      ],
+      "rotationDeg": [
+        0,
+        0,
+        0
+      ],
+      "child": {
+        "node": "primitive",
+        "kind": "box",
+        "parameters": {
+          "width": 1,
+          "height": 1,
+          "depth": 0
+        }
+      }
+    },
+    "status": "Fail"
+  },
+  {
+    "id": "unresolved",
+    "value": {
+      "node": "reference",
+      "geometryId": "not-present"
+    },
+    "status": "UnverifiedBasis"
+  },
+  {
+    "id": "remove",
+    "value": null,
+    "status": null
+  },
+  {
+    "id": "invalid",
+    "value": {
+      "node": "transform",
+      "translation": [
+        0,
+        0
+      ],
+      "rotationDeg": [
+        0,
+        0,
+        0
+      ],
+      "child": null
+    },
+    "status": "Invalid"
+  }
+]

@@ -1,0 +1,5 @@
+# EN 1993 native case-browser recovery
+
+The active EN 1993 editor and catalogue had reverted to static properties and the old five-argument shared catalogue renderer. The exact working case-aware editor calls were retained in `.cache/f/lost/1796917850539-000164-g1-server` and the case-aware catalogue wrapper in `.cache/f/lost/1796918341331-000042-g1-server`. Restored those narrow calls: case-aware properties, document case rows, the current report and its settled state, and the shared case-browser renderer. Existing `En1993Cases` and typed mutation resolution remain the owners. Added the standard generic case starter-row handler for the inspector.
+
+The catalogue test now supplies the hosted renderer arguments and checks both locales for the V-505/C93-31 and V-453/C93-33 trace links. The existing browser acceptance lists these two paths. Three changed Rust files passed nightly Rust parser-only validation. No Cargo compilation, unit test execution or hosted browser result is claimed; the shared native queue remains with the parent.

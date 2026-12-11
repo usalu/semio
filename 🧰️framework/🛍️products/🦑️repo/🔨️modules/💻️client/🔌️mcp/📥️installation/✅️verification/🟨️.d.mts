@@ -25,3 +25,4 @@ export function launcherSeedV1(file: string, platform: string): boolean;
 export function verifyNativeReleaseReceiptV1(text: string, platform: string, binaryDigest: string, bytes: number): NativeReleaseReceiptV1;
 export function verifiedNativeRepoV1(options?: NativeRepoSelectionOptionsV1): string;
 export function verifiedInstalledNativeReleaseV1(options?: NativeRepoSelectionOptionsV1): Readonly<{ executable: string; digest: string; releaseDigest: string }> | undefined;
+export function registryHandoffRefusedV1(executable: string, root: string, environment?: Readonly<Record<string, string | undefined>>): boolean;

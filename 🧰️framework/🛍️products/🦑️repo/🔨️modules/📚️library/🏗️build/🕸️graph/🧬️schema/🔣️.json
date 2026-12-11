@@ -107,7 +107,23 @@
         {
           "code": "BUILD_OWNER_MANIFEST_ABSENT",
           "prefix": "Build owner manifest absent: "
+        },
+        {
+          "code": "BUILD_OWNER_MANIFEST_ABSENT",
+          "prefix": "invalid build.graph.build-owner-manifest-absent-required-by-stale "
+        },
+        {
+          "code": "NATIVE_INPUT_ADMISSION",
+          "prefix": "Native dependency has no Cargo manifest: "
         }
+      ]
+    },
+    "SnapshotLacksFiles": {
+      "description": "EN: The refusals that mean the held source snapshot lacks a file the live tree has now: the code, and the pattern whose first group is the missing file (absolute in the snapshot or the live tree, or relative to the workspace). A read of a snapshot refreshes just those files from the live tree and admits the owner again. DE: Die Fehler, die bedeuten, dass der gehaltene Quellstand eine Datei nicht hat, die der lebende Baum jetzt hat: der Code und das Muster, dessen erste Gruppe die fehlende Datei ist. Das Lesen eines Quellstands holt genau diese Dateien aus dem lebenden Baum nach und lässt den Eigentümer erneut zu.",
+      "const": [
+        {"code": "BUILD_OWNER_MANIFEST_ABSENT", "pattern": "build-owner-manifest-absent-required-by-stale \\{\"local\":\"([^\"]+)\""},
+        {"code": "BUILD_OWNER_MANIFEST_ABSENT", "pattern": "Build owner manifest absent: (.+?) \\(required by"},
+        {"code": "NATIVE_INPUT_ADMISSION", "pattern": "Native dependency has no Cargo manifest: (.+?)(?: \\(declared by|$)"}
       ]
     }
   }

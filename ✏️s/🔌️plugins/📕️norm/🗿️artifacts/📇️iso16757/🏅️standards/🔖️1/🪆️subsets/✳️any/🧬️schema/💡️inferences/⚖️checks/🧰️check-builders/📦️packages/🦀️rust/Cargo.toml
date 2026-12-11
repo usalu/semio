@@ -20,6 +20,7 @@ semio-s-artifact-stdio-contract-part21 = { path = "../../../../../../../../../..
 semio-framework-hash = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-iso16757-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }

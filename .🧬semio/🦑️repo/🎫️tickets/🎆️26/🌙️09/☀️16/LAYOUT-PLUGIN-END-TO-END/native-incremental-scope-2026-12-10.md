@@ -1,0 +1,5 @@
+# Scoped Native Incremental Collection — 2026-12-10
+
+The incremental collector accepts an optional exact lane ID, validated by the existing Cargo lane authority. Scoped discovery uses only the selected lane's declared Cargo incremental roots; absent the option, discovery and collection retain the previous broad behavior. The collector retains its existing age, lock reacquisition, compiler-active and cancellation checks. The neutral discovery fixture includes another lane and a non-lane root; a test checks that they are excluded, validates the fixture against the schema with Ajv, rejects invalid lane IDs, and tests that a lock renewed between planning and removal protects the session.
+
+This is a collector interface, not a public cache-gc command. Exposing a production CLI needs operation catalog, schema, translations and command routing; the existing --area unit-cache route still invokes broad collection and must not be used to achieve this scope. No artifacts were collected by this change. A focused repo test-file invocation was submitted and is waiting for capacity; its result must be checked before relying on the change.

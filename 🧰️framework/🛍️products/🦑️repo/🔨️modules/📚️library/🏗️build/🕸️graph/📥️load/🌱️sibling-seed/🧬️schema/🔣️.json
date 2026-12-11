@@ -7,7 +7,7 @@
       "const": {
         "maximumMemos": 3,
         "maximumAttempts": 8,
-        "maximumMemoBytes": 134217728
+        "maximumMemoBytes": 536870912
       }
     }
   }

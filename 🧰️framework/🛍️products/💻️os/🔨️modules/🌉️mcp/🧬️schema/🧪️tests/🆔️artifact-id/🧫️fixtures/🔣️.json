@@ -1,0 +1,93 @@
+{
+  "description": "Artifact id grammar of every os.mcp gateway input (language-agnostic; Rust and AJV read this file). Each shape's artifactId (documentId for InferenceSubmitInput) property must accept exactly `valid` and refuse every `invalid` id.",
+  "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
+  "maxLength": 128,
+  "shapes": [
+    {
+      "shape": "ArtifactOpenInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "ArtifactCreateInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "ArtifactValidateInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "ArtifactSnapshotInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "ArtifactExportInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "InferenceListInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "InferenceGetInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "InferenceRunInput",
+      "property": "artifactId"
+    },
+    {
+      "shape": "InferenceSubmitInput",
+      "property": "documentId"
+    }
+  ],
+  "valid": [
+    "a",
+    "A",
+    "0",
+    "doc-2",
+    "cad-1",
+    "e2e-note-20261209010447",
+    "gis-20261210031142",
+    "a.b",
+    "a_b",
+    "a-b",
+    "a.b-c_d",
+    "Note.v2",
+    "a_",
+    "a-",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0123456789abcdef0123456789abcdef",
+    "UPPER-lower-123"
+  ],
+  "invalid": [
+    "",
+    "-a",
+    ".a",
+    "_a",
+    "a.",
+    " a",
+    "a ",
+    "a b",
+    "a/b",
+    "a\\b",
+    "../a",
+    "..",
+    ".",
+    "a?b",
+    "a#b",
+    "a%20b",
+    "a{b}",
+    "a'b",
+    "a\"b",
+    "a:b",
+    "a,b",
+    "a\nb",
+    "a\u0000b",
+    "é",
+    "aé",
+    "日本",
+    "a‮b",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "gap-note-{'code': 'NOT_FOUND', 'details': {'artifactId': 'e2e-gis-20261209010447'}, 'message': 'no readable document', 'retryable': False}"
+  ]
+}

@@ -1,0 +1,6 @@
+[
+  {"opening":false,"instance":false,"occupied":false,"allowed":true},
+  {"opening":true,"instance":false,"occupied":false,"allowed":false},
+  {"opening":false,"instance":true,"occupied":false,"allowed":false},
+  {"opening":false,"instance":false,"occupied":true,"allowed":false}
+]

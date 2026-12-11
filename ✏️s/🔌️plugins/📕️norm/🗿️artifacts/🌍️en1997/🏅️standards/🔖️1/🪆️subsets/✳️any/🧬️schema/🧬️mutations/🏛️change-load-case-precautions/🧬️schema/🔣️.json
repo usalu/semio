@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-load-case-precautions/schema.json",
+  "title": "ChangeLoadCasePrecautions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "footingId",
+    "id",
+    "reference",
+    "assessment",
+    "conclusion"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeLoadCasePrecautions"
+    },
+    "footingId": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assessment": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "conclusion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

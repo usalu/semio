@@ -1,0 +1,35 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Five-day surface humidity evidence",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "location",
+  "reference",
+  "completeConsecutiveDays",
+  "hoursAbove80"
+ ],
+ "properties": {
+  "location": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "reference": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "completeConsecutiveDays": {
+   "type": "boolean"
+  },
+  "hoursAbove80": {
+   "type": "array",
+   "minItems": 5,
+   "maxItems": 5,
+   "items": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 24
+   }
+  }
+ }
+}

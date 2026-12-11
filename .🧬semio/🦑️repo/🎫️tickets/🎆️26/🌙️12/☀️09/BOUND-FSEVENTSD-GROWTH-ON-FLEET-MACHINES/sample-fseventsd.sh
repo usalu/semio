@@ -1,9 +1,10 @@
 #!/bin/sh
-# Samples fseventsd, mds and swap every 60 s: epoch pid rss_kb cpu swap_used
-out="$1"
+# Samples fseventsd every <interval> s: epoch time pid footprint compressed cpu threads swap_used (top MEM/CMPRS = phys footprint, counts compressed pages that ps rss misses).
+out="$1"; every="${2:-60}"
 while :; do
-  set -- $(ps -axo pid=,rss=,%cpu=,comm= | awk '/fseventsd$/{print $1,$2,$3}')
+  p=$(pgrep -x fseventsd)
+  row=$(top -l 1 -pid "$p" -stats pid,mem,cmprs,cpu,th | tail -1)
   sw=$(sysctl -n vm.swapusage | awk '{print $6}')
-  echo "$(date +%s) $(date +%H:%M:%S) $1 $2 $3 $sw" >> "$out"
-  sleep 60
+  echo "$(date +%s) $(date +%H:%M:%S) $row $sw" >> "$out"
+  sleep "$every"
 done

@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Affine Payload Ingress Ownership",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "backendSlot",
+    "stageSlot",
+    "firstGeneration",
+    "nextGeneration",
+    "length"
+  ],
+  "properties": {
+    "backendSlot": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stageSlot": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 31
+    },
+    "firstGeneration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nextGeneration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

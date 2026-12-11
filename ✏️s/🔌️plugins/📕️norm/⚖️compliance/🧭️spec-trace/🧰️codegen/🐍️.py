@@ -36,11 +36,33 @@ def realisation_rust(r):
     return "Realisation::NotModelled(" + text_rust(r["reason"]) + ")"
 
 
+def trace_sections(doc):
+    declared = set(doc["specIds"])
+    section_ids = set()
+    covered = set()
+    for section in doc["sections"]:
+        key = section["id"]
+        if key in section_ids:
+            raise ValueError(f"{doc['code']}: repeated section {key}")
+        section_ids.add(key)
+        members = set(section["specIds"])
+        if members - declared:
+            raise ValueError(f"{doc['code']}: section {key} has unknown rows {sorted(members - declared)}")
+        if len(members) != len(section["specIds"]):
+            raise ValueError(f"{doc['code']}: section {key} repeats a row")
+        if section["title"]["en"] == section["title"]["de"]:
+            raise ValueError(f"{doc['code']}: section {key} has identical language titles")
+        covered.update(members)
+    if covered != declared:
+        raise ValueError(f"{doc['code']}: sections omit {sorted(declared - covered)}")
+    return doc["sections"]
+
+
 def render_rust(doc):
     out = [
         "//! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].",
         "",
-        "use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};",
+        "use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};",
         "",
         f"/// 🧭️ Traceability of the {doc['standard']} target spec: {len(doc['items'])} ids, each with its clause, entity and realisation.",
         f"pub const TABLE: SpecTraceTable = SpecTraceTable {{ code: {lit(doc['code'])}, standard: {lit(doc['standard'])}, spec: {lit(doc['spec'])}, spec_ids: SPEC_IDS, items: ITEMS }};",
@@ -51,6 +73,13 @@ def render_rust(doc):
     ]
     for it in doc["items"]:
         out.append(f"    SpecTrace::new({lit(it['id'])}, {lit(it['clause'])}, {lit(it['entity'])}, {realisation_rust(it['realisation'])}, {text_rust(it['description'])}),")
+    out.extend(["];", "", "/// 📑️ Ordered overview sections and their associated trace rows.", "pub const SECTIONS: &[SpecTraceSection] = &["])
+    index = {item["id"]: i for i, item in enumerate(doc["items"])}
+    for section in trace_sections(doc):
+        part = section.get("part")
+        designation = f'Some({lit(doc["standard"] + "-" + part)})' if part else "None"
+        rows = ", ".join(str(index[key]) for key in section["specIds"])
+        out.append(f'    SpecTraceSection {{ id: {lit("spec-trace-" + section["id"])}, designation: {designation}, title: {text_rust(section["title"])}, rows: &[{rows}] }},')
     out.append("];")
     return "\n".join(out) + "\n"
 
@@ -115,6 +144,10 @@ def verify(code, doc, text=None):
     schema = json.load(open(SCHEMA, encoding="utf-8"))
     jsonschema.Draft7Validator(schema).validate(doc)
     problems = []
+    try:
+        trace_sections(doc)
+    except ValueError as error:
+        problems.append(str(error))
     ids = [i["id"] for i in doc["items"]]
     if ids != [i for i in doc["specIds"] if i in set(ids)]:
         problems.append("items are not in spec order")
@@ -129,12 +162,15 @@ def verify(code, doc, text=None):
             problems.append(f"{it['id']}: reason shorter than 20 characters")
     texts = files(code)
     text = "\n".join(texts) if text is None else text
+    source_literals = set(literals(text))
     for it in doc["items"]:
         r = it["realisation"]
         if r["kind"] == "check":
             for c in r["checks"]:
                 if not emitted(code, c, text, texts):
                     problems.append(f"{it['id']}: fragment {c} not in the artifact sources")
+        elif r["kind"] == "design-case" and r["entry"] not in source_literals:
+            problems.append(f"{it['id']}: design-case entry {r['entry']} not in the artifact sources")
     return problems
 
 

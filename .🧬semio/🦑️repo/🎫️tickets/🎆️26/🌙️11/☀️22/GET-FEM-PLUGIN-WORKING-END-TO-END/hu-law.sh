@@ -5,5 +5,5 @@ export CARGO_TARGET_DIR="C:\t\hu$1" CARGO_BUILD_BUILD_DIR="C:\t\hu$1" TMP="C:\t\
 A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 LOG="$G/law-$1-$2.log"
 if [ "$1" = 2d ]; then DIR="$A/◻️2d"; PKG=semio-s-artifact-fem-2d-editor; else DIR="$A/🧊️3d"; PKG=semio-s-artifact-fem-3d-editor; fi
-(cd "$DIR" && cargo test -j 3 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p "$PKG" --test "${4:-editor_app_2}" -- --nocapture "${3:-history_undo_and_alternatives}") > "$LOG" 2>&1
+(cd "$DIR" && cargo test -j 3 -p "$PKG" --test "${4:-editor_app_2}" -- --nocapture "${3:-history_undo_and_alternatives}") > "$LOG" 2>&1
 echo "rc=$?" >> "$LOG"

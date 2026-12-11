@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-mcp-front"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "semio repo MCP front: a dependency-free stdio session owner that survives backend restarts"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[[bin]]
+name = "semio-mcp-front-fake-backend"
+path = "../../🧪️tests/🎭️fake-backend/🦀️.rs"
+
+[[test]]
+name = "session-across-restart"
+path = "../../🧪️tests/🔁️session-across-restart/🦀️.rs"
+
+[[test]]
+name = "scan-against-serde-json"
+path = "../../🧪️tests/🔬️scan-against-serde-json/🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

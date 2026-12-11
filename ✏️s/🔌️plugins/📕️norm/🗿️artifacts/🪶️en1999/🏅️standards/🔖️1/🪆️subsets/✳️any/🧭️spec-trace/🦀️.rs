@@ -1,6 +1,6 @@
 //! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].
 
-use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};
+use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
 /// 🧭️ Traceability of the EN 1999 target spec: 42 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1999", standard: "EN 1999", spec: "📐️specs/en1994-en1999-target.md", spec_ids: SPEC_IDS, items: ITEMS };
@@ -50,4 +50,13 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("A-72", "EN 1999-1-5", "", Realisation::Check(&["en1999.1-5.buckle"]), SpecText::new("Welded shells with HAZ reduction ρ_o,haz on the resistance (EN 1999-1-5): the flag welded of the shell replaces f_o by ρ_o,haz·f_o in the relative slendernesses and resistances of the axial, circumferential and shear buckling checks (conservative for the latter two)", "Geschweißte Schalen mit WEZ-Abminderung ρ_o,haz des Widerstands (EN 1999-1-5): das Kennzeichen welded der Schale ersetzt f_o durch ρ_o,haz·f_o in den bezogenen Schlankheiten und Widerständen des axialen, des Umfangs- und des Schubbeulnachweises (für die beiden letzten konservativ)")),
     SpecTrace::new("A-80", "EN 1999-1-1 §7.2.3", "", Realisation::Check(&["en1999.7.2.defl"]), SpecText::new("Deflection limits for serviceability by use (7.2), realised as the deflection check", "Durchbiegungsgrenzen im Grenzzustand der Gebrauchstauglichkeit nach Nutzung (7.2), umgesetzt als Durchbiegungs-Nachweis")),
     SpecTrace::new("A-81", "EN 1999-1-2:2007 3.3.1.1 and 4.3.3(4)", "", Realisation::Check(&["en1999.1-2.fire.thermal-elongation.", "en1999.1-2.fire.transient-creep."]), SpecText::new("The fire report gives free thermal elongation from the published equation and flags when advanced analysis needs explicit transient creep. It does not calculate constrained thermal actions or creep deformation.", "Der Brandnachweis zeigt die freie Wärmedehnung nach der veröffentlichten Gleichung und weist auf die erforderliche Berücksichtigung des instationären Kriechens bei erweiterten Verfahren hin. Zwangseinwirkungen und Kriechverformungen werden nicht berechnet.")),
+];
+
+/// 📑️ Ordered overview sections and their associated trace rows.
+pub const SECTIONS: &[SpecTraceSection] = &[
+    SpecTraceSection { id: "spec-trace-general", designation: Some("EN 1999-1-1"), title: SpecText::new("General structural rules", "Allgemeine Tragwerksregeln"), rows: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40] },
+    SpecTraceSection { id: "spec-trace-fire", designation: Some("EN 1999-1-2"), title: SpecText::new("Structural fire design", "Tragwerksbemessung für den Brandfall"), rows: &[31, 32, 33, 41] },
+    SpecTraceSection { id: "spec-trace-fatigue", designation: Some("EN 1999-1-3"), title: SpecText::new("Structures susceptible to fatigue", "Ermüdungsanfällige Tragwerke"), rows: &[29, 30] },
+    SpecTraceSection { id: "spec-trace-sheeting", designation: Some("EN 1999-1-4"), title: SpecText::new("Cold-formed structural sheeting", "Kaltgeformte tragende Profilbleche"), rows: &[34, 35, 36] },
+    SpecTraceSection { id: "spec-trace-shells", designation: Some("EN 1999-1-5"), title: SpecText::new("Shell structures", "Schalentragwerke"), rows: &[37, 38, 39] },
 ];

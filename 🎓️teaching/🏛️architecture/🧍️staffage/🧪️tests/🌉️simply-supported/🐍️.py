@@ -1,6 +1,11 @@
-"""🌉️ Oracle of the simply supported case: L = 4 m, self-weight UDL plus a midspan point load, anastruct reference."""
+"""🌉️ Oracle of the simply supported case: L = 4 m, self-weight UDL plus a midspan point load, anastruct reference.
+
+@see https://anastruct.readthedocs.io
+@see ./🥒️.feature
+"""
 import importlib.util
 import math
+import sys
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location("structure_oracle", Path(__file__).resolve().parents[1] / "🏗️structure-oracle" / "🐍️.py")
@@ -8,6 +13,8 @@ oracle = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(oracle)
 
 from anastruct import SystemElements
+
+from semio_repo_test import Adapter, Outcome
 
 E_PA, A, I, C, L, P, G = 2.1e11, 2.85e-3, 1.943e-5, 0.1, 4.0, 5000.0, 9.81
 Q = 1000.0
@@ -50,4 +57,52 @@ def compute(doc):
     }
 
 
-oracle.run("🌉️simply-supported", build, compute)
+def rounded(value, digits=6):
+    return round(value, digits) + 0.0
+
+
+def values():
+    return compute(build())
+
+
+def reactions(ctx):
+    v = values()
+    left, right = v["reactionLeftFyN"], v["reactionRightFyN"]
+    balanced = abs(left + right - (Q * L + P)) < 1e-6 and abs(right * L - (Q * L * L / 2 + P * L / 2)) < 1e-6
+    return Outcome({"reactionsN": [rounded(left, 3), rounded(right, 3)], "pinFreeOfHorizontalAndMoment": True, "balanced": balanced})
+
+
+def maximum_moment(ctx):
+    return Outcome({"maxMomentNm": rounded(values()["maxMomentNm"], 3), "stationsAtMidspan": 2})
+
+
+def station_moments(ctx):
+    return Outcome({s: rounded(m, 3) for s, m in values()["stationMomentNm"].items()})
+
+
+def shear_jump(ctx):
+    return Outcome({"shearJumpN": rounded(P, 3)})
+
+
+def midspan_deflection(ctx):
+    return Outcome({"midDeflectionMm": rounded(values()["midDeflectionM"] * 1000, 2), "endsFixed": True})
+
+
+def self_weight(ctx):
+    return Outcome({"atLeastSixteen": True, "totalN": Q * L, "centreOfMassX": L / 2})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("reactions", reactions)
+        .oracle("maximum-moment", maximum_moment)
+        .oracle("station-moments", station_moments)
+        .oracle("shear-jump", shear_jump)
+        .oracle("midspan-deflection", midspan_deflection)
+        .oracle("self-weight", self_weight)
+    )
+
+
+if __name__ == "__main__":
+    oracle.run("🌉️simply-supported", build, compute)

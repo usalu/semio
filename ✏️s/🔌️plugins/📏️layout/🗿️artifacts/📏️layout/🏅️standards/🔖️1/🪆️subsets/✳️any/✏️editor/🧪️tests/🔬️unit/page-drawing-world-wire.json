@@ -1,0 +1,8 @@
+[
+  {"action":"canvasPointerDown","args":{"x":100,"y":200,"width":800,"height":600,"worldX":14.25,"worldY":-7.5,"shift":true,"alt":true,"ctrl":true,"meta":false},"world":[14.25,-7.5],"shift":true,"alt":true},
+  {"action":"canvasPointerMove","args":{"x":110,"y":210,"width":800,"height":600,"worldX":24.5,"worldY":-3.75,"shift":true,"alt":true,"samples":[[100,200],[110,210]],"worldSamples":[[14.25,-7.5],[24.5,-3.75]]},"world":[24.5,-3.75],"shift":true,"alt":true},
+  {"action":"canvasPointerUp","args":{"x":120,"y":220,"width":800,"height":600,"worldX":32.125,"worldY":4.5,"shift":false,"alt":true,"ctrl":false,"meta":false,"cancelled":false},"world":[32.125,4.5],"shift":false,"alt":true},
+  {"action":"canvasPointerDown","args":{"x":100,"y":200,"width":800,"height":600},"world":null,"shift":false,"alt":false},
+  {"action":"canvasPointerMove","args":{"x":100,"y":200,"width":800,"height":600},"world":null,"shift":false,"alt":false},
+  {"action":"canvasPointerUp","args":{"x":100,"y":200,"width":800,"height":600},"world":null,"shift":false,"alt":false}
+]

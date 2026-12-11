@@ -1,0 +1,17 @@
+[
+  {
+    "name": "short",
+    "reveal": false,
+    "cancelCalls": 0
+  },
+  {
+    "name": "cancel",
+    "reveal": true,
+    "cancelCalls": 1
+  },
+  {
+    "name": "retired",
+    "reveal": false,
+    "cancelCalls": 0
+  }
+]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-flow-flow-unit-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796792600969,
+ "digest": "ed1453d2c310e7bd",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_s_artifact_flow_flow_unit_tests",
+  "message": "mismatched types",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././../../../../../🎮️commands/🔗️connect-media-ports/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 52
+ }
+}

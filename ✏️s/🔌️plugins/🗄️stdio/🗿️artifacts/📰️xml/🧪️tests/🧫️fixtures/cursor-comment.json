@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "placement": "prolog",
+      "body": "x",
+      "repeat": 4096,
+      "budget": 7,
+      "valid": true,
+      "cancelAfter": 10,
+      "workSlack": 3
+    },
+    {
+      "placement": "epilog",
+      "body": "界",
+      "repeat": 2048,
+      "budget": 7,
+      "valid": true,
+      "cancelAfter": 10,
+      "workSlack": 3
+    },
+    {
+      "placement": "prolog",
+      "body": "x",
+      "repeat": 4096,
+      "budget": 7,
+      "valid": false,
+      "cancelAfter": 10,
+      "workSlack": 3
+    }
+  ]
+}

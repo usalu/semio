@@ -27,7 +27,8 @@
         "historyLimit": 64,
         "codeKeep": 4,
         "sealAfterMilliseconds": 60000,
-        "publishAfterMilliseconds": 600000
+        "publishAfterMilliseconds": 600000,
+        "directivePollMs": 5000
       }
     },
     "LimitsCase": {
@@ -252,7 +253,8 @@
         "stall",
         "stamp",
         "exits",
-        "restart"
+        "restart",
+        "directive"
       ],
       "properties": {
         "version": {
@@ -287,6 +289,183 @@
           "items": {
             "$ref": "#/definitions/RestartCase"
           }
+        },
+        "directive": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DirectiveCase"
+          }
+        }
+      }
+    },
+    "Messages": {
+      "description": "EN: the bilingual words of the outcome of a directed restart; `{sequence}` and `{by}` are filled in. DE: Die zweisprachigen Worte des Ergebnisses eines angewiesenen Neustarts.",
+      "const": {
+        "stopping": {
+          "en": "The boot stage stopped the daemon on the directed restart {sequence} of {by} and exits for its respawn (not a watchdog kill)",
+          "de": "Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart {sequence} von {by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)"
+        },
+        "restarted": {
+          "en": "The boot stage restarted after the directed restart {sequence} of {by}",
+          "de": "Die Boot-Stufe wurde nach dem angewiesenen Neustart {sequence} von {by} neu gestartet"
+        }
+      }
+    },
+    "SupervisorDirective": {
+      "description": "EN: one order to the boot stage of one origin to stop its daemon gracefully (SIGTERM, `drainMs` before the kill, default `graceMs`) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one. The stage reads only this file, with its own plain file read (never through the store guard, the attester or the daemon), polls it every `directivePollMs`, runs a `sequence` once (it records the sequence in `.cache/f/boot/directed-handled.json` before it stops the daemon), ignores every sequence it handled and refuses a file of another origin or of another shape with an outcome. The stage ends with exit code 75, which is no watchdog kill: no `loop-blocked-restart.json` is written and no code digest is refused. DE: Ein Auftrag an die Boot-Stufe eines Ursprungs, ihren Daemon geordnet zu beenden (SIGTERM, `drainMs` vor dem Abschuss, Standard `graceMs`) und aus dem Code des Arbeitsverzeichnisses neu zu starten. Die Datei `supervisor-restart.json` im Ursprungsverzeichnis des Stores enthält höchstens einen. Die Stufe liest nur diese Datei, mit eigenem einfachem Dateilesen (nie über den Store-Wächter, den Bezeuger oder den Daemon), fragt sie alle `directivePollMs` ab, führt eine `sequence` einmal aus (sie hält sie in `.cache/f/boot/directed-handled.json` fest, bevor sie den Daemon beendet), ignoriert jede behandelte Sequenz und weist eine Datei eines anderen Ursprungs oder anderer Form mit einem Ergebnis zurück. Die Stufe endet mit Exit-Code 75; das ist kein Wächter-Abschuss: es wird kein `loop-blocked-restart.json` geschrieben und kein Code-Digest abgelehnt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "originId",
+        "by",
+        "sequence",
+        "wallMs",
+        "reason"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "drainMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000
+        }
+      }
+    },
+    "DirectedOutcome": {
+      "description": "EN: the outcome of one order, local in `.cache/f/boot/directed-restart.json` and published as `supervisor-outcome.json` in the origin folder: `stopping` (the daemon ended, `exitCode` is its own, `forced` when it was killed after the drain), `restarted` (the new stage process is up) or `refused` (the file was not an order for this origin, `reason` is `shape` or `origin`). `classification` is `directed-restart`, never a watchdog kill. DE: Das Ergebnis eines Auftrags, lokal in `.cache/f/boot/directed-restart.json` und als `supervisor-outcome.json` im Ursprungsverzeichnis veröffentlicht.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "originId",
+        "sequence",
+        "by",
+        "state",
+        "classification",
+        "pid",
+        "atMs",
+        "exitCode",
+        "forced",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "#/definitions/Count"
+        },
+        "by": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "stopping",
+            "restarted",
+            "refused"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "directed-restart",
+            "refused-directive"
+          ]
+        },
+        "pid": {
+          "$ref": "#/definitions/Count"
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "forced": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "en",
+            "de"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "DirectiveCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "present",
+        "originId",
+        "handled",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "content": {},
+        "originId": {
+          "type": "string"
+        },
+        "handled": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "enum": [
+            "idle",
+            "due",
+            "refused-shape",
+            "refused-origin"
+          ]
         }
       }
     }

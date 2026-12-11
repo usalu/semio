@@ -6,7 +6,7 @@ unset CARGO_BUILD_BUILD_DIR
 A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 for d in 3d 2d; do
   DIR="$A/🧊️3d"; [ "$d" = 2d ] && DIR="$A/◻️2d"
-  (cd "$DIR" && cargo test -j 3 --config 'build.build-dir="C:/t/rf"' --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p semio-s-artifact-fem-$d-editor-panels --lib -- results_panel 2>&1) > "$T/🗑️generated/resfault/l7-$d.log" 2>&1
+  (cd "$DIR" && cargo test -j 3 --config 'build.build-dir="C:/t/rf"' -p semio-s-artifact-fem-$d-editor-panels --lib -- results_panel 2>&1) > "$T/🗑️generated/resfault/l7-$d.log" 2>&1
   echo "rc=$?" >> "$T/🗑️generated/resfault/l7-$d.log"
 done
 echo done > "$T/🗑️generated/resfault/l7-done.txt"

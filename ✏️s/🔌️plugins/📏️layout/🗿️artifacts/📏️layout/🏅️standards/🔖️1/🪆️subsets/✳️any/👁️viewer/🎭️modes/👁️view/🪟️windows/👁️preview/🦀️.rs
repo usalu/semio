@@ -46,7 +46,7 @@ fn viewer_canvas_layers(doc: &LayoutSnapshot, config: &config::ViewerPageConfig)
 
 /// 📷️ The selected page and camera belong to the addressed Preview window.
 fn canvas_scene(doc: &LayoutSnapshot, config: &config::ViewerPageConfig) -> Canvas2dScene {
-    Canvas2dScene { framing: None, camera_x: config.camera.x, camera_y: config.camera.y, zoom: config.camera.zoom, layers_json: viewer_canvas_layers(doc, config), snapshot: None, tool_run_trace: None, lanes: Vec::new() }
+    Canvas2dScene { framing: None, camera_x: config.camera.x, camera_y: config.camera.y, zoom: config.camera.zoom, layers_json: viewer_canvas_layers(doc, config), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }
 }
 
 pub fn canvas_name(locale: semio_plugin::Locale) -> &'static str {

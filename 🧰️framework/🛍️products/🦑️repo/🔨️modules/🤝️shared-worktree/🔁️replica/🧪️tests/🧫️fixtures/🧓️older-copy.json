@@ -1,0 +1,10 @@
+{
+  "description": "Language-agnostic scenario of the older-copy guard: a receiver holds the base text of `path`, its disk is then overwritten with `disk` (a clone copy or a local edit) whose modification time lies `diskAgeSeconds` in the past, and the sender publishes `newest`. A disk file older than the inbound entry by more than the stale-base slack is an older copy, not an edit: the entry is applied, nothing is published back, so neither state nor fleet ever claims content the disk does not hold. A fresh disk file is a real local edit and is kept and published as before.",
+  "path": "held.txt",
+  "base": "base text",
+  "newest": "newest text of the sender",
+  "cases": [
+    {"name": "an older copy is replaced by the newest entry and never published", "disk": "an older clone copy of the file", "diskAgeSeconds": 3600, "expect": {"receiver": "newest text of the sender", "sender": "newest text of the sender", "kept": false}},
+    {"name": "a fresh local edit is kept and published over the entry", "disk": "a fresh local edit", "diskAgeSeconds": 0, "expect": {"receiver": "a fresh local edit", "sender": "a fresh local edit", "kept": true}}
+  ]
+}

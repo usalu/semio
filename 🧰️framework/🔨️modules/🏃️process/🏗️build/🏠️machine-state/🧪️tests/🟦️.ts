@@ -3,8 +3,9 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateUnindexedV1} from "../🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateIdentityV1,machineStateUnindexedV1} from "../🟦️.ts";
 import fixture from "./🧫️fixtures/spotlight.json" with {type:"json"};
+import identityRows from "./🧫️fixtures/identity.json" with {type:"json"};
 
 const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name];
 const liveName=MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment,liveSaved=process.env[liveName];
@@ -84,5 +85,12 @@ describe("machine state spotlight exclusion",()=>{
  test("the marker is exactly the one of the protocol and a failing root never throws",()=>{
   expect(MACHINE_STATE_PROTOCOL_V1.spotlightMarker).toBe(fixture.marker);
   expect(machineStateUnindexedV1("/dev/null/x","darwin")).toBe(false);
+ });
+});
+
+/** 🪪️ One state is one service identity: a declaration that names the checkout's own `.cache` is the absence of a declaration, whichever way it is spelled; the Rust twin runs the same rows. */
+describe("machine state identity",()=>{
+ for(const row of identityRows)test(row.name,()=>{
+  expect(machineStateIdentityV1(row.root,row.state===null?{}:{[name]:row.state})).toBe(row.expected??undefined);
  });
 });

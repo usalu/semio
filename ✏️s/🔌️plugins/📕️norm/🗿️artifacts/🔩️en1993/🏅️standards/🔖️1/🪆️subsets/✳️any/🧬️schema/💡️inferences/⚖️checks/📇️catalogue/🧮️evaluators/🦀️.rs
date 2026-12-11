@@ -37,6 +37,9 @@ pub use plain_and_fastened_fatigue::plain_and_fastened_fatigue;
 #[path = "🕵️fatigue-method/🦀️.rs"]
 pub mod fatigue_method;
 
+#[path = "angle-one-leg.rs"]
+mod angle_one_leg_formula;
+
 /// 📏️ One verification row: what is demanded, what is available and the worked steps.
 pub struct Row {
     pub key: &'static str,
@@ -464,4 +467,11 @@ pub fn pipe_ovalisation(q: &Inputs<'_>) -> Outcome {
     let delta = misc::spangler_ovalisation(q.n("k_b")?, q.n("w_line")?, d, q.n("e_pipe")?, q.n("i_wall")?, q.n("e_soil")?);
     let limit = q.n("ovalisation_limit")?;
     Ok(vec![Row::new("ovalisation", "Δd/d ≤ limit", "Δd/d ≤ Grenzwert", QuantityKind::Dimensionless, delta / d, limit, format!("Δd = {delta:.2} mm; Δd/d = {:.4}", delta / d))])
+}
+
+/// 📐 EN 1993-1-8:2005 §3.10.3, a documented single angle connected by one leg and one bolt row.
+pub fn angle_one_leg(q: &Inputs<'_>) -> Outcome {
+    let resistance = angle_one_leg_formula::angle_resistance(q.t("angle_one_leg_basis").unwrap_or(""), q.t("angle_one_leg_source").unwrap_or(""), q.t("angle_one_leg_count").unwrap_or(""), q.n("angle_one_leg_d0").ok(), q.n("angle_one_leg_pitch").ok(), q.n("angle_one_leg_edge").ok(), q.n("angle_one_leg_thickness").ok(), q.n("angle_one_leg_net_area").ok(), q.n("angle_one_leg_fu").ok(), q.n("angle_one_leg_gamma").ok()).ok_or("Document the single-angle geometry, applicable equivalent net area, material strength, partial factor and source. Einzelwinkelgeometrie, anwendbare gleichwertige Nettofläche, Materialfestigkeit, Teilsicherheitsbeiwert und Quelle dokumentieren.")?;
+    let demand = q.n("angle_one_leg_demand").ok().filter(|v| v.is_finite() && *v >= 0.0).ok_or("Provide a finite nonnegative design tension. Endliche nichtnegative Bemessungszugkraft angeben.")?;
+    Ok(vec![Row::new("net-section", "Net-section tensile resistance", "Nettoquerschnitts-Zugwiderstand", QuantityKind::Force, demand, resistance, format!("N_Ed = {demand:.3} N; N_u,Rd = {resistance:.3} N. Other joint and member limit states are not assessed. Weitere Anschluss- und Bauteilgrenzzustände sind nicht bewertet."))])
 }

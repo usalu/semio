@@ -1,0 +1,54 @@
+{
+  "schema": "os.workflow",
+  "graph": {
+    "schema": "workflow.graph",
+    "nodes": [
+      {
+        "id": "puzzle",
+        "pluginId": "puzzle",
+        "appId": "s.puzzle.puzzle3d@1/*#editor",
+        "label": "puzzle",
+        "yields": "",
+        "artifactRef": "artifacts/puzzle",
+        "configRef": "config/puzzle",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 100,
+        "inputs": [
+          {
+            "id": "puzzle:kit:in:in",
+            "spec": {
+              "id": "kit:in",
+              "label": {
+                "native": {
+                  "en": "Kit Catalog",
+                  "de": "Kit-Katalog"
+                },
+                "reuse": {
+                  "en": "Kit Catalog",
+                  "de": "Kit-Katalog"
+                }
+              },
+              "direction": "in",
+              "mediaType": {
+                "class": "kit",
+                "form": "type"
+              },
+              "kindId": "kit.catalog",
+              "required": false,
+              "multiplicity": "many"
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": []
+  },
+  "parameters": [],
+  "parameter_bindings": [],
+  "inputs": [],
+  "input_bindings": [],
+  "output_bindings": []
+}

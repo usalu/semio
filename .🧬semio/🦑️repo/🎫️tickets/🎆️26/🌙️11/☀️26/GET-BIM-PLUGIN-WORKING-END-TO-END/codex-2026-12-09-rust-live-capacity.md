@@ -1,0 +1,7 @@
+# Live Rust Image Capacity
+
+The managed dry run `20261209T221932925Z-18608-lujprb` found all three lanes and all 448 incremental sessions held, with no eligible reclaim candidates. The `reclaimableBytes` value in capacity status describes sparse image allocation, not permission to remove held build data. Capacity run `20261209T222003022Z-21785-s6u8d9` reported 10.36 GiB free in the 32 GiB Rust image and 24.37 GiB free on the host; Rust was above its reported 4.75 GiB soft and 1.75 GiB hard thresholds at that instant.
+
+Existing `lane.size` metadata, measured at 1796854813720 ms, records IFC4 lane `p955cd` at 7,948,277,087 bytes, including 6,460,540,871 incremental bytes; BIM lane `pb0b9b3` at 829,305,516 bytes; and repo CLI lane `q67a7ef` at 1,373,042,233 bytes. These measurements are snapshots, not a complete attribution of the image or current live sizes.
+
+There is no established safe capacity recovery guaranteed while both builds hold their data. Wait for leases to be released and recheck the managed dry run before using owned GC; do not remove held files. The existing host audit documents that image growth requires exclusive idle image custody and detach, the macOS image ceiling, and the grow command's 72 GiB host-free condition; current host headroom does not meet it. A threshold crossing can still stop a build if collection cannot find eligible bytes. See `codex-2026-12-08-hosts.md`, especially lines 103–112 and 167.

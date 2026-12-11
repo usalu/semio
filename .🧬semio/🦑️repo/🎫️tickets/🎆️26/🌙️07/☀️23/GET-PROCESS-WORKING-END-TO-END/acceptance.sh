@@ -33,7 +33,7 @@ O=$R/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/�
 cargo_step() { # name dir args...
   local name=$1 dir=$2; shift 2
   local log=$G/acc-$V-rust-$name.txt
-  ( cd "$dir" && CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER="$T/native-acceptance-rustc.sh" CARGO_TARGET_DIR=$G/native-tests/target CARGO_BUILD_BUILD_DIR=$G/native-tests/build CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off repo capacity run --memory=${ACC_MEMORY:-4096} --cpu=${CARGO_ACCEPTANCE_CPU:-2} -- "$T/hub-cargo.sh" test --no-fail-fast "$@" ) > $log 2>&1
+  ( cd "$dir" && CARGO_BUILD_RUSTC_WRAPPER="$T/native-acceptance-rustc.sh" CARGO_TARGET_DIR=$G/native-tests/target CARGO_BUILD_BUILD_DIR=$G/native-tests/build CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off repo capacity run --memory=${ACC_MEMORY:-4096} --cpu=${CARGO_ACCEPTANCE_CPU:-2} -- "$T/hub-cargo.sh" test --no-fail-fast "$@" ) > $log 2>&1
   record "rust:$name" $?
 }
 

@@ -1,0 +1,18 @@
+{
+  "digest": [
+    {"name": "nothing", "files": {}, "paths": [], "recurse": false},
+    {"name": "one file", "files": {"a/b.txt": {"utf8": "hello"}}, "paths": ["a/b.txt"], "recurse": false},
+    {"name": "missing path is absent", "files": {"a/b.txt": {"utf8": "hello"}}, "paths": ["a/b.txt", "a/none.txt", "none"], "recurse": false},
+    {"name": "directory without recursion is its membership only", "files": {"a/b.txt": {"utf8": "hello"}, "a/c/d.txt": {"utf8": "deep"}}, "paths": ["a"], "recurse": false},
+    {"name": "directory with recursion lists every member", "files": {"a/b.txt": {"utf8": "hello"}, "a/c/d.txt": {"utf8": "deep"}}, "dirs": ["a/empty"], "paths": ["a"], "recurse": true},
+    {"name": "emoji names sort by UTF-8 bytes", "files": {"🧰️x/📋️y.json": {"utf8": "{}"}, "️z": {"utf8": "bmp"}, "𐀀": {"utf8": "astral"}, "�q": {"utf8": "replacement"}}, "paths": ["𐀀", "️z", "🧰️x/📋️y.json", "�q"], "recurse": false},
+    {"name": "binary bytes", "files": {"blob.bin": {"base64": "AAECAwT//v0="}}, "paths": ["blob.bin"], "recurse": false},
+    {"name": "overlapping paths are one fact", "files": {"a/b.txt": {"utf8": "hello"}}, "paths": ["a", "a/b.txt", "a"], "recurse": true},
+    {"name": "output root recursion with a generated member", "files": {"out/gen/one.ts": {"utf8": "1"}, "out/gen/two.ts": {"utf8": "2"}, "out/README.md": {"utf8": "r"}}, "paths": ["out"], "recurse": true}
+  ],
+  "target": "@semio-tech/assets:build",
+  "inputFile": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔣️shortcodes.json",
+  "outputFile": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔏️digest",
+  "outputDirectory": "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/🤖️generated",
+  "unrelatedFile": "🧰️framework/🔨️modules/🖼️assets/README.txt"
+}

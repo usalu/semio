@@ -9,7 +9,8 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import projectSchema from "../../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
 import texts from "../../📖️texts/🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
-import {snapshotDoorV1} from "../../🚪️door/🟦️.ts";
+import {snapshotDoorRequestV1,snapshotDoorV1} from "../../🚪️door/🟦️.ts";
+import {snapshotRunV1} from "../../🟦️.ts";
 import type {SnapshotPolicyV1} from "../../🟦️.ts";
 import {storeReceiptOutputV1} from "../../../🧾️store-receipt/🟨️.mjs";
 import {snapshotReuseKeyV1} from "../../🔁️reuse/🟦️.ts";
@@ -109,6 +110,16 @@ test("the front door runs a declared snapshot task in root mode on its own lane 
  expect(seen[0]!.lane).toMatch(/^source-/u);expect(seen[0]!.roots).toContain("media");
  expect(seen[1]!.mode).toBe("digest");expect(seen[1]!.lane).toBeUndefined();
  expect(said).toContain(fragment("source.chosen","en").slice(0,10));
+}));
+
+test("an execution source snapshot refuses capture failure while optional capture remains inline",scratch(async directory=>{
+ const base=join(directory,"not-a-directory");writeFileSync(base,"x");
+ const plan={kind:"snapshot" as const,from:"option" as const,task:"p:build",roots:[],outputs:[]};
+ const request=snapshotDoorRequestV1(directory,["run","p:build"],["run","p:build"],{SEMIO_LANGUAGE:"en"},"root",join(directory,"entry.ts"),directory,plan);
+ const ports={base,store:{} as never,heavyMembers:[],notice:()=>{}};
+ await expect(snapshotRunV1(request,ports)).rejects.toThrow();
+ const optional=snapshotDoorRequestV1(directory,["run","p:build"],["run","p:build"],{SEMIO_LANGUAGE:"en"},"root",join(directory,"entry.ts"),directory);
+ expect(await snapshotRunV1(optional,ports)).toEqual({kind:"inline"});
 }));
 
 test("generated targets resolve by name from the family table exactly as an independent regex oracle reads it, and the snapshot plan accepts them",()=>{

@@ -1,0 +1,48 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs
+@@
+-enum Work {Element {node:SvgNode,style:Style,id:String},FinishGroup}
++enum Work {Element {node:SvgNode,style:Style,id:String},Children {children:std::vec::IntoIter<SvgNode>,style:Style,id:String,index:usize}}
+@@
+-        let Work::Element {node,style:parent,id}=work else{let group=self.groups.pop().ok_or("Missing SVG group")?;self.append(DrawingLayerNode::Group(group));return Ok(());};
++        let (node,parent,id)=match work {
++            Work::Element {node,style,id}=>(node,style,id),
++            Work::Children {mut children,style,id,index}=>{
++                let Some(node)=children.next() else{let group=self.groups.pop().ok_or("Missing SVG group")?;self.append(DrawingLayerNode::Group(group));return Ok(());};
++                let element=matches!(&node,SvgNode::Element {..});
++                let child=element.then(||Work::Element {node,style:style.clone(),id:format!("{id}.{index}")});
++                self.pending.push(Work::Children {children,style,id,index:index+usize::from(element)});
++                if let Some(child)=child{self.pending.push(child);}
++                return Ok(());
++            }
++        };
+@@
+-            self.groups.push(DrawingGroupBody {isolation:isolated,base,children:semio_framework_value_persistent::list::PagedList::new()});self.pending.push(Work::FinishGroup);
+-            let children=children.into_iter().filter(|node|matches!(node,SvgNode::Element {..})).collect::<Vec<_>>();
+-            for (index,node) in children.into_iter().enumerate().rev(){self.pending.push(Work::Element {node,style:style.clone(),id:format!("{id}.{index}")});}
++            self.groups.push(DrawingGroupBody {isolation:isolated,base,children:semio_framework_value_persistent::list::PagedList::new()});
++            self.pending.push(Work::Children {children:children.into_iter(),style:style.clone(),id,index:0});
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🟦️.ts
+@@
+-type Pending={element:Element;style:Style;id:string;parent:Layer[]};
++type Pending={kind:"element";element:Element;style:Style;id:string;parent:Layer[]}|{kind:"children";next:ChildNode;style:Style;id:string;parent:Layer[];index:number};
+@@
+-    this.pending=[{element:root,id:"svg",style:{},parent:snapshot.layers as Layer[]}];
++    this.pending=[{kind:"element",element:root,id:"svg",style:{},parent:snapshot.layers as Layer[]}];
+@@
+-    try {for(let i=0;i<budget&&this.pending.length;i++){this.visit(this.pending.pop()!);this.completed++;}}
++    try {for(let i=0;i<budget&&this.pending.length;i++){const work=this.pending.pop()!;this.visit(work);if(work.kind==="element")this.completed++;}}
+@@
+   private visit(work:Pending){
++    if(work.kind==="children"){
++      const {next,style,id,parent,index}=work;
++      if(next.nextSibling)this.pending.push({...work,next:next.nextSibling,index:index+(next.nodeType===1?1:0)});
++      if(next.nodeType===1)this.pending.push({kind:"element",element:next as Element,style,id:`${id}.${index}`,parent});
++      return;
++    }
+@@
+-      layer={kind:"group",...base,isolation:isolated,children:[]};const children=Array.from(element.childNodes).filter(n=>n.nodeType===1) as Element[];
+-      for(let i=children.length-1;i>=0;i--)this.pending.push({element:children[i]!,style,id:`${id}.${i}`,parent:layer.children!});
++      layer={kind:"group",...base,isolation:isolated,children:[]};
++      if(element.firstChild)this.pending.push({kind:"children",next:element.firstChild,style,id,parent:layer.children!,index:0});
+*** End Patch

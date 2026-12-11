@@ -1,0 +1,29 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+@@ -303,8 +303,10 @@
+     }
+ 
+     fn close_storeys(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        let before = cx.retained_progress();
++        let reserved_before = cx.reserved_return_progress();
+         let done = self.original_storeys.close_step(cx).map_err(original_failure)?;
+-        let progress = Default::default();
++        let progress = cx.fresh_retained_progress_since(before, reserved_before)?;
+         Ok(if done { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } })
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs
+@@ -197,8 +197,11 @@
+     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
+         if !self.original.terminal_is_empty() {
++            let before = cx.retained_progress();
++            let reserved_before = cx.reserved_return_progress();
+             self.original.close_step(cx)?;
+-            return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
++            let progress = cx.fresh_retained_progress_since(before, reserved_before)?;
++            return Ok(InteractiveJobCloseStep::Pending { progress });
+         }
+         let demand = self.close_demand(cx.retained_grant().maximum_copy_bytes)?;
+         semio_framework_job::close_original_effect_step(cx, demand, |effect| self.owners.step(effect.grant().maximum_copy_bytes, effect))

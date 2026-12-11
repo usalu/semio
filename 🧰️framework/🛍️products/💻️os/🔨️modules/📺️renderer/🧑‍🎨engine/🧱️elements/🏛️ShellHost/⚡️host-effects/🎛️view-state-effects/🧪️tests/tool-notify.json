@@ -1,0 +1,8 @@
+{
+  "window": "page-1",
+  "tool": "shape",
+  "calls": [
+    "notify",
+    "apply"
+  ]
+}

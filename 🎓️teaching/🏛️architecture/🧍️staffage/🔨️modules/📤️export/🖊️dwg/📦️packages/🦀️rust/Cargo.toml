@@ -18,7 +18,7 @@ path = "🚀️cli/🦀️.rs"
 
 [[test]]
 name = "dwg_reopen"
-path = "../../../../../🧪️tests/🖊️dwg-reopen/🦀️.rs"
+path = "🧪️cargo/🖊️dwg-reopen.rs"
 
 [[test]]
 name = "dwg_format"

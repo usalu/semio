@@ -14,6 +14,9 @@ use semio_framework_value::DslValue;
 use semio_ui_layout::layout::FRAMEWORK_HISTORY_BODY_KEY;
 use semio_plugin_retained_command::reserved_route_capacity_lift::FRAMEWORK_RESERVED_ROUTE_CAPACITY;
 use std::future::Future;
+
+/// 🪜️ Most units one turn runs of the commit at the head of the queue; the grant and the fuel of the turn stop it earlier.
+pub const FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN: usize = 256;
 use std::collections::HashSet;
 use semio_plugin_decl_views::history_view::{HistoryCommandFilter, InverseAction, ShellHistoryReplay};
 
@@ -119,12 +122,21 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(Some(admitted))
     }
 
-    /// 🪜️ Runs ONE bounded unit of the commit at the head of the queue. Commits are strictly FIFO,
+    /// 🪜️ Runs the bounded units of the commit at the head of the queue that one turn's grant, fuel and progress fund (at most [`FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN`]): a turn pays every unit it can fund, not one. Each unit is ONE bounded step. Commits are strictly FIFO,
     /// and the head waits while a finished outcome is still untaken, so at most one outcome is ever
     /// owed to the host. A finished commit leaves its result in `reserved_commit_outcome`. A running
     /// commit never reports itself complete: stages that discover more units than the opening
     /// estimate (the repin of composed pins) grow `total` so `applied` stays below it.
     pub async fn step_framework_reserved_commit(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        for _ in 0..FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN {
+            let before = cx.retained_progress();
+            self.step_framework_reserved_commit_unit(cx).await?;
+            if self.pending.reserved_commit_outcome.is_some() || self.pending.reserved_commits.is_empty() || cx.should_yield() || cx.retained_progress() == before { break; }
+        }
+        Ok(())
+    }
+
+    async fn step_framework_reserved_commit_unit(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         if self.pending.reserved_commit_outcome.is_some() {
             return Ok(());
         }

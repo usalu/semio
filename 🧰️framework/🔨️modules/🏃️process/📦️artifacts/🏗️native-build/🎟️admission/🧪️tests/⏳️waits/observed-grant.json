@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "name": "no unit seen",
+      "estimatesBytes": [],
+      "overheadBytes": 1048576000,
+      "quantileBasisPoints": 9000
+    },
+    {
+      "name": "one unit",
+      "estimatesBytes": [
+        734003200
+      ],
+      "overheadBytes": 1048576000,
+      "quantileBasisPoints": 9000
+    },
+    {
+      "name": "ninetieth percentile of ten",
+      "estimatesBytes": [
+        314572800,
+        104857600,
+        209715200,
+        1048576000,
+        943718400,
+        838860800,
+        734003200,
+        629145600,
+        524288000,
+        419430400
+      ],
+      "overheadBytes": 0,
+      "quantileBasisPoints": 9000
+    },
+    {
+      "name": "maximum",
+      "estimatesBytes": [
+        314572800,
+        104857600,
+        209715200
+      ],
+      "overheadBytes": 52428800,
+      "quantileBasisPoints": 10000
+    },
+    {
+      "name": "minimum",
+      "estimatesBytes": [
+        314572800,
+        104857600,
+        209715200
+      ],
+      "overheadBytes": 52428800,
+      "quantileBasisPoints": 1
+    },
+    {
+      "name": "partial megabyte rounds up",
+      "estimatesBytes": [
+        734003201
+      ],
+      "overheadBytes": 1,
+      "quantileBasisPoints": 9000
+    },
+    {
+      "name": "the live log of 2026-09-01",
+      "estimatesBytes": [
+        752877568,
+        717225984,
+        688914432,
+        721420288,
+        650117120,
+        781189120,
+        736100352
+      ],
+      "overheadBytes": 1085276160,
+      "quantileBasisPoints": 9000
+    }
+  ]
+}

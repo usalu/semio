@@ -1,0 +1,5 @@
+# Signed Upload Disconnect Wake
+
+The actual Store original-upload worker retained a private signed-actor reply sink but omitted it when the exact socket disconnected. The failure was posted on the public worker channel instead, leaving the signed actor's original-upload poll without the failure or its wake. The worker now sends the failure to the owner's retained sink; public uploads continue to use their existing public channel.
+
+The new worker test first reproduced the missing private reply (`20261210T224008910Z-8963-131fyd`). After the fix, the worker and actual `ReservationOriginalUploads` caller integration passed five tests (`20261210T224055064Z-10006-6kkbp2`). They verify that a foreign socket does not retire the owner, the exact socket sends one private failure without a public post, and an awaiting signed guest poll wakes with the failed receipt. The tests use the existing language-neutral upload fixture and mocked Store/socket ports; they do not establish live Hub or mounted browser acceptance.

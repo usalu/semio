@@ -1,0 +1,1 @@
+{"crate":"semio_plugin_job","types":["HostReceipt","HostProgress"],"consumer":"semio-s-artifact-stdio-binary-editor"}

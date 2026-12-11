@@ -16,6 +16,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "renewables", kind: "update-renewables", selectors: &[], value: "newRenewables" },
         SetFieldRule { path: "gegQpFactor", kind: "change-geg-qp-factor", selectors: &[], value: "newGegQpFactor" },
         SetFieldRule { path: "cooling", kind: "update-cooling", selectors: &[], value: "newCooling" },
+        SetFieldRule { path: "airTreatmentEvidence", kind: "change-air-treatment-evidence", selectors: &[], value: "newAirTreatmentEvidence" },
+        SetFieldRule { path: "thermalBridgeCorrection", kind: "change-thermal-bridge-correction", selectors: &[], value: "newThermalBridgeCorrection" },
         SetFieldRule { path: "deltaUWbWM2k", kind: "change-delta-u-wb", selectors: &[], value: "newDeltaUWbWM2k" },
         SetFieldRule { path: "elements[].uValueWM2k", kind: "change-element-u", selectors: &[SelectorKey::Id("elementId")], value: "newUValueWM2k" },
         SetFieldRule { path: "ventilation", kind: "update-ventilation", selectors: &[], value: "newVentilation" },
@@ -33,6 +35,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "zones[].labelEn", kind: "change-zone-label-en", selectors: &[SelectorKey::Id("zoneId")], value: "newLabelEn" },
         SetFieldRule { path: "zones[].labelDe", kind: "change-zone-label-de", selectors: &[SelectorKey::Id("zoneId")], value: "newLabelDe" },
         SetFieldRule { path: "zones[].usageProfile", kind: "change-zone-usage-profile", selectors: &[SelectorKey::Id("zoneId")], value: "newUsageProfile" },
+        SetFieldRule { path: "zones[].fanSchedule", kind: "change-zone-fan-schedule", selectors: &[SelectorKey::Id("zoneId")], value: "newFanSchedule" },
         SetFieldRule { path: "zones[].occupants", kind: "change-zone-occupants", selectors: &[SelectorKey::Id("zoneId")], value: "newOccupants" },
         SetFieldRule { path: "zones[].areaM2", kind: "change-zone-area-m2", selectors: &[SelectorKey::Id("zoneId")], value: "newAreaM2" },
         SetFieldRule { path: "zones[].volumeM3", kind: "change-zone-volume-m3", selectors: &[SelectorKey::Id("zoneId")], value: "newVolumeM3" },
@@ -51,6 +54,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "elements[].tiltDeg", kind: "change-element-tilt-deg", selectors: &[SelectorKey::Id("elementId")], value: "newTiltDeg" },
         SetFieldRule { path: "elements[].gValue", kind: "change-element-g-value", selectors: &[SelectorKey::Id("elementId")], value: "newGValue" },
         SetFieldRule { path: "elements[].fc", kind: "change-element-fc", selectors: &[SelectorKey::Id("elementId")], value: "newFc" },
+        SetFieldRule { path: "elements[].transparentAreaRatio", kind: "change-element-transparent-area-ratio", selectors: &[SelectorKey::Id("elementId")], value: "newTransparentAreaRatio" },
         SetFieldRule { path: "elements[].adjacency", kind: "change-element-adjacency", selectors: &[SelectorKey::Id("elementId")], value: "newAdjacency" },
     ],
     insert_item: &[
@@ -136,5 +140,17 @@ fn collection_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Option<Resul
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: row edits through [`collection_edit`], every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Result<Vec<Din18599Mutation>, String> {
+    if let NormEdit::SetField { path, value } = edit {
+        if path == "renewables.pvMonthly" {
+            let mut renewables = document.renewables.clone();
+            renewables.pv_monthly = Option::<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>::from_value(value.clone()).map_err(|error| format!("{error:?}"))?;
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: "renewables".into(), value: renewables.to_value() });
+        }
+    }
+    if let NormEdit::SetField { path, value: semio_framework_value::DslValue::String(value) } = edit {
+        if value == "generic" && matches!(parse_path(path).as_deref(), Ok([PathSegment::Field(collection), _, PathSegment::Field(field)]) if collection == "zones" && field == "fanSchedule") {
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: path.clone(), value: semio_framework_value::DslValue::Null });
+        }
+    }
     collection_edit(document, edit).unwrap_or_else(|| EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit))
 }

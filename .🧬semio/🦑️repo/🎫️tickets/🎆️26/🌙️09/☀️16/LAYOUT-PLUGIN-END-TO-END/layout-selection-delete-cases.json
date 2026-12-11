@@ -1,0 +1,148 @@
+{
+  "layers": [
+    {
+      "id": "base",
+      "visible": true
+    },
+    {
+      "id": "top",
+      "visible": true
+    },
+    {
+      "id": "hidden",
+      "visible": false
+    }
+  ],
+  "frames": [
+    {
+      "id": "base-frame",
+      "layer": "base",
+      "bounds": [
+        0,
+        0,
+        100,
+        100,
+        0
+      ],
+      "visible": true,
+      "blocked": false
+    },
+    {
+      "id": "top-frame",
+      "layer": "top",
+      "bounds": [
+        10,
+        10,
+        50,
+        50,
+        0
+      ],
+      "visible": true,
+      "blocked": false
+    },
+    {
+      "id": "hidden-frame",
+      "layer": "hidden",
+      "bounds": [
+        0,
+        0,
+        100,
+        100,
+        0
+      ],
+      "visible": true,
+      "blocked": false
+    },
+    {
+      "id": "blocked-frame",
+      "layer": "top",
+      "bounds": [
+        150,
+        0,
+        40,
+        40,
+        0
+      ],
+      "visible": true,
+      "blocked": true
+    }
+  ],
+  "selection": [
+    {
+      "name": "topmost-visible",
+      "point": [
+        25,
+        25
+      ],
+      "surface": "blueprint",
+      "button": 0,
+      "extend": false,
+      "expect": "replace:top-frame"
+    },
+    {
+      "name": "base-only",
+      "point": [
+        80,
+        80
+      ],
+      "surface": "blueprint",
+      "button": 0,
+      "extend": false,
+      "expect": "replace:base-frame"
+    },
+    {
+      "name": "outside-clears",
+      "point": [
+        300,
+        300
+      ],
+      "surface": "blueprint",
+      "button": 0,
+      "extend": false,
+      "expect": "clear"
+    },
+    {
+      "name": "extend-inverts",
+      "point": [
+        25,
+        25
+      ],
+      "surface": "blueprint",
+      "button": 0,
+      "extend": true,
+      "expect": "invertive:top-frame"
+    },
+    {
+      "name": "secondary-noop",
+      "point": [
+        25,
+        25
+      ],
+      "surface": "blueprint",
+      "button": 2,
+      "extend": false,
+      "expect": "none"
+    },
+    {
+      "name": "preview-noop",
+      "point": [
+        25,
+        25
+      ],
+      "surface": "preview",
+      "button": 0,
+      "extend": false,
+      "expect": "none"
+    }
+  ],
+  "deletion": {
+    "selected": [
+      "base-frame",
+      "blocked-frame",
+      "missing"
+    ],
+    "expected": [
+      "base-frame"
+    ]
+  }
+}

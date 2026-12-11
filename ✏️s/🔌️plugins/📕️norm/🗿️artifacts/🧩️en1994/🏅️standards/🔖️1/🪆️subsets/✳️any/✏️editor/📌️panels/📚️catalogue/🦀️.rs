@@ -1,7 +1,7 @@
 //! 📚️ EN 1994 play app panel — selectable examples plus normative γ/ψ/stud tables.
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1994_checks::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1994_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_en1994_checks::{part_1_1, part_en1990};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_s_artifact_norm_en1994_model::{ActionKind, CompositeBeam, Stud};
@@ -23,7 +23,9 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables (γ_G/γ_Q, ψ factors, stud spacing limits) shared with `evaluate()`.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![partial_factors_gamma(), psi_factors_table(), stud_spacing_limits_table(), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([partial_factors_gamma(), psi_factors_table(), stud_spacing_limits_table()]);
+    tables
 }
 
 fn partial_factors_gamma() -> CatalogueTable {
@@ -135,10 +137,21 @@ fn stud_spacing_limits_table() -> CatalogueTable {
 }
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn catalogue_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
     let mut tables = reference_tables();
     tables.push(semio_s_plugin_norm_app_surface::case_catalogue_table("en1994", &<semio_s_artifact_norm_en1994_checks::case_catalogue::En1994Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::entries(), "", locale));
     tables.push(semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1994_checks::case_catalogue::En1994Cases>("EN 1994", AnnexChoice::En, "", locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+    tables
+}
+
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, windows, report)
+}
+
+pub fn render_with_cases(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow], report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let tables = catalogue_tables(locale);
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1994_checks::case_catalogue::En1994Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render

@@ -179,6 +179,15 @@ export function pythonEnvironmentOfProjectV1(workspace: string, project: string,
   return pythonEnvironmentV1({project, host, roots, manifestSha256: read("pyproject.toml"), lockSha256: read("uv.lock")});
 }
 
+/** 🔮️ A planned oracle host environment: a content-addressed directory and the pip cache every oracle environment shares, both below the dependencies partition. */
+export type PythonOracleEnvironmentV1 = Readonly<{key: string; directory: string; cache: string}>;
+
+/** 🔮️ Plans the interpreter environment a Python oracle host runs in: named by the base interpreter, the host and the declared requirement set alone, so every run, agent and case declaring the same set shares one environment and the shared pip cache instead of materialising a copy per run. */
+export function pythonOracleEnvironmentV1(roots: ToolchainRootsV1, base: string, requirements: readonly string[], host: ToolchainHostV1 = toolchainHostV1()): PythonOracleEnvironmentV1 {
+  const layout = document.python.layout, key = "oracle-" + hash(canonicalToolchainJsonV1({base, host, requirements: [...requirements].sort()})).slice(0, 16);
+  return Object.freeze({key, directory: join(roots.dependencies, ...layout.oracles.split("/"), key), cache: join(roots.dependencies, ...layout.pip.split("/"))});
+}
+
 /** 🐍️ The interpreter inside a planned Python environment, `Scripts/python.exe` on Windows and `bin/python` elsewhere; the environment's digest key makes it follow every manifest or lock change, so a stale environment is never reused. */
 export function pythonEnvironmentInterpreterV1(plan: Pick<PythonEnvironmentV1, "directory">, platform: NodeJS.Platform = process.platform): string {
   return platform === "win32" ? join(plan.directory, "Scripts", "python.exe") : join(plan.directory, "bin", "python");

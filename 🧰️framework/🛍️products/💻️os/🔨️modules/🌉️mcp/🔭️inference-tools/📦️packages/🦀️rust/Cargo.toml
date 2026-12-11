@@ -41,6 +41,7 @@ semio-os-mcp-probe-document = { path = "../../../🔬️probe-document/📦️pa
 semio-os-mcp-plugin-runtime = { path = "../../../⚙️plugin-runtime/📦️packages/🦀️rust" }
 semio-os-mcp-inference-hub = { path = "../../../🌐️inference-hub/📦️packages/🦀️rust" }
 semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust" }
+semio-os-mcp-schema = { path = "../../../📐️schema-contract/📦️packages/🦀️rust" }
 semio-os-mcp-dispatch = { path = "../../../🪝️action-dispatch/📦️packages/🦀️rust" }
 semio-os-mcp-workspace = { path = "../../../🪟️workspace-host/📦️packages/🦀️rust" }
 
@@ -51,6 +52,5 @@ semio-framework-test-fixtures = { path = "../../../../../../../🔨️modules/�
 semio-framework-trace = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 tokio = { workspace = true, features = ["full"] }
-semio-os-mcp-schema = { path = "../../../📐️schema-contract/📦️packages/🦀️rust" }
 semio-os-mcp-port = { path = "../../../🔌️channel-port/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust", features = ["testkit"] }

@@ -1,0 +1,14 @@
+{
+  "document": "layout-one",
+  "instance": 73,
+  "operation": 801,
+  "generation": 4,
+  "revisionByte": 7,
+  "action": "pickImage",
+  "wire": "pick-image",
+  "importAction": "import-media",
+  "requestId": 1279872327,
+  "accept": "image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp",
+  "multiple": false,
+  "work": 1030
+}

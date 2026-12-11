@@ -1,0 +1,661 @@
+{
+ "oracle": {
+  "tool": "anastruct",
+  "version": "1.7.1"
+ },
+ "loadNPerM": 2000.0,
+ "cases": [
+  {
+   "id": "propped-root",
+   "model": {
+    "case": "🧵️propped-root",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "beam",
+      "parent": null,
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 4.0,
+      "mass": {
+       "kg": 815.4943934760448,
+       "comX": 2.0,
+       "comY": 0,
+       "distribution": "uniform"
+      },
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "wall",
+      "bone": "beam",
+      "x": 0,
+      "y": 0,
+      "kind": "support",
+      "support": "fixed"
+     },
+     {
+      "id": "prop",
+      "bone": "beam",
+      "x": 4.0,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     }
+    ],
+    "contacts": [],
+    "supports": [
+     "wall",
+     "prop"
+    ],
+    "loads": [],
+    "scenarios": []
+   },
+   "expected": {
+    "propN": 3000.0,
+    "wallN": 5000.0,
+    "wallMomentNm": 4000.0,
+    "closedMaxDeflectionM": -0.0006796201902272652,
+    "maxAtFraction": 0.5784648345913732,
+    "reactionFyN": {
+     "0.0": 4999.999999894877,
+     "4.0": 3000.000000128988
+    },
+    "reactionMomentNm": {
+     "0.0": 3999.999999499274
+    },
+    "deflectionM": {
+     "0.0": -0.0,
+     "0.5": -9.828729913222827e-05,
+     "1.5": -0.0005169656642622437,
+     "2.0": -0.0006535467162975299,
+     "2.5": -0.0006701406758852777,
+     "3.0": -0.0005514300418649196,
+     "3.5": -0.00031273231540440184,
+     "4.0": -0.0
+    },
+    "maxDeflectionM": -0.0006796196886008168
+   }
+  },
+  {
+   "id": "propped-child",
+   "model": {
+    "case": "🧵️propped-child",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "wall",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 0.5
+     },
+     {
+      "id": "beam",
+      "parent": "wall",
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 4.0,
+      "mass": {
+       "kg": 815.4943934760448,
+       "comX": 2.0,
+       "comY": 0,
+       "distribution": "uniform"
+      },
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "wall",
+      "bone": "wall",
+      "x": 0,
+      "y": 0,
+      "kind": "support",
+      "support": "fixed"
+     },
+     {
+      "id": "prop",
+      "bone": "beam",
+      "x": 4.0,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     }
+    ],
+    "contacts": [],
+    "supports": [
+     "wall",
+     "prop"
+    ],
+    "loads": [],
+    "scenarios": []
+   },
+   "expected": {
+    "propN": 3000.0,
+    "wallN": 5000.0,
+    "wallMomentNm": 4000.0,
+    "closedMaxDeflectionM": -0.0006796201902272652,
+    "maxAtFraction": 0.5784648345913732,
+    "reactionFyN": {
+     "0.0": 4999.999999894877,
+     "4.0": 3000.000000128988
+    },
+    "reactionMomentNm": {
+     "0.0": 3999.999999499274
+    },
+    "deflectionM": {
+     "0.0": -0.0,
+     "0.5": -9.828729913222827e-05,
+     "1.5": -0.0005169656642622437,
+     "2.0": -0.0006535467162975299,
+     "2.5": -0.0006701406758852777,
+     "3.0": -0.0005514300418649196,
+     "3.5": -0.00031273231540440184,
+     "4.0": -0.0
+    },
+    "maxDeflectionM": -0.0006796196886008168
+   }
+  },
+  {
+   "id": "unsupported-parent",
+   "model": {
+    "case": "🧵️unsupported-parent",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "wall",
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 0.5
+     },
+     {
+      "id": "beam",
+      "parent": "wall",
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 4.0,
+      "mass": {
+       "kg": 815.4943934760448,
+       "comX": 2.0,
+       "comY": 0,
+       "distribution": "uniform"
+      },
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "wall",
+      "bone": "beam",
+      "x": 0,
+      "y": 0,
+      "kind": "support",
+      "support": "fixed"
+     },
+     {
+      "id": "prop",
+      "bone": "beam",
+      "x": 4.0,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     }
+    ],
+    "contacts": [],
+    "supports": [
+     "wall",
+     "prop"
+    ],
+    "loads": [],
+    "scenarios": []
+   },
+   "expected": {
+    "propN": 3000.0,
+    "wallN": 5000.0,
+    "wallMomentNm": 4000.0,
+    "closedMaxDeflectionM": -0.0006796201902272652,
+    "maxAtFraction": 0.5784648345913732,
+    "reactionFyN": {
+     "0.0": 4999.999999894877,
+     "4.0": 3000.000000128988
+    },
+    "reactionMomentNm": {
+     "0.0": 3999.999999499274
+    },
+    "deflectionM": {
+     "0.0": -0.0,
+     "0.5": -9.828729913222827e-05,
+     "1.5": -0.0005169656642622437,
+     "2.0": -0.0006535467162975299,
+     "2.5": -0.0006701406758852777,
+     "3.0": -0.0005514300418649196,
+     "3.5": -0.00031273231540440184,
+     "4.0": -0.0
+    },
+    "maxDeflectionM": -0.0006796196886008168
+   }
+  },
+  {
+   "id": "two-span",
+   "model": {
+    "case": "🧵️two-span",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "beam",
+      "parent": null,
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 7.0,
+      "mass": {
+       "kg": 1427.1151885830784,
+       "comX": 3.5,
+       "comY": 0,
+       "distribution": "uniform"
+      },
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "left",
+      "bone": "beam",
+      "x": 0,
+      "y": 0,
+      "kind": "support",
+      "support": "pin"
+     },
+     {
+      "id": "middle",
+      "bone": "beam",
+      "x": 3.0,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     },
+     {
+      "id": "right",
+      "bone": "beam",
+      "x": 7.0,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     }
+    ],
+    "contacts": [],
+    "supports": [
+     "left",
+     "middle",
+     "right"
+    ],
+    "loads": [],
+    "scenarios": []
+   },
+   "expected": {
+    "supportMomentNm": 3250.0,
+    "leftN": 1916.6666666666667,
+    "middleN": 8895.833333333334,
+    "rightN": 3187.5,
+    "reactionFyN": {
+     "0.0": 1916.6666668391554,
+     "3.0": 8895.833332952578,
+     "7.0": 3187.50000009872
+    },
+    "reactionMomentNm": {},
+    "deflectionM": {
+     "0.0": -0.0,
+     "0.5": -6.807778293292396e-05,
+     "1.5": -6.892875522187121e-05,
+     "2.0": -6.807778287948981e-06,
+     "2.5": 4.254861434453872e-05,
+     "3.0": -0.0,
+     "3.5": -0.00019880840051473262,
+     "4.0": -0.00046718378547657503,
+     "4.5": -0.0007036477096789975,
+     "5.0": -0.0008373567302429817,
+     "5.5": -0.0008281024066174724,
+     "6.0": -0.0006663113005784416,
+     "6.5": -0.0003730449762288895,
+     "7.0": -0.0
+    },
+    "maxDeflectionM": -0.0008519163342099305
+   }
+  },
+  {
+   "id": "released-bearing",
+   "model": {
+    "case": "🧵️released-bearing",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "beam",
+      "parent": null,
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 4.0,
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     },
+     {
+      "id": "arm",
+      "parent": "beam",
+      "x": 2.0,
+      "y": 0,
+      "angleDeg": 90,
+      "lengthM": 1.5,
+      "joint": "fixed",
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "bearing-l",
+      "bone": "beam",
+      "x": 0,
+      "y": 0,
+      "kind": "contact",
+      "support": "pin",
+      "footprintLengthM": 0.3,
+      "footprintWidthM": 0.12
+     },
+     {
+      "id": "bearing-r",
+      "bone": "beam",
+      "x": 4.0,
+      "y": 0,
+      "kind": "contact",
+      "support": "pin",
+      "footprintLengthM": 0.3,
+      "footprintWidthM": 0.12
+     },
+     {
+      "id": "sling",
+      "bone": "arm",
+      "x": 1.5,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 90
+     }
+    ],
+    "contacts": [
+     "bearing-l",
+     "bearing-r",
+     "sling"
+    ],
+    "supports": [
+     "sling"
+    ],
+    "loads": [
+     {
+      "id": "point",
+      "bone": "beam",
+      "at": {
+       "x": 1.0,
+       "y": 0
+      },
+      "fxN": 0,
+      "fyN": -3200.0
+     }
+    ],
+    "scenarios": []
+   },
+   "expected": {
+    "leftN": 1599.9999999275897,
+    "slingN": 1600.0000001272701,
+    "continuousRightN": -291.6275043076603,
+    "handLeftN": 1600.0,
+    "handSlingN": 1600.0
+   }
+  },
+  {
+   "id": "frame-with-slings",
+   "model": {
+    "case": "🧵️frame-with-slings",
+    "gravityMS2": 9.81,
+    "dynamics": "quasi-static",
+    "kind": "structural",
+    "materials": [
+     {
+      "id": "steel",
+      "elasticModulusPa": 210000000000.0
+     }
+    ],
+    "root": {
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0
+    },
+    "bones": [
+     {
+      "id": "beam",
+      "parent": null,
+      "x": 0.0,
+      "y": 0,
+      "angleDeg": 0,
+      "lengthM": 4.0,
+      "mass": {
+       "kg": 815.4943934760448,
+       "comX": 2.0,
+       "comY": 0,
+       "distribution": "uniform"
+      },
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     },
+     {
+      "id": "arm-1",
+      "parent": "beam",
+      "x": 1.0,
+      "y": 0,
+      "angleDeg": 90,
+      "lengthM": 1.5,
+      "joint": "fixed",
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     },
+     {
+      "id": "arm-2",
+      "parent": "beam",
+      "x": 3.0,
+      "y": 0,
+      "angleDeg": 90,
+      "lengthM": 1.5,
+      "joint": "fixed",
+      "section": {
+       "areaM2": 0.00285,
+       "secondMomentM4": 1.943e-05,
+       "extremeFibreM": 0.1,
+       "material": "steel"
+      }
+     }
+    ],
+    "anchors": [
+     {
+      "id": "left",
+      "bone": "beam",
+      "x": 0,
+      "y": 0,
+      "kind": "contact",
+      "support": "contact",
+      "normalDeg": 90,
+      "frictionCoefficient": 0
+     },
+     {
+      "id": "right",
+      "bone": "beam",
+      "x": 4.0,
+      "y": 0,
+      "kind": "contact",
+      "support": "contact",
+      "normalDeg": 90,
+      "frictionCoefficient": 0
+     },
+     {
+      "id": "sling-1",
+      "bone": "arm-1",
+      "x": 1.5,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 60.0
+     },
+     {
+      "id": "sling-2",
+      "bone": "arm-2",
+      "x": 1.5,
+      "y": 0,
+      "kind": "support",
+      "support": "roller",
+      "normalDeg": 120.0
+     }
+    ],
+    "contacts": [
+     "left",
+     "right"
+    ],
+    "supports": [
+     "sling-1",
+     "sling-2"
+    ],
+    "loads": [
+     {
+      "id": "wind",
+      "bone": "arm-1",
+      "at": {
+       "x": 1.0,
+       "y": 0.75
+      },
+      "fxN": 1000.0,
+      "fyN": 0
+     }
+    ],
+    "scenarios": []
+   },
+   "expected": {
+    "leftN": 2561.2314641186967,
+    "rightN": 1320.206060421653,
+    "sling1N": 1377.8531533559544,
+    "sling2N": 3377.8531535784023,
+    "sling1AlongNormal": true
+   }
+  }
+ ]
+}

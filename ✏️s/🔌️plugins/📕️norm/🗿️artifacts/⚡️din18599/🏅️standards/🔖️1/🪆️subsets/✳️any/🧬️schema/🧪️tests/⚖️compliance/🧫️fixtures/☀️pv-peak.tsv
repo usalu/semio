@@ -1,0 +1,10 @@
+case	area_m2	cell	year	expected_mean_kw
+mono_2016	20	mono	2016	2.43
+mono_2017	20	mono	2017	3.276
+poly_2016	20	poly	2016	2.25
+poly_2017	20	poly	2017	2.988
+worked_project	66	mono	2017	10.8108
+bad_year	20	mono	0	invalid
+negative_area	-20	mono	2017	invalid
+nonfinite_area	inf	poly	2017	invalid
+zero_area	0	poly	2017	invalid

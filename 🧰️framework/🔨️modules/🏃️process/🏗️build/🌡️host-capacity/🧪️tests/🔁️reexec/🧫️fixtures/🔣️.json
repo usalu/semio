@@ -1,0 +1,44 @@
+{
+ "_comment": "The installation root of each platform, as the native door lays it out: below the home on unix, below LOCALAPPDATA on Windows; derived from the installation schema, so the vector names the expected result only.",
+ "cases": [
+  {
+   "name": "linux",
+   "platform": "linux",
+   "home": "/home/dev",
+   "environment": {},
+   "root": "/home/dev/.local/share/semio/repo"
+  },
+  {
+   "name": "macos",
+   "platform": "darwin",
+   "home": "/Users/dev",
+   "environment": {
+    "LOCALAPPDATA": "/ignored"
+   },
+   "root": "/Users/dev/.local/share/semio/repo"
+  },
+  {
+   "name": "windows",
+   "platform": "win32",
+   "home": "C:\\Users\\dev",
+   "environment": {
+    "LOCALAPPDATA": "C:\\Users\\dev\\AppData\\Local"
+   },
+   "root": "C:\\Users\\dev\\AppData\\Local\\Semio\\repo"
+  },
+  {
+   "name": "windows without LOCALAPPDATA",
+   "platform": "win32",
+   "home": "C:\\Users\\dev",
+   "environment": {},
+   "root": null
+  },
+  {
+   "name": "relative home",
+   "platform": "linux",
+   "home": "home/dev",
+   "environment": {},
+   "root": null
+  }
+ ]
+}

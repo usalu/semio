@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "admitted": "layout-a",
+      "current": "layout-a",
+      "allowed": true
+    },
+    {
+      "admitted": "layout-a",
+      "current": "layout-b",
+      "allowed": false
+    },
+    {
+      "admitted": "layout-a",
+      "current": "",
+      "allowed": false
+    },
+    {
+      "admitted": "",
+      "current": "",
+      "allowed": false
+    }
+  ]
+}

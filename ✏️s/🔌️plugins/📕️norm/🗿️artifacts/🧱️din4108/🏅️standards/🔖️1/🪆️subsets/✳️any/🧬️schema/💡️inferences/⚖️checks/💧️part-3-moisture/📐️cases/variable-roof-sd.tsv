@@ -1,0 +1,12 @@
+figure	wet_rh_pct	wet_sd_m	dry_rh_pct	dry_sd_m	room_r	total_r	wet	dry	room_fraction
+11	88	0.5	23	2	0.2	1	pass	pass	pass
+11	92	0.5	27	10	1	5	pass	pass	pass
+11	90	0.51	25	10.01	1.001	5	fail	fail	fail
+11	87.99	0.2	25	1.99	0	4	unverified	fail	pass
+11	90		27.01	5	3	2	unverified	unverified	unverified
+8	90	1	25	4			pass	pass	-
+8	90	1.01	25	3.99			fail	fail	-
+14	90	0	25	20			pass	pass	-
+14	90	-0.1	25	-1			unverified	unverified	-
+12	90	0.3	25	4	0.1	1	unverified	unverified	-
+11	90	0.5	25	3	0.14	0.7	pass	pass	pass

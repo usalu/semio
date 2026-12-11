@@ -214,6 +214,10 @@ macro_rules! retained_load_owner {
                 bounded_window_config_preparation_factory::<Self>()
             }
 
+            fn native_pair_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_plugin_window_config::window_config_native_pair_demands::<Self::State>())}
+fn admit_native_pair(pack:&[u8],spr:&[u8],pack_limits:protocol::PackLimits,history_limits:semio_os_store_codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits,native:&mut semio_framework_value::NativeDecodeControl<'_>,grant:semio_framework_value::RetainedCloneGrant,output:&mut Option<Box<dyn semio_plugin_window_config::WindowConfigNativePairReceiving<Self::State>>>)->Result<semio_framework_value::RetainedCloneProgress,semio_os_store_codec_registry::native_snapshot::OriginalArtifactPairFailure>{semio_plugin_window_config::admit_window_config_native_pair::<Self::State>(pack,spr,pack_limits,history_limits,native,grant,output)}
+fn native_operation_wire()->semio_os_store_operation_wire::ArtifactOperationWire<Self::Mutation>{semio_os_store_operation_wire::original_edit::with_original_edit_message(semio_os_store_operation_wire::ArtifactOperationWire::canonical().with_original_receiving().with_original_target(|operation|Some(operation)))}
+fn store_disposer_birth()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_window_config::bounded_window_config_store_disposer_birth::<Self>()}
             fn build_store_disposer() -> Box<dyn ArtifactOwnedDisposer<store::ConfigStore<Self::State, Self::Mutation>>> {
                 bounded_window_config_store_disposer::<Self>()
             }
@@ -248,6 +252,10 @@ impl WindowConfigOwner for IdentityWindowOwner {
         bounded_window_config_preparation_factory::<Self>()
     }
 
+    fn native_pair_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_plugin_window_config::window_config_native_pair_demands::<Self::State>())}
+fn admit_native_pair(pack:&[u8],spr:&[u8],pack_limits:protocol::PackLimits,history_limits:semio_os_store_codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits,native:&mut semio_framework_value::NativeDecodeControl<'_>,grant:semio_framework_value::RetainedCloneGrant,output:&mut Option<Box<dyn semio_plugin_window_config::WindowConfigNativePairReceiving<Self::State>>>)->Result<semio_framework_value::RetainedCloneProgress,semio_os_store_codec_registry::native_snapshot::OriginalArtifactPairFailure>{semio_plugin_window_config::admit_window_config_native_pair::<Self::State>(pack,spr,pack_limits,history_limits,native,grant,output)}
+fn native_operation_wire()->semio_os_store_operation_wire::ArtifactOperationWire<Self::Mutation>{semio_os_store_operation_wire::original_edit::with_original_edit_message(semio_os_store_operation_wire::ArtifactOperationWire::canonical().with_original_receiving().with_original_target(|operation|Some(operation)))}
+fn store_disposer_birth()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_window_config::bounded_window_config_store_disposer_birth::<Self>()}
     fn build_store_disposer() -> Box<dyn ArtifactOwnedDisposer<store::ConfigStore<Self::State, Self::Mutation>>> {
         bounded_window_config_store_disposer::<Self>()
     }

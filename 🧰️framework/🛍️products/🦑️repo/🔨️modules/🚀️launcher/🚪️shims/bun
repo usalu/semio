@@ -1,0 +1,38 @@
+#!/bin/sh
+# 🚪️ The managed bun entry for POSIX shells: inside a checkout every start runs the Bun that the checkout's `package.json` pins (`packageManager`), from any directory, because `bunfig.toml` and its runtime guard are read only in the directory a Bun starts in; outside a checkout it hands over to the next `bun` on the PATH.
+self=$(cd "$(dirname "$0")" && pwd -P)
+here=${SEMIO_WORKSPACE_ROOT:-${REPO_ROOT:-$PWD}}
+root=
+level=0
+while [ "$level" -lt 32 ] && [ -n "$here" ]; do
+  if [ -f "$here/package.json" ] && [ -n "$(ls "$here"/*project.json 2>/dev/null)" ] && grep -q '"workspaces"' "$here/package.json"; then root=$here; break; fi
+  parent=$(dirname "$here")
+  [ "$parent" = "$here" ] && break
+  here=$parent
+  level=$((level + 1))
+done
+if [ -z "$root" ]; then
+  rest=
+  oldifs=$IFS
+  IFS=:
+  for directory in $PATH; do
+    [ -n "$directory" ] && [ "$(cd "$directory" 2>/dev/null && pwd -P)" = "$self" ] && continue
+    rest=${rest:+$rest:}$directory
+  done
+  IFS=$oldifs
+  next=$(PATH=$rest command -v bun)
+  if [ -n "$next" ]; then PATH=$rest exec "$next" "$@"; fi
+  printf '%s\n%s\n' "bun was not found on the PATH." "bun wurde im PATH nicht gefunden." >&2
+  exit 127
+fi
+pin=$(sed -n 's/^[[:space:]]*"packageManager"[[:space:]]*:[[:space:]]*"bun@\([^"]*\)".*/\1/p' "$root/package.json" | head -n 1)
+for candidate in "$root"/.cache/b/t/m/bun/*/bun; do
+  [ -x "$candidate" ] || continue
+  [ "$("$candidate" --version 2>/dev/null)" = "$pin" ] || continue
+  PATH=$(dirname "$candidate"):$PATH
+  export PATH
+  exec "$candidate" "$@"
+done
+if command -v repo >/dev/null 2>&1; then exec repo tools exec --light bun -- "$@"; fi
+printf '%s\n%s\n' "The pinned bun $pin is not provisioned and no repo launcher is on the PATH; run: bash \"$root/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🐚️.sh\"" "Das gepinnte bun $pin ist nicht bereitgestellt und kein repo-Starter liegt im PATH; starte: bash \"$root/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🐚️.sh\"" >&2
+exit 2

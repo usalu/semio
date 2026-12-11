@@ -148,6 +148,9 @@ impl HeadlessWorkspace {
 
     /// 🗿️ The body and the schema are both answerable for a hub document: the body from the [Design notes](README.md#source-notes-159).
     pub(crate) fn read_artifact_resource(&self, artifact_id: &str, suffix: Option<&str>, uri: &str) -> Result<Vec<ResourceContent>, GatewayError> {
+        if !semio_os_mcp_schema::schema::is_artifact_id(artifact_id) {
+            return Err(semio_os_mcp_schema::schema::invalid_artifact_id(artifact_id));
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if suffix == Some("validation") {
             let body = self.validate_artifact(artifact_id, &semio_os_mcp_port::channel_port::ActivationScope::detached())?;

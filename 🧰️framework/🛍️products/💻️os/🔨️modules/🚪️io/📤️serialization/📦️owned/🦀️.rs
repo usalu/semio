@@ -82,14 +82,12 @@ pub struct OwnedSerializerRefusal {
 /// 🎟️ Declares constructor demand before any allocation or transfer into a job.
 #[derive(Clone,Copy)]
 pub struct OwnedSerializerFactory {
- pub id:&'static str,
  pub demand:fn(&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>,
  pub admit:fn(OwnedSerializerRequest,RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>,
 }
 
-/// 🪪 Serializer factories are one registration when their explicit `id` is equal, never by function address.
 pub(super) fn same_owned_serializer(left:Option<OwnedSerializerFactory>,right:Option<OwnedSerializerFactory>)->bool{
- match(left,right){(None,None)=>true,(Some(left),Some(right))=>left.id==right.id,_=>false}
+ match(left,right){(None,None)=>true,(Some(left),Some(right))=>std::ptr::fn_addr_eq(left.demand,right.demand)&&std::ptr::fn_addr_eq(left.admit,right.admit),_=>false}
 }
 
 impl IoEntry {

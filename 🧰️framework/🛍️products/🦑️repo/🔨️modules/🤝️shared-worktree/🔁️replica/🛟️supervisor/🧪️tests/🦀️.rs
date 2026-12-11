@@ -140,3 +140,16 @@ fn the_history_keeps_the_first_start_of_each_digest_and_the_refusals_and_is_clos
     fs::write(code_directory(&root).join("history.json"), "{\"version\":1}").unwrap();
     assert_eq!(History::read(&root), History::default());
 }
+
+#[test]
+fn an_order_file_gets_the_verdict_of_the_fixture() {
+    let (fixture, mut root) = (fixture(), ROOT.clone());
+    root["$ref"] = json!("#/definitions/DirectiveCase");
+    let check = OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap();
+    for case in fixture["directive"].as_array().unwrap() {
+        check.validate_json(&case.to_string()).unwrap();
+        let content = case["present"].as_bool().unwrap().then(|| &case["content"]);
+        let got = match directive_verdict(content, case["originId"].as_str().unwrap(), case["handled"].as_u64().unwrap()) { Directive::Idle => "idle", Directive::Due => "due", Directive::RefusedShape => "refused-shape", Directive::RefusedOrigin => "refused-origin" };
+        assert_eq!(got, case["expected"].as_str().unwrap(), "{case}");
+    }
+}

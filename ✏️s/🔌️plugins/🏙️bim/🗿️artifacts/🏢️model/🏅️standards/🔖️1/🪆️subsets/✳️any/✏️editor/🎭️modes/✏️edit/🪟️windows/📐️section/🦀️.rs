@@ -106,7 +106,7 @@ fn render_over_requested(snapshot: &ModelSnapshot, inference: &ModelInference, c
     let name = semio_plugin::surface_name(locale, "Section", "Schnitt");
     match requests {
         Some(requests) => {
-            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
+            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() };
             semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, name, None, requests)
         }
         None => canvas_surface(SURFACE_ID, config.viewport, framing, &records, name),

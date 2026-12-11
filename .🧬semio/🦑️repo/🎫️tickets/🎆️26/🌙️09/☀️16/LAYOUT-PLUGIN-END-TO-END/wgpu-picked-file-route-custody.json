@@ -1,0 +1,22 @@
+{
+  "schema": "semio.wgpu.picked-file-route-custody/v1",
+  "cases": [
+    {
+      "name": "failed-range-read",
+      "read": "failure",
+      "release": "failure",
+      "expected": {
+        "releaseCalls": 1,
+        "error": "read-failed"
+      }
+    },
+    {
+      "name": "successful-route",
+      "read": "success",
+      "expected": {
+        "releaseCalls": 0,
+        "outcome": "routed"
+      }
+    }
+  ]
+}

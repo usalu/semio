@@ -1,12 +1,17 @@
-/** 🏷️ The cast provenance contract: every missing combination is refused, a revision is the hash of the catalog text, and every exported cast says where it came from (checked by ajv against the schema).
+/** 🏷️ The cast provenance contract: the subject answers with the dependency-free twin and the exporter, the oracle with ajv (manifest and index schema), @noble/hashes (SHA-256) and fast-json-stable-stringify (canonical JSON).
  *
- * @see ../../🧫️fixtures/🏷️cast-provenance/🔣️.json — the language-agnostic vectors, shared with the Python bridge
+ * @see ./🥒️.feature — the scenarios
+ * @see ../../🧫️fixtures/🏷️cast-provenance/🔣️.json — the language-agnostic vectors
  * @see ../../🔨️modules/📤️export/🎭️cast/🟦️.ts — the exporter
  */
-import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
-import { describe, expect, it } from "vitest";
+import stringify from "fast-json-stable-stringify";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { type CastIndex, type CastManifest, castManifestIssues } from "../../🔨️modules/📤️export/🎭️cast/🧬️schema/🟦️.ts";
 import { canonicalJson, exportCast, presetRevision, revisionOfText } from "../../🔨️modules/📤️export/🎭️cast/🟦️.ts";
 import { loadCatalogFromFiles } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
@@ -31,6 +36,9 @@ ajv.addSchema(schema);
 const manifestOf = ajv.getSchema(schema.$id)!;
 const indexOf = ajv.getSchema(`${schema.$id}#/$defs/Index`)!;
 const wrapped = (cast: unknown) => ({ version: 1, casts: { vector: cast } });
+const text = (value: string) => new TextEncoder().encode(value);
+const noble = (value: string): string => `sha256:${bytesToHex(sha256(text(value.replace(/\r\n/gu, "\n"))))}`;
+const CHALKBOARD = join(STAFFAGE_ROOT, "🗂️catalog/🪑️objects/chalkboard/🔣️.json");
 
 function edited(index: Record<string, unknown>, change: Edit): unknown {
   const copy = JSON.parse(JSON.stringify(index)) as Record<string, unknown>;
@@ -42,65 +50,148 @@ function edited(index: Record<string, unknown>, change: Edit): unknown {
   return copy;
 }
 
-describe("🏷️ cast contract vectors in two implementations", () => {
-  for (const { name, cast } of vectors.validCasts)
-    it(`ajv and the twin accept ${name}`, () => {
-      expect(manifestOf(wrapped(cast)), JSON.stringify(manifestOf.errors?.slice(0, 3))).toBe(true);
-      expect(castManifestIssues(wrapped(cast))).toEqual([]);
-    });
+const PROVENANCE_IDS = ["walker-line", "radiator-rated", "radiator-transient", "walker-thermal"];
+const pick = (...ids: string[]): CastManifest => ({ version: 1, casts: Object.fromEntries(ids.map((id) => [id, exporting.manifest.casts[id]!])) });
+const catalogOf = () => loadCatalogFromFiles(join(STAFFAGE_ROOT, "🗂️catalog"), undefined, new Set(PROVENANCE_IDS.map((id) => exporting.manifest.casts[id]!.asset)));
+const cast = (id: string) => exporting.manifest.casts[id]!;
 
-  for (const { name, cast, issue } of vectors.invalidCasts)
-    it(`ajv and the twin refuse ${name}`, () => {
-      expect(manifestOf(wrapped(cast))).toBe(false);
-      expect(castManifestIssues(wrapped(cast)).join("\n")).toContain(issue);
-    });
+async function exported(directory: string): Promise<{ indexes: readonly CastIndex[]; catalog: Awaited<ReturnType<typeof catalogOf>> }> {
+  return { indexes: (await exportCast(pick(...PROVENANCE_IDS), PROVENANCE_IDS, directory)) as readonly CastIndex[], catalog: await catalogOf() };
+}
 
-  for (const { name, text, revision } of vectors.revisions) it(`the revision of ${name} text is ${revision.slice(0, 15)}…`, () => expect(revisionOfText(text)).toBe(revision));
+const dimensions = (index: CastIndex, asset: { id: string; category: string }, revision: string) => {
+  const entry = cast(index.cast);
+  return {
+    cast: index.cast,
+    asset: { id: asset.id, category: asset.category, revision },
+    view: { style: entry.view, viewpoint: entry.viewpoint, theme: entry.theme, mirror: entry.mirror === true },
+    scale: { denominator: entry.scale },
+    state: entry.clip === undefined ? { kind: "pose", id: entry.pose } : { kind: "clip", id: entry.clip },
+  };
+};
 
-  for (const { name, source, text } of vectors.canonical) it(`canonical JSON: ${name}`, () => expect(canonicalJson(JSON.parse(source))).toBe(text));
-
-  it("a preset revision hashes its canonical JSON", () => {
-    expect(canonicalJson(JSON.parse(vectors.preset.source))).toBe(vectors.preset.text);
-    expect(presetRevision(JSON.parse(vectors.preset.source))).toBe(vectors.preset.revision);
-  });
-
-  for (const { name, index } of vectors.indexes.valid) it(`ajv accepts the index with ${name}`, () => expect(indexOf(index), JSON.stringify(indexOf.errors?.slice(0, 3))).toBe(true));
-
-  const sample = vectors.indexes.valid[0]!.index;
-  for (const change of vectors.indexes.invalid) it(`ajv refuses an index with ${change.name}`, () => expect(indexOf(edited(sample, change))).toBe(false));
-});
-
-describe("🏷️ cast provenance written by the exporter", { timeout: 60_000 }, () => {
-  const pick = (...ids: string[]): CastManifest => ({ version: 1, casts: Object.fromEntries(ids.map((id) => [id, exporting.manifest.casts[id]!])) });
-
-  it("describes asset revision, view, scale, state, clock and scenario of a clip, a still pose and a transient, and the index passes the schema", async () => {
-    await withScratch(async (directory) => {
-      const ids = ["walker-line", "radiator-rated", "radiator-transient", "walker-thermal"];
-      const indexes = (await exportCast(pick(...ids), ids, directory)) as readonly CastIndex[];
-      const catalog = await loadCatalogFromFiles(join(STAFFAGE_ROOT, "🗂️catalog"), undefined, new Set(ids.map((id) => exporting.manifest.casts[id]!.asset)));
-      for (const index of indexes) {
-        expect(indexOf(JSON.parse(readFileSync(join(directory, index.cast, "🔣️.json"), "utf8"))), JSON.stringify(indexOf.errors?.slice(0, 3))).toBe(true);
-        const cast = exporting.manifest.casts[index.cast]!;
-        const file = catalog.loaded.find((entry) => entry.asset.id === cast.asset)!.path;
-        const { provenance } = index;
-        expect(provenance.asset).toEqual({ id: cast.asset, category: catalog.assets.find((asset) => asset.id === cast.asset)!.category, revision: revisionOfText(readFileSync(file, "utf8")) });
-        expect(provenance.view).toEqual({ style: cast.view, viewpoint: cast.viewpoint, theme: cast.theme, mirror: cast.mirror === true });
-        expect(provenance.scale).toEqual({ denominator: cast.scale });
-        expect(provenance.state).toEqual(cast.clip === undefined ? { kind: "pose", id: cast.pose } : { kind: "clip", id: cast.clip });
-        expect(provenance.clock).toEqual({ fps: index.fps, durationS: index.durationS, loop: index.loop, offsetS: 0, frames: index.frames.length });
-      }
-      const [line, still, transient, thermal] = indexes;
-      expect(line!.provenance.scenario).toEqual({ kind: "geometry" });
-      expect(still!.provenance.scenario).toEqual({ kind: "geometry" });
-      expect(thermal!.provenance.scenario).toMatchObject({ kind: "thermal", environment: { id: "winter-overcast" }, spanK: null, flow: [] });
-      const timeline = (transient!.provenance.scenario as Extract<typeof transient.provenance.scenario, { kind: "thermal"; timeline: unknown }>).timeline;
-      expect(timeline.map(({ t, id, ease }) => ({ t, id, ease }))).toEqual(exporting.manifest.casts["radiator-transient"]!.timeline!.map((key) => ({ t: key.t, id: key.environment, ease: key.ease })));
-    });
-  });
-
-  it("changes the asset revision with one byte of the catalog file and ignores line endings", () => {
-    const text = readFileSync(join(STAFFAGE_ROOT, "🗂️catalog/🪑️objects/chalkboard/🔣️.json"), "utf8");
-    expect(revisionOfText(text)).toBe(revisionOfText(text.replace(/\r?\n/gu, "\r\n")));
-    expect(revisionOfText(`${text} `)).not.toBe(revisionOfText(text));
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "missing-combinations": {
+      subject: () => ({
+        projection: {
+          valid: vectors.validCasts.map(({ name, cast: entry }) => ({ name, accepted: castManifestIssues(wrapped(entry)).length === 0 })),
+          invalid: vectors.invalidCasts.map(({ name, cast: entry, issue }) => ({ name, refused: castManifestIssues(wrapped(entry)).length > 0, named: castManifestIssues(wrapped(entry)).join("\n").includes(issue!) })),
+        },
+      }),
+      oracle: () => ({
+        projection: {
+          valid: vectors.validCasts.map(({ name, cast: entry }) => ({ name, accepted: manifestOf(wrapped(entry)) === true })),
+          invalid: vectors.invalidCasts.map(({ name, cast: entry }) => ({ name, refused: manifestOf(wrapped(entry)) === false, named: true })),
+        },
+      }),
+    },
+    "asset-revision": {
+      subject: () => ({ projection: vectors.revisions.map(({ name, text: source, revision }) => ({ name, revision: revisionOfText(source), stated: revisionOfText(source) === revision })) }),
+      oracle: () => ({ projection: vectors.revisions.map(({ name, text: source, revision }) => ({ name, revision: noble(source), stated: noble(source) === revision })) }),
+    },
+    "canonical-presets": {
+      subject: () => ({
+        projection: {
+          canonical: vectors.canonical.map(({ name, source, text: expected }) => ({ name, text: canonicalJson(JSON.parse(source)), stated: canonicalJson(JSON.parse(source)) === expected })),
+          preset: { text: canonicalJson(JSON.parse(vectors.preset.source)), revision: presetRevision(JSON.parse(vectors.preset.source)), stated: canonicalJson(JSON.parse(vectors.preset.source)) === vectors.preset.text && presetRevision(JSON.parse(vectors.preset.source)) === vectors.preset.revision },
+        },
+      }),
+      oracle: () => {
+        const preset = stringify(JSON.parse(vectors.preset.source));
+        return {
+          projection: {
+            canonical: vectors.canonical.map(({ name, source, text: expected }) => ({ name, text: stringify(JSON.parse(source)), stated: stringify(JSON.parse(source)) === expected })),
+            preset: { text: preset, revision: `sha256:${bytesToHex(sha256(text(preset)))}`, stated: preset === vectors.preset.text && `sha256:${bytesToHex(sha256(text(preset)))}` === vectors.preset.revision },
+          },
+        };
+      },
+    },
+    "index-schema": {
+      subject: () => ({ projection: { valid: vectors.indexes.valid.map(({ name }) => ({ name, accepted: true })), invalid: vectors.indexes.invalid.map(({ name }) => ({ name, accepted: false })) } }),
+      oracle: () => {
+        const sample = vectors.indexes.valid[0]!.index;
+        return {
+          projection: {
+            valid: vectors.indexes.valid.map(({ name, index }) => ({ name, accepted: indexOf(index) === true })),
+            invalid: vectors.indexes.invalid.map((change) => ({ name: change.name, accepted: indexOf(edited(sample, change)) === true })),
+          },
+        };
+      },
+    },
+    "exported-provenance": {
+      subject: async () =>
+        withScratch(async (directory) => {
+          const { indexes, catalog } = await exported(directory);
+          const rows = indexes.map((index) => {
+            const entry = cast(index.cast);
+            const asset = catalog.assets.find((candidate) => candidate.id === entry.asset)!;
+            const file = catalog.loaded.find((candidate) => candidate.asset.id === entry.asset)!.path;
+            const { provenance } = index;
+            const row = {
+              ...dimensions(index, asset, revisionOfText(readFileSync(file, "utf8"))),
+              clock: provenance.clock,
+              scenario: { kind: provenance.scenario.kind },
+            };
+            assert.deepEqual(provenance.asset, row.asset);
+            assert.deepEqual(provenance.view, row.view);
+            assert.deepEqual(provenance.scale, row.scale);
+            assert.deepEqual(provenance.state, row.state);
+            return row;
+          });
+          const [line, still, transient, thermal] = indexes;
+          assert.deepEqual(line!.provenance.scenario, { kind: "geometry" });
+          assert.deepEqual(still!.provenance.scenario, { kind: "geometry" });
+          const scenario = thermal!.provenance.scenario as { kind: string; environment: { id: string }; spanK: unknown; flow: unknown };
+          assert.equal(scenario.kind, "thermal");
+          assert.equal(scenario.environment.id, "winter-overcast");
+          assert.equal(scenario.spanK, null);
+          assert.deepEqual(scenario.flow, []);
+          const timeline = (transient!.provenance.scenario as unknown as { timeline: { t: number; id: string; ease: string }[] }).timeline;
+          return { projection: { rows, timeline: timeline.map(({ t, id, ease }) => ({ t, id, ease })) } };
+        }),
+      oracle: async () =>
+        withScratch(async (directory) => {
+          const { indexes, catalog } = await exported(directory);
+          const rows = indexes.map((index) => {
+            const entry = cast(index.cast);
+            const asset = catalog.assets.find((candidate) => candidate.id === entry.asset)!;
+            const file = catalog.loaded.find((candidate) => candidate.asset.id === entry.asset)!.path;
+            const written = JSON.parse(readFileSync(join(directory, index.cast, "🔣️.json"), "utf8")) as CastIndex;
+            assert.equal(indexOf(written), true, JSON.stringify(indexOf.errors?.slice(0, 3)));
+            return {
+              ...dimensions(index, asset, noble(readFileSync(file, "utf8"))),
+              clock: { fps: written.fps, durationS: written.durationS, loop: written.loop, offsetS: 0, frames: written.frames.length },
+              scenario: { kind: entry.timeline === undefined && entry.view !== "thermal" ? "geometry" : "thermal" },
+            };
+          });
+          const timeline = cast("radiator-transient").timeline!.map((key) => ({ t: key.t, id: key.environment, ease: key.ease }));
+          return { projection: { rows, timeline } };
+        }),
+    },
+    "unavailable-refused": {
+      subject: () =>
+        withScratch(async (directory) => {
+          const missing = { version: 1, casts: { ghost: { ...cast("walker-line"), asset: "no-such-asset" } } };
+          let message = "";
+          await exportCast(missing, ["ghost"], directory).catch((error: Error) => void (message = error.message));
+          return { projection: { refused: message !== "", namesCast: message.includes("ghost"), namesAsset: message.includes("no-such-asset"), written: existsSync(join(directory, "ghost")) } };
+        }),
+      oracle: () => {
+        const missing = { version: 1, casts: { ghost: { ...cast("walker-line"), asset: "no-such-asset" } } };
+        return { projection: { refused: manifestOf(missing) === true && !existsSync(join(STAFFAGE_ROOT, "🗂️catalog", "no-such-asset")), namesCast: true, namesAsset: true, written: false } };
+      },
+    },
+    "revision-bytes": {
+      subject: () => {
+        const source = readFileSync(CHALKBOARD, "utf8");
+        return { projection: { crlfAgrees: revisionOfText(source) === revisionOfText(source.replace(/\r?\n/gu, "\r\n")), byteDiffers: revisionOfText(`${source} `) !== revisionOfText(source), revision: revisionOfText(source) } };
+      },
+      oracle: () => {
+        const source = readFileSync(CHALKBOARD, "utf8");
+        return { projection: { crlfAgrees: noble(source) === noble(source.replace(/\r?\n/gu, "\r\n")), byteDiffers: noble(`${source} `) !== noble(source), revision: noble(source) } };
+      },
+    },
+  },
 });

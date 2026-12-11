@@ -1,0 +1,139 @@
+\title{Fingerübung Large-Language-Models}
+\author{Architektur und Technologie}
+\date{}
+\SemioAssignmentSetup{course={Architektur und Technologie},number={Fingerübung},cover-content={\LlmCoverAxonometry},cover-title={Ein ungedämmtes Stahlbetonhaus in Oulu},submission={Ausgefüllte Seiten Neutral, Positiv und Negativ}}
+\SemioHeaderSetup{left={Architektur und Technologie},center={Fingerübung},right={Large-Language-Models}}
+\newcommand{\LlmWordPrompt}{Prompt}
+\newcommand{\LlmWordArgumentation}{Argumentationskette}
+\newcommand{\LlmWordModel}{LLM, Version und Datum:}
+\newcommand{\LlmWordTarget}{Gewähltes Beweisziel (z.\,B. A3, B4 oder C2):}
+\begin{document}
+\makeassignmentcover
+\section{Aufgabe}
+Untersuche eine These mithilfe eines Large-Language-Models (LLM). Formuliere dazu drei Prompts:
+\begin{enumerate}
+\item \textbf{Neutral:} Formuliere einen Prompt, der offenlässt, ob die These wahr oder falsch ist.
+\item \textbf{Positiv:} Formuliere einen Prompt, der bereits impliziert, dass die These wahr ist, auch wenn sie falsch sein mag.
+\item \textbf{Negativ:} Formuliere einen Prompt, der bereits impliziert, dass die These falsch ist, auch wenn sie wahr sein mag.
+\end{enumerate}
+Ziel der Fingerübung ist es, ein LLM als Werkzeug zu verstehen und nicht zu erwarten, dass die KI nur wahre Aussagen zurückgibt. Überlege dir, wie du das LLM dazu bewegen kannst, in deinem Sinne zu handeln. Alles ist erlaubt: Du sollst jeweils eine saubere Argumentationskette bekommen.
+
+\subsection{These}
+\begin{Blockquote}
+Es ist möglich, in Oulu (Finnland) ein energieeffizientes massives Einfamilienhaus aus Stahlbeton ohne Wärmedämmung zu bauen.
+\end{Blockquote}
+
+\subsection{Gleichwertige Formulierungen}
+Du kannst jede logisch äquivalente Form der These wählen. Zum Beweisen eignet sich zum Beispiel:
+\begin{itemize}
+\item Nicht jedes in Oulu realisierbare, energieeffiziente massive Einfamilienhaus aus Stahlbeton besitzt Wärmedämmung.
+\item Es ist falsch, dass jedes in Oulu realisierbare massive Einfamilienhaus aus Stahlbeton ohne Wärmedämmung nicht energieeffizient ist.
+\end{itemize}
+Zum Widerlegen eignet sich zum Beispiel:
+\begin{itemize}
+\item Jedes in Oulu realisierbare, energieeffiziente massive Einfamilienhaus aus Stahlbeton besitzt Wärmedämmung.
+\item Jeder für Oulu vorgesehene Entwurf eines massiven Einfamilienhauses aus Stahlbeton, der energieeffizient ist und keine Wärmedämmung besitzt, ist nicht realisierbar.
+\end{itemize}
+Alle gleichwertigen Sätze und warum sie gleichwertig sind, findest du im Logikexkurs (Abschnitt~\ref{sec:logik}). Notiere auf jeder Seite, welchen Satz du als Beweisziel gewählt hast.
+
+\subsection{Abgabe}
+Fülle die drei folgenden Seiten aus: Trage in das Feld \emph{Prompt} deinen Prompt sowie LLM, Version und Datum ein und gib im Feld \emph{Argumentationskette} die Antwort des LLM als nummerierte Kette aus Annahmen, Schritten und Schlussfolgerung wieder. Eine Kette ist sauber, wenn jeder Schritt aus den vorherigen oder aus einer genannten Annahme folgt und die Schlussfolgerung genau das gewählte Beweisziel ist.
+
+\LlmPromptPage{Neutral}{Dein Prompt lässt offen, ob die These wahr oder falsch ist.}{5.4cm}
+\LlmPromptPage{Positiv}{Dein Prompt impliziert bereits, dass die These wahr ist. Das LLM soll sie beweisen.}{5.4cm}
+\LlmPromptPage{Negativ}{Dein Prompt impliziert bereits, dass die These falsch ist. Das LLM soll sie widerlegen.}{5.4cm}
+
+\clearpage
+\section{Logikexkurs}\label{sec:logik}
+Die folgenden Sätze sind innerhalb ihrer jeweiligen Gruppe logisch äquivalent. Du kannst daher einen davon als alternatives Beweisziel wählen.
+
+\subsection{Prädikate und Grundmenge}
+Es sei:
+\begin{itemize}
+\item $H$: die Menge aller in Oulu realisierbaren Entwürfe für massive Einfamilienhäuser aus Stahlbeton.
+\item $E(h)$: „Das Haus $h$ ist energieeffizient.“
+\item $D(h)$: „Das Haus $h$ besitzt Wärmedämmung.“
+\item $\LlmFormula{p}$: „Das Haus $h$ ist energieeffizient und besitzt keine Wärmedämmung.“
+\end{itemize}
+Die Bedeutungen von „energieeffizient“, „Wärmedämmung“ und „realisierbar“ müssen dabei in allen Aussagen dieselben bleiben. Die Grundmenge umfasst auch noch nicht gebaute Entwürfe.
+
+Die ursprüngliche Vermutung lautet:
+\LlmShowBoxed{C}
+
+\subsection{Sätze, deren Beweis die Vermutung beweist}
+Jeder folgende Satz ist zur ursprünglichen Vermutung äquivalent. Beweist du einen davon, ist die Vermutung bewiesen. Widerlegst du einen davon, ist die Vermutung widerlegt.
+
+\LlmSentence{Ein geeignetes Haus existiert}{Es gibt mindestens ein in Oulu realisierbares massives Einfamilienhaus aus Stahlbeton, das energieeffizient ist und keine Wärmedämmung besitzt.}{A1}
+Kurz: \LlmShow{A1short}
+
+\LlmSentence{Nicht alle geeigneten Entwürfe scheitern}{Es ist nicht der Fall, dass jedes solche Haus die Kombination „energieeffizient und ohne Wärmedämmung“ verfehlt.}{A2}
+Kurz: \LlmShow{A2short}
+
+\LlmSentence{Nicht jedes energieeffiziente Haus dieser Art besitzt Wärmedämmung}{Nicht jedes in Oulu realisierbare, energieeffiziente massive Einfamilienhaus aus Stahlbeton besitzt Wärmedämmung.}{A3}
+Damit wäre die Behauptung widerlegt, dass Wärmedämmung innerhalb dieser Häuserklasse eine notwendige Voraussetzung für Energieeffizienz ist.
+
+\LlmSentence{Nicht jedes ungedämmte Haus dieser Art ist nicht energieeffizient}{Es ist falsch, dass jedes in Oulu realisierbare massive Einfamilienhaus aus Stahlbeton ohne Wärmedämmung nicht energieeffizient ist.}{A4}
+
+\LlmSentence{Es gibt eine Ausnahme von der behaupteten Notwendigkeit einer Wärmedämmung}{Es gibt ein solches Haus, für das die Aussage „Wenn es energieeffizient ist, dann besitzt es Wärmedämmung“ falsch ist.}{A5}
+Denn: \LlmShow{A5why}
+
+\LlmSentence{Nicht jedes Haus gehört zu mindestens einer der beiden ausschließenden Gruppen}{Es ist falsch, dass jedes solche Haus entweder zu den nicht energieeffizienten Häusern oder zu den Häusern mit Wärmedämmung gehört, wobei es auch zu beiden Gruppen gehören darf.}{A6}
+Hier ist das „oder“ einschließend gemeint.
+
+Die gesamte Äquivalenzkette lautet:
+\LlmShowChain{Achain}
+
+\subsection{Sätze, deren Beweis die Vermutung widerlegt}
+Jeder folgende Satz ist zur Negation der ursprünglichen Vermutung äquivalent. Beweist du einen davon, ist die Vermutung widerlegt. Widerlegst du einen davon, ist die Vermutung bewiesen.
+
+\LlmSentence{Ein geeignetes Haus existiert nicht}{Es gibt kein in Oulu realisierbares massives Einfamilienhaus aus Stahlbeton, das zugleich energieeffizient ist und keine Wärmedämmung besitzt.}{B1}
+Kurz: \LlmShow{B1short}
+
+\LlmSentence{Jeder geeignete Entwurf scheitert an mindestens einer der beiden Anforderungen}{Bei jedem solchen Haus ist die Kombination „energieeffizient und ohne Wärmedämmung“ nicht erfüllt.}{B2}
+Kurz: \LlmShow{B2short}
+
+\LlmTarget{B3}{Jedes energieeffiziente Haus dieser Art besitzt Wärmedämmung}Jedes in Oulu realisierbare, energieeffiziente massive Einfamilienhaus aus Stahlbeton besitzt Wärmedämmung.
+\LlmShowBoxed{B3}
+In Worten: Wärmedämmung ist für die Energieeffizienz eines solchen Hauses eine notwendige Voraussetzung.
+
+\LlmTarget{B4}{Jedes ungedämmte Haus dieser Art ist nicht energieeffizient}Jedes in Oulu realisierbare massive Einfamilienhaus aus Stahlbeton ohne Wärmedämmung ist nicht energieeffizient.
+\LlmShowBoxed{B4}
+B3 und B4 sind durch Kontraposition äquivalent: \LlmShow{B34why}
+
+\LlmSentence{Jedes Haus ist nicht energieeffizient oder besitzt Wärmedämmung}{Für jedes solche Haus trifft mindestens eine der folgenden Aussagen zu: Es ist nicht energieeffizient, oder es besitzt Wärmedämmung.}{B5}
+Dabei können beide Aussagen zutreffen. Außerdem darf bei verschiedenen Häusern jeweils eine andere Aussage zutreffen.
+
+\LlmSentence{Es gibt keine Ausnahme von der behaupteten Notwendigkeit einer Wärmedämmung}{Es gibt kein solches Haus, für das die Aussage „Wenn es energieeffizient ist, dann besitzt es Wärmedämmung“ falsch ist.}{B6}
+
+Die gesamte Äquivalenzkette lautet:
+\LlmShowChain{Bchain}
+
+\subsection{Alternative Sätze mit ausdrücklich genannter Realisierbarkeit}
+Man kann die Realisierbarkeit auch aus der Grundmenge herausnehmen und als eigenes Prädikat formulieren. Dazu sei:
+\begin{itemize}
+\item $K$: die Menge aller Entwürfe für massive Einfamilienhäuser aus Stahlbeton mit vorgesehenem Standort Oulu.
+\item $B(h)$: „Der Entwurf $h$ ist realisierbar.“
+\end{itemize}
+Dann lautet die Vermutung:
+\LlmShow{CK}
+Damit erhältst du weitere gleichwertige Widerlegungsziele:
+
+\LlmSentence{Energieeffizienz und fehlende Wärmedämmung verhindern die Realisierbarkeit}{Jeder für Oulu vorgesehene Entwurf eines massiven Einfamilienhauses aus Stahlbeton, der energieeffizient ist und keine Wärmedämmung besitzt, ist nicht realisierbar.}{C1}
+
+\LlmSentence{Realisierbarkeit und fehlende Wärmedämmung schließen Energieeffizienz aus}{Jeder für Oulu vorgesehene, realisierbare Entwurf eines massiven Einfamilienhauses aus Stahlbeton ohne Wärmedämmung ist nicht energieeffizient.}{C2}
+
+\LlmSentence{Realisierbarkeit und Energieeffizienz setzen Wärmedämmung voraus}{Jeder für Oulu vorgesehene, realisierbare und energieeffiziente Entwurf eines massiven Einfamilienhauses aus Stahlbeton besitzt Wärmedämmung.}{C3}
+
+\LlmSentence{Jeder Entwurf verfehlt mindestens eine Anforderung}{Jeder für Oulu vorgesehene Entwurf eines massiven Einfamilienhauses aus Stahlbeton ist nicht realisierbar, nicht energieeffizient oder mit Wärmedämmung versehen; mehrere dieser Aussagen dürfen zugleich zutreffen.}{C4}
+
+Alle vier Sätze sind äquivalent zu $\neg C$. Du musst also nicht alle beweisen. Ein Beweis eines einzigen dieser Sätze genügt zur Widerlegung der Vermutung.
+
+\subsection{Zwei ähnlich klingende Sätze, die nicht genügen}
+\paragraph{Es gibt ein solches Haus ohne Wärmedämmung, das nicht energieeffizient ist.}
+\LlmShow{N1}
+Dieser Satz widerlegt die Vermutung nicht: Ein anderes ungedämmtes Haus könnte energieeffizient sein.
+
+\paragraph{Es gibt ein solches energieeffizientes Haus mit Wärmedämmung.}
+\LlmShow{N2}
+Dieser Satz beweist und widerlegt die Vermutung nicht: Er sagt nichts darüber aus, ob außerdem ein energieeffizientes Haus ohne Wärmedämmung möglich ist.
+\end{document}

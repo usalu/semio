@@ -5,15 +5,17 @@ usage: python3 -I oracle.py vectors FIXTURE      replays the clash and stale vec
 """
 import json
 import sys
+import unicodedata
 
 
 def key(path):
-    return path.upper().lower()
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).upper().lower())
 
 
 def retired(entries):
     order = sorted(entries, key=lambda e: (e["hlc"], e["path"]), reverse=False)
     newest = sorted(order, key=lambda e: e["hlc"], reverse=True)
+    newest = sorted(newest, key=lambda e: unicodedata.normalize("NFC", e["path"]) != e["path"])
     out = {}
     kept = []
     for entry in newest:

@@ -1,15 +1,15 @@
 import {spawn} from "node:child_process";
 import {mkdirSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir} from "node:os";
-import {join} from "node:path";
+import {isAbsolute,join,relative} from "node:path";
 import {createInterface} from "node:readline";
-import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
-import {rustReadCratesV1} from "../../🦀️rust-change/🧭️ownership/🟦️.ts";
+import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustDeclaredCratesV1,testRustFileWorkspaceV1,testRustGroupV1,testRustIsFileV1,testRustListArgumentsV1,testRustListingV1,testRustPackagesV1,testRustPartsV1,testRustQueryKindV1,testRustResolveV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
 import {cargoEnvironmentStampV1,cargoRuntimeInputsV1,runScheduledInvocationV1} from "../../🧭️invocation/🗓️schedule/🟦️.ts";
 import {cargoFingerprintInWorkerV1} from "../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts";
 import {schedulerDirectoryV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
 import {SCHEDULED_JOB_V1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import {firstFailureTextV1,firstFailureV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
 /** 🧾️ The options of one call: the test paths, `--no-merge` (run alone, never merged with other requests) and `--json`. */
@@ -77,7 +77,9 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
  try{options=testRustOptionsV1(args);}catch(error){notice((error as Error).message);return 2;}
  const controller=new AbortController(),signal=ports.signal?AbortSignal.any([ports.signal,controller.signal]):controller.signal,interrupt=()=>controller.abort();
  process.on("SIGINT",interrupt);process.on("SIGTERM",interrupt);
- let ownVerdict:TestRustVerdictV1|undefined;
+ let paths:readonly string[]=options.paths.map(path=>testRustIsFileV1(path)&&!isAbsolute(path)?join(root,path).replaceAll("\\","/"):path);
+ let ownVerdict:TestRustVerdictV1|undefined,ownLines:readonly string[]=[];
+ const reportFailure=():void=>{const found=firstFailureTextV1(firstFailureV1(ownLines),language);if(found!==undefined)notice(found);};
  let selection:{packages:string[];target:TestRustTargetV1}|undefined;
  try{
   signal.throwIfAborted();
@@ -88,22 +90,33 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
    if(exit!==0)throw Error(testRustTextV1(language,"discoveryFailed"));
    return testRustPackagesV1(JSON.parse(lines.join("\n")),manifest);
   };
+  const readText=(directory:string):string|undefined=>{try{return readFileSync(join(root,directory,"Cargo.toml"),"utf8");}catch{return undefined;}};
   const readPackages=async():Promise<ReturnType<typeof testRustPackagesV1>>=>{
-   const base=await describe(),nested=testRustWorkspacesV1([...rustReadCratesV1(root).values()].map(row=>({name:row.name,workspace:row.workspace})),base,options.paths,rules);
+   const base=await describe(),declared=testRustDeclaredCratesV1(readText(""),readText,rules);
+   const files=paths.filter(testRustIsFileV1).map(file=>testRustFileWorkspaceV1(relative(root,file).replaceAll("\\","/"),readText,declared,rules)).filter(manifest=>manifest!==rules.rootManifest);
+   const nested=[...new Set([...testRustWorkspacesV1(declared,base,options.paths,rules),...files])].sort();
    const more:(ReturnType<typeof testRustPackagesV1>[number])[]=[];for(const manifest of nested)more.push(...await describe(manifest));
    return [...base,...more];
   };
   const packages=await (ports.packages?.(root,environment,signal,options.paths)??readPackages());
   signal.throwIfAborted();
+  if(paths.some(path=>testRustQueryKindV1(path,packages)!=="qualified")){
+   const lines:string[]=[],listed=await (ports.run??runRepoV1)(testRustListArgumentsV1(paths,packages,rules),root,environment,signal,line=>lines.push(line),notice);
+   signal.throwIfAborted();
+   if(listed!==0)throw Error(testRustTextV1(language,"discoveryFailed"));
+   const tests=testRustListingV1(lines,packages,rules);
+   try{paths=Object.freeze([...new Set(paths.flatMap(path=>testRustResolveV1(path,tests,packages)))]);}
+   catch(error){notice((error as Error).message);return 2;}
+  }
   let selections,target:TestRustTargetV1;
-  try{selections=options.paths.map(path=>testRustSelectionV1(path,packages));target=testRustTargetV1(selections);}
+  try{selections=paths.map(path=>testRustSelectionV1(path,packages));target=testRustTargetV1(selections);}
   catch(error){notice((error as Error).message);return 2;}
   const own=testRustPartsV1(selections),ownArgs=testRustArgumentsV1(target,own,rules),run=ports.run??runRepoV1,child={...environment};
   selection={packages:[...new Set(own.map(part=>part.package))],target};
   notice(testRustTextV1(language,"start",{count:selections.length,packages:selection.packages.join(", "),target:target.kind==="lib"?"--lib":"--test "+target.name}));
   const fingerprint=await (ports.fingerprint??cargoFingerprintInWorkerV1)(root,root,ownArgs,environment,signal);
   const runtimeInputs=options.merge?cargoRuntimeInputsV1(environment):undefined;
-  const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-rust",...options.paths],fingerprint,workspace:root,environment:child,signal,write:notice,estimate:rules.estimate,
+  const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-rust",...paths],fingerprint,workspace:root,environment:child,signal,write:notice,estimate:rules.estimate,
    ...runtimeInputs!==undefined?{merge:{group:testRustGroupV1(target,root+"\0"+testRustWorkspaceKeyV1(selections,packages,rules),JSON.stringify(cargoEnvironmentStampV1(environment,runtimeInputs)),rules),part:JSON.stringify(own)}}:{},
    work:async context=>{
     const served=Object.entries(context.parts??{}),entries:[string,readonly TestRustPartV1[]][]=served.length>1?served.map(([ticket,part])=>[ticket,JSON.parse(part) as TestRustPartV1[]]):[[context.ticket??"self",own]];
@@ -125,31 +138,35 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
      indices.forEach((index,offset)=>{judged[index]=results[offset]!;});
     }
     let offset=0;
-    const verdicts=entries.map(([ticket,parts])=>{const slice=judged.slice(offset,offset+=parts.length);return{ticket,verdict:testRustRequestVerdictV1(slice.map(row=>row.verdict)),lines:slice.flatMap(row=>row.lines)};});
+    const verdicts=entries.map(([ticket,parts])=>{const slice=judged.slice(offset,offset+=parts.length);return{ticket,verdict:testRustRequestVerdictV1(slice.map(row=>row.verdict)),lines:slice.flatMap(row=>row.lines),unmatched:slice.flatMap(row=>row.unmatched)};});
+    ownLines=verdicts.find(row=>row.ticket===(context.ticket??"self"))?.lines??verdicts[0]?.lines??[];
     if(entries.length===1){
      ownVerdict=verdicts[0]!.verdict;
-     if(ownVerdict!=="ok")throw Error(ownVerdict==="split"?testRustTextV1(language,"notRun"):"test-rust failed");
+     const unmatched=verdicts[0]!.unmatched;
+     if(ownVerdict!=="ok")throw Error(ownVerdict==="split"?testRustTextV1(language,unmatched.length>0?"unmatched":"notRun",{filters:unmatched.join(", ")}):"test-rust failed");
      return;
     }
     sweepV1(environment,rules);
     const directory=mergedDirectoryV1(environment,rules,context.jobId);mkdirSync(directory,{recursive:true});
-    for(const row of verdicts)if(row.ticket!==context.ticket)writeFileSync(join(directory,row.ticket+".log"),[...row.lines,testRustTextV1(language,"verdict",{path:row.ticket,verdict:row.verdict})].join("\n")+"\n");
+    for(const row of verdicts)if(row.ticket!==context.ticket)writeFileSync(join(directory,row.ticket+".log"),[...row.lines,...row.unmatched.length>0?[testRustTextV1(language,"unmatched",{filters:row.unmatched.join(", ")})]:[],testRustTextV1(language,"verdict",{path:row.ticket,verdict:row.verdict})].join("\n")+"\n");
     ownVerdict=verdicts.find(row=>row.ticket===context.ticket)?.verdict;
     return{parts:Object.fromEntries(verdicts.map(row=>[row.ticket,row.verdict]))};
    }});
   if(outcome.shared&&outcome.jobId!==undefined&&outcome.ticket!==undefined){
    const file=join(mergedDirectoryV1(environment,rules,outcome.jobId),outcome.ticket+".log");
-   try{notice(testRustTextV1(language,"sharedOutput",{job:outcome.jobId}));for(const line of readFileSync(file,"utf8").trimEnd().split("\n"))notice(line);rmSync(file,{force:true});}catch{}
+   try{notice(testRustTextV1(language,"sharedOutput",{job:outcome.jobId}));ownLines=readFileSync(file,"utf8").trimEnd().split("\n");for(const line of ownLines)notice(line);rmSync(file,{force:true});}catch{}
   }
   const exit=outcome.exit==="ok"?0:outcome.exit==="cancelled"?130:1;
+  if(exit===1)reportFailure();
   for(const row of selections)notice(testRustTextV1(language,"verdict",{path:row.path,verdict:exit===0?"ok":outcome.exit}));
-  if(options.json)write(JSON.stringify({version:1,paths:options.paths,...selection,exit:outcome.exit,shared:outcome.shared,...outcome.jobId===undefined?{}:{jobId:outcome.jobId}}));
+  if(options.json)write(JSON.stringify({version:1,paths:paths,...selection,exit:outcome.exit,shared:outcome.shared,...outcome.jobId===undefined?{}:{jobId:outcome.jobId}}));
   return exit;
  }catch(error){
   if(signal.aborted)return 130;
-  if(ownVerdict===undefined)notice((error as Error).message);
-  for(const path of options.paths)notice(testRustTextV1(language,"verdict",{path,verdict:ownVerdict??"failed"}));
-  if(options.json)write(JSON.stringify({version:1,paths:options.paths,exit:"failed",shared:false,...selection}));
+  if(ownVerdict===undefined||ownVerdict==="split")notice((error as Error).message);
+  reportFailure();
+  for(const path of paths)notice(testRustTextV1(language,"verdict",{path,verdict:ownVerdict??"failed"}));
+  if(options.json)write(JSON.stringify({version:1,paths:paths,exit:"failed",shared:false,...selection}));
   return 1;
  }finally{process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
 }

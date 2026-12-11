@@ -48,6 +48,23 @@ impl RasterImage {
         Self { width, height, pixels: vec![0u8; (width as usize) * (height as usize) * 4] }
     }
 }
+/// 🧩️ Row-major RGBA samples in independently funded and retired pages.
+#[derive(Default, Debug)]
+pub struct PagedRaster {
+    pub width: u32,
+    pub height: u32,
+    pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,
+}
+
+impl semio_framework_value::RetireOwned for PagedRaster {
+    type RetirementCursor = semio_framework_value::retirement::PagedListRetirement<[u8; 4], {usize::MAX}>;
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        semio_framework_value::retirement::PagedListRetirement::from_plain_pages(self.samples).ok().expect("RGBA samples are plain")
+    }
+    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
+    fn controlled_retirement_supported() -> bool { true }
+}
+
 //#endregion RasterImage
 
 //#region Crc32

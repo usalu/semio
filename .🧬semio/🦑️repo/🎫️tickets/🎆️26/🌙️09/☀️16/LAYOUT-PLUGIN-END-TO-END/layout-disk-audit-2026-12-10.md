@@ -1,0 +1,7 @@
+# Layout Disk Audit — 2026-12-10
+
+No concrete safe reclamation win was established. The non-deep cache ledger reports 53,620,736 bytes in scratch; a scoped `repo cache gc --dry-run --area=scratch --reclaim=1GiB --json --language=en` examined its sole scratch entry, `19943-slice_image-niJWlD`, and retained all 53,620,736 bytes as held. It selected zero removals and zero bytes. The parent directory timestamp alone does not establish idleness.
+
+The repository-owned route for a future eligible scratch entry is `repo cache gc --dry-run --area=scratch --reclaim=1GiB --json --language=en`, followed only if its current plan and leases establish safety by the same command without `--dry-run`. Recheck immediately before any collection. Cache GC reports owner-managed Cargo, Nx, Bazel and evidence areas rather than collecting them; do not treat machine quota estimates as reclaimable host blocks. The scoped dry run estimated excess in several images, but did not identify safely removable host blocks.
+
+Lease status showed progressing Cargo readers and a held component-model artifact. Preserve the active Cargo store, exact component source cut and receipts, official browser artifacts and Playwright installation. No deletion or process termination was performed. Old command run folders were observed but no owner-approved reclamation route or meaningful size was established; they are not recommended for removal.

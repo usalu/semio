@@ -1,0 +1,17 @@
+[
+  {
+    "app": "s.sourcing.curation@1/*#editor",
+    "epoch": 0,
+    "name": "curation-19700101T000000Z.semio-archive"
+  },
+  {
+    "app": "s.sourcing.curation@1/*#editor",
+    "epoch": 1709251199000,
+    "name": "curation-20240229T235959Z.semio-archive"
+  },
+  {
+    "app": "a/b",
+    "epoch": 946684800000,
+    "name": "a-b-20000101T000000Z.semio-archive"
+  }
+]

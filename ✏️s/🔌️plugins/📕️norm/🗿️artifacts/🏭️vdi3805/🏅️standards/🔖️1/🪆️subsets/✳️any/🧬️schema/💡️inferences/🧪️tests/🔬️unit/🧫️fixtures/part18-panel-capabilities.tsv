@@ -1,0 +1,12 @@
+case	family	date	count	edits	expected
+before-basic	700	201407	19	16=9	scope
+basic-valid	700	201408	19	16=2;17=1;18=0;19=1	-
+basic-omitted	700	201408	2		scope
+basic-invalid	700	201408	19	16=3;17=2;18=x;19=-1	16,17,18,19
+before-mat	710.09	201407	2	2=100000	scope
+mat-first	710.09	201408	2	2=99999	-
+mat-large	710.09	201408	2	2=100000	2
+mat-zero	710.09	201408	2	2=0	2
+mat-before-later	710.09	201610	13	2=1;11=x;12=2	-
+mat-later	710.09	201611	13	2=1;11=x;12=2;13=3	11,12,13
+mat-all-invalid	710.09	201611	13	2=100000;11=NaN;12=x;13=2	2,11,12,13

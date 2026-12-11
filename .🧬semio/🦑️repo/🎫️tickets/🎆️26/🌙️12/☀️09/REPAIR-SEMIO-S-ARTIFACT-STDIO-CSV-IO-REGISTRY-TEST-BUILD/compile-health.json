@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-csv-io-registry",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796784423441,
+ "digest": "98f221b79616bb00",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_stdio_csv_io_registry",
+  "message": "this function takes 6 arguments but 5 arguments were supplied",
+  "file": "🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/./././././././../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs",
+  "line": 79
+ }
+}

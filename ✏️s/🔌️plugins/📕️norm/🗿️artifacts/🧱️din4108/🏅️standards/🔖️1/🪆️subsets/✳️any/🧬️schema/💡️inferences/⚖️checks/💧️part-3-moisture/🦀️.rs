@@ -14,8 +14,7 @@ pub mod material_limits;
 #[path = "📇️catalogue/🦀️.rs"]
 pub mod catalogue;
 
-#[path = "📐️cases/🦀️.rs"]
-pub mod construction_cases;
+pub use semio_s_artifact_norm_din4108_construction_rules as construction_cases;
 
 /// 🌫️ Saturation vapour pressure [Pa] at `t_c` °C: Magnus form over water at and above 0 °C and over ice below (DIN 4108-3:2024-03 C.15 and C.16).
 pub fn saturation_vapor_pressure_pa(t_c: f64) -> f64 {

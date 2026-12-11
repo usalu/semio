@@ -2,7 +2,7 @@
   "cases": [
     {
       "label": "edit-health typescript",
-      "megabytes": 2048,
+      "megabytes": 4608,
       "priority": "batch",
       "granted": true,
       "inherit": true
@@ -16,7 +16,7 @@
     },
     {
       "label": "edit-health typescript",
-      "megabytes": 2048,
+      "megabytes": 4608,
       "priority": "batch",
       "granted": false,
       "inherit": true

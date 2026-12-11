@@ -1,0 +1,9 @@
+id	shape	count	status
+one	box	1	Pass
+three	union3	3	Pass
+four	union4	4	Fail
+difference	difference		UnverifiedBasis
+unknown	unknown		UnverifiedBasis
+empty	empty		UnverifiedBasis
+binding	binding		UnverifiedBasis
+invalid	invalid		UnverifiedBasis

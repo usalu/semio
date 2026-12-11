@@ -15,6 +15,20 @@ pub mod insert_section;
 pub mod remove_material;
 #[path = "../➖️remove-section/🦀️.rs"]
 pub mod remove_section;
+#[path = "../➕️insert-case/🦀️.rs"]
+pub mod insert_case;
+#[path = "../➖️remove-case/🦀️.rs"]
+pub mod remove_case;
+#[path = "../🔢️change-case-number/🦀️.rs"]
+pub mod change_case_number;
+#[path = "../🔤️change-case-text/🦀️.rs"]
+pub mod change_case_text;
+#[path = "../🏷️change-case-label-en/🦀️.rs"]
+pub mod change_case_label_en;
+#[path = "../🏷️change-case-label-de/🦀️.rs"]
+pub mod change_case_label_de;
+#[path = "../📇️change-case-entry-id/🦀️.rs"]
+pub mod change_case_entry_id;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -29,6 +43,14 @@ use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 #[mutations(snapshot = En1993Snapshot, diff = En1993Diff, schema = "s.norm-eurocode-structural.en1993", reference = En1993Snapshot, reference_diff = En1993Diff, group)]
 #[value(wire_variants)]
 pub enum GeneralMaterialsMutation {
+    InsertCase(insert_case::InsertCase),
+    RemoveCase(remove_case::RemoveCase),
+    ChangeCaseNumber(change_case_number::ChangeCaseNumber),
+    ChangeCaseText(change_case_text::ChangeCaseText),
+    ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn),
+    ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe),
+    ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId),
+
     InsertMaterial(insert_material::InsertMaterial),
     RemoveMaterial(remove_material::RemoveMaterial),
     InsertSection(insert_section::InsertSection),

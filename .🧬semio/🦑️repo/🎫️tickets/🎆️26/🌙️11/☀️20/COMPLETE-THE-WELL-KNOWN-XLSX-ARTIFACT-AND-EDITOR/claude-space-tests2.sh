@@ -1,7 +1,7 @@
 #!/bin/zsh
 # [DEBUG] separate-target native test run of one Space artifact workspace (WS=home|space, ARGS=cargo args)
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR"; N=$T/🗑️generated/claude-space-tests2
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR=$N/build
+export CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR=$N/build
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off
 mkdir -p $N
 BUN_DIR=$(dirname $(ls /Users/ueli/Documents/semio/.cache/b/t/m/bun/*/bun | head -1)); export PATH=$BUN_DIR:$PATH

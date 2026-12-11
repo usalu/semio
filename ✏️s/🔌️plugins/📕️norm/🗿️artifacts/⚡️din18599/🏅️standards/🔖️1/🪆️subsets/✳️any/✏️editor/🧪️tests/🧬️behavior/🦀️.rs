@@ -49,4 +49,82 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     context::close(&mut app);
 }
 
+#[semio_framework_async_macros::async_test]
+async fn fan_schedule_choice_updates_and_clears_the_zone_balance() {
+    use semio_s_artifact_norm_din18599_checks::derive_balance;
+    use semio_s_artifact_norm_din18599_model::FanOperatingSchedule;
+
+    let mut app = context::app_with_registry().await;
+    let initial = app.snapshot().expect("projection");
+    let zone_id = &initial.zones[0].id;
+    let path = format!("zones[id={zone_id}].fanSchedule");
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path: format!("zones[id={zone_id}].usageProfile"), value_json: "\"Office\"".into(),
+    })).await;
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path: "ventilation.fanPowerW".into(), value_json: "100".into(),
+    })).await;
+    let generic = app.snapshot().expect("generic schedule projection");
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path: path.clone(), value_json: "\"groupOffice2018\"".into(),
+    })).await;
+    let scheduled = app.snapshot().expect("selected schedule projection");
+    assert_eq!(scheduled.zones[0].fan_schedule, Some(FanOperatingSchedule::GroupOffice2018));
+    let volume: f64 = scheduled.zones.iter().map(|zone| zone.volume_m3).sum();
+    let added = 75.0 * scheduled.zones[0].volume_m3 / volume;
+    assert!((derive_balance(&scheduled).q_f_aux_kwh - derive_balance(&generic).q_f_aux_kwh - added).abs() < 1e-8);
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path, value_json: "\"generic\"".into(),
+    })).await;
+    assert_eq!(app.snapshot().expect("cleared schedule projection"), generic);
+    context::close(&mut app);
+}
+
 //#endregion 🧬️Behavior
+
+#[semio_framework_async_macros::async_test]
+async fn extended_thermal_bridge_draft_is_one_undoable_record() {
+    use semio_s_artifact_norm_din18599_model::ThermalBridgeCategory;
+
+    let mut app = context::app_with_registry().await;
+    let initial = app.snapshot().expect("initial document");
+    let command = |draft: &str| Din18599Command::SetField(set_field::SetField {
+        path: "thermalBridgeCorrectionDraft".into(),
+        value_json: draft.into(),
+    });
+    let saved = context::dispatch(&mut app, command("Kategorie = B\nAbdeckung bestätigt = ja\nW1 | 12 | 0,22 | nicht gelistet | Berechnung W1")).await;
+    assert_eq!(saved.mutations.len(), 1);
+    let edited = app.snapshot().expect("edited document");
+    assert_eq!(edited.delta_u_wb_w_m2k, initial.delta_u_wb_w_m2k);
+    let evidence = edited.thermal_bridge_correction.as_ref().unwrap();
+    assert_eq!(evidence.category, ThermalBridgeCategory::B);
+    assert!(evidence.coverage_confirmed);
+    assert_eq!(evidence.bridges[0].reference_psi_w_mk, None);
+    assert_eq!(evidence.bridges[0].actual_psi_w_mk, 0.22);
+
+    let cleared = context::dispatch(&mut app, command("entfernen")).await;
+    assert_eq!(cleared.mutations.len(), 1);
+    assert_eq!(app.snapshot().expect("restored document"), initial);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("undo restored the evidence"), edited);
+    context::close(&mut app);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn air_treatment_draft_is_one_undoable_record() {
+    let mut app = context::app_with_registry().await;
+    let initial = app.snapshot().expect("initial document");
+    let command = |draft: &str| Din18599Command::SetField(set_field::SetField { path: "airTreatmentEvidenceDraft".into(), value_json: draft.into() });
+    let saved = context::dispatch(&mut app, command("Zeitraum = 07\nProzess = Kühlen\nKennwert kWh je m3/h = 0,15\nZuluft m3/h = 500\nKennwertquelle = Projektberechnung\nVolumenstromquelle = Planung\nNichtwohngebäude mit mechanischer Außenluft = ja")).await;
+    assert_eq!(saved.mutations.len(), 1);
+    let edited = app.snapshot().expect("edited document");
+    let evidence = edited.air_treatment_evidence.as_ref().unwrap();
+    assert_eq!(evidence.process, "cooling");
+    assert_eq!(evidence.airflow_m3_h, 500.0);
+    let cleared = context::dispatch(&mut app, command("entfernen")).await;
+    assert_eq!(cleared.mutations.len(), 1);
+    assert_eq!(app.snapshot().expect("restored document"), initial);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("undo restored evidence"), edited);
+    context::close(&mut app);
+}

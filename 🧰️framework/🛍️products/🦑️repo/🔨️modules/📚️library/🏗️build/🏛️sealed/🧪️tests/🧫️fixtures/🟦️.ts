@@ -9,7 +9,9 @@ import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
 import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
 
 /** 🧫️ A policy for laws: no settle wait, fast polling, nothing collected by age. */
-export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:20_000,leaderMaximumMilliseconds:40_000}};
+export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,moduleQuietMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:20_000,leaderMaximumMilliseconds:40_000}};
+/** ⏳️ The test policy of the laws that need a follower to wait for the promotion it joins: no promoted snapshot is young enough to run meanwhile (`promotion.agedMilliseconds` 0), so a follower never takes the `busy` way out that the single-flight law covers. */
+export const waitingPolicyV1:SealedPolicyV1={...testPolicyV1,promotion:{...testPolicyV1.promotion,agedMilliseconds:0}};
 /** 🏷️ The tree labels of the fixture: content states of one helper file; `X` parses but breaks the import of the entry (the load fails), `S` does not parse. */
 export const labelContentV1:Readonly<Record<string,string>>={A:'export const v="A";',B:'export const v="B";',C:'export const v="C";',X:'export const w="X";',S:'export const v=;',R:'export const v="R";',H:'export const v="H";'};
 export const fixtureEntryV1="tool/entry.ts";

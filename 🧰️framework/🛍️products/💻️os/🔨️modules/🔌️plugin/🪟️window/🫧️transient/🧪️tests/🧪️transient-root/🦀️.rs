@@ -117,4 +117,14 @@ fn the_window_owners_register_once_and_address_the_views_own_window() {
     assert_eq!(code(addressed(&view(Some("gone")), probe())).as_deref(), Some("window-transient.window-stale"));
     assert_eq!(code(addressed(&view(Some("w-other")), probe())).as_deref(), Some("window-transient.kind-unknown"));
     assert_eq!(from_snapshot(None), ProbeTransient::default(), "no snapshot reads the default root");
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 64 };
+    for _ in 0..65_536 {
+        if registry.terminal_is_empty() { break; }
+        crate::window_mutation_tests::tests::original_step_turn(grant, |effect| {
+            let before = effect.performed_work();
+            let progress = registry.close_step(effect).unwrap().progress().unwrap_or_default();
+            ((), semio_framework_value::RetainedCloneStep::Progress(progress), effect.performed_work() - before)
+        }).expect("the quoted grant admits the registry close turn");
+    }
+    assert!(registry.terminal_is_empty());
 }

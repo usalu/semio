@@ -4,7 +4,8 @@
  */
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { assetPathsFromFiles, readStreamedAsset } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { writeGlb } from "../../🔨️modules/📤️export/🧊️glb/🟦️.ts";
 
@@ -19,25 +20,33 @@ const collected = (): number => {
 };
 const assetOf = async (id: string) => readStreamedAsset((await assetPathsFromFiles()).find((e) => e.folder === id)!).then((s) => s.asset);
 
-describe("🫗️ the model export releases what it has finished", () => {
-  it("keeps the heap flat across the poses of one asset", { timeout: 300_000 }, async () => {
-    const asset = await assetOf("used-crt-television");
-    expect(asset.poses.length).toBeGreaterThanOrEqual(5);
-    const heaps: number[] = [];
-    for (const pose of asset.poses) {
-      expect((await writeGlb(asset, { style: "realistic", pose: pose.id })).length).toBeGreaterThan(0);
-      heaps.push(collected());
-    }
-    expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);
-  });
-
-  it("keeps the heap flat across assets", { timeout: 300_000 }, async () => {
-    const heaps: number[] = [];
-    for (const id of ASSETS) {
-      const asset = await assetOf(id);
-      expect((await writeGlb(asset, { style: "realistic", pose: asset.poses[0]!.id })).length).toBeGreaterThan(0);
-      heaps.push(collected());
-    }
-    expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "heap-across-poses": {
+      subject: async () => {
+        const asset = await assetOf("used-crt-television");
+        expect(asset.poses.length).toBeGreaterThanOrEqual(5);
+        const heaps: number[] = [];
+        for (const pose of asset.poses) {
+          expect((await writeGlb(asset, { style: "realistic", pose: pose.id })).length).toBeGreaterThan(0);
+          heaps.push(collected());
+        }
+        expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);
+        return { projection: { poses: asset.poses.length, boundMb: BOUND_MB, bounded: true } };
+      },
+    },
+    "heap-across-assets": {
+      subject: async () => {
+        const heaps: number[] = [];
+        for (const id of ASSETS) {
+          const asset = await assetOf(id);
+          expect((await writeGlb(asset, { style: "realistic", pose: asset.poses[0]!.id })).length).toBeGreaterThan(0);
+          heaps.push(collected());
+        }
+        expect(heaps[heaps.length - 1]! - heaps[1]!).toBeLessThan(BOUND_MB);
+        return { projection: { assets: ASSETS.length, boundMb: BOUND_MB, bounded: true } };
+      },
+    },
+  },
 });

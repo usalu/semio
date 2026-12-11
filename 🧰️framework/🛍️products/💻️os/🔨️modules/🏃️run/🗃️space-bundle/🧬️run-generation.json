@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.run-generation.v1",
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "head": {"type": "object", "additionalProperties": false, "required": ["version", "generation"], "properties": {"version": {"const": 1}, "generation": {"type": "string", "pattern": "^[0-9]+-[0-9]+$"}}},
+    "node": {"type": "object", "additionalProperties": false, "required": ["archive", "configPack", "configSpr"], "properties": {"archive": {"$ref": "#/$defs/digest"}, "configPack": {"$ref": "#/$defs/digest"}, "configSpr": {"$ref": "#/$defs/digest"}}},
+    "manifest": {"type": "object", "additionalProperties": false, "required": ["version", "runPack", "runSpr", "nodes"], "properties": {"version": {"const": 1}, "runPack": {"$ref": "#/$defs/digest"}, "runSpr": {"$ref": "#/$defs/digest"}, "nodes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/node"}}}}
+  }
+}

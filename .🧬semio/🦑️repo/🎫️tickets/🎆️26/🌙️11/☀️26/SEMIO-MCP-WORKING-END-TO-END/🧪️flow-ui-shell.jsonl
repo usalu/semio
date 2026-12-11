@@ -1,0 +1,20 @@
+{"name":"ui_focus","attempts":90,"interval":10,"arguments":{},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://window"},"attempts":30,"interval":5,"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://ui/active-context"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://ui/selection"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://window/missing-window-${run}"},"expect":"NOT_FOUND"}
+{"name":"ui_reveal","arguments":{"anchor":"left","path":["artifacts"]},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://window"},"attempts":12,"interval":5,"until":"artifacts","expect":"ok"}
+{"name":"ui_reveal","arguments":{"anchor":"sideways","path":[]},"expect":"INPUT_INVALID"}
+{"name":"ui_focus","arguments":{"windowId":7},"expect":"INPUT_INVALID"}
+{"name":"conversation_reply","arguments":{"text":"ui-shell flow ${run}","replyId":"flow-${run}","complete":true},"expect":"ok"}
+{"name":"conversation_reply","arguments":{"text":""},"expect":"INPUT_INVALID"}
+{"method":"resources/read","params":{"uri":"semio://ui/agent-messages"},"attempts":24,"interval":5,"until":"ui-flow-human","expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://ui/agent-messages"},"expect":"ok"}
+{"name":"capabilities_search","arguments":{"query":"dialog"},"expect":"ok"}
+{"name":"action_prepare","arguments":{"capabilityId":"ui.dialog.open","input":{"dialogId":"createArtifact"},"context":{"locale":"en","terminology":"native"}},"expect":"INPUT_INVALID"}
+{"name":"action_prepare","arguments":{"capabilityId":"ui.dialog.open","input":{},"context":{"locale":"en","terminology":"native"}},"expect":"INPUT_INVALID"}
+{"name":"ui_dialog_open","arguments":{},"expect":"INPUT_INVALID"}
+{"name":"ui_dialog_open","arguments":{"dialogId":"a","args":["x"]},"expect":"INPUT_INVALID"}
+{"name":"ui_dialog_open","arguments":{"dialogId":"definitely-not-declared-${run}"},"expect":"INPUT_INVALID"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"ui.dialog.open"},"expect":"ok"}

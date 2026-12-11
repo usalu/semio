@@ -27,6 +27,8 @@ message ThermalZone {
   double internal_gains_wm2 = 10;
   // @state artifact
   double lighting_power_wm2 = 11;
+  // @state artifact
+  optional string fan_schedule = 14;
 }
 
 message EnvelopeElement {
@@ -54,6 +56,8 @@ message EnvelopeElement {
   double fc = 11;
   // @state artifact
   string adjacency = 12;
+  // @state artifact
+  optional double transparent_area_ratio = 13;
 }
 
 message HeatingSystem {
@@ -105,6 +109,12 @@ message LightingSystem {
   double control_factor = 1;
 }
 
+message PvMonthlyEvidence {
+  double mean_peak_power_kw = 1;
+  double performance_factor = 2;
+  repeated double plane_irradiation_kwh_m2 = 3;
+}
+
 message Renewables {
   // @state artifact
   double pv_area_m2 = 1;
@@ -112,6 +122,8 @@ message Renewables {
   double pv_efficiency = 2;
   // @state artifact
   double solar_thermal_kwh_a = 3;
+  // @state artifact
+  PvMonthlyEvidence pv_monthly = 4;
 }
 
 message MonthlyClimate {
@@ -119,6 +131,29 @@ message MonthlyClimate {
   repeated double theta_e_c = 1;
   // @state artifact
   repeated double g_h_w_m2 = 2;
+}
+
+message ThermalBridgeEvidence {
+  string id = 1;
+  string source = 2;
+  double length_m = 3;
+  double actual_psi_w_mk = 4;
+  optional double reference_psi_w_mk = 5;
+}
+message AirTreatmentEvidence {
+  string period = 1;
+  string process = 2;
+  double indicator_kwh_per_m3_h = 3;
+  double airflow_m3_h = 4;
+  string indicator_reference = 5;
+  string airflow_reference = 6;
+  string scope = 7;
+}
+
+message ThermalBridgeCorrectionEvidence {
+  string category = 1;
+  bool coverage_confirmed = 2;
+  repeated ThermalBridgeEvidence bridges = 3;
 }
 
 message Din18599Snapshot {
@@ -138,6 +173,9 @@ message Din18599Snapshot {
   double geg_qp_factor = 7;
   // @state artifact
   double delta_u_wb_wm2k = 8;
+  // @state artifact
+  optional ThermalBridgeCorrectionEvidence thermal_bridge_correction = 20;
+  optional AirTreatmentEvidence air_treatment_evidence = 21;
   // @state artifact
   string automation_class = 9;
   // @state artifact

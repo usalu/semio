@@ -28,7 +28,7 @@ export type DoctorPolicyV1=Readonly<{
  host:Readonly<{lowMemoryHeadroomPercent:number;swapWarnMegabytes:number;swapOutWarnMegabytesPerSecond:number;loadPerCoreWarn:number;loadPerCoreError:number;openFilesWarnPercent:number;imagesWarn:number;imagesError:number}>;
  eventDaemons:Readonly<{programs:readonly string[];rssWarnMegabytes:number;rssErrorMegabytes:number;cpuWarnPercent:number;recoveryCommand:string}>;
  storage:Readonly<{freePercentWarn:number;freePercentError:number;floorBytes:Readonly<Record<string,number>>;hostFreeWarnBytes:number;hostFreeErrorBytes:number;publicationErrorSeconds:number;imageTrailerBytes:number;imageUnitBytes:number}>;
- tools:Readonly<{essential:readonly string[]}>;sessions:Readonly<{crowdedLive:number}>;typecheck:Readonly<{areasShown:number;freshSeconds:number;staleSeconds:number}>;
+ tools:Readonly<{essential:readonly string[];pathShadowed:readonly string[]}>;sessions:Readonly<{crowdedLive:number}>;typecheck:Readonly<{areasShown:number;freshSeconds:number;staleSeconds:number}>;
  graph:Readonly<{implementationRoots:readonly string[];implementationSkip:readonly string[];walkEntries:number}>;
  dependencies:Readonly<{orphanCountWarn:number;unreadyAgeSeconds:number}>;
  caches:Readonly<{deadPublications:readonly Readonly<{partition:string;path:readonly string[];prefix:string}>[];deadPublicationWarnBytes:number;deadPublicationQuietSeconds:number;walkEntries:number;retiredNamesShown:number}>;
@@ -44,7 +44,9 @@ export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:nu
 export type ToolRowFactsV1=Readonly<{id:string;state:"ok"|"missing"|"drift"|"unprobed";pin:string|null;found:string|null}>;
 /** 🔒️ One lockfile a wasm build resolves against: the `wasm-bindgen` crate version it locks (null when unreadable) and the version of the pinned binding generator. */
 export type WasmLockFactsV1=Readonly<{path:string;version:string|null;pinned:string}>;
-export type ToolsFactsV1=Readonly<{rows:readonly ToolRowFactsV1[];wasmLocks?:readonly WasmLockFactsV1[]}>;
+/** 🪞️ A tool of the policy whose first match on the PATH is not the pinned one: where it stands and the version it answers (null when it answers none). */
+export type PathShadowFactsV1=Readonly<{tool:string;path:string;version:string|null;pinned:string}>;
+export type ToolsFactsV1=Readonly<{rows:readonly ToolRowFactsV1[];wasmLocks?:readonly WasmLockFactsV1[];pathShadows?:readonly PathShadowFactsV1[]}>;
 export type HolderFactsV1=Readonly<{resource:string;hash:string;mode:"shared"|"exclusive";pid:number;heldSeconds:number;class:string;owner:string;command:string}>;
 export type WaiterFactsV1=Readonly<{resource:string;hash:string;mode:"shared"|"exclusive";pid:number;waitedSeconds:number;class:string;owner:string;position:number|null;queued:number|null;blockers:readonly number[];command:string}>;
 export type LeasesFactsV1=Readonly<{

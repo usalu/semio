@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 from scipy.constants import Stefan_Boltzmann as SIGMA, convert_temperature
 
+from semio_repo_test import Adapter, Outcome
+
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🌡️blackbody-exchange" / "🔣️.json"
 ENV = {"airTempC": 20, "meanRadiantTempC": 20, "skyTempC": -10, "groundTempC": 30, "relativeHumidity": 0.5, "windMS": 0, "windDirectionDeg": 0, "solarWM2": 0, "diffuseFraction": 1, "pressurePa": 101325}
 REGIONS = [
@@ -30,9 +32,10 @@ def views(geometry, sky):
     return {"sky": sky, "ground": ground, "surroundings": 1 - sky - ground}
 
 
-def compute(region):
+def compute(region, env=None):
+    env = env or ENV
     ts = kelvin(region["tempC"])
-    temps = {"sky": kelvin(ENV["skyTempC"]), "ground": kelvin(ENV["groundTempC"]), "surroundings": kelvin(ENV["meanRadiantTempC"])}
+    temps = {"sky": kelvin(env["skyTempC"]), "ground": kelvin(env["groundTempC"]), "surroundings": kelvin(env["meanRadiantTempC"])}
     f = views(region["geometry"], region["sky"])
     split = {k: float(region["eps"] * SIGMA * f[k] * (ts**4 - temps[k] ** 4)) for k in f}
     net = sum(split.values())
@@ -40,6 +43,71 @@ def compute(region):
     delta = ts - teff
     coefficient = 4 * region["eps"] * SIGMA * ts**3 if np.isclose(delta, 0, atol=1e-9) else net / delta
     return {"emittedWM2": float(region["eps"] * SIGMA * ts**4), "netWM2": float(net), "netW": float(net * region["area"]), "splitWM2": split, "coefficientWM2K": float(coefficient)}
+
+
+def region(name):
+    return next(r for r in REGIONS if r["id"] == name)
+
+
+def flux(eps, ts_c, env_c):
+    return float(eps * SIGMA * (kelvin(ts_c) ** 4 - kelvin(env_c) ** 4))
+
+
+def r4(value, digits=4):
+    return round(float(value), digits)
+
+
+def region_exchange(ctx):
+    rows = []
+    for r in REGIONS:
+        e = compute(r)
+        rows.append({"id": r["id"], "emittedWM2": r4(e["emittedWM2"]), "netWM2": r4(e["netWM2"]), "netW": r4(e["netW"]), "coefficientWM2K": r4(e["coefficientWM2K"])})
+    return Outcome(rows)
+
+
+def split_exchange(ctx):
+    return Outcome([{"id": r["id"], **{k: r4(v) for k, v in compute(r)["splitWM2"].items()}} for r in REGIONS])
+
+
+def published_value(ctx):
+    return Outcome({"fluxWM2": r4(flux(0.95, 33, 20))})
+
+
+def equal_temperatures(ctx):
+    t = kelvin(20)
+    return Outcome({"flux": flux(0.95, 20, 20), "coefficientWM2K": r4(4 * 0.95 * SIGMA * t**3, 6), "emittedAtZeroC": r4(SIGMA * kelvin(0) ** 4, 6)})
+
+
+def signs_and_independence(ctx):
+    colder = {**ENV, "skyTempC": -40, "meanRadiantTempC": -10}
+    warm, cold = compute(region("warm-plate")), compute(region("cold-wall"))
+    warm_colder = compute(region("warm-plate"), colder)
+    return Outcome({"warmLoses": warm["netWM2"] > 0, "coldWallGains": cold["netWM2"] < 0, "emittedIndependent": warm_colder["emittedWM2"] == warm["emittedWM2"], "colderLosesMore": warm_colder["netWM2"] > warm["netWM2"]})
+
+
+def effective_radiant_temperature(ctx):
+    r = region("cold-wall")
+    f = views(r["geometry"], r["sky"])
+    temps = {"sky": kelvin(ENV["skyTempC"]), "ground": kelvin(ENV["groundTempC"]), "surroundings": kelvin(ENV["meanRadiantTempC"])}
+    teff = sum(f[k] * temps[k] ** 4 for k in f) ** 0.25
+    return Outcome({"netWM2": r4(r["eps"] * SIGMA * (kelvin(r["tempC"]) ** 4 - teff**4))})
+
+
+def region_totals(ctx):
+    return Outcome({"netW": r4(sum(compute(r)["netW"] for r in REGIONS))})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("region-exchange", region_exchange)
+        .oracle("split-exchange", split_exchange)
+        .oracle("published-value", published_value)
+        .oracle("equal-temperatures", equal_temperatures)
+        .oracle("signs-and-independence", signs_and_independence)
+        .oracle("effective-radiant-temperature", effective_radiant_temperature)
+        .oracle("region-totals", region_totals)
+    )
 
 
 def build():

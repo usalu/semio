@@ -1,0 +1,75 @@
+{
+  "page": [
+    640,
+    480
+  ],
+  "margins": [
+    20,
+    30,
+    40,
+    50
+  ],
+  "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+  "cases": [
+    {
+      "mime": "image/png",
+      "pixels": [
+        1200,
+        600
+      ],
+      "extent": [
+        50,
+        20,
+        560,
+        280
+      ],
+      "extension": "png"
+    },
+    {
+      "mime": "image/jpeg",
+      "pixels": [
+        300,
+        900
+      ],
+      "extent": [
+        50,
+        20,
+        140,
+        420
+      ],
+      "extension": "jpg"
+    },
+    {
+      "mime": "image/webp",
+      "pixels": [
+        30,
+        20
+      ],
+      "extent": [
+        50,
+        20,
+        30,
+        20
+      ],
+      "extension": "webp"
+    },
+    {
+      "mime": "image/gif",
+      "pixels": [
+        0,
+        20
+      ],
+      "extent": null,
+      "extension": "gif"
+    },
+    {
+      "mime": "image/unknown",
+      "pixels": [
+        30,
+        20
+      ],
+      "extent": null,
+      "extension": null
+    }
+  ]
+}

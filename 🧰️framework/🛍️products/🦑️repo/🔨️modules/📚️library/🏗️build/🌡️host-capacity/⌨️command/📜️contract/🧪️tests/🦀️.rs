@@ -93,3 +93,17 @@ fn only_readable_incompatible_contracts_are_definitive(){
     assert!(!definitive_mismatch(&good));
     for root in [changed,good]{fs::remove_dir_all(root).unwrap();}
 }
+
+    #[test]
+    fn additive_policy_knobs_never_drift_the_schema_but_behavioural_edits_do(){
+        for row in cases()["schema"].as_array().unwrap(){
+            let mut schema=(*host_capacity::SCHEMA).clone();
+            *schema.pointer_mut(row["at"].as_str().unwrap().rsplit_once('/').unwrap().0).unwrap().as_object_mut().unwrap()
+                .entry(row["at"].as_str().unwrap().rsplit_once('/').unwrap().1.to_owned()).or_insert(Value::Null)=row["value"].clone();
+            if let Some(list)=row["required"].as_str(){
+                let name=row["at"].as_str().unwrap().rsplit_once('/').unwrap().1;
+                schema.pointer_mut(list).unwrap().as_array_mut().unwrap().push(name.into());
+            }
+            assert_eq!(schema_holds(&schema),row["holds"].as_bool().unwrap(),"{}",row["name"]);
+        }
+    }

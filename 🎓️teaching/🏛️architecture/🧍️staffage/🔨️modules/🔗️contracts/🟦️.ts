@@ -410,7 +410,7 @@ export type ItemValue = { readonly quantity: string; readonly value: number; rea
 /** 🧩️ One drawn item. */
 export type DrawingItem =
   | { readonly kind: "path"; readonly id: string; readonly commands: readonly PathCommand[]; readonly stroke?: Stroke; readonly fill?: Fill; readonly value?: ItemValue; readonly bone?: Slug; readonly region?: Slug }
-  | { readonly kind: "text"; readonly id: string; readonly x: number; readonly y: number; readonly text: string; readonly sizeMm: number; readonly color: string; readonly anchor: "start" | "middle" | "end"; readonly weight?: "normal" | "bold" };
+  | { readonly kind: "text"; readonly id: string; readonly x: number; readonly y: number; readonly text: string; readonly sizeMm: number; readonly color: string; readonly anchor: "start" | "middle" | "end"; readonly weight?: "normal" | "bold"; readonly rotationDeg?: number };
 
 /** 🗂️ A named drawing layer (SVG group, PDF optional content order). */
 export const LAYERS = ["background", "ground", "fill", "field", "body", "detail", "texture", "glazing", "diagrams", "forces", "annotations", "legend"] as const;
@@ -434,7 +434,7 @@ export type DrawingScene = {
   readonly background: string | null;
   readonly layers: readonly DrawingLayer[];
   readonly legends: readonly Legend[];
-  readonly metadata: { readonly asset: Slug; readonly title: Text; readonly query: EvaluationQuery; readonly timeS: number; readonly view: View; readonly viewpoint: Viewpoint; readonly scale: DrawingScale; readonly resolution: RepresentationResolution["kind"]; readonly fidelity: Fidelity; readonly style: StyleId; readonly omittedValues: number; readonly representation: EvaluatedState["representation"]; readonly profile: Slug; readonly paperUnits: "mm"; readonly modelUnits: "m"; readonly mmPerMetre: number; readonly origin: { readonly xMm: number; readonly yMm: number }; readonly projection?: AxonometricProjection };
+  readonly metadata: { readonly asset: Slug; readonly title: Text; readonly query: EvaluationQuery; readonly queryTitle: Text; readonly timeS: number; readonly view: View; readonly viewpoint: Viewpoint; readonly scale: DrawingScale; readonly resolution: RepresentationResolution["kind"]; readonly fidelity: Fidelity; readonly style: StyleId; readonly omittedValues: number; readonly representation: EvaluatedState["representation"]; readonly profile: Slug; readonly paperUnits: "mm"; readonly modelUnits: "m"; readonly mmPerMetre: number; readonly origin: { readonly xMm: number; readonly yMm: number }; readonly projection?: AxonometricProjection; readonly drawing?: Slug };
 };
 
 /** 🔄️ What the axonometric view of a scene is to scale: the kind and angles of the camera and, per world axis (ahead x, up y, left z), the paper length of one metre along that axis divided by `mmPerMetre` (1 = true to scale, ½ = foreshortened to half). Lengths along a world axis are read with that factor; no other direction is to scale. */
@@ -443,7 +443,7 @@ export type AxonometricProjection = { readonly kind: AxonometricKind; readonly a
 
 //#region 📐️CAD
 /** 🎨️ A CAD layer with a colour (ACI) and lineweight (1/100 mm) and its model-space polylines in metres. */
-export type ModelLayer = { readonly name: string; readonly aci: number; readonly lineweight: number; readonly polylines: readonly { readonly points: readonly Point[]; readonly closed: boolean }[]; readonly texts: readonly { readonly at: Point; readonly heightM: number; readonly text: string }[] };
+export type ModelLayer = { readonly name: string; readonly aci: number; readonly lineweight: number; readonly polylines: readonly { readonly points: readonly Point[]; readonly closed: boolean }[]; readonly texts: readonly { readonly at: Point; readonly heightM: number; readonly text: string; readonly rotationDeg?: number }[] };
 
 /** 🌐️ A model-space scene in declared units for DXF and DWG. */
 export type ModelScene = { readonly units: "m"; readonly asset: Slug; readonly timeS: number; readonly representation: EvaluatedState["representation"]; readonly layers: readonly ModelLayer[] };

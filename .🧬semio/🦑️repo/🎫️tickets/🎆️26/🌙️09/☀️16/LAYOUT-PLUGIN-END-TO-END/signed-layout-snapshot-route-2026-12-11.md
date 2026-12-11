@@ -1,0 +1,5 @@
+# Signed Layout Snapshot Route at Hard Disk Pressure
+
+The selected signed fixture explicitly calls `withBuiltLocalHubHostV1(..., { snapshotSources: true })`. When its issued invocation does not already carry an owned retained cut, the host prepares Cargo, acquires the source lease, creates a checkout snapshot, builds the real Hub from it, validates the completed producer observation and published binary digest, then materializes an isolated signed stdio/Layout generation. The fixture does not pass the alternate explicit `snapshotSourceRoot` option.
+
+The prior signed run's outer PIDs were absent at this snapshot; its recorded state remained stale `running` while its scoped log recorded command failure. It is not a successful current artifact or acceptance receipt. Existing React publication is source-mismatched and no matching current compiled signed Layout/Hub receipt or owned retained source cut was established by this narrow review. With host free space below the managed hard floor, neither the snapshot route nor a direct script can safely bypass the same build and storage admission. No new build, browser, scan, deletion, or duplicate was started.

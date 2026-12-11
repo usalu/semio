@@ -1,4 +1,4 @@
-/** 🔭️ Multiview coverage: the matrix asset × scale × viewpoint × mode × pose, clip instant and transition, and the cross-cutting reference cases of the top, front and side requirement.
+/** 🔭️ Subject of the multiview coverage: the matrix asset × scale × viewpoint × mode × pose, clip instant and transition, and the cross-cutting reference cases of the top, front and side requirement.
  *
  * THE REFERENCES are third-party: svgelements recomputes the bounding box of exported SVG paths and of hatched areas, scipy the Hausdorff distance of the derived-view detection, shapely the gap of the printability vector, the distance of an anchor to drawn shapes and the extents of bone shapes; Python's exact rational arithmetic decides the D18 ties.
  *
@@ -15,7 +15,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, AuthoredRepresentation, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
 import { VIEWS, type DrawingScene, type EvaluatedShape, type EvaluatedState, type EvaluationQuery, type View } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { modelScene } from "../../🔨️modules/🎨️depiction/🟦️.ts";
@@ -32,12 +33,34 @@ import { solveStructure } from "../../🔨️modules/🏗️structure/🟦️.ts
 import { solveTransport } from "../../🔨️modules/💨️transport/🟦️.ts";
 import { UNCHECKED_PROFILE, rolesAsset, rolesAssetWith, sampleAsset } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
+import { python as runPython } from "../🧰️support/🐍️.ts";
 import { MODE_LIST, PRESET_KEYS, UNHATCHED_PERCENT, allowlists, authoredOf, blankFinding, blankReason, derivedFindings, micrometres, withinD18, UNIFORM_INSTANTS, VIEWPOINT_LIST, assemble, buildMatrix, catalogLookup, cellKey, clipInstants, cueFinding, drawOptions, extentOf, failedAsset, geometryFindings, hasCue, hash, loadAsset, loadCatalog, mapCatalog, paperBox, paperFindings, paperIds, scaleEntries, sceneBox, seeded, subjects, summarise, summariser, toleranceM, transitionPairs, universe, LONG_CLIP_S, LONG_UNIFORM_INSTANTS, type Cell } from "./🧰️.ts";
 import { anchorLandmarks, boneSync } from "./⚓️landmarks.ts";
 import { FAILURE_CODES, MATRIX_VERSION, RECORD_VERSION, catalogHeads, failedRecord, headOf, mergeRecords, mergeStream, pendingAssets, readRecord, recordPath, runGuarded, writeMatrix, writeRecord } from "./🗃️cells.ts";
 import { FAMILIES, compact, listing, scanAsset } from "./🔎️scan.ts";
 import { COPY, NEAR_MATCH, TRANSFORMS, bestTransform, derivedFlags, pointSet, sameDrawing } from "./🪞️derived.ts";
+
+type Recorded = { job: unknown; out: unknown };
+const registry: { name: string; body: () => unknown }[] = [];
+const recorded: Recorded[] = [];
+const describe = (_name: string, body: () => void): void => body();
+const it = (name: string, second: (() => unknown) | object, third?: () => unknown): void => void registry.push({ name, body: typeof second === "function" ? second : third! });
+const python = (file: string, set: Parameters<typeof runPython>[1], args: readonly string[]): string => {
+  const out = runPython(file, set, args);
+  const job = JSON.parse(readFileSync(args[0]!, "utf8")) as { records?: { path: string }[]; matrices?: { path: string }[] };
+  const contents = Object.fromEntries([...(job.records ?? []), ...(job.matrices ?? [])].map((item) => [item.path, readFileSync(item.path, "utf8")]));
+  recorded.push({ job: { ...job, contents }, out: JSON.parse(out.trim().split("\n").pop()!) });
+  return out;
+};
+const scenario = (name: string) => ({
+  subject: async () => {
+    const entry = registry.find((candidate) => candidate.name === name);
+    if (entry === undefined) throw new Error(`no test "${name}"`);
+    recorded.length = 0;
+    await entry.body();
+    return { raw: JSON.stringify(recorded), projection: { assertions: "passed", oracleJobs: recorded.map((item) => item.out) } };
+  },
+});
 
 type Vectors = {
   viewpoints: PlanarViewpoint[];
@@ -1077,3 +1100,51 @@ function runOracle(job: OracleJob): OracleOut {
     rmSync(directory, { recursive: true, force: true });
   }
 }
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "universe-of-cells": scenario("enumerates the universe from the declarations: four presets, band edges, alternatives, three viewpoints, seven modes"),
+    "missing-cell-fails": scenario("reports a cell no runner produced as the failure cell-missing"),
+    "clip-instants": scenario("samples clips at keyframes, mid-transitions, extremes, start, end and at least eight uniform instants, sixteen for long clips"),
+    "pose-pairs": scenario("pairs every pose with the rest pose and three seeded random pairs, identically in every run"),
+    "mutated-sample-figure": scenario("classifies a mutated sample figure: declared unavailable, undecided scale, missing front view"),
+    "known-dimensions": scenario("projects known dimensions to the paper at 1:50 and 1:200 in the three views with the handed camera bases"),
+    "catalog-dimensions": scenario("keeps the real dimensions of catalog assets on the paper in every view (mm = m · 1000 / denominator)"),
+    "held-object-side": scenario("places an asymmetric held object on the side of its hand in every view (left is +z: paper right in the front, up in the plan)"),
+    "planted-contacts": scenario("keeps planted contacts still and advances the root as one state in the three views"),
+    "loop-time": scenario("continues the loop with an absolute time and the clip phase: the same pose per cycle, the root advanced by whole cycles"),
+    "thermal-emitters": scenario("moves thermal emitters with the body and persists the transport as one analysis across the three views"),
+    "analysis-magnitudes": scenario("reads one magnitude per region and member across the three views for thermal, forces and moments"),
+    "analysis-cue": scenario("gives every analysis mode a colour-independent cue (hatch pattern or dash) in every viewpoint under the default options"),
+    "thermal-legend": scenario("states in the thermal legend that a value within 35 % of the centre is drawn unhatched, so the unhatched state is itself the cue"),
+    "out-of-plane-load": scenario("carries an out-of-plane force and moment through the state to the front and plan force views"),
+    "printable-gap": scenario("measures the minimum printable gap against the print profile at 1:200 and reports it honestly"),
+    "coarse-pen-scan": scenario("never draws a coarse view whose pen is below the profile: the resolver and an independent stroke scan agree"),
+    "stateless-switching": scenario("switches views repeatedly and scrubs in any order without changing a pixel of a time or a view"),
+    "deterministic-exports": scenario("exports deterministic bytes: SVG, PDF and DXF of two independent runs are identical in every viewpoint"),
+    "export-file-names": scenario("names and writes the export files of the three viewpoints uniquely and identically in two CLI runs"),
+    "svg-bounds": scenario("matches an independent SVG parser: svgelements bounds equal the scene bounds of every viewpoint"),
+    "paper-box": scenario("measures the paper box from the fills and the outline runs of the shapes, as an independent SVG parser does"),
+    "unfilled-catalog-asset": scenario("finds the catalog asset whose outermost part is unfilled at its dimensions on the paper"),
+    "d18-tie": scenario("decides a difference that equals the D18 tolerance in whole micrometres: one verdict in metres and on the paper of every scale, as exact rational arithmetic gives it"),
+    "blank-outline": scenario("counts a shape drawn as an unfilled outline as drawn in every line, solid and thermal mode, as svgelements finds its outline, and names a shape without pen"),
+    "blank-symbol": scenario("finds the catalog symbol drawn as an unfilled outline drawn in all three views and reads the pen of the symbol"),
+    "anchor-landmarks": scenario("accepts an anchor on the shapes of its bone or of a descendant bone and reports one on an ancestor, on another branch or in the air, at shapely's distance"),
+    "bone-sync": scenario("holds the hard per-bone tier for a shape and its twin of the same id and reports different parts and groups as group-drift, at shapely's extents"),
+    "catalog-landmarks": scenario("clears the catalog assets whose contacts are bound to the frame above a wheel or whose bone draws two different parts"),
+    "member-diagram-hatch": scenario("hatches the area and the line-of-sight ring of every strong member diagram by its sign, in the bending-moment, shear and axial diagrams, as svgelements finds them"),
+    "unhatched-legend": scenario("applies one unhatched-legend rule to the thermal, forces and moments modes"),
+    "moments-catalog-assets": scenario("pins one catalog asset of each kind in the moments mode: a strong diagram that is hatched, and a figure without a strong member whose legend states the unhatched share"),
+    "generator-crash": scenario("names a crash and a timeout inside one asset as failures of every cell with the message, never as cell-missing"),
+    "generator-records": scenario("writes one record per asset, resumes past finished assets, reruns a changed asset and merges the shards of separate invocations, readable by an independent JSON parser"),
+    "generator-streaming": scenario("reads single documents instead of the whole catalog and merges asset by asset into the matrix of all cells at once, readable by an independent JSON parser"),
+    "scan-findings": scenario("reports every finding of one asset with its code, pose, scale, views, bone, anchor and delta, and counts them per family"),
+    "scan-clean-asset": scenario("finds the catalog asset with the unfilled outermost part clean"),
+    "derived-views": scenario("flags a copied, mirrored, rotated or scaled elevation as front or plan and keeps handcrafted outlines"),
+    "derived-tie": scenario("decides a distance at the threshold in whole millionths of the longest side: a tie is two drawings whatever the binary rounding, one millionth less is a copy (D55)"),
+    "allowlists": scenario("allows a band copy for one asset, view and named bands and an in-band view for one asset and view, each only with a reason in English and German"),
+    "allowlist-fixture": scenario("keeps the allowlists of the fixture well-formed: catalog assets, authored bands and a reason in both languages"),
+    "hausdorff-transforms": scenario("matches scipy: the Hausdorff distance under every candidate transform"),
+  },
+});

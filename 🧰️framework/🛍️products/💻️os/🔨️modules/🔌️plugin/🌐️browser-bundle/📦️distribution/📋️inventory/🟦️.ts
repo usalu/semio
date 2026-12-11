@@ -25,7 +25,25 @@ export function readArtifactBytesV1(path:string,maximum:number,signal?:AbortSign
 export function readArtifactPrefixV1(path:string,length:number,maximum:number,signal?:AbortSignal):Promise<Uint8Array>{
  if(!Number.isSafeInteger(length)||length<1||length>reading.chunkBytes||length>maximum)throw Error("Finite artifact prefix required");return inspectFile(path,maximum,signal,async(file,size)=>{if(size<length)throw Error("Truncated artifact prefix");const bytes=Buffer.alloc(length);let offset=0;while(offset<length){signal?.throwIfAborted();const row=await file.read(bytes,offset,length-offset,offset);if(!row.bytesRead)throw Error("Artifact prefix shrank");offset+=row.bytesRead;}return bytes;});
 }
+/** 📏️ Visits a verified file extent in order with one borrowed, reusable chunk buffer. */
+export function visitArtifactBytesV1(path: string, onLength: (size: number) => void, onBytes: (bytes: Uint8Array) => void, signal?: AbortSignal): Promise<void> {
+ return inspectFile(path,policy.maximumOutputBytes,signal,async(file,size)=>{
+  onLength(size);
+  const buffer=Buffer.alloc(Math.min(reading.chunkBytes,size));
+  let offset=0;
+  while(offset<size){
+   signal?.throwIfAborted();
+   const row=await file.read(buffer,0,Math.min(buffer.length,size-offset),offset);
+   if(!row.bytesRead)throw Error("Artifact shrank");
+   onBytes(buffer.subarray(0,row.bytesRead));
+   offset+=row.bytesRead;
+  }
+ });
+}
+
 /** 🧾️ Hashes an exact finite descriptor using one fixed buffer and checks its terminal extent. */
-export function fileDigest(path:string,signal?:AbortSignal):Promise<string>{
- return inspectFile(path,policy.maximumOutputBytes,signal,async(file,size)=>{const hash=createHash("sha256"),buffer=Buffer.alloc(reading.chunkBytes);let offset=0;while(offset<size){signal?.throwIfAborted();const row=await file.read(buffer,0,Math.min(buffer.length,size-offset),offset);if(!row.bytesRead)throw Error("Artifact shrank");hash.update(buffer.subarray(0,row.bytesRead));offset+=row.bytesRead;}return hash.digest("hex");});
+export async function fileDigest(path:string,signal?:AbortSignal):Promise<string>{
+ const hash=createHash("sha256");
+ await visitArtifactBytesV1(path,()=>{},bytes=>{hash.update(bytes);},signal);
+ return hash.digest("hex");
 }

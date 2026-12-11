@@ -1,0 +1,36 @@
+{
+  "port": "kit:in",
+  "schema": "kit.catalog",
+  "payload": {
+    "schema": "manifest",
+    "objectKinds": [
+      {
+        "id": "beam-steel-ipe200",
+        "name": "IPE 200",
+        "label": "IPE 200",
+        "meshUrl": null,
+        "vortices": []
+      }
+    ],
+    "curated": [
+      {
+        "id": "beam-steel-ipe200",
+        "count": 3
+      }
+    ],
+    "vortexKinds": [],
+    "cableKinds": [],
+    "attractionKinds": [],
+    "kindCompatibility": []
+  },
+  "expectedIds": [
+    "beam-steel-ipe200"
+  ],
+  "wire": {
+    "kind": "document",
+    "schema": "kit.catalog",
+    "class": "kit",
+    "form": "type",
+    "sourcePort": "catalog:out"
+  }
+}

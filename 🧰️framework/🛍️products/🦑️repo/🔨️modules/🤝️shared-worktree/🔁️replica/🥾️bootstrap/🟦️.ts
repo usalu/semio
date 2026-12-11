@@ -7,7 +7,7 @@ import {blobPathV1,copyVerifiedV1,reclaimStagingV1,requireOriginIdV1,storePathsV
 import {compileIgnoreV1,gitPrivateV1,hashFileV1,scanSharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../../🚧️boundary/🟦️.ts";
 import {platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
 import {discardReachablePackV1,packExcludedV1,planPacksV1,writeReachablePackV1,type PackPlanV1} from "./🧺️packs/🟦️.ts";
-import {foldStoreV1,requireReplicaShapeV1,storeReachableV1,type ReplicaEventV1,type ReplicaSinkV1} from "../🟦️.ts";
+import {foldStoreV1,storeHeldFoldV1,requireReplicaShapeV1,storeReachableV1,type ReplicaEventV1,type ReplicaSinkV1} from "../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🥾️ The inputs of the archive writer: the worktree to read, the store to write into and the origin that owns the staging names. */
@@ -195,7 +195,7 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
  let retiredBytes=swept.retired.bytes;
  if(swept.retired.files>0)sink({version:1,event:"retired",stage:"bootstrap",reason:"superseded",bytes:swept.retired.bytes});
  await reclaimLitterV1(options.storeRoot,{olderThanMilliseconds:litterMilliseconds,now:clock(),signal}).catch(error=>{if(signal?.aborted===true)throw error;});
- const store=storePathsV1(options.storeRoot),paths=bootstrapPathsV1(options.storeRoot),folded=await foldStoreV1(options.storeRoot,signal,sink);
+ const store=storePathsV1(options.storeRoot),paths=bootstrapPathsV1(options.storeRoot),folded=await foldStoreV1(options.storeRoot,storeHeldFoldV1(options.storeRoot),signal,sink);
  const plan=await planPacksV1(join(options.worktree,".git","objects","pack"),signal),packed=(path:string):boolean=>path.startsWith(".git/objects/pack/");
  const eligible=[...folded.manifest].filter(([path,entry])=>entry.operation==="put"&&!unsafe(path)&&!gitPrivateV1(path)&&!packExcludedV1(path,plan)).sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
  const plain=eligible.filter(([path])=>!packed(path));
@@ -339,7 +339,7 @@ export async function settleBootstrapV1(options:Readonly<{worktree:string;storeR
  const machine=join(options.worktree,".cache","f","machine.json");
  if(await stat(machine).then(()=>true,()=>false))throw new BootstrapRefusedV1("joined",{file:machine});
  if(!await storeReachableV1(options.storeRoot))throw new BootstrapRefusedV1("store",{store:storePathsV1(options.storeRoot).root});
- const folded=await foldStoreV1(options.storeRoot,signal,sink);
+ const folded=await foldStoreV1(options.storeRoot,storeHeldFoldV1(options.storeRoot),signal,sink);
  if(![...folded.manifest.values()].some(entry=>entry.operation==="put"))throw new BootstrapRefusedV1("empty");
  const rules=folded.manifest.get(".gitignore"),text=rules?.operation==="put"?await readFile(blobPathV1(options.storeRoot,rules.sha256!),"utf8"):await readFile(join(options.worktree,".gitignore"),"utf8").catch(()=>"");
  const compiled=compileIgnoreV1(text),ignore:FleetIgnoreV1={digest:compiled.digest,ignores:(path,isDirectory)=>path===".cache/f"||path.startsWith(".cache/f/")||compiled.ignores(path,isDirectory),child:(path,isDirectory)=>path===".cache/f"||path.startsWith(".cache/f/")||compiled.child!(path,isDirectory)};

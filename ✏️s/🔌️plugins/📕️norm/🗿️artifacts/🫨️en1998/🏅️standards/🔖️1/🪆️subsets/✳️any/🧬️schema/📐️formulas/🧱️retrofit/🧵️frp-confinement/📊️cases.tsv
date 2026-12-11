@@ -1,0 +1,5 @@
+shape	diameter_mm	width_mm	height_mm	radius_mm	thickness_mm	modulus_mpa	adopted_strain	ultimate_strain	clear_gap_mm	pressure_mpa
+circle	400	0	0	0	1.2	165000	0.01	0.015	0	9.9
+rectangle	0	300	400	20	1.2	165000	0.01	0.015	0	0.99
+rectangle	0	300	400	20	1.2	165000	0.01	0.015	100	0.75796875
+circle	400	0	0	0	1.2	165000	0.01	0.015	100	7.5796875

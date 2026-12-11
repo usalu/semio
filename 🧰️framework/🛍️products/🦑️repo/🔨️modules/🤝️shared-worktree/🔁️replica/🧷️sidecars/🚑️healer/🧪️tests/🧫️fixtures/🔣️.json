@@ -1,0 +1,1044 @@
+{
+ "version": 1,
+ "plan": [
+  {
+   "name": "healthy peers need nothing",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a claude stopped for two minutes is resumed, a stopped vim and a fresh stop are left",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [
+       {
+        "pid": 11,
+        "ppid": 1,
+        "comm": "claude",
+        "stoppedForMs": 120000
+       },
+       {
+        "pid": 12,
+        "ppid": 1,
+        "comm": "vim",
+        "stoppedForMs": 900000
+       },
+       {
+        "pid": 13,
+        "ppid": 1,
+        "comm": "codex",
+        "stoppedForMs": 5000
+       },
+       {
+        "pid": 14,
+        "ppid": 1,
+        "comm": "codex",
+        "stoppedForMs": 60000
+       }
+      ],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "resume-agents",
+     "args": [
+      "11",
+      "14"
+     ],
+     "reason": {
+      "key": "heal.resume-agents",
+      "params": {
+       "peer": "g1-m02",
+       "count": "2",
+       "seconds": "60",
+       "names": "claude,codex"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "six zombies of one parent are reaped, four are not",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [
+       {
+        "pid": 100,
+        "ppid": 77,
+        "comm": "bun"
+       },
+       {
+        "pid": 101,
+        "ppid": 77,
+        "comm": "bun"
+       },
+       {
+        "pid": 102,
+        "ppid": 77,
+        "comm": "bun"
+       },
+       {
+        "pid": 103,
+        "ppid": 77,
+        "comm": "bun"
+       },
+       {
+        "pid": 104,
+        "ppid": 77,
+        "comm": "bun"
+       },
+       {
+        "pid": 105,
+        "ppid": 77,
+        "comm": "bun"
+       }
+      ]
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [
+       {
+        "pid": 200,
+        "ppid": 78,
+        "comm": "bun"
+       },
+       {
+        "pid": 201,
+        "ppid": 78,
+        "comm": "bun"
+       },
+       {
+        "pid": 202,
+        "ppid": 78,
+        "comm": "bun"
+       },
+       {
+        "pid": 203,
+        "ppid": 78,
+        "comm": "bun"
+       }
+      ]
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "reap-zombies",
+     "args": [],
+     "reason": {
+      "key": "heal.reap-zombies",
+      "params": {
+       "peer": "g1-m02",
+       "count": "6"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a replica silent for 21 minutes is restarted, one silent for 19 is not",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1260000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 1140000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "21"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a peer without attestation is restarted",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "unknown"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "old code with an upgrade stuck for over an hour adopts, a fresh upgrade waits, an old daemon without digest adopts",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "recovering",
+      "ageMs": 3660000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "recovering",
+      "ageMs": 600000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": {
+      "ageMs": 1000,
+      "digest": ""
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-code",
+      "params": {
+       "peer": "g1-m02",
+       "running": "bbbbbbbbbbbb",
+       "pinned": "aaaaaaaaaaaa"
+      }
+     }
+    },
+    {
+     "peer": "g1-m04",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-code",
+      "params": {
+       "peer": "g1-m04",
+       "running": "none",
+       "pinned": "aaaaaaaaaaaa"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "no pin, no adoption",
+   "nowMs": 1796900000000,
+   "pinned": null,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m04",
+     "attest": {
+      "ageMs": 1000,
+      "digest": ""
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a disk below the floor is collected",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 10737418240,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "collect-disk",
+     "args": [],
+     "reason": {
+      "key": "heal.collect-disk",
+      "params": {
+       "peer": "g1-m02",
+       "free": "10",
+       "floor": "24"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an unreachable silent peer with a MAC is woken, a fresh one or one without MAC is not",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 3600000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": false,
+     "status": null,
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": false,
+     "status": null,
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": null,
+     "newerCode": null,
+     "reachable": false,
+     "status": null,
+     "macs": []
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "wake",
+     "args": [
+      "aa:bb:cc:dd:ee:01"
+     ],
+     "reason": {
+      "key": "heal.wake",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "60"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "resume wins over restart on the same peer",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [
+       {
+        "pid": 11,
+        "ppid": 1,
+        "comm": "claude",
+        "stoppedForMs": 120000
+       }
+      ],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "resume-agents",
+     "args": [
+      "11"
+     ],
+     "reason": {
+      "key": "heal.resume-agents",
+      "params": {
+       "peer": "g1-m02",
+       "count": "1",
+       "seconds": "60",
+       "names": "claude"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a cooled-down action is skipped for the next applicable one",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|resume-agents": 1796899940000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [
+       {
+        "pid": 11,
+        "ppid": 1,
+        "comm": "claude",
+        "stoppedForMs": 120000
+       }
+      ],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "unknown"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a cool-down that ran out allows the action again",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-replica": 1796896400000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "unknown"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the hourly budget caps the plan",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 11,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "unknown"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an exhausted budget plans nothing",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 12,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  }
+ ],
+ "lease": [
+  {
+   "lease": null,
+   "nowMs": 1796900000000,
+   "self": "g1-m01",
+   "expected": "acquire"
+  },
+  {
+   "lease": {
+    "version": 1,
+    "holder": "g1-m01",
+    "token": "00000000000000000000000000000000",
+    "action": "wake",
+    "untilMs": 1796900000001
+   },
+   "nowMs": 1796900000000,
+   "self": "g1-m01",
+   "expected": "renew"
+  },
+  {
+   "lease": {
+    "version": 1,
+    "holder": "g1-m01",
+    "token": "00000000000000000000000000000000",
+    "action": "wake",
+    "untilMs": 1796900000001
+   },
+   "nowMs": 1796900000000,
+   "self": "g1-m02",
+   "expected": "held"
+  },
+  {
+   "lease": {
+    "version": 1,
+    "holder": "g1-m01",
+    "token": "00000000000000000000000000000000",
+    "action": "wake",
+    "untilMs": 1796900000000
+   },
+   "nowMs": 1796900000000,
+   "self": "g1-m02",
+   "expected": "acquire"
+  }
+ ],
+ "assign": [
+  {
+   "target": "g1-m02",
+   "healers": [
+    "g1-server",
+    "g1-m01",
+    "g1-m02",
+    "g1-m03",
+    "g1-m04",
+    "g1-m05",
+    "g1-m06",
+    "g1-m07",
+    "g1-m08",
+    "g1-m09",
+    "g1-m10",
+    "g1-m11",
+    "g1-m12",
+    "g1-m13",
+    "g1-m14",
+    "g1-m15",
+    "g1-m16",
+    "g1-m17",
+    "g1-m18",
+    "g1-m19"
+   ],
+   "count": 2,
+   "expected": [
+    "g1-m10",
+    "g1-m04"
+   ]
+  },
+  {
+   "target": "g1-server",
+   "healers": [
+    "g1-server",
+    "g1-m01",
+    "g1-m02",
+    "g1-m03",
+    "g1-m04",
+    "g1-m05",
+    "g1-m06",
+    "g1-m07",
+    "g1-m08",
+    "g1-m09",
+    "g1-m10",
+    "g1-m11",
+    "g1-m12",
+    "g1-m13",
+    "g1-m14",
+    "g1-m15",
+    "g1-m16",
+    "g1-m17",
+    "g1-m18",
+    "g1-m19"
+   ],
+   "count": 2,
+   "expected": [
+    "g1-m13",
+    "g1-m06"
+   ]
+  },
+  {
+   "target": "g1-m07",
+   "healers": [
+    "g1-server",
+    "g1-m01",
+    "g1-m02",
+    "g1-m03",
+    "g1-m04",
+    "g1-m05",
+    "g1-m06",
+    "g1-m07",
+    "g1-m08",
+    "g1-m09",
+    "g1-m10",
+    "g1-m11",
+    "g1-m12",
+    "g1-m13",
+    "g1-m14",
+    "g1-m15",
+    "g1-m16",
+    "g1-m17",
+    "g1-m18",
+    "g1-m19"
+   ],
+   "count": 3,
+   "expected": [
+    "g1-m02",
+    "g1-m10",
+    "g1-server"
+   ]
+  },
+  {
+   "target": "g1-m07",
+   "healers": [
+    "g1-m07"
+   ],
+   "count": 2,
+   "expected": []
+  },
+  {
+   "target": "g1-m07",
+   "healers": [
+    "g1-m07",
+    "g1-m01"
+   ],
+   "count": 2,
+   "expected": [
+    "g1-m01"
+   ]
+  }
+ ]
+}

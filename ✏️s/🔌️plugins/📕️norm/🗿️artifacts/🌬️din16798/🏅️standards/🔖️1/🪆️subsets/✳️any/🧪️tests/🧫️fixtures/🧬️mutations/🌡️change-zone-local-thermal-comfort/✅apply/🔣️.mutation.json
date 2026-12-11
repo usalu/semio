@@ -1,0 +1,1 @@
+{"ChangeZoneLocalThermalComfort":{"zoneId":"zone-office","newLocalThermalComfort":{"occupiedZoneBasis":"seated","headAirTemperatureC":23,"ankleAirTemperatureC":21,"floorSurfaceTemperatureC":null,"warmCeilingAsymmetryK":3,"coolWallAsymmetryK":null,"coolCeilingAsymmetryK":2,"warmWallAsymmetryK":null}}}

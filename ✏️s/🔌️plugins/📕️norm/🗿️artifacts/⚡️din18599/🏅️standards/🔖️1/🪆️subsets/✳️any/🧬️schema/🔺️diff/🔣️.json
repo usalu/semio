@@ -202,6 +202,169 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "thermalBridgeCorrection": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "category",
+                    "coverageConfirmed",
+                    "bridges"
+                  ],
+                  "properties": {
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "A",
+                        "B"
+                      ]
+                    },
+                    "coverageConfirmed": {
+                      "type": "boolean"
+                    },
+                    "bridges": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "source",
+                          "lengthM",
+                          "actualPsiWMk",
+                          "referencePsiWMk"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "lengthM": {
+                            "type": "number"
+                          },
+                          "actualPsiWMk": {
+                            "type": "number"
+                          },
+                          "referencePsiWMk": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "airTreatmentEvidence": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "period",
+                    "process",
+                    "indicatorKwhPerM3H",
+                    "airflowM3H",
+                    "indicatorReference",
+                    "airflowReference",
+                    "scope"
+                  ],
+                  "properties": {
+                    "period": {
+                      "enum": [
+                        "annual",
+                        "01",
+                        "02",
+                        "03",
+                        "04",
+                        "05",
+                        "06",
+                        "07",
+                        "08",
+                        "09",
+                        "10",
+                        "11",
+                        "12"
+                      ]
+                    },
+                    "process": {
+                      "enum": [
+                        "heating",
+                        "cooling",
+                        "humidification",
+                        "dehumidification"
+                      ]
+                    },
+                    "indicatorKwhPerM3H": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "airflowM3H": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "indicatorReference": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "airflowReference": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "scope": {
+                      "const": "nonResidentialMechanicalOutsideAir"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
@@ -398,6 +561,7 @@
         "tiltDeg",
         "gValue",
         "fc",
+        "transparentAreaRatio",
         "adjacency"
       ],
       "properties": {
@@ -500,6 +664,21 @@
               "type": "null"
             }
           ]
+        },
+        "transparentAreaRatio": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/EnvelopeElement/properties/transparentAreaRatio"
+            }
+          }
         },
         "adjacency": {
           "anyOf": [
@@ -654,7 +833,8 @@
       "required": [
         "pvAreaM2",
         "pvEfficiency",
-        "solarThermalKwhA"
+        "solarThermalKwhA",
+        "pvMonthly"
       ],
       "properties": {
         "pvAreaM2": {
@@ -681,6 +861,16 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/Renewables/properties/solarThermalKwhA"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pvMonthly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599RenewablesPatchPvMonthlyValue"
             },
             {
               "type": "null"
@@ -800,7 +990,8 @@
         "internalGainsWM2",
         "lightingPowerWM2",
         "thermalMassClass",
-        "cWirkWhM2k"
+        "cWirkWhM2k",
+        "fanSchedule"
       ],
       "properties": {
         "labelEn": {
@@ -922,6 +1113,16 @@
               "type": "null"
             }
           ]
+        },
+        "fanSchedule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ZonesPatchFanScheduleValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -975,6 +1176,44 @@
           "items": {
             "$ref": "#/$defs/Din18599ZonesModified"
           }
+        }
+      }
+    },
+    "Din18599ZonesPatchFanScheduleValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/FanOperatingSchedule"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Din18599RenewablesPatchPvMonthlyValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/PvMonthlyEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

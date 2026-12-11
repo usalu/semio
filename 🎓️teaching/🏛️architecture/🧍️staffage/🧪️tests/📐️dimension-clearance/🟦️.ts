@@ -1,38 +1,29 @@
-/** 📐️ Dimension clearance: the overall dimension never touches the drawn geometry, in the side, front and top view at every authored scale.
+/** 📐️ Subject of the dimension clearance: the overall dimension never touches the drawn geometry, in the side, front and top view at every authored scale.
  *
- * THE REFERENCE is shapely (🐍️.py): the distance of every dimension line to the bounding box of the drawn geometry.
+ * The subject depicts the drawings, measures the clearance with its own segment arithmetic and hands the geometry box and the dimension paths to the shapely oracle (🐍️.py) as its raw output.
  *
  * @see ./🥒️.feature — the scenarios
+ * @see ./🐍️.py — the shapely oracle
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { PLANAR_VIEWPOINTS, type Asset, type Viewpoint } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { catalogAssetsById } from "../🧰️support/🧊️.ts";
 import { defaultDepictionOptions, depict } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 import { DIMENSION_GAP_MM } from "../../🔨️modules/🎨️depiction/🏷️annotations/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
-import { STAFFAGE_ROOT } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
 
-type Case = { name: string; box: [number, number, number, number]; items: [number, number][][] };
-type Verdict = Record<string, { intersects: boolean; distance: number }>;
+type Point = readonly [number, number];
+type Case = { name: string; box: [number, number, number, number]; items: Point[][] };
 const GEOMETRY = ["fill", "body", "detail", "texture", "glazing"];
-vi.setConfig({ testTimeout: 900_000 });
-const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/📐️dimension-clearance/🐍️.py");
-let assets: ReadonlyMap<string, Asset>;
-
-beforeAll(async () => {
-  assets = await catalogAssetsById(["retractable-bollard", "street-lamp"]);
-});
+const IDS = ["retractable-bollard", "street-lamp"] as const;
+const authored = (asset: Asset): number[] => Object.values(asset.representations).flatMap((rep) => (rep.status === "authored" ? [rep.denominator] : []));
 
 function caseOf(asset: Asset, denominator: number, viewpoint: Viewpoint): Case {
   const selector = { kind: "scale", scale: { denominator } } as const;
   const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, selector);
   const scene: DrawingScene = depict(state, { ...defaultDepictionOptions("realistic", "dark-line", "en", denominator, viewpoint), representation: selector });
-  const points = (commands: readonly { op: string; x?: number; y?: number }[]): [number, number][] => commands.filter((c) => c.op !== "Z").map((c) => [c.x!, c.y!]);
+  const points = (commands: readonly { op: string; x?: number; y?: number }[]): Point[] => commands.filter((c) => c.op !== "Z").map((c) => [c.x!, c.y!]);
   const geometry = scene.layers.filter((layer) => GEOMETRY.includes(layer.id)).flatMap((layer) => layer.items).flatMap((item) => (item.kind === "path" ? points(item.commands) : []));
   const items = scene.layers.filter((layer) => layer.id === "annotations").flatMap((layer) => layer.items).flatMap((item) => (item.kind === "path" && item.id.startsWith("dimension:") ? [points(item.commands)] : []));
   const xs = geometry.map((p) => p[0]);
@@ -40,36 +31,53 @@ function caseOf(asset: Asset, denominator: number, viewpoint: Viewpoint): Case {
   return { name: `${asset.id} 1:${denominator} ${viewpoint}`, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], items };
 }
 
-function measure(cases: Case[]): Verdict {
-  const directory = mkdtempSync(join(tmpdir(), "staffage-"));
-  try {
-    const file = join(directory, "cases.json");
-    writeFileSync(file, JSON.stringify(cases));
-    return JSON.parse(python(ORACLE, "geometry", [file])) as Verdict;
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+const toSegment = (a: Point, p: Point, q: Point): number => {
+  const dx = q[0] - p[0], dy = q[1] - p[1];
+  const length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((a[0] - p[0]) * dx + (a[1] - p[1]) * dy) / length));
+  return Math.hypot(a[0] - (p[0] + t * dx), a[1] - (p[1] + t * dy));
+};
+const orient = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const crosses = (a: Point, b: Point, c: Point, d: Point): boolean => orient(a, b, c) * orient(a, b, d) <= 0 && orient(c, d, a) * orient(c, d, b) <= 0;
+
+function clearance(entry: Case): { intersects: boolean; distance: number } {
+  const [x0, y0, x1, y1] = entry.box;
+  const corners: Point[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const edges = corners.map((corner, index) => [corner, corners[(index + 1) % 4]!] as const);
+  let distance = Number.POSITIVE_INFINITY;
+  let intersects = false;
+  for (const line of entry.items.filter((points) => points.length >= 2))
+    for (let i = 0; i + 1 < line.length; i++) {
+      const p = line[i]!, q = line[i + 1]!;
+      const inside = [p, q].some((point) => point[0] >= x0 && point[0] <= x1 && point[1] >= y0 && point[1] <= y1);
+      if (inside || edges.some(([c, d]) => crosses(p, q, c, d))) intersects = true;
+      distance = Math.min(distance, ...edges.flatMap(([c, d]) => [toSegment(p, c, d), toSegment(q, c, d), toSegment(c, p, q), toSegment(d, p, q)]));
+    }
+  return { intersects, distance: intersects ? 0 : distance };
 }
 
-const authored = (asset: Asset): number[] => Object.values(asset.representations).flatMap((rep) => (rep.status === "authored" ? [rep.denominator] : []));
+const verdict = (cases: readonly Case[]) => ({
+  raw: JSON.stringify(cases),
+  projection: cases.map((entry) => {
+    const measured = clearance(entry);
+    return { name: entry.name, hasItems: entry.items.length > 0, intersects: measured.intersects, clear: measured.distance >= DIMENSION_GAP_MM - 1e-6 };
+  }),
+});
 
-describe("dimension clearance", () => {
-  it("keeps the dimension of the retractable bollard at 1:500 and the street lamp at 1:200 clear in all views", () => {
-    const cases = PLANAR_VIEWPOINTS.flatMap((viewpoint) => [caseOf(assets.get("retractable-bollard")!, 500, viewpoint), caseOf(assets.get("street-lamp")!, 200, viewpoint)]);
-    const verdict = measure(cases);
-    for (const { name, items } of cases) {
-      expect(items.length, name).toBeGreaterThan(0);
-      expect(verdict[name]!.intersects, name).toBe(false);
-      expect(verdict[name]!.distance, name).toBeGreaterThanOrEqual(DIMENSION_GAP_MM - 1e-6);
-    }
-  });
-
-  it("keeps it clear at every authored scale of both assets", () => {
-    const cases = ["retractable-bollard", "street-lamp"].flatMap((id) => authored(assets.get(id)!).flatMap((denominator) => PLANAR_VIEWPOINTS.map((viewpoint) => caseOf(assets.get(id)!, denominator, viewpoint))));
-    const verdict = measure(cases);
-    for (const { name } of cases) {
-      expect(verdict[name]!.intersects, name).toBe(false);
-      expect(verdict[name]!.distance, name).toBeGreaterThanOrEqual(DIMENSION_GAP_MM - 1e-6);
-    }
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "bollard-and-lamp": {
+      subject: async () => {
+        const assets = await catalogAssetsById(IDS);
+        return verdict(PLANAR_VIEWPOINTS.flatMap((viewpoint) => [caseOf(assets.get("retractable-bollard")!, 500, viewpoint), caseOf(assets.get("street-lamp")!, 200, viewpoint)]));
+      },
+    },
+    "every-authored-scale": {
+      subject: async () => {
+        const assets = await catalogAssetsById(IDS);
+        return verdict(IDS.flatMap((id) => authored(assets.get(id)!).flatMap((denominator) => PLANAR_VIEWPOINTS.map((viewpoint) => caseOf(assets.get(id)!, denominator, viewpoint)))));
+      },
+    },
+  },
 });

@@ -2,7 +2,7 @@
 # Native fallback for the cad geometry browser wasm (s-cad-geometry-browser): cargo cdylib (wasm32-unknown-unknown, prototype profile) + pinned wasm-bindgen --target web into 🕸️bindings.
 set -eu
 unset RUSTC_WRAPPER
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 root=/Users/ueli/Documents/semio
 tgt=${CAD_WASM_SESSION_TARGET:-/Users/ueli/t/cad-wasm-session}
 tools=/Users/ueli/t/cad-wasm-tools

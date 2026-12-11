@@ -438,6 +438,26 @@ ensure_rust_toolchain
  }
 });
 
+test("a failed rustup replacement keeps a working installed rustup and fails when none is installed",()=>{
+ for(const [index,row] of corpus.rustupReplacementFailureRows.entries()){
+  const installer=join(generated,"rustup-fail-"+index),marker=join(generated,"attempted-fail-"+index);
+  writeFileSync(installer,'#!/usr/bin/env bash\n: > "$SEMIO_TEST_MARKER"\nexit 1\n');
+  const script=body("pin_field","host_pin")+body("ensure_rust_toolchain","ensure_node")+`
+log() { printf '%s\\n' "$*" >&2; }
+host_pin() { printf '{"version":"%s"}' "$SEMIO_TEST_PIN"; }
+fetch_pinned() { cp "$SEMIO_TEST_INSTALLER" "$2"; }
+command() { if [ "$1" = "-v" ] && [ "$2" = rustup ]; then [ -n "$SEMIO_TEST_FOUND" ]; return; fi; builtin command "$@"; }
+rustup() { if [ "$1" = "--version" ]; then printf 'rustup %s (28d1352db 2026-03-05)\\n' "$SEMIO_TEST_FOUND"; fi; }
+install_rustup_toolchain_with_receipt() { :; }
+ensure_rust_toolchain
+`;
+  const result=execute(script,{REPO_ROOT:root,PINS_FILE:pins,CARGO_HOME:join(generated,"cargo-fail-"+index),RUSTUP_HOME:join(generated,"rustup-fail-"+index),TMPDIR:generated,SEMIO_TEST_INSTALLER:installer,SEMIO_TEST_MARKER:marker,SEMIO_TEST_FOUND:row.found,SEMIO_TEST_PIN:row.pin});
+  expect(existsSync(marker),JSON.stringify(row)).toBe(true);
+  expect(result.status===0,result.stderr).toBe(row.found!=="");
+  if(row.found!=="") expect(result.stderr).toContain("bleibt bestehen");
+ }
+});
+
 test("the Windows bootstrap reads the installed rustup version with the same decision as the shell table",()=>{
  const windows=readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"),"utf8"),match=/-replace '([^']+)', '\$1'\)/u.exec(windows.slice(windows.indexOf("function Ensure-RustupUnderLock")));
  expect(match).not.toBeNull();

@@ -1,0 +1,15 @@
+/** 📌️ Verifies a published prototype emitter against the exact live held preparation. */
+export async function verifyPreparedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,proof:PreparedComponentCutV1,value:DescriptorEmitterPinV1):Promise<DescriptorEmitterPinV1>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),cut=requirePreparedDescriptorEmitterSelectionV1(proof,invocation,control),pin=readDescriptorEmitterPinV1(value),manifest=join(cut.sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1);
+ if(authority.original.buildMode!=="prototype"||pin.mode!=="prototype"||pin.platform!==process.platform||!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual prepared prototype emitter owner required");
+ await withRepositoryCacheStoreV1(workspace,"dependencies",invocation,control,(_store,phase)=>withRepositoryCompilerStoreV1(workspace,"prototype",phase,scriptInvocationEnvironment(invocation,process.env),(compiler,actual)=>withCompilerStoreDescriptorEmitterV1(workspace,invocation,compiler,actual,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
+  requirePreparedDescriptorEmitterSelectionV1(proof,invocation,tool.control);checkResourceLeaseControl(tool.control);requireDescriptorEmitterToolPinV1(pin,tool.sha256,tool.compilation);
+  const origin=tool.compilation.origin,record=decodeCargoProvenanceV1(tool.observation);
+  if(origin.workspace!==cut.sourceRoot||origin.cwd!==cut.sourceRoot||origin.manifest!==manifest||origin.mode!=="prototype"||record.cwd!==cut.sourceRoot||record.manifest!==manifest||record.command!=="cargo"||record.status!==0||record.cancelled||!record.invocationInputs.some(row=>row.path===join(cut.sourceRoot,"rust-toolchain.toml")&&row.sha256!==null))throw Error("Exact held descriptor emitter compiler origin required");
+  const source=await staleDescriptorEmitterInputsV1(tool.observation,cut.sourceRoot,tool.control.signal,workspace),cargo=await staleDescriptorEmitterCargoInputsV1(record,cut.sourceRoot,tool.compilation,tool.control.signal,workspace);
+  if(source.stale.length||cargo.stale.length)throw Error("Published descriptor emitter differs from held source cut");
+  await tool.recheck();await tool.compilation.recheck();requirePreparedDescriptorEmitterSelectionV1(proof,invocation,tool.control);checkResourceLeaseControl(tool.control);
+ }),pin)));
+ requirePreparedDescriptorEmitterSelectionV1(proof,invocation,control);checkResourceLeaseControl(control);return pin;
+}
+

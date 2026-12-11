@@ -152,7 +152,7 @@
       "asset": "seated-office-worker",
       "from": "typing",
       "to": "leaning-back",
-      "bone": "torso",
+      "bone": "chest-wall",
       "minTravelM": 0.04
     }
   },

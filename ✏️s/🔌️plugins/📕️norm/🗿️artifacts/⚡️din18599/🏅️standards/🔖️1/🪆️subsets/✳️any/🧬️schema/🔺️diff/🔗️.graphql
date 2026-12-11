@@ -4,6 +4,7 @@ type Din18599ZonesPatch {
   labelEn: String
   labelDe: String
   usageProfile: UsageProfile
+  fanSchedule: Din18599ZonesPatchFanScheduleValue
   areaM2: Float
   volumeM3: Float
   thetaIHeatC: Float
@@ -13,6 +14,10 @@ type Din18599ZonesPatch {
   lightingPowerWM2: Float
   thermalMassClass: String
   cWirkWhM2k: Float
+}
+
+type Din18599ZonesPatchFanScheduleValue {
+  value: FanOperatingSchedule
 }
 
 type Din18599ZonesRemoved {
@@ -54,7 +59,12 @@ type Din18599ElementsPatch {
   tiltDeg: Float
   gValue: Float
   fc: Float
+  transparentAreaRatio: Din18599ElementsPatchTransparentAreaRatioValue
   adjacency: Adjacency
+}
+
+type Din18599ElementsPatchTransparentAreaRatioValue {
+  value: Float
 }
 
 type Din18599ElementsRemoved {
@@ -119,7 +129,12 @@ type Din18599LightingPatch {
   controlFactor: Float
 }
 
+type Din18599RenewablesPatchPvMonthlyValue {
+  value: PvMonthlyEvidence
+}
+
 type Din18599RenewablesPatch {
+  pvMonthly: Din18599RenewablesPatchPvMonthlyValue
   pvAreaM2: Float
   pvEfficiency: Float
   solarThermalKwhA: Float
@@ -128,6 +143,25 @@ type Din18599RenewablesPatch {
 type Din18599ClimatePatch {
   thetaEC: [Float!]
   gHWM2: [Float!]
+}
+
+type ThermalBridgeEvidence {
+  id: String! @state(class: ARTIFACT)
+  source: String! @state(class: ARTIFACT)
+  lengthM: Float! @state(class: ARTIFACT)
+  actualPsiWMk: Float! @state(class: ARTIFACT)
+  referencePsiWMk: Float @state(class: ARTIFACT)
+}
+type AirTreatmentEvidence { period: String! process: String! indicatorKwhPerM3H: Float! airflowM3H: Float! indicatorReference: String! airflowReference: String! scope: String! }
+type AirTreatmentEvidencePatch { value: AirTreatmentEvidence @state(class: ARTIFACT) }
+type ThermalBridgeCorrectionEvidence {
+  category: String! @state(class: ARTIFACT)
+  coverageConfirmed: Boolean! @state(class: ARTIFACT)
+  bridges: [ThermalBridgeEvidence!]! @state(class: ARTIFACT)
+}
+
+type ThermalBridgeCorrectionPatch {
+  value: ThermalBridgeCorrectionEvidence @state(class: ARTIFACT)
 }
 
 type Din18599Diff {
@@ -139,6 +173,8 @@ type Din18599Diff {
   heatedVolumeM3: Float @state(class: ARTIFACT)
   gegQpFactor: Float @state(class: ARTIFACT)
   deltaUWbWM2k: Float @state(class: ARTIFACT)
+  thermalBridgeCorrection: ThermalBridgeCorrectionPatch @state(class: ARTIFACT)
+  airTreatmentEvidence: AirTreatmentEvidencePatch @state(class: ARTIFACT)
   automationClass: AutomationClass @state(class: ARTIFACT)
   zones: Din18599ZonesRows @state(class: ARTIFACT)
   elements: Din18599ElementsRows @state(class: ARTIFACT)

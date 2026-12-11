@@ -66,6 +66,8 @@ pub trait ArtifactStoreCanonicalOwner<M>:Send{
  fn ready(&self)->bool;
  /// 🪟️ Advances one turn chaining the wide window or the narrow one, so the turn spends exactly what [`Self::next_work_demand_for`] quoted.
  fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>;
+ /// 🪟️ Widens the copy credit a turn quotes to the window its work chains, so the effect that runs the chain is funded for every byte it moves; a narrow turn or a traversal without a window quotes `demand` unchanged.
+ fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand;
  fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Returned<M>>,ValueError>;
 }
 
@@ -73,6 +75,52 @@ enum Traversal<M:RetireOwned+Sync+ArtifactCanonicalJsonTree>{
  Semantic(ArtifactCanonicalEditAuthorityCursor<M>),
  Identity(ArtifactCanonicalEditIdentityCursor<M>),
  Hash(ArtifactCanonicalEditSealCursor<M>),
+}
+
+/// 🔬️ What one canonical sealing traversal spent: advances taken and the retained copying their receipts paid.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SealTraversalCost {
+    pub advances: u64,
+    pub copied_items: usize,
+    pub copied_bytes: usize,
+}
+
+const SEAL_TRAVERSALS: [&str; 8] = ["semantic", "identity", "hash", "admit-edit", "admit-authority", "project", "hash-source", "other"];
+
+thread_local! {
+    static SEAL_TRAVERSAL_COSTS: std::cell::RefCell<[SealTraversalCost; 8]> = const { std::cell::RefCell::new([SealTraversalCost { advances: 0, copied_items: 0, copied_bytes: 0 }; 8]) };
+}
+
+fn note_seal_traversal(label: usize, progress: RetainedCloneProgress) {
+    SEAL_TRAVERSAL_COSTS.with(|costs| {
+        let mut costs = costs.borrow_mut();
+        costs[label].advances += 1;
+        costs[label].copied_items += progress.copied_items;
+        costs[label].copied_bytes += progress.copied_bytes;
+    });
+}
+
+thread_local! {
+    static SEAL_WINDOWS: std::cell::RefCell<[(u64, u128); 3]> = const { std::cell::RefCell::new([(0, 0); 3]) };
+}
+
+/// 🔬️ Books one sealer advance: whether it ran the wide window, was refused it and fell back to the narrow turn, or ran narrow, with the work it quoted.
+pub fn note_seal_window(kind: usize, work: u64) {
+    SEAL_WINDOWS.with(|windows| {
+        let mut windows = windows.borrow_mut();
+        windows[kind].0 += 1;
+        windows[kind].1 += u128::from(work);
+    });
+}
+
+/// 🔬️ Drains this thread's wide, refused-wide and narrow sealer advance counts with their summed quoted work.
+pub fn take_seal_windows() -> [(u64, u128); 3] {
+    SEAL_WINDOWS.with(|windows| std::mem::replace(&mut *windows.borrow_mut(), [(0, 0); 3]))
+}
+
+/// 🔬️ Drains this thread's per-traversal sealing cost table.
+pub fn take_seal_traversal_costs() -> Vec<(&'static str, SealTraversalCost)> {
+    SEAL_TRAVERSAL_COSTS.with(|costs| std::mem::replace(&mut *costs.borrow_mut(), [SealTraversalCost::default(); 8]).into_iter().enumerate().filter(|(_, cost)| cost.advances != 0).map(|(index, cost)| (SEAL_TRAVERSALS[index], cost)).collect())
 }
 
 pub struct ArtifactStoreCanonicalSource<M:RetireOwned+Sync+ArtifactCanonicalJsonTree>{
@@ -125,6 +173,12 @@ fn project_demand(&self)->Result<RetirementDemand,ValueError>{
   })
  }
  pub fn advance_original(&mut self,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand,wide:bool)->Result<RetainedCloneProgress,ValueError>{
+  let label=match(&self.traversal,self.phase){(Some(Traversal::Semantic(_)),_)=>0,(Some(Traversal::Identity(_)),_)=>1,(Some(Traversal::Hash(_)),_)=>2,(None,0)=>3,(None,1)=>4,(None,2|3)=>5,(None,4)=>6,_=>7};
+  let advanced=self.advance_original_inner(effect,d,wide);
+  note_seal_traversal(label,advanced.as_ref().ok().copied().unwrap_or_default());
+  advanced
+ }
+ fn advance_original_inner(&mut self,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand,wide:bool)->Result<RetainedCloneProgress,ValueError>{
   let g=effect.grant();
   let mut p=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()};
   if let Some(Traversal::Semantic(o))=self.traversal.as_mut(){if o.terminal_is_empty(){pay(effect,1)?;if o.decision()!=Some(true){return Err(refusal("canonical original semantic edit disagrees with Store authority"));}self.traversal=None;self.phase=3;}else{p=polled(o.advance(&mut effect.nested(child(g))))?;}}
@@ -220,6 +274,7 @@ impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalOwner<M
  fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.advance_for(effect,true)}
  fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>{let g=effect.grant();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}if self.ready()||g.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}let d=self.next_demand()?;if !permits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}let p=if self.closing{self.advance_close(effect,d)?}else{self.advance_original(effect,d,wide)?};if !p.fits(g){self.begin_close();return Err(refusal("canonical original child receipt exceeds caller grant").with_retained_progress(p));}
  Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})}
+ fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand{match self.traversal.as_ref(){Some(Traversal::Hash(_)) if wide&&!self.closing=>RetirementDemand{copy_bytes:demand.copy_bytes.max(Self::window(grant,true).min(grant.maximum_copy_bytes)),..demand},_=>demand}}
  fn next_work_demand_for(&self,grant:RetainedCloneGrant,wide:bool)->Result<u64,ValueError>{match self.traversal.as_ref(){Some(Traversal::Hash(owner))=>Ok(owner.next_work_demand_within(Self::window(grant,wide))?.max(1)),_=>self.next_work_demand()}}
  fn begin_close(&mut self){self.closing=true;if let Some(Traversal::Semantic(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Identity(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Hash(o))=self.traversal.as_mut(){o.begin_close();}}
  fn terminal_is_empty(&self)->bool{self.pending_edit.is_none()&&self.pending_authority.is_none()&&self.edit_admission.is_none()&&self.authority_admission.is_none()&&self.edit_source.is_none()&&self.authority_source.is_none()&&self.authority_projection.is_none()&&self.edit_projection.is_none()&&self.traversal.is_none()&&self.edit.is_none()&&self.identities.is_none()&&self.edit_close.is_none()&&self.identity_close.is_none()&&self.authority_close.is_none()}

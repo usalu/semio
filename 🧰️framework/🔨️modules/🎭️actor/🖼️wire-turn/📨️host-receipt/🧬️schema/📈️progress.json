@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.framework.operation-host-progress.v1",
+  "description": "Best-effort shell-authenticated progress for the exact host effect. The counter is absolute within the host load and must not regress. Wire marker semio.operation-document-progress.v1 followed by NUL, the 25-byte little-endian token and completed u64 little-endian.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiver",
+    "operation",
+    "generation",
+    "sequence",
+    "attempt",
+    "completed"
+  ],
+  "properties": {
+    "receiver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "operation": {
+      "$ref": "#/definitions/u64"
+    },
+    "generation": {
+      "$ref": "#/definitions/u64"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "completed": {
+      "$ref": "#/definitions/u64"
+    }
+  },
+  "definitions": {
+    "u64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    }
+  }
+}

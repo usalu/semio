@@ -1,5 +1,6 @@
 // #region 🧲️Header
 
+import { gzipPrewarmV1 } from "./📤️file-serving/🗜️gzip/🟦️.ts";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 
@@ -130,6 +131,7 @@ export function staticDirVitePlugin(repoRoot: string, spec: StaticDirectoryAsset
       enforce: "pre",
       configureServer(server) {
         server.middlewares.use(serveFixture);
+        server.httpServer?.once("listening", () => { if (existsSync(fixtureRoot)) void gzipPrewarmV1(fixtureRoot).catch(() => undefined); });
       },
       configurePreviewServer(server) {
         server.middlewares.use(serveFixture);

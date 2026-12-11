@@ -354,16 +354,15 @@ fn check_footing_load_cases(
         }
         report.push(bearing.build());
 
-        let gamma_passive = part_1::effective_gamma_below_pa_m(layer.gamma, layer.gamma_prime, 0.0, gwl, footing.embedment.max(0.1));
+        let interface_angle = footing.base_interface_friction_deg.filter(|angle| angle.is_finite() && (0.0..90.0).contains(angle));
+        let interface_verified = interface_angle.is_some() && footing.base_interface_reference.as_deref().is_some_and(|reference| !reference.trim().is_empty());
+        let sliding_phi = interface_angle.unwrap_or(phi_use);
         let r_h = if use_undrained {
             part_1::undrained_sliding_resistance_n(layer.cohesion_undrained, a, &p)
         } else {
-            part_1::sliding_resistance_with_params(
-                phi_use, layer.cohesion_effective, lc.vertical_permanent, a, &p,
-                footing.embedment, footing.length, gamma_passive, footing.embedment > 0.0,
-            )
+            part_1::sliding_resistance_with_params(sliding_phi, 0.0, lc.vertical_permanent, a, &p, 0.0, 0.0, 0.0, false)
         };
-        let r_h = r_h.max(1.0);
+        let r_h = r_h.max(0.0);
         let path_hv = format!("footings[id={}].loadCases[id={}].horizontalVariable", footing.id, lc.id);
         let mut sliding = CheckResult::assess(
             format!("en1997.6.5.3.sliding.{}.{}", footing.id, lc.id),
@@ -375,23 +374,38 @@ fn check_footing_load_cases(
         .utilization(Quantity::new(QuantityKind::Force, h_d), Quantity::new(QuantityKind::Force, r_h))
         .annex(annex)
         .explanation(loc(
-            &format!("H_d={:.0} kN vs R_h,d={:.0} kN (passive ≤0.5·E_p,k, γ_eff={:.0}).", h_d / 1000.0, r_h / 1000.0, gamma_passive),
-            &format!("H_d={:.0} kN gegen R_h,d={:.0} kN (Passiv ≤0.5·E_p,k, γ_eff={:.0}).", h_d / 1000.0, r_h / 1000.0, gamma_passive),
+            &format!("H_d={:.0} kN vs R_h,d={:.0} kN; no passive resistance credited.", h_d / 1000.0, r_h / 1000.0),
+            &format!("H_d={:.0} kN gegen R_h,d={:.0} kN; kein Erdwiderstand angesetzt.", h_d / 1000.0, r_h / 1000.0),
         ));
-        if h_d > r_h {
+        if !use_undrained {
+            let reference = footing.base_interface_reference.as_deref().unwrap_or("");
+            sliding = sliding.explanation(loc(
+                &format!("Estimated H_d={:.0} kN vs R_h,d={:.0} kN; interface angle {:.2}°; reference: {}.{}{}", h_d / 1000.0, r_h / 1000.0, sliding_phi, reference, if interface_verified { "" } else { " Base interface friction evidence is incomplete or invalid." }, if footing.embedment > 0.0 { " No passive resistance is credited; active earth action inclusion is unverified." } else { "" }),
+                &format!("Geschätzt H_d={:.0} kN gegen R_h,d={:.0} kN; Sohlenreibungswinkel {:.2}°; Nachweis: {}.{}{}", h_d / 1000.0, r_h / 1000.0, sliding_phi, reference, if interface_verified { "" } else { " Der Nachweis der Sohlengrenzfläche ist unvollständig oder ungültig." }, if footing.embedment > 0.0 { " Es wird kein Erdwiderstand angesetzt; der Ansatz einer aktiven Erddruckeinwirkung ist ungeprüft." } else { "" }),
+            ));
+            if !interface_verified || footing.embedment > 0.0 { sliding = sliding.status(CheckStatus::UnverifiedBasis); }
+        }
+        if (use_undrained || (interface_verified && footing.embedment <= 0.0)) && h_d > r_h && p.gamma_q > 0.0 && p.gamma_g * lc.horizontal_permanent < r_h {
             sliding = sliding.remedy(Remedy::at_most(
                 subject_entity(&footing.id, &path_hv, &label.en, &label.de),
                 Quantity::new(QuantityKind::Force, lc.horizontal_variable),
-                Quantity::new(QuantityKind::Force, (r_h / p.gamma_q.max(1.0)).max(0.0)),
-                loc("Reduce horizontal variable action or increase embedment/width.", "Horizontale veränderliche Einwirkung reduzieren oder Einbindung/Breite erhöhen."),
-            )).remedy(Remedy::at_least(
-                subject_entity(&footing.id, path_w, &label.en, &label.de),
-                Quantity::length_m(footing.width),
-                Quantity::length_m(b_req.max(footing.width * 1.2)),
-                loc("Increase footing width to raise sliding resistance.", "Fundamentbreite erhöhen, um den Gleitwiderstand zu steigern."),
+                Quantity::new(QuantityKind::Force, ((r_h - p.gamma_g * lc.horizontal_permanent) / p.gamma_q).max(0.0)),
+                loc("Reduce horizontal variable action.", "Horizontale veränderliche Einwirkung reduzieren."),
             ));
         }
-        let u_sliding = if r_h > 1e-9 { h_d / r_h } else { 0.0 };
+        if footing.embedment > 0.0 {
+            let path_lc = format!("footings[id={}].loadCases[id={}]", footing.id, lc.id);
+            report.push(CheckResult::assess(
+                format!("en1997.6.5.3.active-earth.{}.{}", footing.id, lc.id), part1,
+                ClauseId::new("EN 1997-1", "6", "6.5.3"),
+                subject_entity(&footing.id, &path_lc, &label.en, &label.de),
+                loc("Active earth action basis", "Grundlage der aktiven Erdeinwirkung"),
+            ).status(CheckStatus::UnverifiedBasis).annex(annex).explanation(loc(
+                "Whether active earth action applies and is included in horizontal action is not established.",
+                "Ob eine aktive Erdeinwirkung vorliegt und in der horizontalen Einwirkung enthalten ist, ist nicht nachgewiesen.",
+            )).build());
+        }
+        let u_sliding = if r_h > 1e-9 { h_d / r_h } else if h_d > 0.0 { f64::MAX } else { 0.0 };
         if u_sliding > *foot_gov_u {
             *foot_gov_u = u_sliding;
             *foot_gov_sit = sit.clone();
@@ -622,6 +636,8 @@ fn check_footing_governing_situation(
     report.push(inv.build());
     if foot_gov_u >= 0.0 {
         let governing_remedies = report.checks.iter().find(|c| c.id == foot_gov_check).map(|c| c.remedies.clone()).unwrap_or_default();
+        let governing_unverified = report.checks.iter().any(|c| c.id == foot_gov_check && c.status == CheckStatus::UnverifiedBasis);
+        let summary_index = report.checks.len();
         push_governing_situation_summary(
             report,
             format!("en1997.governing.situation.footing.{}", footing.id),
@@ -634,6 +650,9 @@ fn check_footing_governing_situation(
             foot_gov_check,
             &governing_remedies,
         );
+        if governing_unverified {
+            if let Some(summary) = report.checks.get_mut(summary_index) { summary.status = CheckStatus::UnverifiedBasis; }
+        }
     }
 }
 

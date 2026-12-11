@@ -1,0 +1,14 @@
+source	application	conditioning	days	expected
+Lab A	sheet-overlap	aged	120	info
+Lab B	flexible-junction	aged	119.9	fail
+Lab C	taped-boards	aged	130	info
+Lab D	taped-boards	unaged		info
+Lab E	flexible-junction	field	120	not-applicable
+Lab F	excluded	aged	150	not-applicable
+Lab G	flexible-junction	unknown	150	unverified
+Lab H	sheet-overlap	aged		unverified
+Lab I	sheet-overlap	aged	-1	unverified
+	sheet-overlap	aged	120	unverified
+Lab J	unknown	aged	120	unverified
+Lab K	flexible-junction	aged	0	fail
+Lab L	sheet-overlap	aged	1e308	unverified

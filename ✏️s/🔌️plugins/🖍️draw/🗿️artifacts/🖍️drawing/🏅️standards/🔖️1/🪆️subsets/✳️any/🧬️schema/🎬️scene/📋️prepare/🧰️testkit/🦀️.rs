@@ -5,6 +5,13 @@ mod funding;
 
 pub use funding::Wallet;
 
+/// 🖼️ Builds page-owned raster samples for native fixture assertions.
+pub fn paged_raster_fixture(image: semio_framework_pixels::RasterImage) -> std::sync::Arc<semio_framework_pixels::PagedRaster> {
+    let samples = semio_framework_value_persistent::list::PagedList::try_from_iter(image.pixels.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]])).unwrap();
+    std::sync::Arc::new(semio_framework_pixels::PagedRaster { width: image.width, height: image.height, samples })
+}
+
+
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneStep, RetainedWorkPoll};
 
 /// 🧮️ Supplies the exact physical grant chosen by a fixture.

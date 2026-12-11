@@ -1,0 +1,14 @@
+{
+  "edition": "EN 1997-1:2004",
+  "clause": "6.5.3(10)",
+  "basis": "DA1 combination 1, EN recommended factors, cast-in-situ friction angle 30 degrees, no passive resistance",
+  "verticalPermanentN": 400000.0,
+  "horizontalVariableN": 200000.0,
+  "cohesionValuesPa": [
+    0.0,
+    1000000.0
+  ],
+  "expectedResistanceN": 230940.10767585033,
+  "expectedStatus": "unverifiedBasis",
+  "expectedDemandExceedsEstimate": true
+}

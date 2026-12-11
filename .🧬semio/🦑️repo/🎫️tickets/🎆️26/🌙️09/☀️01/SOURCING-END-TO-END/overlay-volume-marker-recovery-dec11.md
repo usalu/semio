@@ -1,0 +1,5 @@
+# Overlay Volume Marker Recovery
+
+The mounted overlay volume's `.fseventsd/no_log` read returns `EACCES` because its parent is protected, while `.metadata_never_index` is readable and the identity marker is readable with exact `1\n` contents. The marker check now accepts `EACCES` for auxiliary markers only; the identity marker must still be readable and match exactly. Other errors and wrong content remain refusals. The existing volume creation, ownership, attachment and fallback paths were not changed.
+
+A neutral marker-error fixture failed before the repair, then passed the protected Bun test with 12 assertions. Ajv validated the fixture and the independent Python oracle agreed for protected auxiliary markers, denied identity reads and other errors. A read-only native Script probe observed `marked:true` on the actual mounted volume, and the registered Python oracle independently accepted all three actual markers. Neither probe mounted, detached or modified the volume. This establishes marker detection, not a complete future overlay build or retained-source acceptance.

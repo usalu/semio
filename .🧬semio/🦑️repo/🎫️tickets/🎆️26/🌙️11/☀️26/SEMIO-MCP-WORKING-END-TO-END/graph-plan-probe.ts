@@ -1,0 +1,11 @@
+import {mkdtempSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
+import {readHostCapacityPolicyV1} from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import buildPolicy from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {reserveGraphPlanCapacityV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts";
+const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
+const host=(over:any={})=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
+const min=buildPolicy.hostCapacity.estimates.rebuildMinimumMegabytes;
+const directory=mkdtempSync(join(tmpdir(),"probe-"));
+const c=new AbortController();setTimeout(()=>c.abort(Error("probe timeout")),4000);
+const p=reserveGraphPlanCapacityV1({megabytes:7168,minimumMegabytes:min,environment:{LANG:"en_US.UTF-8"},directory,policy:fast,write:l=>console.log("write",l),signal:c.signal,onWait:v=>console.log("wait",JSON.stringify(v)),sample:async()=>({host:host({totalMegabytes:16384,availableMegabytes:2048+min}),swappedOutMegabytes:0})});
+console.log(await p.then(g=>"granted "+g.megabytes,e=>"err "+e.message));

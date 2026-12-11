@@ -1,0 +1,129 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs
+index 13bd4668b26..c5e64794716 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs
+@@ -56,7 +56,12 @@ use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapsh
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn parse_svg_xml(text: &str) -> Result<SvgDocument, String> {
+-    let doc = crate::standards::v1_1::subsets::base::io::text::snapshot::attributes::bind_svg_document(xml_document_from_text(text)?)?;
++    bind_svg_xml_document(xml_document_from_text(text)?)
++}
++
++/// 🎨️ Binds one completed XML document to SVG and validates its root.
++pub fn bind_svg_xml_document(xml: semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument) -> Result<SvgDocument, String> {
++    let doc = crate::standards::v1_1::subsets::base::io::text::snapshot::attributes::bind_svg_document(xml)?;
+     if let Some(SvgNode::Element { name, .. }) = &doc.root {
+         if name != "svg" && !name.ends_with(":svg") {
+             return Err("root element must be svg".into());
+@@ -77,6 +82,10 @@ pub fn write_svg_xml(doc: &SvgDocument) -> Result<String, String> {
+ }
+ pub use snapshot_wire_codec::*;
+ 
++#[path = "🧵️xml-input/🦀️.rs"]
++pub mod xml_input;
++pub use xml_input::{SvgXmlInput, SvgXmlInputProgress};
++
+ #[allow(unused_imports)]
+ mod snapshot_wire2_codec {
+ use super::*;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️component/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️component/🦀️.rs
+index 48a8eece936..8b81a5dd619 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️component/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️component/🦀️.rs
+@@ -358,3 +358,10 @@ async fn unknown_element_and_attrs_survive_losslessly() {
+     assert_eq!(typed, typed2);
+ }
+ //#endregion TypedParse
++
++#[test]
++fn svg_xml_input_keeps_results_private_until_xml_is_complete_and_binding_is_requested(){
++ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/xml-input.json")).unwrap();
++ for row in fixture["cases"].as_array().unwrap(){let text=format!("{}{}",row["leading"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap() as usize),row["body"].as_str().unwrap());let budget=row["budget"].as_u64().unwrap() as usize;let mut cancelled=SvgXmlInput::new(text.clone());assert!(cancelled.bind().is_err());for _ in 0..row["cancelAfter"].as_u64().unwrap(){assert!(!cancelled.advance(budget).unwrap().ready);}cancelled.cancel();assert!(cancelled.advance(budget).is_err());assert!(cancelled.bind().is_err());assert_eq!(cancelled.take_cancelled_source().unwrap(),text);
++ let expected=parse_svg_xml(&text);let mut input=SvgXmlInput::new(text.clone());assert!(input.advance(0).is_err());let(mut turns,mut consumed)=(0,0);let failure=loop{turns+=1;match input.advance(budget){Ok(progress)=>{assert!(progress.work>0);assert!(progress.consumed>=consumed&&progress.consumed<=progress.total);consumed=progress.consumed;if progress.ready{break None;}},Err(error)=>break Some(error)}};assert!(turns>row["repeat"].as_u64().unwrap() as usize/budget);if row["stage"]=="xml"{assert_eq!(failure.unwrap(),expected.unwrap_err());assert!(input.bind().is_err());continue;}assert!(failure.is_none());let result=input.bind();match (result,expected){(Ok(actual),Ok(expected))=>{assert_eq!(actual,expected);assert!(row["valid"].as_bool().unwrap());},(Err(actual),Err(expected))=>{assert_eq!(actual,expected);assert!(!row["valid"].as_bool().unwrap());},_=>panic!("stepped SVG binding differs")};assert!(input.bind().is_err());}
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
+new file mode 100644
+index 00000000000..b5ea6849ed5
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
+@@ -0,0 +1,42 @@
++//! 🧵️ Owned SVG XML intake with an explicit, synchronous SVG binding handoff.
++use semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument;
++use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{XmlCursorStep, XmlDocumentCursor};
++use crate::schema::snapshot::SvgDocument;
++
++/// 📈️ Source progress and actual work of one XML intake turn.
++pub struct SvgXmlInputProgress { pub consumed: usize, pub total: usize, pub work: usize, pub ready: bool }
++
++/// 📥️ Owns the source and keeps the parsed XML private until a separate bind is requested.
++pub struct SvgXmlInput { cursor: XmlDocumentCursor, pending: Option<XmlDocument>, cancelled: bool, taken: bool, failure: Option<String> }
++impl SvgXmlInput {
++    /// 🌱️ Adopts the exact UTF-8 SVG source.
++    pub fn new(text: String) -> Self { Self { cursor: XmlDocumentCursor::new(text), pending: None, cancelled: false, taken: false, failure: None } }
++    /// ➡️ Advances only the XML parser; binding remains a separate whole-tree operation.
++    pub fn advance(&mut self, budget: usize) -> Result<SvgXmlInputProgress, String> {
++        if budget == 0 { return Err("SVG XML input requires a positive work budget".into()); }
++        if self.cancelled { return Err("SVG XML input cancelled".into()); }
++        if let Some(error) = &self.failure { return Err(error.clone()); }
++        if self.taken || self.pending.is_some() { return Err("SVG XML input already completed".into()); }
++        match self.cursor.advance(budget) {
++            Ok(XmlCursorStep::More) => {},
++            Ok(XmlCursorStep::Complete(document)) => self.pending = Some(document),
++            Err(error) => { self.failure = Some(error.clone()); return Err(error); }
++        }
++        Ok(SvgXmlInputProgress { consumed: self.cursor.consumed(), total: self.cursor.total(), work: self.cursor.last_work(), ready: self.pending.is_some() })
++    }
++    /// 🛑️ Prevents any subsequent result from being published.
++    pub fn cancel(&mut self) { self.cancelled = true; }
++    /// 🧺️ Returns the owned source after cancellation.
++    pub fn take_cancelled_source(&mut self) -> Result<String, String> {
++        if !self.cancelled { return Err("SVG XML input is not cancelled".into()); }
++        Ok(self.cursor.take_text())
++    }
++    /// 🎨️ Binds the completed XML tree to SVG in one synchronous operation.
++    pub fn bind(&mut self) -> Result<SvgDocument, String> {
++        if self.cancelled { return Err("SVG XML input cancelled".into()); }
++        if let Some(error) = &self.failure { return Err(error.clone()); }
++        let document = self.pending.take().ok_or("SVG XML input is not ready")?;
++        self.taken = true;
++        super::bind_svg_xml_document(document)
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🧪️tests/🧫️fixtures/xml-input.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🧪️tests/🧫️fixtures/xml-input.json
+new file mode 100644
+index 00000000000..1191dfbcf8f
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🧪️tests/🧫️fixtures/xml-input.json
+@@ -0,0 +1,31 @@
++{
++  "cases": [
++    {
++      "leading": " ",
++      "repeat": 4096,
++      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0L1 1\"/></svg>",
++      "budget": 7,
++      "cancelAfter": 10,
++      "valid": true,
++      "stage": "success"
++    },
++    {
++      "leading": " ",
++      "repeat": 2048,
++      "body": "<other/>",
++      "budget": 7,
++      "cancelAfter": 10,
++      "valid": false,
++      "stage": "bind"
++    },
++    {
++      "leading": " ",
++      "repeat": 2048,
++      "body": "<svg>",
++      "budget": 7,
++      "cancelAfter": 10,
++      "valid": false,
++      "stage": "xml"
++    }
++  ]
++}

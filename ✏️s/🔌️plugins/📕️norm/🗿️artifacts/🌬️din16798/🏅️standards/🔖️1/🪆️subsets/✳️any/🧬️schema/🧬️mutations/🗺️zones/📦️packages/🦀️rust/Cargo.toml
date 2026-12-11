@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-s-artifact-norm-din16798-mut-zones-more = { workspace = true }
+semio-s-artifact-norm-din16798-mut-thermal = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
@@ -28,7 +29,7 @@ semio-s-artifact-norm-din16798-diff = { workspace = true }
 semio-s-artifact-norm-din16798-model = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-din16798-diff/test-support", "semio-s-artifact-norm-din16798-model/test-support", "semio-s-artifact-norm-din16798-mut-zones-more/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-din16798-diff/test-support", "semio-s-artifact-norm-din16798-model/test-support", "semio-s-artifact-norm-din16798-mut-zones-more/test-support", "semio-s-artifact-norm-din16798-mut-thermal/test-support"]
 
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

@@ -207,7 +207,7 @@ define_vdi_part!(part_16, 16);
 
 define_vdi_part!(part_17, 17);
 
-define_vdi_part!(part_18, 18, multi_profile);
+define_vdi_part!(part_18, 18);
 
 define_vdi_part!(part_19, 19);
 
@@ -237,25 +237,25 @@ define_vdi_part!(part_31, 31, reserved);
 
 define_vdi_part!(part_32, 32);
 
-define_vdi_part!(part_33, 33, multi_profile);
+define_vdi_part!(part_33, 33);
 
 define_vdi_part!(part_34, 34);
 
 define_vdi_part!(part_35, 35);
 
-define_vdi_part!(part_36, 36, multi_profile);
+define_vdi_part!(part_36, 36);
 
-define_vdi_part!(part_37, 37, multi_profile);
+define_vdi_part!(part_37, 37);
 
 define_vdi_part!(part_38, 38);
 
 define_vdi_part!(part_39, 39, reserved);
 
-define_vdi_part!(part_40, 40, multi_profile);
+define_vdi_part!(part_40, 40);
 
 define_vdi_part!(part_41, 41);
 
-define_vdi_part!(part_42, 42, multi_profile);
+define_vdi_part!(part_42, 42);
 
 define_vdi_part!(part_43, 43);
 

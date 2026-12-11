@@ -1,0 +1,18 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import Ajv from 'ajv';
+const root = '✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any';
+const fixture = `${root}/🧪️tests/🧫️fixtures/🧬️mutations/🏭️change-manufacturer-id/✅apply`;
+const json = async p => JSON.parse(await readFile(p, 'utf8'));
+const [before, after, operation, diff, schema] = await Promise.all(['before','after','mutation','diff'].map(n => json(`${fixture}/🔣️.${n}.json`)).concat(json(`${root}/🧬️schema/🧬️mutations/🏭️change-manufacturer-id/🧬️schema/🔣️.json`)));
+const mutationTwin = await import(pathToFileURL(`${process.cwd()}/${root}/🧬️schema/🧬️mutations/🟦️.ts`));
+const diffTwin = await import(pathToFileURL(`${process.cwd()}/${root}/🧬️schema/🔺️diff/🟦️.ts`));
+assert(new Ajv({ strict: false }).validate(schema, operation.ChangeManufacturerId));
+assert.deepEqual(mutationTwin.parseIso16757Mutation(operation), operation);
+assert.deepEqual(diffTwin.parseIso16757Diff(diff), diff);
+const expected = structuredClone(before);
+expected.catalogue.manufacturer.id = operation.ChangeManufacturerId.newId;
+assert.equal(diff.manufacturerId, expected.catalogue.manufacturer.id);
+assert.deepEqual(expected, after);
+console.log('manufacturer ID operation, diff, fixture and Ajv schema agree');

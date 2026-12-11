@@ -30,7 +30,8 @@ import storageSchema from "../../../🗂️workspaces/🦀️cargo/🛠️prepar
 import {isAbsolute} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {runTestFileCliV1} from "../⌨️command/🟦️.ts";
-import {loadTestFileVitestSelectionV1,readTestFileVitestOwnersV1,testFileBunSourceV1,testFileVitestDeclarationsV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
+import {loadTestFileVitestSelectionV1,readTestFileVitestOwnersV1,testFileBunSourceV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
+import {testFileVitestDeclarationsV1} from "../🧪️vitest/📍️declarations/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions,validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
@@ -77,7 +78,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
 const affectedCode=readFileSync(join(import.meta.dir,"..","🎯️affected/🟦️.ts"),"utf8");
 
 test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
- const neutral=["run.start","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
+ const neutral=["run.start","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧪️vitest/📍️declarations/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
  expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");
  for(const [key,leaf] of Object.entries(texts.messages)){
   const names=placeholdersV1(leaf.en),values=Object.fromEntries(names.map(name=>[name,"v"+name]));
@@ -621,6 +622,14 @@ test("a Bun test file never loads a foreign Vitest config, so a foreign config t
  expect(testFileBunSourceV1("import {it} from \"vitest\";\nimport {test} from \"bun:test\";",policy as never)).toBe(false);
 });
 
+test("a foreign Vitest config that cannot load never hides a later foreign config that owns the file, and refuses when none owns it",async()=>{
+ const file="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🧪️tests/🛠️tool-call-lifecycle/🟦️.ts",foreign=(policy as {vitest:{foreignProjects:string[]}}).vitest.foreignProjects;
+ const selecting=async(_root:string,project:string)=>{if(project===foreign[0])throw Error("foreign config cannot load");return {root:".",include:project===foreign[1]?["**/*.ts"]:[],exclude:[],environment:"dom" as const};};
+ const owners=await readTestFileVitestOwnersV1(root,[file],policy as never,selecting);
+ expect(owners.get(file)?.root).toBe(foreign[1]);
+ await expect(readTestFileVitestOwnersV1(root,[file],policy as never,async(_root,project)=>{if(project===foreign[0])throw Error("foreign config cannot load");return {root:".",include:[],exclude:[],environment:"node" as const};})).rejects.toThrow();
+});
+
 test("mixed native and TypeScript paths resolve only the TypeScript Vitest owner",async()=>{
  const native="✏️s/🔌️plugins/📐️cad/🧪️tests/🦀️.rs",go="x/🐹️.go",typescript="fixture/example.test.ts";
  const base=mkdtempSync(join(tmpdir(),"test-file-mixed-")),loads:string[]=[];
@@ -800,7 +809,7 @@ test("the plan of a case shows the level it will run at, and every level source 
  const feature=JSON.parse(readFileSync(join(import.meta.dir,"case-selection.json"),"utf8"));
  for(const row of feature.levels as {flag:string|null;environment:string|null;expected:string}[]){
   const options=row.flag===null?{}:{level:row.flag as "quick"|"long"};
-  expect(testFileLevelV1(options,row.environment===null?{}:{SEMIO_TEST_LEVEL:row.environment}),JSON.stringify(row)).toBe(row.expected);
+  expect<string>(testFileLevelV1(options,row.environment===null?{}:{SEMIO_TEST_LEVEL:row.environment}),JSON.stringify(row)).toBe(row.expected);
  }
  const directory=[feature.owner,policy.affected.testDirectory,feature.name].join("/");
  const routes=routeTestFilesV1(root,resolveTestFilesV1(root,root,[directory+"/"+feature.feature]),new Map());

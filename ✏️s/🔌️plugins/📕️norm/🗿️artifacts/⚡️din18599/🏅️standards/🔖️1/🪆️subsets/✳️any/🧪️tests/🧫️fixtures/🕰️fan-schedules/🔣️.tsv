@@ -1,0 +1,8 @@
+usage	schedule	hours_per_day	days_per_year	generic_hours	effective_hours
+Office	IndividualOffice2018	13	250	2500	3250
+Office	GroupOffice2018	13	250	2500	3250
+School	ClassroomOrKindergarten2018	9	200	2000	1800
+Office	ClassroomOrKindergarten2018			2500	2500
+School	IndividualOffice2018			2000	2000
+WFH	GroupOffice2018			5000	5000
+Office	None			2500	2500

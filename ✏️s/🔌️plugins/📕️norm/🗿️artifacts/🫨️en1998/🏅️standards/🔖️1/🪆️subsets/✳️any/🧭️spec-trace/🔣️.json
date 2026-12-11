@@ -2,6 +2,150 @@
  "code": "en1998",
  "standard": "EN 1998",
  "spec": "📐️specs/en1997-en1998-target.md",
+ "sections": [
+  {
+   "id": "buildings",
+   "title": {
+    "en": "Seismic actions and building design",
+    "de": "Erdbebeneinwirkungen und Gebäudebemessung"
+   },
+   "specIds": [
+    "SEI-01",
+    "SEI-02",
+    "SEI-03",
+    "SEI-04",
+    "SEI-05",
+    "SEI-06",
+    "SEI-10",
+    "SEI-11",
+    "SEI-20",
+    "SEI-30",
+    "SEI-35",
+    "SEI-40",
+    "SEI-41",
+    "SEI-42",
+    "SEI-43",
+    "SEI-44",
+    "SEI-45",
+    "SEI-46",
+    "SEI-47",
+    "SEI-48",
+    "SEI-49",
+    "SEI-50",
+    "SEI-51",
+    "SEI-52",
+    "SEI-53",
+    "SEI-54",
+    "GE-01"
+   ]
+  },
+  {
+   "id": "geotechnical",
+   "title": {
+    "en": "Geotechnical and foundation design",
+    "de": "Geotechnik und Gründungsbemessung"
+   },
+   "specIds": [
+    "GE-01",
+    "GE-02",
+    "GE-03",
+    "GE-04",
+    "GE-05",
+    "GE-06",
+    "GE-07",
+    "GE-08",
+    "GE-09",
+    "GE-10",
+    "GE-11",
+    "GE-12",
+    "BR-11"
+   ]
+  },
+  {
+   "id": "bridges",
+   "title": {
+    "en": "Bridge seismic design",
+    "de": "Erdbebenbemessung von Brücken"
+   },
+   "specIds": [
+    "BR-01",
+    "BR-02",
+    "BR-03",
+    "BR-04",
+    "BR-05",
+    "BR-06",
+    "BR-07",
+    "BR-08",
+    "BR-09",
+    "BR-10",
+    "BR-11",
+    "BR-12",
+    "BR-15",
+    "BR-16"
+   ]
+  },
+  {
+   "id": "assessment",
+   "title": {
+    "en": "Assessment and retrofitting",
+    "de": "Beurteilung und Ertüchtigung"
+   },
+   "specIds": [
+    "AS-01",
+    "AS-02",
+    "AS-03",
+    "AS-04",
+    "AS-05",
+    "AS-06",
+    "AS-07",
+    "AS-08",
+    "AS-09",
+    "AS-10",
+    "AS-11",
+    "AS-12",
+    "AS-13",
+    "AS-14",
+    "AS-15",
+    "AS-16",
+    "AS-17"
+   ]
+  },
+  {
+   "id": "silos-tanks-pipelines",
+   "title": {
+    "en": "Silos, tanks and pipelines",
+    "de": "Silos, Tankbauwerke und Rohrleitungen"
+   },
+   "specIds": [
+    "ST-01",
+    "ST-02",
+    "ST-03",
+    "ST-04",
+    "ST-05",
+    "ST-06",
+    "ST-07",
+    "ST-08",
+    "ST-09",
+    "ST-10",
+    "ST-11",
+    "ST-12"
+   ]
+  },
+  {
+   "id": "towers",
+   "title": {
+    "en": "Towers, masts and chimneys",
+    "de": "Türme, Masten und Schornsteine"
+   },
+   "specIds": [
+    "TW-01",
+    "TW-02",
+    "TW-03",
+    "TW-04",
+    "TW-05"
+   ]
+  }
+ ],
  "specIds": [
   "SEI-01",
   "SEI-02",
@@ -69,6 +213,7 @@
   "AS-12",
   "AS-13",
   "AS-14",
+  "AS-15",
   "ST-01",
   "ST-02",
   "ST-03",
@@ -78,11 +223,16 @@
   "ST-07",
   "ST-08",
   "ST-09",
+  "ST-10",
+  "ST-11",
   "TW-01",
   "TW-02",
   "TW-03",
   "TW-04",
-  "TW-05"
+  "TW-05",
+  "ST-12",
+  "AS-16",
+  "AS-17"
  ],
  "items": [
   {
@@ -1014,13 +1164,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Jacket adjustments, steel jacket shear and clamping, and the FRP shear branches under A.4.4.2(1)–(8) are available. Cyclic FRP hinge shear, confinement and splice improvement, other materials, the jacket interface and the complete intervention procedure still require checks.",
-     "de": "Mantelkorrekturen, Schub und Klemmung bei Stahlmänteln sowie Faserverbund-Querkraft nach A.4.4.2(1)–(8) sind verfügbar. Zyklische Querkraft im Fließgelenk, Umschnürung und verbesserte Übergreifungsstöße mit Faserverbund, andere Werkstoffe, Mantelfugen und das gesamte Ertüchtigungsverfahren erfordern weitere Nachweise."
+     "en": "C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. Total cyclic resistance, achieved deformation capacity, other splice cases, jacket interfaces and the full intervention procedure remain open.",
+     "de": "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. Gesamter zyklischer Widerstand, erreichte Verformungskapazität, andere Stoßfälle, Mantelfugen und das gesamte Ertüchtigungsverfahren stehen aus."
     }
    },
    "description": {
-    "en": "Jacket adjustments, steel jacket shear and clamping, and the FRP shear branches under A.4.4.2(1)–(8) are available. Cyclic FRP hinge shear, confinement and splice improvement, other materials, the jacket interface and the complete intervention procedure still require checks.",
-    "de": "Mantelkorrekturen, Schub und Klemmung bei Stahlmänteln sowie Faserverbund-Querkraft nach A.4.4.2(1)–(8) sind verfügbar. Zyklische Querkraft im Fließgelenk, Umschnürung und verbesserte Übergreifungsstöße mit Faserverbund, andere Werkstoffe, Mantelfugen und das gesamte Ertüchtigungsverfahren erfordern weitere Nachweise."
+    "en": "Retrofit checks for jackets, shear capacity, confinement and reinforcement splices.",
+    "de": "Ertüchtigungsnachweise für Ummantelung, Querkrafttragfähigkeit, Umschnürung und Bewehrungsstöße."
    }
   },
   {
@@ -1092,6 +1242,19 @@
    }
   },
   {
+   "id": "AS-15",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.4(1)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-27"
+   },
+   "description": {
+    "en": "Estimate the pressure and FRP jacket thickness for clamping a documented circular-column lap splice.",
+    "de": "Klemmdruck und Faserverbunddicke für den dokumentierten Übergreifungsstoß einer Rundstütze schätzen."
+   }
+  },
+  {
    "id": "ST-01",
    "clause": "EN 1998-4 §3",
    "entity": "silos",
@@ -1130,8 +1293,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "ST-04 through ST-08 cover wave passage, project limit checks and specified fault-crossing protection extents. Deriving the site response and project-specific capacities, and verifying qualitative crossing design measures, require additional models.",
-     "de": "ST-04 bis ST-08 erfassen den Wellendurchgang, Projektnachweise und die vorgegebenen Schutzlängen an Verwerfungsquerungen. Standortreaktion, projektbezogene Grenzwerte und qualitative konstruktive Maßnahmen erfordern zusätzliche Modelle."
+     "en": "ST-04 through ST-08 cover wave passage, project limit checks and specified fault-crossing protection extents; ST-10 and ST-11 record alignment, burial and interface-friction evidence. Site response, project-specific capacities and other crossing design measures require additional models.",
+     "de": "ST-04 bis ST-08 erfassen Wellendurchgang, Projektnachweise und Schutzlängen; ST-10 und ST-11 erfassen Nachweise zu Rohrleitungsführung, Verlegetiefe und Grenzflächenreibung. Standortreaktion, projektbezogene Grenzwerte und weitere konstruktive Maßnahmen erfordern zusätzliche Modelle."
     }
    },
    "description": {
@@ -1218,6 +1381,32 @@
    }
   },
   {
+   "id": "ST-10",
+   "clause": "EN 1998-4:2006 §6.6(10)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-28"
+   },
+   "description": {
+    "en": "Review documented pipeline alignment and potentially anchoring fittings in a potential ground rupture area, including the where-possible qualification.",
+    "de": "Dokumentierte Rohrleitungsführung und möglicherweise verankernde Formstücke im möglichen Bodenbruchbereich einschließlich der Einschränkung soweit möglich prüfen."
+   }
+  },
+  {
+   "id": "ST-11",
+   "clause": "EN 1998-4:2006 §6.6(5) and (7)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-29"
+   },
+   "description": {
+    "en": "Compare documented selected and lowest practical burial depths at an applicable fault crossing and report project evidence of reduced pipe-soil interface friction, without a universal friction threshold.",
+    "de": "Dokumentierte gewählte und niedrigste praktisch mögliche Verlegetiefe an einer anwendbaren Verwerfungsquerung vergleichen und den Projektnachweis verminderter Rohr-Boden-Grenzflächenreibung ohne allgemeingültigen Reibungsgrenzwert angeben."
+   }
+  },
+  {
    "id": "TW-01",
    "clause": "EN 1998-6:2005 4.2.4 / Annex B",
    "entity": "towers",
@@ -1289,6 +1478,45 @@
    "description": {
     "en": "Checks one guy cable for the strict seismic stress and preload relationship, low-dissipative factor and horizontal stiffness at the assessed equilibrium. The complete nonlinear mast and cable-mass model remains external.",
     "de": "Prüft die strenge Bedingung für seismische Spannung und Vorspannung, den Verhaltensbeiwert für geringe Dissipation und die horizontale Steifigkeit eines Abspannseils im untersuchten Gleichgewicht. Das vollständige nichtlineare Mast- und Seilmassenmodell wird separat ermittelt."
+   }
+  },
+  {
+   "id": "ST-12",
+   "clause": "EN 1998-4:2006 §3.5.2.3(1)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-30"
+   },
+   "description": {
+    "en": "Compare separately documented structure and foundation connection resistances with 1.25 times the matched silo anchoring-element resistance. Elasticity, ductility and full anchorage design remain unverified.",
+    "de": "Vergleicht getrennt belegte Anschlusswiderstände an Tragwerk und Gründung mit dem 1,25-Fachen des zugehörigen Siloverankerungswiderstands. Elastizität, Duktilität und vollständige Verankerungsbemessung bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "AS-16",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.4(2)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-31"
+   },
+   "description": {
+    "en": "Estimate the pressure and FRP jacket thickness for a documented lap splice in a rounded rectangular column; use bw in the considered direction and ks = 2R/max(bw,h).",
+    "de": "Klemmdruck und Faserverbunddicke für den dokumentierten Übergreifungsstoß einer gerundet rechteckigen Stütze schätzen; bw in der betrachteten Richtung und ks = 2R/max(bw,h) verwenden."
+   }
+  },
+  {
+   "id": "AS-17",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.3(6), A.35–A.36",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-32"
+   },
+   "description": {
+    "en": "Report corrected effective FRP stress and the confinement parameter for a documented wrapped rounded rectangular section; the total deformation capacity remains open.",
+    "de": "Korrigierte wirksame Faserverbundspannung und Umschnürungsparameter für einen dokumentierten umwickelten gerundet rechteckigen Querschnitt ausweisen; die gesamte Verformungskapazität bleibt offen."
    }
   }
  ]

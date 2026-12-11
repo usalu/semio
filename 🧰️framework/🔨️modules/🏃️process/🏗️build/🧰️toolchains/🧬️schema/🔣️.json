@@ -236,9 +236,17 @@
           "required": [
             "environments",
             "interpreters",
-            "cache"
+            "cache",
+            "oracles",
+            "pip"
           ],
           "properties": {
+            "oracles": {
+              "$ref": "#/definitions/RelativePath"
+            },
+            "pip": {
+              "$ref": "#/definitions/RelativePath"
+            },
             "environments": {
               "$ref": "#/definitions/RelativePath"
             },

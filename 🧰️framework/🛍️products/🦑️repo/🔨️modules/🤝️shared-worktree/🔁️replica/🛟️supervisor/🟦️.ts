@@ -88,6 +88,69 @@ const processAlive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}c
 const identityCheckMilliseconds=30_000;
 const timed=<T>(work:Promise<T>,milliseconds:number):Promise<T>=>new Promise<T>((done,fail)=>{const timer=setTimeout(()=>{fail(Error(`store did not answer within ${milliseconds} ms`));},milliseconds);work.then(value=>{clearTimeout(timer);done(value);},error=>{clearTimeout(timer);fail(error);});});
 
+const directedFile=(root:string):string=>join(bootDirectory(root),"directed-restart.json");
+const handledFile=(root:string):string=>join(bootDirectory(root),"directed-handled.json");
+const directivePollMs=(environment:Readonly<Record<string,string|undefined>>):number=>{const value=Number(environment.SEMIO_FLEET_BOOT_DIRECTIVE_MS);return Number.isFinite(value)&&value>=50?value:5000;};
+
+/** 🛰️ One order to the boot stage of one origin: stop the daemon gracefully (SIGTERM, `drainMs` before the kill) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one; `sequence` only grows, the stage runs a sequence once (it records it in `.cache/f/boot/directed-handled.json` before it stops the daemon) and ignores every sequence it handled. The stage reads this one file itself, so the order works while the daemon, its store guard and its attester are latched.
+ * @see ../🧬️schema/🔣️.json `SupervisorDirective` */
+export type DirectiveV1=Readonly<{version:1;originId:string;by:string;sequence:number;wallMs:number;reason:string;drainMs?:number}>;
+/** 🧾️ The outcome of one order: `stopping` (the stage ended the daemon, `exitCode` is the daemon's own), `restarted` (the new stage process is up), `refused` (the file was not an order for this origin). Its classification is never a watchdog kill: no `loop-blocked-restart.json` is written, so no code digest is refused for it.
+ * @see ../🧬️schema/🔣️.json `DirectedOutcome` */
+export type DirectedOutcomeV1=Readonly<{version:1;originId:string;sequence:number;by:string;state:"stopping"|"restarted"|"refused";classification:"directed-restart"|"refused-directive";pid:number;atMs:number;exitCode:number|null;forced:boolean;reason:string;message:Readonly<{en:string;de:string}>}>;
+export type DirectiveVerdictV1=Readonly<{kind:"idle"}>|Readonly<{kind:"due";directive:DirectiveV1}>|Readonly<{kind:"refused";why:"shape"|"origin"}>;
+const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs"];
+
+/** 🔎️ The verdict on the content of an order file: `idle` when there is none or its sequence was handled, `refused` when it is no closed order (`shape`) or belongs to another origin (`origin`), else `due`. Pure; the Rust twin plays the same fixture.
+ * @see ../🧪️tests/🧫️fixtures/🔣️.json `directive` */
+export function directiveVerdictV1(value:unknown,originId:string,handled:number):DirectiveVerdictV1{
+ if(value===undefined)return {kind:"idle"};
+ if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
+ const found=value as Record<string,unknown>,count=(item:unknown,low:number,high:number):boolean=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
+ if(Object.keys(found).some(key=>!directiveKeys.includes(key))||found.version!==1||typeof found.originId!=="string"||typeof found.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)||!count(found.sequence,1,Number.MAX_SAFE_INTEGER)||!count(found.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof found.reason!=="string"||found.reason.length>500||(found.drainMs!==undefined&&!count(found.drainMs,1000,300_000)))return {kind:"refused",why:"shape"};
+ if(found.originId!==originId)return {kind:"refused",why:"origin"};
+ return (found.sequence as number)<=handled?{kind:"idle"}:{kind:"due",directive:found as unknown as DirectiveV1};
+}
+
+/** 🗣️ The bilingual words of one outcome. */
+export function directedMessageV1(state:DirectedOutcomeV1["state"],sequence:number,by:string,why?:string):Readonly<{en:string;de:string}>{
+ if(state==="refused")return {en:`The boot stage ignores the order of ${by}: ${why==="origin"?"it names another origin":"it is not a closed order"}`,de:`Die Boot-Stufe ignoriert den Auftrag von ${by}: ${why==="origin"?"er nennt einen anderen Ursprung":"er ist kein geschlossener Auftrag"}`};
+ if(state==="restarted")return {en:`The boot stage restarted after the directed restart ${sequence} of ${by}`,de:`Die Boot-Stufe wurde nach dem angewiesenen Neustart ${sequence} von ${by} neu gestartet`};
+ return {en:`The boot stage stopped the daemon on the directed restart ${sequence} of ${by} and exits for its respawn (not a watchdog kill)`,de:`Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart ${sequence} von ${by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)`};
+}
+
+const originOf=(root:string):Readonly<{originId:string;store:string}>|undefined=>{const machine=readJson(join(root,".cache","f","machine.json")) as {originId?:unknown;storeRoot?:unknown}|undefined;return typeof machine?.originId==="string"&&typeof machine.storeRoot==="string"?{originId:machine.originId,store:machine.storeRoot}:undefined;};
+const handledSequence=(root:string):number=>{const value=readJson(handledFile(root)) as {sequence?:unknown}|undefined;return typeof value?.sequence==="number"&&Number.isInteger(value.sequence)&&value.sequence>=0?value.sequence:0;};
+
+/** 📣️ Records one outcome locally (`.cache/f/boot/directed-restart.json`) and publishes it into the origin folder of the store (`supervisor-outcome.json`), bounded by `storeMs`; never throws. */
+async function publishDirected(root:string,outcome:DirectedOutcomeV1,storeMs:number):Promise<void>{
+ const body=JSON.stringify(outcome);
+ try{writeAtomic(directedFile(root),body);}catch{}
+ const where=originOf(root);
+ if(where===undefined)return;
+ try{
+  const directory=join(where.store,"v1","origins",where.originId),temporary=join(directory,`.supervisor-outcome.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
+  await timed((async()=>{try{await writeFile(temporary,body);await rename(temporary,join(directory,"supervisor-outcome.json"));}catch(error){await rm(temporary,{force:true}).catch(()=>{});throw error;}})(),storeMs);
+ }catch{}
+}
+
+async function readDirective(root:string,storeMs:number):Promise<Readonly<{verdict:DirectiveVerdictV1;digest:string;by:string;sequence:number}>|undefined>{
+ const where=originOf(root);
+ if(where===undefined)return undefined;
+ let raw:string;
+ try{raw=await timed(readFile(join(where.store,"v1","origins",where.originId,"supervisor-restart.json"),"utf8"),storeMs);}catch{return undefined;}
+ let value:unknown=null;
+ try{value=JSON.parse(raw);}catch{}
+ const verdict=directiveVerdictV1(value,where.originId,handledSequence(root)),found=(typeof value==="object"&&value!==null?value:{}) as {by?:unknown;sequence?:unknown};
+ return {verdict,digest:sha(raw),by:typeof found.by==="string"&&/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)?found.by:"unknown",sequence:typeof found.sequence==="number"&&Number.isInteger(found.sequence)?found.sequence:0};
+}
+
+async function confirmDirected(root:string,storeMs:number):Promise<void>{
+ const earlier=readJson(directedFile(root)) as DirectedOutcomeV1|undefined;
+ if(earlier?.state!=="stopping"||earlier.pid===process.pid)return;
+ await publishDirected(root,{...earlier,state:"restarted",pid:process.pid,atMs:Date.now(),message:directedMessageV1("restarted",earlier.sequence,earlier.by)},storeMs);
+}
+
 /** ⏱️ Reads the limits from the environment. */
 export function bootLimitsV1(environment:Readonly<Record<string,string|undefined>>):BootLimitsV1{
  const number=(name:string,fallback:number):number=>{const raw=environment[`SEMIO_FLEET_BOOT_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
@@ -379,6 +442,7 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
  return new Promise<Outcome>(done=>{
   const startedAt=Date.now(),beatFile=join(bootDirectory(root),"beat.json"),readyFile=join(bootDirectory(root),"ready.json");
   let ready=false,waiting=false,stopping=false,finished=false,killed="",termTimer:ReturnType<typeof setTimeout>|undefined;
+  let directed:DirectiveV1|undefined,directing=false,directedAt=0,chain:Promise<void>=Promise.resolve();const refusedSeen=new Set<string>();
   const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","pipe","pipe"],windowsHide:true});
   let errorTail="";
   const stampedOut=stampingV1(text=>{remember(text);try{process.stdout.write(text);}catch{}}),stampedErr=stampingV1(text=>{remember(text);try{process.stderr.write(text);}catch{}});
@@ -417,19 +481,39 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
     if(!stopping&&!recording&&stallDueV1(beat.phase,progressAt,now,limits.stallMs)){const seconds=Math.round((now-progressAt)/1000),where=beat.activity===undefined||beat.activity==="idle"?"":beat.activity;kill(`stalled-restart: no turn completed for ${seconds} s${where===""?"":` in ${where}`}, evidence in .cache/f/diagnostics / stalled-restart: seit ${seconds} s keine Runde abgeschlossen${where===""?"":` in ${where}`}, Beweise in .cache/f/diagnostics`,beat,"stalled");}
     else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs)kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
+   if(!stopping&&!directing&&now-directedAt>=directivePollMs(environment)){
+    directedAt=now;directing=true;
+    void readDirective(root,limits.storeMs).then(found=>{
+     if(found===undefined||stopping)return;
+     if(found.verdict.kind==="due")begin(found.verdict.directive);
+     else if(found.verdict.kind==="refused"&&!refusedSeen.has(found.digest)){refusedSeen.add(found.digest);void publish({version:1,originId:originOf(root)?.originId??"unknown",sequence:found.sequence,by:found.by,state:"refused",classification:"refused-directive",pid:process.pid,atMs:Date.now(),exitCode:null,forced:false,reason:found.verdict.why,message:directedMessageV1("refused",found.sequence,found.by,found.verdict.why)});}
+    }).catch(()=>{}).finally(()=>{directing=false;});
+   }
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
   },Math.max(20,Math.min(1000,limits.beatMs)));
-  const stop=():void=>{
+  const halt=(graceMs:number):void=>{
    if(stopping||finished)return;
    stopping=true;
    try{proc.kill("SIGTERM");}catch{}
-   termTimer=setTimeout(()=>{kill("did not stop within the grace period");},limits.graceMs);
+   termTimer=setTimeout(()=>{kill("did not stop within the grace period");},graceMs);
+  };
+  const stop=():void=>{halt(limits.graceMs);};
+  const publish=(outcome:DirectedOutcomeV1):Promise<void>=>chain=chain.then(()=>publishDirected(root,outcome,limits.storeMs));
+  const outcomeOf=(directive:DirectiveV1,state:"stopping"|"refused",exitCode:number|null,forced:boolean):DirectedOutcomeV1=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
+  const begin=(directive:DirectiveV1):void=>{
+   if(stopping||finished)return;
+   try{writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+   directed=directive;
+   void publish(outcomeOf(directive,"stopping",null,false));
+   notice(`Directed restart ${directive.sequence} of ${directive.by}: stopping the daemon, it is respawned (not a watchdog kill) / Angewiesener Neustart ${directive.sequence} von ${directive.by}: der Daemon wird beendet und neu gestartet (kein Wächter-Abschuss)`);
+   halt(directive.drainMs??limits.graceMs);
   };
   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
   const end=(outcome:Outcome):void=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1} as Record<string,number>)[name]!||1),uptime=Date.now()-startedAt;
+   if(stopping&&directed!==undefined){void publish(outcomeOf(directed,"stopping",code,killed!=="")).finally(()=>{end({kind:"exit",code:75});});return;}
    if(stopping)return end({kind:"exit",code:killed===""?code??0:status});
    if(code===0||code===75)return end({kind:"exit",code:code});
    if(!ready||uptime<limits.earlyMs){notice(`The daemon of ${source==="worktree"?"the worktree":base} ended after ${Math.round(uptime/1000)} s with ${name??`exit code ${code}`}${killed===""?"":` (${killed})`} / Der Daemon von ${source==="worktree"?"dem Arbeitsverzeichnis":base} endete nach ${Math.round(uptime/1000)} s mit ${name??`Exit-Code ${code}`}`);const detail=errorTail.split(/\r?\n/u).map(line=>line.trim()).filter(line=>line!==""&&!line.includes("scheduling:")).slice(-2).join(" | ").slice(-300);return end({kind:"early",code:status,reason:killed===""?`exit ${status}${detail===""?"":`: ${detail}`}`:killed});}
@@ -451,6 +535,18 @@ async function reclaimIndexLock(root:string,module:string,signal:AbortSignal,not
 async function supervise(args:readonly string[],root:string,module:string,environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,notice:Sink):Promise<number>{
  const limits=bootLimitsV1(environment);
  void reclaimIndexLock(root,module,signal,notice);
+ void confirmDirected(root,limits.storeMs);
+ const sealedFile=join(bootDirectory(root),"sealed-run.json"),requested=readJson(sealedFile) as {digest?:unknown}|undefined;
+ if(requested!==undefined){
+  rmSync(sealedFile,{force:true});
+  const wanted=typeof requested.digest==="string"&&/^[0-9a-f]{64}$/u.test(requested.digest)?requested.digest:undefined,directory=wanted===undefined?undefined:join(codeDirectory(root),wanted);
+  if(wanted!==undefined&&directory!==undefined&&await intact(directory,signal)!==undefined){
+   notice(`Running the sealed code ${wanted.slice(0,12)} that an upgrade installed and checked / Der versiegelte Code ${wanted.slice(0,12)} läuft, den ein Upgrade installiert und geprüft hat`);
+   const sealed=await candidate(args,root,{...environment,SEMIO_FLEET_CODE_WATCH:module},limits,signal,notice,join(directory,"files"),"snapshot","a sealed upgrade was requested / ein versiegeltes Upgrade wurde angefordert",false);
+   if(sealed.kind==="exit")return sealed.code;
+   refuse(root,wanted);
+  }
+ }
  let rejected=false,reason="";
  const first=await candidate(args,root,environment,limits,signal,notice,root,"worktree","",false);
  if(first.kind==="exit")return first.code;

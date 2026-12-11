@@ -2,7 +2,7 @@
 use super::*;
 /// 📰️ Reads the six authored field stream without creating an enclosing XML Snapshot mirror.
 pub fn read_xml_native_snapshot_fields(state:XmlNativeInput<'_, '_, '_>)->Result<(String,XmlDocument),ValueError>{
- let mut reader=Reader{bytes:state.bytes,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};
+ let mut reader=Reader{bytes:state.bytes,source:None,position:*state.position,binary:state.binary,rows:*state.rows,limits:state.limits,control:state.control};
  let result=(||{
   if reader.binary{reader.expected(1)?;}else{reader.expected(b'[')?;}
   let schema=reader.string()?;reader.delimiter(b',')?;let mut owner=reader.document()?;reader.delimiter(b']')?;

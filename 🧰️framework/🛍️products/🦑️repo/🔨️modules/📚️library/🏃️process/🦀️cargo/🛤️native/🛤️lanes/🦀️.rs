@@ -979,6 +979,15 @@ pub fn acquire_pooled_lane(root: &Path, request: &Acquire<'_>, cancelled: &dyn F
     }
 }
 
+/// 🌱️ The one environment entry that makes Cargo follow the incremental mode of the policy for a subcommand (`run` is an interactive loop that keeps sessions, every other subcommand and none verifies and keeps none), whatever the caller's environment or the profile says: a lane that verifies must never grow the incremental sessions of the crates it tests. The twin of `laneIncrementalEnvironmentV1`.
+/// @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🟦️.ts
+pub fn incremental_environment(subcommand: Option<&str>) -> (&'static str, &'static str) {
+    let rules = &policy()["incremental"];
+    let purpose = subcommand.and_then(|name| rules["subcommands"][name].as_str()).unwrap_or_else(|| rules["defaultPurpose"].as_str().expect("default purpose"));
+    let mode = rules["purposes"][purpose].as_str().or_else(|| rules["default"].as_str()).expect("incremental mode");
+    (rules["variable"].as_str().expect("incremental variable"), rules["values"][mode].as_str().expect("incremental value"))
+}
+
 /// 🚿️ Removes a lane the owner built for one run only (a fresh lane).
 pub fn remove_lane(root: &Path, id: &str) -> bool {
     remove_idle_lane(root, id, now_ms())

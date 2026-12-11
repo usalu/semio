@@ -40,9 +40,8 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         eprintln!("{}", if help { message("helpUnavailable", &[]) } else { match refusal { Some((build_request::ContractState::Stale, _)) => marked(STALE), Some((build_request::ContractState::Missing, path)) => marked(&missing(&path)), _ => UNAVAILABLE.to_owned() } });
         return Some(2);
     };
-    if !crate::repo_cli::capacity_observation::policy_admitted(&root) {
+    if crate::repo_cli::capacity_observation::contract_stale(&root) {
         if let Some(code) = build_request::reinstall::heal(args) { return Some(code); }
-        crate::repo_cli::capacity_observation::clear_refusal();
     }
     build_request::release_private_caller();
     if matches!(tail.first(), Some(&"test" | &"lint")) {

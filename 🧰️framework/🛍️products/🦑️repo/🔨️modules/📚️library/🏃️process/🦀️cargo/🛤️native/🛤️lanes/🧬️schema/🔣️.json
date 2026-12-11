@@ -158,6 +158,22 @@
         },
         "laneUnits": {
           "recordedBuilds": 32
+        },
+        "incremental": {
+          "variable": "CARGO_INCREMENTAL",
+          "default": "off",
+          "defaultPurpose": "verify",
+          "purposes": {
+            "verify": "off",
+            "dev": "on"
+          },
+          "subcommands": {
+            "run": "dev"
+          },
+          "values": {
+            "on": "1",
+            "off": "0"
+          }
         }
       }
     },

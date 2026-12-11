@@ -1,0 +1,1 @@
+{"first":{"document":"first","node":"node-a"},"second":{"document":"second","node":"node-a"},"refused":{"document":"rejected"},"stale":{"document":"stale"},"semanticRead":{"archivePasses":["hash","decode"],"missingNodeRefused":true,"cancelledReadRefused":true}}

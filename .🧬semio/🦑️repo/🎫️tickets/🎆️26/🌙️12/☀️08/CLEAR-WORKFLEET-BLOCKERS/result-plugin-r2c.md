@@ -29,3 +29,13 @@ Per-crate counts are still those of run t2 (13: 1/46, 03: 9/4, 04-2: 24/8, 19: 5
 
 ## Tooling blocker
 Run t4 with `SEMIO_REPO_SELF_REINSTALL=off` refused: "Repository Cargo cannot start natively ... capacity policy of the checkout is unreadable or no longer fits this repo binary (x-contract) ... reinstall repo (repo run repo-mcp:install) [stale-binary-contract]". Run t5 without the flag has waited 740+ s in "Waiting for the repo install" (queue of the fleet).
+
+## Run t10 (first run with all follow-up edits, repo cargo, all four crates)
+| crate | passed | failed |
+| --- | --- | --- |
+| tests-13 lib | 1 | 45 (+1 failing `read-only-run` test target) |
+| tests-03 | 9 | 4 |
+| tests-04-2 | 24 | 8 |
+| tests-19 | 5 | 20 |
+
+Findings: the `in_original_loan` wrapper did not fix tests-13 (still "original work requires its original caller loan" at the config dispatch; the store's work recipient is only attached by the actual typed/mounted path). Following the `♻️publication-retirement-authority` template, config writes now use `semio_plugin_testing_laws::with_authoring_identity!` (tool-run, tool-run-member, reclaim-ingest-pause-and-reconfigure). tests-19 retire failures ("requires its original producer invocation") are addressed by `original_turn`/`funded_original`/`polled_original` helpers in retained-window-config and retained-window-input (effects now come from a fresh original caller turn through `close_original_effect_step`). Run t11 (tests-13 + tests-19) verifies both; tests-03 media closes and the tests-04-2 WorkLimit/in-place-history cases are still open.

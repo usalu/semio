@@ -1,0 +1,247 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs
+@@ -104,1 +104,1 @@
+-pub(super) struct Record { pub snapshot: String, pub ok: bool, pub at_ms: u64, pub output: String }
++pub(super) struct Record { pub snapshot: String, pub source: String, pub ok: bool, pub at_ms: u64, pub output: String }
+@@ -109,1 +109,1 @@
+-    Some(Record { snapshot: row["snapshot"].as_str()?.to_owned(), ok: row["ok"].as_bool()?, at_ms: row["atMs"].as_u64()?, output: row["output"].as_str()?.to_owned() })
++    Some(Record { snapshot: row["snapshot"].as_str()?.to_owned(), source: row["source"].as_str()?.to_owned(), ok: row["ok"].as_bool()?, at_ms: row["atMs"].as_u64()?, output: row["output"].as_str()?.to_owned() })
+@@ -114,1 +114,1 @@
+-    let row = json!({"snapshot": record.snapshot, "ok": record.ok, "atMs": record.at_ms, "output": record.output});
++    let row = json!({"snapshot": record.snapshot, "source": record.source, "ok": record.ok, "atMs": record.at_ms, "output": record.output});
+@@ -118,3 +118,4 @@
+-/// 🔁 What a caller that arrived after this record may do: observe a record written since it began, refuse a failure of the same snapshot that is still inside the backoff, or run the install.
+-pub(super) fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: &str, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
+-    let record = record?;
++/// 🔁 What a caller that arrived after this record may do: observe a matching source and mode recorded since it began, refuse a matching failure still inside the backoff, or run the install.
++pub(super) fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: &str, source: &str, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
++    let record = record?;
++    if record.snapshot != snapshot || record.source != source { return None; }
+@@ -144,0 +146,9 @@
++fn source_mode() -> String {
++    let schema: Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧬️schema/🔣️.json")).expect("green generation schema");
++    let policy = &schema["definitions"]["Policy"]["const"];
++    let value = std::env::var(policy["sourceEnvironment"].as_str().expect("source environment")).unwrap_or_default();
++    let green = policy["sourceGreen"].as_str().expect("green source");
++    let heal = policy["sourceHeal"].as_str().expect("heal source");
++    if value == green || value == heal { value } else { policy["sourceLive"].as_str().expect("live source").to_owned() }
++}
++
+@@ -165,4 +175,4 @@
+-/// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record.
+-pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> String, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
+-    binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
+-    let (began, clock) = (now_ms(), Instant::now());
++/// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching cancellation and the declared maximum) and then observes the record.
++pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> String, _baseline: &Option<String>, _active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
++    binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
++    let (began, clock, source) = (now_ms(), Instant::now(), source_mode());
+@@ -175,1 +185,1 @@
+-                if let Some(done) = observe(last(directory).as_ref(), began, now_ms(), &mine, binary) { let _ = file.unlock(); return done; }
++                if let Some(done) = observe(last(directory).as_ref(), began, now_ms(), &mine, &source, binary) { let _ = file.unlock(); return done; }
+@@ -181,2 +191,2 @@
+-                    Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new() }),
+-                    Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone() }),
++                    Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, source: source.clone(), ok: true, at_ms: now_ms(), output: String::new() }),
++                    Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, source: source.clone(), ok: false, at_ms: now_ms(), output: output.clone() }),
+@@ -190,2 +200,2 @@
+-                match step(baseline, number("maximumWaitSeconds"), &Observation { elapsed, active: active(), cancelled: cancelled() }) {
+-                    Step::Handoff => return Outcome::Installed(binary()),
++                match step(&None, number("maximumWaitSeconds"), &Observation { elapsed, active: None, cancelled: cancelled() }) {
++                    Step::Handoff => unreachable!(),
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -292,1 +292,1 @@
+-    fn record(snapshot: &str, ok: bool, at_ms: u64) -> Record { Record { snapshot: snapshot.to_owned(), ok, at_ms, output: "error[E0432]".to_owned() } }
++    fn record(snapshot: &str, ok: bool, at_ms: u64) -> Record { Record { snapshot: snapshot.to_owned(), source: "live".to_owned(), ok, at_ms, output: "error[E0432]".to_owned() } }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs
+@@ -51,1 +51,1 @@
+-fn a_waiter_follows_a_generation_that_another_process_activated_and_a_cancelled_waiter_leaves() {
++fn a_generation_change_does_not_override_a_cancelled_waiter() {
+@@ -56,2 +56,2 @@
+-    let moved = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+-    assert_eq!(moved, Outcome::Installed(target.clone()));
++    let moved = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
++    assert_eq!(moved, Outcome::Cancelled);
+@@ -63,13 +63,17 @@
+-fn the_snapshot_follows_the_sources_and_ignores_build_output() {
+-    let root = scratch("snapshot");
+-    for (path, body) in [("a/one.rs", "1"), ("target/debug/out", "x"), (".git/HEAD", "h"), ("node_modules/m/x", "m")] {
+-        let file = root.join(path);
+-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+-        std::fs::write(file, body).unwrap();
+-    }
+-    let before = snapshot(&root, 1);
+-    std::fs::write(root.join("target/debug/out"), "changed output").unwrap();
+-    std::fs::write(root.join(".git/HEAD"), "changed head").unwrap();
+-    assert_eq!(snapshot(&root, 2), before);
+-    std::fs::write(root.join("a/one.rs"), "12").unwrap();
+-    assert_ne!(snapshot(&root, 3), before);
++fn generation_change_waits_for_the_holder_and_then_runs_its_own_request() {
++    let directory = scratch("generation-not-proof");
++    let holder = super::open(&directory).unwrap();
++    holder.try_lock().unwrap();
++    let (started_tx, started_rx) = std::sync::mpsc::channel();
++    let (done_tx, done_rx) = std::sync::mpsc::channel();
++    std::thread::scope(|scope| {
++        scope.spawn(|| {
++            started_tx.send(()).unwrap();
++            let result = single_flight(&directory, &|| "mine".to_owned(), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| PathBuf::from("new"), &|_| String::new(), &mut |_| {}, &mut |_| Outcome::Installed(PathBuf::from("own")));
++            done_tx.send(result).unwrap();
++        });
++        started_rx.recv().unwrap();
++        assert!(done_rx.recv_timeout(Duration::from_millis(100)).is_err());
++        holder.unlock().unwrap();
++        assert_eq!(done_rx.recv_timeout(Duration::from_secs(5)).unwrap(), Outcome::Installed(PathBuf::from("own")));
++    });
+@@ -79,8 +83,9 @@
+-fn the_snapshot_skip_lists_equal_the_scheduler_policy_they_mirror() {
+-    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../../../🗓️scheduler/🧬️schema/🔣️.json")).unwrap();
+-    let mine = &super::POLICY;
+-    let scheduler = serde_json::to_value(&schema).unwrap();
+-    let skips = find(&scheduler, "fingerprintSkips").unwrap();
+-    assert_eq!(&mine["snapshotSkips"], skips);
+-    assert_eq!(&mine["snapshotSkipPrefixes"], find(&scheduler, "fingerprintSkipPrefixes").unwrap());
+-    assert_eq!(&mine["snapshotMaximumEntries"], find(&scheduler, "fingerprintEntries").unwrap());
++fn recorded_flights_only_satisfy_matching_requests() {
++    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🔣️authority.json")).unwrap();
++    let target = PathBuf::from("/store/g/new/repo");
++    for row in rows {
++        let record = super::Record { snapshot: row["recordSnapshot"].as_str().unwrap().to_owned(), source: row["recordSource"].as_str().unwrap().to_owned(), ok: row["ok"].as_bool().unwrap(), at_ms: row["at"].as_u64().unwrap(), output: "failure".to_owned() };
++        let outcome = super::observe(Some(&record), row["began"].as_u64().unwrap(), row["now"].as_u64().unwrap(), row["snapshot"].as_str().unwrap(), row["source"].as_str().unwrap(), &|| target.clone());
++        let actual = match outcome { Some(Outcome::Installed(_)) => "installed", Some(Outcome::Failed(_)) => "failed", None => "run", _ => panic!("unexpected outcome") };
++        assert_eq!(actual, row["expected"].as_str().unwrap(), "{row}");
++    }
+@@ -89,6 +94,14 @@
+-fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+-    match value {
+-        serde_json::Value::Object(map) => map.get(key).filter(|found| found.is_array() || found.is_number()).or_else(|| map.values().find_map(|inner| find(inner, key))),
+-        serde_json::Value::Array(rows) => rows.iter().find_map(|inner| find(inner, key)),
+-        _ => None,
+-    }
++#[test]
++fn the_snapshot_follows_the_sources_and_ignores_build_output() {
++    let root = scratch("snapshot");
++    for (path, body) in [("a/one.rs", "1"), ("target/debug/out", "x"), (".git/HEAD", "h"), ("node_modules/m/x", "m")] {
++        let file = root.join(path);
++        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
++        std::fs::write(file, body).unwrap();
++    }
++    let before = snapshot(&root, 1);
++    std::fs::write(root.join("target/debug/out"), "changed output").unwrap();
++    std::fs::write(root.join(".git/HEAD"), "changed head").unwrap();
++    assert_eq!(snapshot(&root, 2), before);
++    std::fs::write(root.join("a/one.rs"), "12").unwrap();
++    assert_ne!(snapshot(&root, 3), before);
+@@ -97,4 +110,9 @@
+-fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
+-    let target = PathBuf::from("/store/g/new/repo");
+-    single_flight(directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+-        &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
++#[test]
++fn the_snapshot_skip_lists_equal_the_scheduler_policy_they_mirror() {
++    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../../../🗓️scheduler/🧬️schema/🔣️.json")).unwrap();
++    let mine = &super::POLICY;
++    let scheduler = serde_json::to_value(&schema).unwrap();
++    let skips = find(&scheduler, "fingerprintSkips").unwrap();
++    assert_eq!(&mine["snapshotSkips"], skips);
++    assert_eq!(&mine["snapshotSkipPrefixes"], find(&scheduler, "fingerprintSkipPrefixes").unwrap());
++    assert_eq!(&mine["snapshotMaximumEntries"], find(&scheduler, "fingerprintEntries").unwrap());
+@@ -102,0 +121,14 @@
++fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
++    match value {
++        serde_json::Value::Object(map) => map.get(key).filter(|found| found.is_array() || found.is_number()).or_else(|| map.values().find_map(|inner| find(inner, key))),
++        serde_json::Value::Array(rows) => rows.iter().find_map(|inner| find(inner, key)),
++        _ => None,
++    }
++}
++
++fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
++    let target = PathBuf::from("/store/g/new/repo");
++    single_flight(directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
++        &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
++}
++
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🔣️authority.json
+@@ -0,0 +1,79 @@
++[
++  {
++    "snapshot": "a",
++    "source": "live",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": true,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "installed"
++  },
++  {
++    "snapshot": "a",
++    "source": "green",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": true,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "run"
++  },
++  {
++    "snapshot": "b",
++    "source": "live",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": true,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "run"
++  },
++  {
++    "snapshot": "a",
++    "source": "live",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": false,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "failed"
++  },
++  {
++    "snapshot": "b",
++    "source": "live",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": false,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "run"
++  },
++  {
++    "snapshot": "a",
++    "source": "heal",
++    "recordSnapshot": "a",
++    "recordSource": "green",
++    "ok": false,
++    "at": 12,
++    "began": 10,
++    "now": 20,
++    "expected": "run"
++  },
++  {
++    "snapshot": "a",
++    "source": "live",
++    "recordSnapshot": "a",
++    "recordSource": "live",
++    "ok": true,
++    "at": 9,
++    "began": 10,
++    "now": 20,
++    "expected": "run"
++  }
++]

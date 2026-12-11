@@ -25,6 +25,7 @@ pub struct Din18599ZonesPatch {
     pub label_en: Option<String>,
     pub label_de: Option<String>,
     pub usage_profile: Option<semio_s_artifact_norm_din18599_model::UsageProfile>,
+    pub fan_schedule: Option<Din18599ZonesPatchFanScheduleValue>,
     pub area_m2: Option<f64>,
     pub volume_m3: Option<f64>,
     pub theta_i_heat_c: Option<f64>,
@@ -46,6 +47,9 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
         }
         if let Some(value) = &self.usage_profile {
             row.usage_profile = value.clone();
+        }
+        if let Some(value) = &self.fan_schedule {
+            row.fan_schedule = value.value.clone();
         }
         if let Some(value) = &self.area_m2 {
             row.area_m2 = value.clone();
@@ -87,6 +91,9 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
         if later.usage_profile.is_some() {
             self.usage_profile = later.usage_profile;
         }
+        if later.fan_schedule.is_some() {
+            self.fan_schedule = later.fan_schedule;
+        }
         if later.area_m2.is_some() {
             self.area_m2 = later.area_m2;
         }
@@ -121,6 +128,7 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
             label_en: self.label_en.as_ref().map(|_| row.label_en.clone()),
             label_de: self.label_de.as_ref().map(|_| row.label_de.clone()),
             usage_profile: self.usage_profile.as_ref().map(|_| row.usage_profile.clone()),
+            fan_schedule: self.fan_schedule.as_ref().map(|_| Din18599ZonesPatchFanScheduleValue { value: row.fan_schedule.clone() }),
             area_m2: self.area_m2.as_ref().map(|_| row.area_m2.clone()),
             volume_m3: self.volume_m3.as_ref().map(|_| row.volume_m3.clone()),
             theta_i_heat_c: self.theta_i_heat_c.as_ref().map(|_| row.theta_i_heat_c.clone()),
@@ -134,8 +142,17 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
     }
 
     fn is_empty(&self) -> bool {
-        self.label_en.is_none() && self.label_de.is_none() && self.usage_profile.is_none() && self.area_m2.is_none() && self.volume_m3.is_none() && self.theta_i_heat_c.is_none() && self.theta_i_cool_c.is_none() && self.occupants.is_none() && self.internal_gains_w_m2.is_none() && self.lighting_power_w_m2.is_none() && self.thermal_mass_class.is_none() && self.c_wirk_wh_m2k.is_none()
+        self.label_en.is_none() && self.label_de.is_none() && self.usage_profile.is_none() && self.fan_schedule.is_none() && self.area_m2.is_none() && self.volume_m3.is_none() && self.theta_i_heat_c.is_none() && self.theta_i_cool_c.is_none() && self.occupants.is_none() && self.internal_gains_w_m2.is_none() && self.lighting_power_w_m2.is_none() && self.thermal_mass_class.is_none() && self.c_wirk_wh_m2k.is_none()
     }
+}
+
+/// 🎁️ Carries an explicitly set or cleared fan schedule.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599ZonesPatchFanScheduleValue {
+    pub value: Option<semio_s_artifact_norm_din18599_model::FanOperatingSchedule>,
 }
 
 /// 🔑️ Key extractor of the foreign `ThermalZone` rows (`id`).
@@ -172,7 +189,17 @@ pub struct Din18599ElementsPatch {
     pub tilt_deg: Option<f64>,
     pub g_value: Option<f64>,
     pub fc: Option<f64>,
+    pub transparent_area_ratio: Option<Din18599ElementsPatchTransparentAreaRatioValue>,
     pub adjacency: Option<semio_s_artifact_norm_din18599_model::Adjacency>,
+}
+
+/// 🎁️ Carries an explicitly set or cleared transparent area ratio.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599ElementsPatchTransparentAreaRatioValue {
+    pub value: Option<f64>,
 }
 
 impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::EnvelopeElement> for Din18599ElementsPatch {
@@ -206,6 +233,9 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Envelo
         }
         if let Some(value) = &self.fc {
             row.fc = value.clone();
+        }
+        if let Some(update) = &self.transparent_area_ratio {
+            row.transparent_area_ratio = update.value;
         }
         if let Some(value) = &self.adjacency {
             row.adjacency = value.clone();
@@ -244,6 +274,9 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Envelo
         if later.fc.is_some() {
             self.fc = later.fc;
         }
+        if later.transparent_area_ratio.is_some() {
+            self.transparent_area_ratio = later.transparent_area_ratio;
+        }
         if later.adjacency.is_some() {
             self.adjacency = later.adjacency;
         }
@@ -261,12 +294,13 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Envelo
             tilt_deg: self.tilt_deg.as_ref().map(|_| row.tilt_deg.clone()),
             g_value: self.g_value.as_ref().map(|_| row.g_value.clone()),
             fc: self.fc.as_ref().map(|_| row.fc.clone()),
+            transparent_area_ratio: self.transparent_area_ratio.as_ref().map(|_| Din18599ElementsPatchTransparentAreaRatioValue { value: row.transparent_area_ratio }),
             adjacency: self.adjacency.as_ref().map(|_| row.adjacency.clone()),
         }
     }
 
     fn is_empty(&self) -> bool {
-        self.label_en.is_none() && self.label_de.is_none() && self.kind.is_none() && self.zone_id.is_none() && self.area_m2.is_none() && self.u_value_w_m2k.is_none() && self.orientation_deg.is_none() && self.tilt_deg.is_none() && self.g_value.is_none() && self.fc.is_none() && self.adjacency.is_none()
+        self.label_en.is_none() && self.label_de.is_none() && self.kind.is_none() && self.zone_id.is_none() && self.area_m2.is_none() && self.u_value_w_m2k.is_none() && self.orientation_deg.is_none() && self.tilt_deg.is_none() && self.g_value.is_none() && self.fc.is_none() && self.transparent_area_ratio.is_none() && self.adjacency.is_none()
     }
 }
 
@@ -524,6 +558,7 @@ impl Din18599LightingPatch {
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
 pub struct Din18599RenewablesPatch {
+    pub pv_monthly: Option<Din18599RenewablesPatchPvMonthlyValue>,
     pub pv_area_m2: Option<f64>,
     pub pv_efficiency: Option<f64>,
     pub solar_thermal_kwh_a: Option<f64>,
@@ -531,6 +566,9 @@ pub struct Din18599RenewablesPatch {
 
 impl Din18599RenewablesPatch {
     fn apply_to_row(&self, row: &mut semio_s_artifact_norm_din18599_model::Renewables) -> Result<(), protocol::MutationApplyError> {
+        if let Some(value) = &self.pv_monthly {
+            row.pv_monthly = value.value.clone();
+        }
         if let Some(value) = &self.pv_area_m2 {
             row.pv_area_m2 = value.clone();
         }
@@ -544,6 +582,9 @@ impl Din18599RenewablesPatch {
     }
 
     fn merge(&mut self, other: Self) {
+        if other.pv_monthly.is_some() {
+            self.pv_monthly = other.pv_monthly;
+        }
         if other.pv_area_m2.is_some() {
             self.pv_area_m2 = other.pv_area_m2;
         }
@@ -557,11 +598,21 @@ impl Din18599RenewablesPatch {
 
     fn inverse_from_row(&self, row: &semio_s_artifact_norm_din18599_model::Renewables) -> Self {
         Self {
+            pv_monthly: self.pv_monthly.as_ref().map(|_| Din18599RenewablesPatchPvMonthlyValue { value: row.pv_monthly.clone() }),
             pv_area_m2: self.pv_area_m2.as_ref().map(|_| row.pv_area_m2.clone()),
             pv_efficiency: self.pv_efficiency.as_ref().map(|_| row.pv_efficiency.clone()),
             solar_thermal_kwh_a: self.solar_thermal_kwh_a.as_ref().map(|_| row.solar_thermal_kwh_a.clone()),
         }
     }
+}
+
+/// 🎁️ Carries an explicitly set or cleared monthly PV record.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599RenewablesPatchPvMonthlyValue {
+    pub value: Option<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>,
 }
 
 /// 🩹️ Sparse per-field patch of the `climate` section.
@@ -611,6 +662,24 @@ pub struct Din18599CoolingPatchPlantValue {
     pub value: Option<semio_s_artifact_norm_din18599_model::CoolingPlant>,
 }
 
+/// 🎁️ Distinguishes clearing thermal-bridge evidence from an unchanged field.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct ThermalBridgeCorrectionPatch {
+    pub value: Option<semio_s_artifact_norm_din18599_model::ThermalBridgeCorrectionEvidence>,
+}
+
+/// 🎁️ Distinguishes clearing air-treatment evidence from an unchanged field.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct AirTreatmentEvidencePatch {
+    pub value: Option<semio_s_artifact_norm_din18599_model::AirTreatmentEvidence>,
+}
+
 /// 🔺️ Keyed sparse diff of the Din18599 artifact: scalar setters, keyed row diffs and per-field section patches.
 #[derive(Clone, Debug, Default, PartialEq, framework_schema::ArtifactSchema, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -634,6 +703,10 @@ pub struct Din18599Diff {
     pub geg_qp_factor: Option<f64>,
     #[state(artifact)]
     pub delta_u_wb_w_m2k: Option<f64>,
+    #[state(artifact)]
+    pub thermal_bridge_correction: Option<ThermalBridgeCorrectionPatch>,
+    #[state(artifact)]
+    pub air_treatment_evidence: Option<AirTreatmentEvidencePatch>,
     #[state(artifact)]
     pub automation_class: Option<semio_s_artifact_norm_din18599_model::AutomationClass>,
     #[state(artifact)]
@@ -684,6 +757,10 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
         if other.delta_u_wb_w_m2k.is_some() {
             self.delta_u_wb_w_m2k = other.delta_u_wb_w_m2k;
         }
+        if other.thermal_bridge_correction.is_some() {
+            self.thermal_bridge_correction = other.thermal_bridge_correction;
+        }
+        if other.air_treatment_evidence.is_some() { self.air_treatment_evidence = other.air_treatment_evidence; }
         if other.automation_class.is_some() {
             self.automation_class = other.automation_class;
         }
@@ -772,6 +849,10 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
         if let Some(value) = &self.delta_u_wb_w_m2k {
             next.delta_u_wb_w_m2k = value.clone();
         }
+        if let Some(value) = &self.thermal_bridge_correction {
+            next.thermal_bridge_correction = value.value.clone();
+        }
+        if let Some(value) = &self.air_treatment_evidence { next.air_treatment_evidence = value.value.clone(); }
         if let Some(value) = &self.automation_class {
             next.automation_class = value.clone();
         }
@@ -812,7 +893,7 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
 
 impl protocol::DiffAlgebra<Din18599Snapshot> for Din18599Diff {
     fn is_empty(&self) -> bool {
-        self.building_category.is_none() && self.attachment.is_none() && self.use_class.is_none() && self.method.is_none() && self.net_floor_area_m2.is_none() && self.heated_volume_m3.is_none() && self.geg_qp_factor.is_none() && self.delta_u_wb_w_m2k.is_none() && self.automation_class.is_none() && self.zones.as_ref().map_or(true, |rows| rows.is_empty()) && self.elements.as_ref().map_or(true, |rows| rows.is_empty()) && self.heating.is_none() && self.dhw.is_none() && self.ventilation.is_none() && self.cooling.is_none() && self.lighting.is_none() && self.renewables.is_none() && self.climate.is_none()
+        self.building_category.is_none() && self.attachment.is_none() && self.use_class.is_none() && self.method.is_none() && self.net_floor_area_m2.is_none() && self.heated_volume_m3.is_none() && self.geg_qp_factor.is_none() && self.delta_u_wb_w_m2k.is_none() && self.thermal_bridge_correction.is_none() && self.air_treatment_evidence.is_none() && self.automation_class.is_none() && self.zones.as_ref().map_or(true, |rows| rows.is_empty()) && self.elements.as_ref().map_or(true, |rows| rows.is_empty()) && self.heating.is_none() && self.dhw.is_none() && self.ventilation.is_none() && self.cooling.is_none() && self.lighting.is_none() && self.renewables.is_none() && self.climate.is_none()
     }
 }
 
@@ -827,6 +908,8 @@ impl protocol::ColdDiffAlgebra<Din18599Snapshot> for Din18599Diff {
             heated_volume_m3: self.heated_volume_m3.as_ref().map(|_| base.heated_volume_m3.clone()),
             geg_qp_factor: self.geg_qp_factor.as_ref().map(|_| base.geg_qp_factor.clone()),
             delta_u_wb_w_m2k: self.delta_u_wb_w_m2k.as_ref().map(|_| base.delta_u_wb_w_m2k.clone()),
+            thermal_bridge_correction: self.thermal_bridge_correction.as_ref().map(|_| ThermalBridgeCorrectionPatch { value: base.thermal_bridge_correction.clone() }),
+            air_treatment_evidence: self.air_treatment_evidence.as_ref().map(|_| AirTreatmentEvidencePatch { value: base.air_treatment_evidence.clone() }),
             automation_class: self.automation_class.as_ref().map(|_| base.automation_class.clone()),
             zones: self.zones.as_ref().map(|rows| rows.inverse(&base.zones)).filter(|rows| !rows.is_empty()),
             elements: self.elements.as_ref().map(|rows| rows.inverse(&base.elements)).filter(|rows| !rows.is_empty()),

@@ -139,8 +139,10 @@ impl Iso16757Snapshot {
                     property_values: vec![crate::part_1::PropertyValue { definition_id: "prop-dn".into(), value: CatalogueValue::Decimal { value: 50.0 }, function_id: None }],
                     article_number: Some("CV-50".into()),
                     geometry_id: Some(geometry_id),
+                    type5: None,
                 }],
                 static_properties: Vec::new(),
+                type5: None,
             }],
             product_indexes: vec![crate::part_1::ProductIndex { id: "index-cv50".into(), product_id: "product-cv".into(), variant_id: Some("variant-50".into()), search_tags: vec!["CV-50".into(), "product-cv".into(), "dn50".into()] }],
             property_definitions: vec![crate::part_1::PropertyDefinition {
@@ -220,7 +222,7 @@ impl Iso16757Snapshot {
 //#endregion 🔖️Snapshot
 
 /// ♻️ Releases decoded catalogue owners without recursive value destruction.
-pub fn retire_decoded_catalogue_value(value:CatalogueValue){let mut pending=vec![value];while let Some(value)=pending.pop(){if let CatalogueValue::List{items}=value{pending.extend(items);}}}
+pub use semio_s_artifact_norm_iso16757_model_catalogue::retire_decoded_catalogue_value;
 
 /// ♻️ Releases decoded catalogue owners without recursive value destruction.
 pub(crate) fn retire_decoded_catalogue_geometry(node:part_2::GeometryNode){use crate::part_2::GeometryNode as N;let mut pending=vec![node];while let Some(node)=pending.pop(){match node{N::Transform{child,..}=>pending.push(*child),N::Boolean{children,..}=>pending.extend(children),_=>{}}}}
@@ -230,12 +232,10 @@ pub(crate) fn retire_decoded_catalogue_geometry(node:part_2::GeometryNode){use c
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🧱️catalogue-core/🦀️.rs"), include_str!("📚️part-1-catalogue/🦀️.rs"), include_str!("📐️part-2-geometry/🦀️.rs"), include_str!("📖️part-4-dictionary/🦀️.rs"), include_str!("🔄️part-5-exchange/🦀️.rs"), include_str!("🛬️native-syntax/🦀️.rs"), include_str!("🧾️artifact-definition/🦀️.rs")), typescript: semio_s_artifact_norm_iso16757_model_typescript::LEAF, graphql: semio_s_artifact_norm_iso16757_model_graphql::LEAF, json_schema: semio_s_artifact_norm_iso16757_model_json_schema::LEAF, proto: semio_s_artifact_norm_iso16757_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-#[path = "🧱️catalogue-core/🦀️.rs"]
-mod catalogue_core;
+use semio_s_artifact_norm_iso16757_model_catalogue::catalogue_core;
+pub use semio_s_artifact_norm_iso16757_model_catalogue::{part_1, part_4, part_5};
 pub use catalogue_core::{Cardinality, CatalogueId, CatalogueUnit, CatalogueValue, DictionaryRef, DimensionSignature, ExtensionBag, IdMap, Lifecycle, Names, NullState};
 
-#[path = "🛬️native-syntax/🦀️.rs"]
-mod native_syntax;
 
 #[path = "../../🚪️io/🪶️sqlite/🦀️.rs"]
 pub mod sqlite;
@@ -243,17 +243,11 @@ pub mod sqlite;
 #[path = "../../🚪️io/🪞️records/🦀️.rs"]
 mod records;
 
-#[path = "📚️part-1-catalogue/🦀️.rs"]
-pub mod part_1;
 
 #[path = "📐️part-2-geometry/🦀️.rs"]
 pub mod part_2;
 
-#[path = "📖️part-4-dictionary/🦀️.rs"]
-pub mod part_4;
 
-#[path = "🔄️part-5-exchange/🦀️.rs"]
-pub mod part_5;
 
 #[path = "🧾️artifact-definition/🦀️.rs"]
 mod artifact_definition;

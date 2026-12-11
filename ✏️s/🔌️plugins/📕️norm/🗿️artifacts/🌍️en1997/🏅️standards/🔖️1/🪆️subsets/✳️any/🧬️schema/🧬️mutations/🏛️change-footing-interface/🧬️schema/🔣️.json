@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-footing-interface/schema.json",
+  "title": "ChangeFootingInterface",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeFootingInterface"
+    },
+    "id": {
+      "type": "string"
+    },
+    "frictionDeg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "exclusiveMaximum": 90
+    },
+    "reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

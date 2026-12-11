@@ -176,7 +176,7 @@ async fn german_grid_localizes_axes_without_rewriting_column_coordinates() {
 
 fn grid_shape_under_requests(rows: u32, requested: &[(&str, u32)]) -> (usize, usize, usize) {
     use semio_plugin::{TreeWindowRequest, ViewModel};
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxWorkbook};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook};
     let cells = (1..=rows).flat_map(|row| (0..3).map(move |col| XlsxCell { row, col, value: XlsxCellValue::InlineString(format!("v{row}-{col}")) })).collect();
     let document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Big".into(), cells }], ..Default::default() });
     let key = |name: &str| match name {
@@ -271,17 +271,19 @@ async fn neutral_sheet_windows_separate_navigation_from_the_selected_grid() {
 
 #[semio_framework_async_macros::async_test]
 async fn selected_sheet_projection_ignores_unrelated_worksheet_parts() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{project_selected_worksheet, project_worksheet_index}, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{prepare_selected_worksheet, project_worksheet_index}, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
     let fixture: serde_json::Value = serde_json::from_str(SHEET_WINDOWS_FIXTURE).unwrap();
     let sheets = fixture["sheets"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }).collect();
     let mut document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![fixture["selected"].as_str().unwrap().into()] });
     let index = project_worksheet_index(&document).unwrap();
-    let selected = project_selected_worksheet(&document, &index[1].0).unwrap();
-    assert_eq!(selected.0.name, fixture["selected"].as_str().unwrap());
-    assert_eq!(selected.0.cells[0].value, XlsxCellValue::SharedString(0));
-    assert_eq!(selected.1, vec![fixture["selected"].as_str().unwrap()]);
+    let selected = prepare_selected_worksheet(&document, &index[1].0).unwrap();
+    let cells = selected.project_window(0..1, 0..1).unwrap();
+    assert_eq!(selected.name, fixture["selected"].as_str().unwrap());
+    assert_eq!(cells[0].value, XlsxCellValue::SharedString(0));
+    assert_eq!(selected.shared_strings, vec![fixture["selected"].as_str().unwrap()]);
     let unrelated = document.worksheet_part_paths()[0].clone();
     document.xml_parts.retain(|part| part.path != unrelated);
     assert!(document.project_workbook().is_err());
-    assert_eq!(project_selected_worksheet(&document, &index[1].0).unwrap(), selected);
+    let selected = prepare_selected_worksheet(&document, &index[1].0).unwrap();
+    assert_eq!(selected.project_window(0..1, 0..1).unwrap(), cells);
 }

@@ -1,0 +1,5 @@
+# Signed Run Failure Boundary and Actor Issuance
+
+The still-running governed run's scoped `output.log` reports `OwnedCommandFailure: repository:command failed (1)` from owned execution but contains no underlying compiler or TypeScript diagnostic. At the observed snapshot the previous Nx and framework-generate children had exited; only the outer repo door and reaper remained. Its lease standing was `loading`. This is insufficient to identify fallback versus final cleanup or the command's root cause; no restart was attempted.
+
+The production actor-length concern in the earlier range audit is not reachable through genuine socket issuance. `🌎️hub/🏗️bootstrap/🔑️access-grants/🦀️.rs` derives actors with `socket_actor_id` for both session and share credentials. That function hashes fixed material with SHA-256 and formats `hub.v1.` plus 64 lowercase hex characters, exactly 71 ASCII bytes. The protected host lease compares the retained actor with the live grant actor at each Source access. The guest receiver's 256-byte cap therefore accommodates real issued actors; longer injectable fixture identities are a separate contract consideration.

@@ -1,7 +1,7 @@
-import {copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
+import {chmod,copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {dirname,join} from "node:path";
-import {listStoreCodeForUpgradeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {codeDirectoryV1,listStoreCodeForUpgradeV1,runSelfCheckV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {adoptV1,planAdoptV1} from "../🧲️adopt/🟦️.ts";
 import {settleBootstrapV1} from "../🥾️bootstrap/🟦️.ts";
 import type {ReplicaOptionsV1} from "../🟦️.ts";
@@ -49,7 +49,7 @@ export function newerCodeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<vo
  return {
   fetch:async()=>{
    for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
-    if(await verifyCodeSnapshotV1(candidate.directory)!==null)continue;
+    if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
     snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};adopted?.(candidate.digest);return;
    }
    throw new Error("The store offers no intact sealed fleet code");
@@ -85,10 +85,53 @@ export async function writeNewerCodeRecordV1(options:Readonly<{worktree:string;s
  }
 }
 
-/** 🛰️ The steps of a routine upgrade onto a sealed snapshot of the store: fetch, validate, apply and restart; the recovery steps `settle`, `dryRun` and `adopt` do nothing. Only files that the fleet journal agrees with (`agrees`) are written, so an older snapshot never reverts a newer file of the journal. */
-export function upgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,agrees:(path:string,sha256:string)=>boolean,adopted:(digest:string)=>void,now:()=>number=Date.now):NewerCodeStepsV1{
+/** 🛰️ The steps of a routine upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows: `apply` installs the snapshot content-addressed into `.cache/f/code/<digest>` (verified file by file, the worktree is never written), `dryRun` runs the self-check of that copy, `adopt` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
+export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,adopted:(digest:string)=>void,selfCheckMilliseconds:number=180_000):NewerCodeStepsV1{
  const nothing=async():Promise<void>=>{};
- return {...newerCodeStepsV1(options,restart,now,agrees,adopted),settle:nothing,dryRun:nothing,adopt:nothing};
+ let snapshot:{directory:string;seal:SealedCodeV1}|undefined,local:string|undefined;
+ const steps=newerCodeStepsV1(options,restart,Date.now,undefined,adopted);
+ return {
+  ...steps,
+  fetch:async()=>{await steps.fetch();},
+  apply:async()=>{
+   for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
+    if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
+    snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};break;
+   }
+   if(snapshot===undefined)throw new Error("The store offers no intact sealed fleet code");
+   const target=join(codeDirectoryV1(options.worktree),snapshot.seal.digest);
+   if(await verifyCodeSnapshotV1(target)!==null){
+    const temporary=`${target}.${process.pid}.tmp`;
+    await rm(temporary,{recursive:true,force:true});
+    try{
+     for(const file of snapshot.seal.files){const parts=file.path.split("/"),destination=join(temporary,"files",...parts);await mkdir(dirname(destination),{recursive:true});await copyFile(join(snapshot.directory,"files",...parts),destination);if(file.executable)await chmod(destination,0o755);}
+     await copyFile(join(snapshot.directory,"sealed.json"),join(temporary,"sealed.json"));
+     await rm(target,{recursive:true,force:true});await rename(temporary,target);
+    }catch(error){await rm(temporary,{recursive:true,force:true});throw error;}
+    const broken=await verifyCodeSnapshotV1(target);if(broken!==null)throw new Error(broken);
+   }
+   local=target;
+  },
+  settle:nothing,
+  dryRun:async()=>{
+   if(snapshot===undefined||local===undefined)throw new Error("No sealed fleet code installed");
+   const result=await runSelfCheckV1({command:process.execPath,args:[join(local,"files",...snapshot.seal.moduleRoot.split("/"),"🔁️replica","📜️script.ts"),"self-check","--boot-seconds",String(Math.max(1,Math.floor(selfCheckMilliseconds*2/3000)))],cwd:options.worktree,timeoutMs:selfCheckMilliseconds});
+   if(!result.ok)throw new Error(`self-check of the sealed code failed: ${result.reason}`.slice(0,500));
+  },
+  adopt:async()=>{
+   if(snapshot===undefined)throw new Error("No sealed fleet code installed");
+   const file=join(options.worktree,".cache","f","boot","sealed-run.json"),temporary=`${file}.${process.pid}.tmp`;
+   await mkdir(dirname(file),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,digest:snapshot.seal.digest,wallMs:Date.now()}));await rename(temporary,file);
+  }
+ };
+}
+
+/** 🧱️ Whether a sealed snapshot holds the replica script of its module root: a snapshot that only delivers files (a bridge for daemons that cannot yet take a whole snapshot) is no code to run and never a candidate of a new daemon. */
+export async function carriesReplicaV1(directory:string):Promise<boolean>{
+ try{
+  const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as SealedCodeV1,script=`${seal.moduleRoot}/🔁️replica/📜️script.ts`;
+  return seal.files.some(file=>file.path===script);
+ }catch{return false;}
 }
 
 /** 🔎️ The intact snapshot a running daemon should move to: the best snapshot of the store (the pin of the highest event version first) whose digest is not the running one and that was sealed after the daemon started; `undefined` when the daemon is on it, newer than it or the store offers none. A snapshot sealed before the daemon started can never pull it back, so a restart onto the snapshot ends the upgrade. */
@@ -96,6 +139,7 @@ export async function upgradeCandidateV1(storeRoot:string,runningDigest:string,s
  for(const candidate of await listStoreCodeForUpgradeV1(storeRoot)){
   if(candidate.digest===runningDigest||candidate.createdMs<=startedMs)continue;
   if(await verifyCodeSnapshotV1(candidate.directory)!==null)continue;
+  if(!await carriesReplicaV1(candidate.directory))continue;
   return {digest:candidate.digest,createdMs:candidate.createdMs};
  }
  return undefined;

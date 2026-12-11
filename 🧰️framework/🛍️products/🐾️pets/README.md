@@ -68,7 +68,7 @@ repo run @semio-tech/pets:typecheck
 repo run @semio-tech/pets-rs:test
 repo run @semio-tech/pets-react:test
 repo run @semio-tech/pets-react:typecheck
-repo run @semio-tech/pets-react:dev --detach --wait-ready
+repo serve start @semio-tech/pets-react:dev --wait-ready
 repo run @semio-tech/repo-test-domain:test-contract -- --owner "🧰️framework/🛍️products/🐾️pets"
 repo run @semio-tech/repo-test-domain:test-parity -- exhaustive --owner "🧰️framework/🛍️products/🐾️pets"
 repo run @semio-tech/repo-test-domain:test-parity -- exhaustive --owner "🧰️framework/🛍️products/🐾️pets" --case "🧬️schema-conformance"

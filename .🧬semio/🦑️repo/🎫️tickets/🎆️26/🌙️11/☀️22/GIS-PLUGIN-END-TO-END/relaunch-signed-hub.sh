@@ -10,6 +10,8 @@ cap="$G/capture-signed-current-$stamp.log"
 cd "$W" || exit 1
 digest=""
 root=""; [ -n "${REUSE_DIGEST:-}" ] && for base in "$HOME/.lv/o/3f08/c" "$HOME/.l/3f08/c"; do [ -d "$base/${REUSE_DIGEST:0:12}" ] && { root="$base/${REUSE_DIGEST:0:12}"; break; }; done
+quiet(){ [ -z "$(find 🧰️framework ✏️s 🌎️hub -name "🦀️.rs" -mmin -3 -not -path "*/node_modules/*" -not -path "*/target/*" 2>/dev/null | head -1)" ]; }
+[ -z "$root" ] && for _ in $(seq 1 30); do quiet && break; echo "live Rust sources changed in the last 3 min; waiting for a quiet tree before capture"; sleep 30; done
 if [ -n "$root" ]; then
   repo capacity run --memory=512 -- repo tools exec --light bun -- "$T/hold-signed-source-cut.mjs" "$root" "$REUSE_DIGEST" >"$cap" 2>&1 &
 else

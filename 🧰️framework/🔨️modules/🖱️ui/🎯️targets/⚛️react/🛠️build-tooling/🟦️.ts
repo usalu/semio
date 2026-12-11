@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Plugin } from "vite";
+import { transformWithEsbuild, type Plugin } from "vite";
 //#endregion 🔌️Adapters
 
 //#region 🔖️OwnedBuildContract
@@ -47,6 +47,8 @@ export type OwnedBuildPlugin = {
   configurePreviewServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
   configResolved?(config: OwnedResolvedBuildConfig): void;
   closeBundle?(): void | Promise<void>;
+  generateBundle?: { readonly order?: "pre" | "post"; handler(options: unknown, bundle: Readonly<Record<string, { readonly type: string; code?: string }>>): void };
+  renderChunk?(code: string, chunk: Readonly<{ fileName: string; modules: Readonly<Record<string, unknown>> }>): Promise<{ code: string; map: null } | null>;
   readonly transformIndexHtml?: OwnedBuildHtmlHook | { readonly order?: "pre" | "post"; readonly handler: OwnedBuildHtmlHook };
 };
 
@@ -123,6 +125,29 @@ export const UI_REACT_SINGLETON_PACKAGES: readonly string[] = ["react", "react-d
 export function uiReactBuildPlugin(): OwnedBuildPlugin[] {
   const singleton: OwnedBuildPlugin = { name: "semio:react-singleton", config: () => ({ resolve: { dedupe: UI_REACT_SINGLETON_PACKAGES } }) };
   return [...(react() as unknown as OwnedBuildPlugin[]), singleton];
+}
+
+/** 🗜️ Minifies the chunks of a release build a few at a time and leaves the chunks whose modules all satisfy `isData` as they are: megabytes of string literals gain nothing from a minifier, which would copy each of them through the compiler while every chunk of the build waits in memory. Set `build.minify` to `false` so this plugin is the only minifier.
+ * @param concurrency how many chunks are minified at once */
+export function uiMinifyBuildPlugin(isData: (moduleId: string) => boolean, concurrency = 2): OwnedBuildPlugin {
+  const waiting: (() => void)[] = [];
+  let running = 0;
+  return {
+    name: "semio:minify-code-chunks",
+    apply: "build",
+    async renderChunk(code, chunk) {
+      if (Object.keys(chunk.modules).every(isData)) return null;
+      if (running >= concurrency) await new Promise<void>((resume) => waiting.push(resume));
+      running++;
+      try {
+        const { code: minified } = await transformWithEsbuild(code, chunk.fileName, { minify: true, treeShaking: true, format: "esm", charset: "utf8", target: "es2022", sourcemap: false });
+        return { code: minified, map: null };
+      } finally {
+        running--;
+        waiting.shift()?.();
+      }
+    },
+  };
 }
 
 /** 🧪️ Defines a test/build config without exporting Vitest or Vite types. */

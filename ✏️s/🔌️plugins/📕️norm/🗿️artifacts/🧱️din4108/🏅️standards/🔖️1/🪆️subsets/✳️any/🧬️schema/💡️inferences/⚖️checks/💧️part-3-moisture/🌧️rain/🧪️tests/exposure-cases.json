@@ -1,0 +1,12 @@
+[
+ {"id":"map-I","primary":"I","second":"none","mapRef":"map","site":"ordinary","siteRef":"survey","local":"none","localRef":"","group":1},
+ {"id":"uncertain-map","primary":"I","second":"II","mapRef":"map","site":"ordinary","siteRef":"survey","local":"none","localRef":"","group":2},
+ {"id":"exposed-I","primary":"I","second":"none","mapRef":"map","site":"exposed","siteRef":"survey","local":"none","localRef":"","group":2},
+ {"id":"exposed-II","primary":"II","second":"none","mapRef":"map","site":"exposed","siteRef":"survey","local":"none","localRef":"","group":3},
+ {"id":"exposed-III","primary":"III","second":"none","mapRef":"map","site":"exposed","siteRef":"survey","local":"none","localRef":"","group":3},
+ {"id":"local-adjustment","primary":"II","second":"none","mapRef":"map","site":"ordinary","siteRef":"survey","local":"I","localRef":"local study","group":1},
+ {"id":"missing-local-evidence","primary":"II","second":"none","mapRef":"map","site":"ordinary","siteRef":"survey","local":"I","localRef":"","group":null},
+ {"id":"map-missing","primary":"I","second":"none","mapRef":"","site":"ordinary","siteRef":"survey","local":"none","localRef":"","group":null},
+ {"id":"site-unknown","primary":"I","second":"none","mapRef":"map","site":"unknown","siteRef":"survey","local":"none","localRef":"","group":null},
+ {"id":"second-unknown","primary":"I","second":"unknown","mapRef":"map","site":"ordinary","siteRef":"survey","local":"none","localRef":"","group":null}
+]

@@ -1,0 +1,5 @@
+# Rust Image Allocation Accounting
+
+The current cache ledger's Rust `hostAllocatedBytes` is an aggregate, not a single image: capacity status reports raw Rust image 16,474,980,352 bytes plus nested cargo 2,845,945,856, components 5,144,252,416, d 1,502,572,544, and sealed 501,628,928 bytes. Their sum is exactly 26,469,380,096 bytes, the ledger aggregate. The parent filesystem's roughly 4.01 GB used value cannot be subtracted from that aggregate to infer freeable physical space.
+
+Each image reports zero reclaimable bytes in the observed capacity snapshot. The last Rust hard-pressure attempt escalated with zero freed, while the managed host collector is already running. Repo's compiler recovery path explicitly uses inactive-store retirement with `wait:false` and defers prune contention; its tests hold writer custody across retirement. Neither the accounting gap nor the current live state establishes an independently safe compaction. Host free space was approximately 1.88 GB against a 14.50 GB hard floor, with Rust and dependencies hard. No image, process, or collector was modified.

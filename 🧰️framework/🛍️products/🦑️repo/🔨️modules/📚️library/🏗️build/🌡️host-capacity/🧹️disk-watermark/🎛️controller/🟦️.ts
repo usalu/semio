@@ -5,7 +5,7 @@ import {withDeadline} from "../../../../../../../../🔨️modules/⏳️async/�
 /** 🚚️ One reclaim the controller asks the host to run: the level and scope, the exact `repo` argument vector, the signal that cancels it and where its progress lines go. */
 export type DiskWatermarkRunRequestV1=Readonly<{level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;signal:AbortSignal;spawned(pid:number):void;progress(line:string):void}>;
 /** 🔌️ What the controller reaches the machine through, replaceable by tests: the free space of the host volume and of every cache image, the machine's replacements, the run of one reclaim, the host-wide lease (undefined: another controller holds it), whether an idle collector of the machine already runs (a compaction never starts a second one), the clock, the log line sink and the publication of the state. */
-export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
+export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;orphans?:Readonly<{intervalMilliseconds:number;sweep(signal:AbortSignal):Promise<readonly string[]>}>;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
 /** 🎛️ The controller of the disk reclaim. */
 export type DiskWatermarkControllerV1=Readonly<{tick(mode:"observe"|"enforce"):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>;state():DiskWatermarkStateV1}>;
 
@@ -21,7 +21,7 @@ export function diskHostFutileUntilV1(input:Readonly<{passes:number;ended:number
  return input.ended+(stable?Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1))):base);
 }
 
-/** ⏲️ Backs off an unchanged futile compaction while no fresh emergency is present. */
+/** ⏲️ Backs off an unchanged futile or failed compaction (a failed one starts at the second pass, so the next reclaim goes to the host) while no fresh emergency is present. */
 export function diskCompactFutileUntilV1(input:Readonly<{passes:number;ended:number;same:boolean;emergency:boolean}>,base:number,maximum:number):number{
  return input.ended+(input.same&&!input.emergency?Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1))):base);
 }
@@ -32,6 +32,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
  const counters={started:0,escalated:0,cancelled:0,failed:0,futile:0},imageLast:Record<string,EndV1>={},imageLevels:Record<string,DiskWatermarkLevelV1>={};
  const compactFutile:Record<string,Readonly<{passes:number;image:DiskImageFactsV1;hostFree:number;files?:number}>>={};
  const sameImage=(a:DiskImageFactsV1,b:DiskImageFactsV1)=>a.id===b.id&&a.partition===b.partition&&a.capacityBytes===b.capacityBytes&&a.freeBytes===b.freeBytes&&a.allocatedBytes===b.allocatedBytes;
+ const sweepAbort=new AbortController();let orphanNextMs=0,orphanSweep:Promise<void>|undefined;
  let hostFutile:Readonly<{passes:number;partition:string;free:number;files?:number;level:"soft"|"hard"}>|undefined;
  let level:DiskWatermarkLevelV1="ok",driver:DiskWatermarkDriverV1="bytes",running:RunningV1|undefined,hostLast:DiskWatermarkStateV1["last"],last:DiskWatermarkStateV1["last"],view:ViewV1={mode:"enforce",enabled:true,source:"default",lookahead:0,images:[]},refused:string|undefined,observed:DiskWatermarkLevelV1|undefined;
  const memory=():DiskWatermarkMemoryV1=>({level,...running===undefined?{}:{running:{level:running.level,scope:running.scope,startedMs:running.startedMs,startFreeBytes:running.startFreeBytes,reclaimBytes:running.reclaimBytes}},...hostLast===undefined?{}:{last:{level:hostLast.level,endedMs:hostLast.endedMs,freedBytes:hostLast.freedBytes,outcome:hostLast.outcome}}});
@@ -77,7 +78,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
     imageLast[key]={endedMs,freedBytes,outcome};
     if(job.scope==="compact"){
      const facts=ports.facts(),image=ports.images?.().find(item=>item.id===job.image),before=compactFutile[key];
-     if(outcome==="futile"&&after!==undefined&&facts&&image&&startingImage)compactFutile[key]={passes:before&&sameImage(before.image,startingImage)?before.passes+1:1,image,hostFree:facts.freeBytes,...facts.freeFiles===undefined?{}:{files:facts.freeFiles}};
+     if((outcome==="futile"||outcome==="failed")&&after!==undefined&&facts&&image&&startingImage)compactFutile[key]={passes:before&&sameImage(before.image,startingImage)?before.passes+1:outcome==="failed"?2:1,image,hostFree:facts.freeBytes,...facts.freeFiles===undefined?{}:{files:facts.freeFiles}};
      else delete compactFutile[key];
     }
    }
@@ -107,6 +108,10 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
     level="ok";driver="bytes";
     if(running!==undefined&&!enabled){running.reason="stop";running.controller.abort();}
     publish();return;
+   }
+   if(mode==="enforce"&&ports.orphans!==undefined&&orphanSweep===undefined&&running===undefined&&ports.now()>=orphanNextMs){
+    const orphans=ports.orphans;orphanNextMs=ports.now()+orphans.intervalMilliseconds;
+    orphanSweep=(async()=>{try{for(const line of await orphans.sweep(sweepAbort.signal))ports.write(line);}catch{}finally{orphanSweep=undefined;}})();
    }
    const reliefScope=mode==="enforce"?ports.relief?.scope(facts):undefined;
    const pending=reliefScope===undefined?0:ports.relief!.pending(reliefScope,facts,marks.targetBytes);
@@ -145,7 +150,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
    publish();
   },
   busy:()=>running!==undefined||level!=="ok"||Object.values(imageLevels).some(row=>row!=="ok"),
-  async stop(options){if(running===undefined)return;if(options?.detach===true)return;running.reason="stop";running.controller.abort();await running.promise;},
+  async stop(options){if(options?.detach!==true)sweepAbort.abort();if(running===undefined)return;if(options?.detach===true)return;running.reason="stop";running.controller.abort();await running.promise;},
   state:render,
  });
 }

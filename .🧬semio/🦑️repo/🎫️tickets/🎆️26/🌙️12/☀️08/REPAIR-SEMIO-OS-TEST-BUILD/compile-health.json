@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796773390826,
+ "digest": "1bcc7d6ac017d40f",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_os",
+  "message": "cannot find function `open_file_space_backbone` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🌱️instances-parameters-and-catalog/🦀️.rs",
+  "line": 66
+ }
+}

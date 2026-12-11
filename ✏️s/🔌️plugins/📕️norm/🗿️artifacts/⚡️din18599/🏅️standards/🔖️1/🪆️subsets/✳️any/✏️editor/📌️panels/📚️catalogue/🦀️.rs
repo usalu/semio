@@ -1,6 +1,9 @@
 //! 📚️ DIN V 18599 play app panel — examples plus GEG / DIN V 18599 reference tables.
 
-use semio_s_plugin_norm_app_surface::{CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+#[path = "../../../🧭️spec-trace/🦀️.rs"]
+mod spec_trace;
+use spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_din18599_checks::{annex2_reference_values, annex3_limit, Annex3EnvelopeClass,din_v_18599_10_dhw_specific, din_v_18599_10_fan_hours, din_v_18599_10_lighting_hours, din_v_18599_4_lighting_power_density, geg_anlage1_reference_u, GEG_ANLAGE1_DELTA_U_WB_REF, GEG_SECTION_16_HT_PRIME_RATIO, geg_anlage4_primary_energy_factors};
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_din18599_model::{Adjacency, ElementKind, MonthlyClimate};
@@ -24,7 +27,8 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples (GEG § 16 and Anlagen 1 and 4, DIN V 18599-4/-10, Potsdam TRY).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([
         primary_energy_factors(),
         ht_prime_limits(),
         nonresidential_u_limits(),
@@ -34,7 +38,8 @@ pub fn reference_tables() -> Vec<CatalogueTable> {
         usage_profile_hours_dhw(),
         residential_hot_water(),
         potsdam_monthly_climate(),
-    ]
+    ]);
+    tables
 }
 
 fn primary_energy_factors() -> CatalogueTable {
@@ -282,8 +287,9 @@ pub fn render(
     locale: semio_ui_locale::Locale,
     controller_id: &'static str,
     windows: &TreeWindows<'_>,
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, windows)
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(), locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

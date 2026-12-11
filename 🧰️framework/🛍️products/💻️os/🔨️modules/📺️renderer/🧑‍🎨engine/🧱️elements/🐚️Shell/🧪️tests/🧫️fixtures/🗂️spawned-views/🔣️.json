@@ -1,0 +1,76 @@
+{
+  "owners": [
+    {
+      "id": "spawned-a",
+      "pluginId": "sourcing",
+      "appId": "curation",
+      "instanceId": 7,
+      "tool": "select",
+      "selected": "beam-a"
+    },
+    {
+      "id": "spawned-b",
+      "pluginId": "sourcing",
+      "appId": "curation",
+      "instanceId": 8,
+      "tool": "lasso",
+      "selected": "beam-b"
+    }
+  ],
+  "foreign": {
+    "id": "spawned-a",
+    "pluginId": "sourcing",
+    "appId": "curation",
+    "instanceId": 99,
+    "tool": "foreign"
+  },
+  "expected": {
+    "restoredA": "select",
+    "retainedB": "lasso",
+    "remaining": 0,
+    "selectedA": "beam-a",
+    "selectedB": "beam-b"
+  },
+  "navigation": [
+    {
+      "active": "spawned-a",
+      "previous": "spawned-b",
+      "next": "spawned-b"
+    },
+    {
+      "active": "spawned-b",
+      "previous": "spawned-a",
+      "next": "spawned-a"
+    }
+  ],
+  "labels": [
+    {
+      "locale": "en",
+      "previous": "Previous document: Test App (2/2)",
+      "next": "Next document: Test App (2/2)"
+    },
+    {
+      "locale": "de",
+      "previous": "Vorheriges Dokument: Test App (2/2)",
+      "next": "Nächstes Dokument: Test App (2/2)"
+    }
+  ],
+  "close": [
+    {
+      "active": "spawned-a",
+      "closed": "spawned-b",
+      "remaining": "spawned-a"
+    },
+    {
+      "active": "spawned-a",
+      "closed": "spawned-a",
+      "remaining": "spawned-b"
+    }
+  ],
+  "retirement": {
+    "browser": "spawned-a",
+    "native": "7:spawned-a",
+    "other": "spawned-b"
+  },
+  "duplicateOwnerRefusal": "host-panel.duplicate-spawned-owner"
+}

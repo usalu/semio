@@ -1,0 +1,8 @@
+[
+  {"op": "loft", "scale": "50", "solid": "thigh-r"},
+  {"op": "loft", "scale": "50", "solid": "thigh-l"},
+  {"op": "loft", "scale": "50", "solid": "jeans-seat", "like": "pant-seat", "z": {"plan": 1.3995}},
+  {"op": "loft", "scale": "200", "solid": "hood"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "After the stance of the quadriceps stretch was corrected, drawn as the lofts of their body solids, one definition for the three views: thigh-r, thigh-l, jeans-seat (the crotch between the thighs).", "de": "Nach der Korrektur des Stands der Oberschenkeldehnung als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: thigh-r, thigh-l, jeans-seat (der Schritt zwischen den Oberschenkeln)."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "Drawn as the loft of its body solid, one definition for the three views: hood (its plan prism ran out behind the back when the torso leans).", "de": "Als Loft seines Körpers gezeichnet, eine Definition für die drei Ansichten: hood (sein Prisma der Draufsicht lief bei geneigtem Rumpf hinter dem Rücken hinaus)."}
+]

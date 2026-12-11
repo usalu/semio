@@ -1,0 +1,13 @@
+{
+  "ChangeProductRecords": {
+    "id": "VLV-50-001",
+    "recordIndex": 0,
+    "newFields": [
+      "100",
+      "ACME",
+      "HV",
+      "VLV-50-001",
+      "2"
+    ]
+  }
+}

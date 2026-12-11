@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -11,18 +12,16 @@ ticket = Path(__file__).resolve().parent
 workspace = next(parent.parent for parent in ticket.parents if parent.name == ".🧬semio")
 family = workspace / "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805"
 artifact = next(family.glob("🏅*/🔖*/🪆*/✳*"))
-module = artifact / "🧬️schema/💡️inferences/🧱️sheet-checks/🚰️pipe-record-fields/🦀️.rs"
+module = artifact / "🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields/🦀️.rs"
 generated = ticket / "🗑️generated"
 generated.mkdir(exist_ok=True)
 runner = generated / "vdi3805-part29-corrections.rs"
 binary = runner.with_suffix(".exe")
 relative_module = Path("../" * len(generated.relative_to(workspace).parts)) / module.relative_to(workspace)
-shared = relative_module.parents[1] / "📑️corrected-fields/🦀️.rs"
 runner.write_text(
-    f'#[path = "{shared.as_posix()}"]\nmod fields;\nuse fields::CorrectedFields;\n'
     f'#[path = "{relative_module.as_posix()}"]\nmod correction;\n'
     + r"""
-use correction::corrected_fields;
+use correction::published_record_fields;
 use std::io::{self, BufRead};
 
 fn main() {
@@ -32,7 +31,7 @@ fn main() {
         let date = parts.next().unwrap().parse().unwrap();
         let family = parts.next().unwrap();
         let fields: Vec<_> = parts.map(str::to_owned).collect();
-        match corrected_fields(family, &fields, date) {
+        match published_record_fields(29, family, &fields, date) {
             None => println!("scope"),
             Some(result) if result.invalid.is_empty() => println!("-"),
             Some(result) => println!("{}", result.invalid.iter().map(usize::to_string).collect::<Vec<_>>().join(",")),
@@ -42,8 +41,10 @@ fn main() {
 """,
     encoding="utf-8",
 )
+rust = os.getenv("VDI_WITNESS_RUSTC")
+command = [rust] if rust else ["repo", "tools", "exec", "--light", "rustup", "--", "run", "stable", "rustc"]
 subprocess.run(
-    ["repo", "tools", "exec", "--light", "rustup", "--", "run", "stable", "rustc",
+    [*command,
      "--edition", "2024", str(runner), "-o", str(binary)],
     check=True, cwd=workspace,
 )

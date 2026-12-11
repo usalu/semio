@@ -158,6 +158,9 @@ impl Renderer<'_> {
             ("refusal",if row["refusal"].is_null() {String::new()} else {
                 self.say("workers.refusal",[("reason",field(&row["refusal"],self.language))])
             }),
+            ("fault",if row["fault"].is_null() {String::new()} else {
+                self.say("workers.fault",[("fault",field(row,"fault"))])
+            }),
         ])
     }
 }

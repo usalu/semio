@@ -2,7 +2,7 @@
 
 use super::CorrectedFields;
 
-/// 📏️ Check the fields released in corrections 23-0001 through 23-0003.
+/// 📏️ Check the fields released in corrections 23-0001 through 23-0004.
 pub(super) fn corrected_fields(
     family: &str,
     fields: &[String],
@@ -14,6 +14,7 @@ pub(super) fn corrected_fields(
         value.is_empty() || value.parse::<f64>().is_ok_and(f64::is_finite)
     });
     let (check_id, correction, maximum_index, checks) = match family {
+        "110" if date >= 202606 => ("vdi3805.23.record.110", "23-0004", i32::MAX, vec![]),
         "710.03" if date >= 202001 => ("vdi3805.23.record.710.03", "23-0001", 99_999, vec![
             (3, matches!(field(3), Some("AC" | "DC" | "EC"))),
             (4, integer(4).is_some_and(|value| value >= 0)),
@@ -33,7 +34,7 @@ pub(super) fn corrected_fields(
     };
     let base = [
         (1, field(1) == Some(family)),
-        (2, integer(2).is_some_and(|index| (1..=maximum_index).contains(&index))),
+        (2, integer(2).is_some_and(|index| if family == "110" { !(1..=10).contains(&index) } else { (1..=maximum_index).contains(&index) })),
     ];
     let mut result = CorrectedFields {
         check_id,

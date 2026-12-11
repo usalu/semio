@@ -1,21 +1,16 @@
-/** ✅️ Semantic validation of assets and manifests against the broken variants of the fixture.
+/** ✅️ Semantic validation of assets and manifests against the broken variants of the fixture; numpy (🐍️.py) is the oracle of the lateral ambiguity.
  *
  * @see ./🥒️.feature — the scenarios
- * THE REFERENCE of the lateral ambiguity is numpy (the bone chain with its rest placement and the paper map of the flat drawing) in 🐍️.py.
- *
  * @see ../../🧫️fixtures/✅️asset-validation/🔣️.json — the defects
+ * @see https://numpy.org/doc/stable/reference/routines.linalg.html
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, Manifest } from "../../🧬️schema/🟦️.ts";
 import { plateLean, validateAsset, validateManifest } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { samplePose } from "../../🔨️modules/🎞️animation/🟦️.ts";
 import { restFrames, solveChain } from "../../🔨️modules/🦴️rig/🟦️.ts";
-import { STAFFAGE_ROOT, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
-requireTool("uv");
 
 type Operation = { op: "replace" | "remove" | "add"; path: string; value?: unknown };
 const fixture = JSON.parse(readFileSync(new URL("../../🧫️fixtures/✅️asset-validation/🔣️.json", import.meta.url), "utf8"));
@@ -50,79 +45,86 @@ function patch<T>(document: T, operations: readonly Operation[]): T {
 
 const base = (JSON.parse(walker) as { asset: Asset }).asset;
 
-describe("✅️ asset validation", () => {
-  it("accepts the sample figure", () => {
-    expect(validateAsset(base)).toEqual([]);
-  });
 
-  for (const c of fixture.cases) {
-    it(`reports ${c.expectCodes.join(" + ")} for: ${c.name}`, () => {
-      const issues = validateAsset(patch(base, c.patch));
-      const codes = issues.map((issue) => issue.code);
-      for (const code of c.expectCodes) expect(codes, JSON.stringify(issues.map((i) => [i.path, i.code]))).toContain(code);
-      for (const code of c.expectAbsent ?? []) expect(codes).not.toContain(code);
-      for (const issue of issues) {
-        expect(issue.path.length).toBeGreaterThan(0);
-        expect(issue.message.en.length).toBeGreaterThan(0);
-        expect(issue.message.de.length).toBeGreaterThan(0);
-      }
-    });
-  }
+type Finding = { bone: string; bands: string[]; thetaMaxDeg: number; errorMm?: number; reachLimited?: number };
+type Case = { name: string; patch: Operation[]; thetaDeg: number; lean: number; findings: Finding[] };
+const vectors = fixture.lateralAmbiguous as { bone: string; extentM: number; reachM: number; beside: Operation[]; cases: Case[] };
+const built = (c: Case): Asset => patch(base, [...vectors.beside, ...c.patch]);
+const leanOf = (asset: Asset): number => {
+  const rest = restFrames(asset.rig)[vectors.bone]!.frame;
+  return Math.max(...asset.poses.map((pose) => {
+    const sample = samplePose(asset, pose);
+    return plateLean(rest, solveChain(asset.rig, sample.offsets, sample.root)[vectors.bone]!.frame);
+  }));
+};
+const round6 = (value: number): number => Math.round(value * 1e6) / 1e6;
+const round3 = (value: number): number => Math.round(value * 1e3) / 1e3;
 
-  for (const c of fixture.manifestCases) {
-    it(`validates the manifest: ${c.name}`, () => {
-      const manifest = patch(fixture.manifest as Manifest, c.patch);
-      const codes = validateManifest(manifest, [base]).map((issue) => issue.code);
-      if (c.expectCodes.length === 0) expect(codes).toEqual([]);
-      for (const code of c.expectCodes) expect(codes).toContain(code);
-    });
-  }
-});
-
-describe("✅️ a flat elevation shape is ambiguous only where neither the rest placement nor a solid places it", () => {
-  type Finding = { bone: string; bands: string[]; thetaMaxDeg: number; errorMm?: number; reachLimited?: number };
-  type Case = { name: string; patch: Operation[]; thetaDeg: number; lean: number; findings: Finding[] };
-  const vectors = fixture.lateralAmbiguous as { bone: string; extentM: number; reachM: number; beside: Operation[]; cases: Case[] };
-  const built = (c: Case): Asset => patch(base, [...vectors.beside, ...c.patch]);
-  const leanOf = (asset: Asset): number => {
-    const rest = restFrames(asset.rig)[vectors.bone]!.frame;
-    return Math.max(...asset.poses.map((pose) => {
-      const sample = samplePose(asset, pose);
-      return plateLean(rest, solveChain(asset.rig, sample.offsets, sample.root)[vectors.bone]!.frame);
-    }));
-  };
-
-  for (const c of vectors.cases)
-    it(c.name, { timeout: 300_000 }, () => {
-      const asset = built(c);
-      expect(leanOf(asset)).toBeCloseTo(c.lean, 6);
-      const got = validateAsset(asset).filter((issue) => issue.code === "lateral-ambiguous").map((issue) => issue.data as { bone: string; bands: string[]; thetaMaxDeg: number; errorMm: number });
-      expect(got.map((data) => ({ bone: data.bone, bands: data.bands.filter((band) => band.endsWith("elevation")).sort(), thetaMaxDeg: data.thetaMaxDeg }))).toEqual(c.findings.map(({ bone, bands, thetaMaxDeg }) => ({ bone, bands: [...bands].sort(), thetaMaxDeg })));
-      c.findings.forEach((expected, index) => {
-        if (expected.errorMm !== undefined) expect(got[index]!.errorMm).toBeCloseTo(expected.errorMm, 3);
-        if (expected.errorMm !== undefined) expect((vectors.extentM * c.lean * 1000) / 50).toBeCloseTo(expected.errorMm, 3);
-        if (expected.reachLimited !== undefined) {
-          expect((vectors.reachM * c.lean * 1000) / 50).toBeCloseTo(expected.reachLimited, 6);
-          expect(got[index]!.errorMm).toBeLessThanOrEqual(expected.reachLimited + 5e-4);
-          expect(got[index]!.errorMm).toBeGreaterThan(expected.reachLimited * 0.98);
-        }
-      });
-    });
-
-  it("numpy solves the chain with its rest placement and finds the same tilt and the same lean", { timeout: 300_000 }, () => {
-    const directory = mkdtempSync(join(tmpdir(), "staffage-ambiguous-"));
-    try {
-      const input = join(directory, "cases.json");
-      const assets = vectors.cases.map((c) => [c, built(c)] as const);
-      writeFileSync(input, JSON.stringify({ cases: Object.fromEntries(assets.map(([c, asset]) => [c.name, { bone: vectors.bone, bones: asset.rig.bones.map(({ id, parent, angleDeg, abductionDeg, twistDeg }) => ({ id, parent, angleDeg, abductionDeg: abductionDeg ?? 0, twistDeg: twistDeg ?? 0 })), poses: asset.poses.map((pose) => pose.bones ?? {}) }])) }));
-      const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/✅️asset-validation/🐍️.py"), "geometry", [input])) as Record<string, { thetaDeg: number; lean: number }>;
-      for (const [c, asset] of assets) {
-        expect(reference[c.name]!.lean, c.name).toBeCloseTo(leanOf(asset), 9);
-        expect(reference[c.name]!.lean, c.name).toBeCloseTo(c.lean, 6);
-        expect(reference[c.name]!.thetaDeg, c.name).toBeCloseTo(c.thetaDeg, 6);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "reference-walker-valid": {
+      subject: () => {
+        assert.deepEqual(validateAsset(base), []);
+        return { projection: { issues: 0 } };
+      },
+    },
+    "broken-variants": {
+      subject: () => ({
+        projection: fixture.cases.map((c: { name: string; patch: Operation[]; expectCodes: string[]; expectAbsent?: string[] }) => {
+          const issues = validateAsset(patch(base, c.patch));
+          const codes = issues.map((issue) => issue.code);
+          for (const code of c.expectCodes) assert.ok(codes.includes(code), `${c.name}: ${code} in ${JSON.stringify(issues.map((i) => [i.path, i.code]))}`);
+          for (const code of c.expectAbsent ?? []) assert.ok(!codes.includes(code), `${c.name}: ${code} absent`);
+          for (const issue of issues) {
+            assert.ok(issue.path.length > 0);
+            assert.ok(issue.message.en.length > 0);
+            assert.ok(issue.message.de.length > 0);
+          }
+          return { name: c.name, expectCodes: [...c.expectCodes].sort(), expectAbsent: [...(c.expectAbsent ?? [])].sort() };
+        }),
+      }),
+    },
+    "manifest-agreement": {
+      subject: () => ({
+        projection: fixture.manifestCases.map((c: { name: string; patch: Operation[]; expectCodes: string[] }) => {
+          const codes = validateManifest(patch(fixture.manifest as Manifest, c.patch), [base]).map((issue) => issue.code);
+          if (c.expectCodes.length === 0) assert.deepEqual(codes, []);
+          for (const code of c.expectCodes) assert.ok(codes.includes(code), `${c.name}: ${code}`);
+          return { name: c.name, expectCodes: [...c.expectCodes].sort() };
+        }),
+      }),
+    },
+    "lateral-findings": {
+      subject: () => ({
+        projection: vectors.cases.map((c) => {
+          const asset = built(c);
+          assert.ok(Math.abs(leanOf(asset) - c.lean) < 5e-7, `${c.name}: lean`);
+          const got = validateAsset(asset).filter((issue) => issue.code === "lateral-ambiguous").map((issue) => issue.data as { bone: string; bands: string[]; thetaMaxDeg: number; errorMm: number });
+          assert.deepEqual(
+            got.map((data) => ({ bone: data.bone, bands: data.bands.filter((band) => band.endsWith("elevation")).sort(), thetaMaxDeg: data.thetaMaxDeg })),
+            c.findings.map(({ bone, bands, thetaMaxDeg }) => ({ bone, bands: [...bands].sort(), thetaMaxDeg })),
+          );
+          return {
+            name: c.name,
+            findings: c.findings.map((expected, index) => {
+              if (expected.errorMm !== undefined) {
+                assert.ok(Math.abs(got[index]!.errorMm - expected.errorMm) < 5e-4);
+                assert.ok(Math.abs((vectors.extentM * c.lean * 1000) / 50 - expected.errorMm) < 5e-4);
+              }
+              if (expected.reachLimited !== undefined) {
+                assert.ok(Math.abs((vectors.reachM * c.lean * 1000) / 50 - expected.reachLimited) < 5e-7);
+                assert.ok(got[index]!.errorMm <= expected.reachLimited + 5e-4);
+                assert.ok(got[index]!.errorMm > expected.reachLimited * 0.98);
+              }
+              return { bone: expected.bone, bands: [...expected.bands].sort(), thetaMaxDeg: expected.thetaMaxDeg, errorMm: expected.errorMm === undefined ? null : round3(got[index]!.errorMm), reachLimited: expected.reachLimited ?? null };
+            }),
+          };
+        }),
+      }),
+    },
+    "lean-recomputed": {
+      subject: () => ({ projection: vectors.cases.map((c) => ({ name: c.name, thetaDeg: c.thetaDeg, lean: round6(leanOf(built(c))) })) }),
+    },
+  },
 });

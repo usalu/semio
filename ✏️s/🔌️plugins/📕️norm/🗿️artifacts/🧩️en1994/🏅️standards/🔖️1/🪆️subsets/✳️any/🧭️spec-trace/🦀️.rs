@@ -1,6 +1,6 @@
 //! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].
 
-use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};
+use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
 /// 🧭️ Traceability of the EN 1994 target spec: 57 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1994", standard: "EN 1994", spec: "📐️specs/en1994-en1999-target.md", spec_ids: SPEC_IDS, items: ITEMS };
@@ -65,4 +65,16 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("C-55", "F:4.2.2(10)–(11) / EN 1994-1-2 Table 4.3", "Beam", Realisation::DesignCase("C94-16"), SpecText::new("Checks concrete cover and retaining mesh for concrete used only as fire insulation around a beam.", "Prüft Betondeckung und Betonstahlmatte für Beton als reine Brandschutzbekleidung eines Trägers.")),
     SpecTrace::new("C-56", "F:4.2.3.2(5)–(6) / EN 1994-1-2 Table 4.5", "Column", Realisation::DesignCase("C94-17"), SpecText::new("Checks concrete cover and retaining mesh for concrete used only as fire insulation around a column.", "Prüft Betondeckung und Betonstahlmatte für Beton als reine Brandschutzbekleidung einer Stütze.")),
     SpecTrace::new("C-57", "F:4.2.2(1)–(9) / EN 1994-1-2 Tables 4.1–4.2", "Beam", Realisation::DesignCase("C94-18"), SpecText::new("Whole width, depth and reinforcement alternatives from Table 4.1 and the reinforcement-axis distances from Table 4.2.", "Zusammengehörige Breiten-, Höhen- und Bewehrungswerte aus Tabelle 4.1 sowie Bewehrungsachsabstände aus Tabelle 4.2.")),
+];
+
+/// 📑️ Ordered overview sections and their associated trace rows.
+pub const SECTIONS: &[SpecTraceSection] = &[
+    SpecTraceSection { id: "spec-trace-materials-and-analysis", designation: None, title: SpecText::new("Materials, sections and global analysis", "Werkstoffe, Querschnitte und Tragwerksberechnung"), rows: &[0, 1, 2, 3, 4, 5] },
+    SpecTraceSection { id: "spec-trace-composite-beams", designation: None, title: SpecText::new("Composite beams", "Verbundträger"), rows: &[6, 7, 8, 9, 10, 11, 12, 21, 22, 23] },
+    SpecTraceSection { id: "spec-trace-shear-connectors", designation: None, title: SpecText::new("Shear connection and connector fatigue", "Verbundfuge und Dübelermüdung"), rows: &[13, 14, 15, 16, 17, 18, 19, 20] },
+    SpecTraceSection { id: "spec-trace-composite-columns", designation: None, title: SpecText::new("Composite columns", "Verbundstützen"), rows: &[24, 25, 26, 27, 28, 29, 30] },
+    SpecTraceSection { id: "spec-trace-composite-slabs", designation: None, title: SpecText::new("Composite slabs", "Verbunddecken"), rows: &[32, 33, 34, 35, 36, 37, 38] },
+    SpecTraceSection { id: "spec-trace-serviceability", designation: None, title: SpecText::new("Serviceability", "Gebrauchstauglichkeit"), rows: &[39, 40, 41, 42] },
+    SpecTraceSection { id: "spec-trace-fire", designation: None, title: SpecText::new("Fire design", "Brandbemessung"), rows: &[31, 43, 44, 45, 46, 54, 55, 56] },
+    SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Composite bridges", "Verbundbrücken"), rows: &[47, 48, 49, 50, 51, 52, 53] },
 ];

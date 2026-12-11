@@ -1,0 +1,5 @@
+# DIN 4108-2 window junction scope
+
+DINM-03 is the 2013 reference check. It now distinguishes a point within the window element from the window-to-building interface and other non-exempt construction junctions. Documented points within the window element are outside the 2013 junction criterion. At the interface the case assesses the entered stationary temperature factor under the recorded reference boundaries. Unknown locations remain unverified. The separately published 2026 edition is not asserted by this case. [Niedersachsen published DIN 4108-2:2013-02 §§6.2–6.3](https://www.niedersachsen.de/download/93781#page=30) · [ift Rosenheim interpretation](https://www.ift-rosenheim.de/2013/neue-din-4108-2-mindestanforderungen-an-den-waermeschutz)
+
+The real location dispatch matched an independent SQLite decision table on all eight neutral rows in both evidence states. The native integration test exercises the same rows through the normal DIN 4108 catalogue and retains the existing numeric checks. Native and live Play verification remain pending.

@@ -1,0 +1,1 @@
+{"cases":[{"id":"success","outcome":"success","events":["hold","retained-catalog","journey","release"]},{"id":"failure","outcome":"failure","events":["hold","retained-catalog","journey","release"]},{"id":"cancelled","outcome":"cancelled","events":[]},{"id":"foreign","outcome":"foreign","events":["hold"]}]}

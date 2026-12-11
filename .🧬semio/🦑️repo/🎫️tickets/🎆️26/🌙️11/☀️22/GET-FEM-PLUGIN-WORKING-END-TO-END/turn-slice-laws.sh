@@ -3,7 +3,7 @@
 T="$(cd "$(dirname "$0")" && pwd)"; mkdir -p /c/t/tmp "$T/🗑️generated"
 export TMP='C:\t\tmp' TEMP='C:\t\tmp' TMPDIR='C:\t\tmp' CARGO_INCREMENTAL=0 CARGO_TARGET_DIR='C:\t\law2' RUSTC_WRAPPER= RUST_MIN_STACK=134217728
 P="/c/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin"
-C=(--config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""')
+C=()
 L="$T/🗑️generated/turn-slice-laws${1:-}.log"
 : > "$L"
 cd "$P/⚛️reactor/🔄️turn/📦️packages/🦀️rust" || exit 2

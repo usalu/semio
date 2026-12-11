@@ -1,0 +1,56 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
+@@ -12,6 +12,20 @@
+ use std::cell::Cell;
+ use std::path::{Path, PathBuf};
+ use std::sync::{Arc, Mutex};
++
++fn incremental_environment(subcommand: Option<&str>) -> (&'static str, &'static str) {
++    static SCHEMA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
++    let rules = &SCHEMA.get_or_init(|| serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json")).expect("unit cache schema"))["definitions"]["Policy"]["const"]["incremental"];
++    let purpose = subcommand.and_then(|word| rules["subcommands"][word].as_str()).unwrap_or_else(|| rules["defaultPurpose"].as_str().expect("incremental default purpose"));
++    let mode = rules["purposes"][purpose].as_str().or_else(|| rules["default"].as_str()).expect("incremental mode");
++    (rules["variable"].as_str().expect("incremental variable"), rules["values"][mode].as_str().expect("incremental value"))
++}
++
++/// 🌱️ Applies the authored lane purpose even when the caller supplied a Cargo override.
++pub(in super::super) fn install_incremental(subcommand: Option<&str>) {
++    let (name, value) = incremental_environment(subcommand);
++    std::env::set_var(name, value);
++}
+ 
+ /// 🧾️ What the hooks need to know about one launch.
+ pub(in super::super) struct Context<'a> {
+@@ -278,6 +292,7 @@
+ pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
+     let store = context.root.join(STORE);
+     if context.compile {
++        install_incremental(context.words.first().map(String::as_str));
+         if let Err(code) = generated_sources(context, &store) { return code; }
+         if let Err(code) = host_guard(context, &store) { return code; }
+     }
+@@ -344,3 +359,14 @@
+         assert_eq!(got, row["expected"].as_u64().unwrap(), "{}", row["name"]);
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn incremental_matches_authored_vectors() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/📈️lane-growth/🔣️.json")).unwrap();
++    for row in fixture["incrementalModeVectors"].as_array().unwrap() {
++        let (name, value) = incremental_environment(row["subcommand"].as_str());
++        assert_eq!(name, "CARGO_INCREMENTAL");
++        assert_eq!(value, row["value"].as_str().unwrap(), "{}", row["name"]);
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs
+@@ -115,6 +115,7 @@
+         launch.finish(); lane.release(false); return 2;
+     };
+     for (name, value) in &resolution.environment { std::env::set_var(name, value); }
++    session::hooks::install_incremental(Some("test"));
+     let registry = registry_words(&request.manifest_path);
+     let context = session::hooks::Context { root, cwd: Path::new(&request.cwd), words: &registry, fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt };
+     if let Err(code) = session::hooks::ensure_registry(&context, &root.join(session::STORE)) { launch.finish(); lane.release(false); return code; }

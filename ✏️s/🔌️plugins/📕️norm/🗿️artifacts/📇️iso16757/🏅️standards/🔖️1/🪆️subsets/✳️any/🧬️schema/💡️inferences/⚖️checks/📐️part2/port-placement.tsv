@@ -1,0 +1,7 @@
+origin	0	0	0	1	0	0	true
+scaled	1	2	3	2	0	0	true
+tiny	0	0	0	5e-324	0	0	true
+huge	1e308	0	0	1e308	1e308	0	true
+zero	0	0	0	0	-0	0	false
+nan_position	NaN	0	0	1	0	0	false
+infinite_direction	0	0	0	inf	0	0	false

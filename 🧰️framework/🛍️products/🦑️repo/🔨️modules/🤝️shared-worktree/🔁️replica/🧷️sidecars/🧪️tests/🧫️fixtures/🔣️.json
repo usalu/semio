@@ -159,10 +159,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -171,10 +173,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -184,10 +188,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -197,10 +203,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -226,10 +234,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -238,10 +248,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -251,10 +263,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -264,10 +278,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -294,10 +310,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -306,10 +324,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -319,10 +339,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -332,10 +354,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -359,10 +383,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -371,10 +397,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -384,10 +412,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -397,10 +427,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -424,10 +456,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -436,10 +470,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -449,10 +485,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -462,10 +500,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -492,10 +532,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -504,10 +546,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -517,10 +561,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -530,10 +576,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -560,10 +608,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -572,10 +622,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -585,10 +637,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -598,10 +652,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -629,10 +685,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -641,10 +699,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -654,10 +714,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -667,10 +729,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -694,10 +758,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -706,10 +772,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -719,10 +787,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -732,10 +802,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -761,10 +833,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -773,10 +847,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -786,10 +862,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -799,10 +877,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -829,10 +909,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -841,10 +923,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -854,10 +938,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -867,10 +953,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -895,10 +983,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -907,10 +997,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -920,10 +1012,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -933,10 +1027,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -962,10 +1058,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -974,10 +1072,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -987,10 +1087,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1000,10 +1102,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1027,10 +1131,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1039,10 +1145,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1052,10 +1160,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1065,10 +1175,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1092,10 +1204,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1104,10 +1218,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1117,10 +1233,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1130,10 +1248,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1159,10 +1279,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1171,10 +1293,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1184,10 +1308,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1197,10 +1323,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1226,10 +1354,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1238,10 +1368,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1251,10 +1383,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1264,10 +1398,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1294,10 +1430,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1306,10 +1444,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1319,10 +1459,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1332,10 +1474,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1359,10 +1503,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1371,10 +1517,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1384,10 +1532,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1397,10 +1547,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1426,10 +1578,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1438,10 +1592,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1451,10 +1607,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1464,10 +1622,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1493,10 +1653,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1505,10 +1667,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1518,10 +1682,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1531,10 +1697,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1557,10 +1725,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1569,10 +1739,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1582,10 +1754,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1595,10 +1769,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1622,10 +1798,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1634,10 +1812,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1647,10 +1827,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1660,10 +1842,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1687,10 +1871,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1699,10 +1885,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1712,10 +1900,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1725,10 +1915,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1752,10 +1944,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1764,10 +1958,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1777,10 +1973,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1790,10 +1988,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1817,10 +2017,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1829,10 +2031,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1842,10 +2046,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1855,10 +2061,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1881,10 +2089,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1893,10 +2103,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1906,10 +2118,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1919,10 +2133,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -1946,10 +2162,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -1958,10 +2176,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -1971,10 +2191,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -1984,10 +2206,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2011,10 +2235,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2023,10 +2249,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2036,10 +2264,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2049,10 +2279,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2076,10 +2308,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2088,10 +2322,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2101,10 +2337,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2114,10 +2352,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2141,10 +2381,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2153,10 +2395,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2166,10 +2410,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2179,10 +2425,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2205,10 +2453,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2217,10 +2467,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2230,10 +2482,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2243,10 +2497,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2270,10 +2526,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2282,10 +2540,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2295,10 +2555,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2308,10 +2570,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2335,10 +2599,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2347,10 +2613,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2360,10 +2628,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2373,10 +2643,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2400,10 +2672,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2412,10 +2686,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2425,10 +2701,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2438,10 +2716,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2465,10 +2745,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2477,10 +2759,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2490,10 +2774,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2503,10 +2789,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2529,10 +2817,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2541,10 +2831,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2554,10 +2846,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2567,10 +2861,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2594,10 +2890,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2606,10 +2904,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2619,10 +2919,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2632,10 +2934,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2659,10 +2963,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2671,10 +2977,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2684,10 +2992,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2697,10 +3007,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },
@@ -2724,10 +3036,12 @@
         "server"
        ],
        "requires": "platform-peer",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "scheduler",
@@ -2736,10 +3050,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "off",
@@ -2749,10 +3065,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": false,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       },
       {
        "name": "both",
@@ -2762,10 +3080,12 @@
         "server"
        ],
        "requires": "none",
+       "root": "worktree",
        "enabled": true,
        "arguments": [
         "stay"
-       ]
+       ],
+       "onRetired": "stop"
       }
      ]
     },

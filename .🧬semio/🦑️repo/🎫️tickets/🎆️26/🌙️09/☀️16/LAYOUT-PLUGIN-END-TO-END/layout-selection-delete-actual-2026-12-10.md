@@ -1,0 +1,5 @@
+# Layout Selection And Delete Actual-Source Check
+
+The isolated pinned-Rust harness extracts the current Layout pointer-down handler, surface gate, hit-test bridge, page hit-testing, topmost-layer ranking, frame-bounds check, and selected-frame deletion filter. Six neutral selections cover the top visible frame, an underlying frame, clear outside, invertive selection, secondary-button no-op and Preview no-op. A deletion case verifies selected, blocked and missing-frame filtering. All passed in 20261210T220419015Z-47356-yosif0. An independent Python/SQLite oracle passed the same six selections and deletion in 20261210T220439155Z-47749-h156xq.
+
+The harness supplies boundary models for document records, camera-to-world input, framework interaction effect and mutation publication, and the frame-blocking predicate. It does not execute the full Layout actor, actual selection persistence, real blocking policy, deletion commit, React application, or browser journey. The fixtures and harness remain in the ticket; generated Rust and binary were removed.

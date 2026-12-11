@@ -1,0 +1,5 @@
+# Managed Component Identity Audit
+
+The held cut /Users/ueli/.lv/o/3f08/c/728b6fd625a1 fails E0599 in ✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/🦀️.rs:61: ArtifactExecutable::from_function_pointer calls the removed ArtifactExecutableIdentity::from_function_pointer. In the same cut, plugin/🪪️identity/🦀️.rs:407–423 exposes only named, a deterministic FNV-1a hash of the explicit ID.
+
+The live assembly already defines ArtifactExecutable::named and uses the named identity. Live stdio production callers in the assembly, IDML declaration and glTF declaration, and the bundled-definitions contract test, use named. The assembly rejects duplicate mapping IDs and compares the mapped set against schema registration. Native codec receipts separately retain the typed factory. An explicit ID is a stable declaration identity; it does not independently prove equivalence of function bodies. A fresh capture and compilation are needed to verify the current state; no build was started in this audit.

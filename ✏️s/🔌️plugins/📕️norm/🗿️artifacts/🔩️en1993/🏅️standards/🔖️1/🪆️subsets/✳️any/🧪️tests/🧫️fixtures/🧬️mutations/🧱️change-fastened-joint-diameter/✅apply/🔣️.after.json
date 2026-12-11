@@ -511,6 +511,7 @@
   "bucklingLengths": [],
   "formingGains": [],
   "materialDuctility": [],
+  "cases": [],
   "fastenedJoints": [
     {
       "id": "fastened-joint-1",

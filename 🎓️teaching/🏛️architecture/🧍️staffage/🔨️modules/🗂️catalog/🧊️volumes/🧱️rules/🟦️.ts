@@ -18,8 +18,8 @@ import { extentOf } from "../🌓️silhouette/🟦️.ts";
 import { copyMesh, repeatMaps } from "../../../🧊️volume/🥽️posed/🟦️.ts";
 import { qualityOf } from "../../../🧊️volume/⏱️job/🟦️.ts";
 
-/** 📜️ The rule ids of the volumes. `volumes-solids` is the per-solid family (`volume-*` codes), `volumes-copied` the 3D twin of `representation-copied`, `volumes-slender` the check of the `slender` declaration, `volumes-views-disagree` the agreement of the 2D viewpoints with each other, `volumes-connected` the measured contact of the body solids with each other and of the structure solids with a support. */
-export const VOLUME_RULES = ["volumes-availability", "volumes-silhouette", "volumes-bounds", "volumes-feature", "volumes-monotonic", "volumes-cross-scale", "volumes-thermal-coverage", "volumes-structure-coverage", "volumes-bones", "volumes-solids", "volumes-copied", "volumes-slender", "volumes-views-disagree", "volumes-connected"] as const;
+/** 📜️ The rule ids of the volumes. `volumes-solids` is the per-solid family (`volume-*` codes), `volumes-copied` the 3D twin of `representation-copied`, `volumes-slender` the check of the `slender` declaration, `volumes-views-disagree` the agreement of the 2D viewpoints with each other, `volumes-connected` the measured contact of the body solids with each other and of the structure solids with a support, `volumes-drawing-cut` the agreement of what an architectural drawing marks as cut with the cut of the body of its scale within one paper millimetre. */
+export const VOLUME_RULES = ["volumes-availability", "volumes-silhouette", "volumes-bounds", "volumes-feature", "volumes-monotonic", "volumes-cross-scale", "volumes-thermal-coverage", "volumes-structure-coverage", "volumes-bones", "volumes-solids", "volumes-copied", "volumes-slender", "volumes-views-disagree", "volumes-connected", "volumes-drawing-cut"] as const;
 
 /** 🏷️ One of {@link VOLUME_RULES}. */
 export type VolumeRule = (typeof VOLUME_RULES)[number];

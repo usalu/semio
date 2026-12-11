@@ -1,0 +1,6 @@
+{"cases":[
+{"id":"none-configured","candidates":["/o/a","/o/b"],"selected":null,"expected":[0,1]},
+{"id":"one-match","candidates":["/o/a","/o/b"],"selected":"/o/b","expected":[1]},
+{"id":"overlay-versus-original","candidates":["/orig/gen"],"selected":"/overlay/gen","expected":[]},
+{"id":"no-providers","candidates":[],"selected":"/o/a","expected":[]}
+],"refusal":{"selected":"/overlay/gen","candidates":"/orig/gen","count":"1","workspace":"/orig"}}

@@ -1,0 +1,5 @@
+# Settled query progress
+
+Before moving its issued driver into `GuestRelayOwnedQueryCall::new`, the caller can use `driver.set_progress_observer(Arc::clone(&progress))`, where `progress` is its own `Arc<AtomicU64>`. The observer is optional. It advances saturatingly by actual Source work and VM execution only after a successful root receipt and treasury settlement. Root admission, native context and actor receipt handbacks are covered. A zero-work, zero-execution turn adds nothing; an invalid, duplicate or unsettled receipt does not update it. This is a monotonically increasing work indicator, not an output-byte count.
+
+The actual arithmetic passed five neutral cases and one saturation case with the repository-pinned Rust compiler (`20261210T213459276Z-77291-hqnudk`); the five neutral cases matched SQLite (`20261210T213455070Z-77165-je6xeg`). A real driver Source test covers zero-work, one-unit and duplicate actor receipts, but it has not been run. Pinned rustfmt is queued as session `59071` under host memory pressure. No hosted query or native workspace typecheck is claimed.

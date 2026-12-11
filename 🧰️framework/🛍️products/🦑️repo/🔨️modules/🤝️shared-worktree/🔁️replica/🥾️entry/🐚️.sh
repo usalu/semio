@@ -1,5 +1,5 @@
 #!/bin/sh
-# Service entry shim (installed as boot.sh): on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal.
+# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal.
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
@@ -26,17 +26,83 @@ launcher_consented() {
   sum=$(shasum -a 256 "$launcher" | cut -d' ' -f1)
   grep -q "\"sha256\":\"$sum\"" "$marker"
 }
+watch_alive() {
+  limit="${SEMIO_BOOT_WATCHDOG_SECONDS:-90}"; waited=0
+  while [ "$waited" -lt "$limit" ]; do
+    sleep 1; waited=$(( waited + 1 ))
+    kill -0 "$1" 2>/dev/null || return 0
+    grep -q "\"pid\":$1," "$dir/state.json" 2>/dev/null && return 0
+  done
+  : > "$2.dead"
+  kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+  return 0
+}
 run_one() {
   started=$(date +%s)
+  marker="$dir/.alive.$$"; rm -f "$marker.dead"; : > "$marker"
+  "$@" &
+  child=$!
+  watch_alive "$child" "$marker" &
+  watcher=$!
+  wait "$child"
+  rc=$?
+  while [ -n "$stopping" ] && kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
+  child=
+  kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null
+  dead=; [ -f "$marker.dead" ] && dead=1
+  rm -f "$marker" "$marker.dead"
+  elapsed=$(( $(date +%s) - started ))
+  if [ -n "$dead" ] && [ -z "$stopping" ]; then
+    tripped=1
+    note "$1 $2 showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write; on macOS a start from a launch agent blocks until the Files and Folders consent for the launcher is given in System Settings > Privacy and Security) and was stopped; the next runtime is tried / $1 $2 zeigte innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben; unter macOS blockiert ein Start aus einem Launch-Agent, bis die Zustimmung zu Dateien und Ordner für den Launcher in den Systemeinstellungen > Datenschutz & Sicherheit erteilt ist) und wurde beendet; die nächste Laufzeit wird versucht"
+    return 0
+  fi
+  if [ "$rc" -eq 75 ] && [ -z "$stopping" ]; then
+    if [ "$elapsed" -ge 20 ]; then fast=0; else fast=$(( ${SEMIO_BOOT_FAST_RESTARTS:-0} + 1 )); fi
+    wait_for=$(( 1 << (fast > 5 ? 5 : fast) ))
+    SEMIO_BOOT_FAST_RESTARTS=$fast; export SEMIO_BOOT_FAST_RESTARTS
+    note "$1 $2 asked to be started again (75): restarting this entry in $wait_for s / $1 $2 bat um einen Neustart (75): dieser Einstieg startet in $wait_for s neu"
+    sleep "$wait_for" &
+    child=$!
+    wait "$child"
+    child=
+    [ -n "$stopping" ] && exit 143
+    exec /bin/sh "$dir/boot.sh" run
+  fi
+  if [ -n "$stopping" ] || [ "$rc" -eq 0 ] || [ "$elapsed" -ge 20 ]; then exit "$rc"; fi
+  note "$1 $2 ended with $rc after $elapsed s / $1 $2 endete mit $rc nach $elapsed s"
+}
+opener_run() {
   "$@" &
   child=$!
   wait "$child"
   rc=$?
   while [ -n "$stopping" ] && kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
   child=
-  elapsed=$(( $(date +%s) - started ))
-  if [ -n "$stopping" ] || [ "$rc" -eq 0 ] || [ "$rc" -eq 75 ] || [ "$elapsed" -ge 20 ]; then exit "$rc"; fi
-  note "$1 $2 ended with $rc after $elapsed s / $1 $2 endete mit $rc nach $elapsed s"
+  return "$rc"
+}
+attach_images() {
+  [ "$(uname -s)" = Darwin ] && [ -n "$inside" ] || return 0
+  table=$(/sbin/mount 2>/dev/null || mount 2>/dev/null)
+  detached=
+  for image in "$worktree"/.cache/b/*/fixed.dmg; do
+    [ -f "$image" ] || continue
+    real=$(cd "$(dirname "$image")/m" 2>/dev/null && pwd -P) || continue
+    line=$(printf '%s\n' "$table" | grep -F " on $real (" | head -n 1)
+    if [ -z "$line" ]; then detached=1; else case "$line" in *"read-only"*) detached=1 ;; esac; fi
+  done
+  [ -n "$detached" ] || return 0
+  opener="$worktree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs"
+  [ -f "$opener" ] || return 0
+  note "attaching the detached cache images before the start / die getrennten Cache-Abbilder werden vor dem Start eingehängt"
+  if protected_worktree "$worktree" && launcher_consented "$worktree"; then
+    SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT
+    opener_run "$launcher" "$opener" "$worktree" && return 0
+  fi
+  bun=$(cached_bun)
+  if [ -n "$bun" ]; then opener_run "$bun" "$opener" "$worktree" && return 0; fi
+  if command -v bun >/dev/null 2>&1; then opener_run bun "$opener" "$worktree" && return 0; fi
+  return 0
 }
 delay=2
 while :; do
@@ -44,9 +110,10 @@ while :; do
   inside=
   if [ -n "$worktree" ] && [ -d "$worktree" ] && cd "$worktree" 2>/dev/null; then inside=1; fi
   ran=
+  attach_images
   for program in "$dir/boot.mjs" "$dir/boot.prev.mjs"; do
     [ -f "$program" ] || continue
-    if protected_worktree "$worktree" && launcher_consented "$worktree"; then ran=1; SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT; run_one "$launcher" "$program" "$@"; continue; fi
+    if protected_worktree "$worktree" && launcher_consented "$worktree"; then ran=1; SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT; tripped=; run_one "$launcher" "$program" "$@"; [ -n "$tripped" ] || continue; fi
     if [ -n "$inside" ] && command -v repo >/dev/null 2>&1; then ran=1; run_one repo "$program" "$@"; fi
     bun=$(cached_bun)
     if [ -n "$bun" ]; then ran=1; run_one "$bun" "$program" "$@"; fi

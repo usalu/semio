@@ -5,7 +5,7 @@ P=$R/✏️s/🔌️plugins/🏭️process; X=$P/🗿️artifacts/🧊️process
 O=$R/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍎️tests-01/📦️packages/🦀️rust
 export SEMIO_LANGUAGE=en
 step() { local name=$1 mem=$2 dir=$3; shift 3
-  ( cd "$dir" && CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER="$T/native-acceptance-rustc.sh" CARGO_TARGET_DIR=$G/native-tests/target CARGO_BUILD_BUILD_DIR=$G/native-tests/build CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off env SEMIO_BUILD_PARALLEL=${GATE_JOBS:-2} "$T/hub-cargo.sh" test --no-fail-fast "$@" ) > $G/rust-gates-$name.txt 2>&1
+  ( cd "$dir" && CARGO_BUILD_RUSTC_WRAPPER="$T/native-acceptance-rustc.sh" CARGO_TARGET_DIR=$G/native-tests/target CARGO_BUILD_BUILD_DIR=$G/native-tests/build CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=off env SEMIO_BUILD_PARALLEL=${GATE_JOBS:-2} "$T/hub-cargo.sh" test --no-fail-fast "$@" ) > $G/rust-gates-$name.txt 2>&1
   echo "$name status=$? $(date +%T)" >> $G/rust-gates-status.txt; }
 for n in "$@"; do case $n in
   ext-metal) step $n 3072 "$P/🧩️extensions/🔩️metal" --workspace;;

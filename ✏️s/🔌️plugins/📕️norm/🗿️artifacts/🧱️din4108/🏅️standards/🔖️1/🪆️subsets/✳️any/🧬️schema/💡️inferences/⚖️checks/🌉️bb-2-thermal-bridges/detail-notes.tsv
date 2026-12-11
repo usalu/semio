@@ -1,0 +1,13 @@
+entry	evidence	material4	wallMinimum	status	exteriorInsulation	exteriorStatus
+DINT-02	verified detail and specification	yes	unknown	pass	yes	-
+DINT-02	verified detail and specification	no	yes	fail	no	-
+DINT-02	verified detail and specification	unknown	yes	unverified	unknown	-
+DINT-02		yes	yes	unverified	yes	-
+DINT-03	verified detail and thermal calculation	unknown	yes	pass	yes	pass
+DINT-03	verified detail and thermal calculation	yes	no	fail	yes	pass
+DINT-03	verified detail and thermal calculation	yes	unknown	unverified	no	fail
+DINT-03	 	yes	yes	unverified	yes	unverified
+DINT-04	verified detail and thermal calculation	unknown	yes	pass	no	fail
+DINT-04	verified detail and thermal calculation	yes	no	fail	unknown	unverified
+DINT-04	verified detail and thermal calculation	yes	unknown	unverified	yes	pass
+DINT-04		unknown	yes	unverified	no	unverified

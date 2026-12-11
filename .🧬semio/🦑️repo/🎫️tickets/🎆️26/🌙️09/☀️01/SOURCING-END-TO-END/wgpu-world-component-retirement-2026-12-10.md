@@ -1,0 +1,7 @@
+# WGPU World Component Retirement
+
+The focused native shell test reached both keyboard-selection assertions, then the production component close owner faulted: `SurfaceState::close_component_world_step` returned `UnsupportedOwner` when terrain retirement reported `Idle`. Unlike the existing frame and detached-world retirement lanes, it never began or stepped the dynamic World retirement owner. The ensuing original-turn drop panic was secondary to the uncompleted component close.
+
+The component close path now starts dynamic retirement when needed, advances it after terrain is idle, preserves the exact owner while work remains, and reports completion only after the terminal witness. The existing presented-grid shell regression exercises this production close path as well as keyboard input. The requested one-core shared-store test was started with output at `🗑️generated/native-dec10/wgpu-shell-retirement-rerun.log`; it is waiting at repository admission under hard disk pressure. No result has yet been established.
+
+The official `repo capacity status` sample during the wait reported hard disk pressure, memory pressure warning (2,823 MB available versus a 3,276 MB floor), 10.76 load, and negative 1,279 MB admission headroom. It listed other graph, GC and generation grants/waiters but no entry naming this exact Cargo command; therefore the precise ingress stage is not observable from that snapshot. The single requested run remains active, with no compiler or test output yet. It was not retried.

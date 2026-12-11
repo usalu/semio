@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "root": "same",
+      "args": [],
+      "accept": true
+    },
+    {
+      "root": "same",
+      "args": [
+        "extra"
+      ],
+      "accept": false
+    },
+    {
+      "root": "foreign",
+      "args": [],
+      "accept": false
+    }
+  ],
+  "cachePrune": [
+    {
+      "root": "same",
+      "args": [],
+      "accept": true
+    },
+    {
+      "root": "same",
+      "args": [
+        "--dry-run"
+      ],
+      "accept": true
+    },
+    {
+      "root": "other",
+      "args": [
+        "--dry-run"
+      ],
+      "accept": false
+    },
+    {
+      "root": "same",
+      "args": [
+        "--stale-incremental-only"
+      ],
+      "accept": false
+    },
+    {
+      "root": "same",
+      "args": [
+        "--dry-run",
+        "--dry-run"
+      ],
+      "accept": false
+    }
+  ]
+}

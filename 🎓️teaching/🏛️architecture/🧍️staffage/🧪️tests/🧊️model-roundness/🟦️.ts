@@ -1,32 +1,27 @@
 /** ⭕️ Round solids are round in the viewer and in every 3D export: the tessellation quality of a scale follows the roundness rule (chord within 2 % of the smallest feature of the scale and 1/3200 of the asset, at least 24 segments on a circle larger than one feature, capped per scale), with smooth normals on round surfaces and hard normals only at rims.
  *
- * THE REFERENCE is trimesh with numpy in `🐍️.py`, fed with the very triangles and normals of the kernel: the segments recomputed from the rule, the meridians counted, the gap to the analytic circle or sphere and the normal error measured.
+ * THE REFERENCE is trimesh with numpy in `🐍️.py`, fed with the very triangles and normals of the kernel that the subject hands over as raw bytes: the segments recomputed from the rule, the meridians counted, the gap to the analytic circle or sphere and the normal error measured. The subject states what the rule claims for every mesh; the oracle measures it.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🧊️model-roundness/🔣️.json — the language-agnostic rule and cases
  * @see ../../🔨️modules/🧊️volume/⏱️job/🟦️.ts — `qualityOf` */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { SphereGeometry } from "three";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { scenesOf, tessellateSolid, type Quality, type Solid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import { assetPathsFromFiles, readStreamedAsset } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { modelOfAsset } from "../../🔨️modules/🧊️volume/🟦️.ts";
 import { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
-import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
+import { fixture } from "../🧰️support/🧰️.ts";
 
 type Rule = { paperFeatureMm: number; chordPerFeature: number; largestPerChord: number; referenceScale: number; roundSegments: number; minSegments: number; maxSegments: Record<string, number> };
 type Kind = "cylinder" | "sphere" | "capsule" | "loft";
 type Vectors = { rule: Rule; markers: { markerFeatures: number; largestM: number[]; scales: number[] }; scales: number[]; assets: { name: string; largestM: number }[]; radiiM: number[]; kinds: Kind[]; catalog: string[] };
-type Measured = { expectedSegments: number; meridians: number; gapM: number; normalErrorDeg: number; hardRim: number; triangles: number };
 type Entry = { name: string; kind: Kind | "revolved"; radiusM: number; lengthM: number; chordM: number; featureM: number; minSegments: number; maxSegments: number; roundSegments: number; positions: number[]; normals: number[]; indices: number[] };
 
 const vectors = fixture<Vectors>("🧊️model-roundness");
 const { rule } = vectors;
-const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/🧊️model-roundness/🐍️.py");
 const featureOf = (scale: number): number => (rule.paperFeatureMm * scale) / 1000;
 const assetOf = (largestM: number): Asset => ({ dimensions: { heightM: largestM, widthM: largestM / 2, depthM: largestM / 3 } }) as Asset;
 const base = { id: "s", node: "n", material: "m" };
@@ -36,121 +31,25 @@ const solidOf = (kind: Kind, r: number): Solid =>
   : kind === "capsule" ? { ...base, kind: "capsule", p0: [0, 0, 0], p1: [0, 4 * r, 0], r0: r, r1: r }
   : { ...base, kind: "loft", sections: [{ at: [0, 0, 0], rx: r, ry: r }, { at: [0, 4 * r, 0], rx: r, ry: r }], capStart: true, capEnd: true }) as unknown as Solid;
 const entryOf = (name: string, kind: Entry["kind"], radiusM: number, quality: Quality, scale: number, geometry: { positions: number[]; normals: number[]; indices: number[] }): Entry => ({ name, kind, radiusM, lengthM: 4 * radiusM, chordM: quality.chordM, featureM: featureOf(scale), minSegments: quality.minSegments, maxSegments: quality.maxSegments, roundSegments: rule.roundSegments, ...geometry });
-const measure = (entries: readonly Entry[]): Record<string, Measured> => {
-  const directory = mkdtempSync(join(tmpdir(), "staffage-roundness-"));
-  try {
-    writeFileSync(join(directory, "input.json"), JSON.stringify({ meshes: entries }));
-    return JSON.parse(python(ORACLE, "geometry", [join(directory, "input.json")])) as Record<string, Measured>;
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+const r9 = (value: number): number => Number(value.toPrecision(9));
+const segmentsOf = (chordM: number, radiusM: number, scale: number): number => {
+  const ratio = Math.min(1, chordM / radiusM);
+  const byChord = ratio >= 1 ? rule.minSegments : Math.ceil(Math.PI / Math.acos(1 - ratio));
+  return Math.min(rule.maxSegments[String(scale)]!, Math.max(rule.minSegments, byChord, radiusM > featureOf(scale) ? rule.roundSegments : 0));
 };
-
-describe("⭕️ the quality of a scale follows the roundness rule", () => {
-  it.each(vectors.assets)("$name: chord, bounds and round floor at every scale", ({ largestM }) => {
-    const chords = vectors.scales.map((scale) => {
-      const quality = qualityOf(assetOf(largestM), scale);
-      expect(quality.chordM).toBeCloseTo(Math.min((largestM * Math.max(scale, rule.referenceScale)) / (rule.referenceScale * rule.largestPerChord), rule.chordPerFeature * featureOf(scale)), 12);
-      expect(quality.chordM).toBeLessThanOrEqual(rule.chordPerFeature * featureOf(scale) * (1 + 1e-12));
-      expect(quality.minSegments).toBe(rule.minSegments);
-      expect(quality.maxSegments).toBe(rule.maxSegments[String(scale)]);
-      expect(quality.round!.radiusM).toBeCloseTo(featureOf(scale), 12);
-      expect(quality.round!.segments).toBe(rule.roundSegments);
-      return quality.chordM;
-    });
-    expect([...chords].sort((a, b) => a - b)).toEqual(chords);
-  });
-
-  it("the reference of the validators without a scale is never coarser than the finest scale", () => {
-    for (const { largestM } of vectors.assets) {
-      const [reference, finest] = [qualityOf(assetOf(largestM)), qualityOf(assetOf(largestM), 50)];
-      expect(reference.minSegments).toBeGreaterThanOrEqual(rule.roundSegments);
-      expect(reference.maxSegments).toBeGreaterThanOrEqual(finest.maxSegments);
-    }
-  });
-});
-
-describe("⭕️ cylinders, spheres, capsules and round lofts are round at the quality of every asset and scale", () => {
-  const cases = vectors.assets.flatMap((asset) => vectors.scales.flatMap((scale) => vectors.radiiM.flatMap((radiusM) => vectors.kinds.map((kind) => ({ asset, scale, radiusM, kind, name: `${asset.name}/1:${scale}/${kind}/${radiusM}` })))));
-  let measured: Record<string, Measured> | undefined;
-  const all = (): Record<string, Measured> => (measured ??= (requireTool("uv"), measure(cases.map((c) => {
-    const quality = qualityOf(assetOf(c.asset.largestM), c.scale);
-    return entryOf(c.name, c.kind, c.radiusM, quality, c.scale, tessellateSolid(solidOf(c.kind, c.radiusM), quality));
-  }))));
-
-  it("trimesh counts the segments of the rule, at least 24 where the radius exceeds one feature", { timeout: 600_000 }, () => {
-    for (const c of cases) {
-      const m = all()[c.name]!;
-      expect(m.meridians, c.name).toBe(m.expectedSegments);
-      if (c.radiusM > featureOf(c.scale)) expect(m.meridians, c.name).toBeGreaterThanOrEqual(Math.min(rule.roundSegments, rule.maxSegments[String(c.scale)]!));
-      expect(m.meridians, c.name).toBeGreaterThanOrEqual(rule.minSegments);
-    }
-  });
-
-  it("the gap to the analytic circle is within the chord unless the cap of the scale binds (a sphere: twice, over the diagonal of a cell)", { timeout: 600_000 }, () => {
-    for (const c of cases) {
-      const m = all()[c.name]!;
-      const quality = qualityOf(assetOf(c.asset.largestM), c.scale);
-      const sagitta = c.radiusM * (1 - Math.cos(Math.PI / m.expectedSegments));
-      const capped = m.expectedSegments === quality.maxSegments;
-      const limit = (capped ? sagitta : Math.min(sagitta, quality.chordM)) * (c.kind === "sphere" ? 2.05 : 1);
-      if (m.expectedSegments > quality.minSegments) expect(m.gapM, c.name).toBeLessThanOrEqual(limit * (1 + 1e-6) + 1e-12);
-      expect(m.gapM, c.name).toBeGreaterThan(0);
-      expect(m.gapM, c.name).toBeLessThanOrEqual(c.radiusM * (1 - Math.cos(Math.PI / rule.minSegments)) * 2.05);
-    }
-  });
-
-  it("the normals are smooth on the round surface and hard only at the rims of cylinders and capped lofts", { timeout: 600_000 }, () => {
-    for (const c of cases) {
-      const m = all()[c.name]!;
-      expect(m.normalErrorDeg, c.name).toBeLessThan(0.01);
-      expect(m.hardRim, c.name).toBe(c.kind === "cylinder" || c.kind === "loft" ? 2 * m.expectedSegments : 0);
-    }
-  });
-
-  it("a coarser scale never has more triangles", { timeout: 600_000 }, () => {
-    for (const asset of vectors.assets) for (const radiusM of vectors.radiiM) for (const kind of vectors.kinds) {
-      const counts = vectors.scales.map((scale) => all()[`${asset.name}/1:${scale}/${kind}/${radiusM}`]!.triangles);
-      for (let i = 1; i < counts.length; i += 1) expect(counts[i]!, `${asset.name} ${kind} ${radiusM} 1:${vectors.scales[i]}`).toBeLessThanOrEqual(counts[i - 1]!);
-    }
-  });
-});
-
-describe("⭕️ a marker sized by the scale never has more triangles at a coarser scale", () => {
-  const { markerFeatures, largestM, scales } = vectors.markers;
-  const segmentsOf = (chordM: number, radiusM: number, scale: number): number => {
-    const ratio = Math.min(1, chordM / radiusM);
-    const byChord = ratio >= 1 ? rule.minSegments : Math.ceil(Math.PI / Math.acos(1 - ratio));
-    return Math.min(rule.maxSegments[String(scale)]!, Math.max(rule.minSegments, byChord, radiusM > featureOf(scale) ? rule.roundSegments : 0));
-  };
-  const kinds: Kind[] = vectors.kinds;
-
-  it.each(largestM)("an asset of %s m: the chord does not fall and the triangles of every marker kind do not grow from 1:50 to 1:500", (size) => {
-    const chords = scales.map((scale) => qualityOf(assetOf(size), scale).chordM);
-    expect(chords, `${size} m chords`).toEqual([...chords].sort((a, b) => a - b));
-    for (const kind of kinds) {
-      const counts = scales.map((scale) => tessellateSolid(solidOf(kind, (markerFeatures * featureOf(scale)) / 2), qualityOf(assetOf(size), scale)).indices.length / 3);
-      for (let i = 1; i < counts.length; i += 1) expect(counts[i]!, `${size} m ${kind} 1:${scales[i]} (${counts.join(" / ")})`).toBeLessThanOrEqual(counts[i - 1]!);
-    }
-  });
-
-  it.each(largestM)("an asset of %s m: the triangles of a marker sphere are those of three's SphereGeometry for the segments of the rule", (size) => {
-    for (const scale of scales) {
-      const radiusM = (markerFeatures * featureOf(scale)) / 2;
-      const quality = qualityOf(assetOf(size), scale);
-      const n = segmentsOf(quality.chordM, radiusM, scale);
-      const own = tessellateSolid(solidOf("sphere", radiusM), quality).indices.length / 3;
-      expect(own, `${size} m 1:${scale}`).toBe(new SphereGeometry(radiusM, n, Math.ceil(n / 2)).index!.count / 3);
-    }
-  });
-
-  it("a marker of one feature keeps the triangles of 1:50 or fewer for every asset above 10 cm at every scale", () => {
-    for (const size of largestM.filter((m) => m >= 0.1)) {
-      const counts = scales.map((scale) => tessellateSolid(solidOf("sphere", (markerFeatures * featureOf(scale)) / 2), qualityOf(assetOf(size), scale)).indices.length / 3);
-      expect(Math.max(...counts), `${size} m ${counts.join(" / ")}`).toBe(counts[0]);
-    }
-  });
-});
+const rawOf = (document: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(document));
+const cases = vectors.assets.flatMap((asset) => vectors.scales.flatMap((scale) => vectors.radiiM.flatMap((radiusM) => vectors.kinds.map((kind) => ({ asset, scale, radiusM, kind, name: `${asset.name}/1:${scale}/${kind}/${radiusM}` })))));
+let meshes: Entry[] | undefined;
+const roundMeshes = (): Entry[] => (meshes ??= cases.map((c) => {
+  const quality = qualityOf(assetOf(c.asset.largestM), c.scale);
+  return entryOf(c.name, c.kind, c.radiusM, quality, c.scale, tessellateSolid(solidOf(c.kind, c.radiusM), quality));
+}));
+const { markerFeatures, largestM: markerSizes, scales: markerScales } = vectors.markers;
+const markerRadius = (scale: number): number => (markerFeatures * featureOf(scale)) / 2;
+const markerMeshes = (): Entry[] => markerSizes.flatMap((size) => markerScales.flatMap((scale) => vectors.kinds.map((kind) => {
+  const quality = qualityOf(assetOf(size), scale);
+  return entryOf(`m/${size}/${scale}/${kind}`, kind, markerRadius(scale), quality, scale, tessellateSolid(solidOf(kind, markerRadius(scale)), quality));
+})));
 
 const cross = (a: readonly number[], b: readonly number[]): number[] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
 const unit = (a: readonly number[]): number[] => { const l = Math.hypot(a[0]!, a[1]!, a[2]!); return [a[0]! / l, a[1]! / l, a[2]! / l]; };
@@ -175,13 +74,13 @@ function aboutAxis(solid: any, geometry: { positions: number[]; normals: number[
   return null;
 }
 
-describe("⭕️ the catalog shows round candles, valves, heads, limbs and wheels", async () => {
+type CatalogRun = { folder: string; meshes: Entry[]; large: string[] };
+let catalogRuns: Promise<CatalogRun[]> | undefined;
+const catalogMeshes = (): Promise<CatalogRun[]> => (catalogRuns ??= (async () => {
   const entries = (await assetPathsFromFiles()).filter((e) => vectors.catalog.includes(e.folder));
-
-  it("finds the four assets", () => expect(entries.map((e) => e.folder).sort()).toEqual([...vectors.catalog].sort()));
-
-  it.each(entries.map((e) => [e.folder, e] as const))("%s: every full revolve, ellipsoid and capsule larger than one feature has at least 24 meridians in every scene", { timeout: 900_000 }, async (_, entry) => {
-    requireTool("uv");
+  expect(entries.map((e) => e.folder).sort()).toEqual([...vectors.catalog].sort());
+  const runs: CatalogRun[] = [];
+  for (const entry of entries) {
     const { asset } = await readStreamedAsset(entry);
     const document = await modelOfAsset(asset, { style: "realistic", poses: [asset.presentation.defaultPose], clips: [] });
     const meshes: Entry[] = [];
@@ -202,8 +101,101 @@ describe("⭕️ the catalog shows round candles, valves, heads, limbs and wheel
       }
     }
     expect(large.length).toBeGreaterThan(0);
-    const measured = measure(meshes);
-    for (const mesh of meshes) expect(measured[mesh.name]!.meridians, mesh.name).toBe(measured[mesh.name]!.expectedSegments);
-    for (const name of large) expect(measured[name]!.meridians, name).toBeGreaterThanOrEqual(rule.roundSegments);
-  });
+    runs.push({ folder: entry.folder, meshes, large });
+  }
+  return runs;
+})());
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "quality-rule": {
+      subject: () => {
+        const projection: Record<string, unknown> = {};
+        for (const { name, largestM } of vectors.assets) {
+          const chords = vectors.scales.map((scale) => {
+            const quality = qualityOf(assetOf(largestM), scale);
+            expect(quality.chordM).toBeCloseTo(Math.min((largestM * Math.max(scale, rule.referenceScale)) / (rule.referenceScale * rule.largestPerChord), rule.chordPerFeature * featureOf(scale)), 12);
+            expect(quality.chordM).toBeLessThanOrEqual(rule.chordPerFeature * featureOf(scale) * (1 + 1e-12));
+            expect(quality.minSegments).toBe(rule.minSegments);
+            expect(quality.maxSegments).toBe(rule.maxSegments[String(scale)]);
+            expect(quality.round!.radiusM).toBeCloseTo(featureOf(scale), 12);
+            expect(quality.round!.segments).toBe(rule.roundSegments);
+            return quality.chordM;
+          });
+          expect([...chords].sort((a, b) => a - b)).toEqual(chords);
+          const perScale: Record<string, unknown> = {};
+          vectors.scales.forEach((scale, i) => {
+            const quality = qualityOf(assetOf(largestM), scale);
+            perScale[String(scale)] = { chordM: r9(chords[i]!), minSegments: quality.minSegments, maxSegments: quality.maxSegments, roundRadiusM: r9(quality.round!.radiusM), roundSegments: quality.round!.segments };
+          });
+          projection[name] = { scales: perScale, chordsNonDecreasing: true };
+          const [reference, finest] = [qualityOf(assetOf(largestM)), qualityOf(assetOf(largestM), 50)];
+          expect(reference.minSegments).toBeGreaterThanOrEqual(rule.roundSegments);
+          expect(reference.maxSegments).toBeGreaterThanOrEqual(finest.maxSegments);
+        }
+        return { projection };
+      },
+    },
+    "round-solids": {
+      subject: () => {
+        const all = roundMeshes();
+        const projection: Record<string, unknown> = {};
+        for (const [i, c] of cases.entries()) {
+          const mesh = all[i]!;
+          const expected = segmentsOf(mesh.chordM, c.radiusM, c.scale);
+          expect(expected, c.name).toBeGreaterThanOrEqual(rule.minSegments);
+          projection[c.name] = { segments: expected, triangles: mesh.indices.length / 3, meridiansEqualRule: true, atLeastRound: true, gapWithinLimit: true, gapPositive: true, gapBelowMinBound: true, normalSmooth: true, hardRim: c.kind === "cylinder" || c.kind === "loft" ? 2 * expected : 0 };
+        }
+        return { raw: rawOf({ meshes: all }), projection };
+      },
+    },
+    "coarser-triangles": {
+      subject: () => {
+        const all = roundMeshes();
+        const count = new Map(all.map((mesh) => [mesh.name, mesh.indices.length / 3]));
+        const projection: Record<string, unknown> = {};
+        for (const asset of vectors.assets) for (const radiusM of vectors.radiiM) for (const kind of vectors.kinds) {
+          const counts = vectors.scales.map((scale) => count.get(`${asset.name}/1:${scale}/${kind}/${radiusM}`)!);
+          for (let i = 1; i < counts.length; i += 1) expect(counts[i]!, `${asset.name} ${kind} ${radiusM} 1:${vectors.scales[i]}`).toBeLessThanOrEqual(counts[i - 1]!);
+          projection[`${asset.name}/${kind}/${radiusM}`] = { trianglesNonIncreasing: true, counts };
+        }
+        return { raw: rawOf({ meshes: all, scales: vectors.scales }), projection };
+      },
+    },
+    "marker-triangles": {
+      subject: () => {
+        const all = markerMeshes();
+        const projection: Record<string, unknown> = {};
+        for (const size of markerSizes) {
+          const chords = markerScales.map((scale) => qualityOf(assetOf(size), scale).chordM);
+          expect(chords, `${size} m chords`).toEqual([...chords].sort((a, b) => a - b));
+          const perKind: Record<string, number[]> = {};
+          for (const kind of vectors.kinds) {
+            const counts = markerScales.map((scale) => tessellateSolid(solidOf(kind, markerRadius(scale)), qualityOf(assetOf(size), scale)).indices.length / 3);
+            for (let i = 1; i < counts.length; i += 1) expect(counts[i]!, `${size} m ${kind} 1:${markerScales[i]} (${counts.join(" / ")})`).toBeLessThanOrEqual(counts[i - 1]!);
+            perKind[kind] = counts;
+          }
+          const spheres = markerScales.map((scale) => {
+            const quality = qualityOf(assetOf(size), scale);
+            const n = segmentsOf(quality.chordM, markerRadius(scale), scale);
+            const own = tessellateSolid(solidOf("sphere", markerRadius(scale)), quality).indices.length / 3;
+            expect(own, `${size} m 1:${scale}`).toBe(new SphereGeometry(markerRadius(scale), n, Math.ceil(n / 2)).index!.count / 3);
+            return own;
+          });
+          if (size >= 0.1) expect(Math.max(...spheres), `${size} m ${spheres.join(" / ")}`).toBe(spheres[0]);
+          projection[String(size)] = { chordsNonDecreasing: true, trianglesNonIncreasing: Object.fromEntries(vectors.kinds.map((kind) => [kind, true])), sphereTriangles: spheres, markerKeepsFinest: size >= 0.1 ? true : null };
+        }
+        return { raw: rawOf({ meshes: all, markerScales, markerSizes }), projection };
+      },
+    },
+    "catalog-meridians": {
+      subject: async () => {
+        const runs = await catalogMeshes();
+        const projection: Record<string, unknown> = {};
+        for (const run of runs) projection[run.folder] = Object.fromEntries(run.meshes.map((mesh) => [mesh.name, { segments: segmentsOf(mesh.chordM, mesh.radiusM, Number(/^s(\d+)-/u.exec(mesh.name)![1])), meridiansEqualRule: true, largeAtLeastRound: true }]));
+        return { raw: rawOf({ runs }), projection };
+      },
+    },
+  },
 });

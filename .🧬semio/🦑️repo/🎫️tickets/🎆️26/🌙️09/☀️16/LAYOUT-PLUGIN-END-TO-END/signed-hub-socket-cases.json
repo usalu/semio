@@ -1,0 +1,30 @@
+[
+  {
+    "name": "same-request-other-socket",
+    "events": [
+      {
+        "socket": "a",
+        "id": 7
+      },
+      {
+        "socket": "b",
+        "id": 7
+      }
+    ],
+    "socket": "a",
+    "ids": [
+      7
+    ]
+  },
+  {
+    "name": "no-same-socket",
+    "events": [
+      {
+        "socket": "b",
+        "id": 7
+      }
+    ],
+    "socket": "a",
+    "ids": []
+  }
+]

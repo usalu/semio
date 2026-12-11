@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "wall = deadlineMicroseconds + deadlineMicrosecondsPerInputByte * inputBytes of the class in codec-budget-classes.json, issued relative to the call start.",
+  "rows": [
+    { "class": "interpreted", "inputBytes": 0, "wallMicroseconds": 150000000 },
+    { "class": "interpreted", "inputBytes": 536, "wallMicroseconds": 150053600 },
+    { "class": "interpreted", "inputBytes": 1000000, "wallMicroseconds": 250000000 },
+    { "class": "hub", "inputBytes": 536, "wallMicroseconds": 30000000 }
+  ]
+}

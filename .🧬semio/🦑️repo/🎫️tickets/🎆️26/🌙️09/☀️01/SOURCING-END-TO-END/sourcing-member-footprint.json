@@ -1,0 +1,12 @@
+{
+  "owner": "semio-hub-sourcing-component",
+  "role": "catalog",
+  "member": {
+    "kind": "s.stdio.semio",
+    "standard": "v1",
+    "subset": "kit",
+    "schema": "stdio.semio"
+  },
+  "memberPackage": "semio-s-artifact-stdio-semio-kit-member",
+  "unrelatedGroup": "semio-s-artifact-stdio-semio"
+}

@@ -1,0 +1,13 @@
+[
+ {"name":"root library","selection":["test","--manifest-path","Cargo.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":true},
+ {"name":"nested integration","selection":["test","--manifest-path","✏️s/Cargo.toml","-p","semio-sample","--test","archive_test","--message-format=json-render-diagnostics"],"valid":true},
+ {"name":"missing manifest","selection":["test","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"parent escape","selection":["test","--manifest-path","../Cargo.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"absolute path","selection":["test","--manifest-path","/tmp/Cargo.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"windows path","selection":["test","--manifest-path","C:\\outside\\Cargo.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"dot path","selection":["test","--manifest-path","./Cargo.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"wrong filename","selection":["test","--manifest-path","else.toml","-p","semio-sample","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"extra flag","selection":["test","--manifest-path","Cargo.toml","-p","semio-sample","--lib","--features","other","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"flag as package","selection":["test","--manifest-path","Cargo.toml","-p","--workspace","--lib","--message-format=json-render-diagnostics"],"valid":false},
+ {"name":"flag as target","selection":["test","--manifest-path","Cargo.toml","-p","semio-sample","--test","--all","--message-format=json-render-diagnostics"],"valid":false}
+]

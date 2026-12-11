@@ -12,13 +12,14 @@ comment none
 # value's RFC 8259 JSON (`enc_xlsx_snapshot`/`enc_cell_address`: `enc_str(dsl::json::to_json_string(..))`),
 # so both are the framework's built-in `hex` MACRO (bare `hex`, deliberately not defined as a production --
 # `📖️grammar-recipe.md` §1.3(f)/§3 pitfall 2). `[0]`/`[1,x]` is `encode_option`'s tri-state shape (§1.4).
-document = insert-sheet | remove-sheet | rename-sheet | move-sheet | set-cell | insert-cell | remove-cell | insert-shared-string | remove-shared-string | set-shared-string | set-relationship | remove-relationship | set-content-type | remove-content-type | set-calculation-properties | replace-array-cells | update-array-formula | create-array-formula | restore-shared-formula | set-array-anchor
+document = insert-sheet | remove-sheet | rename-sheet | move-sheet | set-cell | set-numeric-cells | insert-cell | remove-cell | insert-shared-string | remove-shared-string | set-shared-string | set-relationship | remove-relationship | set-content-type | remove-content-type | set-calculation-properties | replace-array-cells | update-array-formula | create-array-formula | restore-shared-formula | set-array-anchor
 
 insert-sheet = "insert-sheet" "sheet" "=" sheet ("index" "=" INT)? ("slot" "=" hex)?
 remove-sheet = "remove-sheet" "name" "=" hex
 rename-sheet = "rename-sheet" "name" "=" hex "new-name" "=" hex
 move-sheet = "move-sheet" "name" "=" hex "index" "=" INT
 set-cell = "set-cell" "address" "=" hex "value" "=" cell-value ("node" "=" hex)?
+set-numeric-cells = "set-numeric-cells" "worksheet" "=" hex "cells" "=" hex
 insert-cell = "insert-cell" "address" "=" hex "value" "=" cell-value ("node" "=" hex)?
 remove-cell = "remove-cell" "address" "=" hex ("keep-row" "=" "1")?
 insert-shared-string = "insert-shared-string" "value" "=" hex ("index" "=" INT)? ("node" "=" hex)?

@@ -1,0 +1,3 @@
+# Local Fleet Restart Eligibility
+
+The active workspace machine identifies as `g1-m17` in the local machine record. Its hostname agrees. The coordinator lists `g1-m17` under old stage and lists one daemon restart as the human upgrade step. The workspace daemon lock identifies PID `69727`, which was alive at the read-only check at approximately 13:39 UTC. The lock records its start at 08:56:52 UTC on December 8. The fleet report independently returned `g1-m17` and reported a refusal due to local capacity with a 3,328 MB request in the queue. That refusal describes admission. The coordinator’s stage list is the evidence for restart eligibility. The side request asked to check status. No daemon restart was performed.

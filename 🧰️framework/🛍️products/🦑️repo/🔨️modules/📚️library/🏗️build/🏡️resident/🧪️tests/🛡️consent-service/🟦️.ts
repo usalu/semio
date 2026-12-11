@@ -2,12 +2,13 @@
 import {afterAll,expect,test} from "bun:test";
 import {appendFileSync,chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {createHostServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {runHostForegroundV1,spawnHostServiceV1} from "../../🏗️composition/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {connectHostV1,PlanRefusedErrorV1,requestHostStatusV1,requestPlanV1,retireHostServiceV1,lastAccessDenialV1,withRestartOwnerV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {readServiceExitRowsV1} from "../../🧾️exit-log/🟨️.mjs";
+const exitFile=(runtime:{exits:string})=>{mkdirSync(runtime.exits,{recursive:true});return join(runtime.exits,"exit.log");};
 import {accessDirectoryV1,readAccessReceiptsV1} from "../../🔐️consent/🟨️.mjs";
 import {renderProgressV1,withProgressSinkV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
@@ -15,7 +16,7 @@ import {runHostCommandV1} from "../../⌨️command/🌐️host/🟨️.mjs";
 
 const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","cs-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
+const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir,SEMIO_MACHINE_STATE_DIRECTORY:join(dir,"state")} as Record<string,string>;};
 const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recursive:true});writeFileSync(join(root,"graph.json"),"{}");return realpathSync(root);};
 const digest=(name:string)=>Buffer.from(name.padEnd(32,"x")).toString("hex").slice(0,64).padEnd(64,"0");
 const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
@@ -55,7 +56,7 @@ test("a service that starts without the consent refuses before it binds anything
    const env=environment("gate-"+state),implementation=digest("impl-gate-"+state),runtime=hostEndpointsV1(implementation,env),root=join(home,"Documents","semio"),receipts=join(base,"receipts-"+state),logged:string[]=[];
    const code=await runHostForegroundV1({implementation,environment:env,platform:"darwin",log:(event:string,detail?:string)=>{logged.push(event+" "+detail);},access:{root,platform:"darwin",home,directory:receipts,probe:async()=>({state,folder:"Documents",...state==="denied"?{error:"EPERM"}:{error:"no answer"}})},loadGraph:async()=>{throw Error("must not load");}});
    expect(code,state).toBe(4);
-   const rows=readServiceExitRowsV1(runtime.directory);
+   const rows=readServiceExitRowsV1(runtime.exits);
    expect(rows.at(-1),state).toMatchObject({event:"exit",reason:"access-denied",code:4,tag:runtime.tag,state,folder:"Documents"});
    expect(existsSync(runtime.endpoint),state).toBe(false);
    expect(await requestHostStatusV1({implementation,environment:env}),state).toBeFalsy();
@@ -71,7 +72,7 @@ test("a service without access to the worktree never becomes the shared service,
    const env={...environment("never-"+route),SEMIO_SERVICE_ROUTE:route},implementation=digest("impl-never-"+route),runtime=hostEndpointsV1(implementation,env),root=join(home,"Documents","semio"),receipts=join(base,"receipts-never-"+route),place=root+"/packages/inner",logged:string[]=[];
    const code=await runHostForegroundV1({implementation,environment:env,platform:"darwin",log:(event:string,detail?:string)=>{logged.push(event+" "+detail);},access:{root,platform:"darwin",home,directory:receipts,probe:async()=>({state:"denied",folder:"Documents",error:"EPERM",place})},loadGraph:async()=>{throw Error("must not load");}});
    expect(code,route).toBe(4);
-   expect(readServiceExitRowsV1(runtime.directory).at(-1),route).toMatchObject({event:"exit",reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",place,route,pid:process.pid,ppid:process.ppid});
+   expect(readServiceExitRowsV1(runtime.exits).at(-1),route).toMatchObject({event:"exit",reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",place,route,pid:process.pid,ppid:process.ppid});
    expect(existsSync(runtime.endpoint),route).toBe(false);
    expect(await requestHostStatusV1({implementation,environment:env}),route).toBeFalsy();
    expect(readAccessReceiptsV1(receipts).find(row=>row.role==="service"),route).toMatchObject({state:"denied",place,route,ppid:process.ppid,pid:process.pid});
@@ -83,7 +84,7 @@ test("a service whose forked child (the process a slice load runs in) is refused
   const env={...environment("child-refused"),SEMIO_SERVICE_ROUTE:"launchd"},implementation=digest("impl-child-refused"),runtime=hostEndpointsV1(implementation,env),root=join(home,"Documents","semio"),receipts=join(base,"receipts-child"),place=root+"/.cache/b/g/m",roots:string[]=[];
   const code=await runHostForegroundV1({implementation,environment:env,platform:"darwin",access:{root,platform:"darwin",home,directory:receipts,probe:async()=>({state:"ok",folder:"Documents"}),childProbe:async(path:string)=>{roots.push(path);return{place,error:"EPERM"};}},loadGraph:async()=>{throw Error("must not load");}});
   expect(code).toBe(4);expect(roots).toEqual([root]);
-  expect(readServiceExitRowsV1(runtime.directory).at(-1)).toMatchObject({reason:"access-denied",code:4,state:"denied",place,route:"launchd",by:"worker"});
+  expect(readServiceExitRowsV1(runtime.exits).at(-1)).toMatchObject({reason:"access-denied",code:4,state:"denied",place,route:"launchd",by:"worker"});
   expect(readAccessReceiptsV1(receipts).find(row=>row.role==="service")).toMatchObject({state:"denied",place,route:"launchd"});
   expect(existsSync(runtime.endpoint)).toBe(false);
 });
@@ -96,7 +97,7 @@ test("the mount boundary: a launchd service whose own sample meets EPERM at the 
   const env={...environment("mount"),SEMIO_SERVICE_ROUTE:"launchd"},implementation=digest("impl-mount"),runtime=hostEndpointsV1(implementation,env),receipts=join(base,"receipts-mount");
   const code=await runHostForegroundV1({implementation,environment:env,platform:"darwin",access:{root,platform:"darwin",home,directory:receipts,list,stat:stat("EPERM"),childProbe:async()=>undefined},loadGraph:async()=>{throw Error("must not load");}});
   expect(code).toBe(4);
-  expect(readServiceExitRowsV1(runtime.directory).at(-1)).toMatchObject({reason:"access-denied",code:4,state:"denied",route:"launchd",tag:runtime.tag,place:root+"/.cache/b/.reset.json"});
+  expect(readServiceExitRowsV1(runtime.exits).at(-1)).toMatchObject({reason:"access-denied",code:4,state:"denied",route:"launchd",tag:runtime.tag,place:root+"/.cache/b/.reset.json"});
   expect(existsSync(runtime.endpoint)).toBe(false);
   expect(readAccessReceiptsV1(receipts).find(row=>row.role==="service")).toMatchObject({state:"denied",place:root+"/.cache/b/.reset.json",route:"launchd"});
   const abort=new AbortController();
@@ -122,7 +123,7 @@ test("a mount that appears after the service started: the start logs the proof v
   expect(logged.find(line=>line.includes("repeated"))).toContain("/.cache/b/.reset.json");
   expect(logged.some(line=>line.startsWith("request-failed")&&line.includes("where: root="+root+"/.cache/b entry=.reset.json code=EPERM route=")&&line.includes(" pid="+process.pid)),"the where line").toBe(true);
   expect(await Promise.race([running,sleep(8000).then(()=>"alive")])).toBe(4);
-  expect(readServiceExitRowsV1(runtime.directory).findLast(row=>row.reason==="access-denied")).toMatchObject({code:4,tag:runtime.tag,route:"launchd",root});
+  expect(readServiceExitRowsV1(runtime.exits).findLast(row=>row.reason==="access-denied")).toMatchObject({code:4,tag:runtime.tag,route:"launchd",root});
 },30000);
 
 test("a client whose connection dropped without a refusal frame still gets the typed consent refusal from the exit row of the service (with its pid to retire); a drop without such a row stays `lost`",async()=>{
@@ -131,14 +132,14 @@ test("a client whose connection dropped without a refusal frame still gets the t
   const env={...environment("lost-denied"),SEMIO_SERVICE_ROUTE:"launchd"},implementation=digest("impl-lost-denied"),runtime=hostEndpointsV1(implementation,env),root=join(home,"Documents","semio");
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});writeFileSync(runtime.key,createRootKeyV1(),{mode:0o600});
   let rows=true;
-  const server=createServer(socket=>{socket.on("data",()=>{if(rows)writeFileSync(join(runtime.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:4711,reason:"access-denied",code:4,tag:runtime.tag,route:"launchd",root,folder:"Documents"})+"\n");socket.destroy();});});
+  const server=createServer(socket=>{socket.on("data",()=>{if(rows)writeFileSync(exitFile(runtime),JSON.stringify({event:"exit",at:Date.now(),pid:4711,reason:"access-denied",code:4,tag:runtime.tag,route:"launchd",root,folder:"Documents"})+"\n");socket.destroy();});});
   await new Promise<void>(done=>server.listen(runtime.endpoint,done));
   try{
    const denied=await requestPlanV1({root,implementation,targets:["core:build"],agent:"a",language:"en",environment:env,attempts:1}).then(()=>undefined,reason=>reason as any);
    expect(denied).toBeInstanceOf(PlanRefusedErrorV1);expect(denied.code).toBe("consent");expect(denied.servicePid).toBe(4711);
    expect(denied.message_.en).toContain("Files & Folders");expect(denied.message_.de).toContain("Dateien & Ordner");
    expect(lastAccessDenialV1({implementation,environment:env})).toMatchObject({route:"launchd",pid:4711,root});
-   rmSync(join(runtime.directory,"exit.log"));rows=false;
+   rmSync(exitFile(runtime));rows=false;
    const lost=await requestPlanV1({root,implementation,targets:["core:build"],agent:"a",language:"en",environment:env,attempts:1}).then(()=>undefined,reason=>reason as any);
    expect(lost?.name).toBe("HostUnavailableErrorV1");expect(lost.reason).toBe("lost");
   }finally{server.close();}
@@ -153,14 +154,14 @@ test("a mid-request refusal of a real foreground service closes it with a row th
   expect(error?.code).toBe("consent");
   expect(error.message_.en).toContain(join(home,"Documents","semio",".cache","b",".reset.json"));
   expect(await Promise.race([running,sleep(8000).then(()=>"alive")])).toBe(4);
-  expect(readServiceExitRowsV1(runtime.directory).findLast(row=>row.reason==="access-denied")).toMatchObject({event:"exit",code:4,tag:runtime.tag,route:"direct",root:join(home,"Documents","semio"),folder:"Documents",pid:process.pid});
+  expect(readServiceExitRowsV1(runtime.exits).findLast(row=>row.reason==="access-denied")).toMatchObject({event:"exit",code:4,tag:runtime.tag,route:"direct",root:join(home,"Documents","semio"),folder:"Documents",pid:process.pid});
 },20000);
 
 test("a remembered refusal of the launchd route sends the next service straight to the direct route with one line that says so and why; without it the launchd route is tried",async()=>{
   const fakeHome=mkdtempSync(join(base,"home-")),cwd=join(fakeHome,"Documents","semio"),identity=join(fakeHome,".local","share","semio","launcher","bin","repo");
   mkdirSync(cwd,{recursive:true});
   const marker=join(base,"remembered-child"),command=[process.execPath,"-e",`require("node:fs").writeFileSync(${JSON.stringify(marker)},process.env.SEMIO_SERVICE_ROUTE)`];
-  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,executable:process.execPath,uid:501},options={wait:()=>undefined,verifyMilliseconds:50,pollMilliseconds:10,files:()=>[]};
+  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,probe:()=>"repo launcher 1.1.0 (contract 1)",executable:process.execPath,uid:501},options={wait:()=>undefined,verifyMilliseconds:50,pollMilliseconds:10,files:()=>[]};
   const env=environment("remembered"),implementation=digest("impl-remembered"),runtime=hostEndpointsV1(implementation,env),calls:string[]=[],lines:string[]=[],original=process.stderr.write.bind(process.stderr);
   (process.stderr as {write:unknown}).write=((text:string)=>{lines.push(String(text));return true;}) as never;
   try{inBothLanguages(lines,()=>spawnHostServiceV1({command,environment:env,cwd,launchd:{route,run:(program,args)=>{calls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"ready"}),refused:()=>({place:cwd+"/.cache/b/.reset.json",at:1})}})({runtime}));}finally{(process.stderr as {write:unknown}).write=original;}
@@ -230,7 +231,7 @@ test("a service that has the consent runs and its receipt says ok, replacing an 
 test("the client that started a service which refused for the missing consent reports that refusal at once (exit 4 class) instead of waiting for a timeout",async()=>{
   const env=environment("early"),implementation=digest("impl-early"),runtime=hostEndpointsV1(implementation,env),started=Date.now();
   const error=await connectHostV1({implementation,environment:env,languages:["en","de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:async({runtime:target}:{runtime:{directory:string;tag:string}})=>{
-    setTimeout(()=>{writeFileSync(join(target.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");},120);
+    setTimeout(()=>{writeFileSync(exitFile(target),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");},120);
   }}).then(()=>undefined,reason=>reason as any);
   expect(error).toBeInstanceOf(PlanRefusedErrorV1);
   expect(error.code).toBe("consent");expect(error.retry).toBe("later");
@@ -239,7 +240,7 @@ test("the client that started a service which refused for the missing consent re
   expect(error.message_.en).toContain("is refused, so");expect(error.message_.en).not.toContain("{");
   expect(Date.now()-started).toBeLessThan(5000);
   const waiting=await connectHostV1({implementation:digest("impl-early-waiting"),environment:env,languages:["de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:async({runtime:target}:{runtime:{directory:string;tag:string}})=>{
-    setTimeout(()=>{writeFileSync(join(target.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",folder:"Desktop",root:home+"/Desktop/semio"})+"\n");},120);
+    setTimeout(()=>{writeFileSync(exitFile(target),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",folder:"Desktop",root:home+"/Desktop/semio"})+"\n");},120);
   }}).then(()=>undefined,reason=>reason as any);
   expect(waiting.code).toBe("consent");expect(waiting.message_.de).toContain("Abfrage");expect(waiting.message_.de).toContain("Desktop");
 });
@@ -247,7 +248,7 @@ test("the client that started a service which refused for the missing consent re
 test("an exit row from an earlier service does not refuse a start that began after it",async()=>{
   const env=environment("stale-row"),implementation=digest("impl-stale-row"),runtime=hostEndpointsV1(implementation,env);
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});
-  writeFileSync(join(runtime.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now()-60000,pid:98,reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");
+  writeFileSync(exitFile(runtime),JSON.stringify({event:"exit",at:Date.now()-60000,pid:98,reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");
   const error=await connectHostV1({implementation,environment:env,policy:{startTimeoutMilliseconds:300,startPollMilliseconds:20},spawnService:async()=>undefined}).then(()=>undefined,reason=>reason as any);
   expect(error?.name).toBe("HostUnavailableErrorV1");expect(error.reason).toBe("timeout");
 });
@@ -269,7 +270,7 @@ test("a start whose process died without a socket fails at once as lost instead 
   const lost=await connectHostV1({implementation,environment:env,policy:{startTimeoutMilliseconds:20000,startCeilingMilliseconds:20000,startLivenessMilliseconds:20,startPollMilliseconds:20},spawnService:async()=>({alive:()=>false})}).then(()=>undefined,reason=>reason as any);
   expect(lost?.name).toBe("HostUnavailableErrorV1");expect(lost.reason).toBe("lost");
   const crashed=hostEndpointsV1(digest("impl-crash-log"),env);
-  const crash=await connectHostV1({implementation:digest("impl-crash-log"),environment:env,policy:{startTimeoutMilliseconds:20000,startCeilingMilliseconds:20000,startLivenessMilliseconds:20,startPollMilliseconds:20},spawnService:async()=>{appendFileSync(crashed.log,"[script] {\"stage\":\"running\"}\nInternal error: scriptEnvironment is not defined\n");return{alive:()=>false};}}).then(()=>undefined,reason=>reason as any);
+  const crash=await connectHostV1({implementation:digest("impl-crash-log"),environment:env,policy:{startTimeoutMilliseconds:20000,startCeilingMilliseconds:20000,startLivenessMilliseconds:20,startPollMilliseconds:20},spawnService:async()=>{mkdirSync(dirname(crashed.log),{recursive:true});appendFileSync(crashed.log,"[script] {\"stage\":\"running\"}\nInternal error: scriptEnvironment is not defined\n");return{alive:()=>false};}}).then(()=>undefined,reason=>reason as any);
   expect(crash.message).toContain("Internal error: scriptEnvironment is not defined");expect(crash.message).not.toContain("stage");
   expect(Date.now()-started).toBeLessThan(5000);
   const ceiling=await connectHostV1({implementation:digest("impl-ceiling"),environment:env,policy:{startTimeoutMilliseconds:20,startCeilingMilliseconds:300,startLivenessMilliseconds:20,startPollMilliseconds:20},spawnService:async()=>({alive:()=>true})}).then(()=>undefined,reason=>reason as any);
@@ -343,14 +344,14 @@ test("on macOS a checkout below a protected folder starts its service through la
   const fakeHome=mkdtempSync(join(base,"home-")),cwd=join(fakeHome,"Documents","semio"),identity=join(fakeHome,".local","share","semio","launcher","bin","repo");
   mkdirSync(cwd,{recursive:true});
   const marker=join(base,"direct-child-ran"),command=[process.execPath,"-e",`require("node:fs").writeFileSync(${JSON.stringify(marker)},"x")`];
-  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,executable:process.execPath,uid:501},env=environment("launchd-spawn"),implementation=digest("impl-launchd-spawn"),runtime=hostEndpointsV1(implementation,env);
+  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,probe:()=>"repo launcher 1.1.0 (contract 1)",executable:process.execPath,uid:501},env=environment("launchd-spawn"),implementation=digest("impl-launchd-spawn"),runtime=hostEndpointsV1(implementation,env);
   const options={wait:()=>undefined,verifyMilliseconds:50,pollMilliseconds:10,files:()=>[]};
   const calls:string[]=[];let bootstrapped=false;const healthy=(program:string,args:readonly string[])=>{calls.push([program,...args].join(" "));if(args[0]==="bootstrap")bootstrapped=true;return args[0]==="print"&&!bootstrapped?{status:113,stdout:""}:{status:0,stdout:args[0]==="print"?"\tstate = running\n\truns = 1\n\tpid = 99\n":""};};
   spawnHostServiceV1({command,environment:{...env,X_TOKEN:"t0ken"},cwd,launchd:{route,run:healthy,options,ensure:()=>({state:"ready"})}})({runtime});
   expect(calls.map(call=>call.split(" ").slice(0,2).join(" "))).toEqual(["launchctl list","launchctl print","launchctl bootstrap","launchctl print","launchctl kickstart","launchctl print"]);
   await sleep(500);
   expect(existsSync(marker),"no direct child").toBe(false);
-  expect(readServiceExitRowsV1(runtime.directory).at(-1)).toMatchObject({event:"start",via:"launchd"});
+  expect(readServiceExitRowsV1(runtime.exits).at(-1)).toMatchObject({event:"start",via:"launchd"});
   const plistText=readFileSync(join(fakeHome,"Library","Application Support","semio","service-jobs",readdirSync(join(fakeHome,"Library","Application Support","semio","service-jobs"))[0]!),"utf8");
   expect(plistText).not.toContain("X_TOKEN");expect(plistText).not.toContain("t0ken");
   expect(plistText).toContain("<key>SEMIO_SERVICE_ROUTE</key><string>launchd</string>");
@@ -370,7 +371,7 @@ test("on macOS a checkout below a protected folder starts its service through la
   expect(directCalls,"no launchd job for route (b)").toEqual([]);
   expect(lines.filter(line=>line.includes("runs under the access of the calling app")).length).toBe(1);
   expect(lines.join("")).toContain("Der Graphdienst läuft mit dem Zugriff der aufrufenden App");expect(lines.join("")).toContain("click Allow");expect(lines.join("")).not.toContain("launchd did not run");
-  expect(readServiceExitRowsV1(directRuntime.directory).some(row=>row.reason==="access-denied"),"no exit 4 row on route (b)").toBe(false);
+  expect(readServiceExitRowsV1(directRuntime.exits).some(row=>row.reason==="access-denied"),"no exit 4 row on route (b)").toBe(false);
   rmSync(marker,{force:true});
   const probeFailed=environment("launchd-probe-failed"),failedImplementation=digest("impl-launchd-probe-failed"),failedRuntime=hostEndpointsV1(failedImplementation,probeFailed);
   spawnHostServiceV1({command,environment:probeFailed,cwd,launchd:{route,run:healthy,options,ensure:()=>({state:"failed",reason:"bootstrap refused"})}})({runtime:failedRuntime});
@@ -401,7 +402,7 @@ test("a service that has the consent runs and its receipt says ok, replacing an 
 test("the client that started a service which refused for the missing consent reports that refusal at once (exit 4 class) instead of waiting for a timeout",async()=>{
   const env=environment("early"),implementation=digest("impl-early"),runtime=hostEndpointsV1(implementation,env),started=Date.now();
   const error=await connectHostV1({implementation,environment:env,languages:["en","de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:async({runtime:target}:{runtime:{directory:string;tag:string}})=>{
-    setTimeout(()=>{writeFileSync(join(target.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");},120);
+    setTimeout(()=>{writeFileSync(exitFile(target),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");},120);
   }}).then(()=>undefined,reason=>reason as any);
   expect(error).toBeInstanceOf(PlanRefusedErrorV1);
   expect(error.code).toBe("consent");expect(error.retry).toBe("later");
@@ -409,7 +410,7 @@ test("the client that started a service which refused for the missing consent re
   expect(error.message_.en).toContain("Documents");expect(error.message_.en).toContain(home+"/Documents/semio");
   expect(Date.now()-started).toBeLessThan(5000);
   const waiting=await connectHostV1({implementation:digest("impl-early-waiting"),environment:env,languages:["de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:async({runtime:target}:{runtime:{directory:string;tag:string}})=>{
-    setTimeout(()=>{writeFileSync(join(target.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",folder:"Desktop",root:home+"/Desktop/semio"})+"\n");},120);
+    setTimeout(()=>{writeFileSync(exitFile(target),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",folder:"Desktop",root:home+"/Desktop/semio"})+"\n");},120);
   }}).then(()=>undefined,reason=>reason as any);
   expect(waiting.code).toBe("consent");expect(waiting.message_.de).toContain("Abfrage");expect(waiting.message_.de).toContain("Desktop");
 });
@@ -417,7 +418,7 @@ test("the client that started a service which refused for the missing consent re
 test("an exit row from an earlier service does not refuse a start that began after it",async()=>{
   const env=environment("stale-row"),implementation=digest("impl-stale-row"),runtime=hostEndpointsV1(implementation,env);
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});
-  writeFileSync(join(runtime.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now()-60000,pid:98,reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");
+  writeFileSync(exitFile(runtime),JSON.stringify({event:"exit",at:Date.now()-60000,pid:98,reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio"})+"\n");
   const error=await connectHostV1({implementation,environment:env,policy:{startTimeoutMilliseconds:300,startPollMilliseconds:20},spawnService:async()=>undefined}).then(()=>undefined,reason=>reason as any);
   expect(error?.name).toBe("HostUnavailableErrorV1");expect(error.reason).toBe("timeout");
 });
@@ -437,7 +438,7 @@ test("`repo service host start` without the consent says what to click in the ch
 test("a launcher that changed after it was allowed is announced in advance: exit row with changed, the client says that macOS asks once more, in both languages, naming the launcher",async()=>{
   const env=environment("changed"),implementation=digest("impl-changed");
   const error=await connectHostV1({implementation,environment:env,languages:["en","de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:async({runtime:target}:{runtime:{directory:string;tag:string}})=>{
-    setTimeout(()=>{writeFileSync(join(target.directory,"exit.log"),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",changed:true,folder:"Documents",root:home+"/Documents/semio"})+"\n");},100);
+    setTimeout(()=>{writeFileSync(exitFile(target),JSON.stringify({event:"exit",at:Date.now(),pid:99,reason:"access-denied",code:4,tag:target.tag,state:"waiting",changed:true,folder:"Documents",root:home+"/Documents/semio"})+"\n");},100);
   }}).then(()=>undefined,reason=>reason as any);
   expect(error.code).toBe("consent");expect(error.message_.en).toContain("changed: macOS asks once more");expect(error.message_.de).toContain("hat sich geändert");
   expect(error.message_.en).toContain("keeps working until it stops");expect(error.message_.en).toContain("semio/launcher/bin/repo");
@@ -447,13 +448,13 @@ test("the exit row of a service this client retired never refuses the next start
   const env=environment("retired-row"),implementation=digest("impl-retired-row"),runtime=hostEndpointsV1(implementation,env);
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});
   const row=(pid:number)=>JSON.stringify({event:"exit",at:Date.now(),pid,reason:"access-denied",code:4,tag:runtime.tag,state:"denied",folder:"Documents",root:home+"/Documents/semio",route:"direct"})+"\n";
-  writeFileSync(join(runtime.directory,"exit.log"),row(98));
+  writeFileSync(exitFile(runtime),row(98));
   const policy={startTimeoutMilliseconds:300,startPollMilliseconds:20},spawnService=async()=>undefined;
   const refused=await connectHostV1({implementation,environment:env,policy,spawnService}).then(()=>undefined,reason=>reason as any);
   expect(refused?.name).toBe("PlanRefusedErrorV1");expect(refused.servicePid).toBe(98);
   const waited=await connectHostV1({implementation,environment:env,policy,spawnService,ignorePids:[98]}).then(()=>undefined,reason=>reason as any);
   expect(waited?.name).toBe("HostUnavailableErrorV1");expect(waited.reason).toBe("timeout");
-  appendFileSync(join(runtime.directory,"exit.log"),row(99));
+  appendFileSync(exitFile(runtime),row(99));
   const other=await connectHostV1({implementation,environment:env,policy,spawnService,ignorePids:[98]}).then(()=>undefined,reason=>reason as any);
   expect(other?.name).toBe("PlanRefusedErrorV1");expect(other.servicePid).toBe(99);
 });
@@ -466,7 +467,7 @@ test("a service whose responsible app ended stops itself with a typed row instea
    const code=await Promise.race([running,sleep(1200).then(()=>"serving" as const)]);
    if(code==="serving")abort.abort();
    await Promise.race([running,sleep(5000)]);
-   return{code,rows:readServiceExitRowsV1(runtime.directory),logged};
+   return{code,rows:readServiceExitRowsV1(runtime.exits),logged};
   };
   const gone=await run("gone",[4242,4242,process.pid],"stop");
   expect(gone.code).toBe(0);
@@ -484,18 +485,18 @@ test("a service started by a running service (the reload) on macOS below a prote
   const fakeHome=mkdtempSync(join(base,"home-required-")),cwd=join(fakeHome,"Documents","semio"),identity=join(fakeHome,".local","share","semio","launcher","bin","repo");
   mkdirSync(cwd,{recursive:true});
   const marker=join(base,"required-child-ran"),command=[process.execPath,"-e",`require("node:fs").writeFileSync(${JSON.stringify(marker)},"x")`];
-  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,executable:process.execPath,uid:501},options={wait:()=>undefined,verifyMilliseconds:20,pollMilliseconds:10,files:()=>[]};
+  const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,probe:()=>"repo launcher 1.1.0 (contract 1)",executable:process.execPath,uid:501},options={wait:()=>undefined,verifyMilliseconds:20,pollMilliseconds:10,files:()=>[]};
   const required=(name:string,launchd:Record<string,unknown>)=>{
    const env={...environment("required-"+name),SEMIO_SERVICE_ROUTE_REQUIRED:"launchd"},implementation=digest("impl-required-"+name);
    return()=>spawnHostServiceV1({command,environment:env,cwd,launchd:{route,options,refused:()=>undefined,...launchd}})({runtime:hostEndpointsV1(implementation,env)});
   };
   const failing=(program:string,args:readonly string[])=>({status:args[0]==="bootstrap"?1:0,stdout:""});
-  for(const [name,launchd] of [["waiting",{run:failing,ensure:()=>({state:"waiting"}),callerCanRead:()=>true}],["failed-job",{run:failing,ensure:()=>({state:"ready"})}],["remembered",{refused:()=>({place:cwd}),run:failing,ensure:()=>({state:"ready"})}],["no-route",{route:{...route,exists:()=>false},run:failing}]] as const){
+  for(const [name,launchd] of [["waiting",{run:failing,ensure:()=>({state:"waiting"}),callerCanRead:()=>true}],["failed-job",{run:failing,ensure:()=>({state:"ready"})}],["remembered",{refused:()=>({place:cwd}),run:failing,ensure:()=>({state:"ready"})}],["no-route",{route:{...route,exists:()=>false},run:failing}],["stale-launcher",{route:{...route,probe:()=>"repo launcher 1.0.0 (contract 1)"},run:failing}]] as const){
    expect(required(name,launchd),name).toThrow("Dateizugriff");
    expect(existsSync(marker),name).toBe(false);
   }
   const env=environment("required-plain"),implementation=digest("impl-required-plain"),handle=spawnHostServiceV1({command,environment:env,cwd,launchd:{route,options,refused:()=>undefined,run:failing,ensure:()=>({state:"ready"})}})({runtime:hostEndpointsV1(implementation,env)}) as {alive():boolean};
   for(let waited=0;!existsSync(marker)&&waited<3000;waited+=50)await sleep(50);
   expect(handle).toBeDefined();expect(existsSync(marker)).toBe(true);
-  expect(readFileSync(join(hostEndpointsV1(implementation,env).directory,"exit.log"),"utf8")).toContain('"event":"start"');
+  expect(readFileSync(exitFile(hostEndpointsV1(implementation,env)),"utf8")).toContain('"event":"start"');
 });

@@ -1,0 +1,61 @@
+[
+  {
+    "state": "running",
+    "held": [
+      1
+    ],
+    "remaining": [
+      2,
+      3
+    ],
+    "result": "admitted",
+    "bytes": [
+      1,
+      2,
+      3
+    ],
+    "calls": [
+      "read",
+      "ack",
+      "cancel"
+    ]
+  },
+  {
+    "state": "done",
+    "held": [
+      4
+    ],
+    "remaining": [
+      5,
+      6
+    ],
+    "result": "done",
+    "bytes": [
+      4,
+      5,
+      6
+    ],
+    "calls": [
+      "read",
+      "ack"
+    ]
+  },
+  {
+    "state": "failed",
+    "held": [
+      7
+    ],
+    "remaining": [
+      8
+    ],
+    "result": "failed",
+    "bytes": [
+      7,
+      8
+    ],
+    "calls": [
+      "read",
+      "ack"
+    ]
+  }
+]

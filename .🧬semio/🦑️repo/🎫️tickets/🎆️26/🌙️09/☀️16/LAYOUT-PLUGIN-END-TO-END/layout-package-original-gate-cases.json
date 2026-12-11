@@ -1,0 +1,106 @@
+[
+  {
+    "name": "missing-known",
+    "step": "open",
+    "owner": null,
+    "wire": "0301",
+    "expect": "missing"
+  },
+  {
+    "name": "missing-unknown",
+    "step": "open",
+    "owner": null,
+    "wire": "0300",
+    "expect": "missing"
+  },
+  {
+    "name": "unauthorized-owner",
+    "step": "open",
+    "owner": null,
+    "wire": "0505",
+    "expect": "refused"
+  },
+  {
+    "name": "stale-frontier",
+    "step": "open",
+    "owner": null,
+    "wire": "0501",
+    "expect": "refused"
+  },
+  {
+    "name": "unavailable",
+    "step": "open",
+    "owner": null,
+    "wire": "0502",
+    "expect": "refused"
+  },
+  {
+    "name": "hash-mismatch-receipt",
+    "step": "open",
+    "owner": null,
+    "wire": "0507",
+    "expect": "refused"
+  },
+  {
+    "name": "opened-foreign-hash",
+    "step": "open",
+    "owner": null,
+    "wire": "01070000000000000003000000000000000404040404040404040404040404040404040404040404040404040404040404",
+    "expect": "changed"
+  },
+  {
+    "name": "opened-zero-owner",
+    "step": "open",
+    "owner": null,
+    "wire": "01000000000000000003000000000000000303030303030303030303030303030303030303030303030303030303030303",
+    "expect": "changed"
+  },
+  {
+    "name": "opened-valid",
+    "step": "open",
+    "owner": null,
+    "wire": "01070000000000000003000000000000000303030303030303030303030303030303030303030303030303030303030303",
+    "expect": "opened"
+  },
+  {
+    "name": "page-valid",
+    "step": "pull",
+    "owner": 7,
+    "offset": 8,
+    "length": 3,
+    "wire": "02070000000000000008000000000000000300010203",
+    "expect": "page"
+  },
+  {
+    "name": "page-foreign-owner",
+    "step": "pull",
+    "owner": 7,
+    "offset": 8,
+    "length": 3,
+    "wire": "02090000000000000008000000000000000300010203",
+    "expect": "extent"
+  },
+  {
+    "name": "page-truncated",
+    "step": "pull",
+    "owner": 7,
+    "offset": 8,
+    "length": 3,
+    "wire": "020700000000000000080000000000000003000102",
+    "expect": "malformed-page"
+  },
+  {
+    "name": "closed-foreign",
+    "step": "close",
+    "owner": 7,
+    "wire": "040800000000000000",
+    "expect": "changed"
+  },
+  {
+    "name": "closed-valid",
+    "step": "close",
+    "owner": 7,
+    "wire": "040700000000000000",
+    "expect": "closed"
+  }
+]

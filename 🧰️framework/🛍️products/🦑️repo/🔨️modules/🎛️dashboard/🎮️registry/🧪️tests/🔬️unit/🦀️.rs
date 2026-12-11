@@ -487,20 +487,26 @@ fn a_build_reuses_the_neutral_graph_only_while_its_manifest_inputs_are_unchanged
 
 #[test]
 fn every_scenario_of_the_registry_feature_is_proved_by_a_test_of_this_file() {
-    let feature = include_str!("../../../🧪️tests/🧫️fixtures/🎮️registry/🥒️.feature");
-    let source = include_str!("🦀️.rs");
+    let feature = include_str!("../../../🧪️tests/🎮️registry/🥒️.feature");
+    let sources = [include_str!("🦀️.rs"), include_str!("../../../📚️inventory/🧪️tests/🔬️unit/🦀️.rs")];
     let proofs: &[(&str, &[&str])] = &[
-        ("A developer starts a declared command from the dashboard", &["a_ready_port_comes_from_the_declaration_or_the_resolved_environment_and_is_exported", "global_axes_select_tools_by_verb_and_build_flags_do_not_reach_them", "a_target_resolves_axes_then_parameters_then_extra_arguments_after_the_double_dash"]),
-        ("A compound starts its members in order", &["a_compound_starts_its_members_in_order_with_pins_and_member_environment"]),
-        ("A command with a required parameter is not started without it", &["a_required_parameter_must_be_chosen_and_a_choice_must_be_one_of_its_values"]),
-        ("A declaration that breaks the schema is reported", &["references_that_name_nothing_are_problems_not_panics"]),
-        ("Build, test and publish commands are found by their verb and owner", &["verbs_come_from_the_leading_word_with_a_fallback", "entries_are_searched_by_label_and_identity_and_closed_tickets_offer_reopen"]),
-        ("A build starts from the published project graph", &["a_build_reuses_the_neutral_graph_only_while_its_manifest_inputs_are_unchanged"]),
-        ("A changed project manifest rebuilds the project graph", &["a_build_reuses_the_neutral_graph_only_while_its_manifest_inputs_are_unchanged"]),
+        ("The registry lists exactly the commands its sources declare", &["the_fixture_workspace_lists_every_source_once_and_reports_no_problem"]),
+        ("A selection resolves to the launch the declarations state", &["a_target_resolves_axes_then_parameters_then_extra_arguments_after_the_double_dash", "a_ready_port_comes_from_the_declaration_or_the_resolved_environment_and_is_exported"]),
+        ("Global axes reach tools by verb and Nx flags stay with Nx", &["global_axes_select_tools_by_verb_and_build_flags_do_not_reach_them"]),
+        ("Requirements and compound members pin parameters and environment", &["requires_pin_parameters_and_environment_in_object_form", "a_compound_starts_its_members_in_order_with_pins_and_member_environment"]),
+        ("Playground facts come from the catalog row of the plugin", &["playground_facts_of_the_catalog_become_parameters_with_their_effects"]),
+        ("Free extra environment and arguments reach the launch", &["free_extra_environment_reaches_every_process_and_never_the_runner_variables"]),
+        ("A selection the declarations do not allow is refused before anything starts", &["a_required_parameter_must_be_chosen_and_a_choice_must_be_one_of_its_values"]),
+        ("Declarations that break the schema are reported with their file", &["references_that_name_nothing_are_problems_not_panics"]),
+        ("Two services never claim one port and the graph is whole", &["the_check_reports_ports_that_commands_of_different_owners_claim_together_and_not_alternatives"]),
+        ("Semio has only the dashboard verbs", &["verbs_come_from_the_leading_word_with_a_fallback"]),
+        ("A Process Time Limit Reaches Every Authored Command Verb", &["all_process_axes_cover_open_verbs_and_explicit_playgrounds_with_effectful_tools"]),
+        ("Project aliases follow manifest ownership", &["graph_aliases_follow_manifest_ownership"]),
+        ("An unchanged catalogue keeps its projection across discovery", &["unchanged_catalogue_keeps_the_projection_across_discovery"]),
     ];
     let titles: Vec<&str> = feature.lines().filter_map(|line| line.trim().strip_prefix("Scenario: ")).collect();
     assert_eq!(titles, proofs.iter().map(|(title, _)| *title).collect::<Vec<_>>());
-    for (title, tests) in proofs { for name in *tests { assert!(source.contains(&format!("fn {name}(")), "{title}: no test {name}"); } }
+    for (title, tests) in proofs { for name in *tests { assert!(sources.iter().any(|source| source.contains(&format!("fn {name}("))), "{title}: no test {name}"); } }
 }
 
 #[test]

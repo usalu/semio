@@ -158,8 +158,8 @@ def _fresh(entries: int, seconds: float = _FRESH_S):
 
 def _digest_label(file: Path, root: Path) -> str:
     """🏷️ Name a dependency relative to the cast root, or to the workspace when its relative imports leave that root."""
-    base = root if file.is_relative_to(root) else _WORKSPACE
-    return file.relative_to(base).as_posix()
+    real, home = file.resolve(), root.resolve()
+    return real.relative_to(home if real.is_relative_to(home) else _WORKSPACE).as_posix()
 
 
 @_fresh(4)

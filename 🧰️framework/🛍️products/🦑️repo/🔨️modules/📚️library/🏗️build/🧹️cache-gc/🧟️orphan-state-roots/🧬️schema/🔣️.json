@@ -1,21 +1,194 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Orphan machine state roots",
- "description": "A machine state root (`<home>/Library/Caches/semio/state/<id>`, the stand-in of a checkout's `.cache`) whose checkout is gone keeps its images attached and its blocks allocated. The gc detaches its images (`hdiutil` only, polite first, then `-force`) and removes it when it was not written for the declared age, no live process mentions its path and no process holds a file of its volumes. / Ein Maschinen-Zustandsverzeichnis (`<home>/Library/Caches/semio/state/<id>`, Stellvertreter des `.cache` eines Checkouts), dessen Checkout fehlt, hält seine Images angehängt und seine Blöcke belegt. Der gc hängt seine Images ab (nur `hdiutil`, zuerst höflich, dann `-force`) und entfernt es, wenn es über das festgelegte Alter nicht beschrieben wurde, kein lebender Prozess seinen Pfad nennt und kein Prozess eine Datei seiner Volumes hält.",
+ "description": "A machine state root (`<home>/Library/Caches/semio/state/<id>`, the stand-in of a checkout's `.cache`) whose checkout is gone keeps its images attached and its blocks allocated. The gc detaches its images (`hdiutil` only, polite first, then `-force`) and removes it when it was not written for the declared age, no live process mentions its path and no process holds a file of its volumes. / Ein Maschinen-Zustandsverzeichnis (`<home>/Library/Caches/semio/state/<id>`, Stellvertreter des `.cache` eines Checkouts), dessen Checkout fehlt, hält seine Images angehängt und seine Blöcke belegt. Der gc hängt seine Images ab (nur `hdiutil`, zuerst höflich, dann `-force`) und entfernt es, wenn es über das festgelegte Alter nicht beschrieben wurde, kein lebender Prozess seinen Pfad nennt und kein Prozess eine Datei seiner Volumes hält. The consumer inventory keeps a root that a link, a pointer, a lease or a running process still names. / Das Verbraucherinventar behält ein Verzeichnis, das ein Link, ein Zeiger, eine Lease oder ein laufender Prozess noch nennt.",
  "type": "object",
- "required": ["policy"],
+ "required": [
+  "policy"
+ ],
  "properties": {
   "policy": {
    "type": "object",
-   "required": ["minimumAgeMilliseconds", "maximumRoots", "entryBudget", "idPattern", "commandMilliseconds"],
+   "required": [
+    "minimumAgeMilliseconds",
+    "maximumRoots",
+    "entryBudget",
+    "commandMilliseconds",
+    "intervalMilliseconds",
+    "consumers",
+    "texts",
+    "bases",
+    "trashPrefix",
+    "trashMinutes"
+   ],
    "properties": {
-    "minimumAgeMilliseconds": {"const": 86400000, "description": "No write for at least this long. / Mindestens so lange nicht beschrieben."},
-    "maximumRoots": {"const": 8, "description": "Roots removed per sweep. / Pro Sweep entfernte Verzeichnisse."},
-    "entryBudget": {"const": 200000, "description": "Entries inspected per root for its newest write. / Pro Verzeichnis geprüfte Einträge für den neuesten Schreibzugriff."},
-    "idPattern": {"const": "^[0-9a-f]{8,64}$", "description": "Only directories named like a state identity are touched. / Nur wie eine Zustandskennung benannte Verzeichnisse werden berührt."},
-    "commandMilliseconds": {"const": 20000, "description": "Bound of the process table read. / Grenze des Lesens der Prozesstabelle."}
+    "minimumAgeMilliseconds": {
+     "const": 86400000,
+     "description": "No write for at least this long. / Mindestens so lange nicht beschrieben."
+    },
+    "maximumRoots": {
+     "const": 8,
+     "description": "Roots removed per sweep. / Pro Sweep entfernte Verzeichnisse."
+    },
+    "entryBudget": {
+     "const": 200000,
+     "description": "Entries inspected per root for its newest write. / Pro Verzeichnis geprüfte Einträge für den neuesten Schreibzugriff."
+    },
+    "commandMilliseconds": {
+     "const": 20000,
+     "description": "Bound of the process table read. / Grenze des Lesens der Prozesstabelle."
+    },
+    "intervalMilliseconds": {
+     "const": 3600000,
+     "description": "The warden sweeps at most this often, never while a reclaim runs. / Der Warden sammelt höchstens so oft, nie während eine Rückgewinnung läuft."
+    },
+    "consumers": {
+     "type": "object",
+     "description": "Where the inventory looks for consumers besides the process table and the holders of the volumes: links (symbolic links whose target lies inside the root, read one level deep in the link directories), pointers (the fresh state-choice marker named like the root) and leases (files of the lease directories, written within the minimum age, that name the root). `{home}`, `{checkout}` and `{capacity}` are the home directory, the checkout and the host capacity directory. / Wo das Inventar ausser Prozesstabelle und Haltern der Volumes nach Verbrauchern sucht: Links, Zeiger (die frische, wie das Verzeichnis benannte state-choice-Markierung) und Leases (innerhalb des Mindestalters geschriebene Dateien der Lease-Verzeichnisse, die das Verzeichnis nennen).",
+     "required": [
+      "linkDirectories",
+      "leaseDirectories",
+      "entryBudget",
+      "leaseReadBytes"
+     ],
+     "properties": {
+      "linkDirectories": {
+       "const": [
+        "{checkout}",
+        "{checkout}/.cache",
+        "{home}",
+        "{home}/Library/Caches/semio"
+       ]
+      },
+      "leaseDirectories": {
+       "const": [
+        "{capacity}/claims",
+        "{capacity}/grants",
+        "{capacity}/parked",
+        "{capacity}/queue",
+        "{capacity}/asks",
+        "{capacity}/unit-waits",
+        "{capacity}/cargo-units"
+       ]
+      },
+      "entryBudget": {
+       "const": 4096
+      },
+      "leaseReadBytes": {
+       "const": 1048576
+      }
+     }
+    },
+    "texts": {
+     "type": "object",
+     "required": [
+      "removed",
+      "wouldRemove",
+      "kept"
+     ],
+     "properties": {
+      "removed": {
+       "const": {
+        "en": "Removed the orphan state root {root} ({images} images detached, no write for more than a day)",
+        "de": "Verwaistes Zustandsverzeichnis {root} entfernt ({images} Images abgehängt, seit über einem Tag nicht beschrieben)"
+       }
+      },
+      "wouldRemove": {
+       "const": {
+        "en": "Would remove the orphan state root {root} ({images} images attached)",
+        "de": "Verwaistes Zustandsverzeichnis {root} würde entfernt ({images} Images angehängt)"
+       }
+      },
+      "kept": {
+       "const": {
+        "en": "Orphan state root {root} kept ({reason}): {consumers}",
+        "de": "Verwaistes Zustandsverzeichnis {root} behalten ({reason}): {consumers}"
+       }
+      }
+     }
+    },
+    "bases": {
+     "const": [
+      {
+       "name": "state",
+       "path": "{home}/Library/Caches/semio/state",
+       "pattern": "^[0-9a-f]{8,64}$",
+       "depth": null
+      },
+      {
+       "name": "store",
+       "path": "{home}",
+       "pattern": "^\\.l-[A-Za-z0-9._-]{1,32}$",
+       "depth": 3
+      }
+     ],
+     "description": "Where orphan roots live: the machine state base (`<home>/Library/Caches/semio/state/<id>`) and the retired snapshot-lane stores next to the home directory (`<home>/.l-<revision>`, whose lanes hold attached cache images and are never written once their revision is gone). Only directories named like `pattern` are touched; `depth` bounds the walk for the newest write (null: the entry budget alone). / Wo verwaiste Verzeichnisse liegen: die Maschinenzustandsbasis und die ausgemusterten Snapshot-Lane-Speicher neben dem Home-Verzeichnis. Nur nach `pattern` benannte Verzeichnisse werden berührt; `depth` begrenzt die Suche nach dem neuesten Schreibzugriff."
+    },
+    "trashPrefix": {
+     "const": ".orphan-",
+     "description": "A collected root is renamed to this prefix next to its place (instant, atomic) and deleted in the background, so the sweep never blocks on millions of files; a leftover is deleted by the next sweep. / Ein eingesammeltes Verzeichnis wird neben seinem Platz so umbenannt und im Hintergrund gelöscht; ein Rest wird vom nächsten Sweep gelöscht."
+    },
+    "trashMinutes": {
+     "const": 10,
+     "description": "Minutes a trash directory must rest before the sweep deletes it again. / Minuten Ruhezeit, bevor der Sweep ein Trash-Verzeichnis erneut löscht."
+    }
    }
   }
  },
- "policy": {"minimumAgeMilliseconds": 86400000, "maximumRoots": 8, "entryBudget": 200000, "idPattern": "^[0-9a-f]{8,64}$", "commandMilliseconds": 20000}
+ "policy": {
+  "minimumAgeMilliseconds": 86400000,
+  "maximumRoots": 8,
+  "entryBudget": 200000,
+  "commandMilliseconds": 20000,
+  "intervalMilliseconds": 3600000,
+  "consumers": {
+   "linkDirectories": [
+    "{checkout}",
+    "{checkout}/.cache",
+    "{home}",
+    "{home}/Library/Caches/semio"
+   ],
+   "leaseDirectories": [
+    "{capacity}/claims",
+    "{capacity}/grants",
+    "{capacity}/parked",
+    "{capacity}/queue",
+    "{capacity}/asks",
+    "{capacity}/unit-waits",
+    "{capacity}/cargo-units"
+   ],
+   "entryBudget": 4096,
+   "leaseReadBytes": 1048576
+  },
+  "texts": {
+   "removed": {
+    "en": "Removed the orphan state root {root} ({images} images detached, no write for more than a day)",
+    "de": "Verwaistes Zustandsverzeichnis {root} entfernt ({images} Images abgehängt, seit über einem Tag nicht beschrieben)"
+   },
+   "wouldRemove": {
+    "en": "Would remove the orphan state root {root} ({images} images attached)",
+    "de": "Verwaistes Zustandsverzeichnis {root} würde entfernt ({images} Images angehängt)"
+   },
+   "kept": {
+    "en": "Orphan state root {root} kept ({reason}): {consumers}",
+    "de": "Verwaistes Zustandsverzeichnis {root} behalten ({reason}): {consumers}"
+   }
+  },
+  "bases": [
+   {
+    "name": "state",
+    "path": "{home}/Library/Caches/semio/state",
+    "pattern": "^[0-9a-f]{8,64}$",
+    "depth": null
+   },
+   {
+    "name": "store",
+    "path": "{home}",
+    "pattern": "^\\.l-[A-Za-z0-9._-]{1,32}$",
+    "depth": 3
+   }
+  ],
+  "trashPrefix": ".orphan-",
+  "trashMinutes": 10
+ }
 }

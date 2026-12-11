@@ -9,14 +9,60 @@ use semio_s_artifact_norm_iso16757_model::CatalogueValue;
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 use std::collections::HashMap;
 
+#[path = "🔍️type5-recognition/🦀️.rs"]
+mod type5_recognition;
+#[path = "🔢️type5-limit/🦀️.rs"]
+mod type5_limit;
+#[path = "📏️symbolic-plane/🦀️.rs"]
+mod symbolic_plane;
+
 /// 🧮️ The sections of Part 5 in report order.
 pub const SECTIONS: &[Section] = &[
     Section { id: "exchange-process", reads: ALL_FACETS, run: |d, r| check_exchange_process(d, r) },
+    Section { id: "symbolic-plane", reads: &["geometry"], run: symbolic_plane::check_symbolic_plane },
+    Section { id: "geometry-occurrences", reads: ALL_FACETS, run: |d, r| check_geometry_occurrences(d, r) },
+    Section { id: "type5-limit", reads: &["catalogue", "geometry"], run: type5_limit::check_type5_limit },
+    Section { id: "type5-recognition", reads: &["catalogue", "geometry"], run: type5_recognition::check_type5_recognition },
     Section { id: "ifc-exchange", reads: ALL_FACETS, run: |d, r| check_ifc_exchange(d, r) },
     Section { id: "part-number", reads: ALL_FACETS, run: |d, r| check_part_number(d, r) },
     Section { id: "script-limits", reads: ALL_FACETS, run: |d, r| check_script_limits(d, r) },
     Section { id: "edition-profile", reads: &["catalogue"], run: |d, r| check_edition_profile(d, r) },
 ];
+
+fn check_geometry_occurrences(doc: &Iso16757Snapshot, report: &mut CheckReport) {
+    use semio_s_artifact_norm_iso16757_model::part_2::count_shape_occurrences;
+    for (id, _) in doc.geometry.objects.iter() {
+        let result = count_shape_occurrences(&doc.geometry, id, 100_000, |_| true);
+        let (status, en, de) = match result {
+            Ok(count) => (CheckStatus::Info, format!("Shape contains {count} primitive occurrences. This count does not establish type 5 recognition or compliance."), format!("Die Form enthält {count} Primitivvorkommen. Diese Anzahl belegt weder Typ-5-Erkennbarkeit noch Konformität.")),
+            Err(error) => (CheckStatus::UnverifiedBasis, format!("Shape occurrence count is incomplete: {error:?}. Type 5 recognition remains unverified."), format!("Die Anzahl der Formvorkommen ist unvollständig: {error:?}. Die Typ-5-Erkennbarkeit bleibt ungeprüft.")),
+        };
+        report.push(assess(
+            format!("iso16757.5.geometry.occurrences.{id}"), "5", "5.4",
+            subject(id, format!("geometry.objects.{id}.shape"), id, id),
+            copy("Geometry primitive occurrences", "Geometrie-Primitivvorkommen"),
+            copy(en, de), status, q_dim(0.0), q_dim(0.0), Vec::new(),
+        ));
+    }
+}
+
+#[cfg(test)]
+mod occurrence_report_tests {
+    use super::*;
+
+    #[test]
+    fn counts_are_informational_and_missing_shapes_are_unverified() {
+        let mut doc = Iso16757Snapshot::default();
+        let mut report = CheckReport::default();
+        check_geometry_occurrences(&doc, &mut report);
+        assert!(!report.checks.is_empty());
+        assert!(report.checks.iter().all(|check| check.status == CheckStatus::Info));
+        for geometry in doc.geometry.objects.values_mut() { geometry.shape = None; }
+        let mut report = CheckReport::default();
+        check_geometry_occurrences(&doc, &mut report);
+        assert!(report.checks.iter().all(|check| check.status == CheckStatus::UnverifiedBasis));
+    }
+}
 
 pub fn check_part_5(doc: &Iso16757Snapshot, report: &mut CheckReport) {
     SECTIONS.iter().for_each(|section| (section.run)(doc, report));
@@ -181,17 +227,23 @@ fn check_exchange_process(doc: &Iso16757Snapshot, report: &mut CheckReport) {
 fn check_ifc_exchange(doc: &Iso16757Snapshot, report: &mut CheckReport) {
     let count = doc.catalogue.products.len();
     let product_subject = || subject("catalogue", "catalogue.products", "Products", "Produkte");
+    let exported = helpers::export_ifc_step(&doc.catalogue);
+    let projection_subject = match &exported {
+        Err(helpers::IfcLibraryError::ManufacturerId(_)) => subject("catalogue", "catalogue.manufacturer.id", "Manufacturer identifier", "Herstellerkennung"),
+        Err(helpers::IfcLibraryError::ManufacturerName(_)) => subject("catalogue", "catalogue.manufacturer.names.preferred.text", "Manufacturer name", "Herstellername"),
+        _ => product_subject(),
+    };
     let projection = CheckResult::assess(
         "iso16757.ifc4.catalogueProjection",
         "IFC4 ADD2 TC1",
-        ClauseId::new("IFC4 ADD2 TC1", "IfcProjectLibrary", "IfcRelDeclares"),
-        product_subject(),
+        ClauseId::new("IFC4 ADD2 TC1", "IfcProject", "IfcRelDeclares"),
+        projection_subject,
         copy("IFC4 type-library projection", "Projektion als IFC4-Typbibliothek"),
     );
-    let result = match helpers::export_ifc_step(&doc.catalogue) {
+    let result = match exported {
         Ok(_) => projection.informative(q_dim(count as f64)).explanation(copy(
-            format!("The IFC4 projection contains {count} catalogue product types with their identifiers, names and class memberships. It exports eligible scalar properties and their supplied dictionary GUIDs."),
-            format!("Die IFC4-Projektion enthält {count} Katalogprodukttypen mit Kennungen, Namen und Klassenzuordnungen. Sie exportiert geeignete skalare Eigenschaften und ihre angegebenen Wörterbuch-GUIDs."),
+            format!("The catalogue project declares its type library and manufacturer. The library contains {count} product types with identifiers, names, class memberships, eligible scalar properties and supplied dictionary GUIDs."),
+            format!("Das Katalogprojekt deklariert seine Typbibliothek und den Hersteller. Die Bibliothek enthält {count} Produkttypen mit Kennungen, Namen, Klassenzuordnungen, geeigneten skalaren Eigenschaften und angegebenen Wörterbuch-GUIDs."),
         )),
         Err(error) => {
             let (en, de) = error.messages();

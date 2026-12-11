@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-neural-engine-registry",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796772670551,
+ "digest": "583e3f6fdc10fbda",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_os_kernel_neural_engine_registry",
+  "message": "cannot find module or crate `semio_framework_trace` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/📦️packages/🦀️rust/../../🧪️tests/📔️registry/variadic-signature.rs",
+  "line": 74
+ }
+}

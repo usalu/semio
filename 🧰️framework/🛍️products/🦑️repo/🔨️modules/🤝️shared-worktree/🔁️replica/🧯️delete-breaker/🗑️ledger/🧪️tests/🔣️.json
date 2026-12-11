@@ -1,0 +1,191 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "newest first across origins, ties by id, window start inclusive",
+   "nowMs": 100000000,
+   "listSinceMs": 1000,
+   "batches": [
+    {
+     "name": "old",
+     "header": {
+      "version": 1,
+      "id": "0000000000900-aaaaaa",
+      "origin": "a",
+      "wallMs": 900,
+      "count": 1,
+      "sample": [
+       "a"
+      ],
+      "machine": "m1",
+      "pid": 1,
+      "reason": "within-limits"
+     },
+     "rows": [
+      {
+       "path": "x",
+       "base": "1111111111111111111111111111111111111111111111111111111111111111",
+       "kind": "file",
+       "executable": false
+      }
+     ]
+    },
+    {
+     "name": "edge",
+     "header": {
+      "version": 1,
+      "id": "0000000001000-bbbbbb",
+      "origin": "a",
+      "wallMs": 1000,
+      "count": 1,
+      "sample": [
+       "a"
+      ],
+      "machine": "m1",
+      "pid": 1,
+      "reason": "within-limits"
+     },
+     "rows": [
+      {
+       "path": "y",
+       "base": "2222222222222222222222222222222222222222222222222222222222222222",
+       "kind": "file",
+       "executable": true
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "header": {
+      "version": 1,
+      "id": "0000000005000-cccccc",
+      "origin": "b",
+      "wallMs": 5000,
+      "count": 2,
+      "sample": [
+       "a"
+      ],
+      "reason": "intent",
+      "process": "lane",
+      "intent": "k-111111",
+      "note": "tidy",
+      "pid": 7,
+      "machine": "m1"
+     },
+     "rows": [
+      {
+       "path": "z/1",
+       "base": "3333333333333333333333333333333333333333333333333333333333333333",
+       "kind": "file",
+       "executable": false
+      },
+      {
+       "path": "z/l",
+       "base": null,
+       "kind": "link",
+       "target": "z/1"
+      }
+     ]
+    },
+    {
+     "name": "tie",
+     "header": {
+      "version": 1,
+      "id": "0000000005000-aaaaaa",
+      "origin": "c",
+      "wallMs": 5000,
+      "count": 1,
+      "sample": [
+       "a"
+      ],
+      "machine": "m1",
+      "pid": 1,
+      "reason": "within-limits"
+     },
+     "rows": [
+      {
+       "path": "w",
+       "base": "4444444444444444444444444444444444444444444444444444444444444444",
+       "kind": "file",
+       "executable": false
+      }
+     ]
+    }
+   ],
+   "listed": [
+    "0000000005000-cccccc",
+    "0000000005000-aaaaaa",
+    "0000000001000-bbbbbb"
+   ],
+   "trash": []
+  },
+  {
+   "name": "the trash keeps only the window of the last 24 hours",
+   "nowMs": 90000000,
+   "listSinceMs": 0,
+   "batches": [
+    {
+     "name": "expired",
+     "header": {
+      "version": 1,
+      "id": "0000003599999-dddddd",
+      "origin": "a",
+      "wallMs": 3599999,
+      "count": 1,
+      "sample": [
+       "a"
+      ],
+      "machine": "m1",
+      "pid": 1,
+      "reason": "within-limits"
+     },
+     "rows": [
+      {
+       "path": "x",
+       "base": "5555555555555555555555555555555555555555555555555555555555555555",
+       "kind": "file",
+       "executable": false
+      }
+     ]
+    },
+    {
+     "name": "kept",
+     "header": {
+      "version": 1,
+      "id": "0000003600000-eeeeee",
+      "origin": "a",
+      "wallMs": 3600000,
+      "count": 1,
+      "sample": [
+       "a"
+      ],
+      "machine": "m1",
+      "pid": 1,
+      "reason": "within-limits"
+     },
+     "rows": [
+      {
+       "path": "y",
+       "base": "6666666666666666666666666666666666666666666666666666666666666666",
+       "kind": "file",
+       "executable": false
+      },
+      {
+       "path": "n",
+       "base": null,
+       "kind": "file",
+       "executable": false
+      }
+     ]
+    }
+   ],
+   "listed": [
+    "0000003600000-eeeeee",
+    "0000003599999-dddddd"
+   ],
+   "trash": [
+    "6666666666666666666666666666666666666666666666666666666666666666"
+   ]
+  }
+ ]
+}

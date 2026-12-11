@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "id": "funded",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 2,
+      "items": 2,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": true
+    },
+    {
+      "id": "cancelled",
+      "cancelled": true,
+      "yielding": false,
+      "fuel": 2,
+      "items": 2,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "yield",
+      "cancelled": false,
+      "yielding": true,
+      "fuel": 2,
+      "items": 2,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "fuel",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 0,
+      "items": 2,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "items",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 2,
+      "items": 0,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "depth",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 2,
+      "items": 2,
+      "depth": 0,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "copy",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 2,
+      "items": 2,
+      "depth": 1,
+      "copy": 7,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "handoff-only-fuel",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 1,
+      "items": 2,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    },
+    {
+      "id": "handoff-only-item",
+      "cancelled": false,
+      "yielding": false,
+      "fuel": 2,
+      "items": 1,
+      "depth": 1,
+      "copy": 8,
+      "bytes": 8,
+      "accept": false
+    }
+  ]
+}

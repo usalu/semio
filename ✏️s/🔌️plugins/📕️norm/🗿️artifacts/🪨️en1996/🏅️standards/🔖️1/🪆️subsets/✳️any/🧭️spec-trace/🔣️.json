@@ -604,5 +604,116 @@
     "de": "Feuerwiderstand mit der angegebenen Isothermentiefe a_θ jeder Wand (EN 1996-1-2 3.3, Anhang C)"
    }
   }
+ ],
+ "sections": [
+  {
+   "id": "materials",
+   "specIds": [
+    "M-01",
+    "M-02",
+    "M-03",
+    "M-04",
+    "M-05",
+    "M-06",
+    "M-07"
+   ],
+   "title": {
+    "de": "Mauerwerksbaustoffe und Bemessungswerte",
+    "en": "Masonry materials and design values"
+   }
+  },
+  {
+   "id": "vertical-loads",
+   "specIds": [
+    "M-10",
+    "M-11",
+    "M-12",
+    "M-13",
+    "M-14",
+    "M-15",
+    "M-16"
+   ],
+   "title": {
+    "de": "Wände unter Vertikallasten",
+    "en": "Walls under vertical loads"
+   }
+  },
+  {
+   "id": "in-plane-shear",
+   "specIds": [
+    "M-20",
+    "M-21"
+   ],
+   "title": {
+    "de": "Schub in Wandebene und Aussteifung",
+    "en": "In-plane shear and bracing"
+   }
+  },
+  {
+   "id": "lateral-loads",
+   "specIds": [
+    "M-30",
+    "M-31",
+    "M-32",
+    "M-33",
+    "M-34"
+   ],
+   "title": {
+    "de": "Querlasten und Kellerwände",
+    "en": "Lateral loads and basement walls"
+   }
+  },
+  {
+   "id": "reinforced-masonry",
+   "specIds": [
+    "M-40",
+    "M-41",
+    "M-42",
+    "M-43"
+   ],
+   "title": {
+    "de": "Bewehrtes und eingefasstes Mauerwerk",
+    "en": "Reinforced and confined masonry"
+   }
+  },
+  {
+   "id": "detailing",
+   "specIds": [
+    "M-50",
+    "M-51",
+    "M-52",
+    "M-60",
+    "M-61",
+    "M-70"
+   ],
+   "title": {
+    "de": "Konstruktion, Dauerhaftigkeit und Stürze",
+    "en": "Detailing, durability and lintels"
+   }
+  },
+  {
+   "id": "simplified-method",
+   "specIds": [
+    "M-80",
+    "M-81",
+    "M-82",
+    "M-83"
+   ],
+   "title": {
+    "de": "Vereinfachte Bemessungsverfahren",
+    "en": "Simplified design methods"
+   }
+  },
+  {
+   "id": "fire",
+   "specIds": [
+    "M-90",
+    "M-91"
+   ],
+   "title": {
+    "de": "Feuerwiderstand",
+    "en": "Fire resistance"
+   }
+  }
  ]
 }

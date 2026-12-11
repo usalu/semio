@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-3d-transforms",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796787921915,
+ "digest": "8bb066aa9450e994",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_procedural_3d_transforms",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️transforms/📦️packages/🦀️rust/../../📥️source/🧪️laws/🦀️.rs",
+  "line": 18
+ }
+}

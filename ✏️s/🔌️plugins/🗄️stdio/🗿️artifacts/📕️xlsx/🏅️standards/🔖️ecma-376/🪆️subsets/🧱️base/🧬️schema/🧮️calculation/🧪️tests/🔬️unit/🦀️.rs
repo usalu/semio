@@ -152,6 +152,108 @@ fn formula_recalculation_fixture_matches_the_independent_formulas_library() {
 }
 
 #[test]
+fn sparse_and_mixed_ranges_match_the_independent_spreadsheet_fixture() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️streaming-ranges.json"));
+}
+
+#[test]
+fn information_functions_match_the_independent_spreadsheet_fixture() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️information.json"));
+    assert_eq!(evaluate("ISERROR(NOPE(1))"), XlsxCellValue::Empty);
+    assert_eq!(evaluate("ISNUMBER(A1:A3)"), XlsxCellValue::Empty);
+    let book = workbook_of(&[("S", &[("A1", formula("NOPE(1)")), ("A2", formula("A3")), ("B1", formula("ISBLANK(A1)")), ("B2", formula("ISNUMBER(A2)"))])]);
+    let updates = recalculate_workbook(&book);
+    assert_eq!(updates.iter().filter(|cell| Some(cell.col) == column_index("B")).map(|cell| (cell.row, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, XlsxCellValue::Boolean(false))]);
+}
+
+#[test]
+fn information_arrays_match_the_independent_spreadsheet_fixture() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️information.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut book = fixture_workbook(case);
+        let mut arrays = Vec::new();
+        let mut expected = Vec::new();
+        for (sheet, output) in case["sheets"].as_array().unwrap().iter().zip(&mut book.sheets) {
+            for array in sheet["arrays"].as_array().unwrap() {
+                let (first, last) = array["range"].as_str().unwrap().split_once(':').unwrap();
+                let (first, last) = (cell_of(first, None).unwrap(), cell_of(last, None).unwrap());
+                let expression = array["formula"].as_str().unwrap().strip_prefix('=').unwrap();
+                output.cells.push(XlsxCell { row: first.row, col: first.col, value: formula(expression) });
+                arrays.push(XlsxArrayFormulaRange { sheet: output.name.clone(), first_row: first.row, first_col: first.col, last_row: last.row, last_col: last.col, unchanged: false });
+                expected.push(array["expected"].as_array().unwrap().iter().map(expected_cache).collect::<Vec<_>>());
+            }
+        }
+        for (index, expected) in expected.into_iter().enumerate() {
+            assert_eq!(evaluate_array_formula_after_edit(&book, &book, &[], &[], &arrays, index), Some(expected), "array {index}");
+        }
+    }
+}
+
+#[test]
+fn information_functions_refresh_after_type_or_error_changes() {
+    let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(XlsxCellValue::Boolean(value))) };
+    let before = workbook_of(&[("S", &[("A1", number(1.0)), ("B1", cached("ISNUMBER(A1)", true)), ("B2", cached("ISERROR(A1)", false)), ("B3", cached("ISBLANK(A2)", true))])]);
+    let mut after = before.clone();
+    after.sheets[0].cells.iter_mut().find(|cell| cell.row == 1 && Some(cell.col) == column_index("A")).unwrap().value = XlsxCellValue::Error("#N/A".into());
+    let mut a2 = cell_of("A2", None).unwrap(); a2.value = XlsxCellValue::InlineString(String::new()); after.sheets[0].cells.push(a2);
+    let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+    assert!(!incomplete);
+    assert_eq!(updates.iter().map(|cell| (cell.row, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, Some(XlsxCellValue::Boolean(false))), (2, Some(XlsxCellValue::Boolean(true))), (3, Some(XlsxCellValue::Boolean(false)))]);
+}
+
+#[test]
+fn rank_functions_match_the_independent_spreadsheet_fixture() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️rank.json"));
+    let error = XlsxCellValue::Error("#NUM!".into());
+    assert_eq!(evaluate("LARGE(A1:A3,0)"), error);
+    assert_eq!(evaluate("SMALL(A1:A3,3)"), error);
+    assert_eq!(evaluate("SMALL(B1:B2,1)"), error);
+    assert_eq!(evaluate("LARGE(A1:A3,-1)"), error);
+    assert_eq!(evaluate(r#"LARGE(A1:A3,"bad")"#), XlsxCellValue::Error("#VALUE!".into()));
+    assert_eq!(evaluate(r#"LARGE("5",1)"#), XlsxCellValue::Empty);
+    assert_eq!(evaluate(r#"SMALL(A1:A3,"1")"#), XlsxCellValue::Empty);
+    assert_eq!(evaluate("LARGE(TRUE,1)"), XlsxCellValue::Empty);
+}
+
+#[test]
+fn rank_functions_refresh_after_data_or_rank_edits() {
+    let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(number(value))) };
+    let before = workbook_of(&[("S", &[("A1", number(1.0)), ("A2", number(3.0)), ("A3", number(7.0)), ("C1", number(2.0)), ("B1", cached("LARGE(A1:A3,C1)", 3.0)), ("B2", cached("B1*2", 6.0))])]);
+    for (column, row, value, expected) in [("A", 2, 9.0, 7.0), ("C", 1, 1.0, 7.0)] {
+        let mut after = before.clone();
+        after.sheets[0].cells.iter_mut().find(|cell| cell.row == row && Some(cell.col) == column_index(column)).unwrap().value = number(value);
+        let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+        assert!(!incomplete);
+        assert_eq!(updates.iter().map(|cell| (cell.row, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, Some(number(expected))), (2, Some(number(expected * 2.0)))]);
+    }
+}
+
+#[test]
+fn median_matches_the_independent_spreadsheet_fixture() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️median.json"));
+    assert_eq!(evaluate("MEDIAN(1E-100,3E-100)"), number(2e-100));
+}
+
+#[test]
+fn median_ignores_nonnumeric_references_and_counts_zero() {
+    let book = workbook_of(&[("S", &[("A1", number(0.0)), ("A2", XlsxCellValue::Boolean(true)), ("A3", XlsxCellValue::InlineString("text".into())), ("A4", number(4.0)), ("B1", formula("MEDIAN(A1:A4)")), ("B2", formula("MEDIAN(A2:A3)"))])]);
+    let updates = recalculate_workbook(&book);
+    assert_eq!(updates.iter().map(|cell| cell.cached.clone()).collect::<Vec<_>>(), vec![number(2.0), XlsxCellValue::Error("#NUM!".into())]);
+}
+
+#[test]
+fn median_recalculates_transitive_dependents_after_cell_edit() {
+    let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(number(value))) };
+    let before = workbook_of(&[("S", &[("A1", number(1.0)), ("A2", number(3.0)), ("A3", number(7.0)), ("B1", cached("MEDIAN(A1:A3)", 3.0)), ("B2", cached("B1*2", 6.0))])]);
+    let mut after = before.clone();
+    after.sheets[0].cells.iter_mut().find(|cell| cell.row == 2 && Some(cell.col) == column_index("A")).unwrap().value = number(9.0);
+    let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+    assert!(!incomplete);
+    assert_eq!(updates.iter().map(|cell| (cell.row, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, Some(number(7.0))), (2, Some(number(14.0)))]);
+}
+
+#[test]
 fn formula_sheet_span_recalculates_across_the_current_sheet_order() {
     let input = include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📚️sheet-span.json");
     assert_formula_fixture(input);
@@ -211,15 +313,15 @@ fn cyclic_and_relative_defined_names_remain_unresolved() {
 }
 
 #[test]
-fn changing_a_defined_name_invalidates_an_unsupported_formula_and_its_consumer() {
+fn changing_a_defined_name_recalculates_median_and_its_consumer() {
     let book = workbook_of(&[("S", &[("A2", number(3.0)), ("A3", number(5.0)), ("B1", XlsxCellValue::Formula { expr: "MEDIAN(Source)".into(), cached: Some(Box::new(number(3.0))) }), ("B2", XlsxCellValue::Formula { expr: "B1+1".into(), cached: Some(Box::new(number(4.0))) })])]);
     let name = |expression: &str| XlsxDefinedName { name: "Source".into(), local_sheet: None, expression: expression.into() };
     let before = vec![name("S!$A$2")];
     assert!(recalculate_after_edit(&book, &book, &before, &before).0.is_empty());
     let (changes, incomplete) = recalculate_after_edit(&book, &book, &before, &[name("S!$A$3")]);
-    assert!(incomplete);
+    assert!(!incomplete);
     let column = column_index("B").unwrap();
-    assert_eq!(changes.iter().map(|cell| (cell.row, cell.col, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, column, None), (2, column, None)]);
+    assert_eq!(changes.iter().map(|cell| (cell.row, cell.col, cell.cached.clone())).collect::<Vec<_>>(), vec![(1, column, Some(number(5.0))), (2, column, Some(number(6.0)))]);
 }
 
 #[test]
@@ -243,11 +345,40 @@ fn deeply_chained_unsupported_dependencies_are_conservatively_invalidated() {
     let first = column_index("A").unwrap();
     let last = column_index("Z").unwrap();
     let mut cells: Vec<_> = (1..=130).map(|row| XlsxCell { row, col: first, value: if row == 130 { number(1.0) } else { XlsxCellValue::Formula { expr: format!("A{}", row + 1), cached: Some(Box::new(number(1.0))) } } }).collect();
-    cells.push(XlsxCell { row: 1, col: last, value: XlsxCellValue::Formula { expr: "MEDIAN(A1)".into(), cached: Some(Box::new(number(1.0))) } });
+    cells.push(XlsxCell { row: 1, col: last, value: XlsxCellValue::Formula { expr: "STDEV(A1)".into(), cached: Some(Box::new(number(1.0))) } });
     book.sheets.push(XlsxSheet { name: "S".into(), cells });
     let (changes, incomplete) = recalculate_after_edit(&book, &book, &[], &[]);
     assert!(incomplete);
     assert!(changes.iter().any(|cell| cell.row == 1 && cell.col == last && cell.cached.is_none()));
+}
+
+#[test]
+fn sparse_range_dependencies_refresh_only_after_an_inside_edit() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{XlsxArrayFormulaRange, affected_array_formulas};
+    let input = include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️array-dependencies.json");
+    let fixture: serde_json::Value = serde_json::from_str(input).unwrap();
+    let sheet = fixture["sheet"].as_str().unwrap();
+    let (first, last) = fixture["array"].as_str().unwrap().split_once(':').unwrap();
+    let start = cell_of(first, None).unwrap();
+    let end = cell_of(last, None).unwrap();
+    let mut source: Vec<_> = fixture["before"].as_object().unwrap().iter().map(|(address, value)| (address.as_str(), number(value.as_f64().unwrap()))).collect();
+    let cached = fixture["beforeResult"].as_array().unwrap();
+    source.push((first, XlsxCellValue::Formula { expr: fixture["formula"].as_str().unwrap().into(), cached: Some(Box::new(number(cached[0].as_f64().unwrap()))) }));
+    let mut before = workbook_of(&[(sheet, &source)]);
+    for (offset, value) in cached.iter().enumerate().skip(1) {
+        before.sheets[0].cells.push(XlsxCell { row: start.row + offset as u32, col: start.col, value: number(value.as_f64().unwrap()) });
+    }
+    let group = XlsxArrayFormulaRange { sheet: sheet.into(), first_row: start.row, first_col: start.col, last_row: end.row, last_col: end.col, unchanged: true };
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut after = before.clone();
+        let mut cell = cell_of(case["address"].as_str().unwrap(), None).unwrap();
+        after.sheets[0].cells.retain(|stored| (stored.row, stored.col) != (cell.row, cell.col));
+        if let Some(value) = case["value"].as_f64() {
+            cell.value = number(value);
+            after.sheets[0].cells.push(cell);
+        }
+        assert_eq!(affected_array_formulas(&before, &after, &[], &[], std::slice::from_ref(&group)), if case["affected"].as_bool().unwrap() { vec![0] } else { vec![] }, "{}", case["id"]);
+    }
 }
 
 #[test]
@@ -282,11 +413,24 @@ fn array_evaluator_refuses_partial_shapes_and_unsupported_or_recursive_expressio
     use semio_s_artifact_stdio_xlsx_base_calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
     let before = array_evaluation_fixture();
     let group = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: true };
-    for formula in ["A2:A3*2", "A2:A4+SUM(A2:A4)", "A2:A4*B2:B4", "2*3"] {
+    for formula in ["A2:A3*2", "A2:A4+SUM(A2:A4)", "A2:A4*B2:B4"] {
         let mut after = before.clone();
         if let XlsxCellValue::Formula { expr, .. } = &mut after.sheets[0].cells[3].value { *expr = formula.into(); }
         assert!(evaluate_array_formula_after_edit(&before, &after, &[], &[], &[group.clone()], 0).is_none(), "{formula}");
     }
+}
+
+#[test]
+fn a_scalar_array_formula_broadcasts_to_the_rectangle() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../✏️editor/🧪️tests/🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
+    let before = array_evaluation_fixture();
+    let mut after = before.clone();
+    let XlsxCellValue::Formula { expr, .. } = &mut after.sheets[0].cells[3].value else { panic!("missing array formula anchor") };
+    *expr = fixture["formula"].as_str().unwrap().strip_prefix('=').unwrap().to_owned();
+    let group = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: false };
+    let expected = fixture["constantCachedValues"].as_array().unwrap().iter().map(|value| number(value.as_f64().unwrap())).collect();
+    assert_eq!(evaluate_array_formula_after_edit(&before, &after, &[], &[], &[group], 0), Some(expected));
 }
 
 #[test]
@@ -300,3 +444,87 @@ fn round_extreme_precision_matches_independent_fixture() {
 
 #[path = "../🦀️.rs"]
 mod array_calculation_laws;
+
+#[test]
+fn calculation_cursor_matches_cold_calculation_and_independent_fixtures() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{XlsxCalculationCursor, XlsxCalculationIndex, XlsxCalculationStep, XlsxArrayFormulaRange, affected_array_formula_evaluations};
+    let input = include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🔣️.json");
+    let fixture: serde_json::Value = serde_json::from_str(input).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let book = fixture_workbook(case);
+        let expected = recalculate_after_edit(&book, &book, &[], &[]);
+        let mut index = XlsxCalculationIndex::new(&book, &book);
+        while !index.is_complete() { index.advance(); }
+        let mut cursor = XlsxCalculationCursor::after_edit(index, &[], &[], &[], &[], false).unwrap();
+        let mut updates = Vec::new();
+        let mut incomplete = false;
+        loop {
+            match cursor.advance() {
+                XlsxCalculationStep::Scalar { update, incomplete: missing } => { updates.extend(update); incomplete |= missing; }
+                XlsxCalculationStep::Skipped => {},
+                XlsxCalculationStep::Complete => break,
+                _ => panic!("scalar cursor returned an array"),
+            }
+        }
+        assert_eq!((updates, incomplete), expected, "{}", case["id"]);
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../✏️editor/🧪️tests/🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
+    let before = array_evaluation_fixture();
+    let mut after = before.clone();
+    let XlsxCellValue::Formula { expr, .. } = &mut after.sheets[0].cells[3].value else { panic!("missing array anchor") };
+    *expr = fixture["formula"].as_str().unwrap().strip_prefix('=').unwrap().to_owned();
+    let group = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: false };
+    let groups = [group];
+    let expected = affected_array_formula_evaluations(&before, &after, &[], &[], &groups).collect::<Vec<_>>();
+    let mut index = XlsxCalculationIndex::new(&before, &after);
+    while !index.is_complete() { index.advance(); }
+    let mut cursor = XlsxCalculationCursor::after_edit(index, &[], &[], &groups, &[], true).unwrap();
+    let mut actual = Vec::new();
+    loop {
+        match cursor.advance() {
+            XlsxCalculationStep::Array { index, cache } => actual.push((index, cache)),
+            XlsxCalculationStep::Skipped => {},
+            XlsxCalculationStep::Complete => break,
+            _ => panic!("array cursor returned a scalar"),
+        }
+    }
+    assert_eq!(actual, expected);
+    let cache = fixture["constantCachedValues"].as_array().unwrap().iter().map(|value| number(value.as_f64().unwrap())).collect::<Vec<_>>();
+    assert_eq!(actual, vec![(0, Some(cache))]);
+}
+
+#[test]
+fn countblank_matches_independent_sparse_fixture() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📊️countblank.json"));
+}
+
+#[test]
+fn countblank_refreshes_dependents_and_propagates_unresolved_values() {
+    let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(number(value))) };
+    let before = workbook_of(&[("S", &[("A1", number(0.0)), ("B1", cached("COUNTBLANK(A1:A3)", 2.0)), ("C1", cached("B1*2", 4.0))])]);
+    let mut after = before.clone();
+    after.sheets[0].cells[0].value = XlsxCellValue::InlineString(String::new());
+    let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+    assert!(!incomplete);
+    assert_eq!(updates.iter().map(|cell| cell.cached.clone()).collect::<Vec<_>>(), vec![Some(number(3.0)), Some(number(6.0))]);
+    after.sheets[0].cells[0].value = formula("NOPE(1)");
+    let (updates, incomplete) = recalculate_after_edit(&before, &after, &[], &[]);
+    assert!(incomplete);
+    assert!(updates.iter().any(|cell| cell.col == 1 && cell.cached.is_none()));
+    assert!(updates.iter().any(|cell| cell.col == 2 && cell.cached.is_none()));
+}
+
+#[test]
+fn countblank_respects_array_cache_ownership() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{recalculate_after_edit_with_refreshed_arrays, XlsxArrayFormulaRange};
+    let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(value)) };
+    let book = workbook_of(&[("S", &[("B2", cached("\"\"", XlsxCellValue::InlineString(String::new()))), ("B3", number(0.0)), ("B4", number(7.0)), ("C1", cached("COUNTBLANK(B2:B4)", number(9.0)))])]);
+    let mut group = XlsxArrayFormulaRange { sheet: "S".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: true };
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group.clone()], &[]);
+    assert!(!incomplete && affected.is_empty());
+    assert_eq!(updates.iter().find(|cell| cell.col == 2).unwrap().cached, Some(number(1.0)));
+    group.unchanged = false;
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group], &[]);
+    assert!(incomplete && affected == vec![0]);
+    assert_eq!(updates.iter().find(|cell| cell.col == 2).unwrap().cached, None);
+}

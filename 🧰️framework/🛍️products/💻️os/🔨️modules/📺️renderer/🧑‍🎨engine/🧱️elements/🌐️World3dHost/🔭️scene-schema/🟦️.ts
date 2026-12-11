@@ -410,6 +410,14 @@ export function worldCameraPoseApproxEqual(a: WorldCameraState, b: WorldCameraSt
   return vectorClose(a.position, b.position) && vectorClose(a.target, b.target) && Math.abs(a.zoom - b.zoom) <= epsilon;
 }
 
+/** 🎥️ Whether `next` is a camera the guest does not already hold: a pose and projection that match the last dispatched
+ * (or, before any dispatch, the scene's own) camera is a click or a nudge that moved nothing, so persisting it would
+ * publish an identical window config for no reason. */
+export function shouldDispatchWorldCamera(next: WorldCameraState, baseline: WorldCameraState | null | undefined): boolean {
+  if (!baseline) return true;
+  return !worldCameraPoseApproxEqual(next, baseline) || JSON.stringify(next.projectionSpec ?? null) !== JSON.stringify(baseline.projectionSpec ?? null);
+}
+
 /** 📸️ Compact DOM mirror of one camera pose — rounds every component to
  * {@link WORLD_CAMERA_DOM_PRECISION} decimals so an unchanged pose re-renders to a byte-identical string and a
  * headless probe can diff orbit/pan/zoom without a pixel compare. Deliberately pose-only (no projection spec

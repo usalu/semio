@@ -26,7 +26,8 @@
           "tiltDeg": 90.0,
           "gValue": 0.6,
           "fc": 1.0,
-          "adjacency": "Outdoor"
+          "adjacency": "Outdoor",
+          "transparentAreaRatio": null
         }
       }
     ],

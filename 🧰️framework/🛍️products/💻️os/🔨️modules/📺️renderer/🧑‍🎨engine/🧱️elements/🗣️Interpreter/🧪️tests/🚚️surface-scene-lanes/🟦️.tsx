@@ -465,6 +465,21 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(canvas2dSceneFromLanes(spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
     });
 
+    it("admits only matching layer and source text for a raster scene", () => {
+      const { spine, laneTexts } = canvas2dContract.roundTrip;
+      const contents = Object.entries(laneTexts);
+      for (const [key, text] of contents.filter(([key]) => key.endsWith(".layers") || key.endsWith(".rasterSources"))) {
+        const superseded = text.replace("asset:seal", "asset:dead");
+        expect(utf8ByteLength(superseded)).toBe(utf8ByteLength(text));
+        for (const authored of [superseded, text.slice(0, -1), text]) {
+          surfaceSceneLaneCache.clear();
+          const { store, record } = surfaceWithLanes({ ...laneTexts, [key]: authored }, "canvas-2d", canvas2dContract.schema);
+          const collected = canvas2dSurfaceLaneTexts(record, store.getState(), spine.lanes);
+          expect(collected.get(key)).toBe(authored === text ? text : undefined);
+        }
+      }
+    });
+
     it("restores every diagram layer from a payload larger than the surface doc", () => {
       const { layerJson, count, reference } = canvas2dContract.largeLayers;
       const payload = `[${Array<string>(count).fill(layerJson).join(",")}]`;

@@ -1,4 +1,4 @@
-"""Independent oracle of the DIN EN 16798 scene diagrams: closed forms of EN 16798-1 Annex B.2 (adaptive bands), Tables B.6 to B.9 and NA.9 (ventilation rate, CO2). Reads {"zones":[...]} on stdin, prints {"ok": bool, "errors": [...]}."""
+"""Independent oracle of the DIN EN 16798 scene diagrams: closed forms of EN 16798-1 Annex B.2 and NA.4.1 (comfort bands), Tables B.6 to B.9 and NA.9 (ventilation rate, CO2). Reads {"zones":[...]} on stdin, prints {"ok": bool, "errors": [...]}."""
 import json
 import sys
 
@@ -47,9 +47,16 @@ def check(zone):
     errors = []
     cat = zone["category"]
     for low, high in zip(zone["lower"], zone["upper"]):
-        centre = 0.33 * low[0] + 18.8
-        if not (close(low[1], centre - 1.0 - ADAPTIVE_UPPER_OFFSET[cat]) and close(high[1], centre + ADAPTIVE_UPPER_OFFSET[cat])):
-            errors.append(f"adaptive band at {low[0]}")
+        if zone["annex"] == "de":
+            x = low[0]
+            centre = 22.0 if x <= 16.0 else (26.0 if x >= 32.0 else 22.0 + (x - 16.0) / 4.0)
+            lower, upper = centre - 2.0, centre + 2.0
+        else:
+            centre = 0.33 * low[0] + 18.8
+            upper_offset = ADAPTIVE_UPPER_OFFSET[cat]
+            lower, upper = centre - 1.0 - upper_offset, centre + upper_offset
+        if not (close(low[0], high[0]) and close(low[1], lower) and close(high[1], upper)):
+            errors.append(f"comfort band at {low[0]}")
     expected = {c: v for c in range(1, 5) if (v := design_rates(zone, c)) is not None}
     reported = dict(zip(zone["ventilation_categories"], zone["ventilation_totals"]))
     if expected.keys() != reported.keys() or any(not close(v, reported[c]) for c, v in expected.items()):

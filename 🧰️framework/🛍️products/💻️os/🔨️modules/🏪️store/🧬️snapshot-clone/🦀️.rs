@@ -5,6 +5,7 @@ use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ArtifactStoreOne
 use semio_os_store_canonical_json::ArtifactCanonicalJson;
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 use semio_os_store_one_item_publication::native_source::pay;
+pub use semio_os_store_one_item_publication::native_source::{take_seal_traversal_costs, take_seal_windows, SealTraversalCost};
 use semio_os_store_one_item_publication::batch_digest::{ArtifactStoreBatchDigest, admit_artifact_batch_digest};
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory, RetainedAllocationEffect, OriginalRetirementPoll, RetirementDemand, RetirementPollExit};
 use semio_os_store_one_item_publication::{ArtifactStoreOneItemLiveAuthority, ArtifactStoreOneItemPreparation, ArtifactStoreOneItemPreparationFactory, ArtifactStoreOneItemPreparationRequest, ArtifactStoreOneItemPrepared};
@@ -211,6 +212,44 @@ enum RetainedClonePreparationPhase {
     Seal,
     RecordForeignStepPresence,
     Prepared,
+}
+
+thread_local! {
+    static LAST_SEAL_BYTES: std::cell::Cell<(u64, u64, u32)> = const { std::cell::Cell::new((0, 0, 0)) };
+}
+
+/// 🔬️ The canonical byte length, completed receipt bytes and sealing turns the last sealed edit reported.
+pub fn take_last_seal_bytes() -> (u64, u64, u32) {
+    LAST_SEAL_BYTES.with(|last| last.replace((0, 0, 0)))
+}
+
+/// 🔬️ What one preparation phase spent: advances taken and the retained copying their receipts paid.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PreparationPhaseCost {
+    pub advances: u64,
+    pub copied_items: usize,
+    pub copied_bytes: usize,
+}
+
+const PREPARATION_PHASES: [&str; 15] = ["source", "mutation-source", "clone-cursor", "edit-cursor", "clone", "take-clone", "handoff-clone", "close-clone", "edit", "foreign-step-presence", "close-edit", "build", "seal", "record-foreign-step-presence", "prepared"];
+
+thread_local! {
+    static PREPARATION_PHASE_COSTS: std::cell::RefCell<[PreparationPhaseCost; 15]> = const { std::cell::RefCell::new([PreparationPhaseCost { advances: 0, copied_items: 0, copied_bytes: 0 }; 15]) };
+}
+
+fn note_preparation_phase(phase: RetainedClonePreparationPhase, progress: RetainedCloneProgress) {
+    PREPARATION_PHASE_COSTS.with(|costs| {
+        let mut costs = costs.borrow_mut();
+        let slot = &mut costs[phase as usize];
+        slot.advances += 1;
+        slot.copied_items += progress.copied_items;
+        slot.copied_bytes += progress.copied_bytes;
+    });
+}
+
+/// 🔬️ Drains this thread's per-phase preparation cost table.
+pub fn take_preparation_phase_costs() -> Vec<(&'static str, PreparationPhaseCost)> {
+    PREPARATION_PHASE_COSTS.with(|costs| std::mem::replace(&mut *costs.borrow_mut(), [PreparationPhaseCost::default(); 15]).into_iter().enumerate().filter(|(_, cost)| cost.advances != 0).map(|(index, cost)| (PREPARATION_PHASES[index], cost)).collect())
 }
 
 struct RetainedClonePreparation<P: RetainedClone, M: RetireOwned + Sync, E: RetainedCloneEdit<P, M>> {
@@ -423,6 +462,7 @@ impl<P: RetainedClone, M: ArtifactCanonicalJsonTree + RetireOwned + Sync, E: Ret
                 let result=sealer.advance(grant,receiving);
                 self.last_work=sealer.last_turn_work();
                 let receipt=sealer.ownership_progress();
+                LAST_SEAL_BYTES.with(|last|last.set((sealer.canonical_bytes,sealer.completed_bytes,sealer.turns)));
                 self.ownership=receipt;
                 admit_retained_clone_progress(clone_grant,receipt,"retained clone preparation original canonical source").map_err(|error|error.with_retained_progress(receipt))?;
                 self.charge_footprint(receipt,"retained clone original canonical source exceeded admitted footprint")?;
@@ -685,6 +725,7 @@ where
                 Err(error) => { self.cancelled = true; return Err(error.into()); }
             }
         }
+        let phase_before=self.phase;
         let before=receiving.actual_work();
         let result=if self.phase==RetainedClonePreparationPhase::Seal{self.seal_turn(grant,receiving)}else{
             let demand=if self.phase==RetainedClonePreparationPhase::Edit{self.edit_cursor.as_ref().ok_or_else(||ValueError::invariant("original editor cursor is absent"))?.next_work_demand(self.source.as_ref().ok_or_else(||ValueError::invariant("original edit source is absent"))?.borrow(),self.copied.as_ref().ok_or_else(||ValueError::invariant("original post is absent"))?,self.mutation.as_ref().ok_or_else(||ValueError::invariant("original mutation source is absent"))?.borrow(),body)?}else{self.preparation_work_demand(body,grant.maximum_copy_bytes)?.max(1)};
@@ -696,6 +737,7 @@ where
         };
         let observed=u64::try_from(receiving.actual_work().saturating_sub(before)).unwrap_or(u64::MAX);let coordinated=result.as_ref().is_ok_and(|step|step.ownership_progress()!=Default::default());
         self.last_work=semio_os_store_one_item::original_one_item_turn_work(self.last_work,observed,coordinated)?;
+        note_preparation_phase(phase_before,match &result{Ok(step)=>step.ownership_progress(),Err(error)=>error.retained_progress()});
         match result {
             Ok(step)=>Ok(step),
             Err(error)=>{self.cancelled=true;if error.retained_progress()!=Default::default(){self.ownership=error.retained_progress();}Err(error.with_retained_progress(self.ownership).into())}

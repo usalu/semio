@@ -1,0 +1,4 @@
+[
+  { "name": "a relative workspace link at a different depth", "target": "workspace", "copiedReadable": false },
+  { "name": "an absolute target inside the retiring image", "target": "image", "copiedReadable": true }
+]

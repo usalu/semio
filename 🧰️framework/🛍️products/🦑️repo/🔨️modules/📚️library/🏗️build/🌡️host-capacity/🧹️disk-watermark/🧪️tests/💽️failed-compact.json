@@ -1,0 +1,1 @@
+[{"name":"failed compact then host","ticks":[0,15000,30000,45000],"exitCode":1,"scopes":["compact","host","compact","host"]}]

@@ -529,5 +529,6 @@
       "ultimateStrain": 0.15
     }
   ],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

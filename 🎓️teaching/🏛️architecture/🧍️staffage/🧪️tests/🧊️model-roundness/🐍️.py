@@ -1,18 +1,34 @@
-"""⭕️ Oracle of the roundness of the tessellated solids: numpy and trimesh recompute the segments of the rule and measure, on the very triangles and normals the kernel produced, how round each mesh is.
+"""⭕️ Oracle of the roundness of the tessellated solids: numpy and trimesh recompute the segments of the rule and measure, on the very triangles and normals the kernel produced (the raw bytes of the subject run), how round each mesh is.
 
-Input: the path of a JSON document `{"meshes": [{"name", "kind": "cylinder" | "sphere" | "capsule" | "loft" | "revolved", "radiusM", "lengthM", "chordM", "featureM", "minSegments", "maxSegments", "roundSegments", "positions", "normals", "indices"}]}`; every mesh is about the Y axis from y = 0.
-Output: JSON `{name: {"expectedSegments", "meridians", "gapM", "normalErrorDeg", "hardRim", "triangles"}}`:
-- `expectedSegments`: min(maxSegments, max(minSegments, ceil(pi / acos(1 - chordM / radiusM)), roundSegments when radiusM > featureM));
-- `meridians`: the distinct azimuths about the axis of the vertices off the axis (trimesh vertices);
-- `gapM`: the radius minus the smallest distance from the axis (sphere: from the centre) of the face centres and edge midpoints of the round surface (trimesh `triangles_center`, `edges_unique`, `face_normals`); `kind` "revolved" measures none;
-- `normalErrorDeg`: the largest angle between a vertex normal of the round surface and the analytic normal;
-- `hardRim`: the vertices of the rims (y = 0 or y = length at the full radius) whose normal is axial."""
+The subject states what the rule claims for every mesh; this oracle counts the meridians (trimesh vertices), measures the gap between the mesh and the analytic circle or sphere (trimesh `triangles_center`, `edges_unique`, `face_normals`), the angle between every vertex normal and the analytic normal and the hard rim vertices, and answers every check of the scenarios as a measured fact.
+
+@see https://trimesh.org/trimesh.base.html
+@see ./🥒️.feature
+"""
 import json
 import math
-import sys
+from pathlib import Path
 
 import numpy as np
 import trimesh
+
+from semio_repo_test import Adapter, Outcome
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+VECTORS = json.loads((ROOT / "🧫️fixtures/🧊️model-roundness/🔣️.json").read_text(encoding="utf-8"))
+RULE = VECTORS["rule"]
+
+
+def r9(value):
+    return float("%.9g" % value)
+
+
+def feature(scale):
+    return RULE["paperFeatureMm"] * scale / 1000
+
+
+def raw(ctx):
+    return json.loads(ctx.subject_raw_bytes("typescript").decode("utf-8"))
 
 
 def measure(entry):
@@ -58,5 +74,95 @@ def measure(entry):
     return out
 
 
-document = json.load(open(sys.argv[1], encoding="utf-8"))
-json.dump({entry["name"]: measure(entry) for entry in document["meshes"]}, sys.stdout)
+def quality_rule(ctx):
+    projection = {}
+    for asset in VECTORS["assets"]:
+        scales = {}
+        chords = []
+        for scale in VECTORS["scales"]:
+            chord = min(asset["largestM"] * max(scale, RULE["referenceScale"]) / (RULE["referenceScale"] * RULE["largestPerChord"]), RULE["chordPerFeature"] * feature(scale))
+            chords.append(chord)
+            scales[str(scale)] = {"chordM": r9(chord), "minSegments": RULE["minSegments"], "maxSegments": RULE["maxSegments"][str(scale)], "roundRadiusM": r9(feature(scale)), "roundSegments": RULE["roundSegments"]}
+        projection[asset["name"]] = {"scales": scales, "chordsNonDecreasing": chords == sorted(chords)}
+    return Outcome(projection)
+
+
+def round_solids(ctx):
+    projection = {}
+    for entry in raw(ctx)["meshes"]:
+        m = measure(entry)
+        r = entry["radiusM"]
+        sagitta = r * (1 - math.cos(math.pi / m["expectedSegments"]))
+        capped = m["expectedSegments"] == entry["maxSegments"]
+        limit = (sagitta if capped else min(sagitta, entry["chordM"])) * (2.05 if entry["kind"] == "sphere" else 1)
+        within = m["expectedSegments"] <= entry["minSegments"] or m["gapM"] <= limit * (1 + 1e-6) + 1e-12
+        round_floor = r <= entry["featureM"] or m["meridians"] >= min(entry["roundSegments"], entry["maxSegments"])
+        projection[entry["name"]] = {
+            "segments": m["meridians"],
+            "triangles": m["triangles"],
+            "meridiansEqualRule": m["meridians"] == m["expectedSegments"],
+            "atLeastRound": bool(round_floor and m["meridians"] >= entry["minSegments"]),
+            "gapWithinLimit": bool(within),
+            "gapPositive": m["gapM"] > 0,
+            "gapBelowMinBound": bool(m["gapM"] <= r * (1 - math.cos(math.pi / entry["minSegments"])) * 2.05),
+            "normalSmooth": m["normalErrorDeg"] < 0.01,
+            "hardRim": m["hardRim"],
+        }
+    return Outcome(projection)
+
+
+def coarser_triangles(ctx):
+    document = raw(ctx)
+    counts = {entry["name"]: measure(entry)["triangles"] for entry in document["meshes"]}
+    projection = {}
+    for asset in VECTORS["assets"]:
+        for radius in VECTORS["radiiM"]:
+            for kind in VECTORS["kinds"]:
+                series = [counts["%s/1:%s/%s/%s" % (asset["name"], scale, kind, json.dumps(radius))] for scale in VECTORS["scales"]]
+                projection["%s/%s/%s" % (asset["name"], kind, json.dumps(radius))] = {"trianglesNonIncreasing": all(b <= a for a, b in zip(series, series[1:])), "counts": series}
+    return Outcome(projection)
+
+
+def marker_triangles(ctx):
+    document = raw(ctx)
+    by_name = {entry["name"]: entry for entry in document["meshes"]}
+    projection = {}
+    for size in document["markerSizes"]:
+        scales = document["markerScales"]
+        chords = [by_name["m/%s/%s/%s" % (json.dumps(size), scale, VECTORS["kinds"][0])]["chordM"] for scale in scales]
+        monotone = {}
+        for kind in VECTORS["kinds"]:
+            series = [measure(by_name["m/%s/%s/%s" % (json.dumps(size), scale, kind)])["triangles"] for scale in scales]
+            monotone[kind] = all(b <= a for a, b in zip(series, series[1:]))
+        spheres = []
+        for scale in scales:
+            entry = by_name["m/%s/%s/sphere" % (json.dumps(size), scale)]
+            ratio = min(1.0, entry["chordM"] / entry["radiusM"])
+            by_chord = entry["minSegments"] if ratio >= 1 else math.ceil(math.pi / math.acos(1 - ratio))
+            n = min(entry["maxSegments"], max(entry["minSegments"], by_chord, entry["roundSegments"] if entry["radiusM"] > entry["featureM"] else 0))
+            spheres.append(2 * n * (math.ceil(n / 2) - 1))
+        projection[json.dumps(size)] = {"chordsNonDecreasing": chords == sorted(chords), "trianglesNonIncreasing": monotone, "sphereTriangles": spheres, "markerKeepsFinest": (max(spheres) == spheres[0]) if size >= 0.1 else None}
+    return Outcome(projection)
+
+
+def catalog_meridians(ctx):
+    projection = {}
+    for run in raw(ctx)["runs"]:
+        large = set(run["large"])
+        rows = {}
+        for entry in run["meshes"]:
+            m = measure(entry)
+            rows[entry["name"]] = {"segments": m["meridians"], "meridiansEqualRule": m["meridians"] == m["expectedSegments"], "largeAtLeastRound": entry["name"] not in large or m["meridians"] >= entry["roundSegments"]}
+        projection[run["folder"]] = rows
+    return Outcome(projection)
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("quality-rule", quality_rule)
+        .oracle("round-solids", round_solids)
+        .oracle("coarser-triangles", coarser_triangles)
+        .oracle("marker-triangles", marker_triangles)
+        .oracle("catalog-meridians", catalog_meridians)
+    )

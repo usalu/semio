@@ -77,18 +77,28 @@ export function sectionMarker(viewpoint: "elevation" | "front" | "plan", plane: 
   };
 }
 
+/** 🔄️ The marker with its viewing arrows turned round, for a section that retains the near half (`retained: "near"`). */
+export function nearMarker(marker: SectionMarker): SectionMarker {
+  const turned = (tail: Vec, head: Vec): readonly [Vec, Vec] => [tail, { x: 2 * tail.x - head.x, y: 2 * tail.y - head.y }];
+  return { ...marker, arrows: [turned(...marker.arrows[0]), turned(...marker.arrows[1])] };
+}
+
+/** ✏️ Draws one cut-line marker into the annotations layer under the item ids `<id>:line`, `:end-n`, `:arrow-n` and `:letter-n`; the letters are those of `section.label` in the language of the drawing; `near` turns the viewing arrows round (the section retains the near half). */
+export function drawSectionMarker(canvas: Canvas, ctx: Ctx, id: string, viewpoint: "elevation" | "front" | "plan", section: ViewSection, bounds: Parameters<typeof sectionMarker>[3], near = false): void {
+  const ink = ctx.colours.ink;
+  const placed = sectionMarker(viewpoint, section.plane, ctx.k, bounds);
+  const marker = near ? nearMarker(placed) : placed;
+  canvas.path("annotations", `${id}:line`, commandsOf([...marker.line], false), { stroke: { color: ink, widthMm: THIN_MM, cap: "butt" } });
+  marker.ends.forEach((end, i) => canvas.path("annotations", `${id}:end-${i}`, commandsOf([...end], false), { stroke: { color: ink, widthMm: THICK_MM, cap: "butt" } }));
+  marker.arrows.forEach(([tail, head], i) => canvas.path("annotations", `${id}:arrow-${i}`, commandsOf(arrowOutline(head, unit(sub(head, tail)), SECTION_ARROW_MM, 0.3, SECTION_ARROW_HEAD.length, SECTION_ARROW_HEAD.width), true), { stroke: { color: ink, widthMm: 0.05, join: "miter" }, fill: { color: ink } }));
+  const letters = sectionLetters(section.label[ctx.language]);
+  marker.letters.forEach((letter, i) => canvas.text("annotations", `${id}:letter-${i}`, letter.at, letters[i]!, ANNOTATION_TEXT_MM, ink, { anchor: letter.anchor, weight: "bold" }));
+}
+
 /** 📤️ Draws the cut-line markers of the sections a representation declares into the annotations layer of the view that carries them: the front and plan sections in the side elevation, the elevation section in the plan. */
 export function drawSectionMarkers(canvas: Canvas, ctx: Ctx, sections: NonNullable<AuthoredRepresentation["sections"]>, bounds: Parameters<typeof sectionMarker>[3], host: "elevation" | "plan" = "elevation"): void {
-  const ink = ctx.colours.ink;
   for (const viewpoint of host === "elevation" ? (["front", "plan"] as const) : (["elevation"] as const)) {
     const section = sections[viewpoint];
-    if (section === undefined) continue;
-    const marker = sectionMarker(viewpoint, section.plane, ctx.k, bounds);
-    const id = `section:${viewpoint}`;
-    canvas.path("annotations", `${id}:line`, commandsOf([...marker.line], false), { stroke: { color: ink, widthMm: THIN_MM, cap: "butt" } });
-    marker.ends.forEach((end, i) => canvas.path("annotations", `${id}:end-${i}`, commandsOf([...end], false), { stroke: { color: ink, widthMm: THICK_MM, cap: "butt" } }));
-    marker.arrows.forEach(([tail, head], i) => canvas.path("annotations", `${id}:arrow-${i}`, commandsOf(arrowOutline(head, unit(sub(head, tail)), SECTION_ARROW_MM, 0.3, SECTION_ARROW_HEAD.length, SECTION_ARROW_HEAD.width), true), { stroke: { color: ink, widthMm: 0.05, join: "miter" }, fill: { color: ink } }));
-    const letters = sectionLetters(section.label[ctx.language]);
-    marker.letters.forEach((letter, i) => canvas.text("annotations", `${id}:letter-${i}`, letter.at, letters[i]!, ANNOTATION_TEXT_MM, ink, { anchor: letter.anchor, weight: "bold" }));
+    if (section !== undefined) drawSectionMarker(canvas, ctx, `section:${viewpoint}`, viewpoint, section, bounds);
   }
 }

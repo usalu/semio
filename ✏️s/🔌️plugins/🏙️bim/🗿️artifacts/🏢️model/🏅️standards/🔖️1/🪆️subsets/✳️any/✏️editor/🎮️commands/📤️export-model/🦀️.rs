@@ -303,8 +303,10 @@ impl ModelExportWork {
     }
 
     fn close_storeys(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let before = cx.retained_progress();
+        let reserved_before = cx.reserved_return_progress();
         let done = self.original_storeys.close_step(cx).map_err(original_failure)?;
-        let progress = Default::default();
+        let progress = cx.fresh_retained_progress_since(before, reserved_before)?;
         Ok(if done { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } })
     }
 }

@@ -13,7 +13,7 @@ def play(scenario):
     if "unmodelled" in scenario:
         return
     disk, state, lost, dirty = {}, {}, {}, {}
-    manifest, version, ignore_rules = {}, [0], []
+    manifest, version, ignore_rules, history = {}, [0], [], {}
     for step in scenario["steps"]:
         who = step.get("who", "a")
         for table in (disk, state, lost, dirty):
@@ -30,7 +30,7 @@ def play(scenario):
         elif kind == "delete":
             del disk[who][step["path"]]
             dirty[who].append(step["path"])
-        elif kind == "die":
+        elif kind in ("die", "refresh"):
             continue
         elif kind in ("publish", "race"):
           for who in ([who, step["peer"]] if kind == "race" else [who]):
@@ -63,19 +63,28 @@ def play(scenario):
                 if known is not None and known[0] is not None and known[2] and known[0] != text and not executable and not text.startswith("->"):
                     executable = True
                     disk[who][path] = (text, mtime, True)
+                head = manifest.get(path)
+                if (known is None or known[0] is None) and head is not None and head[0] is not None and head[0] != text and text in history.get(path, []):
+                    continue
+                if head is not None and head[0] is not None and head[0] != text:
+                    history.setdefault(path, []).append(head[0])
                 version[0] += 1
                 manifest[path] = (text, executable, version[0])
                 state[who][path] = (text, mtime, executable, version[0])
                 counts["published"] += 1
-            for key, value in (step["expect"].items() if kind == "publish" else []):
+            for key, value in (step.get("expect", {}).items() if kind == "publish" else []):
                 assert counts[key] == value, (scenario["name"], key, counts[key], value)
         elif kind == "follow":
+            budget, taken = step.get("paths", 0) * step.get("rounds", 1) if "paths" in step else None, 0
             for path, (text, executable, stamp) in sorted(manifest.items(), key=lambda row: row[1][2]):
                 known = state[who].get(path)
                 if known is not None and known[3] == stamp:
                     continue
+                if budget is not None and taken >= budget:
+                    break
+                taken += 1
                 local = disk[who].get(path)
-                if local is not None and (known is None or known[0] != local[0] or known[1] != local[1]) and (text is None or local[0] != text):
+                if local is not None and not (known is None and local[0] in history.get(path, [])) and (known is None or known[0] != local[0] or known[1] != local[1]) and (text is None or local[0] != text):
                     if text is not None and not (known is not None and known[0] == text):
                         lost[who][path] = True
                     state[who][path] = (text, 0, executable, stamp)
@@ -99,7 +108,7 @@ def play(scenario):
 
 def main():
     scenarios = []
-    for name in ("🌐️scenarios.json", "🌪️traces.json"):
+    for name in ("🌐️scenarios.json", "🌪️traces.json", "⏱️follow-budget.json", "🧬️lineage.json"):
         with open(os.path.join(HERE, "🧫️fixtures", name), encoding="utf8") as handle:
             scenarios += json.load(handle)["scenarios"]
     for scenario in scenarios:

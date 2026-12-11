@@ -1,0 +1,24 @@
+case	family	date	count	edits	expected
+before-wall	200	202008	2	2=5	scope
+wall-new-code	200	202009	2	2=5	-
+wall-reserved	200	202009	2	2=6	2
+wall-proprietary-min	200	202009	2	2=100	-
+wall-proprietary-max	200	202009	2	2=999	-
+wall-outside	200	202009	2	2=1000	2
+wall-nonnumeric	200	202009	2	2=x	2
+geometry-is-not-wall	200	202009	5	2=geom	scope
+before-flow	700	202008	49	49=0	scope
+positive-flow	700	202009	49	49=0.25	-
+zero-flow	700	202009	49	49=0	49
+negative-flow	700	202009	49	49=-1	49
+nonfinite-flow	700	202009	49	49=NaN	49
+comment-ordinal-ignored	700	202009	49	34=0;49=0.1	-
+ambiguous-history-not-enforced	700	202106	50	11=9;18=9;28=9;50=9	-
+all-codes-valid	700	202107	50	11=2;18=2;28=5;49=0.1;50=1	-
+height-invalid	700	202107	50	11=3	11
+connection-invalid	700	202107	50	18=3	18
+flush-invalid	700	202107	50	28=0	28
+cistern-invalid	700	202107	50	50=2	50
+multiple-invalid	700	202107	50	11=x;18=3;28=0;49=0;50=2	11,18,28,49,50
+blank-optional-fields	700	202107	2		-
+index-invalid	700	202107	2	2=0	2

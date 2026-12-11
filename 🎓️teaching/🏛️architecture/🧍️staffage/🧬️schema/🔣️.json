@@ -62,7 +62,7 @@
       }
     },
     "CategoryId": {
-      "description": "One of the nine archive categories.",
+      "description": "One of the ten archive categories.",
       "enum": [
         "humans",
         "animals",
@@ -72,7 +72,8 @@
         "objects",
         "vehicles",
         "machinery",
-        "components"
+        "components",
+        "houses"
       ]
     },
     "ParameterSource": {
@@ -1011,6 +1012,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1107,6 +1112,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1196,6 +1205,10 @@
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
             },
             "solid": {
               "$ref": "#/$defs/Solid"
@@ -1290,6 +1303,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1379,6 +1396,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
             "solid": {
               "$ref": "#/$defs/Solid"
             },
@@ -1456,6 +1477,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
+            },
             "from": {
               "$ref": "#/$defs/MemberEnd"
             },
@@ -1532,6 +1557,10 @@
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
             },
             "sections": {
               "type": "array",
@@ -1630,6 +1659,10 @@
             "penMm": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "cut": {
+              "description": "The shape is cut by the section plane of its architectural drawing: drawn with the heavy section pen and the hatch of its material.",
+              "type": "boolean"
             },
             "of": {
               "description": "The ids of the body solids of the volume of the same scale that the shape is, each named once (validators `body-of` and `body-of-repeated`) and each carried by the shape's own bone (validator `body-of-bone`).",
@@ -1907,8 +1940,131 @@
             }
           }
         },
+        "drawings": {
+          "description": "The architectural drawing set of the representation (floor plans, roof plan, site plan, sections, elevations), each authored in the bone-local coordinates of the forward view of its viewpoint; required for houses by the validator.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArchitecturalDrawing"
+          }
+        },
         "decisions": {
           "$ref": "#/$defs/RepresentationDecisions"
+        }
+      }
+    },
+        "ArchitecturalDrawing": {
+      "description": "One drawing of the architectural set of an authored representation. `viewpoint` and `facing` give the projection (`forward` is the standard view, `reverse` the opposite side, the plan allows `forward` only); `geometry` is authored in the coordinates of the forward view and the depiction mirrors paper x for `reverse`; `section` cuts the drawing; `storey` names the storey of a floor plan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "viewpoint",
+        "facing",
+        "geometry"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "kind": {
+          "enum": [
+            "floor-plan",
+            "roof-plan",
+            "site-plan",
+            "section",
+            "elevation"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "viewpoint": {
+          "enum": [
+            "elevation",
+            "front",
+            "plan"
+          ]
+        },
+        "facing": {
+          "enum": [
+            "forward",
+            "reverse"
+          ]
+        },
+        "section": {
+          "$ref": "#/$defs/ViewSection"
+        },
+        "storey": {
+          "$ref": "#/$defs/Slug"
+        },
+        "geometry": {
+          "description": "The shapes of the drawing, with its `text` shapes (room names with areas, levels, notes) among them.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Shape"
+              },
+              {
+                "$ref": "#/$defs/DrawingText"
+              }
+            ]
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "DrawingText": {
+      "description": "A `text` shape of an architectural drawing: a room name with its area, a level, a note. (x, y) is the anchor in the metres of the forward view of the drawing, `text` is stated in both languages, `sizeMm` is the paper height (default 1.8 mm, the same at every scale); a reverse drawing mirrors the anchor and keeps the glyphs upright; `rotationDeg` turns it about the anchor. It is drawn in the language of the depiction and absent from a textless one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "x",
+        "y",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "const": "text"
+        },
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "sizeMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "anchor": {
+          "enum": [
+            "start",
+            "middle",
+            "end"
+          ]
+        },
+        "weight": {
+          "enum": [
+            "normal",
+            "bold"
+          ]
+        },
+        "rotationDeg": {
+          "description": "Counter-clockwise rotation of the text about its anchor point, in degrees as seen on the paper of the forward view, in (-90, 90] (default 0): the architectural convention reads dimension text from the bottom or from the right of the sheet, so 90 stands a figure on a vertical chain with its baseline running upwards. A reverse drawing mirrors the anchor and keeps the glyphs readable (the angle becomes its mirror image, the anchor start and end swap where the baseline turns).",
+          "type": "number",
+          "exclusiveMinimum": -90,
+          "maximum": 90
         }
       }
     },
@@ -7450,8 +7606,243 @@
             "$ref": "#/$defs/ExportFormat"
           }
         },
+        "building": {
+          "description": "The building block of a house: required exactly for category `houses` (validator), forbidden elsewhere.",
+          "$ref": "#/$defs/Building"
+        },
         "completion": {
           "$ref": "#/$defs/Completion"
+        }
+      }
+    },
+    "Building": {
+      "description": "The building block of a house: site, storeys, cantilevers, pipes, features, the optional roof court and the gross floor area.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site",
+        "storeys",
+        "cantilevers",
+        "pipes",
+        "features",
+        "grossFloorAreaM2"
+      ],
+      "properties": {
+        "site": {
+          "$ref": "#/$defs/BuildingSite"
+        },
+        "storeys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Storey"
+          },
+          "minItems": 1
+        },
+        "cantilevers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cantilever"
+          }
+        },
+        "pipes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BuildingPipe"
+          }
+        },
+        "features": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "cellar",
+              "pool",
+              "veranda",
+              "swing",
+              "loggia",
+              "roof-balcony",
+              "rooftop-court"
+            ]
+          }
+        },
+        "court": {
+          "$ref": "#/$defs/Court"
+        },
+        "grossFloorAreaM2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "BuildingSite": {
+      "description": "The plot: terrain kind, access, slope and the ids of the ground solids (role `ground`, under bone `site`) of the volumes that model it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "terrain",
+        "access",
+        "slopePercent",
+        "terrainSolids"
+      ],
+      "properties": {
+        "terrain": {
+          "enum": [
+            "slope",
+            "plain"
+          ]
+        },
+        "access": {
+          "enum": [
+            "street",
+            "garden"
+          ]
+        },
+        "slopePercent": {
+          "type": "number"
+        },
+        "terrainSolids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "Storey": {
+      "description": "One storey with its finished floor level (world y) and clear height; `belowGrade` marks the cellar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "floorLevelM",
+        "heightM",
+        "belowGrade"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "floorLevelM": {
+          "type": "number"
+        },
+        "heightM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "belowGrade": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Cantilever": {
+      "description": "One cantilever of a storey: span, structure and what its roof is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "storey",
+        "spanM",
+        "structure",
+        "roof"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "storey": {
+          "$ref": "#/$defs/Slug"
+        },
+        "spanM": {
+          "type": "number"
+        },
+        "structure": {
+          "enum": [
+            "bridge-wall",
+            "pipe-supported",
+            "slab"
+          ]
+        },
+        "roof": {
+          "enum": [
+            "balcony",
+            "plain",
+            "court"
+          ]
+        }
+      }
+    },
+    "BuildingPipe": {
+      "description": "One family of curved colourful pipes with colour name, optional RAL code and real outer diameter.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "colour",
+        "outerDiameterM"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "role": {
+          "enum": [
+            "column",
+            "railing",
+            "column-and-railing",
+            "court-fence"
+          ]
+        },
+        "colour": {
+          "$ref": "#/$defs/Text"
+        },
+        "ral": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outerDiameterM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "Court": {
+      "description": "The sports court on the roof with its fence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sport",
+        "lengthM",
+        "widthM",
+        "fenceHeightM"
+      ],
+      "properties": {
+        "sport": {
+          "enum": [
+            "basketball",
+            "football",
+            "badminton",
+            "volleyball",
+            "tennis",
+            "padel"
+          ]
+        },
+        "lengthM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "widthM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fenceHeightM": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },

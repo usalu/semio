@@ -346,6 +346,7 @@ pub fn push_referential_integrity(report: &mut CheckReport, document: &En1993Sna
     push_duplicate_ids(report, annex, "members", &member_ids, &|id| format!("members[id={id}].id"));
     push_duplicate_ids(report, annex, "loadCases", &load_case_ids, &|id| format!("loadCases[id={id}].id"));
     push_duplicate_ids(report, annex, "memberActions", &action_ids, &|id| format!("memberActions[id={id}].id"));
+    push_duplicate_ids(report, annex, "cases", &document.cases.iter().map(|case| case.id.clone()).collect::<Vec<_>>(), &|id| format!("cases[id={id}].id"));
     push_duplicate_ids(report, annex, "joints", &document.joints.iter().map(|j| j.id.clone()).collect::<Vec<_>>(), &|id| format!("joints[id={id}].id"));
     push_duplicate_ids(report, annex, "fatigueDetails", &document.fatigue_details.iter().map(|f| f.id.clone()).collect::<Vec<_>>(), &|id| format!("fatigueDetails[id={id}].id"));
     push_duplicate_ids(report, annex, "fireExposures", &document.fire_exposures.iter().map(|f| f.id.clone()).collect::<Vec<_>>(), &|id| format!("fireExposures[id={id}].id"));

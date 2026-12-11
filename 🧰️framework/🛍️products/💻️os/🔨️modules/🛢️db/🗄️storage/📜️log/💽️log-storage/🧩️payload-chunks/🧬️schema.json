@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LOG Staged Payload Manifest Law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stage",
+    "length",
+    "hashHex",
+    "manifestHex",
+    "chunkIndex",
+    "chunkKeyHex",
+    "chunkLength"
+  ],
+  "properties": {
+    "stage": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "hashHex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifestHex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{104}$"
+    },
+    "chunkIndex": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "chunkKeyHex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "chunkLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    }
+  }
+}

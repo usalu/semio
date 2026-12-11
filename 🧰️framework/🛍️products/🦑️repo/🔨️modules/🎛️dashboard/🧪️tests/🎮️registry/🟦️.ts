@@ -20,9 +20,9 @@ type Json = Record<string, any>;
 const here = import.meta.dir;
 const dashboard = resolve(here, "../..");
 const repo = resolve(dashboard, "../../../../..");
-const graphFile = relative(repo,buildGraphPathV1(repo)).replaceAll("\\","/");
 const schema = JSON.parse(readFileSync(join(dashboard, "🧬️schema/🎮️registry/🔣️.json"), "utf8")) as Json;
-const fixture = JSON.parse(readFileSync(join(dashboard, "🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"), "utf8")) as { files: Json[] };
+const fixture = JSON.parse(readFileSync(join(dashboard, "🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"), "utf8")) as { files: Json[]; publication: { path: string } };
+const graphFile = fixture.publication.path;
 const ajv = new (Ajv2020 as any)({ allErrors: true, strict: false });
 ajv.addSchema(schema);
 const validator = (name: string) => ajv.getSchema(`${schema.$id}#/$defs/${name}`) as ((value: unknown) => boolean) & { errors?: Json[] };
@@ -44,6 +44,7 @@ function expect(value: any, message?: string | Error): any {
     toBeDefined: () => holds(value !== undefined, "is undefined"),
     toBeUndefined: () => holds(value === undefined, "is defined"),
     toBeGreaterThan: (bound: number) => holds(value > bound, `${value} is not above ${bound}`),
+    toThrow: (part?: string) => { let thrown: unknown; try { value(); } catch (error) { thrown = error ?? new Error(""); } holds((thrown !== undefined && (part === undefined || String((thrown as Error).message).includes(part))) !== negate, thrown === undefined ? "did not throw" : `threw ${(thrown as Error).message}`); },
   });
   const rejects = {
     toBe: async (expected: any) => { try { await value; } catch (error) { strictEqual(error, expected, text); return; } throw failure(`${text ?? "expectation"}: did not reject`); },
@@ -56,7 +57,7 @@ function expect(value: any, message?: string | Error): any {
 const manifestPaths = () => [...files.keys()].filter((path) => path.endsWith("project.json"));
 const ticketDocuments = () => [...files.keys()].filter((path) => path.endsWith("🎮️commands.json"));
 
-const FIXED_REPO = ["goals.list", "goals.tree", "tree.monorepo", "tree.goal", "tree.statute", "tree.territory", "statutes.catalog", "draft.start", "draft.discard", ...["all", "rust", "typescript", "go", "python", "markdown"].map((scope) => `analyze:${scope}`)];
+const FIXED_REPO = ["goals.list", "goals.tree", "tree.monorepo", "tree.goal", "tree.statute", "tree.territory", "statutes.catalog", "ticket.open", "draft.start", "draft.discard", ...["all", "rust", "typescript", "go", "python", "markdown"].map((scope) => `analyze:${scope}`)];
 
 /** 🧭️ The command ids the fixture workspace must offer, derived without the registry. */
 function expectedIds(): string[] {
@@ -257,13 +258,7 @@ function resolvePlayground(id: string, variant: string, chosen: Pins, extra: str
   return { commandId: id, cmd: "repo", args: [...args, ...extra], cwd: "", env: { ...RUNNER_ENV, ...env,...effects.env,...extraEnv }, ready, requires: [], verb: "dev" };
 }
 
-/** 🧾️ The comparable form of a launch: process list with workspace-relative cwd, environment as a sorted map. */
 const PLAYGROUND_ENV = ["SEMIO_APP_ID", "VITE_SEMIO_APP_ID", "S_OS_PORT", "SEMIO_PLUGIN", "SEMIO_RENDERER", "S_DATA_DIR", "S_HUB_URL", "S_LOCAL_ONLY", "PLAYGROUND_LOCKED_EXAMPLE_ID", "SEMIO_APP_ROLE", ...Object.keys(RUNNER_ENV)];
-function comparable(process: Json, playground: boolean): Json {
-  const env = Object.fromEntries((process.env as [string, string][]).filter(([key]) => !playground || PLAYGROUND_ENV.includes(key)).sort(([a], [b]) => a.localeCompare(b)));
-  return { commandId: process.commandId, cmd: process.cmd, args: process.args, cwd: process.cwd, env, ...(process.ready ? { ready: process.ready } : {}) };
-}
-const expected = (resolved: Resolved): Json => comparable({ ...resolved, env: Object.entries(resolved.env) }, resolved.commandId.startsWith("playground:"));
 
 /** 🔗️ A launch with its nested requirements; a requirement that repeats or is itself a member is listed once or not at all. */
 function shapeOfResolved(own: Resolved[]): Json {
@@ -281,7 +276,7 @@ function shapeOfResolved(own: Resolved[]): Json {
 }
 
 function publicationAuthority() {
- const declaration=JSON.parse(readFileSync(join(dashboard,"🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"),"utf8")).publication,{path,charge,...locations}=declaration,publication=JSON.parse(readFileSync(join(repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📣️publication.json"),"utf8"));expect(new Ajv2020({strict:true}).compile(publication)(locations)).toBe(true);expect(graphFile).toBe(path);expect(buildGraphPathV1(root)).toBe(join(root,path));
+ const declaration=JSON.parse(readFileSync(join(dashboard,"🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"),"utf8")).publication,{path,charge,...locations}=declaration,publication=JSON.parse(readFileSync(join(repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📣️publication.json"),"utf8"));expect(new Ajv2020({strict:true}).compile(publication)(locations)).toBe(true);expect(relative(root,buildGraphPathV1(root)).replaceAll("\\","/")).toBe(path);expect(buildGraphPathV1(root)).toBe(join(root,path));
  writeFileSync(join(root,charge),JSON.stringify({version:1,allocation:"storage-charge",owner:"repository:graph-store",bytes:1}));try{const oracle=new Oracle(root);expect(oracle.projects.has("@fixture/artifact-wav")).toBe(true);expect(oracle.problems).toEqual([]);}finally{rmSync(join(root,charge),{force:true});}
  for(const file of ["🎮️registry/🦀️.rs","📚️inventory/🦀️.rs"]){const source=readModuleTreeSource(join(dashboard,file));expect(source).toContain("graph_file");expect(source).not.toContain("cache/build/graph.json");}
 }
@@ -324,7 +319,7 @@ function declarationForms() {
 }
 
 function portClashesInCargo() {
-  const tracked = (pathspec: string) => Bun.spawnSync(["git", "ls-files", "-z", "--", pathspec], { cwd: repo, stdout: "pipe" }).stdout.toString().split("\0").filter(Boolean);
+  const tracked = (pathspec: string) => Bun.spawnSync(["git", "ls-files", "-z", "--", pathspec], { cwd: process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT ?? repo, stdout: "pipe" }).stdout.toString().split("\0").filter((file) => file !== "" && existsSync(join(repo, file)));
   const playgrounds = new Map<number, string>();
   for (const file of tracked("*Cargo.toml")) {
     const match = /ports\s*=\s*\{\s*react\s*=\s*(\d+)\s*,\s*wgpu\s*=\s*(\d+)\s*\}/.exec(readFileSync(join(repo, file), "utf8"));
@@ -391,7 +386,7 @@ function begin(ctx: AdapterContext): Json {
 
 /** 🧾️ The comparable form of an independent launch. */
 function comparable(process: Json, playground: boolean): Json {
-  const env = Object.fromEntries((process.env as [string, string][]).filter(([key]) => !playground || PLAYGROUND_ENV.includes(key)).sort(([a], [b]) => byBytes(a, b)));
+  const env = Object.fromEntries((process.env as [string, string][]).filter(([key]) => !playground || PLAYGROUND_ENV.includes(key)).sort(([a], [b]) => byBytes(a, b)).map(([key, value]) => [key, root !== "" && value.startsWith(root) ? value.slice(root.length).replace(/^\//, "") : value]));
   return { commandId: process.commandId, cmd: process.cmd, args: process.args, cwd: process.cwd, env, ...(process.ready ? { ready: process.ready } : {}) };
 }
 const expected = (resolved: Resolved): Json => comparable({ ...resolved, env: Object.entries(resolved.env) }, resolved.commandId.startsWith("playground:"));
@@ -413,13 +408,13 @@ function listing(ctx: AdapterContext) {
   publicationAuthority();
   authoredCatalog();
   buildGraphShape();
-  const tickets = [...files.keys()].flatMap((path) => {
+  const tickets = [{ id: "repo:ticket.open", listed: true }, ...[...files.keys()].flatMap((path) => {
     const ticket = /\.🧬semio\/🦑️repo\/🎫️tickets\/🎆️(\d\d)\/🌙️(\d\d)\/☀️(\d\d)\/([^/]+)\/🎫️ticket\.json$/u.exec(path);
     if (!ticket) return [];
     const id = `${ticket[1]}/${ticket[2]}/${ticket[3]}/${ticket[4]}`;
     const open = json(path).status === "open";
     return [{ id: `repo:ticket.show:${id}`, listed: open }, { id: `repo:ticket.files:${id}`, listed: open }, { id: open ? `repo:ticket.close:${id}` : `repo:ticket.reopen:${id}`, listed: true }];
-  }).sort((left, right) => byBytes(left.id, right.id));
+  })].sort((left, right) => byBytes(left.id, right.id));
   const shellParameters = ["renderer", "example", "user-slot", "hub", "data", "local-only"];
   const catalog = json("catalog/🚀️playgrounds.json") as unknown as Json[];
   if (!shellParameters.every((id) => id !== "" && catalog.some((row) => row.variant === "shell"))) throw failure("the catalog row of the shell playground is required");
@@ -515,7 +510,7 @@ function processAxes(ctx: AdapterContext) {
   }));
   const effectBeyondNx = (axis: Json): boolean => Boolean(Object.keys(axis.env ?? {}).length || axis.args?.length || axis.valueEnv || axis.valueFlag || axis.valuePositional || (axis.values ?? []).some((value: Json) => Object.keys(value.env ?? {}).length || value.args?.length));
   const cases = document.cases.map((row: Json, index: number) => {
-    const axis = row.parameter, scope = axis.appliesTo, selected = scope?.all === true || scope?.verbs?.includes(row.verb);
+    const axis = row.parameter, scope = axis.appliesTo, selected = Boolean(scope?.all === true || scope?.verbs?.includes(row.verb));
     const offered = row.command === "playground" ? scope?.playground === true : row.command === "target" ? !scope || selected : Boolean(scope) && selected && effectBeyondNx(axis);
     if (offered !== row.expected) throw failure(`axis case ${index} is ${offered ? "offered" : "withheld"} by the independent rule, the vector states ${row.expected}`);
     return { index, offered };

@@ -1,6 +1,6 @@
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
-import{appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
+import{nativeImageVolumeScaledBytesV1,appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
 import{nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
 import{nativeImageClampV1,nativeImageShrinkV1}from"../🪫️relief/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,shard=NATIVE_IMAGE_SHARD_V1,align=shard.alignBytes;
@@ -20,7 +20,8 @@ export type NativeImageGrowthPlanV1=Readonly<{action:"none"|"grow"|"wait"|"refus
 export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;hostKeepBytes?:number;budgetRoomBytes?:number;held:boolean}>):NativeImageGrowthPlanV1{
  const mode=nativeImageGrowthModeV1(platform),no=(action:NativeImageGrowthPlanV1["action"],reason:NativeImageGrowthPlanV1["reason"],targetBytes=facts.capacityBytes):NativeImageGrowthPlanV1=>Object.freeze({action,mode,reason,targetBytes,deltaBytes:targetBytes-facts.capacityBytes});
  if(mode==="unsupported")return no("refused","unsupported");
- const cap=alignDown(nativeImageShardCapBytesV1(platform,rule));
+ const base=alignDown(nativeImageShardCapBytesV1(platform,rule)),platformCap=alignDown(nativeImageShardCapBytesV1(platform,{volumeBytes:rule.volumeBytes,headroomPercent:rule.headroomPercent})),growth=shard.volume.hostGrowth,extra=Math.min(growth.maximumBytes,Math.max(growth.minimumBytes,Math.floor(facts.hostFreeBytes*growth.shareBasisPoints/10000)));
+ const cap=facts.capacityBytes>=platformCap&&facts.capacityBytes>=base?Math.max(base,alignDown(Math.min(growth.imageMaximumBytes,nativeImageVolumeScaledBytesV1(shard.volume.imageMaximum,rule.volumeBytes),rule.maximumImageBytes??Infinity,facts.capacityBytes+extra))):base;
  if(facts.capacityBytes>=cap)return no("none","at-cap");
  const peak=Math.max(facts.usedBytes,facts.measuredBytes??0);
  if(peak*100<facts.capacityBytes*protocol.growAtPercent)return no("none","below-threshold");

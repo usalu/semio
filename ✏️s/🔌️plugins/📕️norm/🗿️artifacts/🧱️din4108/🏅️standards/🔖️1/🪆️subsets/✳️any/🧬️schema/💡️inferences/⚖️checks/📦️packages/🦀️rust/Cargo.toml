@@ -15,11 +15,58 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "pressure-tests"
+path = "../../🌬️part-7/📏️pressure/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "material-limits-tests"
+path = "../../💧️part-3-moisture/📏️material-limits/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "material-cases-tests"
+path = "../../🌬️part-7/🧪️material/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "construction-cases-tests"
+path = "../../💧️part-3-moisture/📐️cases/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "junction-tests"
+path = "../../🧱️part-2-minimum-insulation/📋️scope/🧪️tests/🌉️junction.rs"
+
+[[test]]
+name = "window-perimeter-tests"
+path = "../../🌬️part-7/🪟️window/perimeter-tests.rs"
+
+[[test]]
+name = "setback-tests"
+path = "../../🌉️bb-2-thermal-bridges/setback-tests.rs"
+
+[[test]]
+name = "detail-tests"
+path = "../../🌉️bb-2-thermal-bridges/detail-tests.rs"
+
+[[test]]
+name = "steady-humidity-tests"
+path = "../../🍂️part-8/steady-humidity-tests.rs"
+
+[[test]]
+name = "penetration-tests"
+path = "../../🌬️part-7/🔌️penetration/🧪️tests.rs"
+
 [dependencies]
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-din4108-model = { workspace = true }
+semio-s-artifact-norm-din4108-construction-rules = { workspace = true }
+semio-s-artifact-norm-din4108-connection-cases = { workspace = true }
+semio-s-artifact-norm-din4108-detail-cases = { workspace = true }
+semio-s-artifact-norm-din4108-mould-cases = { workspace = true }
+semio-s-artifact-norm-din4108-bonding-cases = { workspace = true }
+semio-s-artifact-norm-din4108-roof-cases = { workspace = true }
+semio-s-artifact-norm-din4108-rain-cases = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 
 [dev-dependencies]

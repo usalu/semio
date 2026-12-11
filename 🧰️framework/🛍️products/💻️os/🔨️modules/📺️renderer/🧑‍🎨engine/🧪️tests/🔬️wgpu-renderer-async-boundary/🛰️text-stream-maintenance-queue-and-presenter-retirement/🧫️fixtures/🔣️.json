@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "from": null,
+      "to": null,
+      "accept": true
+    },
+    {
+      "from": 1,
+      "to": 1,
+      "accept": true
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "accept": false
+    },
+    {
+      "from": null,
+      "to": 1,
+      "accept": false
+    },
+    {
+      "from": 1,
+      "to": null,
+      "accept": false
+    }
+  ]
+}

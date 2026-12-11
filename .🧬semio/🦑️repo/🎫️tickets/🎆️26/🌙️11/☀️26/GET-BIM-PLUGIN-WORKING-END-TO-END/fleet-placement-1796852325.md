@@ -1,0 +1,5 @@
+# Fleet placement sample
+
+The read-only worker sample at 1796852325798 reports one ready worker, g1-m06, already the subject of the earlier refused placement; zero idle, eleven working, two silent, four offline and one absent. The worker reader reported a five-second timeout and an incomplete section, so these rows do not prove complete fleet absence. Linux g1-m04 is offline with a 93,304-second heartbeat age; Windows g1-m05 is silent, and its disk record is 7,470 seconds old. No newly eligible Chromium or IFC4 candidate is established.
+
+g1-m06's own worker row reports host free 9,756,401,664 bytes at 10-second disk age and memory available 6,831 MB at 3-second age. This host free number is not free space inside its Rust image and does not establish a native build can be admitted. It also does not establish the requirements of a remote browser operation. The prior m06 offer was not repeated. Local scheduler status sampled at 1796852326447 shows three running capacity grants totaling 7,168 MB and no queued jobs; it is local and is not remote admission evidence. No workloads or offers were launched.

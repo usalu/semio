@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Plugin Flow Brep Tests Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-plugin-flow-brep-tests` (✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0282 type annotations needed (🧪️tests/🔬️unit/📦️packages/🦀️rust/../../🩹️retained-heal.rs:21). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml --jobs 1 -p semio-s-plugin-flow-brep-original-jobs -p semio-s-plugin-flow-brep-tessellation -p semio-s-plugin-flow-brep -p semio-s-plugin-flow-brep-mesh -p semio-s-plugin-flow-brep-component -p semio-s-plugin-flow-brep-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 05:51:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-plugin-flow-brep-tests` (✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0282 type annotations needed (🧪️tests/🔬️unit/📦️packages/🦀️rust/../../🩹️retained-heal.rs:21). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml --jobs 1 -p semio-s-plugin-flow-brep-original-jobs -p semio-s-plugin-flow-brep-tessellation -p semio-s-plugin-flow-brep -p semio-s-plugin-flow-brep-mesh -p semio-s-plugin-flow-brep-component -p semio-s-plugin-flow-brep-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

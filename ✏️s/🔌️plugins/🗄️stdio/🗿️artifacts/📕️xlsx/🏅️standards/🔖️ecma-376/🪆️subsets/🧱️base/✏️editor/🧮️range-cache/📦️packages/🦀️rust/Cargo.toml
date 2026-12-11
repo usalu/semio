@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-range-cache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "📐 Bounded row-major XLSX range cache admission and lookup."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }

@@ -49,6 +49,8 @@ semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/�
 semio-plugin-store-lifecycle = { path = "../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-transient-publication = { path = "../../../../🫧️transient/🧱️owner/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
+semio-os-store-codec-registry = { path = "../../../../../🏪️store/📦️codec/📦️packages/🦀️rust" }
+semio-os-store-operation-wire = { path = "../../../../../🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }

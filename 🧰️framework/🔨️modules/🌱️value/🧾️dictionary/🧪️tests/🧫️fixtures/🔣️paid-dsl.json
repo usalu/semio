@@ -1,0 +1,10 @@
+{
+  "unique": [
+    "alpha",
+    "beta"
+  ],
+  "duplicate": [
+    "alpha",
+    "alpha"
+  ]
+}

@@ -1,0 +1,268 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
+index 694be0a4f40..09458697cab 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
+@@ -116,7 +116,6 @@ struct NaturalXlsxDecoder {
+     output: Option<Vec<u8>>,
+     target: Option<Target>,
+     parsing: Option<Box<XmlDocumentCursor>>,
+-    parsed: usize,
+     snapshot: Option<XlsxSnapshot>,
+     partial: Option<XmlNode>,
+     text: Option<Vec<u8>>,
+@@ -131,7 +130,7 @@ impl NaturalXlsxDecoder {
+         let phase = if contiguous.is_some() { Phase::OpenDirectory } else { Phase::Gather };
+         Self {
+             phase, gate, contract, paged, archive: contiguous, total, directory_locator: None, directory: None, position: 0, members: Vec::new(), content_types: 0, ordinal: 0,
+-            current: None, inflater: None, pending: None, input: 0, crc: Crc32::new(), output: None, target: None, parsing: None, parsed: 0,
++            current: None, inflater: None, pending: None, input: 0, crc: Crc32::new(), output: None, target: None, parsing: None,
+             snapshot: Some(XlsxSnapshot::from_parts(OpcPackage::default(), Vec::new())), partial: None, text: None, retained_bytes: 0,
+             progress: Default::default(), retirement: None,
+         }
+@@ -315,7 +314,6 @@ impl NaturalXlsxDecoder {
+         })?;
+         self.retained_bytes = self.retained_bytes.saturating_add(length);
+         self.parsing = Some(Box::new(XmlDocumentCursor::new(text)));
+-        self.parsed = 0;
+         self.target = Some(target);
+         self.phase = Phase::Parse;
+         Ok((length as u64).div_ceil(64).clamp(1, allowance))
+@@ -324,8 +322,7 @@ impl NaturalXlsxDecoder {
+     fn parse(&mut self, allowance: u64) -> Result<u64, MediaError> {
+         let cursor = self.parsing.as_mut().ok_or_else(|| failure("XLSX XML cursor is missing"))?;
+         let step = cursor.advance(usize::try_from(allowance).unwrap_or(usize::MAX));
+-        let units = (cursor.consumed().saturating_sub(self.parsed) as u64).clamp(1, allowance);
+-        self.parsed = cursor.consumed();
++        let units = (cursor.last_work() as u64).clamp(1, allowance);
+         let target = self.target.as_ref().ok_or_else(|| failure("XLSX XML target is missing"))?;
+         let document = match step {
+             Ok(XmlCursorStep::More) => return Ok(units),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️controlled-import/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️controlled-import/🦀️.rs
+index 74eb0c30da4..50a111a8079 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️controlled-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️controlled-import/🦀️.rs
+@@ -341,3 +341,20 @@ fn the_xml_cursor_tree_has_the_element_count_quick_xml_reads_from_a_real_sheet()
+     assert_eq!(count(document.root.as_ref().unwrap()), elements);
+     assert_eq!(document, xml_document_from_text(&sheet).unwrap());
+ }
++
++#[test]
++fn xml_cursor_outer_whitespace_is_resumable_and_recoverable(){
++ let cases:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../📰️xml/🧪️tests/🧫️fixtures/cursor-trim.json")).unwrap();
++ for case in cases["cases"].as_array().unwrap(){let repeat=case["repeat"].as_u64().unwrap() as usize;let budget=case["budget"].as_u64().unwrap() as usize;let root=case["root"].as_str();let text=format!("{}{}{}",case["leading"].as_str().unwrap().repeat(repeat),root.map(|name|format!("<{name}/>")).unwrap_or_default(),case["trailing"].as_str().unwrap().repeat(repeat));let mut cancelled=XmlDocumentCursor::new(text.clone());assert_eq!(cancelled.consumed(),0);assert_eq!(cancelled.total(),text.len());for _ in 0..case["cancelAfter"].as_u64().unwrap(){let before=cancelled.consumed();assert!(matches!(cancelled.advance(budget).unwrap(),XmlCursorStep::More));let work=cancelled.consumed()-before;assert!(work>0&&work<=budget+3,"outer trim turn used {work}");}assert!(cancelled.take_partial().is_none());assert_eq!(cancelled.take_text(),text);
++  let expected=xml_document_from_text(&text).unwrap();let mut cursor=XmlDocumentCursor::new(text.clone());let outer=(case["leading"].as_str().unwrap().len()+case["trailing"].as_str().unwrap().len())*repeat;while cursor.consumed().saturating_add(budget+3)<outer{let before=cursor.consumed();assert!(matches!(cursor.advance(budget).unwrap(),XmlCursorStep::More));let work=cursor.consumed()-before;assert!(work>0&&work<=budget+3,"outer trim turn used {work}");}let document=loop{match cursor.advance(budget).unwrap(){XmlCursorStep::More=>{},XmlCursorStep::Complete(document)=>break document}};assert_eq!(document,expected);assert_eq!(cursor.consumed(),text.len());let mut reader=quick_xml::Reader::from_str(text.trim());let mut name=None;loop{match reader.read_event().unwrap(){quick_xml::events::Event::Empty(element)|quick_xml::events::Event::Start(element)=>{name=Some(String::from_utf8(element.name().as_ref().to_vec()).unwrap());break;},quick_xml::events::Event::Eof=>break,_=>{}}}assert_eq!(name.as_deref(),root);
++ }
++}
++
++#[test]
++fn xml_cursor_boundary_comment_scan_and_copy_are_resumable(){
++ let cases:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../📰️xml/🧪️tests/🧫️fixtures/cursor-comment.json")).unwrap();
++ for case in cases["cases"].as_array().unwrap(){let body=case["body"].as_str().unwrap().repeat(case["repeat"].as_u64().unwrap() as usize);let budget=case["budget"].as_u64().unwrap() as usize;let valid=case["valid"].as_bool().unwrap();let slack=case["workSlack"].as_u64().unwrap() as usize;let cancel_after=case["cancelAfter"].as_u64().unwrap() as usize;let comment=format!("<!--{}{}",body,if valid{"-->"}else{""});let text=if case["placement"]=="prolog"{format!("{comment}<r/>")}else{format!("<r/>{comment}")};let mut cursor=XmlDocumentCursor::new(text.clone());let(mut turns,mut last)=(0,0);loop{turns+=1;let step=cursor.advance(budget);let current=cursor.consumed();assert!(current>=last);last=current;if turns==cancel_after{assert_eq!(cursor.take_text(),text);break;}match step{Ok(XmlCursorStep::More)=>{},Ok(XmlCursorStep::Complete(_))=>panic!("comment completed before cancellation"),Err(e)=>panic!("premature refusal: {e}")}};
++ if valid{let mut copying=XmlDocumentCursor::new(text.clone());let boundary=text.find("-->").unwrap()+3;while copying.consumed()<boundary{assert!(matches!(copying.advance(budget).unwrap(),XmlCursorStep::More));}let before=copying.consumed();assert!(matches!(copying.advance(budget).unwrap(),XmlCursorStep::More));assert_eq!(copying.consumed(),before);assert_eq!(copying.take_text(),text);}
++ let mut cursor=XmlDocumentCursor::new(text.clone());let mut turns=0;let body_start=text.find("<!--").unwrap()+4;let outcome=loop{turns+=1;let before=cursor.consumed();let step=cursor.advance(budget);if before>=body_start+budget&&before+budget<body_start+body.len()||before==cursor.consumed()&&before>=body_start+body.len(){assert!(cursor.last_work()<=budget+slack,"comment work {}",cursor.last_work());}match step{Ok(XmlCursorStep::More)=>{},Ok(XmlCursorStep::Complete(doc))=>break Ok(doc),Err(error)=>break Err(error)}};assert!(turns>body.len()/budget);if valid{let doc=outcome.unwrap();assert_eq!(doc,xml_document_from_text(&text).unwrap());let mut reader=quick_xml::Reader::from_str(&text);let mut found=false;loop{match reader.read_event().unwrap(){quick_xml::events::Event::Comment(content)=>{assert_eq!(content.as_ref(),body.as_bytes());found=true;},quick_xml::events::Event::Eof=>break,_=>{}}}assert!(found);}else{assert_eq!(outcome.unwrap_err(),"unclosed comment");}
++ }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
+index 49efe32e6bb..40515b5624e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
+@@ -5,12 +5,16 @@ use crate::schema::snapshot::{validate_xml_document_boundaries, XmlAttr, XmlDecl
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ enum Phase {
++    TrimStart,
++    TrimEnd,
+     Prolog,
+     Content,
+     Epilog,
+     Done,
+ }
+ 
++struct BoundaryComment { start: usize, end: Option<usize>, copy: usize, text: String }
++
+ struct OpenElement {
+     name: String,
+     attrs: Vec<XmlAttr>,
+@@ -23,12 +27,17 @@ pub enum XmlCursorStep {
+     Complete(XmlDocument),
+ }
+ 
+-/// 🌊️ Owns one XML text and parses it resumably: each advance consumes whole tokens until its byte budget is reached, so one turn costs the budget plus at most one token.
++/// 🌊️ Owns one XML text and parses it resumably: outer whitespace advances by UTF-8 scalar, while document tokens advance whole.
+ pub struct XmlDocumentCursor {
+     text: String,
+     start: usize,
+     end: usize,
+     pos: usize,
++    trimmed: usize,
++    last_work: usize,
++    declaration_read: bool,
++    comment: Option<BoundaryComment>,
++    epilog: Vec<XmlNode>,
+     phase: Phase,
+     declaration: Option<XmlDeclaration>,
+     doctype: Option<XmlDoctype>,
+@@ -40,34 +49,41 @@ pub struct XmlDocumentCursor {
+ impl XmlDocumentCursor {
+     /// 🌱️ Takes the text whose surrounding whitespace the document ignores, as `xml_document_from_text` does.
+     pub fn new(text: String) -> Self {
+-        let start = text.len() - text.trim_start().len();
+-        let end = start + text.trim().len();
+-        Self { text, start, end, pos: 0, phase: Phase::Prolog, declaration: None, doctype: None, prolog: Vec::new(), open: Vec::new(), root: None }
++        let end = text.len();
++        Self { text, start: 0, end, pos: 0, trimmed: 0, last_work: 0, declaration_read: false, comment: None, epilog: Vec::new(), phase: Phase::TrimStart, declaration: None, doctype: None, prolog: Vec::new(), open: Vec::new(), root: None }
+     }
+ 
+-    /// 📏️ Bytes of the trimmed document consumed so far.
++    /// 📏️ Source bytes scanned or consumed so far.
+     pub fn consumed(&self) -> usize {
+-        self.pos
++        self.trimmed + self.pos
+     }
+ 
+-    /// 📐️ Bytes of the trimmed document in total.
++    /// 📐️ Source bytes in total.
+     pub fn total(&self) -> usize {
+-        self.end - self.start
++        self.text.len()
+     }
+ 
+-    /// ➡️ Consumes at least `budget` bytes (or the rest of the document) and reports the finished document once the last token is read.
++    /// ⏱️ Work units performed by the last advance, including copying retained comment text.
++    pub fn last_work(&self) -> usize { self.last_work }
++
++    /// ➡️ Advances until its work budget is reached, allowing one indivisible token or UTF-8 scalar beyond it.
+     pub fn advance(&mut self, budget: usize) -> Result<XmlCursorStep, String> {
+-        let goal = self.pos.saturating_add(budget.max(1));
++        self.last_work = 0;
++        let goal = budget.max(1);
+         loop {
+-            match self.phase {
++            let before = self.consumed();
++            let copy = self.comment.as_ref().and_then(|comment| comment.end.filter(|end| comment.copy < *end).and_then(|_| self.text[self.start + comment.copy..self.end].chars().next())).map_or(0, char::len_utf8);
++            let completed = match self.phase {
+                 Phase::Done => return Err("XML document cursor already completed".into()),
+-                Phase::Prolog => self.prolog_step()?,
+-                Phase::Content => self.token()?,
+-                Phase::Epilog => return self.epilog_step().map(XmlCursorStep::Complete),
+-            }
+-            if self.pos >= goal {
+-                return Ok(XmlCursorStep::More);
+-            }
++                Phase::TrimStart => { self.trim_start_step(); None },
++                Phase::TrimEnd => { self.trim_end_step(); None },
++                Phase::Prolog => { self.prolog_step()?; None },
++                Phase::Content => { self.token()?; None },
++                Phase::Epilog => self.epilog_step()?,
++            };
++            self.last_work = self.last_work.saturating_add(self.consumed().saturating_sub(before).max(copy).max(1));
++            if let Some(document) = completed { return Ok(XmlCursorStep::Complete(document)); }
++            if self.last_work >= goal { return Ok(XmlCursorStep::More); }
+         }
+     }
+ 
+@@ -86,40 +102,82 @@ impl XmlDocumentCursor {
+         self.start = 0;
+         self.end = 0;
+         self.pos = 0;
++        self.trimmed = 0;
+         std::mem::take(&mut self.text)
+     }
+ 
++    fn trim_start_step(&mut self) {
++        match self.text[self.start..self.end].chars().next() {
++            Some(character) if character.is_whitespace() => { let bytes = character.len_utf8(); self.start += bytes; self.trimmed += bytes; }
++            _ => self.phase = Phase::TrimEnd,
++        }
++    }
++
++    fn trim_end_step(&mut self) {
++        match self.text[self.start..self.end].chars().next_back() {
++            Some(character) if character.is_whitespace() => { let bytes = character.len_utf8(); self.end -= bytes; self.trimmed += bytes; }
++            _ => self.phase = Phase::Prolog,
++        }
++    }
++
++    fn boundary_comment_step(&mut self) -> Result<bool, String> {
++        let source = &self.text[self.start..self.end];
++        if self.comment.is_none() {
++            if !source[self.pos..].starts_with("<!--") { return Ok(false); }
++            self.pos += 4;
++            self.comment = Some(BoundaryComment { start: self.pos, end: None, copy: self.pos, text: String::new() });
++            return Ok(true);
++        }
++        let comment = self.comment.as_mut().unwrap();
++        if let Some(end) = comment.end {
++            if comment.copy < end {
++                let character = source[comment.copy..end].chars().next().unwrap();
++                comment.text.push(character);
++                comment.copy += character.len_utf8();
++            } else {
++                let node = XmlNode::Comment { text: self.comment.take().unwrap().text };
++                if self.phase == Phase::Prolog { self.prolog.push(node); } else { self.epilog.push(node); }
++            }
++        } else if source[self.pos..].starts_with("-->") {
++            comment.end = Some(self.pos);
++            comment.text = String::with_capacity(self.pos - comment.start);
++            self.pos += 3;
++        } else if let Some(character) = source[self.pos..].chars().next() {
++            self.pos += character.len_utf8();
++        } else {
++            return Err("unclosed comment".into());
++        }
++        Ok(true)
++    }
++
+     fn prolog_step(&mut self) -> Result<(), String> {
+-        if self.start == self.end {
+-            self.phase = Phase::Epilog;
++        if self.start == self.end { self.phase = Phase::Epilog; return Ok(()); }
++        if !self.declaration_read {
++            self.declaration = parse_xml_declaration_prolog(&self.text[self.start..self.end], &mut self.pos)?;
++            self.declaration_read = true;
+             return Ok(());
+         }
+-        let source = &self.text[self.start..self.end];
+-        let mut pos = 0;
+-        self.declaration = parse_xml_declaration_prolog(source, &mut pos)?;
+-        let (doctype, prolog) = parse_misc(source, &mut pos, true)?;
+-        self.doctype = doctype;
+-        self.prolog = prolog;
+-        self.pos = pos;
++        if self.comment.is_none() && self.pos < self.end - self.start && self.text.as_bytes().get(self.start + self.pos).is_some_and(u8::is_ascii_whitespace) { self.pos += 1; return Ok(()); }
++        if self.boundary_comment_step()? { return Ok(()); }
++        let (doctype, prolog) = parse_misc(&self.text[self.start..self.end], &mut self.pos, true)?;
++        self.doctype = doctype.map(|mut value| { value.prolog_position += self.prolog.len() as u64; value });
++        self.prolog.extend(prolog);
+         self.phase = Phase::Content;
+         Ok(())
+     }
+ 
+-    fn epilog_step(&mut self) -> Result<XmlDocument, String> {
+-        self.phase = Phase::Done;
+-        if self.start == self.end {
+-            return Ok(XmlDocument::default());
+-        }
++    fn epilog_step(&mut self) -> Result<Option<XmlDocument>, String> {
++        if self.start == self.end { self.phase = Phase::Done; return Ok(Some(XmlDocument::default())); }
++        if self.comment.is_none() && self.pos < self.end - self.start && self.text.as_bytes().get(self.start + self.pos).is_some_and(u8::is_ascii_whitespace) { self.pos += 1; return Ok(None); }
++        if self.boundary_comment_step()? { return Ok(None); }
+         let source = &self.text[self.start..self.end];
+-        let mut pos = self.pos;
+-        let (_, epilog) = parse_misc(source, &mut pos, false)?;
+-        if pos < source.len() {
+-            return Err("trailing content after root element".into());
+-        }
+-        self.pos = pos;
+-        let document = XmlDocument { root: self.root.take(), doctype: self.doctype.take(), declaration: self.declaration.take(), prolog: std::mem::take(&mut self.prolog), epilog };
++        let (_, epilog) = parse_misc(source, &mut self.pos, false)?;
++        if self.pos < source.len() { return Err("trailing content after root element".into()); }
++        self.epilog.extend(epilog);
++        let document = XmlDocument { root: self.root.take(), doctype: self.doctype.take(), declaration: self.declaration.take(), prolog: std::mem::take(&mut self.prolog), epilog: std::mem::take(&mut self.epilog) };
+         validate_xml_document_boundaries(&document)?;
+-        Ok(document)
++        self.phase = Phase::Done;
++        Ok(Some(document))
+     }
+ 
+     fn attach(&mut self, node: XmlNode) {

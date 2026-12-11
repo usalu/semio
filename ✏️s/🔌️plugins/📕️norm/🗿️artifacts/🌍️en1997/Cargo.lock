@@ -7665,6 +7665,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -8185,6 +8186,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-model",
  "semio-s-artifact-norm-en1997-mut-foundations",
  "semio-s-artifact-norm-en1997-mut-foundations-more",
+ "semio-s-artifact-norm-en1997-mut-load-case",
  "semio-s-artifact-norm-en1997-mutations",
  "semio-s-artifact-norm-en1997-schema",
  "semio-s-plugin-norm-app-surface",
@@ -8308,6 +8310,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
  "serde",
 ]
 

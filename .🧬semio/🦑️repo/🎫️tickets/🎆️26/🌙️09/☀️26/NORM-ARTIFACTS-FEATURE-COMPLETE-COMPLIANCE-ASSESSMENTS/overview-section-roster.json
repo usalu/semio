@@ -1,0 +1,2035 @@
+{
+  "din16798": [
+    {
+      "id": "thermal-comfort",
+      "specIds": [
+        "VE-01",
+        "VE-16",
+        "VE-17",
+        "VE-20",
+        "VE-23",
+        "VE-24"
+      ],
+      "title": {
+        "de": "Thermischer Komfort",
+        "en": "Thermal comfort"
+      }
+    },
+    {
+      "id": "indoor-air",
+      "specIds": [
+        "VE-02",
+        "VE-04",
+        "VE-13",
+        "VE-14",
+        "VE-15",
+        "VE-18",
+        "VE-19",
+        "VE-22"
+      ],
+      "title": {
+        "de": "Raumluft und Lüftungsauslegung",
+        "en": "Indoor air and ventilation design"
+      }
+    },
+    {
+      "id": "lighting-noise",
+      "specIds": [
+        "VE-03",
+        "VE-21"
+      ],
+      "title": {
+        "de": "Beleuchtung und Akustik",
+        "en": "Lighting and acoustics"
+      }
+    },
+    {
+      "id": "ventilation-systems",
+      "specIds": [
+        "VE-05",
+        "VE-06",
+        "VE-07",
+        "VE-08",
+        "VE-09"
+      ],
+      "title": {
+        "de": "Lüftungsanlagen und Energie",
+        "en": "Ventilation systems and energy"
+      }
+    },
+    {
+      "id": "cooling",
+      "specIds": [
+        "VE-10"
+      ],
+      "title": {
+        "de": "Kühlanlagen",
+        "en": "Cooling systems"
+      }
+    },
+    {
+      "id": "inspection",
+      "specIds": [
+        "VE-11",
+        "VE-12",
+        "VE-25"
+      ],
+      "title": {
+        "de": "Inspektion und Leckage",
+        "en": "Inspection and leakage"
+      }
+    }
+  ],
+  "din18599": [
+    {
+      "id": "building-zone",
+      "specIds": [
+        "DE-01",
+        "DE-02",
+        "DE-10",
+        "DE-16",
+        "DE-19"
+      ],
+      "title": {
+        "de": "Gebäude, Zonen und Klima",
+        "en": "Building, zones and climate"
+      }
+    },
+    {
+      "id": "building-systems",
+      "specIds": [
+        "DE-03",
+        "DE-04",
+        "DE-05",
+        "DE-06",
+        "DE-07",
+        "DE-08",
+        "DE-11",
+        "DE-20",
+        "DE-24-SFP"
+      ],
+      "title": {
+        "de": "Anlagentechnik und Energiebedarf",
+        "en": "Building services and energy use"
+      }
+    },
+    {
+      "id": "generation",
+      "specIds": [
+        "DE-09",
+        "DE-18",
+        "DE-21"
+      ],
+      "title": {
+        "de": "Energieerzeugung und Anrechnung",
+        "en": "Energy generation and allocation"
+      }
+    },
+    {
+      "id": "editions",
+      "specIds": [
+        "DE-12",
+        "DE-14",
+        "DE-15"
+      ],
+      "title": {
+        "de": "Wohngebäudeverfahren und neuere Ausgaben",
+        "en": "Residential method and newer editions"
+      }
+    },
+    {
+      "id": "statutory-balance",
+      "specIds": [
+        "DE-13",
+        "DE-17",
+        "DE-22",
+        "DE-23"
+      ],
+      "title": {
+        "de": "Gesetzliche Energie- und Hüllenbewertung",
+        "en": "Statutory energy and envelope assessment"
+      }
+    }
+  ],
+  "din4108": [
+    {
+      "id": "thermal-envelope",
+      "specIds": [
+        "D-02",
+        "D-03",
+        "D-04",
+        "D-05",
+        "D-08",
+        "D-10",
+        "D-11",
+        "D-15",
+        "D-33"
+      ],
+      "title": {
+        "de": "Wärmeschutz und Baustoffe",
+        "en": "Thermal envelope and materials"
+      }
+    },
+    {
+      "id": "moisture",
+      "specIds": [
+        "D-06",
+        "D-07",
+        "D-20",
+        "D-21",
+        "D-22",
+        "D-23",
+        "D-24",
+        "D-25",
+        "D-26",
+        "D-27",
+        "D-28",
+        "D-30"
+      ],
+      "title": {
+        "de": "Feuchteschutz und Konstruktion",
+        "en": "Moisture protection and construction"
+      }
+    },
+    {
+      "id": "airtightness",
+      "specIds": [
+        "D-09",
+        "D-12",
+        "D-16",
+        "D-17",
+        "D-18",
+        "D-19",
+        "D-29",
+        "D-31",
+        "D-34",
+        "D-35"
+      ],
+      "title": {
+        "de": "Luftdichtheit und Differenzdruckmessung",
+        "en": "Airtightness and pressure testing"
+      }
+    },
+    {
+      "id": "thermal-bridges",
+      "specIds": [
+        "D-13",
+        "D-14",
+        "D-32"
+      ],
+      "title": {
+        "de": "Wärmebrücken",
+        "en": "Thermal bridges"
+      }
+    }
+  ],
+  "en1990": [
+    {
+      "id": "basis",
+      "specIds": [
+        "E90.01",
+        "E90.02",
+        "E90.03",
+        "E90.04",
+        "E90.05",
+        "E90.06"
+      ],
+      "title": {
+        "de": "Grundlagen der Tragwerksplanung",
+        "en": "Basis of design"
+      }
+    },
+    {
+      "id": "actions-and-properties",
+      "specIds": [
+        "E90.07",
+        "E90.08",
+        "E90.09",
+        "E90.10",
+        "E90.11"
+      ],
+      "title": {
+        "de": "Einwirkungen, Baustoffe und Geometrie",
+        "en": "Actions, materials and geometry"
+      }
+    },
+    {
+      "id": "analysis",
+      "specIds": [
+        "E90.12",
+        "E90.13"
+      ],
+      "title": {
+        "de": "Tragwerksberechnung",
+        "en": "Structural analysis"
+      }
+    },
+    {
+      "id": "verification",
+      "specIds": [
+        "E90.14",
+        "E90.15",
+        "E90.16",
+        "E90.17",
+        "E90.18",
+        "E90.19",
+        "E90.20",
+        "E90.21"
+      ],
+      "title": {
+        "de": "Grenzzustandsnachweise",
+        "en": "Limit state verification"
+      }
+    },
+    {
+      "id": "buildings",
+      "specIds": [
+        "E90.22",
+        "E90.23",
+        "E90.24"
+      ],
+      "title": {
+        "de": "Anhang A1 · Hochbauten",
+        "en": "Annex A1 · Buildings"
+      }
+    },
+    {
+      "id": "bridges",
+      "specIds": [
+        "E90.25",
+        "E90.26",
+        "E90.27"
+      ],
+      "title": {
+        "de": "Anhang A2 · Brücken",
+        "en": "Annex A2 · Bridges"
+      }
+    },
+    {
+      "id": "reliability-and-testing",
+      "specIds": [
+        "E90.28",
+        "E90.29",
+        "E90.30"
+      ],
+      "title": {
+        "de": "Anhänge B–D · Zuverlässigkeit und Versuche",
+        "en": "Annexes B–D · Reliability and testing"
+      }
+    }
+  ],
+  "en1991": [
+    {
+      "id": "part-1-1",
+      "part": "1-1",
+      "specIds": [
+        "E11.01",
+        "E11.02",
+        "E11.03",
+        "E11.04",
+        "E11.05",
+        "E11.06",
+        "E11.07",
+        "E11.08",
+        "E11.09"
+      ],
+      "title": {
+        "de": "Eigengewicht und Nutzlasten",
+        "en": "Self-weight and imposed loads"
+      }
+    },
+    {
+      "id": "part-1-2",
+      "part": "1-2",
+      "specIds": [
+        "E12.01",
+        "E12.02",
+        "E12.03",
+        "E12.03.1",
+        "E12.04",
+        "E12.05",
+        "E12.06",
+        "E12.07",
+        "E12.08",
+        "E12.09",
+        "E12.10"
+      ],
+      "title": {
+        "de": "Brandeinwirkungen",
+        "en": "Fire actions"
+      }
+    },
+    {
+      "id": "part-1-3",
+      "part": "1-3",
+      "specIds": [
+        "E13.01",
+        "E13.02",
+        "E13.03",
+        "E13.04",
+        "E13.05",
+        "E13.06",
+        "E13.07",
+        "E13.08",
+        "E13.09",
+        "E13.10",
+        "E13.11",
+        "E13.12",
+        "E13.13"
+      ],
+      "title": {
+        "de": "Schneelasten",
+        "en": "Snow loads"
+      }
+    },
+    {
+      "id": "part-1-4",
+      "part": "1-4",
+      "specIds": [
+        "E14.01",
+        "E14.02",
+        "E14.03",
+        "E14.04",
+        "E14.05",
+        "E14.06",
+        "E14.07",
+        "E14.08",
+        "E14.09",
+        "E14.10",
+        "E14.11",
+        "E14.12",
+        "E14.13",
+        "E14.14",
+        "E14.15",
+        "E14.16"
+      ],
+      "title": {
+        "de": "Windeinwirkungen",
+        "en": "Wind actions"
+      }
+    },
+    {
+      "id": "part-1-5",
+      "part": "1-5",
+      "specIds": [
+        "E15.01",
+        "E15.02",
+        "E15.03",
+        "E15.04",
+        "E15.05",
+        "E15.06",
+        "E15.07"
+      ],
+      "title": {
+        "de": "Temperatureinwirkungen",
+        "en": "Thermal actions"
+      }
+    },
+    {
+      "id": "part-1-6",
+      "part": "1-6",
+      "specIds": [
+        "E16.01",
+        "E16.02",
+        "E16.03",
+        "E16.04",
+        "E16.05",
+        "E16.06"
+      ],
+      "title": {
+        "de": "Einwirkungen während der Bauausführung",
+        "en": "Actions during execution"
+      }
+    },
+    {
+      "id": "part-1-7",
+      "part": "1-7",
+      "specIds": [
+        "E17.01",
+        "E17.02",
+        "E17.03",
+        "E17.04",
+        "E17.05",
+        "E17.06",
+        "E17.07",
+        "E17.08",
+        "E17.09",
+        "E17.10"
+      ],
+      "title": {
+        "de": "Außergewöhnliche Einwirkungen",
+        "en": "Accidental actions"
+      }
+    },
+    {
+      "id": "part-2",
+      "part": "2",
+      "specIds": [
+        "E2.01",
+        "E2.02",
+        "E2.03",
+        "E2.04",
+        "E2.05",
+        "E2.06",
+        "E2.07",
+        "E2.08",
+        "E2.09",
+        "E2.10",
+        "E2.11",
+        "E2.12",
+        "E2.13",
+        "E2.14",
+        "E2.15",
+        "E2.16",
+        "E2.17",
+        "E2.18",
+        "E2.19",
+        "E2.20",
+        "E2.21",
+        "E2.22"
+      ],
+      "title": {
+        "de": "Verkehrslasten auf Brücken",
+        "en": "Traffic loads on bridges"
+      }
+    },
+    {
+      "id": "part-3",
+      "part": "3",
+      "specIds": [
+        "E3.01",
+        "E3.02",
+        "E3.03",
+        "E3.04",
+        "E3.05",
+        "E3.06",
+        "E3.07"
+      ],
+      "title": {
+        "de": "Krane und Maschinen",
+        "en": "Cranes and machinery"
+      }
+    },
+    {
+      "id": "part-4",
+      "part": "4",
+      "specIds": [
+        "E4.01",
+        "E4.02",
+        "E4.03",
+        "E4.04",
+        "E4.05",
+        "E4.06",
+        "E4.07",
+        "E4.08",
+        "E4.09"
+      ],
+      "title": {
+        "de": "Silos und Tankbauwerke",
+        "en": "Silos and tanks"
+      }
+    }
+  ],
+  "en1992": [
+    {
+      "id": "materials",
+      "specIds": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04",
+        "M-05",
+        "M-06",
+        "M-07",
+        "M-08",
+        "M-09",
+        "M-10",
+        "M-11",
+        "M-12",
+        "M-13",
+        "M-14",
+        "D-01",
+        "D-02",
+        "D-03",
+        "D-04",
+        "D-05",
+        "D-06",
+        "D-07"
+      ],
+      "title": {
+        "de": "Werkstoffe und Dauerhaftigkeit",
+        "en": "Materials and durability"
+      }
+    },
+    {
+      "id": "analysis",
+      "specIds": [
+        "A-01",
+        "A-02",
+        "A-03",
+        "A-04",
+        "A-05",
+        "A-06",
+        "A-07",
+        "A-08",
+        "A-09",
+        "A-10",
+        "A-11",
+        "A-12",
+        "A-13",
+        "A-14",
+        "A-15",
+        "A-16"
+      ],
+      "title": {
+        "de": "Tragwerksberechnung",
+        "en": "Structural analysis"
+      }
+    },
+    {
+      "id": "resistance",
+      "specIds": [
+        "S-01",
+        "S-02",
+        "S-03",
+        "S-04",
+        "S-05",
+        "S-06",
+        "S-07",
+        "S-08",
+        "S-09",
+        "S-10",
+        "ST-01",
+        "ST-02",
+        "ST-03",
+        "ST-04",
+        "PA-01"
+      ],
+      "title": {
+        "de": "Querschnittswiderstand und Kraftübertragung",
+        "en": "Section resistance and force transfer"
+      }
+    },
+    {
+      "id": "shear",
+      "specIds": [
+        "V-01",
+        "V-02",
+        "V-03",
+        "V-04",
+        "V-05",
+        "V-06",
+        "V-07",
+        "V-08",
+        "T-01",
+        "T-02",
+        "T-03",
+        "T-04",
+        "P-01",
+        "P-02",
+        "P-03",
+        "P-04",
+        "P-05",
+        "P-06",
+        "P-07"
+      ],
+      "title": {
+        "de": "Querkraft, Torsion und Durchstanzen",
+        "en": "Shear, torsion and punching"
+      }
+    },
+    {
+      "id": "reinforcement",
+      "specIds": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07",
+        "B-08",
+        "B-09",
+        "DT-01",
+        "DT-02",
+        "DT-03",
+        "DT-04",
+        "DT-05",
+        "DT-06",
+        "DT-07",
+        "DT-08",
+        "DT-09",
+        "DT-10",
+        "DT-11",
+        "DT-12",
+        "DT-13",
+        "DT-14"
+      ],
+      "title": {
+        "de": "Bewehrung und konstruktive Regeln",
+        "en": "Reinforcement and detailing"
+      }
+    },
+    {
+      "id": "serviceability",
+      "specIds": [
+        "SL-01",
+        "SL-02",
+        "SL-03",
+        "SL-04",
+        "SL-05",
+        "SL-06",
+        "SL-07",
+        "SL-08",
+        "SL-09"
+      ],
+      "title": {
+        "de": "Gebrauchstauglichkeit",
+        "en": "Serviceability"
+      }
+    },
+    {
+      "id": "fatigue",
+      "specIds": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-07"
+      ],
+      "title": {
+        "de": "Ermüdung",
+        "en": "Fatigue"
+      }
+    },
+    {
+      "id": "prestress",
+      "specIds": [
+        "PR-01",
+        "PR-02",
+        "PR-03",
+        "PR-04",
+        "PR-05",
+        "PR-06",
+        "PR-07",
+        "PR-08",
+        "PR-09",
+        "PR-10"
+      ],
+      "title": {
+        "de": "Vorspannung",
+        "en": "Prestressing"
+      }
+    },
+    {
+      "id": "fire",
+      "specIds": [
+        "R-01",
+        "R-02",
+        "R-03",
+        "R-04",
+        "R-05",
+        "R-06",
+        "R-07",
+        "R-08"
+      ],
+      "title": {
+        "de": "Brandschutzbemessung",
+        "en": "Fire design"
+      }
+    },
+    {
+      "id": "bridges",
+      "specIds": [
+        "BR-01",
+        "BR-02",
+        "BR-03",
+        "BR-04",
+        "BR-05",
+        "BR-06",
+        "BR-07",
+        "BR-08",
+        "BR-09"
+      ],
+      "title": {
+        "de": "Brücken",
+        "en": "Bridges"
+      }
+    },
+    {
+      "id": "liquid",
+      "specIds": [
+        "LQ-01",
+        "LQ-02",
+        "LQ-03",
+        "LQ-04",
+        "LQ-05",
+        "LQ-06",
+        "LQ-07",
+        "LQ-08"
+      ],
+      "title": {
+        "de": "Flüssigkeitsbehälter",
+        "en": "Liquid-retaining structures"
+      }
+    },
+    {
+      "id": "fasteners",
+      "specIds": [
+        "FA-01",
+        "FA-02",
+        "FA-03",
+        "FA-04",
+        "FA-05",
+        "FA-06",
+        "FA-07",
+        "FA-08",
+        "FA-09",
+        "FA-10",
+        "FA-11",
+        "FA-12",
+        "FA-13",
+        "FA-14"
+      ],
+      "title": {
+        "de": "Befestigungen in Beton",
+        "en": "Fastenings in concrete"
+      }
+    },
+    {
+      "id": "integrity",
+      "specIds": [
+        "DI-01"
+      ],
+      "title": {
+        "de": "Dokumentintegrität",
+        "en": "Document integrity"
+      }
+    }
+  ],
+  "en1993": [
+    {
+      "id": "materials-analysis",
+      "specIds": [
+        "V-001",
+        "V-002",
+        "V-010",
+        "V-011",
+        "V-012",
+        "V-013",
+        "V-014",
+        "V-015",
+        "V-020",
+        "V-021",
+        "V-022",
+        "V-023",
+        "V-024",
+        "V-025",
+        "V-026",
+        "V-027",
+        "V-028",
+        "V-029"
+      ],
+      "title": {
+        "de": "Werkstoffe und Tragwerksberechnung",
+        "en": "Materials and structural analysis"
+      }
+    },
+    {
+      "id": "sections",
+      "specIds": [
+        "V-030",
+        "V-031",
+        "V-032",
+        "V-033",
+        "V-034",
+        "V-040",
+        "V-050",
+        "V-060",
+        "V-061",
+        "V-062",
+        "V-063",
+        "V-064",
+        "V-065",
+        "V-066",
+        "V-067",
+        "V-068",
+        "V-069",
+        "V-070",
+        "V-071",
+        "V-072",
+        "V-073",
+        "V-074",
+        "V-075"
+      ],
+      "title": {
+        "de": "Querschnittswiderstand",
+        "en": "Cross-section resistance"
+      }
+    },
+    {
+      "id": "stability",
+      "specIds": [
+        "V-100",
+        "V-101",
+        "V-102",
+        "V-110",
+        "V-111",
+        "V-112",
+        "V-113",
+        "V-113a",
+        "V-113b",
+        "V-113c",
+        "V-120",
+        "V-121",
+        "V-122",
+        "V-123",
+        "V-124",
+        "V-125",
+        "V-126",
+        "V-127",
+        "V-130",
+        "V-131",
+        "V-132",
+        "V-133"
+      ],
+      "title": {
+        "de": "Stabstabilität",
+        "en": "Member stability"
+      }
+    },
+    {
+      "id": "serviceability",
+      "specIds": [
+        "V-090",
+        "V-091"
+      ],
+      "title": {
+        "de": "Gebrauchstauglichkeit",
+        "en": "Serviceability"
+      }
+    },
+    {
+      "id": "joints",
+      "specIds": [
+        "V-400",
+        "V-401",
+        "V-402",
+        "V-403",
+        "V-404",
+        "V-405",
+        "V-406",
+        "V-407",
+        "V-410",
+        "V-411",
+        "V-412",
+        "V-413",
+        "V-420",
+        "V-421",
+        "V-422",
+        "V-423",
+        "V-424",
+        "V-425",
+        "V-426",
+        "V-427",
+        "V-430",
+        "V-431",
+        "V-432",
+        "V-433",
+        "V-440",
+        "V-450",
+        "V-451",
+        "V-452",
+        "V-861"
+      ],
+      "title": {
+        "de": "Verbindungen und Anschlüsse",
+        "en": "Connections and joints"
+      }
+    },
+    {
+      "id": "fatigue",
+      "specIds": [
+        "V-500",
+        "V-501",
+        "V-502",
+        "V-503",
+        "V-504",
+        "V-505",
+        "V-506",
+        "V-507",
+        "V-508",
+        "V-509",
+        "V-510",
+        "V-511",
+        "V-512",
+        "V-513",
+        "V-514",
+        "V-515",
+        "V-516",
+        "V-517",
+        "V-518",
+        "V-519",
+        "V-520",
+        "V-521"
+      ],
+      "title": {
+        "de": "Ermüdung",
+        "en": "Fatigue"
+      }
+    },
+    {
+      "id": "fire",
+      "specIds": [
+        "V-600",
+        "V-601",
+        "V-602",
+        "V-603",
+        "V-604",
+        "V-605",
+        "V-606",
+        "V-607",
+        "V-608",
+        "V-609",
+        "V-610",
+        "V-611",
+        "V-304",
+        "V-901"
+      ],
+      "title": {
+        "de": "Brandschutzbemessung",
+        "en": "Fire design"
+      }
+    },
+    {
+      "id": "cold-formed",
+      "specIds": [
+        "V-250",
+        "V-251",
+        "V-252",
+        "V-253",
+        "V-254",
+        "V-255",
+        "V-256",
+        "V-257",
+        "V-258",
+        "V-259",
+        "V-260"
+      ],
+      "title": {
+        "de": "Kaltgeformte Bauteile und Profilbleche",
+        "en": "Cold-formed members and sheeting"
+      }
+    },
+    {
+      "id": "stainless",
+      "specIds": [
+        "V-015",
+        "V-300",
+        "V-301",
+        "V-302",
+        "V-303",
+        "V-304",
+        "V-305"
+      ],
+      "title": {
+        "de": "Nichtrostender Stahl",
+        "en": "Stainless steel"
+      }
+    },
+    {
+      "id": "plates",
+      "specIds": [
+        "V-360",
+        "V-361",
+        "V-362",
+        "V-363",
+        "V-364",
+        "V-366",
+        "V-367",
+        "V-368",
+        "V-369",
+        "V-370",
+        "V-371",
+        "V-372",
+        "V-373",
+        "V-374",
+        "V-375",
+        "V-376",
+        "V-805",
+        "V-806",
+        "V-903"
+      ],
+      "title": {
+        "de": "Plattenförmige Bauteile",
+        "en": "Plated structures"
+      }
+    },
+    {
+      "id": "shells",
+      "specIds": [
+        "V-800",
+        "V-801",
+        "V-802",
+        "V-803",
+        "V-804",
+        "V-906"
+      ],
+      "title": {
+        "de": "Schalen, Silos und Tankbauwerke",
+        "en": "Shells, silos and tanks"
+      }
+    },
+    {
+      "id": "structures",
+      "specIds": [
+        "V-850",
+        "V-851",
+        "V-860",
+        "V-870",
+        "V-880",
+        "V-890",
+        "V-904",
+        "V-905"
+      ],
+      "title": {
+        "de": "Türme, Schornsteine, Seile und weitere Tragwerke",
+        "en": "Towers, chimneys, cables and other structures"
+      }
+    },
+    {
+      "id": "additional",
+      "specIds": [
+        "V-012",
+        "V-900",
+        "V-902"
+      ],
+      "title": {
+        "de": "Bruch und hochfeste Stähle",
+        "en": "Fracture and high-strength rules"
+      }
+    }
+  ],
+  "en1994": [
+    {
+      "id": "materials-and-analysis",
+      "specIds": [
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06"
+      ],
+      "title": {
+        "de": "Werkstoffe, Querschnitte und Tragwerksberechnung",
+        "en": "Materials, sections and global analysis"
+      }
+    },
+    {
+      "id": "composite-beams",
+      "specIds": [
+        "C-07",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-22",
+        "C-23",
+        "C-24"
+      ],
+      "title": {
+        "de": "Verbundträger",
+        "en": "Composite beams"
+      }
+    },
+    {
+      "id": "shear-connectors",
+      "specIds": [
+        "C-14",
+        "C-15",
+        "C-16",
+        "C-17",
+        "C-18",
+        "C-19",
+        "C-20",
+        "C-21"
+      ],
+      "title": {
+        "de": "Verbundfuge und Dübelermüdung",
+        "en": "Shear connection and connector fatigue"
+      }
+    },
+    {
+      "id": "composite-columns",
+      "specIds": [
+        "C-25",
+        "C-26",
+        "C-27",
+        "C-28",
+        "C-29",
+        "C-30",
+        "C-31"
+      ],
+      "title": {
+        "de": "Verbundstützen",
+        "en": "Composite columns"
+      }
+    },
+    {
+      "id": "composite-slabs",
+      "specIds": [
+        "C-33",
+        "C-34",
+        "C-35",
+        "C-36",
+        "C-37",
+        "C-38",
+        "C-39"
+      ],
+      "title": {
+        "de": "Verbunddecken",
+        "en": "Composite slabs"
+      }
+    },
+    {
+      "id": "serviceability",
+      "specIds": [
+        "C-40",
+        "C-41",
+        "C-42",
+        "C-43"
+      ],
+      "title": {
+        "de": "Gebrauchstauglichkeit",
+        "en": "Serviceability"
+      }
+    },
+    {
+      "id": "fire",
+      "specIds": [
+        "C-32",
+        "C-44",
+        "C-45",
+        "C-46",
+        "C-47",
+        "C-55",
+        "C-56",
+        "C-57"
+      ],
+      "title": {
+        "de": "Brandbemessung",
+        "en": "Fire design"
+      }
+    },
+    {
+      "id": "bridges",
+      "specIds": [
+        "C-48",
+        "C-49",
+        "C-50",
+        "C-51",
+        "C-52",
+        "C-53",
+        "C-54"
+      ],
+      "title": {
+        "de": "Verbundbrücken",
+        "en": "Composite bridges"
+      }
+    }
+  ],
+  "en1995": [
+    {
+      "id": "materials-and-factors",
+      "specIds": [
+        "T-01",
+        "T-02",
+        "T-03",
+        "T-04",
+        "T-05",
+        "T-06"
+      ],
+      "title": {
+        "de": "Werkstoffe und Bemessungsbeiwerte",
+        "en": "Materials and design factors"
+      }
+    },
+    {
+      "id": "member-strength",
+      "specIds": [
+        "T-10",
+        "T-11",
+        "T-12",
+        "T-13",
+        "T-14",
+        "T-15",
+        "T-16",
+        "T-17",
+        "T-18",
+        "T-30",
+        "T-31",
+        "T-32",
+        "T-33",
+        "T-45",
+        "T-46",
+        "T-50"
+      ],
+      "title": {
+        "de": "Bauteiltragfähigkeit",
+        "en": "Member strength"
+      }
+    },
+    {
+      "id": "stability",
+      "specIds": [
+        "T-20",
+        "T-21",
+        "T-22",
+        "T-23",
+        "T-24"
+      ],
+      "title": {
+        "de": "Bauteilstabilität",
+        "en": "Member stability"
+      }
+    },
+    {
+      "id": "deflection-and-vibration",
+      "specIds": [
+        "T-60",
+        "T-61",
+        "T-62",
+        "T-63",
+        "T-64",
+        "T-65"
+      ],
+      "title": {
+        "de": "Durchbiegung und Schwingungen",
+        "en": "Deflection and vibration"
+      }
+    },
+    {
+      "id": "connections",
+      "specIds": [
+        "T-70",
+        "T-71",
+        "T-72",
+        "T-73",
+        "T-74",
+        "T-75",
+        "T-76",
+        "T-77",
+        "T-78",
+        "T-79",
+        "T-80",
+        "T-81",
+        "T-82",
+        "T-83"
+      ],
+      "title": {
+        "de": "Verbindungen und Verbindungsmittel",
+        "en": "Connections and fasteners"
+      }
+    },
+    {
+      "id": "assemblies",
+      "specIds": [
+        "T-90",
+        "T-91",
+        "T-92",
+        "T-93",
+        "T-94",
+        "T-95",
+        "T-96",
+        "T-97",
+        "T-98"
+      ],
+      "title": {
+        "de": "Zusammengesetzte Bauteile und Tragsysteme",
+        "en": "Built-up members and structural systems"
+      }
+    },
+    {
+      "id": "fire",
+      "specIds": [
+        "T-100",
+        "T-101",
+        "T-102",
+        "T-103",
+        "T-104",
+        "T-105"
+      ],
+      "title": {
+        "de": "Brandbemessung",
+        "en": "Fire design"
+      }
+    },
+    {
+      "id": "bridges",
+      "specIds": [
+        "T-66",
+        "T-120",
+        "T-121",
+        "T-122",
+        "T-123",
+        "T-124"
+      ],
+      "title": {
+        "de": "Holzbrücken",
+        "en": "Timber bridges"
+      }
+    }
+  ],
+  "en1996": [
+    {
+      "id": "materials",
+      "specIds": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04",
+        "M-05",
+        "M-06",
+        "M-07"
+      ],
+      "title": {
+        "de": "Mauerwerksbaustoffe und Bemessungswerte",
+        "en": "Masonry materials and design values"
+      }
+    },
+    {
+      "id": "vertical-loads",
+      "specIds": [
+        "M-10",
+        "M-11",
+        "M-12",
+        "M-13",
+        "M-14",
+        "M-15",
+        "M-16"
+      ],
+      "title": {
+        "de": "Wände unter Vertikallasten",
+        "en": "Walls under vertical loads"
+      }
+    },
+    {
+      "id": "in-plane-shear",
+      "specIds": [
+        "M-20",
+        "M-21"
+      ],
+      "title": {
+        "de": "Schub in Wandebene und Aussteifung",
+        "en": "In-plane shear and bracing"
+      }
+    },
+    {
+      "id": "lateral-loads",
+      "specIds": [
+        "M-30",
+        "M-31",
+        "M-32",
+        "M-33",
+        "M-34"
+      ],
+      "title": {
+        "de": "Querlasten und Kellerwände",
+        "en": "Lateral loads and basement walls"
+      }
+    },
+    {
+      "id": "reinforced-masonry",
+      "specIds": [
+        "M-40",
+        "M-41",
+        "M-42",
+        "M-43"
+      ],
+      "title": {
+        "de": "Bewehrtes und eingefasstes Mauerwerk",
+        "en": "Reinforced and confined masonry"
+      }
+    },
+    {
+      "id": "detailing",
+      "specIds": [
+        "M-50",
+        "M-51",
+        "M-52",
+        "M-60",
+        "M-61",
+        "M-70"
+      ],
+      "title": {
+        "de": "Konstruktion, Dauerhaftigkeit und Stürze",
+        "en": "Detailing, durability and lintels"
+      }
+    },
+    {
+      "id": "simplified-method",
+      "specIds": [
+        "M-80",
+        "M-81",
+        "M-82",
+        "M-83"
+      ],
+      "title": {
+        "de": "Vereinfachte Bemessungsverfahren",
+        "en": "Simplified design methods"
+      }
+    },
+    {
+      "id": "fire",
+      "specIds": [
+        "M-90",
+        "M-91"
+      ],
+      "title": {
+        "de": "Feuerwiderstand",
+        "en": "Fire resistance"
+      }
+    }
+  ],
+  "en1997": [
+    {
+      "id": "ground-model",
+      "part": "1",
+      "specIds": [
+        "G-01",
+        "G-02"
+      ],
+      "title": {
+        "de": "Baugrundmodell",
+        "en": "Ground model"
+      }
+    },
+    {
+      "id": "investigation",
+      "part": "2",
+      "specIds": [
+        "GI-01",
+        "GI-02",
+        "GI-03",
+        "GI-04",
+        "GI-05",
+        "GI-06",
+        "GI-07",
+        "GI-08",
+        "GI-09",
+        "GI-10",
+        "GI-11",
+        "GI-12",
+        "GI-13",
+        "GI-14",
+        "GI-15",
+        "GI-16"
+      ],
+      "title": {
+        "de": "Baugrunderkundung und Versuche",
+        "en": "Ground investigation and tests"
+      }
+    },
+    {
+      "id": "shallow-foundations",
+      "part": "1",
+      "specIds": [
+        "GEO-F01",
+        "GEO-F02",
+        "GEO-F03",
+        "GEO-F04",
+        "SLS-01",
+        "SLS-02",
+        "SLS-03",
+        "SLS-04"
+      ],
+      "title": {
+        "de": "Flachgründungen und Setzungen",
+        "en": "Shallow foundations and settlement"
+      }
+    },
+    {
+      "id": "equilibrium-and-water",
+      "part": "1",
+      "specIds": [
+        "EQU-01",
+        "UPL-01",
+        "HYD-01",
+        "HYD-02",
+        "HYD-03"
+      ],
+      "title": {
+        "de": "Gleichgewicht, Auftrieb und hydraulisches Versagen",
+        "en": "Equilibrium, uplift and hydraulic failure"
+      }
+    },
+    {
+      "id": "piles",
+      "part": "1",
+      "specIds": [
+        "PILE-01",
+        "PILE-09",
+        "PILE-02",
+        "PILE-03",
+        "PILE-04",
+        "PILE-05",
+        "PILE-06",
+        "PILE-07",
+        "PILE-08"
+      ],
+      "title": {
+        "de": "Pfahlgründungen",
+        "en": "Pile foundations"
+      }
+    },
+    {
+      "id": "retaining-structures",
+      "part": "1",
+      "specIds": [
+        "RW-01",
+        "RW-10",
+        "RW-02",
+        "RW-03",
+        "RW-04",
+        "RW-05",
+        "RW-06",
+        "RW-07",
+        "RW-08",
+        "RW-09",
+        "ANC-01",
+        "ANC-04",
+        "ANC-02",
+        "ANC-03"
+      ],
+      "title": {
+        "de": "Stützbauwerke und Anker",
+        "en": "Retaining structures and anchors"
+      }
+    },
+    {
+      "id": "slopes",
+      "part": "1",
+      "specIds": [
+        "SLOPE-01",
+        "SLOPE-02",
+        "SLOPE-03",
+        "SLOPE-04"
+      ],
+      "title": {
+        "de": "Böschungsstabilität",
+        "en": "Slope stability"
+      }
+    },
+    {
+      "id": "dewatering",
+      "part": "1",
+      "specIds": [
+        "DEW-01",
+        "DEW-02",
+        "DEW-03"
+      ],
+      "title": {
+        "de": "Wasserhaltung und Absenkung",
+        "en": "Dewatering and drawdown"
+      }
+    }
+  ],
+  "en1998": [
+    {
+      "id": "buildings",
+      "specIds": [
+        "SEI-01",
+        "SEI-02",
+        "SEI-03",
+        "SEI-04",
+        "SEI-05",
+        "SEI-06",
+        "SEI-10",
+        "SEI-11",
+        "SEI-20",
+        "SEI-30",
+        "SEI-35",
+        "SEI-40",
+        "SEI-41",
+        "SEI-42",
+        "SEI-43",
+        "SEI-44",
+        "SEI-45",
+        "SEI-46",
+        "SEI-47",
+        "SEI-48",
+        "SEI-49",
+        "SEI-50",
+        "SEI-51",
+        "SEI-52",
+        "SEI-53",
+        "SEI-54",
+        "GE-01"
+      ],
+      "title": {
+        "de": "Erdbebeneinwirkungen und Gebäudebemessung",
+        "en": "Seismic actions and building design"
+      }
+    },
+    {
+      "id": "geotechnical",
+      "specIds": [
+        "GE-01",
+        "GE-02",
+        "GE-03",
+        "GE-04",
+        "GE-05",
+        "GE-06",
+        "GE-07",
+        "GE-08",
+        "GE-09",
+        "GE-10",
+        "GE-11",
+        "GE-12",
+        "BR-11"
+      ],
+      "title": {
+        "de": "Geotechnik und Gründungsbemessung",
+        "en": "Geotechnical and foundation design"
+      }
+    },
+    {
+      "id": "bridges",
+      "specIds": [
+        "BR-01",
+        "BR-02",
+        "BR-03",
+        "BR-04",
+        "BR-05",
+        "BR-06",
+        "BR-07",
+        "BR-08",
+        "BR-09",
+        "BR-10",
+        "BR-11",
+        "BR-12",
+        "BR-15",
+        "BR-16"
+      ],
+      "title": {
+        "de": "Erdbebenbemessung von Brücken",
+        "en": "Bridge seismic design"
+      }
+    },
+    {
+      "id": "assessment",
+      "specIds": [
+        "AS-01",
+        "AS-02",
+        "AS-03",
+        "AS-04",
+        "AS-05",
+        "AS-06",
+        "AS-07",
+        "AS-08",
+        "AS-09",
+        "AS-10",
+        "AS-11",
+        "AS-12",
+        "AS-13",
+        "AS-14",
+        "AS-15"
+      ],
+      "title": {
+        "de": "Beurteilung und Ertüchtigung",
+        "en": "Assessment and retrofitting"
+      }
+    },
+    {
+      "id": "silos-tanks-pipelines",
+      "specIds": [
+        "ST-01",
+        "ST-02",
+        "ST-03",
+        "ST-04",
+        "ST-05",
+        "ST-06",
+        "ST-07",
+        "ST-08",
+        "ST-09"
+      ],
+      "title": {
+        "de": "Silos, Tankbauwerke und Rohrleitungen",
+        "en": "Silos, tanks and pipelines"
+      }
+    },
+    {
+      "id": "towers",
+      "specIds": [
+        "TW-01",
+        "TW-02",
+        "TW-03",
+        "TW-04",
+        "TW-05"
+      ],
+      "title": {
+        "de": "Türme, Masten und Schornsteine",
+        "en": "Towers, masts and chimneys"
+      }
+    }
+  ],
+  "en1999": [
+    {
+      "id": "general",
+      "part": "1-1",
+      "specIds": [
+        "A-01",
+        "A-02",
+        "A-03",
+        "A-04",
+        "A-05",
+        "A-06",
+        "A-10",
+        "A-11",
+        "A-12",
+        "A-13",
+        "A-14",
+        "A-15",
+        "A-16",
+        "A-17",
+        "A-18",
+        "A-19",
+        "A-20",
+        "A-21",
+        "A-22",
+        "A-23",
+        "A-24",
+        "A-25",
+        "A-26",
+        "A-27",
+        "A-28",
+        "A-30",
+        "A-31",
+        "A-32",
+        "A-33",
+        "A-80"
+      ],
+      "title": {
+        "de": "Allgemeine Tragwerksregeln",
+        "en": "General structural rules"
+      }
+    },
+    {
+      "id": "fire",
+      "part": "1-2",
+      "specIds": [
+        "A-50",
+        "A-51",
+        "A-52",
+        "A-81"
+      ],
+      "title": {
+        "de": "Tragwerksbemessung für den Brandfall",
+        "en": "Structural fire design"
+      }
+    },
+    {
+      "id": "fatigue",
+      "part": "1-3",
+      "specIds": [
+        "A-40",
+        "A-41"
+      ],
+      "title": {
+        "de": "Ermüdungsanfällige Tragwerke",
+        "en": "Structures susceptible to fatigue"
+      }
+    },
+    {
+      "id": "sheeting",
+      "part": "1-4",
+      "specIds": [
+        "A-60",
+        "A-61",
+        "A-62"
+      ],
+      "title": {
+        "de": "Kaltgeformte tragende Profilbleche",
+        "en": "Cold-formed structural sheeting"
+      }
+    },
+    {
+      "id": "shells",
+      "part": "1-5",
+      "specIds": [
+        "A-70",
+        "A-71",
+        "A-72"
+      ],
+      "title": {
+        "de": "Schalentragwerke",
+        "en": "Shell structures"
+      }
+    }
+  ],
+  "iso16757": [
+    {
+      "id": "catalogue",
+      "specIds": [
+        "ISO-01",
+        "ISO-02",
+        "ISO-03"
+      ],
+      "title": {
+        "de": "Katalog und Eigenschaften",
+        "en": "Catalogue and properties"
+      }
+    },
+    {
+      "id": "geometry",
+      "specIds": [
+        "ISO-04",
+        "ISO-05",
+        "ISO-11"
+      ],
+      "title": {
+        "de": "Geometrie und Freiraum",
+        "en": "Geometry and clearance"
+      }
+    },
+    {
+      "id": "dictionary",
+      "specIds": [
+        "ISO-06",
+        "ISO-07"
+      ],
+      "title": {
+        "de": "Wörterbuch und Vokabular",
+        "en": "Dictionary and vocabulary"
+      }
+    },
+    {
+      "id": "exchange",
+      "specIds": [
+        "ISO-08",
+        "ISO-09",
+        "ISO-10",
+        "ISO-12"
+      ],
+      "title": {
+        "de": "Austausch und IFC-Abbildung",
+        "en": "Exchange and IFC projection"
+      }
+    }
+  ],
+  "vdi3805": [
+    {
+      "id": "fundamentals",
+      "specIds": [
+        "VD-01",
+        "VD-02"
+      ],
+      "title": {
+        "de": "Grundlagen und Dateisätze",
+        "en": "Fundamentals and file records"
+      }
+    },
+    {
+      "id": "building-services",
+      "specIds": [
+        "VD-03",
+        "VD-04",
+        "VD-05",
+        "VD-06",
+        "VD-07",
+        "VD-08",
+        "VD-09",
+        "VD-10",
+        "VD-11",
+        "VD-12",
+        "VD-16",
+        "VD-19",
+        "VD-20",
+        "VD-08-SCOPE",
+        "VD-22-SCOPE"
+      ],
+      "title": {
+        "de": "Produktblätter der Gebäudetechnik",
+        "en": "Building services product sheets"
+      }
+    },
+    {
+      "id": "pipes",
+      "specIds": [
+        "VD-29",
+        "VD-30",
+        "VD-29-71022",
+        "VD-29-700",
+        "VD-29-71001",
+        "VD-29-71002"
+      ],
+      "title": {
+        "de": "Rohre und Formstücke",
+        "en": "Pipes and fittings"
+      }
+    },
+    {
+      "id": "electrical",
+      "specIds": [
+        "VD-66",
+        "VD-67",
+        "VD-53-SCOPE",
+        "VD-60-SCOPE",
+        "VD-61-SCOPE",
+        "VD-62-SCOPE",
+        "VD-63-SCOPE",
+        "VD-64-SCOPE",
+        "VD-65-DRAFT"
+      ],
+      "title": {
+        "de": "Elektroproduktblätter und Entwürfe",
+        "en": "Electrical product sheets and drafts"
+      }
+    },
+    {
+      "id": "systems",
+      "specIds": [
+        "VD-100",
+        "VD-101"
+      ],
+      "title": {
+        "de": "Systeme und Komponenten",
+        "en": "Systems and components"
+      }
+    },
+    {
+      "id": "heat-pump-records",
+      "specIds": [
+        "VD-22-71015",
+        "VD-22-71016",
+        "VD-22-71017",
+        "VD-22-110",
+        "VD-22-400",
+        "VD-22-700",
+        "VD-22-71009",
+        "VD-22-71010"
+      ],
+      "title": {
+        "de": "Korrekturen der Wärmepumpensätze",
+        "en": "Heat pump record corrections"
+      }
+    },
+    {
+      "id": "ventilation-records",
+      "specIds": [
+        "VD-23-71003",
+        "VD-23-71017",
+        "VD-23-71011"
+      ],
+      "title": {
+        "de": "Korrekturen der Lüftungsgerätesätze",
+        "en": "Ventilation record corrections"
+      }
+    }
+  ]
+}

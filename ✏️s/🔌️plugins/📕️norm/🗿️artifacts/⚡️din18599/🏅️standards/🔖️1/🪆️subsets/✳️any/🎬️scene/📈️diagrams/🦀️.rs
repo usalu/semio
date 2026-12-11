@@ -1,6 +1,6 @@
 //! 📈️ Diagrams: the monthly heating and cooling balance of each thermal zone (DIN V 18599-2), the useful-final-primary energy flow of the building (DIN V 18599-1, -5, -8, -10) and the U-value of each envelope element against the GEG reference.
 
-use super::checks::{annex3_envelope_groups, derive_balance, Annex3EnvelopeGroup, primary_energy_factor, reference_u, zone_heating_months, BalanceDerived, HeatingMonth, RenewableElectricityMonth};
+use super::checks::{annex3_envelope_groups, derive_balance, Annex3EnvelopeGroup, primary_energy_factor, reference_u, zone_heating_months, BalanceDerived, HeatingMonth, PvGenerationBasis, RenewableElectricityMonth};
 use super::kit::{check_with, entity_ref, loc};
 use super::model::{Adjacency, BuildingCategory, Din18599Snapshot, ElementKind, EnvelopeElement, UsageProfile};
 use super::norm::CheckReport;
@@ -144,6 +144,11 @@ fn renewable_electricity(balance: &BalanceDerived, report: &CheckReport) -> Diag
         months.iter().enumerate().map(|(m, row)| [m as f64 + 1.0, value(row)]).collect()
     };
     let generation = at(|m| m.generation_kwh);
+    let (generation_en, generation_de) = if balance.pv_generation_basis == PvGenerationBasis::ModulePlane {
+        ("Module-plane generation", "Ertrag in Modulebene")
+    } else {
+        ("Estimated generation", "Geschätzter Ertrag")
+    };
     let demand = at(|m| m.eligible_electricity_kwh);
     let credit = at(|m| m.credit_kwh);
     let peak = credit.iter().max_by(|a, b| a[1].total_cmp(&b[1])).copied().unwrap_or([1.0, 0.0]);
@@ -151,15 +156,15 @@ fn renewable_electricity(balance: &BalanceDerived, report: &CheckReport) -> Diag
         id: "renewable-electricity:building".into(),
         title: loc("Monthly renewable electricity", "Monatlicher erneuerbarer Strom"),
         description: loc(
-            "Compare estimated generation, eligible electricity demand and modelled credit for each month.",
-            "Vergleich von geschätztem Ertrag, anrechenbarem Strombedarf und modellierter Anrechnung je Monat.",
+            "Compare generation, eligible electricity demand and indicative allocation for each month.",
+            "Vergleich von Ertrag, anrechenbarem Strombedarf und überschlägiger Zuordnung je Monat.",
         ),
         axes: vec![
             axis("Month", "Monat", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.5, 12.5))),
             axis("Electricity", "Strom", QuantityKind::Energy, KWH, AxisScale::Linear, None),
         ],
         series: vec![
-            line("generation", "Estimated generation", "Geschätzter Ertrag", &generation, Tone::Neutral, Dash::Dashed),
+            line("generation", generation_en, generation_de, &generation, Tone::Neutral, Dash::Dashed),
             line("demand", "Eligible demand", "Anrechenbarer Bedarf", &demand, Tone::Warning, Dash::Solid),
             line("credit", "Modelled credit", "Modellierte Anrechnung", &credit, Tone::Info, Dash::Solid),
         ],
@@ -172,7 +177,7 @@ fn renewable_electricity(balance: &BalanceDerived, report: &CheckReport) -> Diag
         legend: true,
         table_twin: DataTable { columns: vec![
             column("Month", "Monat", "1", generation.iter().map(|row| row[0]).collect()),
-            column("Estimated generation", "Geschätzter Ertrag", KWH, generation.iter().map(|row| row[1]).collect()),
+            column(generation_en, generation_de, KWH, generation.iter().map(|row| row[1]).collect()),
             column("Eligible demand", "Anrechenbarer Bedarf", KWH, demand.iter().map(|row| row[1]).collect()),
             column("Modelled credit", "Modellierte Anrechnung", KWH, credit.iter().map(|row| row[1]).collect()),
         ] },
@@ -242,7 +247,7 @@ pub fn diagrams(document: &Din18599Snapshot, report: &CheckReport, focus: Option
     let mut out: Vec<Diagram2d> = zone_heating_months(document).iter().filter(|(id, _)| wanted(id)).map(|(id, months)| zone_balance(document, report, id, months)).collect();
     let balance = derive_balance(document);
     out.push(energy_flow(document, report, &balance));
-    if document.renewables.pv_area_m2 > 0.0 {
+    if matches!(balance.pv_generation_basis, PvGenerationBasis::HorizontalEstimate | PvGenerationBasis::ModulePlane) {
         out.push(renewable_electricity(&balance, report));
     }
     let groups = if document.building_category == BuildingCategory::NonResidential { annex3_envelope_groups(document).0 } else { Vec::new() };

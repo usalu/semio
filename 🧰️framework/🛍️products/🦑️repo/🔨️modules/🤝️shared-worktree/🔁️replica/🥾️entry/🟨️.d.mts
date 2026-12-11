@@ -24,3 +24,14 @@ export function installV1(options: Readonly<{ entry: string; worktree: string; s
 export function nativeEngineV1(entry: string, root: string, environment?: Readonly<Record<string, string | undefined>>): { readonly command: string; readonly args: readonly string[] } | undefined;
 /** 🩺️ The health gate of the native daemon: fetches the binary when it is missing, self-checks it once per binary and records the pass in `native/gate.json`; resolves to whether the native daemon may run. */
 export function gateNativeV1(entry: string, store: string | undefined, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void): Promise<boolean>;
+export interface LogPolicyV1 { readonly maximumBytes: number; readonly keep: number; readonly intervalMilliseconds: number; readonly files: Readonly<Record<string, readonly string[]>>; }
+/** 🪵️ The policy of the service log (size bound, kept copies, check interval, per-platform file). */
+export const logPolicyV1: LogPolicyV1;
+/** 🕰️ One log line with its UTC time. */
+export function stampLineV1(now: number, line: string): string;
+/** 🧵️ Cuts a byte stream into lines and writes each with its time. */
+export function stampedWriterV1(write: (text: string) => void, now?: () => number): { push(chunk: string | Uint8Array): void; flush(): void };
+/** ♻️ Cuts one log file by copy and truncate when it exceeds the policy; answers whether it cut. */
+export function rotateLogV1(file: string, policy?: LogPolicyV1, io?: Record<string, (...args: any[]) => any>): boolean;
+/** 🛡️ Starts the periodic cut of the service log of this platform. */
+export function startLogRotationV1(policy?: LogPolicyV1, platform?: string, home?: string): ReturnType<typeof setInterval> | undefined;

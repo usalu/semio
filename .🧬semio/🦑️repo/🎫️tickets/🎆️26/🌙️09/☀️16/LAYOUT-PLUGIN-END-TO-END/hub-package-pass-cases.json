@@ -1,0 +1,126 @@
+[
+  {
+    "name": "single-page-replay-reuses-scan",
+    "length": 100,
+    "actions": [
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 0,
+        "length": 100,
+        "ok": true
+      },
+      {
+        "op": "ready",
+        "pass": "replay",
+        "offset": 0,
+        "expected": true
+      },
+      {
+        "op": "finished",
+        "expected": false
+      },
+      {
+        "op": "cancel"
+      }
+    ]
+  },
+  {
+    "name": "two-page-scan-replay-auto-finish",
+    "length": 20000,
+    "actions": [
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 0,
+        "length": 16384,
+        "ok": true
+      },
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 16384,
+        "length": 3616,
+        "ok": true
+      },
+      {
+        "op": "ready",
+        "pass": "replay",
+        "offset": 0,
+        "expected": false
+      },
+      {
+        "op": "pull",
+        "pass": "replay",
+        "offset": 0,
+        "length": 16384,
+        "ok": true
+      },
+      {
+        "op": "pull",
+        "pass": "replay",
+        "offset": 16384,
+        "length": 3616,
+        "ok": true
+      },
+      {
+        "op": "finished",
+        "expected": true
+      },
+      {
+        "op": "pull",
+        "pass": "replay",
+        "offset": 0,
+        "length": 1,
+        "ok": false
+      }
+    ]
+  },
+  {
+    "name": "duplicate-offset-refused",
+    "length": 20000,
+    "actions": [
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 0,
+        "length": 16384,
+        "ok": true
+      },
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 0,
+        "length": 16384,
+        "ok": false
+      },
+      {
+        "op": "finished",
+        "expected": false
+      },
+      {
+        "op": "cancel"
+      }
+    ]
+  },
+  {
+    "name": "partial-scan-close",
+    "length": 20000,
+    "actions": [
+      {
+        "op": "pull",
+        "pass": "scan",
+        "offset": 0,
+        "length": 8192,
+        "ok": true
+      },
+      {
+        "op": "finished",
+        "expected": false
+      },
+      {
+        "op": "cancel"
+      }
+    ]
+  }
+]

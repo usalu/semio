@@ -182,6 +182,8 @@ pub fn compliant_demo() -> En1997Snapshot {
             embedment: 1.5,
             base_inclination_deg: 0.0,
             settlement_limit: 0.025,
+            base_interface_friction_deg: None,
+            base_interface_reference: None,
             load_cases: vec![FoundationLoadCase {
                 id: "lc-bsP".into(),
                 design_situation: SituationChoice::Persistent,
@@ -191,6 +193,9 @@ pub fn compliant_demo() -> En1997Snapshot {
                 horizontal_variable: 40_000.0,
                 moment_permanent: 30_000.0,
                 moment_variable: 50_000.0,
+                precaution_reference: None,
+                precaution_assessment: None,
+                precaution_conclusion: None,
             }],
         }],
         piles: vec![Pile {
@@ -560,6 +565,9 @@ pub struct FoundationLoadCase {
     pub moment_permanent: f64,
     #[dsl(unit = "J")]
     pub moment_variable: f64,
+    pub precaution_reference: Option<String>,
+    pub precaution_assessment: Option<String>,
+    pub precaution_conclusion: Option<String>,
 }
 
 /// 🦶️ Spread foundation (pad/strip) geometry and actions.
@@ -579,6 +587,8 @@ pub struct SpreadFoundation {
     pub base_inclination_deg: f64,
     #[dsl(unit = "m")]
     pub settlement_limit: f64,
+    pub base_interface_friction_deg: Option<f64>,
+    pub base_interface_reference: Option<String>,
     #[dsl(table)]
     pub load_cases: Vec<FoundationLoadCase>,
 }

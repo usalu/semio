@@ -8,7 +8,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use semio_s_artifact_norm_din18599_model::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, CoolingSystem, DhwSystem, Din18599ClimateChild, EnvelopeElement, HeatingSystem, LightingSystem, MonthlyClimate, Renewables, ThermalZone, UsageProfile, UseClass, VentilationSystem};
+use semio_s_artifact_norm_din18599_model::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, CoolingSystem, DhwSystem, Din18599ClimateChild, EnvelopeElement, HeatingSystem, LightingSystem, MonthlyClimate, Renewables, ThermalZone, UsageProfile, UseClass, VentilationSystem, ThermalBridgeCorrectionEvidence, AirTreatmentEvidence};
 use framework_schema::ArtifactSchema;
 use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
 
@@ -60,6 +60,10 @@ pub struct Din18599Artifact {
     #[child(kind = "s.stdio.semio")]
     #[cfg_attr(any(test, feature = "test-support"), serde(with = "semio_s_plugin_norm_compliance::child_identity_oracle"))]
     pub climate_table: Din18599ClimateChild,
+    #[state(artifact)]
+    pub thermal_bridge_correction: Option<ThermalBridgeCorrectionEvidence>,
+    #[state(artifact)]
+    pub air_treatment_evidence: Option<AirTreatmentEvidence>,
 }
 //#endregion 🔖️Artifact
 
@@ -76,6 +80,8 @@ impl Din18599Artifact {
             heated_volume_m3: self.heated_volume_m3,
             geg_qp_factor: self.geg_qp_factor,
             delta_u_wb_w_m2k: self.delta_u_wb_w_m2k,
+            thermal_bridge_correction: self.thermal_bridge_correction.clone(),
+            air_treatment_evidence: self.air_treatment_evidence.clone(),
             automation_class: self.automation_class,
             zones: self.zones.clone(),
             elements: self.elements.clone(),
@@ -101,6 +107,8 @@ impl Din18599Artifact {
             heated_volume_m3: snapshot.heated_volume_m3,
             geg_qp_factor: snapshot.geg_qp_factor,
             delta_u_wb_w_m2k: snapshot.delta_u_wb_w_m2k,
+            thermal_bridge_correction: snapshot.thermal_bridge_correction,
+            air_treatment_evidence: snapshot.air_treatment_evidence,
             automation_class: snapshot.automation_class,
             zones: snapshot.zones,
             elements: snapshot.elements,

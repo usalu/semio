@@ -1,0 +1,31 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Steady indoor humidity at a cold surface",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "source",
+  "indoorC",
+  "surfaceC",
+  "humidity"
+ ],
+ "properties": {
+  "source": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "indoorC": {
+   "type": "number",
+   "minimum": 0
+  },
+  "surfaceC": {
+   "type": "number",
+   "minimum": 0
+  },
+  "humidity": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 100
+  }
+ }
+}

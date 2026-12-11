@@ -1,0 +1,99 @@
+{
+  "maxRecords": 8,
+  "malformed": [
+    "[TRACE] original lifecycle receipt mismatch axis=oops whole=1 before=2 after=3",
+    "[TRACE] original lifecycle receipt mismatch axis=copy whole=1 before=2 after=123456789012345678901"
+  ],
+  "valid": [
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=items whole=9007199254740993 before=18446744073709551615 after=0 site=📥️staging/📬️publication/🦀️.rs:331:21",
+      "receipt": {
+        "axis": "items",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "0",
+        "site": "📥️staging/📬️publication/🦀️.rs:331:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=copy whole=9007199254740993 before=18446744073709551615 after=1 site=🏛️ownership/⚠️failure/🦀️.rs:85:21",
+      "receipt": {
+        "axis": "copy",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "1",
+        "site": "🏛️ownership/⚠️failure/🦀️.rs:85:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=capacity whole=9007199254740993 before=18446744073709551615 after=2 site=📥️staging/📬️publication/🦀️.rs:331:21",
+      "receipt": {
+        "axis": "capacity",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "2",
+        "site": "📥️staging/📬️publication/🦀️.rs:331:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=release whole=9007199254740993 before=18446744073709551615 after=3 site=🏛️ownership/⚠️failure/🦀️.rs:85:21",
+      "receipt": {
+        "axis": "release",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "3",
+        "site": "🏛️ownership/⚠️failure/🦀️.rs:85:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=items whole=9007199254740993 before=18446744073709551615 after=4 site=📥️staging/📬️publication/🦀️.rs:331:21",
+      "receipt": {
+        "axis": "items",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "4",
+        "site": "📥️staging/📬️publication/🦀️.rs:331:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=copy whole=9007199254740993 before=18446744073709551615 after=5 site=🏛️ownership/⚠️failure/🦀️.rs:85:21",
+      "receipt": {
+        "axis": "copy",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "5",
+        "site": "🏛️ownership/⚠️failure/🦀️.rs:85:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=capacity whole=9007199254740993 before=18446744073709551615 after=6 site=📥️staging/📬️publication/🦀️.rs:331:21",
+      "receipt": {
+        "axis": "capacity",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "6",
+        "site": "📥️staging/📬️publication/🦀️.rs:331:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=release whole=9007199254740993 before=18446744073709551615 after=7 site=🏛️ownership/⚠️failure/🦀️.rs:85:21",
+      "receipt": {
+        "axis": "release",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "7",
+        "site": "🏛️ownership/⚠️failure/🦀️.rs:85:21"
+      }
+    },
+    {
+      "message": "[actor] [TRACE] original lifecycle receipt mismatch axis=items whole=9007199254740993 before=18446744073709551615 after=8 site=📥️staging/📬️publication/🦀️.rs:331:21",
+      "receipt": {
+        "axis": "items",
+        "whole": "9007199254740993",
+        "before": "18446744073709551615",
+        "after": "8",
+        "site": "📥️staging/📬️publication/🦀️.rs:331:21"
+      }
+    }
+  ]
+}

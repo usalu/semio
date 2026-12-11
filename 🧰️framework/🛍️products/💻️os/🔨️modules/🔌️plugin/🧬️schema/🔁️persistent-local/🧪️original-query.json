@@ -1,0 +1,70 @@
+{
+  "input": {
+    "artifact_schema": "layout.layout",
+    "pack": [
+      1,
+      2
+    ],
+    "spr": [
+      3
+    ],
+    "link_id": "image-1"
+  },
+  "results": [
+    {
+      "state": "absent"
+    },
+    {
+      "state": "missing"
+    },
+    {
+      "state": "available",
+      "blake3": [
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171,
+        171
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "state": "available",
+      "blake3": [
+        1
+      ]
+    },
+    {
+      "state": "missing",
+      "hash": "client"
+    }
+  ]
+}

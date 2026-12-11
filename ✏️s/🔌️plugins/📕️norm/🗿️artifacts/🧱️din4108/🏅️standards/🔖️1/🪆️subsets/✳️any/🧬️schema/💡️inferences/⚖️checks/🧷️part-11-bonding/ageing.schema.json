@@ -1,0 +1,38 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "EN 17990 ageing record evidence",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "source",
+  "application",
+  "conditioning"
+ ],
+ "properties": {
+  "source": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "application": {
+   "enum": [
+    "sheet-overlap",
+    "flexible-junction",
+    "taped-boards",
+    "excluded",
+    "unknown"
+   ]
+  },
+  "conditioning": {
+   "enum": [
+    "aged",
+    "unaged",
+    "field",
+    "unknown"
+   ]
+  },
+  "days": {
+   "type": "number",
+   "minimum": 0
+  }
+ }
+}

@@ -31,7 +31,43 @@
   "D-27",
   "D-28",
   "D-29",
-  "D-30"
+  "D-30",
+  "D-31",
+  "D-32",
+  "D-33",
+  "D-34",
+  "D-35",
+  "D-36",
+  "D-37",
+  "D-38",
+  "D-39",
+  "D-40",
+  "D-41",
+  "D-42",
+  "D-43",
+  "D-44",
+  "D-45",
+  "D-46",
+  "D-47",
+  "D-48",
+  "D-49",
+  "D-50",
+  "D-51",
+  "D-52",
+  "D-53",
+  "D-54",
+  "D-55",
+  "D-56",
+  "D-57",
+  "D-58",
+  "D-59",
+  "D-60",
+  "D-62",
+  "D-61",
+  "D-63",
+  "D-64",
+  "D-65",
+  "D-66"
  ],
  "items": [
   {
@@ -87,8 +123,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The publication changes thermal requirements and verification methods. The 2026 tables and method branches need a clause-level comparison.",
-     "de": "Die neue Ausgabe ändert Anforderungen und Nachweisverfahren. Die Tabellen und Verfahrenszweige von 2026 müssen abschnittsweise abgeglichen werden."
+     "en": "Case DINM-01 records room applicability; revised thermal requirements and verification methods still need a clause-level comparison.",
+     "de": "Fall DINM-01 erfasst die Raumanwendbarkeit; überarbeitete wärmetechnische Anforderungen und Nachweisverfahren müssen weiterhin abschnittsweise abgeglichen werden."
     }
    },
    "description": {
@@ -119,13 +155,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Further exempt constructions in §5.3.4 and Annex A material moisture evidence and drying reserves still require implementation.",
-     "de": "Weitere nachweisfreie Konstruktionen nach 5.3.4 sowie Materialfeuchten und Trocknungsreserven nach Anhang A erfordern noch eine Umsetzung."
+     "en": "The complete prescriptive roof and drying-reserve assessment still needs the applicable roof assemblies and construction conditions. Use the linked cases for the documented exceptions and the interpretation of Figures 13 and 14.",
+     "de": "Für den vollständigen Nachweis von Dachaufbau und Trocknungsreserve müssen die einschlägigen Dachaufbauten und Konstruktionsbedingungen berücksichtigt werden. Die verknüpften Fälle erfassen dokumentierte Ausnahmen und die Auslegung der Bilder 13 und 14."
     }
    },
    "description": {
-    "en": "Further exempt constructions in §5.3.4 and Annex A material moisture evidence and drying reserves still require implementation.",
-    "de": "Weitere nachweisfreie Konstruktionen nach 5.3.4 sowie Materialfeuchten und Trocknungsreserven nach Anhang A erfordern noch eine Umsetzung."
+    "en": "Complete automatic roof assessment still requires layer-by-layer classification and selection of the cold-side plane from the model. Available cases include selected layer criteria, ventilation, NABau exceptions and a recorded annual drying-reserve balance.",
+    "de": "Der vollständige automatische Dachnachweis erfordert weiterhin die schichtweise Klassifizierung und die Bestimmung der kaltseitigen Ebene aus dem Modell. Verfügbare Fälle umfassen ausgewählte Schichtkriterien, Belüftung, NABau-Ausnahmen und eine dokumentierte jährliche Trocknungsreservebilanz."
    }
   },
   {
@@ -150,13 +186,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The measured air-change result is available. The 2026 design, execution and documentation provisions need their own workflow.",
-     "de": "Das Messergebnis zum Luftwechsel liegt vor. Planung, Ausführung und Dokumentation nach der Ausgabe 2026 erfordern einen eigenen Ablauf."
+     "en": "Planning records, construction-stage checks and a material coupon benchmark are available. The §5 proof method and detailed execution, including installed joints, remain open.",
+     "de": "Planungsunterlagen, baubegleitende Prüfungen und ein Baustoffprobenvergleich sind verfügbar. Das Nachweisverfahren nach §5 und die detaillierte Ausführung einschließlich Einbaufugen stehen aus."
     }
    },
    "description": {
-    "en": "The measured air-change result is available. The 2026 design, execution and documentation provisions need their own workflow.",
-    "de": "Das Messergebnis zum Luftwechsel liegt vor. Planung, Ausführung und Dokumentation nach der Ausgabe 2026 erfordern einen eigenen Ablauf."
+    "en": "Planning, construction-stage inspection, material coupons, selected window perimeter connections and penetrations have dedicated cases. The §5 proof procedure and further joint configurations remain open.",
+    "de": "Planung, baubegleitende Prüfung, Baustoffproben, ausgewählte Fensteranschlüsse und Durchdringungen sind als eigene Fälle erfasst. Das Nachweisverfahren nach Abschnitt 5 und weitere Fugenaufbauten fehlen noch."
    }
   },
   {
@@ -166,13 +202,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The current surface temperature check is one input. The complete mould-risk method and its construction and occupancy branches still need implementation.",
-     "de": "Die aktuelle Oberflächentemperatur ist eine Eingangsgröße. Das vollständige Schimmelrisikoverfahren mit Konstruktions- und Nutzungsfällen steht aus."
+     "en": "A complete mould assessment incorporates the construction, room use and moisture sources. The linked cases cover measured exposure duration and the steady humidity limit for documented surface conditions.",
+     "de": "Eine vollständige Schimmelbewertung berücksichtigt Baukonstruktion, Raumnutzung und Feuchtequellen. Die verknüpften Fälle erfassen die gemessene Belastungsdauer und die stationäre Feuchtegrenze für dokumentierte Oberflächenbedingungen."
     }
    },
    "description": {
-    "en": "The current surface temperature check is one input. The complete mould-risk method and its construction and occupancy branches still need implementation.",
-    "de": "Die aktuelle Oberflächentemperatur ist eine Eingangsgröße. Das vollständige Schimmelrisikoverfahren mit Konstruktions- und Nutzungsfällen steht aus."
+    "en": "A complete mould assessment incorporates the construction, room use and moisture sources. The linked cases cover measured exposure duration and the steady humidity limit for documented surface conditions.",
+    "de": "Eine vollständige Schimmelbewertung berücksichtigt Baukonstruktion, Raumnutzung und Feuchtequellen. Die verknüpften Fälle erfassen die gemessene Belastungsdauer und die stationäre Feuchtegrenze für dokumentierte Oberflächenbedingungen."
    }
   },
   {
@@ -197,8 +233,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The durability of adhesives and tapes used for airtight layers requires product-specific test evidence and assessment.",
-     "de": "Die Dauerhaftigkeit von Klebemassen und Klebebändern für luftdichte Schichten erfordert produktspezifische Prüf- und Bewertungsnachweise."
+     "en": "Case DINB-01 records the application and laboratory evidence; the applicable test matrix and minimum durability requirements remain unverified.",
+     "de": "Fall DINB-01 erfasst Anwendung und Labornachweis; maßgebende Prüfungen und Mindestanforderungen an die Dauerhaftigkeit bleiben ungeprüft."
     }
    },
    "description": {
@@ -229,13 +265,13 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Corrected figure-specific reference values and geometries need to be checked against explicitly selected catalogue details.",
-     "de": "Berichtigte bildbezogene Referenzwerte und Geometrien müssen mit explizit gewählten Katalogdetails abgeglichen werden."
+     "en": "The corrected catalogue contains geometry and applicability requirements beyond the linked detail cases. Compare the selected drawing and project geometry before using a detail as equivalence evidence.",
+     "de": "Der berichtigte Katalog enthält Geometrie- und Anwendungsanforderungen über die verknüpften Detailfälle hinaus. Vor Verwendung als Gleichwertigkeitsnachweis die ausgewählte Zeichnung mit der Projektgeometrie vergleichen."
     }
    },
    "description": {
-    "en": "Corrected figure-specific reference values and geometries need to be checked against explicitly selected catalogue details.",
-    "de": "Berichtigte bildbezogene Referenzwerte und Geometrien müssen mit explizit gewählten Katalogdetails abgeglichen werden."
+    "en": "The corrected catalogue contains geometry and applicability requirements beyond the linked detail cases. Compare the selected drawing and project geometry before using a detail as equivalence evidence.",
+    "de": "Der berichtigte Katalog enthält Geometrie- und Anwendungsanforderungen über die verknüpften Detailfälle hinaus. Vor Verwendung als Gleichwertigkeitsnachweis die ausgewählte Zeichnung mit der Projektgeometrie vergleichen."
    }
   },
   {
@@ -262,8 +298,8 @@
     "entry": "G26-01"
    },
    "description": {
-    "en": "Whole-building test by conditioned air volume and two pressure directions.",
-    "de": "Gebäudeprüfung bezogen auf das konditionierte Luftvolumen und beide Druckrichtungen."
+    "en": "Whole-building test at both pressure directions using conditioned air volume up to and including 1,500 m³.",
+    "de": "Gebäudeprüfung in beiden Druckrichtungen bezogen auf das konditionierte Luftvolumen bis einschließlich 1.500 m³."
    }
   },
   {
@@ -275,8 +311,8 @@
     "entry": "G26-02"
    },
    "description": {
-    "en": "Envelope-area alternative for conditioned air volume above 1,500 m³.",
-    "de": "Hüllflächenalternative bei konditioniertem Luftvolumen über 1.500 m³."
+    "en": "Whole-building test at both pressure directions using envelope area when conditioned air volume exceeds 1,500 m³.",
+    "de": "Gebäudeprüfung in beiden Druckrichtungen bezogen auf die Hüllfläche bei konditioniertem Luftvolumen über 1.500 m³."
    }
   },
   {
@@ -288,21 +324,21 @@
     "entry": "G26-03"
    },
    "description": {
-    "en": "Separate non-residential zone test with documented eligibility and selected normalisation.",
-    "de": "Getrennte Zonenprüfung eines Nichtwohngebäudes mit bestätigter Zulässigkeit und gewählter Bezugsgröße."
+    "en": "Separate non-residential zone test with documented eligibility. The volume threshold determines the normalisation.",
+    "de": "Getrennte Zonenprüfung eines Nichtwohngebäudes mit bestätigter Zulässigkeit. Die Volumengrenze bestimmt die Bezugsgröße."
    }
   },
   {
    "id": "D-19",
-   "clause": "GModG §26(1), (2), (5)",
+   "clause": "GModG §26(1)–(3), (5)",
    "entity": "Din4108Snapshot",
    "realisation": {
     "kind": "design-case",
     "entry": "G26-04"
    },
    "description": {
-    "en": "Measured airflows for a documented Annex NB sample of identical exterior-access units.",
-    "de": "Gemessene Volumenströme für eine dokumentierte Stichprobe nach Anhang NB gleichartiger, von außen erschlossener Einheiten."
+    "en": "Measured airflows for a documented Annex NB sample of identical exterior-access units. The assessment uses the statutory volume or envelope-area basis.",
+    "de": "Gemessene Volumenströme für eine dokumentierte Stichprobe nach Anhang NB gleichartiger, von außen erschlossener Einheiten. Die Bewertung verwendet die gesetzliche Luftvolumen- oder Hüllflächenbasis."
    }
   },
   {
@@ -450,6 +486,610 @@
     "en": "Verifies the free airflow height, edge openings and room-side diffusion thickness on both sides of the 5° roof slope boundary. The low-slope method also checks opposing edges, the airflow path length and room-side resistance share.",
     "de": "Prüft freie Lüftungshöhe, Randöffnungen und raumseitige Diffusionsdicke unterhalb und ab 5° Dachneigung. Bei flacher Neigung werden auch gegenüberliegende Ränder, die Luftweglänge und der raumseitige Widerstandsanteil geprüft."
    }
+  },
+  {
+   "id": "D-31",
+   "clause": "DIN 4108-11:2026-08 §§1, 5",
+   "entity": "DesignCase / adhesive assembly",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINB-01"
+   },
+   "description": {
+    "en": "Record the specific airtight-layer assembly, adhesive product, substrates and laboratory evidence; permanent UV or weather exposure is outside the stated scope, and test requirements and durability remain unverified.",
+    "de": "Konkreten Aufbau der Luftdichtheitsschicht, Klebeprodukt, Untergründe und Labornachweis erfassen; dauerhafte UV- oder Witterungsbelastung liegt außerhalb des angegebenen Anwendungsbereichs, Prüfanforderungen und Dauerhaftigkeit bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "D-32",
+   "clause": "DIN 4108 Beiblatt 2:2019-06 / Berichtigung 1:2025-02, 7.13.3 and 7.26",
+   "entity": "DesignCase / thermal bridge detail",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-01"
+   },
+   "description": {
+    "en": "Compare an independently calculated signed Ψ for a documented detail and matching boundary conditions with the corrected reference for figure 222, 223, 386 or 388 and the selected supported model.",
+    "de": "Ein unabhängig berechnetes vorzeichenbehaftetes Ψ für einen dokumentierten Anschluss und passende Randbedingungen mit dem berichtigten Referenzwert für Bild 222, 223, 386 oder 388 und das gewählte unterstützte Modell vergleichen."
+   }
+  },
+  {
+   "id": "D-33",
+   "clause": "DIN 4108-2:2026-05 §§1, 5, 6, 8",
+   "entity": "DesignCase / room",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINM-01"
+   },
+   "description": {
+    "en": "Record the assessed room, its direct or connected-room heating basis and occupancy to determine the stated applicability of sections 5, 6 and 8 without a thermal performance verdict.",
+    "de": "Bewerteten Raum, direkte oder über Raumverbund erfolgende Beheizung und Nutzung erfassen, um den angegebenen Anwendungsbereich der Abschnitte 5, 6 und 8 ohne wärmetechnisches Leistungsurteil zu bestimmen."
+   }
+  },
+  {
+   "id": "D-34",
+   "clause": "DIN 4108-7:2026-04 Annex B",
+   "entity": "DesignCase",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-02"
+   },
+   "description": {
+    "en": "Record visual inspection and construction-stage air permeability measurement separately, identifying whether the completed airtight layer was accessible for each check.",
+    "de": "Sichtprüfung und baubegleitende Luftdurchlässigkeitsmessung getrennt erfassen und jeweils die Zugänglichkeit der fertiggestellten Luftdichtheitsebene angeben."
+   }
+  },
+  {
+   "id": "D-35",
+   "clause": "DIN 4108-7:2026-04 §5",
+   "entity": "Din4108Snapshot",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-7.n50"
+    ]
+   },
+   "description": {
+    "en": "Reports the entered n50 measurement with an unverified basis until the scope of the building work and the measurement method are established.",
+    "de": "Weist den erfassten n50-Messwert mit ungeprüfter Grundlage aus, solange der Umfang der Baumaßnahme und das Messverfahren nicht feststehen."
+   }
+  },
+  {
+   "id": "D-36",
+   "clause": "DIN 4108 Beiblatt 2 Berichtigung 1:2025-02, 7.7.4, Table 33, row 147",
+   "entity": "DesignCase / thermal bridge detail",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-02"
+   },
+   "description": {
+    "en": "Check whether the documented underground-garage detail uses catalogue material 4.",
+    "de": "Prüfen, ob der dokumentierte Tiefgaragenanschluss Katalogmaterial 4 verwendet."
+   }
+  },
+  {
+   "id": "D-37",
+   "clause": "DIN 4108 Beiblatt 2 Berichtigung 1:2025-02, 7.7.5, Table 35, row 155",
+   "entity": "DesignCase / thermal bridge detail",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-03"
+   },
+   "description": {
+    "en": "For pictorial equivalence in row 155, assess the interior wall's minimum thermal protection and both exterior-wall flanking insulation layers. Flanking insulation on the interior wall may be omitted.",
+    "de": "Für den bildlichen Gleichwertigkeitsnachweis in Zeile 155 den Mindestwärmeschutz der Innenwand und beide Flankendämmungen an der Außenwand prüfen. Die Flankendämmung an der Innenwand darf entfallen."
+   }
+  },
+  {
+   "id": "D-38",
+   "clause": "DIN 4108 Beiblatt 2 Berichtigung 1:2025-02, 7.7.5, Table 36, row 159",
+   "entity": "DesignCase / thermal bridge detail",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-04"
+   },
+   "description": {
+    "en": "For pictorial equivalence in row 159, assess the interior wall's minimum thermal protection and both exterior-wall flanking insulation layers. Flanking insulation on the interior wall may be omitted.",
+    "de": "Für den bildlichen Gleichwertigkeitsnachweis in Zeile 159 den Mindestwärmeschutz der Innenwand und beide Flankendämmungen an der Außenwand prüfen. Die Flankendämmung an der Innenwand darf entfallen."
+   }
+  },
+  {
+   "id": "D-39",
+   "clause": "DIN 4108-3:2024-03 §5.2.3, DIN 68800-2:2022-02, NABau interpretation of 29 October 2024",
+   "entity": "DesignCase / timber assembly",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-10"
+   },
+   "description": {
+    "en": "Assess documented drying-reserve exemptions when airflow stays above the dew point or construction permanently prevents airflow into the assembly. Compare an applicable timber roof or wall panel's recorded annual evaporation and condensation balance with its minimum reserve. For a condensation-free period, document the cold-side least-gap plane.",
+    "de": "Nachgewiesene Ausnahmen zur Trocknungsreserve beurteilen, wenn durchströmte Stellen über dem Taupunkt bleiben oder die Konstruktion die Durchströmung dauerhaft verhindert. Die dokumentierte jährliche Verdunstungs- und Tauwasserbilanz einer zutreffenden Dach- oder Wandtafel mit der Mindestreserve vergleichen. Ohne Tauwasser die kaltseitige Ebene mit der kleinsten Dampfdruckdifferenz nachweisen."
+   }
+  },
+  {
+   "id": "D-40",
+   "clause": "DIN 4108-3:2024-03 Figures 13 and 14, NABau interpretation of 29 October 2024",
+   "entity": "DesignCase / roof",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-11"
+   },
+   "description": {
+    "en": "Assess the interpretation permitting lower diffusion thicknesses in layers 2 and 4 for diffusion-tight layer 3, or in layer 2 for layer 4 with the stated water exposure restriction. Other roof requirements remain unassessed.",
+    "de": "Die Auslegung zu niedrigeren Diffusionsdicken in Schicht 2 und 4 bei diffusionsdichter Schicht 3 oder in Schicht 2 bei Schicht 4 mit der genannten Feuchtebeschränkung beurteilen. Andere Dachanforderungen bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "D-41",
+   "clause": "FLiB/dena July 2026 material benchmark; WTA E-6-9:2024 Annex 2",
+   "entity": "DesignCase / material coupon",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-03"
+   },
+   "description": {
+    "en": "Compare measured material sample flow per area at 50 Pa with the published benchmark. Installed joints and building proof remain unassessed; the benchmark is not attributed to DIN Annex A.",
+    "de": "Gemessenen flächenbezogenen Baustoffprobenvolumenstrom bei 50 Pa mit dem veröffentlichten Richtwert vergleichen. Einbaufugen und Gebäudenachweis bleiben ungeprüft; der Richtwert wird nicht DIN Anhang A zugeschrieben."
+   }
+  },
+  {
+   "id": "D-42",
+   "clause": "DIN 4108-7:2026-04, 9.4.1–9.4.2",
+   "entity": "DesignCase / masonry window reveal",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-04"
+   },
+   "description": {
+    "en": "Assess the documented masonry reveal smooth-coat sequence and the separately evidenced airtight interior window connection around its full perimeter. Overall envelope airtightness remains unassessed.",
+    "de": "Die dokumentierte Reihenfolge des Glattstrichs und den separat nachgewiesenen umlaufend luftdichten raumseitigen Fensteranschluss prüfen. Die Luftdichtheit der gesamten Gebäudehülle bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "D-43",
+   "clause": "DIN/TS 4108-8:2022-09 §4.2.1",
+   "entity": "DesignCase / measured surface",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINM-02"
+   },
+   "description": {
+    "en": "Flag a documented exposure over 80% surface humidity for at least 12 hours on each of five consecutive days.",
+    "de": "Eine dokumentierte Oberflächenfeuchte über 80 % für jeweils mindestens 12 Stunden an fünf aufeinanderfolgenden Tagen anzeigen."
+   }
+  },
+  {
+   "id": "D-44",
+   "clause": "DIN 4108-2:2013-02 §§6.2–6.3",
+   "entity": "DesignCase / junction coldest point",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINM-03"
+   },
+   "description": {
+    "en": "Compare the independently calculated coldest-point factor with 0.70 at a documented 2013 junction, including the window-to-building interface. Points within the window element are excluded. At a non-exempt linear construction junction, comparison with 12.6 °C is also available.",
+    "de": "Den unabhängig berechneten Temperaturfaktor am dokumentierten Anschluss nach Ausgabe 2013 mit 0,70 vergleichen, auch am Übergang von Fenster zu Baukörper. Punkte innerhalb des Fensterelements sind ausgenommen. Bei einem nicht ausgenommenen linienförmigen Bauanschluss ist auch der Vergleich mit 12,6 °C möglich."
+   }
+  },
+  {
+   "id": "D-45",
+   "clause": "DIN 4108 Beiblatt 2:2019-06 §7.23.3, figures 375–376, DIN interpretation 6",
+   "entity": "DesignCase / pictorial setback",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-05"
+   },
+   "description": {
+    "en": "Check the documented setback against the 300 mm maximum for pictorial equivalence for figures 375 and 376. Other detail criteria require separate evidence.",
+    "de": "Den dokumentierten Rücksprung für den bildlichen Gleichwertigkeitsnachweis zu den Bildern 375 und 376 gegen den Höchstwert von 300 mm prüfen. Weitere Anschlusskriterien erfordern eigene Nachweise."
+   }
+  },
+  {
+   "id": "D-46",
+   "clause": "DIN 4108 Beiblatt 2:2019-06 §§7.1–7.28, DIN interpretations 4–5",
+   "entity": "DesignCase / thermal bridge Category B reference",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINT-06"
+   },
+   "description": {
+    "en": "Find the committee's recommended Category B figures for documented Category A pictorial equivalence. For listed cases with no corresponding Category B detail, retrieve the published reference value.",
+    "de": "Die vom Normenausschuss empfohlenen Bilder der Kategorie B bei nachgewiesener bildlicher Gleichwertigkeit in Kategorie A ermitteln. Für aufgeführte Fälle ohne entsprechendes Detail der Kategorie B den veröffentlichten Referenzwert abrufen."
+   }
+  },
+  {
+   "id": "D-47",
+   "clause": "DIN/TS 4108-8:2022-09 §§5.2–5.3 / BAFA 2025",
+   "entity": "Internal building surface",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINM-04"
+   },
+   "description": {
+    "en": "Compare recorded indoor humidity with the steady limit for the documented surface and air temperatures. Assess duration separately using the five-day exposure case.",
+    "de": "Erfasste Raumluftfeuchte mit der stationären Grenze für die dokumentierte Oberflächen- und Lufttemperatur vergleichen. Belastungsdauer gesondert im Fünftagesfall beurteilen."
+   }
+  },
+  {
+   "id": "D-48",
+   "clause": "DIN 4108-7:2026-04 §9.2.4",
+   "entity": "Airtight-sheet penetration",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-05"
+   },
+   "description": {
+    "en": "Compare the available clearance with the requirement for the recorded installation method. Record the inspection of the installed airtight seal separately.",
+    "de": "Verfügbaren Abstand mit der Vorgabe des dokumentierten Einbauverfahrens vergleichen. Prüfung der ausgeführten luftdichten Abdichtung gesondert erfassen."
+   }
+  },
+  {
+   "id": "D-49",
+   "clause": "DIN 4108-11:2026-08 §5 / DIN EN 17990:2025-12 §1",
+   "entity": "Bond laboratory test",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINB-02"
+   },
+   "description": {
+    "en": "Record the application, laboratory method and evidence. For an aged specimen, compare the recorded duration with the 120-day method minimum.",
+    "de": "Anwendung, Laborverfahren und Nachweis erfassen. Bei gealterten Probekörpern die dokumentierte Dauer mit der Mindestdauer von 120 Tagen vergleichen."
+   }
+  },
+  {
+   "id": "D-50",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.1 / Table 4",
+   "entity": "Unventilated roof",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-12"
+   },
+   "description": {
+    "en": "Assess wet and dry vapour-control test evidence for Figures 8, 11 and 14. For Figure 11 also assess the room-side thermal resistance share in the bay with the lowest total resistance.",
+    "de": "Nachweise der Feucht- und Trockenprüfung für Bild 8, 11 und 14 bewerten. Für Bild 11 zusätzlich den raumseitigen Wärmedurchlasswiderstandsanteil im Gefach mit dem kleinsten Gesamtwiderstand prüfen."
+   }
+  },
+  {
+   "id": "D-51",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.13",
+   "entity": "Inverted roof",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-13"
+   },
+   "description": {
+    "en": "Assess thermal resistance below the waterproofing where the documented inverted roof has a lightweight supporting construction.",
+    "de": "Wärmedurchlasswiderstand unter der Abdichtung beim nachgewiesenen Umkehrdach mit leichter Unterkonstruktion prüfen."
+   }
+  },
+  {
+   "id": "D-52",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.11 / Figure 14",
+   "entity": "Waterproofed joist roof",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-14"
+   },
+   "description": {
+    "en": "Assess Figure 14 building height, joist-cavity insulation share and separate layer 2 and 4 diffusion thicknesses, including documented diffusion-tight layer 3 exceptions. Assess variable layer 8 separately in DINA-12.",
+    "de": "Gebäudehöhe, Gefachdämmungsanteil und getrennte Diffusionsdicken der Schichten 2 und 4 nach Bild 14 einschließlich der belegten Ausnahme für diffusionsdichte Schicht 3 beurteilen. Variable Schicht 8 gesondert in DINA-12 prüfen."
+   }
+  },
+  {
+   "id": "D-53",
+   "clause": "DIN 4108-3:2024-03 §§5.3.4.2.1 and 5.3.4.2.9 / Figure 12",
+   "entity": "Under-rafter roof insulation",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-15"
+   },
+   "description": {
+    "en": "Assess exterior and under-rafter insulation diffusion resistance and the room-side thermal resistance share in a documented Figure 12 roof.",
+    "de": "Äußeren Diffusionswiderstand, Diffusionswiderstand der Untersparrendämmung und raumseitigen Wärmedurchlasswiderstandsanteil eines nachgewiesenen Dachs nach Bild 12 bewerten."
+   }
+  },
+  {
+   "id": "D-54",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.8 / Figure 11",
+   "entity": "Existing roof retrofit",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-16"
+   },
+   "description": {
+    "en": "Assess layer dimensions, insulation materials, roof-covering colour and continuous compression of the vapour-control layer in a documented Figure 11 retrofit.",
+    "de": "Schichtabmessungen, Dämmstoffe, Dachfarbton und durchgehende Anpressung der Dampfbremse einer nachgewiesenen Sanierung nach Bild 11 bewerten."
+   }
+  },
+  {
+   "id": "D-55",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.10 / Figure 13",
+   "entity": "Roof with insulation above structure",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-17"
+   },
+   "description": {
+    "en": "Assess room-side diffusion protection, timber in the insulation plane, and the thermal resistance share below the insulation. Review the waterproofing recommendation for vegetated or bedded terrace roofs separately.",
+    "de": "Raumseitigen Diffusionsschutz, Holz in der Dämmebene und den Wärmedurchlasswiderstandsanteil unter der Dämmung bewerten. Die Abdichtungsempfehlung für Dachbegrünungen oder Terrassenbeläge in Bettungsschicht separat prüfen."
+   }
+  },
+  {
+   "id": "D-56",
+   "clause": "DIN 4108-3:2024-03 §§5.3.4.2.3–5.3.4.2.4 / Figures 6 and 7",
+   "entity": "Roof with above-rafter fibre insulation",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-18"
+   },
+   "description": {
+    "en": "Assess diffusion and thermal resistance limits, roof-covering colour and the still air layer for a documented Figure 6 or 7 roof.",
+    "de": "Diffusions- und Wärmedurchlasswiderstandsgrenzen, Dachfarbton und ruhende Luftschicht bei einem nachgewiesenen Dach nach Bild 6 oder 7 bewerten."
+   }
+  },
+  {
+   "id": "D-57",
+   "clause": "DIN 4108-3:2024-03 §§5.3.4.2.5–5.3.4.2.7 / Figures 8–10",
+   "entity": "Roof with above-rafter rigid foam",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-19"
+   },
+   "description": {
+    "en": "Assess exterior diffusion thickness, rigid foam thickness, cavity and lining resistance, and roof-covering colour for documented Figures 8 through 10.",
+    "de": "Äußere Diffusionsdicke, Hartschaumdicke, Widerstand von Gefachdämmung und Bekleidung sowie Dachfarbton für nachgewiesene Aufbauten nach Bild 8 bis 10 bewerten."
+   }
+  },
+  {
+   "id": "D-58",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.1 and §§5.3.4.2.5–5.3.4.2.7",
+   "entity": "Airtight and room-side roof layers",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-20"
+   },
+   "description": {
+    "en": "Assess the airtight and lining diffusion thicknesses in Figures 8 through 10 and the Figure 10 room-side resistance fraction. The variable Figure 8 layer uses the linked Table 4 case.",
+    "de": "Diffusionsdicken der Luftdichtheitsschicht und Bekleidung nach Bild 8 bis 10 sowie den raumseitigen Widerstandsanteil nach Bild 10 prüfen. Für die variable Schicht nach Bild 8 gilt der verknüpfte Fall zu Tabelle 4."
+   }
+  },
+  {
+   "id": "D-59",
+   "clause": "DIN 4108-3:2024-03 §6.4 / Table 5",
+   "entity": "Water-repellent coating",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-21"
+   },
+   "description": {
+    "en": "Assess measured water absorption, vapour diffusion thickness and their product against Table 5 with references to both test methods.",
+    "de": "Gemessene Wasseraufnahme, Wasserdampfdiffusionsdicke und deren Produkt nach Tabelle 5 mit Verweisen auf beide Prüfverfahren beurteilen."
+   }
+  },
+  {
+   "id": "D-60",
+   "clause": "DIN 4108-3:2024-03 §6.5.2 / Table 7 / Figure 19",
+   "entity": "Open stepped horizontal joint",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-22"
+   },
+   "description": {
+    "en": "Compare the documented Figure 19 joint height with Table 7 for the recorded exposure group; determine site exposure separately.",
+    "de": "Schwellenhöhe der dokumentierten Fuge nach Bild 19 für die erfasste Beanspruchungsgruppe mit Tabelle 7 vergleichen; die Standortbeanspruchung gesondert bestimmen."
+   }
+  },
+  {
+   "id": "D-62",
+   "clause": "DIN 4108-3:2024-03 §5.3.2.4",
+   "entity": "Timber-frame wall",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-24"
+   },
+   "description": {
+    "en": "Assess documented timber-frame walls with exposed infill, interior insulation, rendered exterior insulation or ventilated cladding and a room-side airtight layer.",
+    "de": "Nachgewiesene Holzfachwerkwände mit Sichtausfachung, Innendämmung, verputzter Außendämmung oder hinterlüfteter Bekleidung und raumseitiger Luftdichtheitsschicht bewerten."
+   }
+  },
+  {
+   "id": "D-61",
+   "clause": "DIN 4108-3:2024-03 §§6.2.1–6.2.4 / Figure 18",
+   "entity": "Driving-rain site exposure",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-23"
+   },
+   "description": {
+    "en": "Record the Figure 18 map candidates, documented site exposure and any evidenced local adjustment; an unclear map uses the higher group and exposed sites or high-rises use the next group. This is informational, not a physical certification.",
+    "de": "Kartengruppen nach Bild 18, dokumentierte Standortbeanspruchung und gegebenenfalls örtlich belegte Abweichung erfassen; bei unklarer Karte gilt die höhere Gruppe und für exponierte Lagen oder Hochhäuser die nächsthöhere Gruppe. Das Ergebnis ist informativ und keine physikalische Zertifizierung."
+   }
+  },
+  {
+   "id": "D-63",
+   "clause": "DIN 4108-3:2024-03 §5.3.4.2.12",
+   "entity": "Aerated-concrete roof",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-25"
+   },
+   "description": {
+    "en": "Assess a documented EN 12602 unventilated aerated-concrete roof with waterproofing, no underside vapour-retarding layer and no additional thermal insulation.",
+    "de": "Nachgewiesenes nicht belüftetes Porenbetondach nach EN 12602 mit Dachabdichtung ohne unterseitige diffusionshemmende Schicht und ohne zusätzliche Wärmedämmung bewerten."
+   }
+  },
+  {
+   "id": "D-64",
+   "clause": "DIN 4108-3:2024-03 §6.5.1 / Table 6 row 2",
+   "entity": "Masonry wall rain-protection examples",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-26"
+   },
+   "description": {
+    "en": "Record the exact Table 6 row 2 masonry and interior-plaster example for a documented driving-rain exposure group. Other constructions remain unverified; these examples are not universal minimum thicknesses.",
+    "de": "Das konkrete Mauerwerks- und Innenputzbeispiel nach Tabelle 6 Zeile 2 für eine dokumentierte Schlagregenbeanspruchungsgruppe erfassen. Andere Aufbauten bleiben ungeprüft; die Beispiele sind keine allgemeinen Mindestdicken."
+   }
+  },
+  {
+   "id": "D-65",
+   "clause": "DIN 4108-3:2024-03 §5.3.2.3(a)–(c)",
+   "entity": "Timber wall with exterior system",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-27"
+   },
+   "description": {
+    "en": "Assess documented timber walls with curtain or small-element cladding, or with the listed rendered mineral-wool or wood-fibre insulation system.",
+    "de": "Nachgewiesene Holzwände mit vorgehängter oder kleinformatiger Bekleidung oder mit dem aufgeführten verputzten Dämmsystem aus Mineralwolle oder Holzfaser bewerten."
+   }
+  },
+  {
+   "id": "D-66",
+   "clause": "DIN 4108-3:2024-03 §§5.3.1, 5.3.2.1",
+   "entity": "Masonry or concrete wall with external cladding",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINA-28"
+   },
+   "description": {
+    "en": "Assess the documented joint share of mortared cladding or opening of one-sided ventilated cladding for an eligible internally plastered wall and room.",
+    "de": "Den dokumentierten Fugenanteil angemörtelter Bekleidung oder die Öffnung einer einseitig belüfteten Bekleidung für eine geeignete innen verputzte Wand und Raumnutzung bewerten."
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "thermal-envelope",
+   "title": {
+    "en": "Thermal envelope and materials",
+    "de": "Wärmeschutz und Baustoffe"
+   },
+   "specIds": [
+    "D-02",
+    "D-03",
+    "D-04",
+    "D-05",
+    "D-08",
+    "D-11",
+    "D-15",
+    "D-33"
+   ]
+  },
+  {
+   "id": "moisture",
+   "title": {
+    "en": "Moisture assessment, walls and slabs",
+    "de": "Feuchteschutznachweis, Wände und Bodenplatten"
+   },
+   "specIds": [
+    "D-06",
+    "D-21",
+    "D-28",
+    "D-26",
+    "D-65",
+    "D-66",
+    "D-62",
+    "D-25",
+    "D-23",
+    "D-20"
+   ],
+   "part": "3"
+  },
+  {
+   "id": "roofs",
+   "title": {
+    "en": "Roof assemblies and drying",
+    "de": "Dachaufbauten und Rücktrocknung"
+   },
+   "part": "3",
+   "specIds": [
+    "D-07",
+    "D-27",
+    "D-56",
+    "D-57",
+    "D-58",
+    "D-50",
+    "D-54",
+    "D-53",
+    "D-55",
+    "D-52",
+    "D-63",
+    "D-51",
+    "D-30",
+    "D-24",
+    "D-22",
+    "D-39",
+    "D-40"
+   ]
+  },
+  {
+   "id": "rain",
+   "title": {
+    "en": "Driving-rain protection",
+    "de": "Schlagregenschutz"
+   },
+   "part": "3",
+   "specIds": [
+    "D-59",
+    "D-60",
+    "D-61",
+    "D-64"
+   ]
+  },
+  {
+   "id": "airtightness",
+   "title": {
+    "en": "Airtightness and pressure testing",
+    "de": "Luftdichtheit und Differenzdruckmessung"
+   },
+   "specIds": [
+    "D-09",
+    "D-12",
+    "D-16",
+    "D-17",
+    "D-18",
+    "D-19",
+    "D-29",
+    "D-31",
+    "D-49",
+    "D-34",
+    "D-35",
+    "D-41",
+    "D-42",
+    "D-48"
+   ]
+  },
+  {
+   "id": "mould",
+   "title": {
+    "en": "Mould risk",
+    "de": "Schimmelrisiko"
+   },
+   "part": "8",
+   "specIds": [
+    "D-10",
+    "D-43",
+    "D-47"
+   ]
+  },
+  {
+   "id": "thermal-bridges",
+   "title": {
+    "en": "Thermal bridges",
+    "de": "Wärmebrücken"
+   },
+   "specIds": [
+    "D-13",
+    "D-14",
+    "D-32",
+    "D-36",
+    "D-37",
+    "D-38",
+    "D-45",
+    "D-46",
+    "D-44"
+   ]
   }
  ]
 }

@@ -1,0 +1,9 @@
+[
+ {"id":"exact-member","list":"colours","value":"red","lists":[{"id":"colours","values":["red","blue"],"contexts":[]},{"id":"sizes","values":["small"],"contexts":[]}],"expected":"Member"},
+ {"id":"other-list-does-not-count","list":"colours","value":"small","lists":[{"id":"colours","values":["red"],"contexts":[]},{"id":"sizes","values":["small"],"contexts":[]}],"expected":"NotMember"},
+ {"id":"context-present","list":"colours","value":"red","lists":[{"id":"colours","values":["red"],"contexts":["subject"]}],"expected":"Context"},
+ {"id":"context-absent-value","list":"colours","value":"blue","lists":[{"id":"colours","values":["red"],"contexts":["subject"]}],"expected":"NotMember"},
+ {"id":"missing-list","list":"missing","value":"red","lists":[{"id":"colours","values":["red"],"contexts":[]}],"expected":"Unknown"},
+ {"id":"duplicate-list","list":"colours","value":"red","lists":[{"id":"colours","values":["red"],"contexts":[]},{"id":"colours","values":["red"],"contexts":[]}],"expected":"Unknown"},
+ {"id":"empty-list-id","list":"","value":"red","lists":[],"expected":"Unknown"}
+]

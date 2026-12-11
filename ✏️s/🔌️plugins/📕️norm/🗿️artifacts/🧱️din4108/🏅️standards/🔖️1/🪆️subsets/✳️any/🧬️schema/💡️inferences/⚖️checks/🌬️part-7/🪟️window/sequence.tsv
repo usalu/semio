@@ -1,0 +1,7 @@
+id	detail	evidence	sequence	status
+before	masonry reveal A	construction record 42	before	Pass
+after	masonry reveal A	construction record 43	after	Fail
+unknown	masonry reveal A	construction record 44	unknown	UnverifiedBasis
+no_detail		construction record 45	before	UnverifiedBasis
+blank_evidence	masonry reveal A	   	before	UnverifiedBasis
+invalid	masonry reveal A	construction record 46	other	UnverifiedBasis

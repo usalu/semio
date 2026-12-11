@@ -298,7 +298,7 @@ describe("the mounted archive", () => {
     await waitFor(() => expect(category.mock.calls.map(([entry]) => entry.id)).toContain("humans"));
   }, 20_000);
 
-  it.each([["en", "Loading human-24…", "Planned, not yet authored"], ["de", "human-24 wird geladen …", "Geplant, noch nicht erstellt"]] as const)("says in %s that the asset is loading and calls it planned only once no document exists", async (language, loading, planned) => {
+  it.each([["en", "Loading human-24…", "Not authored yet"], ["de", "human-24 wird geladen …", "Noch nicht erstellt"]] as const)("says in %s that the asset is loading and calls it planned only once no document exists", async (language, loading, planned) => {
     installViewport(1280, 800);
     let finish!: (document: null) => void;
     const asset = vi.fn<NonNullable<CatalogSource["asset"]>>(() => new Promise((resolve) => { finish = resolve; }));
@@ -348,7 +348,7 @@ describe("the mounted archive", () => {
     expect(findings.textContent).toContain("Findings of the check: 1");
     expect(findings.textContent).toContain("Broken rig");
     expect(page.querySelector("[data-viewer]")).not.toBeNull();
-    expect(page.textContent).not.toContain("Planned, not yet authored");
+    expect(page.textContent).not.toContain("Not authored yet");
     expect(page.querySelector('[data-asset-state="checking"]')).toBeNull();
   });
 });

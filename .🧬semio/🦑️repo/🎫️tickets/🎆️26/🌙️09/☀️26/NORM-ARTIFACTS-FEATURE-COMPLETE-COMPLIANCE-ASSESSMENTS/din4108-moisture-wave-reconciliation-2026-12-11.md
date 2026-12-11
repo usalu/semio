@@ -1,0 +1,5 @@
+# DIN 4108 Moisture Wave Reconciliation
+
+The coordinator wave removed the retained timber, masonry and annual-balance catalogue branches and many construction rules, while adding a variable vapour-control roof case. Merged the verified retained branches with the new DINA-12 route, preserved both timber early returns, restored the annual-balance input schema and reinstated the retained rule block. The independent variable-roof witness exposed the lost inclusive 20% floating-point boundary; restored its epsilon tolerance. Rain and roof case routing, external bonding ownership, Part 2 scope mount and the split crate workspace and lock edges were recovered. Part 7 was assigned to a separate owner.
+
+Production Rust and independent SQLite agreed on 15 timber-layer, 16 timber-frame, 11 variable-roof and 11 annual-balance cases. `repo limits --strict` found no overages but warned the checks test unit is near its limit at 3941/4000 active lines. The full publisher remains responsible for compilation.

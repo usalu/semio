@@ -30,7 +30,7 @@ pub(super) fn editor_content_affine(camera: &Camera) -> Affine {
 
 // #region 🔖️EditorState
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct EditorSettingsJson {
     #[serde(default = "default_font_px")]
@@ -80,7 +80,7 @@ fn default_tab_size_controlled(control: &mut semio_framework_value_native_owned:
 }
 
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct SemanticTokenJson {
     pub(super) start: usize,
@@ -89,7 +89,7 @@ pub(super) struct SemanticTokenJson {
 }
 
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct SelectableSpanJson {
     pub(super) start: usize,
@@ -98,7 +98,7 @@ pub(super) struct SelectableSpanJson {
 }
 
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ByteRangeJson {
     pub(super) start: usize,
@@ -106,7 +106,7 @@ pub(super) struct ByteRangeJson {
 }
 
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct PlaceholderJson {
     pub(super) offset: usize,
@@ -114,7 +114,7 @@ pub(super) struct PlaceholderJson {
 }
 
 #[derive(Clone, Debug, Deserialize, FromValue, ToValue)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct DiagnosticJson {
     pub(super) start: usize,

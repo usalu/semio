@@ -1,0 +1,17 @@
+[
+  {"id":"early-cancel","cancelAt":1,"expected":"cancelled|"},
+  {"id":"wrong-operation","wrongOp":true,"expected":"stale|"},
+  {"id":"missing-link","missing":true,"expected":"none|"},
+  {"id":"late-cancel","cancelAt":2,"expected":"cancelled|open,close-wait,close"},
+  {"id":"post-verify-cancel","cancelAt":4,"expected":"cancelled|open,verify,close-wait,close"},
+  {"id":"size-refusal","limit":2,"expected":"limit|open,close-wait,close"},
+  {"id":"digest-refusal","digestBad":true,"expected":"digest|open,verify,close-wait,close"},
+  {"id":"stale-binding","staleAt":1,"expected":"stale|open,verify,revalidate,close-wait,close"},
+  {"id":"close-failure-wins","cancelAt":2,"closeFail":true,"expected":"store|open,close-wait,close"},
+  {"id":"successful-handoff","expected":"ready|open,verify,revalidate"},
+  {"id":"page-stale-release","page":true,"staleAt":2,"expected":"stale|revalidate,read,revalidate,page-close,page-close"},
+  {"id":"page-cancel-release","page":true,"cancelRevalidateAt":2,"expected":"cancelled|revalidate,read,revalidate,page-close,page-close"},
+  {"id":"page-cancel-release-failure","page":true,"cancelRevalidateAt":2,"pageCloseFail":true,"expected":"store|revalidate,read,revalidate,page-close"},
+  {"id":"page-release-failure-wins","page":true,"staleAt":2,"pageCloseFail":true,"expected":"store|revalidate,read,revalidate,page-close"},
+  {"id":"page-success","page":true,"expected":"ready|revalidate,read,revalidate"}
+]

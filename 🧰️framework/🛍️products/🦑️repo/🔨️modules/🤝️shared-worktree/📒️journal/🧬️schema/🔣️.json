@@ -51,6 +51,11 @@
     "sha256",
     "version"
    ],
+   "dependencies": {
+    "reassert": [
+     "kind"
+    ]
+   },
    "properties": {
     "version": {
      "const": 1
@@ -76,6 +81,10 @@
     "kind": {
      "description": "The entry kind the put leaves: always a regular file; absent on events written before the kind was carried.",
      "const": "file"
+    },
+    "reassert": {
+     "description": "Explicit republish marker: a holder of a stale put republishes the head it kept on top of that put (base = the held put); a receiver treats the put as written on the head it names, not as a blind re-put. Only with kind file. / Ausdrücklicher Wiederveröffentlichungsmarker: Wer einen veralteten Put zurückhält, veröffentlicht den behaltenen Stand erneut auf diesem Put (base = der zurückgehaltene Put); der Empfänger behandelt den Put als auf den genannten Stand geschrieben, nicht als blindes Wiederholen. Nur mit kind file.",
+     "const": true
     },
     "base": {
      "$ref": "#/definitions/Base"

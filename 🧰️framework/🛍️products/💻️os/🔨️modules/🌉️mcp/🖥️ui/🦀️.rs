@@ -6,11 +6,12 @@ use std::sync::atomic::Ordering;
 use semio_os_mcp_bridge::session::BridgeHandle;
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection, bridge_not_running_error, dispatch_shell_command, no_shell_attached_error, resolve_bridge};
 use semio_os_mcp_bridge_codec::bridge::{GatewayToShell, ShellToGateway, truncate_conversation_text};
+use semio_os_mcp_catalog::catalog::ui_dialog_open_capability;
 use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_focus_capability, ui_reveal_capability};
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
-use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, job_get_input_schema, job_snapshot_output_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema};
+use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema};
 use semio_os_mcp_wire::job_registry::{job_registry, no_such_job_error};
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, InMemoryToolRegistry, Resource, ResourceContent, ResourceTemplate, Tool};
 use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
@@ -61,6 +62,49 @@ fn ui_reveal_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::
     }
 }
 
+/// 🗨️ The one `ShellCommand` `ui_dialog_open` sends, the schema's `openDialog`: a missing `args` is `null`, which the shell reads as "no seed".
+pub fn open_dialog_shell_command(arguments: &serde_json::Value) -> Result<serde_json::Value, GatewayError> {
+    let dialog_id = match arguments.get("dialogId").and_then(serde_json::Value::as_str) {
+        Some(dialog_id) if !dialog_id.is_empty() => dialog_id,
+        _ => return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "dialogId is required and must be a non-empty string")),
+    };
+    let seed_args = match arguments.get("args") {
+        None | Some(serde_json::Value::Null) => serde_json::Value::Null,
+        Some(args) if args.is_object() => args.clone(),
+        Some(_) => return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "args must be an object when present")),
+    };
+    Ok(serde_json::json!({ "type": "openDialog", "dialogId": dialog_id, "seedArgs": seed_args }))
+}
+
+/// 🚫️ Names a refusal of the shell's own chrome (`dialog.*` faults of the renderer's `🗨️agent-dialog-open`) as the typed error an agent can act on; every other fault passes through.
+fn dialog_refusal(error: GatewayError, dialog_id: &str) -> GatewayError {
+    let remedy = |en: &str, de: &str| serde_json::json!({ "dialogId": dialog_id, "remedy": { "en": en, "de": de } });
+    match error.message.as_str() {
+        "dialog.no-session" => GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has no open app session to host a dialog")
+            .with_details(remedy("Open an artifact in the shell first, then retry.", "Zuerst ein Artefakt in der Shell öffnen, dann erneut versuchen."))
+            .retryable(),
+        "dialog.seed-invalid" => GatewayError::new(GatewayErrorCode::InputInvalid, "args must be an object").with_details(remedy("Pass the dialog's seed values as one object.", "Die Startwerte des Dialogs als ein Objekt übergeben.")),
+        fault if fault.starts_with("dialog.unknown:") => GatewayError::new(GatewayErrorCode::InputInvalid, format!("the focused app declares no dialog `{dialog_id}`"))
+            .with_details(remedy("Pick a dialogId from the ui.dialog.open capability's enum (capabilities_describe).", "Eine dialogId aus der Aufzählung der Fähigkeit ui.dialog.open wählen (capabilities_describe).")),
+        _ => error,
+    }
+}
+
+fn ui_dialog_open_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::Value) -> CallToolResult {
+    let command = match open_dialog_shell_command(&arguments) {
+        Ok(command) => command,
+        Err(error) => return CallToolResult::tool_error(&error),
+    };
+    let Some(bridge) = bridge else {
+        return CallToolResult::tool_error(&bridge_not_running_error());
+    };
+    let dialog_id = command["dialogId"].as_str().unwrap_or_default().to_string();
+    match dispatch_shell_command(bridge, command) {
+        Ok(()) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("opened dialog {dialog_id}") }], Some(serde_json::json!({ "ok": true, "dialogId": dialog_id }))),
+        Err(error) => CallToolResult::tool_error(&dialog_refusal(error, &dialog_id)),
+    }
+}
+
 fn job_get_handler(arguments: serde_json::Value) -> CallToolResult {
     let job_id = match arguments.get("jobId").and_then(serde_json::Value::as_str) {
         Some(job_id) => job_id.to_string(),
@@ -83,7 +127,7 @@ fn job_cancel_handler(arguments: serde_json::Value) -> CallToolResult {
     }
 }
 
-/// 🖥️ Registers `ui_focus`, `ui_reveal`, `job_get`, `job_cancel` — always registered, always in
+/// 🖥️ Registers `ui_focus`, `ui_reveal`, `ui_dialog_open`, `job_get`, `job_cancel` — always registered, always in
 /// `tools/list`, regardless of tier (§ module doc). `_workspace` is accepted (not yet read) for
 /// seam symmetry with `read_ui_resource`/a later packet that scopes jobs to one workspace; today's
 /// job seam is the process-wide [`job_registry`], deliberately workspace-independent.
@@ -104,13 +148,25 @@ pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<Bri
     ui_reveal.title = Some("Reveal In Panel".to_string());
     ui_reveal.description = Some("Makes a panel visible and navigates it to the given path on the attached shell. — Macht ein Panel der angeschlossenen Shell sichtbar und navigiert es zum angegebenen Pfad.".to_string());
     ui_reveal.output_schema = Some(ui_reveal_output_schema());
-    let (reveal_bridge, reveal_principal, reveal_capability) = (bridge.clone(), principal, ui_reveal_capability());
+    let (reveal_bridge, reveal_principal, reveal_capability) = (bridge.clone(), principal.clone(), ui_reveal_capability());
     registry
         .register(ui_reveal, move |arguments| match authorize_capability_scopes(&reveal_principal, &reveal_capability) {
             Ok(()) => ui_reveal_handler(resolve_bridge(reveal_bridge.as_ref()), arguments),
             Err(error) => CallToolResult::tool_error(&error),
         })
         .expect("ui_reveal is a valid tool name");
+
+    let mut ui_dialog_open = Tool::new("ui_dialog_open", ui_dialog_open_tool_input_schema());
+    ui_dialog_open.title = Some("Open Dialog".to_string());
+    ui_dialog_open.description = Some("Opens one of the focused app's declared modal dialogs on the attached shell, optionally seeded with args. — Öffnet einen der deklarierten modalen Dialoge der fokussierten App in der angeschlossenen Shell, optional mit args vorbelegt.".to_string());
+    ui_dialog_open.output_schema = Some(capability_generic_output_schema("ui.dialog.open"));
+    let (dialog_bridge, dialog_principal, dialog_capability) = (bridge.clone(), principal.clone(), ui_dialog_open_capability(&[]));
+    registry
+        .register(ui_dialog_open, move |arguments| match authorize_capability_scopes(&dialog_principal, &dialog_capability) {
+            Ok(()) => ui_dialog_open_handler(resolve_bridge(dialog_bridge.as_ref()), arguments),
+            Err(error) => CallToolResult::tool_error(&error),
+        })
+        .expect("ui_dialog_open is a valid tool name");
 
     let mut job_get = Tool::new("job_get", job_get_input_schema());
     job_get.title = Some("Get Job".to_string());

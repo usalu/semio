@@ -28,6 +28,7 @@ CREATE TABLE din18599_zone (
   internal_gains_w_m2 REAL, lighting_power_w_m2 REAL,
   thermal_mass_class TEXT NOT NULL CHECK (thermal_mass_class IN ('Light','Medium','Heavy','Custom')),
   c_wirk_wh_m2k REAL,
+  fan_schedule TEXT CHECK (fan_schedule IN ('individualOffice2018','groupOffice2018','classroomOrKindergarten2018')),
   area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL,
   volume_m3_ieee754_bits INTEGER NOT NULL, volume_m3_ieee754_class TEXT NOT NULL,
   theta_i_heat_c_ieee754_bits INTEGER NOT NULL, theta_i_heat_c_ieee754_class TEXT NOT NULL,
@@ -43,14 +44,17 @@ CREATE TABLE din18599_element (
   logical_id TEXT NOT NULL, label_en TEXT NOT NULL, label_de TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('Wall','Roof','Floor','Door','Window','CurtainWall','RoofGlazing','RoofDome','GlazedDoor','GroundSlabPerimeter','GroundSlabInterior','RoofWindow','RooflightStrip')),
   zone_logical_id TEXT NOT NULL,
-  area_m2 REAL, u_value_w_m2k REAL, orientation_deg REAL, tilt_deg REAL, g_value REAL, fc REAL,
+  area_m2 REAL, u_value_w_m2k REAL, orientation_deg REAL, tilt_deg REAL, g_value REAL, fc REAL, transparent_area_ratio REAL,
   adjacency TEXT NOT NULL CHECK (adjacency IN ('Outdoor','Ground','Unheated','Heated','UnheatedAttic')),
   area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL,
   u_value_w_m2k_ieee754_bits INTEGER NOT NULL, u_value_w_m2k_ieee754_class TEXT NOT NULL,
   orientation_deg_ieee754_bits INTEGER NOT NULL, orientation_deg_ieee754_class TEXT NOT NULL,
   tilt_deg_ieee754_bits INTEGER NOT NULL, tilt_deg_ieee754_class TEXT NOT NULL,
   g_value_ieee754_bits INTEGER NOT NULL, g_value_ieee754_class TEXT NOT NULL,
-  fc_ieee754_bits INTEGER NOT NULL, fc_ieee754_class TEXT NOT NULL
+  fc_ieee754_bits INTEGER NOT NULL, fc_ieee754_class TEXT NOT NULL,
+  transparent_area_ratio_ieee754_bits INTEGER, transparent_area_ratio_ieee754_class TEXT,
+  CHECK ((transparent_area_ratio IS NULL AND transparent_area_ratio_ieee754_bits IS NULL AND transparent_area_ratio_ieee754_class IS NULL) OR
+         (transparent_area_ratio_ieee754_bits IS NOT NULL AND transparent_area_ratio_ieee754_class IS NOT NULL AND transparent_area_ratio_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')))
 );
 CREATE TABLE din18599_heating (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -110,4 +114,39 @@ CREATE TABLE din18599_climate_month (
   theta_e_c REAL, g_h_w_m2 REAL,
   theta_e_c_ieee754_bits INTEGER NOT NULL, theta_e_c_ieee754_class TEXT NOT NULL,
   g_h_w_m2_ieee754_bits INTEGER NOT NULL, g_h_w_m2_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_pv_monthly (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  renewables_id INTEGER NOT NULL REFERENCES din18599_renewables(id),
+  mean_peak_power_kw REAL, performance_factor REAL,
+  mean_peak_power_kw_ieee754_bits INTEGER NOT NULL, mean_peak_power_kw_ieee754_class TEXT NOT NULL,
+  performance_factor_ieee754_bits INTEGER NOT NULL, performance_factor_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_pv_month (
+  id INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 12),
+  pv_monthly_id INTEGER NOT NULL REFERENCES din18599_pv_monthly(id),
+  plane_irradiation_kwh_m2 REAL,
+  plane_irradiation_kwh_m2_ieee754_bits INTEGER NOT NULL, plane_irradiation_kwh_m2_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_bridge_correction (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  document_id INTEGER NOT NULL REFERENCES din18599_document(id),
+  category TEXT NOT NULL CHECK (category IN ('A','B')),
+  coverage_confirmed INTEGER NOT NULL CHECK (coverage_confirmed IN (0,1))
+);
+CREATE TABLE din18599_bridge_evidence (
+  id INTEGER PRIMARY KEY,
+  document_id INTEGER NOT NULL REFERENCES din18599_bridge_correction(id),
+  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+  logical_id TEXT NOT NULL, source TEXT NOT NULL,
+  length_m REAL, actual_psi_w_mk REAL, reference_psi_w_mk REAL,
+  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL,
+  actual_psi_w_mk_ieee754_bits INTEGER NOT NULL, actual_psi_w_mk_ieee754_class TEXT NOT NULL,
+  reference_psi_w_mk_ieee754_bits INTEGER, reference_psi_w_mk_ieee754_class TEXT,
+  CHECK ((reference_psi_w_mk IS NULL AND reference_psi_w_mk_ieee754_bits IS NULL AND reference_psi_w_mk_ieee754_class IS NULL) OR
+         (reference_psi_w_mk_ieee754_bits IS NOT NULL AND reference_psi_w_mk_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')))
+);
+CREATE TABLE din18599_air_treatment (
+ id INTEGER PRIMARY KEY CHECK(id=1),document_id INTEGER NOT NULL REFERENCES din18599_document(id),period TEXT NOT NULL,process TEXT NOT NULL,indicator REAL,airflow REAL,indicator_reference TEXT NOT NULL,airflow_reference TEXT NOT NULL,scope TEXT NOT NULL,
+ indicator_ieee754_bits INTEGER NOT NULL,indicator_ieee754_class TEXT NOT NULL,airflow_ieee754_bits INTEGER NOT NULL,airflow_ieee754_class TEXT NOT NULL
 );

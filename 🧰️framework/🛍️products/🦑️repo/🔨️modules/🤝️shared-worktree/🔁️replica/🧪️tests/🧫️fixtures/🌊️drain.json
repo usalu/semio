@@ -1,0 +1,94 @@
+{
+  "description": "Language-agnostic cases of the follow drain rule: another ingest and apply round runs only while the last round made progress, events are unread or the last apply round was saturated (took its full take; otherwise the queue holds only blocked or cooling paths), no local work waits and the drain budget (Drain.budgetMilliseconds = 45000) is not spent.",
+  "budgetMilliseconds": 45000,
+  "cases": [
+    {
+      "name": "backlog with progress drains on",
+      "input": {
+        "elapsedMilliseconds": 1000,
+        "saturated": true,
+        "moreEvents": true,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": true
+    },
+    {
+      "name": "a saturated apply round alone keep draining",
+      "input": {
+        "elapsedMilliseconds": 44999,
+        "saturated": true,
+        "moreEvents": false,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": true
+    },
+    {
+      "name": "unread events alone keep draining",
+      "input": {
+        "elapsedMilliseconds": 10,
+        "saturated": false,
+        "moreEvents": true,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": true
+    },
+    {
+      "name": "caught up stops",
+      "input": {
+        "elapsedMilliseconds": 10,
+        "saturated": false,
+        "moreEvents": false,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": false
+    },
+    {
+      "name": "budget spent stops",
+      "input": {
+        "elapsedMilliseconds": 45000,
+        "saturated": true,
+        "moreEvents": true,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": false
+    },
+    {
+      "name": "no progress stops, blocked paths never spin",
+      "input": {
+        "elapsedMilliseconds": 10,
+        "saturated": true,
+        "moreEvents": true,
+        "progressed": false,
+        "localPending": false
+      },
+      "due": false
+    },
+    {
+      "name": "local work waiting stops",
+      "input": {
+        "elapsedMilliseconds": 10,
+        "saturated": true,
+        "moreEvents": true,
+        "progressed": true,
+        "localPending": true
+      },
+      "due": false
+    },
+    {
+      "name": "queue left only because paths are blocked stops",
+      "input": {
+        "elapsedMilliseconds": 10,
+        "saturated": false,
+        "moreEvents": false,
+        "progressed": true,
+        "localPending": false
+      },
+      "due": false
+    }
+  ]
+}

@@ -242,5 +242,5 @@ pub fn warden_state(directory:&Path,now:u64)->Option<Value> {
         &&now.saturating_sub(integer(row,"atMs"))<=integer(rules,"staleMilliseconds"))
 }
 
-pub use decision::idle_report;
+pub use decision::{idle_report, reclaim, wait_reports};
 

@@ -1,0 +1,101 @@
+{
+  "title": "Create Large Language Models Fingerübung Assignment",
+  "emoji": "🤖",
+  "status": "closed",
+  "description": "Create a new bilingual assignment for the architecture and technology course: Fingerübung Large-Language-Models. Students examine the thesis \"In Oulu (Finland) an energy-efficient massive single-family house of reinforced concrete without thermal insulation can be built\" with an LLM using a neutral, a positive and a negative prompt, each with a clean argument chain. Cover: modern asymmetric architectural building with cantilevers, massive walls, windows set inward, with staffage (3D modelled). Three pages for neutral, positive, negative, each with a prompt box and space for argumentation. Add a Logikexkurs (predicates, equivalence chains A1-A6, B1-B6, C1-C4, two insufficient sentences).",
+  "summary": "New bilingual course assignment \"Fingerübung Large-Language-Models\" (id llm, new topic ai) in 🎓️teaching/🏛️architecture/🤖️ai/📝️assignment: cover with a 3D-modelled asymmetric concrete house (cantilevers, massive walls, inner windows, staffage), task, thesis, three prompt pages (prompt box + chain-of-arguments box filling the page) and the full Logikexkurs (A1–A6, B1–B6, C1–C4, two insufficient sentences). Wired into course JSON, builder, script router, project targets build-llm-en|de, fixtures, tests and README. Logic test verifies all equivalences with an own evaluator and mathjs; course assignment tests 25/25 pass; native tsc 0 errors; both languages compile to 10 pages. Managed repo runs were capacity-blocked; build-llm-* managed targets not run. See summary.md, wiring.md, cover-model.md.",
+  "goal": "updatedtutorials",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-10 02:35:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Create a new bilingual assignment for the architecture and technology course: Fingerübung Large-Language-Models. Students examine the thesis \"In Oulu (Finland) an energy-efficient massive single-family house of reinforced concrete without thermal insulation can be built\" with an LLM using a neutral, a positive and a negative prompt, each with a clean argument chain. Cover: modern asymmetric architectural building with cantilevers, massive walls, windows set inward, with staffage (3D modelled). Three pages for neutral, positive, negative, each with a prompt box and space for argumentation. Add a Logikexkurs (predicates, equivalence chains A1-A6, B1-B6, C1-C4, two insufficient sentences).",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-10 03:42:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "New bilingual course assignment \"Fingerübung Large-Language-Models\" (id llm, new topic ai) in 🎓️teaching/🏛️architecture/🤖️ai/📝️assignment: cover with a 3D-modelled asymmetric concrete house (cantilevers, massive walls, inner windows, staffage), task, thesis, three prompt pages (prompt box + chain-of-arguments box filling the page) and the full Logikexkurs (A1–A6, B1–B6, C1–C4, two insufficient sentences). Wired into course JSON, builder, script router, project targets build-llm-en|de, fixtures, tests and README. Logic test verifies all equivalences with an own evaluator and mathjs; course assignment tests 25/25 pass; native tsc 0 errors; both languages compile to 10 pages. Managed repo runs were capacity-blocked; build-llm-* managed targets not run. See summary.md, wiring.md, cover-model.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/model.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/logic.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/sheet.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/📖️assignments/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript/📜️script.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/📦️packages/🟦️typescript/📋️project.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧫️fixtures/🎛️dashboard/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧫️fixtures/🌐️publication/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/📦️assignments/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🏗️builder/🌐️vite/📦️assignments/🧪️tests/📋️schema.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📖️assignment-pdfs/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📖️assignment-pdfs/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        }
+      ]
+    }
+  ]
+}

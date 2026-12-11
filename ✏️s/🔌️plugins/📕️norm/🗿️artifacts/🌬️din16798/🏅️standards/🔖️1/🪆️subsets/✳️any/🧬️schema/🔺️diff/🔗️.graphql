@@ -64,6 +64,10 @@ type Din16798ZonePatch {
   ventSystemId: String
   unoccupiedVentilation: Din16798UnoccupiedVentilation
   clearUnoccupiedVentilation: Boolean
+  hourlyComfort: Din16798HourlyComfortEvidence
+  clearHourlyComfort: Boolean
+  localThermalComfort: Din16798LocalThermalComfortEvidence
+  clearLocalThermalComfort: Boolean
 }
 
 type Din16798VentSystemDelta {
@@ -111,4 +115,8 @@ type Din16798VentSystemPatch {
   ductTestPressurePa: Float
   ductLeakageM3SM2: Float
   designAirflowM3H: Float
+  inspectionEvidence: Din16798VentilationInspectionEvidence
+  clearInspectionEvidence: Boolean
+  monthlyFanEvidence: Din16798MonthlyFanEvidence
+  clearMonthlyFanEvidence: Boolean
 }

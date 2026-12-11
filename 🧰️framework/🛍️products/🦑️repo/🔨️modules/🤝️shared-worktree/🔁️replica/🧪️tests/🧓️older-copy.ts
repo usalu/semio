@@ -1,0 +1,39 @@
+/** 🧓️ Contract: a file on disk that is older than the inbound entry by more than the stale-base slack is an older copy, never an edit: the entry replaces it and nothing is published back on the newest base; a fresh file is a local edit and is kept and published.
+ * @see ../🛬️materialise/🟦️.ts
+ * @see ./🧫️fixtures/🧓️older-copy.json */
+import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {dirname,join} from "node:path";
+import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
+
+setDefaultTimeout(120_000);
+const scratch:string[]=[];
+const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`older-${label}-`));scratch.push(path);return path;};
+afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+const put=(root:string,path:string,text:string,ageSeconds=0):void=>{const file=join(root,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);const at=(Date.now()-ageSeconds*1000)/1000;utimesSync(file,at,at);};
+const fast={pollMilliseconds:10,scanSeconds:3600,walkSeconds:3600,sweepMilliseconds:3_600_000,watch:false,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:100};
+const options=(name:string,store:string):ReplicaOptionsV1=>{const code=temp(`${name}-code`);put(code,"x/🟦️.ts","export const a=1;\n");return {worktree:temp(name),storeRoot:store,originId:`g1-${name}`,groupId:"g1",codeRoot:code,git:{present:true,head:"refs/heads/main",commit:"a".repeat(40),indexTree:"c".repeat(40)},...fast} as ReplicaOptionsV1;};
+
+type Fixture=Readonly<{path:string;base:string;newest:string;cases:readonly Readonly<{name:string;disk:string;diskAgeSeconds:number;expect:Readonly<{receiver:string;sender:string;kept:boolean}>}>[]}>;
+const fixture=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🧓️older-copy.json"),"utf8")) as Fixture;
+
+for(const row of fixture.cases)test(row.name,async()=>{
+ const store=temp("store"),sender=options("sender",store),receiver=options("receiver",store);
+ put(sender.worktree,fixture.path,fixture.base);
+ await seedV1(sender);
+ const first=await openReplicaV1(sender),events:ReplicaEventV1[]=[],second=await openReplicaV1(receiver,event=>events.push(event));
+ try{
+  await followOnceV1(second);
+  expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(fixture.base);
+  put(receiver.worktree,fixture.path,row.disk,row.diskAgeSeconds);
+  put(sender.worktree,fixture.path,fixture.newest);
+  await publishOnceV1(first,undefined,[fixture.path]);
+  await followOnceV1(second);
+  expect(events.some(event=>event.event==="kept"&&event.path===fixture.path&&event.reason==="local-edit")).toBe(row.expect.kept);
+  await publishOnceV1(second);
+  await followOnceV1(first);
+  expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(row.expect.receiver);
+  expect(readFileSync(join(sender.worktree,fixture.path),"utf8")).toBe(row.expect.sender);
+ }finally{await closeReplicaV1(first);await closeReplicaV1(second);}
+});

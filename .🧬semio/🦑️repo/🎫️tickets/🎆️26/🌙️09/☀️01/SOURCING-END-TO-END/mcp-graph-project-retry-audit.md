@@ -1,0 +1,7 @@
+# MCP Graph Project Retry Audit
+
+Read-only 2026-12-11. The physical live file `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📋️project.json` was sampled twice with unchanged device 16777233, inode 306907725, size 4825, mtime_ns 1796958152961578353, ctime_ns 1796958152962094266 and SHA-256 `717ba9dc2089b85f65f8b682684f7d608268dbc02158f3ba1512f5bec5589df3`. That is a short observation, not proof of stability during earlier rounds.
+
+Server segment 1374 records an exact-path put of that same hash at 03:37:00.738 UTC. The observed current inode and ctime date from 03:02:32.961 UTC, so the local file was not observed physically replaced at that later event. A 03:40:32 server link has the corresponding path under `.cache/f/index/`, not the live source. No exact live-file record appeared in the local replica log checked.
+
+Graph membership validation treats an enumerated file that is absent, retyped or a symlink at lstat as membership-changed; followed-path logic also includes vanished paths and typed concurrent edits. Zero dirty owners means the memo eviction found no owner references, not that no physical path was named. A persistent inventory artifact, different captured root, transient absence or an actual edit remain distinct possibilities; this evidence does not choose between them. The next normal owned graph run needs full absolute projectRoot and named path, source error code, and lstat/capture identity at enumeration and validation to distinguish them. No graph, process or source was changed.

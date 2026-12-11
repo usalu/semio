@@ -4,18 +4,23 @@
  *
  * The ahead and up extents are compared with the elevation (the view that shows both), the lateral extent with the front and the plan; the sample figure's authored front shapes stay on the ground line in a stride, so their vertical extent is not a reference.
  *
+ * The subject names the checks of each scenario, the oracle runs them: the owned model builder and GLB writer produce the geometry, three.js measures it.
+ *
  * @see ./🥒️.feature — the scenarios
  */
 import { readFileSync } from "node:fs";
 import { Box3, Matrix4, Quaternion, Ray, Triangle, Vector3 } from "three";
 import { tessellateSolid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { claimed, collector, judge } from "../🧰️support/✅️judge/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { writeGlb } from "../../🔨️modules/📤️export/🧊️glb/🟦️.ts";
 import { modelOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 import { extentTolerance, loadGlb, restExtent, sampleFigure, sceneExtent, shapeExtent } from "../🧰️support/🧊️.ts";
 
+const { describe, it, checksOf } = collector();
 const SCALE = 50;
 type Scale = 50 | 100 | 200 | 500;
 type Model = Awaited<ReturnType<typeof modelOf>>;
@@ -773,4 +778,31 @@ describe("guard stock and thermal equipment internals", () => {
       }
     });
   }
+});
+
+const GROUP = { extent: "🧊️ the extent of the 3D model", laptop: "laptop desk contacts", rolling: "small equipment rolling contacts", lamp: "street lamp access and spigot", heaterBench: "portable heater and slatted park bench", stock: "guard stock and thermal equipment internals" } as const;
+const scenario = (group: string, pattern?: RegExp) => ({
+  subject: () => ({ projection: claimed(checksOf(group, pattern)) }),
+  oracle: async () => ({ projection: await judge(checksOf(group, pattern)) }),
+});
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "rest-extent": scenario(GROUP.extent, /^has at rest/u),
+    "pose-extents": scenario(GROUP.extent, /^has in pose/u),
+    "standing-on-ground": scenario(GROUP.extent, /^keeps the hands and feet/u),
+    "laptop-rubber-feet": scenario(GROUP.laptop),
+    "rolling-contacts": scenario(GROUP.rolling),
+    "street-lamp-closures": scenario(GROUP.lamp),
+    "heater-grip-louvres-dial": scenario(GROUP.heaterBench, /heater/u),
+    "park-bench-slats": scenario(GROUP.heaterBench, /park bench/u),
+    "balcony-and-thermal-equipment": scenario(GROUP.stock, /balcony guard|radiator pressure|rows of twelve tubes|fan blades/u),
+    "generator-and-compressor": scenario(GROUP.stock, /generator intake|compressor on four/u),
+    "wall-build-ups-and-controls": scenario(GROUP.stock, /ETICS|blind slats|rear collector/u),
+    "glazing-fasteners-door-masonry": scenario(GROUP.stock, /drilled laminate/u),
+    "structural-assemblies": scenario(GROUP.stock, /canopy pins/u),
+    "insulating-glass-cavity": scenario(GROUP.stock, /insulating glass/u),
+    "boiler-flue-spigot": scenario(GROUP.stock, /boiler flue/u),
+  },
 });

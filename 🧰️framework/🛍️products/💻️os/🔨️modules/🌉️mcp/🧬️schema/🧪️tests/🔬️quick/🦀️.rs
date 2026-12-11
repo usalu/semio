@@ -3,7 +3,7 @@
 use crate::hub_wire::HubInferenceApprovalRequestV1;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::reports::{ContextSummary, InvocationReport, InvocationStatus, JobState, JobStatus, PreparedActionReport, RevisionStamp, SearchHit};
-use semio_os_mcp_schema::schema::{SCHEMA_MIRROR_ID, SCHEMA_MIRROR_JSON, compile_validator, hub_inference_approval_request_schema, register_scope_exports, schema_mirror_document, schemas, scope_export_ids, tool_output_schema, validate};
+use semio_os_mcp_schema::schema::{ARTIFACT_ID_PATTERN, artifact_create_input_shape, artifact_id_shape, invalid_artifact_id, is_artifact_id, SCHEMA_MIRROR_ID, SCHEMA_MIRROR_JSON, compile_validator, hub_inference_approval_request_schema, register_scope_exports, schema_mirror_document, schemas, scope_export_ids, tool_output_schema, validate};
 use semio_os_mcp_wire::tool_shapes::{SCHEMA_BOOLEAN_KEYWORDS, admit_tool_errors, convert_draft07_to_2020_12, normalize_boolean_subschemas};
 
 fn has_bare_boolean(value: &serde_json::Value) -> bool {
@@ -206,4 +206,57 @@ fn inference_approval_encoding_consumes_the_framework_owned_contract() {
     let mut hostile = intent.clone();
     hostile["proposal"] = serde_json::json!("private bytes");
     assert!(validate(&validator, &hostile).is_err());
+}
+
+/// 🆔️ The language-agnostic artifact id fixture, shared with the AJV oracle (`🆔️artifact-id/🟦️.ts`).
+fn artifact_id_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🆔️artifact-id/🧫️fixtures/🔣️.json")).expect("artifact id fixture parses")
+}
+
+fn fixture_ids(fixture: &serde_json::Value, key: &str) -> Vec<String> {
+    fixture[key].as_array().expect("id list").iter().map(|id| id.as_str().expect("string id").to_string()).collect()
+}
+
+#[test]
+fn every_gateway_input_shape_admits_exactly_the_fixture_artifact_ids() {
+    let fixture = artifact_id_fixture();
+    let (valid, invalid) = (fixture_ids(&fixture, "valid"), fixture_ids(&fixture, "invalid"));
+    assert_eq!(fixture["pattern"], ARTIFACT_ID_PATTERN);
+    let mirror: serde_json::Value = serde_json::from_str(SCHEMA_MIRROR_JSON).expect("mirror parses");
+    let catalog = schemas();
+    for row in fixture["shapes"].as_array().expect("shapes") {
+        let (shape, property) = (row["shape"].as_str().unwrap(), row["property"].as_str().unwrap());
+        let (_, schema) = catalog.iter().find(|(name, _)| *name == shape).unwrap_or_else(|| panic!("{shape} is not exported"));
+        let committed = &mirror["$defs"][shape]["properties"][property];
+        assert_eq!(&schema["properties"][property], committed, "{shape}.{property}: the committed mirror is stale — rerun schema-mirror");
+        assert_eq!(committed, &artifact_id_shape(), "{shape}.{property} is not the one artifact id grammar");
+        let validator = compile_validator(committed).unwrap_or_else(|error| panic!("{shape}.{property}: {error}"));
+        for id in &valid {
+            validate(&validator, &serde_json::json!(id)).unwrap_or_else(|error| panic!("{shape}.{property} must admit {id:?}: {error}"));
+            assert!(is_artifact_id(id), "{id:?}");
+        }
+        for id in &invalid {
+            assert!(validate(&validator, &serde_json::json!(id)).is_err(), "{shape}.{property} must refuse {id:?}");
+            assert!(!is_artifact_id(id), "{id:?}");
+        }
+    }
+}
+
+#[test]
+fn artifact_create_input_refuses_a_stringified_reply_as_an_artifact_id_before_any_handler() {
+    let fixture = artifact_id_fixture();
+    let validator = compile_validator(&artifact_create_input_shape()).expect("compiles");
+    for id in fixture_ids(&fixture, "invalid") {
+        assert!(validate(&validator, &serde_json::json!({ "artifactId": id, "kind": "note.document" })).is_err(), "{id:?}");
+    }
+    for id in fixture_ids(&fixture, "valid") {
+        validate(&validator, &serde_json::json!({ "artifactId": id, "kind": "note.document" })).unwrap_or_else(|error| panic!("{id:?}: {error}"));
+    }
+}
+
+#[test]
+fn an_invalid_artifact_id_is_input_invalid_without_echoing_the_id() {
+    let error = invalid_artifact_id("a b{");
+    assert_eq!(error.code, GatewayErrorCode::InputInvalid);
+    assert!(!error.message.contains("a b{"));
 }

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-3d-tests",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796785674798,
+ "digest": "404ae4f0e49e2343",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_wfc_3d_tests",
+  "message": "this function takes 4 arguments but 3 arguments were supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 81
+ }
+}

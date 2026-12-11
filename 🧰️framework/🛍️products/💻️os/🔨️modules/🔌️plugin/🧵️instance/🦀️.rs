@@ -82,7 +82,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
     }
 }
 
-pub use crate::plugin_app_impl::{FRAMEWORK_RESERVED_COMMIT_SETTLE_UNITS, settle_framework_reserved_admission, settle_framework_reserved_commit};
+pub use crate::plugin_app_impl::{FRAMEWORK_RESERVED_COMMIT_SETTLE_UNITS, settle_framework_reserved_admission, settle_framework_reserved_admission_measured, settle_framework_reserved_commit};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub use crate::plugin_app_impl::drive_framework_reserved_spawn_like_host;
 /// 🧬️ Renderer-neutral semantic UI vocabulary shared by every mounted plugin.

@@ -1,0 +1,7 @@
+# WGPU Mounted Operation Slice
+
+Fresh source inspection confirms the blocking ownership chain. `dispatch_session_command_with_view` awaits `program.handle_command` inside the mutable shell action context, then applies the command history, effects, mutations and refresh through `apply_settled_session_command`. The frame pump and later cancellation actions cannot acquire that owner while it is awaiting.
+
+The WGPU `createTurnDrivers` channel passes only `dispatch.order` to `serializeWgpuActorCall`; it does not observe `dispatch.onOperationStarted`. The existing browser observer matches the exact AppChannel reply sequence and activation, but connecting it inside WGPU alone would not cross the Rust bridge or provide a live shell task owner. The WGPU JavaScript bridge reconstructs only the causal order, and its operation publication lane is lossy and does not carry the full owner and generation.
+
+A complete mounted change requires a shell-owned detached command inventory retaining the original input outcome and effect custody, exact non-lossy Started and terminal transport, task cancellation ownership, and an activation-scoped safe cancellation ingress with independently correlated replies. The shared `pendingTurnEffects` buffer currently prevents using an uncorrelated nested invocation safely. Isolating any one of these changes without the others does not provide the requested real shell flow. No production source or tests were changed in this slice; no build was started.

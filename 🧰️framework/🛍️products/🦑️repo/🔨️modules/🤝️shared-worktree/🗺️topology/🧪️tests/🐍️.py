@@ -79,7 +79,7 @@ def sidecar_problems(node,out):
         out.append("sidecars.children must hold at most 8 entries");return
     names=[]
     for child in children:
-        if not exact(child,["name","script","arguments","roles","requires","enabled"],"sidecars.child",out): continue
+        if not exact(child,["name","script","arguments","roles","requires","enabled","root","onRetired"],"sidecars.child",out): continue
         if not whole(r"[a-z][a-z0-9-]{0,39}",child["name"]): out.append("sidecars.child.name invalid")
         names.append(child["name"])
         if not isinstance(child["script"],str) or not 1<=len(child["script"])<=240: out.append("sidecars.child.script invalid")
@@ -88,6 +88,8 @@ def sidecar_problems(node,out):
         if not isinstance(roles,list) or not 1<=len(roles)<=2 or len(set(roles))!=len(roles) or not all(r in ("member","server") for r in roles): out.append("sidecars.child.roles invalid")
         if child["requires"] not in ("none","platform-peer"): out.append("sidecars.child.requires invalid")
         if type(child["enabled"]) is not bool: out.append("sidecars.child.enabled invalid")
+        if child["root"] not in ("worktree","code"): out.append("sidecars.child.root invalid")
+        if child["onRetired"] not in ("stop","run"): out.append("sidecars.child.onRetired invalid")
     if len(set(names))!=len(names): out.append("sidecars.children names must be unique")
 
 def problems(topology):
@@ -204,8 +206,8 @@ def check():
     if len(committed["worktree"]["windows"])>15: failures.append("committed: windows worktree root is not short")
     if committed["worktree"]!={"linux":"~/semio","macos":"~/Documents/semio","windows":"C:\\semio"}: failures.append("committed: worktree")
     if committed["storeMount"]!={"linux":"/mnt/semio-store","macos":"/Volumes/semio-store","windows":"S:\\"}: failures.append("committed: storeMount")
-    if committed["replica"]!={"pollMilliseconds":250,"scanSeconds":90,"debounceMilliseconds":150,"retentionDays":14,"bootstrapMinutes":60,"reload":{"quietSeconds":300,"minimumIntervalSeconds":1800,"maximumDeferSeconds":3600,"jitterSeconds":60,"fullWalkAfterGapSeconds":900},"compaction":{"automatic":False,"snapshotEvents":100000,"safetyHours":3,"staleHours":12,"catchUpEvents":20000}}: failures.append("committed: replica")
-    if [(c["name"],c["arguments"],c["roles"],c["requires"]) for c in committed["sidecars"]["children"]]!=[("build-agent",["agent"],["member","server"],"none"),("build-scheduler",["scheduler"],["server"],"none"),("build-cache",["cache"],["server"],"none"),("compile-health",["health"],["member","server"],"none")]: failures.append("committed: sidecars")
+    if committed["replica"]!={"pollMilliseconds":250,"scanSeconds":90,"debounceMilliseconds":150,"retentionDays":14,"bootstrapMinutes":60,"reload":{"quietSeconds":60,"minimumIntervalSeconds":1800,"maximumDeferSeconds":600,"jitterSeconds":60,"fullWalkAfterGapSeconds":900},"compaction":{"automatic":True,"snapshotEvents":100000,"safetyHours":3,"staleHours":12,"catchUpEvents":20000}}: failures.append("committed: replica")
+    if [(c["name"],c["arguments"],c["roles"],c["requires"],c["root"],c["onRetired"]) for c in committed["sidecars"]["children"]]!=[("build-agent",["agent"],["member","server"],"none","worktree","stop"),("build-scheduler",["scheduler"],["server"],"none","worktree","stop"),("build-cache",["cache"],["server"],"none","worktree","stop"),("compile-health",["health"],["member","server"],"none","worktree","stop"),("fleet-mesh",["sidecar"],["member","server"],"none","code","run")]: failures.append("committed: sidecars")
     for message in problems(fixture["topology"]): failures.append("fixture: "+message)
     for change in fixture["invalid"]:
         if not problems(mutate(fixture["topology"],change)): failures.append("accepted: "+change["name"])

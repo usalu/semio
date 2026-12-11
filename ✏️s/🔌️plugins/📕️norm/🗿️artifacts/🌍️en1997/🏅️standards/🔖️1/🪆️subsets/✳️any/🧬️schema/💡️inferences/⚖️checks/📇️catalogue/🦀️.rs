@@ -218,7 +218,8 @@ pub fn outcomes_to_results(entry_id: &str, case: &Case, outcomes: R) -> Vec<Chec
             .build()];
     };
     let base = |key: &str, en: &str, de: &str| {
-        CheckResult::assess(format!("en1997.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause), subject(case), loc(en, de)).annex(case.annex)
+        let (part, section) = if matches!(e.id, "GEO-F01" | "GEO-F02" | "GEO-F03") && matches!(key, "eccentricity_b" | "eccentricity_l") { ("EN 1997-1", "6.5.4") } else { (e.part, e.clause) };
+        CheckResult::assess(format!("en1997.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), part, ClauseId::new(part, section.split('.').next().unwrap_or(section), section), subject(case), loc(en, de)).annex(case.annex)
     };
     let read = semio_s_plugin_norm_compliance::drain_ndp_reads();
     match outcomes {
@@ -229,6 +230,23 @@ pub fn outcomes_to_results(entry_id: &str, case: &Case, outcomes: R) -> Vec<Chec
                 let title_en = format!("{} – {}", e.en, o.en);
                 let title_de = format!("{} – {}", e.de, o.de);
                 let mut builder = base(&o.key, &title_en, &title_de).explanation(loc(&o.steps, &o.steps));
+                if matches!(e.id, "GEO-F01" | "GEO-F02" | "GEO-F03") && matches!(o.key.as_str(), "eccentricity_b" | "eccentricity_l") {
+                    use foundations::eccentricity::{precaution_review, PrecautionReview};
+                    let reference = case.so("precaution_reference", "");
+                    let assessment = case.so("precaution_assessment", "");
+                    let conclusion = case.so("precaution_conclusion", "");
+                    let dimension = case.opt(if o.key == "eccentricity_b" { "b" } else { "l" }).unwrap_or(0.0);
+                    let review = precaution_review(o.demand, dimension, reference, assessment, conclusion);
+                    let status = match review { PrecautionReview::NotRequired | PrecautionReview::Adequate => CheckStatus::Pass, PrecautionReview::Unverified => CheckStatus::UnverifiedBasis, PrecautionReview::Inadequate => CheckStatus::Fail };
+                    builder = builder.utilization(Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity)).status(status).explanation(loc(
+                        &format!("{} Precaution review: {:?}; reference: {}; assessment: {}.", o.steps, review, reference, assessment),
+                        &format!("{} Prüfung besonderer Maßnahmen: {:?}; Nachweis: {}; Beurteilung: {}.", o.steps, review, reference, assessment),
+                    ));
+                    if review == PrecautionReview::Inadequate {
+                        builder = builder.remedy(Remedy::at_most(subject(case), Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity), loc("Provide and assess adequate special precautions or reduce eccentricity.", "Geeignete besondere Maßnahmen nachweisen und beurteilen oder die Ausmitte verringern.")));
+                    }
+                    return builder.build();
+                }
                 if o.mode == Mode::Limit {
                     builder = builder.utilization(Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity));
                     if o.utilization() > 1.0 {

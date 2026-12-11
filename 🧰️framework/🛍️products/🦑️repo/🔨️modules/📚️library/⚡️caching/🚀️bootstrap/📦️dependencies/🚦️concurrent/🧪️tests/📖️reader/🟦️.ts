@@ -1,10 +1,11 @@
 import {acquireResourceLease} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {concurrentLeaseResourceV1} from "../../🟦️.ts";
 import {withConcurrentPinsV1} from "../../💾️storage/🟦️.ts";
-import {existsSync} from "node:fs";
+import {existsSync,writeFileSync} from "node:fs";
 
 /** 📖️ Is a separate process that reads like a dependency consumer: shared bindings gate plus a shared pin, probed without waiting, reporting every transition between served and refused. */
 const [directory,workspace,generation,stop,deadline]=process.argv.slice(2) as [string,string,string,string,string],end=Date.now()+Number(deadline),signal=new AbortController().signal,timeline:[number,"served"|"refused"][]=[];
+writeFileSync(stop+".ready","ready");
 let served=0,refused=0,slowest=0,state:string|undefined;
 while(Date.now()<end&&!existsSync(stop)){
  const started=performance.now();

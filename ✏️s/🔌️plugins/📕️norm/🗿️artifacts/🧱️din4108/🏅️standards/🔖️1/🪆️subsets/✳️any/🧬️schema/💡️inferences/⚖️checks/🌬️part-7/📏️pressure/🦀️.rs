@@ -3,6 +3,8 @@
 #[path = "📇️catalogue/🦀️.rs"]
 pub mod catalogue;
 
+const VOLUME_METHOD_MAX_M3: f64 = 1500.0;
+
 /// 🌬️ Normalisation used for the maximum allowable airflow in GModG §26(2) or (3).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AirflowBasis {
@@ -62,9 +64,10 @@ pub enum PressureTestGap {
     ConditionedVolume,
     MeasuredAirflow,
     IneligibleAreaMethod,
+    RequiredAreaMethod,
     EnvelopeArea,
     VentilationDeclaration,
-    NormalisationBasis,
+    UnknownCase,
 }
 
 /// 🧮️ Maximum leakage and the separate positive and negative pressure results under GModG §26.
@@ -92,9 +95,10 @@ pub fn evaluate_pressure_test(test: PressureTest) -> Result<PressureTestResult, 
         return Err(PressureTestGap::MeasuredAirflow);
     }
     let limit_m3_h = match test.basis {
+        AirflowBasis::Volume if volume > VOLUME_METHOD_MAX_M3 => return Err(PressureTestGap::RequiredAreaMethod),
         AirflowBasis::Volume => volume * super::n50_limit(test.mechanical_ventilation),
         AirflowBasis::EnvelopeArea { envelope_area_m2 } => {
-            if volume <= 1500.0 {
+            if volume <= VOLUME_METHOD_MAX_M3 {
                 return Err(PressureTestGap::IneligibleAreaMethod);
             }
             if !envelope_area_m2.is_finite() || envelope_area_m2 <= 0.0 {
@@ -117,6 +121,3 @@ pub fn evaluate_pressure_test(test: PressureTest) -> Result<PressureTestResult, 
     })
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

@@ -1,0 +1,17 @@
+[
+  {
+    "change": "unlink",
+    "reason": "vanished",
+    "files": {
+      "keep.txt": "K"
+    }
+  },
+  {
+    "change": "replace",
+    "reason": "roster",
+    "files": {
+      "dir": "replacement",
+      "keep.txt": "K"
+    }
+  }
+]

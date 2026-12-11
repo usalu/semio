@@ -61,6 +61,7 @@ pub struct Worker {
     pub record_age_seconds: Option<f64>,
     pub heartbeat_age_seconds: Option<f64>,
     pub refusal: Option<Refusal>,
+    pub fault: Option<String>,
     pub recent: Option<Recent>,
 }
 
@@ -112,7 +113,8 @@ fn readiness(origin: &str, status: &Value, heartbeat: Option<f64>, now: u64) -> 
         origin: origin.into(), platform: status["platform"].as_str().map(str::to_owned), liveness,
         recorded: record_age.and(state).map(str::to_owned), stage: status["stage"].as_str().map(str::to_owned),
         stage_index: count("stageIndex"), stage_count: count("stageCount"), attempts: count("attempts"),
-        record_age_seconds: record_age.map(seconds), heartbeat_age_seconds: heartbeat_age.map(seconds), refusal, recent: None,
+        record_age_seconds: record_age.map(seconds), heartbeat_age_seconds: heartbeat_age.map(seconds), refusal,
+        fault: status["fault"].as_str().filter(|text| !text.is_empty()).map(str::to_owned), recent: None,
     }
 }
 

@@ -1,0 +1,14 @@
+criterion	operator	unit	I	II	III
+draught-rate	maximum	percent	10	15	30
+winter-speed	maximum	m/s	0.10	0.13	0.21
+summer-speed	maximum	m/s	0.15	0.20	0.34
+vertical-pd	value	percent	3	5	10
+vertical-difference	maximum	K	2	3	4
+floor-pd	value	percent	10	10	15
+floor-minimum	minimum	degC	19	19	17
+floor-maximum	maximum	degC	29	29	31
+radiant-pd	value	percent	5	5	10
+warm-ceiling	less-than	K	5	5	7
+cool-wall	less-than	K	10	10	13
+cool-ceiling	less-than	K	14	14	18
+warm-wall	less-than	K	23	23	35

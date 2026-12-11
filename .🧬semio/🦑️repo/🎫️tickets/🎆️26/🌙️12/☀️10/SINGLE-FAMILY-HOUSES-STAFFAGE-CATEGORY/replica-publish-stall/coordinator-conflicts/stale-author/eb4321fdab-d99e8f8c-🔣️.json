@@ -1,0 +1,157 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "labels": {
+    "tagline": {
+      "en": "Monorepo command router. Commands that need installed dependencies install them first.",
+      "de": "Befehlsrouter des Monorepos. Befehle, die installierte Abhängigkeiten brauchen, installieren sie zuerst."
+    },
+    "usage": {
+      "en": "Usage",
+      "de": "Verwendung"
+    },
+    "commands": {
+      "en": "Commands",
+      "de": "Befehle"
+    },
+    "requires": {
+      "en": "Needs",
+      "de": "Benötigt"
+    },
+    "requiresNone": {
+      "en": "nothing; runs on a fresh clone",
+      "de": "nichts; läuft auf einem frischen Klon"
+    },
+    "requiresDependencies": {
+      "en": "the locked dependencies, installed automatically on first use",
+      "de": "die gesperrten Abhängigkeiten, bei der ersten Nutzung automatisch installiert"
+    },
+    "requiresStaged": {
+      "en": "the locked dependencies; answers at once and keeps them fresh while it stages",
+      "de": "die gesperrten Abhängigkeiten; antwortet sofort und hält sie während der Bereitstellung aktuell"
+    },
+    "legend": {
+      "en": "* installs the locked dependencies first when they are missing or changed",
+      "de": "* installiert zuerst die gesperrten Abhängigkeiten, wenn sie fehlen oder geändert sind"
+    },
+    "provisioning": {
+      "en": "Command {command} needs the locked dependencies; running `repo dependencies ensure` (minutes on a fresh clone, Ctrl+C cancels).",
+      "de": "Befehl {command} braucht die gesperrten Abhängigkeiten; führe `repo dependencies ensure` aus (auf einem frischen Klon Minuten, Strg+C bricht ab)."
+    },
+    "provisioned": {
+      "en": "Dependencies ready after {seconds} s; starting {command}.",
+      "de": "Abhängigkeiten nach {seconds} s bereit; starte {command}."
+    },
+    "provisionFailed": {
+      "en": "Command {command} needs the locked dependencies and `repo dependencies ensure` failed: {reason}. Fix the cause, run `repo dependencies ensure`, then retry.",
+      "de": "Befehl {command} braucht die gesperrten Abhängigkeiten und `repo dependencies ensure` ist fehlgeschlagen: {reason}. Ursache beheben, `repo dependencies ensure` ausführen und erneut versuchen."
+    },
+    "unknownCommand": {
+      "en": "Unknown command: {command}",
+      "de": "Unbekannter Befehl: {command}"
+    }
+  },
+  "commands": [
+    {
+      "id": "repo",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts",
+      "export": "RepoScript",
+      "requires": "none",
+      "reason": {
+        "en": "Routes the neutral build operations; every operation provisions its own dependencies (see requires in the operations catalogue).",
+        "de": "Verteilt die werkzeugneutralen Build-Operationen; jede Operation stellt ihre Abhängigkeiten selbst bereit (siehe requires im Operationskatalog)."
+      },
+      "synopsis": "repo [--tool=nx|bazel] <operation> [options] [-- <arguments>]",
+      "summary": {
+        "en": "Tool-neutral build entry (Nx or Bazel): run, graph, cache, tools, dependencies.",
+        "de": "Werkzeugneutraler Build-Einstieg (Nx oder Bazel): run, graph, cache, tools, dependencies."
+      }
+    },
+    {
+      "id": "dev",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts",
+      "export": "DevScript",
+      "requires": "dependencies",
+      "reason": {
+        "en": "The module reaches the TypeScript compiler and the JSON schema library.",
+        "de": "Das Modul erreicht den TypeScript-Compiler und die JSON-Schema-Bibliothek."
+      },
+      "routes": [
+        {
+          "segments": ["hub"],
+          "requires": "dependencies",
+          "reason": {
+            "en": "The package owner loads inside the admitted compiler runtime.",
+            "de": "Das Paket wird in der zugelassenen Compiler-Laufzeit geladen."
+          },
+          "owner": {
+            "packageRoot": "🌎️hub/📦️packages/🦀️rust",
+            "loader": "loadLocalHubOwnerV1"
+          }
+        },
+        {
+          "segments": ["mcp", "stdio", "os"],
+          "requires": "staged",
+          "reason": {
+            "en": "An MCP client starts this server and drops it when the handshake misses its connect timeout; the warm gateway answers at once and ensures the dependencies as its first staging step.",
+            "de": "Ein MCP-Client startet diesen Server und verwirft ihn, wenn der Handshake sein Verbindungszeitlimit verpasst; das warme Gateway antwortet sofort und stellt die Abhängigkeiten als ersten Bereitstellungsschritt sicher."
+          }
+        }
+      ],
+      "synopsis": "dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|norm|norm@<digest>|<digest>] | --fresh-lane] | dev storybook|time-travel|mcp …",
+      "summary": {
+        "en": "Starts browser and native playgrounds, development servers, and the time-travel browser gate. For the s, GIS2D, Generation3D and stdio-xlsx React prototypes, --source-cut retains one source revision. In s, --source-cut=gis selects GIS and --source-cut=norm selects the Norms components, each with its dependencies. In Generation3D, pass an optional --published-emitter before --source-cut. Use --fresh-lane to rebuild the selected playground component in a fresh compiler lane.",
+        "de": "Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS und --source-cut=norm die Normen-Komponenten aus, jeweils mit ihren Abhängigkeiten. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung."
+      }
+    },
+    {
+      "id": "verify",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🌳️root/🟦️.ts",
+      "export": "RootVerifyScript",
+      "requires": "dependencies",
+      "reason": {
+        "en": "The verification lanes import the TypeScript compiler, the JSON schema library and other installed packages.",
+        "de": "Die Prüfspuren importieren den TypeScript-Compiler, die JSON-Schema-Bibliothek und weitere installierte Pakete."
+      },
+      "synopsis": "verify <lane> [arguments]",
+      "summary": {
+        "en": "Runs the repository verification lanes and gates.",
+        "de": "Führt die Verifikations-Lanes und Gates des Repositorys aus."
+      }
+    },
+    {
+      "id": "test",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧪️test/🚦️root/🟦️.ts",
+      "export": "RootTestScript",
+      "requires": "dependencies",
+      "reason": {
+        "en": "The test domain loads the TypeScript compiler, the JSON schema library and other installed packages.",
+        "de": "Die Testdomäne lädt den TypeScript-Compiler, die JSON-Schema-Bibliothek und weitere installierte Pakete."
+      },
+      "synopsis": "test entrypoint | test <phase> [level]",
+      "summary": {
+        "en": "Runs the repository test platform.",
+        "de": "Führt die Testplattform des Repositorys aus."
+      }
+    },
+    {
+      "id": "bench",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧪️test/🟦️.ts",
+      "export": "BenchScript",
+      "requires": "dependencies",
+      "reason": {
+        "en": "The benchmarks run through the test domain.",
+        "de": "Die Benchmarks laufen über die Testdomäne."
+      },
+      "synopsis": "bench plugins [--renderer native|react|wgpu]",
+      "summary": {
+        "en": "Runs the repository benchmarks.",
+        "de": "Führt die Benchmarks des Repositorys aus."
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"payload":"hello","maxPage":4,"reads":[{"offset":0,"length":4,"text":"hell"},{"offset":4,"length":4,"text":"o"}],"rejectedBindings":["actor","session","document","link","revision","operation","storeGeneration","workGeneration","hash"]}

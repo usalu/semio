@@ -170,6 +170,8 @@ const stringToSign=(audience:string,origin:string,role:string,timestamp:number,n
 const signers=new Map<string,{stamp:number;signer:FleetSignerV1}>();
 
 /** 🔑️ Loads the signer of one role from this machine's identity directory; only that role's key file is read. `undefined` when the machine has no identity (yet). A rotated key file is picked up by the next call. */
+/** 🔑️ Names the credential of this machine's `cache-read` key (its file stamp), so a stop that was caused by a refused credential ends exactly when the key changes; empty when there is no key. */
+export function fleetCredentialStampV1(root:string):string{try{return String(statSync(keyPath(root,"cache-read")).mtimeMs);}catch{return "";}}
 export function loadFleetSignerV1(root:string,role:FleetRoleV1):FleetSignerV1|undefined{
  const path=keyPath(root,role);
  try{
@@ -301,7 +303,7 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
   const root=join(storeRoot,"v1","origins"),entry:Entry={status:{status:"pending"},keys:new Map<FleetRoleV1,KeyObject>()};
   let retiredAt:number|undefined,retired=false;
   try{const value=JSON.parse(await readFile(join(root,id,"retired.json"),"utf8")) as {retired?:unknown;wallMs?:unknown};retired=value.retired===true;retiredAt=typeof value.wallMs==="number"?value.wallMs:undefined;}catch{}
-  if(retired){entry.status={status:"retired"};return {entry,changed:false};}
+  const load=async():Promise<Readonly<{entry:Entry;changed:boolean}>> =>{
   let registration:FleetRegistrationV1;
   try{const value=JSON.parse(await readFile(fleetRegistrationPathV1(storeRoot,id),"utf8")) as unknown;requireFleetIdentityShapeV1("Registration",value,"Closed fleet registration required");registration=value as FleetRegistrationV1;}
   catch(error){entry.status=(error as NodeJS.ErrnoException).code==="ENOENT"?{status:"pending"}:{status:"invalid",reason:"unreadable registration"};return {entry,changed:false};}
@@ -322,6 +324,14 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
   if(registration.keys.admin!==undefined&&id!==`${registration.group}-server`)entry.keys.delete("admin");
   entry.status={status:"ok",sequence:registration.sequence};
   return {entry,changed};
+  };
+  const row=await load();
+  if(!retired)return row;
+  const kept=row.entry.status.status==="ok"?row.entry.keys.get("cache-read"):undefined;
+  row.entry.keys.clear();
+  if(kept!==undefined)row.entry.keys.set("cache-read",kept);
+  row.entry.status={status:"retired"};
+  return {entry:row.entry,changed:row.changed};
  };
  const read=async():Promise<void>=>{
   const root=join(options.storeRoot,"v1","origins"),next=new Map<string,Entry>(),held=await loadPins();let changed=false;
@@ -360,7 +370,7 @@ export type FleetVerdictV1=Readonly<{ok:true;origin:string;group:string;role:Fle
 /** 🛂️ What `createFleetVerifierV1` needs. */
 export type FleetVerifierOptionsV1=Readonly<{registry:FleetRegistryV1;audience:FleetAudienceV1;adminOrigin?:string;skewMilliseconds?:number;maximumNonces?:number;now?:()=>number;startedAtMs?:number}>;
 
-/** 🛂️ Checks signed requests: the audience matches, the clock is within the skew (60 s) and not before the server started, the origin is registered, not retired and holds a key for the role, the signature covers method, target and content hash, and the nonce has not been seen. `admin` is accepted only from the admin origin. Counts refusals by reason. */
+/** 🛂️ Checks signed requests: the audience matches, the clock is within the skew (60 s) and not before the server started, the origin is registered, not retired (a retired origin keeps only `cache-read`: content-addressed reads carry no authority, and a machine paused by the replica still has to fetch the fleet's units to repair itself) and holds a key for the role, the signature covers method, target and content hash, and the nonce has not been seen. `admin` is accepted only from the admin origin. Counts refusals by reason. */
 export interface FleetVerifierV1{
  verify(input:Readonly<{method:string;target:string;authorization:string|null|undefined;content:string|null|undefined}>):Promise<FleetVerdictV1>;
  denied():Readonly<Record<string,number>>;

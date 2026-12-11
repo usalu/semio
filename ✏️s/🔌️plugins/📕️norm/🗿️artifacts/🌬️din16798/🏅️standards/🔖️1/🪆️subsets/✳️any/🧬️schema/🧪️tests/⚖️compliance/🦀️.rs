@@ -19,6 +19,85 @@ fn ticket_generated() -> PathBuf {
 }
 
 #[test]
+fn german_local_thermal_comfort_reports_six_independent_measurements() {
+    use semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence;
+
+    let mut document = Din16798Snapshot::compliant_office();
+    document.annex = AnnexChoice::De;
+    let outcomes = |document: &Din16798Snapshot| {
+        let report = check_full_environment(document);
+        ["vertical", "floor", "warm-ceiling", "cool-wall", "cool-ceiling", "warm-wall"].map(|criterion| {
+            let id = format!("din16798-1.local-comfort.{criterion}.zone-office");
+            report.checks.iter().find(|check| check.id == id).unwrap().status
+        })
+    };
+    assert_eq!(outcomes(&document), [CheckStatus::UnverifiedBasis; 6]);
+    document.zones[0].local_thermal_comfort = Some(LocalThermalComfortEvidence {
+        occupied_zone_basis: "Example design point in the occupied zone".into(),
+        head_air_temperature_c: Some(23.0),
+        ankle_air_temperature_c: Some(20.0),
+        floor_surface_temperature_c: Some(19.0),
+        warm_ceiling_asymmetry_k: Some(5.0),
+        cool_wall_asymmetry_k: Some(9.9),
+        cool_ceiling_asymmetry_k: None,
+        warm_wall_asymmetry_k: Some(-1.0),
+    });
+    let expected = [
+        CheckStatus::Pass, CheckStatus::Pass, CheckStatus::Fail, CheckStatus::Pass,
+        CheckStatus::UnverifiedBasis, CheckStatus::UnverifiedBasis,
+    ];
+    assert_eq!(outcomes(&document), expected);
+    document.zones[0].comfort_category = "unknown".into();
+    assert_eq!(outcomes(&document), [CheckStatus::UnverifiedBasis; 6]);
+}
+
+#[test]
+fn german_category_ii_report_uses_the_complete_hourly_record() {
+    use semio_s_artifact_norm_din16798_model::{HourlyComfortEvidence, HourlyComfortSample};
+
+    let mut document = Din16798Snapshot::compliant_office();
+    document.annex = AnnexChoice::De;
+    let zone = &mut document.zones[0];
+    zone.comfort_model = "adaptive".into();
+    zone.comfort_category = "II".into();
+    zone.clothing_clo = 0.7;
+    zone.metabolic_rate_met = 1.2;
+    let id = format!("din16798-1.temperature.hourly.{}", zone.id);
+    let status = |input: &Din16798Snapshot| {
+        let report = check_full_environment(input);
+        report.checks.iter().find(|check| check.id == id).unwrap().status
+    };
+    assert_eq!(status(&document), CheckStatus::UnverifiedBasis);
+    let sample = HourlyComfortSample { outdoor_mean_c: 24.0, operative_c: 24.0, occupied_fraction: 1.0 };
+    document.zones[0].hourly_comfort = Some(HourlyComfortEvidence {
+        simulation_validation: "Validated dynamic example".into(),
+        test_reference_year: "DWD TRY reference example".into(),
+        reference_point: "Room centroid".into(),
+        temperature_stratified: true,
+        reference_height_m: 0.6,
+        reference_height_justification: String::new(),
+        adjustable_clothing: true,
+        samples: vec![sample; 8760],
+    });
+    assert_eq!(status(&document), CheckStatus::Pass);
+    document.zones[0].hourly_comfort.as_mut().unwrap().samples[0].operative_c = 28.1;
+    assert_eq!(status(&document), CheckStatus::Fail);
+    let evidence = document.zones[0].hourly_comfort.as_mut().unwrap();
+    evidence.samples[0].occupied_fraction = 0.0;
+    assert_eq!(status(&document), CheckStatus::Pass);
+    let evidence = document.zones[0].hourly_comfort.as_mut().unwrap();
+    evidence.reference_height_m = 0.8;
+    assert_eq!(status(&document), CheckStatus::UnverifiedBasis);
+    document.zones[0].hourly_comfort.as_mut().unwrap().reference_height_justification = "Agreed planning reference point".into();
+    assert_eq!(status(&document), CheckStatus::Pass);
+    document.zones[0].usage_type = "residential".into();
+    assert_eq!(status(&document), CheckStatus::UnverifiedBasis);
+    document.zones[0].usage_type = "office".into();
+    document.zones[0].hourly_comfort.as_mut().unwrap().samples.pop();
+    assert_eq!(status(&document), CheckStatus::UnverifiedBasis);
+}
+
+#[test]
 fn office_ventilation_table_b6_b7_ida_cat_ii_low_pollution() {
     let q = part_1::required_outdoor_air_m3_h(20, 200.0, ComfortCategory::II, PollutionClass::Low);
     assert!((q - 1008.0).abs() < 1e-6, "q={q}");
@@ -110,6 +189,80 @@ fn inspection_age_reports_the_record_without_assuming_a_mandatory_interval() {
         assert_eq!(inspection.computed.value, case["computedYears"].as_f64().unwrap());
         assert!(inspection.remedies.is_empty());
     }
+}
+
+#[test]
+fn inspection_evidence_checks_document_preparation_and_visual_report_separately() {
+    use semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence;
+
+    let mut document = Din16798Snapshot::compliant_office();
+    document.vent_systems[0].years_since_inspection = 0;
+    let outcomes = |document: &Din16798Snapshot| {
+        let report = check_full_environment(document);
+        ["pre-inspection-documents", "inspection-evidence"].map(|criterion| {
+            let id = format!("din16798-17.{criterion}.vent-central");
+            report.checks.iter().find(|check| check.id == id).unwrap().status
+        })
+    };
+    assert_eq!(outcomes(&document), [CheckStatus::UnverifiedBasis; 2]);
+    assert_eq!(check_full_environment(&document).checks.iter().find(|row| row.id == "din16798-17.recorded-fan-power.vent-central").unwrap().status, CheckStatus::UnverifiedBasis);
+    document.vent_systems[0].inspection_evidence = Some(VentilationInspectionEvidence {
+        original_documents: "reviewed".into(),
+        original_documents_basis: "Drawing register A-12".into(),
+        subsequent_alterations: "noneKnown".into(),
+        subsequent_alterations_basis: "Compared operation logs with construction records".into(),
+        design_documentation: "Design file D-2".into(),
+        system_characteristics: "Equipment schedule M-3".into(),
+        operations_and_maintenance: "Service log S-4".into(),
+        visual_survey: "Walkthrough V-5".into(),
+        inspection_report: "Report I-6".into(),
+        recommendations: "Report I-6, section 4".into(),
+        supply_airflow_m3_h: Some(1200.0),
+        supply_airflow_reference: String::new(),
+        extract_airflow_m3_h: Some(0.0),
+        extract_airflow_reference: "Reading E-2".into(),
+        building_use_periods: "".into(),
+        control_operating_periods: "".into(),
+        operating_period_comparison: "".into(), fan_power_kw: None, fan_power_reference: None, filter_findings: None,
+    });
+    assert_eq!(outcomes(&document), [CheckStatus::Info; 2]);
+    let comparison_status = |document: &Din16798Snapshot| {
+        check_full_environment(document).checks.iter().find(|row| row.id == "din16798-17.operating-period-comparison.vent-central").unwrap().status
+    };
+    assert_eq!(comparison_status(&document), CheckStatus::UnverifiedBasis);
+    let evidence = document.vent_systems[0].inspection_evidence.as_mut().unwrap();
+    evidence.building_use_periods = "Office 08-17, owner schedule".into();
+    evidence.control_operating_periods = "06-18, BMS log".into();
+    evidence.operating_period_comparison = "Two hours before and one hour after use".into();
+    assert_eq!(comparison_status(&document), CheckStatus::Info);
+    let mut natural = document.clone();
+    natural.vent_systems[0].system_type = "natural".into();
+    assert!(!check_full_environment(&natural).checks.iter().any(|row| row.id == "din16798-17.operating-period-comparison.vent-central"));
+    let filter_status = |document: &Din16798Snapshot| check_full_environment(document).checks.iter().find(|row| row.id == "din16798-17.filter-findings.vent-central").map(|row| row.status);
+    assert_eq!(filter_status(&document), Some(CheckStatus::UnverifiedBasis));
+    document.vent_systems[0].inspection_evidence.as_mut().unwrap().filter_findings = Some("Missing extract filter and blocked supply filter".into());
+    assert_eq!(filter_status(&document), Some(CheckStatus::Info));
+    assert_eq!(filter_status(&natural), None);
+    let fan_power_status = |document: &Din16798Snapshot| check_full_environment(document).checks.iter().find(|row| row.id == "din16798-17.recorded-fan-power.vent-central").map(|row| row.status);
+    assert_eq!(fan_power_status(&document), Some(CheckStatus::UnverifiedBasis));
+    let evidence = document.vent_systems[0].inspection_evidence.as_mut().unwrap();
+    evidence.fan_power_kw = Some(1.25);
+    evidence.fan_power_reference = Some("Meter A".into());
+    assert_eq!(fan_power_status(&document), Some(CheckStatus::Info));
+    assert_eq!(fan_power_status(&natural), None);
+    let airflow_status = |document: &Din16798Snapshot, direction: &str| {
+        let id = format!("din16798-17.recorded-airflow.{direction}.vent-central");
+        check_full_environment(document).checks.iter().find(|row| row.id == id).map(|row| row.status)
+    };
+    assert_eq!(airflow_status(&document, "supply"), Some(CheckStatus::UnverifiedBasis));
+    assert_eq!(airflow_status(&document, "extract"), Some(CheckStatus::Info));
+    document.vent_systems[0].inspection_evidence.as_mut().unwrap().supply_airflow_reference = "Reading S-9".into();
+    assert_eq!(airflow_status(&document, "supply"), Some(CheckStatus::Info));
+    let record = document.vent_systems[0].inspection_evidence.as_mut().unwrap();
+    record.recommendations.clear();
+    assert_eq!(outcomes(&document), [CheckStatus::Info, CheckStatus::UnverifiedBasis]);
+    document.vent_systems[0].inspection_evidence.as_mut().unwrap().subsequent_alterations = "unknown".into();
+    assert_eq!(outcomes(&document), [CheckStatus::UnverifiedBasis; 2]);
 }
 
 #[test]
@@ -216,7 +369,7 @@ fn thermal_report_uses_published_direction_and_applicability() {
     doc.annex = AnnexChoice::De;
     doc.theta_rm_c = 20.0;
     let report = check_full_environment(&doc);
-    assert!(report.checks.iter().any(|check| check.id == "din16798-1.adaptive.zone-office" && check.status == CheckStatus::UnverifiedBasis));
+    assert!(report.checks.iter().any(|check| check.id == "din16798-1.temperature.hourly.zone-office" && check.status == CheckStatus::UnverifiedBasis));
     doc.zones[0].comfort_model = ComfortModel::FixedHvac.as_str().into();
     doc.zones[0].t_op_winter_c = 25.0;
     doc.zones[0].t_op_summer_c = 22.0;
@@ -934,6 +1087,42 @@ fn a_rich_editor_shows_no_read_only_input_for_any_leaf_of_the_example_documents(
         for path in paths.iter().filter(|path| !path.ends_with("[]")) {
             let meta = din16798_field_meta(path).unwrap_or_else(|| panic!("{label}: no field meta for '{path}'"));
             assert!(!meta.read_only, "{label}: '{path}' is a read-only input");
+        }
+    }
+}
+
+#[test]
+fn duct_leakage_table_19_si_and_invalid_basis() {
+    let path = family_any_dir().join("🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/duct-leakage.tsv");
+    let fixture = std::fs::read_to_string(path).unwrap();
+    let mut document = Din16798Snapshot::compliant_office();
+    for line in fixture.lines().skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        document.vent_systems[0].duct_class = c[0].into();
+        document.vent_systems[0].duct_test_pressure_pa = c[1].parse().unwrap();
+        document.vent_systems[0].duct_leakage_m3_s_m2 = c[2].parse().unwrap();
+        let report = check_full_environment(&document);
+        let row = report.checks.iter().find(|r| r.id.starts_with("din16798-3.duct.")).unwrap();
+        let expected = match c[3] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+        assert_eq!(row.status, expected, "{line}");
+    }
+}
+
+#[test]
+fn envelope_report_never_claims_an_unsubstantiated_limit() {
+    let mut document = Din16798Snapshot::compliant_office();
+    let fixture = std::fs::read_to_string(family_any_dir().join("🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/envelope-evidence.tsv")).unwrap();
+    for line in fixture.lines().skip(1) {
+        let fields: Vec<_> = line.split('\t').collect();
+        document.envelope_n50_h_inv = fields[1].parse().unwrap();
+        document.envelope_volume_m3 = fields[2].parse().unwrap();
+        document.cellar_area_m2 = fields[3].parse().unwrap();
+        assert_eq!(fields[4], "unverified");
+        let report = check_full_environment(&document);
+        for id in ["din16798-7.n50", "din16798-7.infiltration", "din16798-7.cellar"] {
+            let check = report.checks.iter().find(|row| row.id == id).unwrap();
+            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
+            assert!(check.remedies.is_empty(), "{id}");
         }
     }
 }

@@ -162,6 +162,24 @@ fn a_missing_input_is_a_single_not_applicable_result() {
 }
 
 #[test]
+fn edited_case_rows_reach_the_plate_evaluator() {
+    let entry = design_case::entry::<En1993Cases>("C93-01").expect("entry");
+    let case = design_case::seed::<En1993Cases>(&entry, "plate-authored");
+    let mut row = CaseRow::from(&case);
+    let original = evaluate_design_case(&DesignCase::from(&row), AnnexChoice::En);
+    let pressure = row.numbers.iter_mut().find(|number| number.id == "p_plate").expect("pressure");
+    pressure.value *= 2.0;
+    let edited = evaluate_design_case(&DesignCase::from(&row), AnnexChoice::En);
+    assert_eq!(edited.len(), 1);
+    assert_eq!(edited[0].subject.path, "cases[id=plate-authored]");
+    assert!((edited[0].computed.value - 2.0 * original[0].computed.value).abs() < 1e-8 * edited[0].computed.value.abs().max(1.0));
+    row.numbers.retain(|number| number.id != "p_plate");
+    let incomplete = evaluate_design_case(&DesignCase::from(&row), AnnexChoice::En);
+    assert_eq!(incomplete.len(), 1);
+    assert_eq!(incomplete[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
+}
+
+#[test]
 fn the_demo_cases_cover_every_entry_once() {
     let rows = catalogue_demo_cases();
     let entries = En1993Cases::entries();
@@ -236,5 +254,31 @@ fn verify_member_fatigue_fixture(entry_id: &str, source: &str) {
             assert!((actual.limit.value / scale - capacity).abs() < 1e-9, "{id}");
             assert_eq!(actual.status, if status == "pass" { CheckStatus::Pass } else { CheckStatus::Fail }, "{id}");
         }
+    }
+}
+
+#[test]
+fn single_angle_one_leg_net_section_vectors() {
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let entry = design_case::entry::<En1993Cases>("C93-33").expect("angle entry");
+    let blank = En1993Cases::new_document_case(&entry, "blank");
+    assert!(blank.values.numbers.is_empty());
+    assert_eq!(design_case::declared::<En1993Cases>(&entry).len(), entry.inputs.len());
+    let rows = fixture_text!("../../../📇️catalogue/🧪️tests/🔬️unit/angle-one-leg.tsv");
+    for line in rows.lines().skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        let mut case = blank.clone();
+        case.id = c[0].into();
+        for (key, value) in [("angle_one_leg_count", c[1]), ("angle_one_leg_basis", c[2]), ("angle_one_leg_source", c[3])] {
+            if value != "-" { case.values.texts.insert(key.into(), value.into()); }
+        }
+        for (key, value) in ["d0", "pitch", "edge", "thickness", "net_area", "fu", "gamma"].into_iter().zip(&c[4..11]) {
+            if *value != "-" { case.values.numbers.insert(format!("angle_one_leg_{key}"), value.parse().unwrap()); }
+        }
+        case.values.numbers.insert("angle_one_leg_demand".into(), 100000.0);
+        let result = evaluate_design_case(&case, AnnexChoice::En).remove(0);
+        assert_eq!(result.subject.path, format!("cases[id={}]", case.id));
+        if c[11] == "-" { assert_eq!(result.status, CheckStatus::UnverifiedBasis, "{}", c[0]); }
+        else { assert!((result.limit.value - c[11].parse::<f64>().unwrap()).abs() < 1e-6, "{}", c[0]); }
     }
 }

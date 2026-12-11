@@ -209,6 +209,11 @@ impl TextWindowKit {
 
     /// 💾 Renders a prepopulated local draft with explicit, localized apply and discard controls.
     pub fn render_draft(view: &TextDraftView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+        Self::render_draft_named(view, locale, "Text editor", "Texteditor")
+    }
+
+    /// 🏷️ Renders a text draft with the owning workflow's localized accessible name.
+    pub fn render_draft_named(view: &TextDraftView, locale: Locale, name_en: &str, name_de: &str) -> UiAssemblyResult<BuiltNode> {
         let settings = TextDraftSettings {
             read_only: false,
             edit_action: &view.action_id,
@@ -231,6 +236,6 @@ impl TextWindowKit {
         let settings_json = serde_json::to_string(&settings).map_err(|_| ui_assembly_error("text-window.draft-settings"))?;
         let mut scene = semio_ui_scene::TextEditorScene::base(view.text.clone(), view.language.clone(), None);
         scene.settings_json = Some(settings_json);
-        scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, "Text editor", "Texteditor"), None)
+        scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None)
     }
 }

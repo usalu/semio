@@ -132,7 +132,7 @@ impl Din16798Snapshot {
         v.oda_class = "ODA3".into();
         v.filter_sup_class = "ePM10_50".into();
         v.years_since_inspection = 6;
-        v.duct_leakage_m3_s_m2 = 0.30;
+        v.duct_leakage_m3_s_m2 = 0.00030;
         v.design_airflow_m3_h = 400.0;
         z.vent_system_id = v.id.clone();
         Self {
@@ -186,6 +186,52 @@ pub struct UnoccupiedVentilation {
     pub outdoor_air_m3_h: f64,
 }
 
+/// 🗓️ A complete test-reference-year simulation for one occupied-zone reference point.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct HourlyComfortEvidence {
+    pub simulation_validation: String,
+    pub test_reference_year: String,
+    pub reference_point: String,
+    pub temperature_stratified: bool,
+    pub reference_height_m: f64,
+    pub reference_height_justification: String,
+    pub adjustable_clothing: bool,
+    pub samples: Vec<HourlyComfortSample>,
+}
+
+/// ⌚️ The outdoor mean, operative temperature and occupied fraction of one hour.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct HourlyComfortSample {
+    pub outdoor_mean_c: f64,
+    pub operative_c: f64,
+    pub occupied_fraction: f64,
+}
+
+/// 🌡️ Measurements and occupied-zone basis for local thermal comfort assessment.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct LocalThermalComfortEvidence {
+    pub occupied_zone_basis: String,
+    pub head_air_temperature_c: Option<f64>,
+    pub ankle_air_temperature_c: Option<f64>,
+    pub floor_surface_temperature_c: Option<f64>,
+    pub warm_ceiling_asymmetry_k: Option<f64>,
+    pub cool_wall_asymmetry_k: Option<f64>,
+    pub cool_ceiling_asymmetry_k: Option<f64>,
+    pub warm_wall_asymmetry_k: Option<f64>,
+}
+
 /// 🚪 Assessed room/zone for DIN EN 16798-1 indoor environment.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -219,6 +265,9 @@ pub struct ZoneDocument {
     pub vent_system_id: String,
     #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
     pub unoccupied_ventilation: Option<UnoccupiedVentilation>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
+    pub hourly_comfort: Option<HourlyComfortEvidence>,
+    pub local_thermal_comfort: Option<LocalThermalComfortEvidence>,
 }
 
 impl Default for ZoneDocument {
@@ -246,11 +295,95 @@ impl Default for ZoneDocument {
             vent_method: "method_1_perceived_air_quality".into(),
             vent_system_id: "vent-central".into(),
             unoccupied_ventilation: None,
+            hourly_comfort: None,
+            local_thermal_comfort: None,
         }
     }
 }
 
 /// 🌬️ Mechanical ventilation system serving zones (DIN EN 16798-3).
+/// 🗂️ Documentary evidence and visual inspection references for EN 16798-17.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct VentilationInspectionEvidence {
+    pub original_documents: String,
+    pub subsequent_alterations: String,
+    pub original_documents_basis: String,
+    pub subsequent_alterations_basis: String,
+    pub design_documentation: String,
+    pub system_characteristics: String,
+    pub operations_and_maintenance: String,
+    pub visual_survey: String,
+    pub inspection_report: String,
+    pub recommendations: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub supply_airflow_m3_h: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub supply_airflow_reference: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub extract_airflow_m3_h: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub extract_airflow_reference: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub building_use_periods: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub control_operating_periods: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub operating_period_comparison: String,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub fan_power_kw: Option<f64>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub fan_power_reference: Option<String>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    #[value(default)]
+    pub filter_findings: Option<String>,
+}
+
+/// 📅️ Documented inputs for annual and monthly installed fan electricity under the Slovenian simplified method.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct MonthlyFanEvidence {
+    pub scope: String,
+    pub reference: String,
+    pub year: u32,
+    pub m01_hours: Option<f64>,
+    pub m02_hours: Option<f64>,
+    pub m03_hours: Option<f64>,
+    pub m04_hours: Option<f64>,
+    pub m05_hours: Option<f64>,
+    pub m06_hours: Option<f64>,
+    pub m07_hours: Option<f64>,
+    pub m08_hours: Option<f64>,
+    pub m09_hours: Option<f64>,
+    pub m10_hours: Option<f64>,
+    pub m11_hours: Option<f64>,
+    pub m12_hours: Option<f64>,
+    pub supply_power_kw: Option<f64>,
+    pub extract_power_kw: Option<f64>,
+    pub control_factor: Option<f64>,
+}
+
+impl MonthlyFanEvidence {
+    pub fn monthly_hours(&self) -> [Option<f64>; 12] {
+        [self.m01_hours, self.m02_hours, self.m03_hours, self.m04_hours, self.m05_hours, self.m06_hours, self.m07_hours, self.m08_hours, self.m09_hours, self.m10_hours, self.m11_hours, self.m12_hours]
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -276,6 +409,9 @@ pub struct VentSystemDocument {
     pub duct_test_pressure_pa: f64,
     pub duct_leakage_m3_s_m2: f64,
     pub design_airflow_m3_h: f64,
+    pub inspection_evidence: Option<VentilationInspectionEvidence>,
+    #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
+    pub monthly_fan_evidence: Option<MonthlyFanEvidence>,
 }
 
 impl Default for VentSystemDocument {
@@ -296,8 +432,10 @@ impl Default for VentSystemDocument {
             fan_t_run_h: 2500.0,
             duct_class: "C".into(),
             duct_test_pressure_pa: 400.0,
-            duct_leakage_m3_s_m2: 0.08,
+            duct_leakage_m3_s_m2: 0.00008,
             design_airflow_m3_h: 1008.0,
+            inspection_evidence: None,
+            monthly_fan_evidence: None,
         }
     }
 }

@@ -1,0 +1,16 @@
+case	figure	category_a_evidence	b_absence	kind	value
+first-match	2	site check		candidates	1
+two-alternatives	27	detail A		candidates	28,29
+signed-no-absence-override	325	detail A	no alternative after review	candidates	327,328
+last-match	387	detail A		candidates	388
+fallback-first	45	detail A	no matching B detail	fallback	0.14
+fallback-largest	68	detail A	no matching B detail	fallback	0.24
+fallback-73	73	detail A	no matching B detail	fallback	0.18
+fallback-81	81	detail A	no matching B detail	fallback	0.17
+fallback-108	108	detail A	no matching B detail	fallback	0.05
+fallback-109	109	detail A	no matching B detail	fallback	0.05
+fallback-172	172	detail A	no matching B detail	fallback	0.04
+fallback-last	173	detail A	no matching B detail	fallback	0.04
+fallback-without-documentation	45	detail A		unverified	-
+unknown-figure	1980	detail A	no matching B detail	unverified	-
+category-a-unconfirmed	387			unverified	-

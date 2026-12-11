@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-thermal-bridge-correction/schema.json",
+  "title": "ChangeThermalBridgeCorrection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "newThermalBridgeCorrection"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeThermalBridgeCorrection"
+    },
+    "newThermalBridgeCorrection": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "category",
+            "coverageConfirmed",
+            "bridges"
+          ],
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            },
+            "coverageConfirmed": {
+              "type": "boolean"
+            },
+            "bridges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "source",
+                  "lengthM",
+                  "actualPsiWMk",
+                  "referencePsiWMk"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "lengthM": {
+                    "type": "number"
+                  },
+                  "actualPsiWMk": {
+                    "type": "number"
+                  },
+                  "referencePsiWMk": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

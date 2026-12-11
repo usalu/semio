@@ -19,6 +19,8 @@ export function verifiedLaunchdHostLogV1(runtime,environment,platform=process.pl
 const escapeXml=text=>String(text).replace(/&/gu,"&amp;").replace(/</gu,"&lt;").replace(/>/gu,"&gt;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu,"");
 const string=value=>"<string>"+escapeXml(value)+"</string>";
 const ALLOWED_NAMES_V1=Object.freeze(["HOME","PATH","LANG","LANGUAGE","LC_ALL","LC_CTYPE","LC_MESSAGES","TMPDIR","USER","LOGNAME","SHELL","XDG_DATA_HOME","XDG_CACHE_HOME","XDG_STATE_HOME","XDG_CONFIG_HOME","XDG_RUNTIME_DIR","BUN_JSC_forceRAMSize"]);
+/** 🧷️ The variables that belong to one client run, never to the job that outlives it: its capacity requester, grant, plan, handover and phase marks, and its re-exec channel. A job that kept them asked for host capacity in the name of a client that had exited, so every graph load of the service was refused. */
+const RUN_NAME_V1=/^SEMIO_(?:HOST_CAPACITY_(?:REQUESTER|GRANT|PLAN|HANDOVER|PHASE_MARKS)|STALE_REEXEC_CHANNEL|SEALED_(?:PARTITION_(?:PIN|ROOT|DIGEST)|DOOR_DIGEST))$/u;
 const SECRET_NAME_V1=/TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|COOKIE|EMAIL|SESSION|UUID|KEY|AUTH|INVOCATION|PROCESS_OWNER|LEASE_OWNER/iu;
 
 /** 🧹️ The environment a persistent job may carry: an allow-list (`HOME`, `PATH`, the locale, `TMPDIR`, the XDG folders, the memory bound of the runtime) and the `SEMIO_*` variables whose names do not look like a secret or a session; never the rest of the environment of the process that asked for the start (agent sessions, tokens, mail addresses). */
@@ -27,7 +29,7 @@ export function allowedEnvironmentV1(environment){
  for(const name of Object.keys(environment).sort()){
   const value=environment[name];
   if(typeof value!=="string"||value.length===0||name.includes("=")||name.includes("\0"))continue;
-  if(ALLOWED_NAMES_V1.includes(name)||(name.startsWith("SEMIO_")&&!SECRET_NAME_V1.test(name)&&name!=="SEMIO_SCRIPT_CAPABILITIES"&&name!=="SEMIO_SCRIPT_POLICY"))out[name]=value;
+  if(ALLOWED_NAMES_V1.includes(name)||(name.startsWith("SEMIO_")&&!SECRET_NAME_V1.test(name)&&!RUN_NAME_V1.test(name)&&name!=="SEMIO_SCRIPT_CAPABILITIES"&&name!=="SEMIO_SCRIPT_POLICY"))out[name]=value;
  }
  return out;
 }

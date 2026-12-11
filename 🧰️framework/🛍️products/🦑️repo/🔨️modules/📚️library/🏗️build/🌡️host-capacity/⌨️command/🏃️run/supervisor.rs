@@ -98,7 +98,7 @@ fn attempt(runtime:&dyn Runtime,input:&Invocation<'_>,root:&Path,cwd:&Path,execu
     }
     let submitted=submitted_at(&args.flags,session_store::now());
     let (token,ticket)=identifiers();
-    let policy=Policy::from_host_policy(&serde_json::to_vec(&*super::checkout::of(root)?).ok()?).ok()?;
+    let policy=Policy::from_host_policy(&serde_json::to_vec(&*super::checkout::served(root)?).ok()?).ok()?;
     let priority=env(Policy::priority_environment()).map(OsString::from);
     if let Err(error)=parsed.prepare(cwd,&token,priority.as_deref(),&policy,&|_|Ok(None)){return usage_fault(args.language,&error);}
     if !cfg!(any(target_os="linux",target_os="macos")){return None;}

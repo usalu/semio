@@ -20,7 +20,7 @@ const USAGE = "r3-2d.ts <category>/<slug> --scale N [--pose ID] [--clip ID --t S
 export function drawingSvg(asset: Json, scale: number, query: Json, view: string, viewpoint: string): string {
   const selector = { kind: "scale", scale: { denominator: scale } };
   const state = evaluate(asset as never, query as never, selector as never);
-  const o = defaultDepictionOptions(view as never, "en", scale, viewpoint as never) as Json;
+  const o = defaultDepictionOptions("realistic", view as never, "en", scale, viewpoint as never) as Json;
   return writeSvg(depict(state, { ...o, representation: selector, annotations: { ...o.annotations, legend: false } } as never, {}));
 }
 

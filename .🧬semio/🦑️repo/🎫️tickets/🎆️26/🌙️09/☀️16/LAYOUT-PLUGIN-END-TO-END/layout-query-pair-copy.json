@@ -1,0 +1,8 @@
+[
+  {"remaining":9000,"grantExtra":10000,"fuel":10000,"work":10000,"expected":4096},
+  {"remaining":9000,"grantExtra":15,"fuel":10000,"work":10000,"expected":15},
+  {"remaining":9000,"grantExtra":10000,"fuel":9,"work":10000,"expected":9},
+  {"remaining":9000,"grantExtra":10000,"fuel":9,"work":3,"expected":3},
+  {"remaining":9000,"grantExtra":0,"fuel":9,"work":3,"expected":0},
+  {"remaining":2,"grantExtra":10000,"fuel":9,"work":3,"expected":2}
+]

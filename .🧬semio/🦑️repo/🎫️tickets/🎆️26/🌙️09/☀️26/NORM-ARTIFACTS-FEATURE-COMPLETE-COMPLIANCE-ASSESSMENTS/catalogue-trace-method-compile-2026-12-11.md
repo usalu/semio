@@ -1,0 +1,5 @@
+# Catalogue trace method compile failure
+
+The managed build reported E0599 for `Realisation::matches_check_id` in the shared catalogue panel. The panel manifest depends on `semio-s-plugin-norm-compliance`; its facade re-exports `semio_s_plugin_norm_design_case::spec_trace`, whose crate-root path resolves to the shared `⚖️compliance/🧭️spec-trace/🦀️.rs`. The current `Realisation` genuinely lacked the called method; the failure was not explained by a stale re-export or manifest.
+
+Added the method to that actual enum: only check realisations match, using nonempty substring fragments. Existing `standing` now uses the same predicate. The bilingual catalogue's existing neutral fixture includes an empty-fragment case, and the shared unit test covers non-check variants. The pre-existing focused witness compiled the actual production method and independently compared all four fixture cases with SQLite; all passed. A fresh managed native compile is still required. No shared panel source was edited.

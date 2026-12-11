@@ -1,5 +1,6 @@
 import {readFileSync,readdirSync,statSync,statfsSync} from "node:fs";
-import {availableParallelism,cpus,freemem,loadavg,totalmem} from "node:os";
+import {availableParallelism,cpus,loadavg,totalmem} from "node:os";
+import {hostAvailableOrFreeBytesV1} from "../../../🌡️host-capacity/📡️sampling/🟦️.ts";
 import {join} from "node:path";
 import {hostCapacityDirectoryV1} from "../../../🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1} from "../../../🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -31,7 +32,7 @@ export function hostMetricsSourcesV1(input:Readonly<{volumes:()=>readonly string
   cpuTimes:()=>{let busy=0,total=0;for(const row of cpus()){const t=row.times;busy+=t.user+t.nice+t.sys+t.irq;total+=t.user+t.nice+t.sys+t.irq+t.idle;}return total>0?{busy,total}:null;},
   cores:()=>availableParallelism(),
   load:()=>platform==="win32"?null:loadavg()[0]!,
-  memory:()=>({totalBytes:totalmem(),freeBytes:freemem()}),
+  memory:()=>({totalBytes:totalmem(),freeBytes:hostAvailableOrFreeBytesV1()}),
   warden:()=>{
    const state=warden();if(state===null||state===undefined||now()-state.atMs>P.wardenFreshMilliseconds)return null;
    return {atMs:state.atMs,totalMegabytes:state.host.totalMegabytes,availableMegabytes:state.host.availableMegabytes,swapUsedMegabytes:state.host.swapUsedMegabytes,swapOutMegabytesPerSecond:state.host.swapOutMegabytesPerSecond,compressedMegabytes:state.host.compressedMegabytes,pressure:state.host.pressure,level:state.level,subjects:state.subjects,headroomMegabytes:state.headroomMegabytes,cancelled:state.counters.cancelled};

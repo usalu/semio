@@ -1,0 +1,74 @@
+[
+  {
+    "name": "cancel-discards-buffered",
+    "cancelled": true,
+    "frames": [
+      "progress",
+      "opened",
+      "page",
+      "closed"
+    ],
+    "expected": "closed",
+    "length": null
+  },
+  {
+    "name": "cancel-completed-missing",
+    "cancelled": true,
+    "frames": [
+      "missing"
+    ],
+    "expected": "closed",
+    "length": null
+  },
+  {
+    "name": "cancel-preserves-error",
+    "cancelled": true,
+    "frames": [
+      "progress",
+      "error"
+    ],
+    "expected": "unavailable",
+    "length": null
+  },
+  {
+    "name": "ordinary-opened",
+    "cancelled": false,
+    "frames": [
+      "opened"
+    ],
+    "expected": "opened",
+    "length": 3
+  },
+  {
+    "name": "ordinary-page",
+    "cancelled": false,
+    "frames": [
+      "page"
+    ],
+    "initialLength": 3,
+    "expected": "page",
+    "length": 3
+  },
+  {
+    "name": "corrupt-page-drains-closed",
+    "cancelled": false,
+    "frames": [
+      "bad-page",
+      "closed"
+    ],
+    "initialLength": 3,
+    "expected": "corrupt",
+    "length": 3
+  },
+  {
+    "name": "corrupt-page-preserves-cleanup-error",
+    "cancelled": false,
+    "frames": [
+      "bad-page",
+      "error"
+    ],
+    "initialLength": 3,
+    "expected": "unavailable",
+    "length": 3
+  }
+]

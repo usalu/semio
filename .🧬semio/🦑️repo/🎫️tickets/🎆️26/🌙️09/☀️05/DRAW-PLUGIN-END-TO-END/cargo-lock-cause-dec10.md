@@ -1,0 +1,7 @@
+# Cargo Lock Refusal Cause
+
+The promoted native archive log printed only the first Cargo error. Native lock `detail` deliberately chooses the first line beginning `error`, while `Refused.diagnostic` retains bounded stderr and stdout. Native session hooks discarded the diagnostic and displayed only the bilingual refusal. The parent independently found live EACCES on the 2d and pixels workspace manifests; the archive run itself did not retain the nested cause in its text log.
+
+The native lock owner now extracts only exact known operating-system error lines from its already bounded diagnostic and maps them to fixed messages. The native lock and registry refusal hooks print that safe fixed cause after the existing refusal. Arbitrary child text, paths, URLs, credentials and environment are not newly forwarded. Unknown causes remain unreported; this intentionally narrow classification is not a full Cargo diagnostic renderer.
+
+The shared JSON vectors in `🔒️lock/🧪️tests/cause.json` cover multiline nested permission and missing-file errors, a token-bearing nonmatching line, and Windows access denied. A Rust unit test consumes the fixture. The exact production classifier was also extracted into a standalone std-only Rust test and exercised against all four fixture cases: passed. Nightly rustc parse-only passed the modified lock, hook and test sources. No Cargo build or competing Cargo process was started; full cross-crate typechecking and the registered native unit test remain pending.

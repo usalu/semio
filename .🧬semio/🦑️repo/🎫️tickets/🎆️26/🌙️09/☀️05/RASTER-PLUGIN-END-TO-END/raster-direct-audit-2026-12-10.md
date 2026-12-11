@@ -1,0 +1,5 @@
+# Raster Direct Audit
+
+The direct parity script compares parsed projections using Python equality, which equates true with 1 and false with 0. The repository ordered-json comparator distinguishes boolean from numeric types. Recorded Raster oracle projections contain visible and locked booleans, so a Rust projection returning 1 or 0 at those fields would incorrectly pass the direct comparison. Use recursive type-aware comparison that distinguishes boolean from number while accepting equivalent integer and float JSON numbers, or the repository comparator.
+
+The normal host emits featureHash and output.projection as the script expects; featureHash is the truncated SHA-256 digest. The launcher imports the original workflow absolute path so workflow import.meta paths remain anchored there and process.argv[2] remains the supplied address. Its --validate branch deliberately loads an empty module, so it checks transformation and interception rather than browser execution. No browser or build was run.

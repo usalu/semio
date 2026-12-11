@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": true
+    },
+    {
+      "instance": 19,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": false
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 16777215,
+      "sprBytes": 1,
+      "accepted": true
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 16777216,
+      "sprBytes": 1,
+      "accepted": false
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "042",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": false
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "18446744073709551616",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": false
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": -1,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": false
+    },
+    {
+      "instance": 17,
+      "origin": {
+        "receiver": 17,
+        "operation": "42",
+        "generation": "9",
+        "sequence": 2,
+        "attempt": 0
+      },
+      "packBytes": 2,
+      "sprBytes": 1,
+      "accepted": false
+    }
+  ]
+}

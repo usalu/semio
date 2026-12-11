@@ -6,6 +6,21 @@ use std::hash::Hasher;
 #[path="🎟️work/🦀️.rs"]
 mod original_work;
 pub use original_work::PngEncodeWork;
+#[path="🎟️work/📄️paged.rs"]
+mod paged_original_work;
+pub use paged_original_work::{PagedPngEncodeWork,PagedPngRasterSource};
+#[path="🎟️uri/🦀️.rs"]
+mod uri_work;
+pub use uri_work::PngUriWork;
+#[path="🎟️uri/📄️paged.rs"]
+mod paged_uri_work;
+pub use paged_uri_work::{PagedPngDataUri,PagedPngUriWork};
+#[path="🎟️bridge/🦀️.rs"]
+mod uri_bridge;
+pub use uri_bridge::{PngDataUri,RasterUriWork};
+#[path="🎟️bridge/📄️paged.rs"]
+mod paged_uri_bridge;
+pub use paged_uri_bridge::PagedRasterUriWork;
 
 /// 🔐️ First-party immutable raster custody supports owned pixels and actual shared read leases.
 pub trait PngRasterSource:semio_framework_value::retirement::RetireOwned {fn raster(&self)->&RasterImage;}

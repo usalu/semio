@@ -11,7 +11,7 @@ use semio_framework::PluginManifest;
 
 #[path = "📮️plugin-call/🦀️.rs"]
 mod plugin_call;
-pub use plugin_call::{call_plugin, PluginCallDrivers, PluginRegistration, JOB_KIND_COMPOSE, JOB_KIND_INFER, JOB_KIND_IO_RUN, JOB_KIND_IO_SNIFF, JOB_KIND_MUTATION_PLAN};
+pub use plugin_call::{call_plugin, decode_guest_job_fault, guest_job_failure, PluginCallDrivers, PluginRegistration, JOB_KIND_COMPOSE, JOB_KIND_INFER, JOB_KIND_IO_RUN, JOB_KIND_IO_SNIFF, JOB_KIND_MUTATION_PLAN};
 
 #[path = "🚪️io-router/🦀️.rs"]
 mod io_router;
@@ -41,6 +41,13 @@ pub use transaction_coordinator::{HostTransactionCoordinator, TransactionError, 
 #[path = "🧩️app-router-and-opening-resolver/🦀️.rs"]
 mod app_router_and_opening_resolver;
 pub use app_router_and_opening_resolver::{AppRouter, OpeningResolver};
+
+//#region 📮️PluginCall
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️guest-job-failure/🦀️.rs"]
+mod guest_job_failure_tests;
+//#endregion 📮️PluginCall
 
 //#region 💡️InferenceRouter
 

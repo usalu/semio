@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://shared-worktree/replica/sidecars/healer",
+  "title": "Fleet Healer",
+  "description": "EN: The self-healing of a fleet group: every machine watches the peers assigned to it (rendezvous hashing, `assignees` per peer), probes them over the mesh and repairs what the policy allows, one action per peer and round, each under a lease in the store so two healers never act on one peer at once, each bounded (cool-down per peer and action, actions per hour per healer) and audited (jsonl). DE: Die Selbstheilung einer Flottengruppe: jede Maschine beobachtet die ihr zugewiesenen Peers, prüft sie über das Netz und repariert, was die Richtlinie erlaubt, je Peer und Runde eine Aktion, jede unter einer Lease im Speicher, begrenzt und protokolliert.",
+  "definitions": {
+    "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+    "Action": {"enum": ["resume-agents", "reap-zombies", "restart-replica", "adopt-code", "collect-disk", "wake"]},
+    "Policy": {
+      "description": "EN: `roundMilliseconds` between rounds (plus up to `jitterMilliseconds`), `assignees` healers per peer, `leaseMilliseconds` of one action, `maximumPerHour` actions of one healer, and per action whether it is allowed, its cool-down per peer and its threshold: a replica whose attestation is older than `attestStaleMilliseconds` is restarted; a daemon that runs other code than the pinned snapshot while its own upgrade has been stuck for `stuckMilliseconds` (or that attests no daemon digest at all) adopts the pinned snapshot; a disk with less than `floorBytes` free is collected; `minimum` zombies of one parent are reaped; an unreachable peer whose attestation is older than `attestStaleMilliseconds` is woken (wake-on-LAN). DE: Rundenabstand, Healer je Peer, Lease-Dauer, Aktionen je Stunde und je Aktion Erlaubnis, Abkühlzeit und Schwelle.",
+      "const": {
+        "roundMilliseconds": 120000,
+        "jitterMilliseconds": 30000,
+        "assignees": 2,
+        "leaseMilliseconds": 1200000,
+        "maximumPerHour": 12,
+        "probeTimeoutSeconds": 20,
+        "actions": {
+          "resume-agents": {"enabled": true, "cooldownMilliseconds": 120000},
+          "reap-zombies": {"enabled": true, "cooldownMilliseconds": 1800000, "minimum": 5},
+          "restart-replica": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000},
+          "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000},
+          "collect-disk": {"enabled": true, "cooldownMilliseconds": 3600000, "floorBytes": 25769803776},
+          "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000}
+        }
+      }
+    },
+    "Lease": {
+      "description": "EN: `<store>/v1/fleet/heal/leases/<peer>.json`: who acts on the peer, with which token, which action, until when. Taken by exclusive create, or by replacing an expired one and reading it back. DE: Wer auf den Peer wirkt, mit welchem Token, welche Aktion, bis wann.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "holder", "token", "action", "untilMs"],
+      "properties": {
+        "version": {"const": 1},
+        "holder": {"$ref": "#/definitions/Origin"},
+        "token": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "action": {"$ref": "#/definitions/Action"},
+        "untilMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "AuditRow": {
+      "description": "EN: One line of `<store>/v1/fleet/heal/audit/<healer>.jsonl` (written only by that healer) and of the local `<mesh>/heal.jsonl`: the healer, the peer, the action, the outcome (`started`, `done`, `failed`, `refused`, `held`), the typed notice and the details. DE: Eine Zeile des Heilprotokolls.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "atMs", "healer", "peer", "action", "outcome", "notice"],
+      "properties": {
+        "version": {"const": 1},
+        "atMs": {"type": "integer"},
+        "healer": {"$ref": "#/definitions/Origin"},
+        "peer": {"$ref": "#/definitions/Origin"},
+        "action": {"$ref": "#/definitions/Action"},
+        "outcome": {"enum": ["started", "done", "failed", "refused", "held"]},
+        "notice": {"type": "object", "additionalProperties": false, "required": ["key", "params", "en", "de"], "properties": {"key": {"type": "string"}, "params": {"type": "object", "additionalProperties": {"type": "string"}}, "en": {"type": "string"}, "de": {"type": "string"}}},
+        "detail": {}
+      }
+    },
+    "Messages": {
+      "const": {
+        "heal.resume-agents": {"en": "{peer}: {count} agent processes were stopped for over {seconds} s ({names}); resuming them.", "de": "{peer}: {count} Agentenprozesse waren über {seconds} s angehalten ({names}); sie werden fortgesetzt."},
+        "heal.reap-zombies": {"en": "{peer}: {count} zombie processes; reaping them.", "de": "{peer}: {count} Zombieprozesse; sie werden eingesammelt."},
+        "heal.restart-replica": {"en": "{peer}: the replica attested nothing for {minutes} min while the machine answers; restarting its replica service.", "de": "{peer}: die Replika hat {minutes} min nichts attestiert, obwohl die Maschine antwortet; ihr Replikadienst wird neu gestartet."},
+        "heal.adopt-code": {"en": "{peer}: runs code {running} instead of the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Code {running} statt dem festgelegten {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
+        "heal.collect-disk": {"en": "{peer}: {free} GiB free, below the floor of {floor} GiB; collecting caches.", "de": "{peer}: {free} GiB frei, unter der Grenze von {floor} GiB; Caches werden eingesammelt."},
+        "heal.wake": {"en": "{peer}: unreachable and silent for {minutes} min; sending wake-on-LAN.", "de": "{peer}: unerreichbar und seit {minutes} min still; Wake-on-LAN wird gesendet."},
+        "heal.done": {"en": "{peer}: {action} done.", "de": "{peer}: {action} erledigt."},
+        "heal.failed": {"en": "{peer}: {action} failed: {error}", "de": "{peer}: {action} fehlgeschlagen: {error}"},
+        "heal.held": {"en": "{peer}: {action} skipped, {holder} holds the lease.", "de": "{peer}: {action} übersprungen, {holder} hält die Lease."},
+        "heal.refused": {"en": "{peer}: {action} refused: {reason}", "de": "{peer}: {action} abgelehnt: {reason}"}
+      }
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "attest", "newerCode", "reachable", "status", "macs"],
+      "properties": {
+        "origin": {"$ref": "#/definitions/Origin"},
+        "attest": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["ageMs", "digest"], "properties": {"ageMs": {"type": "integer"}, "digest": {"type": "string"}}}]},
+        "newerCode": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "ageMs"], "properties": {"state": {"type": "string"}, "ageMs": {"type": "integer"}}}]},
+        "reachable": {"type": "boolean"},
+        "status": {"oneOf": [{"type": "null"}, {"type": "object"}]},
+        "macs": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "Fixture": {
+      "description": "EN: The language-agnostic cases of the pure healer rules (plan, lease verdict, assignment), played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Heilregeln.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "plan", "lease", "assign"],
+      "properties": {
+        "version": {"const": 1},
+        "plan": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "nowMs", "pinned", "hourCount", "history", "targets", "expected"], "properties": {"name": {"type": "string"}, "nowMs": {"type": "integer"}, "pinned": {"type": ["string", "null"]}, "hourCount": {"type": "integer"}, "history": {"type": "object", "additionalProperties": {"type": "integer"}}, "targets": {"type": "array", "items": {"$ref": "#/definitions/Target"}}, "expected": {"type": "array"}}}},
+        "lease": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["lease", "nowMs", "self", "expected"], "properties": {"lease": {}, "nowMs": {"type": "integer"}, "self": {"type": "string"}, "expected": {"enum": ["acquire", "renew", "held"]}}}},
+        "assign": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["target", "healers", "count", "expected"], "properties": {"target": {"type": "string"}, "healers": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer"}, "expected": {"type": "array", "items": {"type": "string"}}}}}
+      }
+    }
+  }
+}

@@ -117,7 +117,7 @@ function useCategoryRows(category: CategoryId): readonly Row[] {
   return useMemo(() => rows.filter((row) => row.entry.category === category), [rows, category]);
 }
 
-const CATEGORY_ICONS: Readonly<Record<CategoryId, IconName>> = { humans: "user", vegetation: "sparkles", animals: "hand", furniture: "layout", appliances: "plug", objects: "box", vehicles: "wrench", machinery: "cpu", components: "building" };
+const CATEGORY_ICONS: Readonly<Record<CategoryId, IconName>> = { humans: "user", vegetation: "sparkles", animals: "hand", furniture: "layout", appliances: "plug", objects: "box", vehicles: "wrench", machinery: "cpu", components: "building", houses: "home" };
 
 /** 🗂️ The card of a category: its description, how many assets it holds and a live frieze of the first of them. The manifest says which assets the frieze shows, and the card asks for those alone, never for its category; it asks only while the overview is the page the reader is on (`live`): behind an opened page it asks for nothing. */
 function CategoryCard(props: { readonly category: CategoryId; readonly card: { readonly revealed: boolean; readonly open: () => void }; readonly compact: boolean; readonly live: boolean }): ReactElement {
@@ -290,14 +290,23 @@ function PlaygroundCard(props: { readonly card: { readonly revealed: boolean; re
 
 const COLUMNS = { desktop: 3, tablet: 2 } as const;
 const ROW_MIN_PX = 150;
-const ROW_WEIGHTS = { desktop: [1.5, 1, 1, 0.9], tablet: [1.4, 1, 1, 1, 1, 1] } as const;
+const HERO_WEIGHT = { desktop: 1.5, tablet: 1.4 } as const;
 
 type Placement = { readonly column: number; readonly row: number; readonly span: number };
 
-function placementOf(id: string, columns: number): Placement {
+/** 🧮️ The rows of the root grid: the hero row, then one row per `columns` cells; the last cell stretches over the free columns of its row. */
+export const rootRows = (columns: number): number => 1 + Math.ceil((ROOT_PAGES.length - 1) / columns);
+
+/** 📐️ The row weights of the root grid for a breakpoint, derived from the number of cells. */
+export const rowWeightsOf = (breakpoint: keyof typeof COLUMNS): readonly number[] => [HERO_WEIGHT[breakpoint], ...Array.from({ length: rootRows(COLUMNS[breakpoint]) - 1 }, () => 1)];
+
+/** 📍️ The cell of a root page; the grid has no hole, the last page spans the free columns of the last row. */
+export function placementOf(id: string, columns: number): Placement {
   if (id === "all") return { column: 1, row: 1, span: columns };
   const index = ROOT_PAGES.indexOf(id as RootPage) - 1;
-  return { column: (index % columns) + 1, row: 2 + Math.floor(index / columns), span: 1 };
+  const last = index === ROOT_PAGES.length - 2;
+  const column = (index % columns) + 1;
+  return { column, row: 2 + Math.floor(index / columns), span: last ? columns - column + 1 : 1 };
 }
 
 function RootPageContent(props: { readonly id: string; readonly view: PaneView }): ReactElement {
@@ -377,7 +386,7 @@ function LayeredPages({ breakpoint }: { readonly breakpoint: Exclude<Breakpoint,
   const depth = route.page === "category" || route.page === "asset" ? 1 : 0;
   const live = chain.length === 0;
   const columns = COLUMNS[breakpoint];
-  const weights = ROW_WEIGHTS[breakpoint];
+  const weights = rowWeightsOf(breakpoint);
   const compact = size.height < 760;
   const labels = useMemo(() => Object.fromEntries([["all", t("all.title")], ["collections", t("collections.title")], ["compare", t("compare.title")], ["playground", t("playground.title")], ...(manifest?.categories ?? []).map((category) => [category.id, category.title[language]])]) as Readonly<Record<string, string>>, [t, language, manifest]);
   const pages: readonly LevelPage[] = useMemo(() => ROOT_PAGES.map((id): LevelPage => ({ id, label: labels[id] ?? id, render: (view) => <RootPageContent id={id} view={view} /> })), [labels]);

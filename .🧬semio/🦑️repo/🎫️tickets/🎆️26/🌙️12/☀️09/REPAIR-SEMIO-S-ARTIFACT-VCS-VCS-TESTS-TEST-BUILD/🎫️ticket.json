@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Vcs Vcs Tests Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-vcs-vcs-tests` (✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find function `assert_mutation_inverse_sum_law` in this scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../⚙️operations/🧪️tests/🔬️unit/🦀️.rs:20). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml --jobs 1 -p semio-s-artifact-vcs-vcs-v1 -p semio-s-artifact-vcs-vcs-editor -p semio-s-artifact-vcs-vcs-editor-unit-tests -p semio-s-artifact-vcs-vcs-viewer -p semio-s-artifact-vcs-vcs-inferences -p semio-s-artifact-vcs-vcs-schema -p semio-s-artifact-vcs-vcs-tests -p semio-s-artifact-vcs-vcs-mutations -p semio-s-artifact-vcs-vcs`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 07:05:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-vcs-vcs-tests` (✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find function `assert_mutation_inverse_sum_law` in this scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../⚙️operations/🧪️tests/🔬️unit/🦀️.rs:20). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.toml --jobs 1 -p semio-s-artifact-vcs-vcs-v1 -p semio-s-artifact-vcs-vcs-editor -p semio-s-artifact-vcs-vcs-editor-unit-tests -p semio-s-artifact-vcs-vcs-viewer -p semio-s-artifact-vcs-vcs-inferences -p semio-s-artifact-vcs-vcs-schema -p semio-s-artifact-vcs-vcs-tests -p semio-s-artifact-vcs-vcs-mutations -p semio-s-artifact-vcs-vcs`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

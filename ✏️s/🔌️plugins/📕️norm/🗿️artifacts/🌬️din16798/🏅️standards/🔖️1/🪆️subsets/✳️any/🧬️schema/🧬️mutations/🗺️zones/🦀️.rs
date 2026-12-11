@@ -17,6 +17,16 @@ pub mod change_zone_floor_area;
 pub mod change_zone_occupants;
 #[path = "../🏭️change-zone-pollution-class/🦀️.rs"]
 pub mod change_zone_pollution_class;
+#[path = "../📅️change-vent-monthly-fan-evidence/🦀️.rs"]
+pub mod change_vent_monthly_fan_evidence;
+#[path = "../🧹️clear-vent-monthly-fan-evidence/🦀️.rs"]
+pub mod clear_vent_monthly_fan_evidence;
+#[path = "../🗂️change-vent-inspection-evidence/🦀️.rs"]
+pub mod change_vent_inspection_evidence;
+#[path = "../🧽️clear-vent-inspection-evidence/🦀️.rs"]
+pub mod clear_vent_inspection_evidence;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_din16798_mut_zones_more::{change_zone_id, change_zone_name, change_zone_unoccupied_ventilation, change_zone_usage_type, change_zone_vent_method, change_zone_vent_system_id, clear_zone_unoccupied_ventilation, insert_zone, remove_zone};
+
+pub use semio_s_artifact_norm_din16798_mut_thermal::{change_zone_hourly_comfort, clear_zone_hourly_comfort, change_zone_local_thermal_comfort, clear_zone_local_thermal_comfort};

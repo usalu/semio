@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "a declared dialog opens without a seed", "declared": ["createArtifact"], "arguments": { "dialogId": "createArtifact" }, "shellCommand": { "type": "openDialog", "dialogId": "createArtifact", "seedArgs": null }, "plan": { "ok": true, "dialogId": "createArtifact" } },
+    { "name": "a declared dialog opens with its seed arguments", "declared": ["createArtifact", "rename"], "arguments": { "dialogId": "rename", "args": { "name": "Plan" } }, "shellCommand": { "type": "openDialog", "dialogId": "rename", "seedArgs": { "name": "Plan" } }, "plan": { "ok": true, "dialogId": "rename", "seedArgs": { "name": "Plan" } } },
+    { "name": "a dialog the focused app never declared is refused by name", "declared": ["rename"], "arguments": { "dialogId": "createArtifact" }, "shellCommand": { "type": "openDialog", "dialogId": "createArtifact", "seedArgs": null }, "plan": { "ok": false, "fault": "dialog.unknown:createArtifact" } },
+    { "name": "an app without declared dialogs refuses every dialog", "declared": [], "arguments": { "dialogId": "rename" }, "shellCommand": { "type": "openDialog", "dialogId": "rename", "seedArgs": null }, "plan": { "ok": false, "fault": "dialog.unknown:rename" } },
+    { "name": "a shell without a session refuses", "declared": null, "arguments": { "dialogId": "rename" }, "shellCommand": { "type": "openDialog", "dialogId": "rename", "seedArgs": null }, "plan": { "ok": false, "fault": "dialog.no-session" } },
+    { "name": "a seed that is not an object is refused", "declared": ["rename"], "arguments": { "dialogId": "rename" }, "shellCommand": { "type": "openDialog", "dialogId": "rename", "seedArgs": ["x"] }, "plan": { "ok": false, "fault": "dialog.seed-invalid" }, "gatewayBuilds": false }
+  ]
+}

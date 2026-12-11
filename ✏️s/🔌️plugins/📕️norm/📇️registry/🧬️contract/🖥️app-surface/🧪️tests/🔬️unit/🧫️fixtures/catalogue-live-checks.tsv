@@ -1,0 +1,5 @@
+trace_id	fragments	expected_result_ids
+multi	7.6.2.,.bearing.	en1997.7.6.2.bearing.B,project.en1997.7.6.2.sliding.A
+exact	project.hyd.A	project.hyd.A
+missing	absent.	-
+empty		-

@@ -1,11 +1,15 @@
 import {createHash} from "node:crypto";
 import {readFileSync,readdirSync} from "node:fs";
-import {cpus,freemem,loadavg} from "node:os";
+import {cpus,loadavg} from "node:os";
+import {createRequire} from "node:module";
 import {join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import type {BrokenPolicyV1} from "../🟦️.ts";
 
 const rules=policy as BrokenPolicyV1;
+
+/** 🌡️ The sampling module loads on the first read of this machine, so a light command that only imports the sweep never loads the host capacity group. */
+const availableBytes=():number=>(createRequire(import.meta.url)("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts") as {hostAvailableOrFreeBytesV1:()=>number}).hostAvailableOrFreeBytesV1();
 
 /** 🛰️ One machine as the sweep sees it: ready (fresh beat of its ready role), and idle (ready, calm warden, enough free memory and, for this machine, a low load). */
 export type BrokenPeerV1=Readonly<{origin:string;ready:boolean;idle:boolean;availableMegabytes?:number;why?:string}>;
@@ -15,7 +19,7 @@ export type BrokenSelfV1=Readonly<{origin:string;load:number;cores:number;freeMe
 const readJson=(file:string):Record<string,any>|undefined=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
 
 /** 🧑‍🤝‍🧑️ This machine as the sweep sees it: load per core of the last minute and free memory from the operating system. */
-export const brokenSelfV1=(origin:string):BrokenSelfV1=>({origin,load:loadavg()[0]??0,cores:Math.max(1,cpus().length),freeMegabytes:Math.floor(freemem()/1048576)});
+export const brokenSelfV1=(origin:string):BrokenSelfV1=>({origin,load:loadavg()[0]??0,cores:Math.max(1,cpus().length),freeMegabytes:Math.floor(availableBytes()/1048576)});
 
 /** 🛰️ Reads the machines of the fleet store (`origins/<origin>/ready.json` and `memory.json`): a machine is idle when its ready role beat inside the declared window, its warden is calm without hold at normal pressure with fresh numbers and enough free memory; this machine is also idle only below the declared load per core. A folder with neither file (a machine that only publishes a board) is no machine; nothing readable means no peers (the caller then sweeps alone). */
 export function brokenPeersV1(store:string,nowMs:number,self:BrokenSelfV1,limits:BrokenPolicyV1=rules):readonly BrokenPeerV1[]{

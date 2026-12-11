@@ -13,12 +13,24 @@ test("the parked line names the farm child, then the memory governor, then the p
  const atProcess=lineAt(name);
  expect(atFarm).toContain("farm child");expect(atFarm).not.toContain("memory governor to let");
  expect(atResume).toContain("memory governor");expect(atResume).toContain("Speichersteuerung");
- expect(atProcess).toContain("in this process");expect(atProcess).toContain("diesem Prozess");
+ expect(atProcess).toContain("owner pipeline of this process");expect(atProcess).toContain("Owner-Pipeline dieses Prozesses");
  for(const line of [atFarm,atResume,atProcess]){expect(line).toContain(" / Graph: ");expect(line).toContain("0 rows");expect(line).toContain("ohne Zeile");}
 });
 
 test("a failing farm preparation still leaves the process stage",async()=>{
  const name="@semio-tech/norm-y-rs";
  await expect(stagedPrepareV1(name,async(work:()=>Promise<unknown>)=>work(),async()=>{throw new Error("boom");})).rejects.toThrow("boom");
- expect(lineAt(name)).toContain("in this process");
+ expect(lineAt(name)).toContain("owner pipeline of this process");
+});
+
+test("an owner with rows that stops adding rows is named parked too, once its rows stand still for the parked time",()=>{
+ const lines:string[]=[],told=new Map(),say=(line:string)=>lines.push(line),name="@semio-tech/norm-z-rs";
+ reportParkedOwnersV1([{name,seconds:300,rows:5220}],told,say,0);
+ reportParkedOwnersV1([{name,seconds:360,rows:5220}],told,say,60_000);
+ expect(lines).toEqual([]);
+ reportParkedOwnersV1([{name,seconds:430,rows:5220}],told,say,130_000);
+ expect(lines.length).toBe(1);expect(lines[0]).toContain("no new row of its 5220 for 130 s");expect(lines[0]).toContain("keine neue Zeile von 5220");
+ reportParkedOwnersV1([{name,seconds:440,rows:5221}],told,say,140_000);
+ reportParkedOwnersV1([{name,seconds:600,rows:5221}],told,say,300_000);
+ expect(lines.length).toBe(2);expect(lines[1]).toContain("for 160 s");
 });

@@ -1,0 +1,15 @@
+{
+  "pin": "1.4.2",
+  "path": "decoy 1.3.14 first on the PATH, no other bun",
+  "decoy": "1.3.14",
+  "cases": [
+    {"name": "checkout root, pinned bun provisioned", "provisioned": ["1.4.2"], "launcher": false, "cwd": ".", "arguments": ["--version"], "status": 0, "stdout": ["1.4.2"]},
+    {"name": "deep directory of the checkout is the same", "provisioned": ["1.4.2"], "launcher": false, "cwd": "a/b/c d", "arguments": ["test", "./x y.test.ts"], "status": 0, "stdout": ["ran 1.4.2 test|./x y.test.ts"]},
+    {"name": "a stale generation beside the pinned one is ignored", "provisioned": ["1.3.0", "1.4.2"], "launcher": false, "cwd": "a", "arguments": ["--version"], "status": 0, "stdout": ["1.4.2"]},
+    {"name": "only a stale generation: the repo launcher provisions the pinned one", "provisioned": ["1.3.0"], "launcher": true, "cwd": "a", "arguments": ["run", "x.ts"], "status": 0, "stdout": ["repo tools exec --light bun -- run|x.ts"]},
+    {"name": "nothing provisioned and no launcher: refused in both languages", "provisioned": [], "launcher": false, "cwd": "a", "arguments": ["--version"], "status": 2, "stderrIncludes": ["The pinned bun 1.4.2 is not provisioned", "Das gepinnte bun 1.4.2 ist nicht bereitgestellt"]},
+    {"name": "the directory of the pinned bun leads the PATH of what it starts", "provisioned": ["1.4.2"], "launcher": false, "cwd": "a", "arguments": ["path"], "status": 0, "stdout": ["pathHead=.cache/b/t/m/bun/h0"]},
+    {"name": "outside a checkout the next bun of the PATH answers", "provisioned": ["1.4.2"], "launcher": false, "cwd": "!outside", "arguments": ["--version"], "status": 0, "stdout": ["1.3.14"]},
+    {"name": "the root named by SEMIO_WORKSPACE_ROOT wins over the directory", "provisioned": ["1.4.2"], "launcher": false, "cwd": "!outside", "root": true, "arguments": ["--version"], "status": 0, "stdout": ["1.4.2"]}
+  ]
+}

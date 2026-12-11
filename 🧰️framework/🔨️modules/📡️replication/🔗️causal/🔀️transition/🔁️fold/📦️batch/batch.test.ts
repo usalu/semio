@@ -1,0 +1,1 @@
+import{test,expect}from"bun:test";import Ajv from"ajv";import law from"./batch.json";import schema from"./batch.schema.json";test("the declared fold batch budgets are well formed",()=>{expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);expect(law.maximumItems).toBeGreaterThanOrEqual(1)});

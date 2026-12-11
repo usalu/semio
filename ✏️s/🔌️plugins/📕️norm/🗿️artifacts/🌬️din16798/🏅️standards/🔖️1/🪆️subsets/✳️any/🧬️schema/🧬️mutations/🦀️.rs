@@ -65,6 +65,11 @@ use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_fan_run_hours;
 use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_duct_test_pressure;
 use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_humidification_required;
 use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_humidification_provided;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_local_thermal_comfort;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_thermal_comfort;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_hourly_comfort;
+use semio_s_artifact_norm_din16798_mut_zones::{change_vent_monthly_fan_evidence, clear_vent_monthly_fan_evidence, change_vent_inspection_evidence, clear_vent_inspection_evidence};
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_unoccupied_ventilation;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation;
 
@@ -123,6 +128,14 @@ pub enum Din16798Mutation {
     ChangeVentDuctTestPressure(change_vent_duct_test_pressure::ChangeVentDuctTestPressure),
     ChangeVentHumidificationRequired(change_vent_humidification_required::ChangeVentHumidificationRequired),
     ChangeVentHumidificationProvided(change_vent_humidification_provided::ChangeVentHumidificationProvided),
+    ChangeZoneLocalThermalComfort(change_zone_local_thermal_comfort::ChangeZoneLocalThermalComfort),
+    ClearZoneLocalThermalComfort(clear_zone_local_thermal_comfort::ClearZoneLocalThermalComfort),
+    ChangeZoneHourlyComfort(change_zone_hourly_comfort::ChangeZoneHourlyComfort),
+    ClearZoneHourlyComfort(clear_zone_hourly_comfort::ClearZoneHourlyComfort),
+    ChangeVentMonthlyFanEvidence(change_vent_monthly_fan_evidence::ChangeVentMonthlyFanEvidence),
+    ClearVentMonthlyFanEvidence(clear_vent_monthly_fan_evidence::ClearVentMonthlyFanEvidence),
+    ChangeVentInspectionEvidence(change_vent_inspection_evidence::ChangeVentInspectionEvidence),
+    ClearVentInspectionEvidence(clear_vent_inspection_evidence::ClearVentInspectionEvidence),
     ChangeZoneUnoccupiedVentilation(change_zone_unoccupied_ventilation::ChangeZoneUnoccupiedVentilation),
     ClearZoneUnoccupiedVentilation(clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation),
 }
@@ -178,6 +191,14 @@ pub const KINDS: &[&str] = &[
     "change-vent-duct-test-pressure",
     "change-vent-humidification-required",
     "change-vent-humidification-provided",
+    "change-zone-local-thermal-comfort",
+    "clear-zone-local-thermal-comfort",
+    "change-zone-hourly-comfort",
+    "clear-zone-hourly-comfort",
+    "change-vent-monthly-fan-evidence",
+    "clear-vent-monthly-fan-evidence",
+    "change-vent-inspection-evidence",
+    "clear-vent-inspection-evidence",
     "change-zone-unoccupied-ventilation",
     "clear-zone-unoccupied-ventilation",
 ];

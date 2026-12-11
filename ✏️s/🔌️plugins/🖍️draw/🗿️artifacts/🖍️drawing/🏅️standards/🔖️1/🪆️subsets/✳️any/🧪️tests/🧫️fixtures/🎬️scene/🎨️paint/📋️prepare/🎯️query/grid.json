@@ -1,0 +1,36 @@
+{
+  "source": "group full affine",
+  "columns": 25,
+  "rows": 25,
+  "spacing": 10,
+  "size": [
+    2,
+    1
+  ],
+  "cases": [
+    {
+      "point": [
+        -20,
+        -20
+      ],
+      "expected": null,
+      "maxWork": 627
+    },
+    {
+      "point": [
+        1,
+        0.5
+      ],
+      "expected": 0,
+      "maxWork": 633
+    },
+    {
+      "point": [
+        121,
+        120.5
+      ],
+      "expected": 312,
+      "maxWork": 321
+    }
+  ]
+}

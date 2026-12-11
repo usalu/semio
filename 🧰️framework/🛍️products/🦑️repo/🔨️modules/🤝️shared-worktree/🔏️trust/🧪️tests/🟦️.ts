@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {classifyFailureV1,createTrustTrackerV1,decideTrustV1,requireTrustShapeV1,sourcePathV1,trustPolicyV1,type TrustPartV1,type TrustV1} from "../🟦️.ts";
+import {driftVerdictV1,classifyFailureV1,createTrustTrackerV1,decideTrustV1,requireTrustShapeV1,sourcePathV1,trustPolicyV1,type TrustPartV1,type TrustV1} from "../🟦️.ts";
 
 setDefaultTimeout(60_000);
 type Step=Readonly<{at:number;do:string;key?:string;kind?:string;part?:string;startedMs?:number;trust?:unknown;tier?:string}>;
@@ -23,6 +23,10 @@ test("the fixture satisfies the closed schema and the Python oracle agrees with 
 test("the policy constant of the code equals the schema constant",()=>{
  expect((schema.definitions.Policy as {const:unknown}).const).toEqual(trustPolicyV1);
  requireTrustShapeV1("Policy",trustPolicyV1,"policy");
+});
+
+test("a path a sweep found different is drift only when it is live-old, in scope and has no case twin, as in the fixture",()=>{
+ for(const item of fixture.drift)expect(driftVerdictV1(item.path,item.ageMs,item.hot,item.caseTwin),item.name).toBe(item.expected);
 });
 
 test("the scope of every path of the fixture is decided as declared",()=>{
@@ -47,6 +51,7 @@ test("every tracker sequence of the fixture yields the declared statement and ti
    now=step.at;
    const label=`${item.name} #${index}`;
    if(step.do==="failure")tracker.failure(step.key!);
+   else if(step.do==="resolved")tracker.resolved(step.key!);
    else if(step.do==="lost")tracker.lost(step.kind!);
    else if(step.do==="verified"){if(!isPart(step.part))throw new Error(label);tracker.verified(step.part,step.startedMs!);}
    else{

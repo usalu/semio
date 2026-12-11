@@ -406,6 +406,30 @@ fn run_plan(edit: WorkbookEdit, end: PreflightEnd) {
         {
             assert_eq!(owner.preflight_demand(diff.borrow(), original.borrow(), post.borrow(), 1, WORK).unwrap(), insertion_quote);
             assert_eq!(owner.preflight_work_demand(diff.borrow(), original.borrow(), post.borrow(), 1, WORK).unwrap(), WorksheetCandidateFrontier::insertion_birth_work());
+            assert_eq!(owner.preflight_item_demand(diff.borrow(), original.borrow(), post.borrow(), BODY, WORK).unwrap(), 2);
+            let (available_items, spent_items) = {
+                let mut wallet = bank.wallet.lock().unwrap();
+                let available = wallet.left.maximum_items;
+                wallet.left.maximum_items = 1;
+                (available, wallet.spent)
+            };
+            let mut item_denial_settled = false;
+            for _ in 0..32 {
+                let denied = preflight.advance(&mut bank, &mut native, &mut owner, diff.borrow(), original.borrow(), post.borrow(), &mut terminal, BODY, WORK).unwrap();
+                if let NativeReceivingEffectPoll::Complete(turn) = denied {
+                    assert_eq!(turn.work, 0);
+                    assert!(turn.result.is_ok());
+                    item_denial_settled = true;
+                    break;
+                }
+            }
+            {
+                let mut wallet = bank.wallet.lock().unwrap();
+                assert_eq!(wallet.spent, spent_items, "one item must not move any indexed insertion data");
+                wallet.left.maximum_items = available_items;
+            }
+            assert!(item_denial_settled && !preflight.pending() && terminal.is_none());
+            assert_eq!(owner.preflight_item_demand(diff.borrow(), original.borrow(), post.borrow(), BODY, WORK).unwrap(), 2);
             let (available, spent) = {
                 let mut wallet = bank.wallet.lock().unwrap();
                 let available = wallet.left.maximum_copy_bytes;
@@ -428,6 +452,27 @@ fn run_plan(edit: WorkbookEdit, end: PreflightEnd) {
             }
             assert!(denial_settled && !preflight.pending() && terminal.is_none());
             assert_eq!(owner.preflight_demand(diff.borrow(), original.borrow(), post.borrow(), 1, WORK).unwrap(), insertion_quote);
+            let available_items = {
+                let mut wallet = bank.wallet.lock().unwrap();
+                let available = wallet.left.maximum_items;
+                wallet.left.maximum_items = 2;
+                available
+            };
+            let mut item_retry_settled = false;
+            for _ in 0..32 {
+                let retry = preflight.advance(&mut bank, &mut native, &mut owner, diff.borrow(), original.borrow(), post.borrow(), &mut terminal, BODY, WORK).unwrap();
+                if let NativeReceivingEffectPoll::Complete(turn) = retry {
+                    let step = turn.result.unwrap();
+                    assert_eq!(step.progress().copied_items, 2);
+                    item_retry_settled = true;
+                    break;
+                }
+            }
+            {
+                let mut wallet = bank.wallet.lock().unwrap();
+                wallet.left.maximum_items += available_items - 2;
+            }
+            assert!(item_retry_settled && !preflight.pending() && terminal.is_none());
             checked_indexed_birth = true;
         }
         if matches!(edit, WorkbookEdit::Calculation(_)) && !preflight.pending() {

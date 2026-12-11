@@ -1,0 +1,7 @@
+# Current Layout Surface Readiness
+
+The lightweight React publication verifier was run in `--verify-only` mode against the live tree. It fails on the actual Layout guest source receipt at `create-layout-app/🦀️.rs`: recorded SHA-256 `3067d1c72415c20948d6cabab762297c08815795ec1568f389728aa0db1ef108` differs from live `cd5bf5c55591bb811241166809e183fb6ebbc06a0a557893e1ed5330f75d3eaa` (run `20261210T231537696Z-71575-r81b33`). A current compiled React Layout actor is therefore not demonstrated. This source comparison is a read-only readiness gate, not mounted acceptance.
+
+The WGPU publication verifier reads existing renderer and glue bytes but fails closed because it has no retained absolute `wasm.json` source-cut observation (run `20261210T231519396Z-71239-shtb1z`). Existing bytes alone do not prove a current compiled WGPU surface. The verifier is the cheapest known authoritative provenance gate when supplied the real observation; the prior `current-wgpu-compiled-provenance-2026-12-10.md` records the source-cut producer `repo run @semio-tech/framework-os-dev:activate-layout-wgpu-prototype --output=stream`.
+
+Governed `show_project` with `graph_policy=current` for `@semio-tech/framework-os-dev` and `@semio-tech/framework-plugin-web` reports no sealed workspace generation; it did not start fresh inference. Existing React actor producer and shared worker refresh commands are recorded in `current-browser-actor-readiness-2026-12-10.md`. No browser, build, activation, graph rebuild, or duplicate signed run was started.

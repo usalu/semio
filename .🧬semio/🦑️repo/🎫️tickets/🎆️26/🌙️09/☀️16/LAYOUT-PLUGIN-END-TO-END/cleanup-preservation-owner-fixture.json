@@ -1,0 +1,10 @@
+{
+  "command": "dependency-preservations",
+  "owner": "workspace-root",
+  "stages": [
+    "loading",
+    "running",
+    "complete"
+  ],
+  "retirementReceipt": "^\\[clean\\] dependency-preservations retired=\\d+ retained=\\d+ entries=\\d+$"
+}

@@ -318,6 +318,10 @@ pub use app::{
     publish_document_store_candidate_if_authoritative,
     register_artifact_inference_service,
 
+    canvas2d_surface_from_borrowed_pages,
+    canvas2d_borrowed_page_segment_limit,
+    ScenePageSegment,
+    ScenePageSource,
     prepare_scene_pages,
     scene_surface,
     scene_surface_from_pages,
@@ -628,7 +632,7 @@ pub use semio_ui_declaration::ui::{
 /// from their owner `semio-ui-scene`.
 pub use semio_plugin_operation::ArtifactOperationProgress;
 pub use semio_ui_scene::{
-    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
+    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
 };
 

@@ -4,6 +4,8 @@ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 /** 📐️ The authored rustc offload policy.
  * @see ../🧬️schema/🔣️.json */
 export const OFFLOAD_POLICY_V1=schema.policy;
+/** 🔖️ The closed list of reasons a unit stays here or its offload fails: every counter, event and metric of an offload decline names one of them, and each has an English and a German text `reason.<id>` in the schema. */
+export const OFFLOAD_REASONS_V1:readonly string[]=Object.freeze([...schema.definitions.Reason.enum]);
 const WASM_LINK_ARGUMENTS=OFFLOAD_POLICY_V1.wasm.linkArguments.map(pattern=>new RegExp(pattern,"u"));
 const LINK_ARGUMENTS=OFFLOAD_POLICY_V1.link.arguments.map(pattern=>new RegExp(pattern,"u"));
 
@@ -155,7 +157,7 @@ export const offloadUnitModeAllowsV1=(mode:OffloadModeV1,unit:Readonly<{linked:b
 /** 🚦️ Eligible finals use the existing distribute placement and fallback rules. */
 export const offloadGateModeV1=(mode:OffloadModeV1):Exclude<OffloadModeV1,"finals">=>mode==="finals"?"distribute":mode;
 /** 🧭️ Why a unit stays here or its offload failed. */
-export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled";
+export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 

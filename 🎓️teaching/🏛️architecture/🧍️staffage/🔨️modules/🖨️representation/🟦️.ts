@@ -12,7 +12,7 @@
  */
 import { PLANAR_VIEWPOINTS, type Asset, type AuthoredRepresentation, type PrintProfile, type Shape, type Slug, type SymbolRepresentation } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScale, RepresentationResolution, RepresentationSelector, Suitability, Violation } from "../🔗️contracts/🟦️.ts";
-import { outlineRuns, prepare, sourceOf } from "../🎨️depiction/🧩️shapes/🟦️.ts";
+import { outlineRuns, penOfShape, prepare, sourceOf } from "../🎨️depiction/🧩️shapes/🟦️.ts";
 import { pointInside } from "../🎨️depiction/📐️geometry/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type PaperShape, featureWidthMm, gapsBetween, releaseMeasureScratch, visibleFeatureWidthMm, whiteSliver } from "./📐️measure/🟦️.ts";
@@ -29,9 +29,9 @@ export type { Gap, PaperShape, Cover, Sliver, Stroke, VisibleFeature } from "./�
 /** 🔍️ How far apart (ink gap, millimetres) two outlines may be and still be measured as a gap. */
 export const GAP_SEARCH_MM = 1;
 
-/** 🖌️ The pen in paper millimetres a shape is drawn with in `representation`, or `null` when its role is not drawn. */
+/** 🖌️ The pen in paper millimetres a shape is drawn with in `representation` (the heavy section pen for a cut shape, see {@link penOfShape}), or `null` when its role is not drawn. */
 export function penOf(pens: AuthoredRepresentation["pens"] | SymbolRepresentation["pens"], shape: Shape): number | null {
-  return shape.penMm ?? pens[shape.role];
+  return penOfShape(pens, shape);
 }
 
 const CACHE = new WeakMap<Asset, Map<string, Suitability>>();

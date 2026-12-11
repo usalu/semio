@@ -109,12 +109,53 @@ pub const FEM3D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "setTransformGumballFlag", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
 ];
 
+/// 🎯️ The document and window config tools whose work is one bounded reducer pass over one entity or one window record: the typed `ToolExecutionShape::BoundedOneShot` declaration the host runs inline and publishes as a direct emission instead of a worker job.
+pub const FEM3D_ONE_SHOT_TOOL_IDS: &[&str] = &[
+    "addNode",
+    "addBar",
+    "addFrame",
+    "addMaterial",
+    "addSection",
+    "addSupport",
+    "addNodalLoad",
+    "addMemberUdl",
+    "addAreaLoad",
+    "addSolid",
+    "addLoadCase",
+    "addCombination",
+    "setSelfWeight",
+    "setAnalysisSettings",
+    "removeSelection",
+    "patchNode",
+    "patchElement",
+    "patchMaterial",
+    "patchSection",
+    "patchSupport",
+    "patchSolid",
+    "patchLoad",
+    "patchLoadCase",
+    "patchCombination",
+    "setCamera",
+    "setResultDisplay",
+    "focusEntity",
+    "setTransformGumballFlag",
+];
+
 /// 🧷️ The single source of truth for this app's tool execution contract — `bounded_first_step_tool_proofs!`
 /// calls this same fn, so the declared proof row and the registered factory can never disagree (they did
 /// before: the proof declared `bounded_first_step` while the factory returned `resumable`, which made
 /// `validate_tool_job_rows`' `registration.contract == row.contract` check reject even `setCamera`).
 pub fn fem3d_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FEM3D_RETAINED_RAW_BYTES, FEM3D_RETAINED_DECODED_ITEMS, 1, FEM3D_RETAINED_OUTPUT_BYTES, FEM3D_RETAINED_STEP_MICROS)
+}
+
+/// 🎯️ The declared contract of one fem3d tool: the one-shot shape for the bounded document edits, the first-step worker shape for every other row.
+pub fn fem3d_tool_contract(tool_id: &str) -> ToolExecutionContract {
+    if FEM3D_ONE_SHOT_TOOL_IDS.contains(&tool_id) {
+        ToolExecutionContract::bounded_one_shot(FEM3D_RETAINED_RAW_BYTES, FEM3D_RETAINED_DECODED_ITEMS, 1, FEM3D_RETAINED_OUTPUT_BYTES, FEM3D_RETAINED_STEP_MICROS)
+    } else {
+        fem3d_retained_contract()
+    }
 }
 
 /// 📏️ Fixed orbit pose bytes or result-selection text carried by exact-window commands.
@@ -174,13 +215,21 @@ fn fem3d_retained_reduce(
     history: &semio_plugin::HistoryView,
     interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Fem3dPlayApp>>>,
+    window: Option<&semio_plugin::WindowConfigSnapshot>,
+    view: Option<&ViewModel>,
     operation: &AppOperationContext,
 ) -> Result<Emit<Fem3dMutation, NoConfigMutation, NoDraftMutation>, Fault> {
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
-    let cfg = ConfigView { snapshot: config, window: context.and_then(|context| context.window_config.as_ref()) };
-    let view = context.and_then(|context| context.view_state.as_deref());
+    let cfg = ConfigView { snapshot: config, window };
     fem3d_route(command, &doc, &cfg, || fem3d_interaction_selection_ids(interaction), view)
+}
+
+/// 🎯️ The one reducer pass of a `BoundedOneShot` fem3d tool: the same extent gate and the same owned reducer the worker route runs, over the window config partition and view roster the dispatch captured.
+pub(super) fn fem3d_one_shot_reduce(input: &semio_plugin::ArtifactBoundedOneShotInputs<'_, EditorApp<Fem3dPlayApp>>) -> Result<Emit<Fem3dMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+    if fem3d_retained_extent(input.command, input.snapshot, input.interaction).is_none() {
+        return Err(Fault::from("fem3d-command-payload-too-large"));
+    }
+    fem3d_retained_reduce(input.command, input.snapshot, input.config, input.history, input.interaction, input.hover, input.window_config, input.view, input.operation)
 }
 
 /// 🧵️ The one retained work every fem3d row runs: the shared reducer for every command; for the
@@ -249,7 +298,7 @@ impl ArtifactCommandWork<EditorApp<Fem3dPlayApp>> for Fem3dCommandWork {
         };
         match playback {
             Some(step) => Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit: step.emit, ephemeral: EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: step.window_transient } }),
-            None => fem3d_retained_reduce(command, snapshot, config, history, interaction, hover, context, operation).map(ArtifactCommandWorkStep::Complete),
+            None => fem3d_retained_reduce(command, snapshot, config, history, interaction, hover, context.and_then(|context| context.window_config.as_ref()), context.and_then(|context| context.view_state.as_deref()), operation).map(ArtifactCommandWorkStep::Complete),
         }
     
         })();
@@ -285,6 +334,10 @@ impl ToolJobFactory for Fem3dRetainedCommandJobFactory {
 
     fn execution_contract(&self) -> ToolExecutionContract {
         fem3d_retained_contract()
+    }
+
+    fn execution_contract_of(&self, key: &ToolFactoryKey) -> ToolExecutionContract {
+        fem3d_tool_contract(&key.tool_id)
     }
 
     semio_plugin_retained_command::retained_command_factory_admission!(maximum_raw_bytes: FEM3D_RETAINED_RAW_BYTES, checkpoint_resume: true);

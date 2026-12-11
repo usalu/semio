@@ -1,0 +1,42 @@
+[
+  {
+    "name": "matching actor",
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "reply": "guest-applied",
+    "same": true,
+    "accepted": true
+  },
+  {
+    "name": "other document",
+    "scope": {
+      "spaceId": "s",
+      "documentId": "other"
+    },
+    "reply": "guest-applied",
+    "same": true,
+    "accepted": false
+  },
+  {
+    "name": "rejected",
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "reply": "rejected",
+    "same": true,
+    "accepted": false
+  },
+  {
+    "name": "other sequence",
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "reply": "guest-applied",
+    "same": false,
+    "accepted": false
+  }
+]

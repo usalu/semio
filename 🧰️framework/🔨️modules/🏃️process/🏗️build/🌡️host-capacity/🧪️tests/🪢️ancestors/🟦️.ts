@@ -7,7 +7,7 @@ import {formatHostCapacityErrorV1,hostAncestorDeadlockV1,newHostCapacityIdV1,rea
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
 
-const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,budgetBasisPoints:fixture.policy.budgetBasisPoints},load:{...decisionFixture.policy.load,overrideAfterMilliseconds:fixture.policy.overrideAfterMilliseconds},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
+const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,budgetBasisPoints:fixture.policy.budgetBasisPoints},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:16000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
@@ -16,7 +16,7 @@ const request=(megabytes:number,label:string):HostRequestV1=>({id:newHostCapacit
 const options=(directory:string,asked:HostRequestV1,over:Partial<HostCapacityOptionsV1>={}):HostCapacityOptionsV1=>({directory,policy,request:asked,control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0}),...over});
 
 for(const row of fixture.cases)test(`Law: ${row.name}`,()=>{
- expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes,otherRunning:row.otherRunning,waitedMilliseconds:row.waitedMilliseconds})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
+ expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
 });
 
 /** 🪢️ The enclosing grant uses its whole reservation (`resident`): memory the ancestor does not use is credited to the nested request (the nested-grant credit), so only a fully used reservation can leave too little. */
@@ -45,6 +45,18 @@ test("an unrelated holder that is no ancestor is waited for, as before",async()=
   const outcome=await Promise.race([waiting.then(()=>"admitted",error=>String(error.message)),new Promise<string>(done=>setTimeout(()=>done("still waiting"),400))]);
   abort.abort(new Error("stop"));await waiting.catch(()=>undefined);
   expect(outcome).toBe("still waiting");
+ });
+});
+
+test("transient contention keeps a nested request that fits the reachable ceiling waiting, never refused as waiting for itself",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
+ const abort=new AbortController();
+ const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:50}});
+ await withHostCapacityV1(options(directory,request(1000,"outer")),async()=>{
+  const waiting=withHostCapacityV1(options(directory,request(2048,"nested"),{policy:eager,parentGrant:"outer-grant",resident:async()=>1000,control:control(abort.signal),sample:async()=>({host:{...host(),availableMegabytes:0},swappedOutMegabytes:0})}),async()=>undefined);
+  const outcome=await Promise.race([waiting.then(()=>"admitted",error=>String(error.message)),new Promise<string>(done=>setTimeout(()=>done("still waiting"),500))]);
+  abort.abort(new Error("stop"));await waiting.catch(()=>undefined);
+  expect(outcome).not.toMatch(/wait for itself/u);
  });
 });
 

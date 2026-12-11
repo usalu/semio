@@ -1,0 +1,7 @@
+# DIN EN 16798 local thermal evidence editing
+
+The selected zone's properties offer an Add action for an absent `localThermalComfort` record. It creates a record with an empty occupied-zone basis and all seven measurements absent; the existing checks continue to show missing evidence until the user supplies it. The existing typed property fields edit each measurement and the basis. Every populated measurement has a Clear measurement action that writes null to that child. Remove local comfort evidence writes null to the parent. The existing parent setter resolves child changes to one typed replacement event; the parent clear resolves to the dedicated clear event. The hourly evidence editor remains independent.
+
+The language-neutral fixture names the seven optional fields and English/German Add, Clear and Remove labels. UI witnesses cover absent and populated records, editable numeric fields and both locales. A DIN command witness exercises create, individual edit, child clear and whole-record clear. An independent AJV shape check accepted add, edit and child-clear records and rejected a string measurement. Native `repo test-file` was requested for the shared inspector and DIN editor integration; its result must be checked before release. Hosted browser acceptance is tracked by the coordinating agent.
+
+If an optional zone field is omitted from the value projection, the inspector synthesizes its absent row so the user can still add local evidence and see the hourly evidence summary. This only affects zone rows in the DIN editor.

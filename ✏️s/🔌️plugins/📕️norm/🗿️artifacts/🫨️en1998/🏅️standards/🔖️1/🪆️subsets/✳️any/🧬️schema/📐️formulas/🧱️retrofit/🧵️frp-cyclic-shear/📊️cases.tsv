@@ -1,0 +1,4 @@
+width_mm	height_mm	depth_mm	wrap_mm	thickness_mm	ultimate_mpa	partial_factor	contribution_n
+300	500	450	500	1.2	2400	1.5	864000
+250	350	300	500	0.8	1800	1.5	288000
+400	550	500	600	2	2000	2	1000000

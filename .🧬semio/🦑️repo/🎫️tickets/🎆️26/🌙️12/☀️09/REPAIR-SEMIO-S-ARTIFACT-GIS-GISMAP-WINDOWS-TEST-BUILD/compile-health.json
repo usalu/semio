@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-gis-gismap-windows",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796799314300,
+ "digest": "1f686b67ca12dd79",
+ "firstError": {
+  "code": "E0533",
+  "target": "lib:semio_s_artifact_gis_gismap_windows",
+  "message": "expected value, found struct variant `geojson::Value::Point`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/📦️packages/🦀️rust/./././././../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 70
+ }
+}

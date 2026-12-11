@@ -364,6 +364,38 @@
               "de": "Lüftung bei Nichtbelegung"
             }
           }
+        },
+        "hourlyComfort": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HourlyComfortEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Hourly temperature evidence",
+              "de": "Nachweis stündlicher Raumtemperaturen"
+            }
+          }
+        },
+        "localThermalComfort": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/LocalThermalComfortEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Local thermal comfort evidence",
+              "de": "Nachweis der lokalen thermischen Behaglichkeit"
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -607,6 +639,27 @@
             "step": 10,
             "precision": 0
           }
+        },
+        "inspectionEvidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VentilationInspectionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "monthlyFanEvidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonthlyFanEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "x-semio-formats": [
@@ -749,6 +802,546 @@
           }
         }
       }
+    },
+    "HourlyComfortEvidence": {
+      "title": "HourlyComfortEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "simulationValidation",
+        "testReferenceYear",
+        "referencePoint",
+        "temperatureStratified",
+        "referenceHeightM",
+        "referenceHeightJustification",
+        "adjustableClothing",
+        "samples"
+      ],
+      "properties": {
+        "simulationValidation": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Validation of the simulation method",
+              "de": "Validierung des Simulationsverfahrens"
+            }
+          }
+        },
+        "testReferenceYear": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "DWD test reference year",
+              "de": "DWD-Testreferenzjahr"
+            }
+          }
+        },
+        "referencePoint": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference point in the occupied zone",
+              "de": "Referenzpunkt in der Aufenthaltszone"
+            }
+          }
+        },
+        "temperatureStratified": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Temperature stratification",
+              "de": "Temperaturschichtung"
+            }
+          }
+        },
+        "referenceHeightM": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference height (m)",
+              "de": "Referenzhöhe (m)"
+            }
+          }
+        },
+        "referenceHeightJustification": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Justification for a different reference height",
+              "de": "Begründung einer abweichenden Referenzhöhe"
+            }
+          }
+        },
+        "adjustableClothing": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Occupants can adapt their clothing",
+              "de": "Personen können ihre Bekleidung anpassen"
+            }
+          }
+        },
+        "samples": {
+          "type": "array",
+          "minItems": 8760,
+          "maxItems": 8760,
+          "items": {
+            "$ref": "#/$defs/HourlyComfortSample"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Hourly temperatures and occupancy",
+              "de": "Stündliche Temperaturen und Nutzung"
+            }
+          }
+        }
+      }
+    },
+    "HourlyComfortSample": {
+      "title": "HourlyComfortSample",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outdoorMeanC",
+        "operativeC",
+        "occupiedFraction"
+      ],
+      "properties": {
+        "outdoorMeanC": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Hourly mean outdoor temperature (°C)",
+              "de": "Stündliche Außenmitteltemperatur (°C)"
+            }
+          }
+        },
+        "operativeC": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Hourly operative temperature (°C)",
+              "de": "Stündliche operative Temperatur (°C)"
+            }
+          }
+        },
+        "occupiedFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Occupied fraction of the hour",
+              "de": "Genutzter Anteil der Stunde"
+            }
+          }
+        }
+      }
+    },
+    "LocalThermalComfortEvidence": {
+      "title": "LocalThermalComfortEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occupiedZoneBasis",
+        "headAirTemperatureC",
+        "ankleAirTemperatureC",
+        "floorSurfaceTemperatureC",
+        "warmCeilingAsymmetryK",
+        "coolWallAsymmetryK",
+        "coolCeilingAsymmetryK",
+        "warmWallAsymmetryK"
+      ],
+      "properties": {
+        "occupiedZoneBasis": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Occupied zone basis",
+              "de": "Grundlage der Aufenthaltszone"
+            },
+            "widget": "text"
+          }
+        },
+        "headAirTemperatureC": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Head air temperature",
+              "de": "Lufttemperatur am Kopf"
+            },
+            "unit": "°C",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "ankleAirTemperatureC": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Ankle air temperature",
+              "de": "Lufttemperatur am Fußknöchel"
+            },
+            "unit": "°C",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "floorSurfaceTemperatureC": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Floor surface temperature",
+              "de": "Fußbodenoberflächentemperatur"
+            },
+            "unit": "°C",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "warmCeilingAsymmetryK": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Warm ceiling asymmetry",
+              "de": "Strahlungsasymmetrie warme Decke"
+            },
+            "unit": "K",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "coolWallAsymmetryK": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Cool wall asymmetry",
+              "de": "Strahlungsasymmetrie kühle Wand"
+            },
+            "unit": "K",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "coolCeilingAsymmetryK": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Cool ceiling asymmetry",
+              "de": "Strahlungsasymmetrie kühle Decke"
+            },
+            "unit": "K",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        },
+        "warmWallAsymmetryK": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Warm wall asymmetry",
+              "de": "Strahlungsasymmetrie warme Wand"
+            },
+            "unit": "K",
+            "widget": "stepper",
+            "step": 0.1,
+            "precision": 1
+          }
+        }
+      }
+    },
+    "VentilationInspectionEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "originalDocuments",
+        "subsequentAlterations",
+        "originalDocumentsBasis",
+        "subsequentAlterationsBasis",
+        "designDocumentation",
+        "systemCharacteristics",
+        "operationsAndMaintenance",
+        "visualSurvey",
+        "inspectionReport",
+        "recommendations"
+      ],
+      "properties": {
+        "originalDocuments": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "noneAvailable",
+            "availableUnassessed",
+            "reviewed"
+          ]
+        },
+        "subsequentAlterations": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "noneKnown",
+            "noneAvailable",
+            "availableUnassessed",
+            "reviewed"
+          ]
+        },
+        "originalDocumentsBasis": {
+          "type": "string"
+        },
+        "subsequentAlterationsBasis": {
+          "type": "string"
+        },
+        "designDocumentation": {
+          "type": "string"
+        },
+        "systemCharacteristics": {
+          "type": "string"
+        },
+        "operationsAndMaintenance": {
+          "type": "string"
+        },
+        "visualSurvey": {
+          "type": "string"
+        },
+        "inspectionReport": {
+          "type": "string"
+        },
+        "recommendations": {
+          "type": "string"
+        },
+        "supplyAirflowM3H": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "supplyAirflowReference": {
+          "type": "string"
+        },
+        "extractAirflowM3H": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "extractAirflowReference": {
+          "type": "string"
+        },
+        "buildingUsePeriods": {
+          "type": "string"
+        },
+        "controlOperatingPeriods": {
+          "type": "string"
+        },
+        "operatingPeriodComparison": {
+          "type": "string"
+        },
+        "fanPowerKw": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fanPowerReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filterFindings": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "MonthlyFanEvidence": {
+      "type": "object",
+      "required": [
+        "scope",
+        "reference",
+        "year",
+        "m01Hours",
+        "m02Hours",
+        "m03Hours",
+        "m04Hours",
+        "m05Hours",
+        "m06Hours",
+        "m07Hours",
+        "m08Hours",
+        "m09Hours",
+        "m10Hours",
+        "m11Hours",
+        "m12Hours",
+        "supplyPowerKw",
+        "extractPowerKw",
+        "controlFactor"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "m01Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m02Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m03Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m04Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m05Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m06Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m07Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m08Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m09Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m10Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m11Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m12Hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "supplyPowerKw": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "extractPowerKw": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "controlFactor": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

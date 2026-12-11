@@ -46,6 +46,8 @@ use semio_s_artifact_norm_iso16757_mut_selection::remove_part_number_input::muta
 use semio_s_artifact_norm_iso16757_mut_selection::remove_selection_constraint::mutation::RemoveSelectionConstraint;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_catalogue::mutation::RenameCatalogue;
 use semio_s_artifact_norm_iso16757_mut_catalogue::rename_manufacturer::mutation::RenameManufacturer;
+use semio_s_artifact_norm_iso16757_mut_catalogue::change_manufacturer_id::mutation::ChangeManufacturerId;
+use semio_s_artifact_norm_iso16757_mut_products::set_product_type5_evidence::mutation::SetProductType5Evidence;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product::mutation::RenameProduct;
 use semio_s_artifact_norm_iso16757_mut_products::rename_product_group::mutation::RenameProductGroup;
 use semio_s_artifact_norm_iso16757_mut_selection::replace_part_number_rule::mutation::ReplacePartNumberRule;
@@ -122,6 +124,8 @@ const TAG_REMOVE_SELECTION_CONSTRAINT: u8 = dsl::protocol_record::tag_u8(WIRE_PR
 const TAG_RENAME_CATALOGUE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "rename-catalogue");
 
 const TAG_RENAME_MANUFACTURER: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "rename-manufacturer");
+const TAG_CHANGE_MANUFACTURER_ID: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-manufacturer-id");
+const TAG_SET_PRODUCT_TYPE5: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "set-product-type5-evidence");
 
 const TAG_CREATE_PRODUCT_GROUP: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "introduce-product-group");
 
@@ -174,12 +178,14 @@ impl protocol::OpBinary for Iso16757Mutation {
             Iso16757Mutation::RemoveSelectionConstraint(_) => TAG_REMOVE_SELECTION_CONSTRAINT,
             Iso16757Mutation::RenameCatalogue(_) => TAG_RENAME_CATALOGUE,
             Iso16757Mutation::RenameManufacturer(_) => TAG_RENAME_MANUFACTURER,
+            Iso16757Mutation::ChangeManufacturerId(_) => TAG_CHANGE_MANUFACTURER_ID,
             Iso16757Mutation::IntroduceProductGroup(_) => TAG_CREATE_PRODUCT_GROUP,
             Iso16757Mutation::RetireProductGroup(_) => TAG_DELETE_PRODUCT_GROUP,
             Iso16757Mutation::RenameProductGroup(_) => TAG_RENAME_PRODUCT_GROUP,
             Iso16757Mutation::IntroduceProduct(_) => TAG_CREATE_PRODUCT,
             Iso16757Mutation::RetireProduct(_) => TAG_DELETE_PRODUCT,
             Iso16757Mutation::RenameProduct(_) => TAG_RENAME_PRODUCT,
+            Iso16757Mutation::SetProductType5Evidence(_) => TAG_SET_PRODUCT_TYPE5,
             Iso16757Mutation::IntroducePropertyDefinition(_) => TAG_CREATE_PROPERTY_DEFINITION,
             Iso16757Mutation::RetirePropertyDefinition(_) => TAG_DELETE_PROPERTY_DEFINITION,
             Iso16757Mutation::IntroduceSubject(_) => TAG_CREATE_SUBJECT,
@@ -216,6 +222,7 @@ impl protocol::OpBinary for Iso16757Mutation {
             Iso16757Mutation::RemoveSelectionConstraint(p) => store::pack_rt::write_varint_u64(&mut out, p.index as u64),
             Iso16757Mutation::RenameCatalogue(p) => write_str_bin(&mut out, &p.new_name),
             Iso16757Mutation::RenameManufacturer(p) => write_str_bin(&mut out, &p.new_name),
+            Iso16757Mutation::ChangeManufacturerId(p) => write_str_bin(&mut out, &p.new_id),
             Iso16757Mutation::IntroduceProductGroup(p) => {
                 write_json_bin(&mut out, &p.product_group);
                 write_opt_usize_bin(&mut out, &p.index);
@@ -233,6 +240,11 @@ impl protocol::OpBinary for Iso16757Mutation {
             Iso16757Mutation::RenameProduct(p) => {
                 write_str_bin(&mut out, &p.id);
                 write_str_bin(&mut out, &p.new_name);
+            }
+            Iso16757Mutation::SetProductType5Evidence(p) => {
+                write_str_bin(&mut out, &p.product_id);
+                write_opt_str_bin(&mut out, &p.variant_id);
+                write_json_bin(&mut out, &p.new_evidence);
             }
             Iso16757Mutation::IntroducePropertyDefinition(p) => {
                 write_json_bin(&mut out, &p.property_definition);
@@ -298,6 +310,13 @@ impl protocol::OpBinary for Iso16757Mutation {
             }
             TAG_RENAME_CATALOGUE => Ok(Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),
             TAG_RENAME_MANUFACTURER => Ok(Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),
+            TAG_CHANGE_MANUFACTURER_ID => Ok(Iso16757Mutation::ChangeManufacturerId(ChangeManufacturerId { new_id: read_str_bin(&mut reader).map_err(|e| malformed("new_id", reader.position(), e))? })),
+            TAG_SET_PRODUCT_TYPE5 => {
+                let product_id = read_str_bin(&mut reader).map_err(|e| malformed("product_id", reader.position(), e))?;
+                let variant_id = read_opt_str_bin(&mut reader).map_err(|e| malformed("variant_id", reader.position(), e))?;
+                let new_evidence = read_json_bin(&mut reader).map_err(|e| malformed("new_evidence", reader.position(), e))?;
+                Ok(Iso16757Mutation::SetProductType5Evidence(SetProductType5Evidence { product_id, variant_id, new_evidence }))
+            }
             TAG_CREATE_PRODUCT_GROUP => {
                 let product_group = read_json_bin(&mut reader).map_err(|e| malformed("product_group", reader.position(), e))?;
                 let index = read_opt_usize_bin(&mut reader).map_err(|e| malformed("index", reader.position(), e))?;

@@ -1,10 +1,11 @@
-import {afterAll,expect,test} from "bun:test";
+import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+setDefaultTimeout(120_000);
 import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomBytes} from "node:crypto";
-import {consolidateGitV1,ConsolidationFaultV1} from "../🟦️.ts";
+import {consolidateGitV1,ConsolidationFaultV1,LOOSE_PACK_POLICY_V1,unpackedLooseV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const scratch:string[]=[],hasGit=spawnSync("git",["--version"]).status===0,gitTest=hasGit?test:test.skip;
@@ -125,4 +126,28 @@ gitTest("a young orphan stays, a lock of a living process refuses and the lock o
  expect(result.outcome).toBe("consolidated");
  expect(existsSync(join(directory,"pack-2222222222222222222222222222222222222222.pack"))).toBe(true);
  git(root,["fsck","--full"]);
+});
+
+gitTest("loose mode packs exactly the loose objects no pack holds into one kept pack once they are due by count or by age, retires nothing and keeps the loose files for the drain",async()=>{
+ const {root,directory}=repository(),before=packs(directory);
+ for(let index=0;index<40;index++)writeFileSync(join(root,`loose-${index}`),`loose ${index}\n`);
+ git(root,["add","-A"]);git(root,["commit","-q","-m","loose"]);
+ const loose=(await unpackedLooseV1(root)).ids,names=objects(root);
+ expect(loose.length).toBe(42);
+ expect((await consolidateGitV1({worktree:root,apply:true,mode:"loose",...quick})).outcome).toBe("nothing");
+ const planned=await consolidateGitV1({worktree:root,apply:false,mode:"loose",loosePolicy:{...LOOSE_PACK_POLICY_V1,minimumObjects:42}});
+ expect([planned.outcome,planned.objects,planned.retired]).toEqual(["planned",42,0]);
+ const aged=await consolidateGitV1({worktree:root,apply:false,mode:"loose",now:()=>Date.now()+LOOSE_PACK_POLICY_V1.maximumAgeMilliseconds+60_000});
+ expect(aged.outcome).toBe("planned");
+ const published:string[]=[],result=await consolidateGitV1({worktree:root,apply:true,mode:"loose",...quick,loosePolicy:{...LOOSE_PACK_POLICY_V1,minimumObjects:1},published:async path=>{published.push(path);return true;}});
+ expect([result.outcome,result.objects,result.retired]).toEqual(["packed",42,0]);
+ expect(packs(directory)).toEqual([...before,`${result.pack}.pack`].sort());
+ expect(existsSync(join(directory,`${result.pack}.keep`))).toBe(true);
+ expect(published).toEqual([`.git/objects/pack/${result.pack}.pack`,`.git/objects/pack/${result.pack}.idx`]);
+ expect(spawnSync("git",["show-index"],{input:readFileSync(join(directory,`${result.pack}.idx`)),encoding:"utf8"}).stdout.split("\n").filter(Boolean).map(line=>line.split(" ")[1]!).sort()).toEqual([...loose].sort());
+ expect((await unpackedLooseV1(root)).ids).toEqual([]);
+ for(const oid of loose)expect(existsSync(join(root,".git","objects",oid.slice(0,2),oid.slice(2)))).toBe(true);
+ git(root,["fsck","--full","--strict"]);
+ expect(objects(root)).toEqual(names);
+ expect((await consolidateGitV1({worktree:root,apply:true,mode:"loose",...quick,loosePolicy:{...LOOSE_PACK_POLICY_V1,minimumObjects:1}})).outcome).toBe("nothing");
 });

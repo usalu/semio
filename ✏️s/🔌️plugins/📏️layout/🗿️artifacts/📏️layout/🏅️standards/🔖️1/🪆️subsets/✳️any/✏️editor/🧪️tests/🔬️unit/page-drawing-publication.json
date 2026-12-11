@@ -1,0 +1,9 @@
+[
+  {
+    "tool": "patchPage",
+    "lanes": [
+      "artifact",
+      "child"
+    ]
+  }
+]

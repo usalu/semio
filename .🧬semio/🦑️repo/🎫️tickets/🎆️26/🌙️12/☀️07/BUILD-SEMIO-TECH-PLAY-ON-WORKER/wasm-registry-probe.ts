@@ -1,0 +1,5 @@
+import {readFileSync} from "node:fs";
+import {deserialize} from "node:v8";
+import {wasmCompileOutputIndexV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🕸️wasm-outputs/🟦️.ts";
+const root="/Users/ueli/Documents/semio",read=(path:string):string|undefined=>{try{return readFileSync(path,"utf8");}catch{return undefined;}};
+for(const wave of ["3b369aed3ff549d0","65c4e5a7c50cb43a","e0cdac053f0e4125","ed1e6367c2618f92"])try{const session=deserialize(readFileSync(`${root}/.cache/f/owner-pool-waves/${wave}/session.bin`)),registry=session.registry,owners=registry.owners;try{const found=wasmCompileOutputIndexV1(root,owners,read);process.stdout.write(JSON.stringify({wave,workspaceRoot:session.workspaceRoot,owners:owners.length,ok:true,outputs:found.outputs.size})+"\n");}catch(error){process.stdout.write(JSON.stringify({wave,workspaceRoot:session.workspaceRoot,owners:owners.length,ok:false,error:String(error),values:(error as {values?:unknown}).values})+"\n");}}catch(error){process.stdout.write(JSON.stringify({wave,error:String(error)})+"\n");}

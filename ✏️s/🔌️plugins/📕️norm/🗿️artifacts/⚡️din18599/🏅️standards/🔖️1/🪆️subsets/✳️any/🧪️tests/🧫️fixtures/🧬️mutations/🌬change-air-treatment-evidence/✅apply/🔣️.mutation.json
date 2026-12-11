@@ -1,0 +1,12 @@
+{
+  "mutation": "changeAirTreatmentEvidence",
+  "newAirTreatmentEvidence": {
+    "period": "07",
+    "process": "cooling",
+    "indicatorKwhPerM3H": 0.15,
+    "airflowM3H": 500.0,
+    "indicatorReference": "corrected July basis",
+    "airflowReference": "design airflow",
+    "scope": "nonResidentialMechanicalOutsideAir"
+  }
+}

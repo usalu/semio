@@ -83,21 +83,23 @@ impl WindowResourcePage {
         (index <= resource.pages()).then_some(Self { resource, index })
     }
 
-    /// ✂️ Borrows one page without cutting a UTF-8 scalar.
-    pub fn text(self, source: &str) -> Option<&str> {
-        if self.index == 0 || self.index > self.resource.pages() || source.len() != self.resource.bytes as usize {
+    /// ✂️ Selects an exact bounded page without splitting a UTF-8 scalar.
+    pub fn text_range(self, source_len: usize, is_char_boundary: impl Fn(usize) -> bool) -> Option<std::ops::Range<usize>> {
+        if self.index == 0 || self.index > self.resource.pages() || source_len != self.resource.bytes as usize {
             return None;
         }
         let boundary = |index: usize| {
-            let mut end = index.min(source.len());
-            while !source.is_char_boundary(end) {
-                end -= 1;
-            }
-            end
+            let end = index.min(source_len);
+            (end.saturating_sub(3)..=end).rev().find(|&at| is_char_boundary(at))
         };
-        let start = boundary((self.index - 1) as usize * WINDOW_RESOURCE_PAGE_BYTES);
-        let end = boundary(self.index as usize * WINDOW_RESOURCE_PAGE_BYTES);
-        source.get(start..end)
+        let start = boundary((self.index - 1) as usize * WINDOW_RESOURCE_PAGE_BYTES)?;
+        let end = boundary((self.index as usize).saturating_mul(WINDOW_RESOURCE_PAGE_BYTES))?;
+        (start < end).then_some(start..end)
+    }
+
+    /// 🧵️ Borrows the selected page of a contiguous UTF-8 source.
+    pub fn text(self, source: &str) -> Option<&str> {
+        source.get(self.text_range(source.len(), |at| source.is_char_boundary(at))?)
     }
 }
 

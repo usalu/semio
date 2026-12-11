@@ -755,7 +755,7 @@ fn wire_canvas2d_snapshot_keeps_authored_layers_separate_from_local_storage() {
     let authored = ui_scene::Canvas2dScene {
         framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0,
         layers_json: serde_json::to_string(&fixture["canvas2dLayers"]).unwrap(),
-        snapshot: Some(local), tool_run_trace: None, lanes: Vec::new(),
+        snapshot: Some(local), tool_run_trace: None, raster_sources_json: None, lanes: Vec::new(),
     };
     let props = ui_scene::encode(ui_contract::SurfaceKind::Canvas2d, &authored).unwrap();
     let mut root = engine_surface_root_record(0, "scene.foreign-canvas", "canvas-2d");

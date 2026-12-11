@@ -1,0 +1,21 @@
+{
+  "geometry": "geom-valve-50",
+  "port": "port-in",
+  "directions": [
+    {
+      "axis": "x",
+      "index": 0,
+      "value": -0.5
+    },
+    {
+      "axis": "y",
+      "index": 1,
+      "value": 0.75
+    },
+    {
+      "axis": "z",
+      "index": 2,
+      "value": 2.0
+    }
+  ]
+}

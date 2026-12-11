@@ -1,0 +1,19 @@
+{
+  "target": {
+    "artifactId": "linked-雪",
+    "dialect": {
+      "artifactKind": "s.stdio.image",
+      "standard": "1",
+      "subset": "*"
+    }
+  },
+  "pin": {
+    "kind": "snapshot",
+    "blob": {
+      "hash": "",
+      "size": 4294967296,
+      "mediaType": "image/svg+xml"
+    }
+  },
+  "role": "cover-雪"
+}

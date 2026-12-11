@@ -1,0 +1,7 @@
+[
+  {"current":0,"work":0,"execution":0,"expected":0},
+  {"current":4,"work":0,"execution":0,"expected":4},
+  {"current":4,"work":2,"execution":0,"expected":6},
+  {"current":6,"work":0,"execution":5,"expected":11},
+  {"current":11,"work":7,"execution":3,"expected":21}
+]

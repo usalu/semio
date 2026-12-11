@@ -150,7 +150,7 @@ pub fn compact(store: &Path, origin: &str, retention_days: u64, collect_blobs: b
     for name in &names[..names.len().saturating_sub(2)] { if remove_old(&owned.join(name), limit, &mut bytes)? { snapshots += 1; } }
     if collect_blobs {
         let mut referenced: HashSet<String> = folded.manifest.values().filter_map(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None }).collect();
-        semio_framework_replica_delete_breaker::ledger::trash_hashes(store, now(), semio_framework_replica_delete_breaker::ledger::trash_retention_ms(), &mut |sha| { referenced.insert(sha.to_owned()); });
+        semio_framework_replica_delete_breaker::ledger::trash_hashes(store, now(), semio_framework_replica_delete_breaker::ledger::trash_retention_ms(), &mut |sha| { referenced.insert(sha.to_owned()); })?;
         let mut seen = folded.cursors.clone();
         let prefixes: Vec<String> = fs::read_dir(&paths.blobs).into_iter().flatten().flatten().map(|item| item.file_name().to_string_lossy().into_owned()).filter(|name| name.len() == 2 && name.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))).collect();
         for (done, prefix) in prefixes.iter().enumerate() {

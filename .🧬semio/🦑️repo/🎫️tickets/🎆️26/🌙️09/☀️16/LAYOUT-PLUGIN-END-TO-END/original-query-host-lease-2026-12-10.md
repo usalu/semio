@@ -1,0 +1,9 @@
+# Original query host lease
+
+`OriginalQueryActorAuthority` is a host-side port. It receives the actual `StepContext` and must resolve an actor only after validating the authenticated Hub lease and operation scope. No serialized guest query supplies this authority. `OriginalQueryHostLease::admit` bounds UTF-8 actor bytes to 256, copies them under the actual Source effect, and charges the inline owner and boxed allocation. The retained owner binds Source and causal epoch. Its close works after cancellation under the same Source; the containing host state pays final box retirement.
+
+`GuestRuntimes::admit_original_query_lease_step` delegates into the existing compiled actor's `OwnedActorStartup::admit_host_lease`; failed or unfunded installation leaves the caller's slot owned. The public plugin host facade re-exports the authority, lease and existing host-lease trait. A caller that has constructed but not transferred a lease must close and retire it under its original Source. The Hub still needs to implement the port against its actual private authenticated lease and mount it into its real actor startup.
+
+An authored real-Source fixture exercises the 71-byte actor, zero-capacity yield, foreign Source refusal and cancellation retirement. It has not been compiled or run under the native workspace. Pinned rustfmt parsed the final new lease and host opening in `20261210T204404855Z-91168-nih3za`; independent SQLite checked six neutral bounded admission cases in `20261210T204247547Z-90175-yw8ti5`. These checks do not prove native type correctness or mounted Hub authorization.
+
+The malformed Drawing release now cancels the exact-window gesture before returning projection refusal; a busy owner yields without retiring it. The actual extracted branch passed three pinned-Rust cases in `20261210T204324735Z-90642-tu85fg`, with independent SQLite expectations in `20261210T203711865Z-82734-367806`. This branch harness does not compile the complete Layout app.

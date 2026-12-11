@@ -1,0 +1,7 @@
+# DIN 4108 pressure replica recovery
+
+The 03:44 coordinator wave overwrote six Part 7 pressure files. The retained loser blobs match the ledger SHA-256 values. The live Rust pressure evaluator and catalogue retained the statutory volume-based selection and newer in-module tests; those files were preserved. The live schema had lost the 1,500 m³ conditional, while both input catalogs omitted the G26-04 envelope-area scope and exposed an unused basis selector. Restored the exact retained JSON Schema (`24a3b3b0ebf39a92993d29392b7337132bdb048dc0c5eb9181b350b2167df87f`), input JSON (`87cfc32ea353b2b078dd568213ad94c019e30c9a37d88120787722003d2d5059`) and Rust input metadata (`4fcfd8546c5913af44f3476ad0ecedf87452b2a86613b00f4e20d9d85a664795`).
+
+Independent Ajv 2020 and SQLite agreed on all six combinations of volume 1499.99, 1500 and 1500.01 m³ with volume or area basis. The G26-04 area input is present and the unused selector absent. The Part 2 minimum-insulation `scope` mount restored by the other agent is present. No native compiler was started.
+
+The two live pressure catalogue tests and TSV test were moved to the already-declared `pressure-tests` integration target, retaining their assertions through the public catalogue API. The redundant in-library test mounts were removed. The checks test unit now measures 3,941/4,000 active lines. Overall `repo limits --strict` remains nonzero because six other workspace lock/closure issues are being handled separately; native integration tests were not run.

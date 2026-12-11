@@ -1,0 +1,39 @@
+{
+  "catalogueName": null,
+  "manufacturerName": null,
+  "manufacturerId": null,
+  "productGroups": null,
+  "productClasses": null,
+  "productSeries": null,
+  "products": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "product.pr600",
+        "patch": {
+          "name": null,
+          "type5": {
+            "value": {
+              "geometryId": "geom.filter",
+              "recognition": null
+            }
+          },
+          "variantType5": []
+        }
+      }
+    ]
+  },
+  "productIndexes": null,
+  "propertyDefinitions": null,
+  "subjects": null,
+  "geometryObjects": null,
+  "selectionClassId": null,
+  "selectionSeriesId": null,
+  "selectionConstraints": null,
+  "partNumberRule": null,
+  "partNumberInputs": null,
+  "scriptLimits": null,
+  "exchangeProcess": null
+}

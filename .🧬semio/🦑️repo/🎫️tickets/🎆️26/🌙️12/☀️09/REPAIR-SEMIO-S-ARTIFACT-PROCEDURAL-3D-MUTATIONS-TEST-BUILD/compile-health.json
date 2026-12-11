@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-3d-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796790624777,
+ "digest": "f42493194cd25e58",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_s_artifact_procedural_3d_mutations",
+  "message": "cannot find module or crate `semio_s_artifact_procedural_3d_testkit` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/../../../../🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 83
+ }
+}

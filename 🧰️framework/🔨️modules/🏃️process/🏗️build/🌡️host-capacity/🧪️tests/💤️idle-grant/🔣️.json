@@ -263,7 +263,7 @@
  ],
  "admission": {
   "totalMegabytes": 16384,
-  "availableMegabytes": 7000,
+  "availableMegabytes": 6500,
   "cores": 10,
   "grant": {
    "id": "gggggggg1",

@@ -1,0 +1,95 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🌳️fixture-tree-projection-and-scenes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🌳️fixture-tree-projection-and-scenes/🦀️.rs
+@@ -198,3 +198,43 @@
+         Err(panic) => std::panic::resume_unwind(panic),
+     }
+ }
++
++/// 🧪️ Drives real retained reconciliation through successive fixture trees, retiring each output.
++pub fn reconcile_fixture_panel_generations(trees: impl IntoIterator<Item = semio_ui_runtime::ComponentTree>) -> Vec<Vec<String>> {
++    use semio_ui_runtime::{SurfaceReconcileJob, SurfaceReconcileJobStep, SurfaceReconcileTerminal, SurfaceReconciler};
++    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
++    let mut current = SurfaceReconciler::new(semio_ui_contract::SurfaceId::try_from("fixture-artifact-panel").unwrap());
++    let mut rosters = Vec::new();
++    for (index, tree) in trees.into_iter().enumerate() {
++        let generation = index as u64 + 1;
++        let operation = semio_framework_job::allocate_operation_id();
++        let mut job = SurfaceReconcileJob::try_new(current, tree, generation).unwrap_or_else(|_| panic!("generation {generation}: admission refused"));
++        let mut sequence = 0;
++        let mut terminal = false;
++        for turn in 0..2_000_000 {
++            let mut receipt = semio_framework_job::RetainedCloneProgress::default();
++            let mut cx = semio_framework_job::StepContext::new(operation, semio_framework_job::Generation(generation), semio_framework_job::StepBudget::new(1, u64::MAX, semio_ui_contract::UI_WORKER_RETIREMENT_POLICY), semio_framework_job::root_cancel_token(), semio_framework_job::default_now_us, &mut sequence, &mut receipt);
++            let grant = cx.retained_grant();
++            let step = job.drive_one(generation, &mut cx).expect("retained reconcile turn");
++            if step == SurfaceReconcileJobStep::Fault { panic!("generation {generation} turn {turn}: {:?}; grant {grant:?}; receipt {receipt:?}", job.fault()); }
++            if step == SurfaceReconcileJobStep::Ready { eprintln!("panel generation={generation} turns={turn} last_grant={grant:?} receipt={receipt:?}"); terminal = true; break; }
++        }
++        assert!(terminal, "generation {generation} did not finish");
++        let mut next = None;
++        let mut patch = None;
++        assert!(job.take_ready_into(&mut next, &mut patch, SurfaceReconcileJob::required_ready_transfer_bytes()).unwrap());
++        let mut shell = job.into_terminal();
++        while !shell.close_step() {}
++        let next = next.expect("ready owner");
++        if let Some(patch) = patch.as_mut() { while !patch.close_step() {} }
++        let mut lease = None;
++        assert!(next.capture_document(&mut lease, semio_ui_runtime::SURFACE_RECONCILE_PAGE_BYTES).unwrap());
++        let mut lease = lease.unwrap();
++        let mut keys = { let read = lease.try_read().unwrap(); (0..read.len()).map(|i| read.node_at(i).unwrap().key.as_str().to_string()).collect::<Vec<_>>() };
++        while !lease.close_read_step_with_grant(1, semio_ui_runtime::SURFACE_RECONCILE_PAGE_BYTES).unwrap().complete {}
++        keys.sort(); rosters.push(keys); current = next;
++    }
++    let mut terminal = SurfaceReconcileTerminal::try_from_reconciler(current, 999).unwrap_or_else(|_| panic!("terminal admission"));
++    while !terminal.terminal_is_empty() { terminal.close_step(); }
++    rosters
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🦀️.rs
+@@ -90,7 +90,7 @@
+ pub use fixture_tree_projection_and_scenes::{
+     built_carrier_text, built_surface_scene, decode_fixture_scene, decode_fixture_scene_with_lanes,
+     document_input_commit_findings, document_input_commit_lint, fixture_carrier_text,
+-    fixture_scene_node, observe_and_retire_fixture_tree, project_and_retire_fixture_tree,
++    fixture_scene_node, observe_and_retire_fixture_tree, project_and_retire_fixture_tree, reconcile_fixture_panel_generations,
+     FIXTURE_TREE_MAX_DEPTH, FIXTURE_TREE_MAX_NODES, FIXTURE_TREE_RETIRE_STEPS,
+ };
+ use fixture_tree_projection_and_scenes::project_fixture_node;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🧪️tests/🔬️unit/🦀️.rs
+@@ -183,3 +183,31 @@
+         }
+     }
+ }
++
++#[test]
++fn actual_nested_draw_panel_reconciles_across_virtualized_generations() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️panel-retained.json")).unwrap();
++    let frames = fixture["frames"].as_array().unwrap();
++    let expected = frames.iter().map(|frame| {
++        let total = frame["total"].as_u64().unwrap() as u32;
++        let offset = frame["offset"].as_u64().unwrap() as u32;
++        let rows = frame["rows"].as_u64().unwrap() as u32;
++        (offset..(offset + rows).min(total)).map(|n| format!("nested-{n}")).collect::<Vec<_>>()
++    }).collect::<Vec<_>>();
++    let trees = frames.iter().map(|frame| {
++        let total = frame["total"].as_u64().unwrap() as usize;
++        let offset = frame["offset"].as_u64().unwrap() as u32;
++        let rows = frame["rows"].as_u64().unwrap() as u32;
++        let document = oversized_document(1, total);
++        let view = ViewModel { tree_windows: vec![open("drawing-play-layers", 0, 1), open(&nested_path(&["drawing-play-layers", "group-0"]), offset, rows)], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
++        let node = render(&document, &DrawingPlayLabels::NATIVE_EN, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS)).unwrap();
++        semio_plugin::built_to_component_tree(node)
++    });
++    let rosters = semio_plugin::artifact_app_laws::reconcile_fixture_panel_generations(trees);
++    for (roster, expected) in rosters.iter().zip(expected) {
++        let mut actual = roster.iter().filter(|key| key.starts_with("nested-")).cloned().collect::<Vec<_>>();
++        let mut expected = expected; actual.sort(); expected.sort();
++        assert_eq!(actual, expected, "the retained shadow must contain exactly the requested independent roster");
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🧪️tests/🔬️unit/🧫️panel-retained.json
+@@ -0,0 +1,1 @@
++{"schema":"semio.draw.retained-panel-reproduction.v1","frames":[{"total":48,"offset":0,"rows":32},{"total":192,"offset":0,"rows":32},{"total":192,"offset":8,"rows":32},{"total":192,"offset":0,"rows":48}]}

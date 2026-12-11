@@ -21,13 +21,20 @@ fn svg_write_shared_image_matches_foreign_png_and_original_lease() {
  let law: Value = serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/📷️image/🔣️.json")).unwrap();
  let width = law["width"].as_u64().unwrap() as u32;
  let height = law["height"].as_u64().unwrap() as u32;
- let samples = law["rgba"].as_array().unwrap().iter().map(|n| n.as_u64().unwrap() as u8).collect();
- let image = std::sync::Arc::new(semio_framework_pixels::RasterImage { width, height, pixels: samples });
- let pointer = image.pixels.as_ptr();
+ let samples: Vec<u8> = law["rgba"].as_array().unwrap().iter().map(|n| n.as_u64().unwrap() as u8).collect();
+ let image = semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage { width, height, pixels: samples.clone() });
+ let pointer = image.samples.get(0).unwrap() as *const [u8;4];
  let plan = || DocumentScenePlan {
   assets: vec![RasterSceneAsset { id: "image".into(), image: image.clone() }],
   nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: law["id"].as_str().unwrap().into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "image".into(), width: f64::from(width), height: f64::from(height) } }],
  };
+ for stop in [0,1,7,40] {
+  let mut partial=SvgWriteJob::new(plan(),limits());
+  for _ in 0..10000 { if partial.phase==21 { break; } partial.advance(1).unwrap(); }
+  assert_eq!(partial.phase,21);
+  for _ in 0..stop { if partial.progress().done { break; } partial.advance(1).unwrap(); }
+  partial.cancel();let (retired,pages)=partial.into_retirement();assert!(pages.is_none());close(retired);
+ }
  let mut standalone = SvgWriteJob::new(plan(), limits());
  let expected = finish(&mut standalone, 1);
  let (retired, pages) = standalone.into_retirement();
@@ -37,12 +44,12 @@ fn svg_write_shared_image_matches_foreign_png_and_original_lease() {
  let mut job = SvgWriteJob::new(plan(), limits());
  let stock = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 256 };
  let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(41), semio_framework_job::Generation(1), stock, || Some(0), u64::MAX, 1 << 20);
- let png_demand = Encoder::birth_demand(&image, limits().max_output_bytes).unwrap();
  let mut tested_png_denial = false;
  let fuel = law["fuel"].as_u64().unwrap();
  use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
  for _ in 0..10000 {
-  if !tested_png_denial && matches!(job.phase, 11 | 20) && job.next_demand().unwrap().capacity_bytes == png_demand.capacity_bytes {
+  let png_demand = job.next_demand().unwrap();
+  if !tested_png_denial && job.phase == 21 && png_demand.capacity_bytes > 0 {
    tested_png_denial = true;
    let before = job.progress();
    caller.bare_turn(RetainedCloneGrant { maximum_capacity_bytes: png_demand.capacity_bytes - 1, ..stock }, |cx| {
@@ -71,18 +78,20 @@ fn svg_write_shared_image_matches_foreign_png_and_original_lease() {
  let svg = String::from_utf8(bytes).unwrap();
  assert_eq!(svg, expected);
  assert!(svg.contains(law["escapedId"].as_str().unwrap()));
+ assert!(svg.contains("xmlns:xlink=\"http://www.w3.org/1999/xlink\""));
+ assert!(svg.contains(" xlink:href=\"data:image/png;base64,"));
  let body = svg.split("data:image/png;base64,").nth(1).unwrap().split('"').next().unwrap();
  let data = base64_codec::base64_standard_decode(body).unwrap();
  let mut reader = png::Decoder::new(std::io::Cursor::new(data)).read_info().unwrap();
  let mut pixels = vec![0; reader.output_buffer_size()];
  let frame = reader.next_frame(&mut pixels).unwrap();
- assert_eq!(&pixels[..frame.buffer_size()], &image.pixels);
+ assert_eq!(&pixels[..frame.buffer_size()], &samples);
  let (retired, pages) = job.into_retirement();
  close(retired);
  close(pages.unwrap());
  assert_eq!(std::sync::Arc::strong_count(&image), 1);
- assert_eq!(image.pixels.as_ptr(), pointer);
- close(RasterLease(image));
+ assert_eq!(image.samples.get(0).unwrap() as *const [u8;4], pointer);
+ close(PagedRasterLease(image));
 }
 #[test]
 fn svg_write_interruptions_and_refusals_keep_original_candidate_until_funded_close(){for stop in [0,1,7,40]{let mut job=SvgWriteJob::new(DocumentScenePlan::default(),limits());job.advance(stop.max(1)).unwrap();job.cancel();assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}for maximum in [1,64]{let mut l=limits();l.max_output_bytes=maximum;let mut job=SvgWriteJob::new(DocumentScenePlan::default(),l);while job.advance(1).is_ok(){}assert!(job.result().is_err());let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);}}

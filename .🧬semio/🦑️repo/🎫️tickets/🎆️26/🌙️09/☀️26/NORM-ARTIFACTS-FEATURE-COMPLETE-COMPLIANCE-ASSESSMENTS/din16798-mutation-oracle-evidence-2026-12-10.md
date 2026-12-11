@@ -1,0 +1,7 @@
+# DIN 16798 mutation oracle evidence
+
+The generic schema-driven oracle now handles the existing change/clear optional-field convention for inspection and Slovenian monthly fan evidence, including inverse payloads. The native externally tagged mutation keys and sparse diff shape remain unchanged. Eight missing DIN 16798 mutation descriptors were registered: these four and the existing local thermal and hourly comfort change/clear pairs. The catalogue now lists all 60 production mutation kinds.
+
+Twelve language-neutral fixture scenarios cover inspection and monthly set, replacement, clear and absent clear, plus the four existing comfort kinds. The Python independent oracle witness runs all 132 DIN 16798 mutation and inverse handlers and checks four additional replacement/absent cases and their native inverse wire keys. The Bun witness invokes the production TypeScript snapshot, mutation and sparse-diff readers on all twelve scenarios. Both witnesses pass.
+
+A cross-family run was voluntarily interrupted after 3,501 passing handlers in nine families; it is not a full-suite result. Managed native Rust request 5264 remains waiting for capacity, so actual native differential execution is pending. The workspace-wide `git diff --check` reports trailing blank lines in two unrelated concurrently modified files (`incremental-evaluation/🦀️.rs` and `model-skeleton/🟦️.ts`); neither belongs to this change.

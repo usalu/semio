@@ -1,0 +1,8 @@
+case	flow_m3_h	reference	status
+absent			absent
+reference_only		Reading	unverified
+flow_only	1200		unverified
+documented	1200	Calculation	info
+zero	0	Field reading	info
+negative	-1	Reading	unverified
+infinite	inf	Reading	unverified

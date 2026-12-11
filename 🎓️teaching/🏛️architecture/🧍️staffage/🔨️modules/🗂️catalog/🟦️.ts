@@ -15,6 +15,7 @@ import { VIEWPOINT_CAPTIONS } from "../🎨️depiction/✂️section/🟦️.ts
 import { sampleClip, samplePose } from "../🎞️animation/🟦️.ts";
 import { evaluate, flattenGeometry } from "../🧮️evaluation/🟦️.ts";
 import { manifestStylesIssues } from "./🎭️styles/🟦️.ts";
+import { houseIssues } from "./🏠️house/🟦️.ts";
 import { exportIssues, loftShapeIssues, volumeIssues, weightIssues } from "./🧊️volume/🟦️.ts";
 import { POWER_TOLERANCE_W, totalPowerW } from "../🌡️thermal/⚡️power/🟦️.ts";
 import { analyticRules } from "./🧊️volumes/🧱️rules/🟦️.ts";
@@ -166,7 +167,7 @@ function mergeSpans(spans: readonly { readonly fromS: number; readonly toS: numb
 
 const SHAPE_REQUIRED = ["kind", "id", "bone", "role", "z", "filled", "tone"];
 
-const SHAPE_OPTIONAL = ["region", "regions", "material", "hatch", "penMm", "solid", "groundProjection"];
+const SHAPE_OPTIONAL = ["region", "regions", "material", "hatch", "penMm", "solid", "groundProjection", "cut"];
 
 const SHAPE_KIND_FIELDS: Readonly<Record<Shape["kind"], { readonly required: readonly string[]; readonly optional: readonly string[] }>> = {
   capsule: { required: ["x0", "y0", "x1", "y1", "r0", "r1"], optional: ["followTip"] },
@@ -882,6 +883,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   }
   phase(5, "Poses and clips checked", "Posen und Clips geprüft");
   out.push(...volumeIssues(asset), ...(asset.volumes === undefined ? [] : analyticRules(asset)), ...exportIssues(asset));
+  out.push(...houseIssues(asset));
   phase(6, "Volumes checked", "Volumen geprüft");
   const { heightM, widthM, depthM, massKg } = asset.dimensions;
   if (!(heightM > 0 && widthM > 0 && depthM > 0 && massKg > 0)) add("dimensions", "dimension-invalid", "Dimensions and mass must be positive.", "Abmessungen und Masse müssen positiv sein.");

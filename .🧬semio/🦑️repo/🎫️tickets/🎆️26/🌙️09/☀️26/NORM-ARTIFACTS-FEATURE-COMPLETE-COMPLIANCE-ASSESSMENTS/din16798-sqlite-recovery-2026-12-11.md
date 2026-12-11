@@ -1,0 +1,7 @@
+# DIN 16798 SQLite evidence recovery
+
+Restored shared semantic SQLite projection and reconstruction for monthly fan evidence, directional inspected airflow, inspected fan power, independently optional power/filter references, and the three operating-period descriptions. Optional binary64 measurements use separate typed rows with exact IEEE 754 words; null remains distinct from zero and each reference is preserved independently. Parent IDs, supported kinds, duplicate kind rows and unsigned year are validated during reconstruction. The SQL schema avoids indexes because the repository snapshot codec does not support indexed schema.
+
+The TypeScript codec, native Rust codec and borrowed native admission now use the same 13-table schema and matching capacity counts. Native row accounting and preflight bounds include the additional data; the existing semantic-limit fixture and native assertions reflect the new schema. A native regression is authored for partial monthly data, inspected power, negative zero and both native encodings. Rust sources and test parse with rustfmt; no Cargo compile or native test result is claimed.
+
+The full live TypeScript SQLite test file passed 28/28 tests and 156 assertions after the final fixture edits. Added cases round-trip all twelve distinct months and a partial year, query exact negative-zero bits in independent Bun SQLite, preserve airflow references after removing a measurement, and reject a duplicate monthly measurement. No duplicate heavy native build was started.

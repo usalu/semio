@@ -1,0 +1,1247 @@
+{
+ "objectIds": [
+  {
+   "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+   "oid": "3b18e512dba79e4c8300dd08aeb37f8e728b8dad"
+  },
+  {
+   "path": ".git/objects/00/00000000000000000000000000000000000000",
+   "oid": "0000000000000000000000000000000000000000"
+  },
+  {
+   "path": ".git/objects/3b/18E512DBA79E4C8300DD08AEB37F8E728B8DAD",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad.tmp-7ad572b369",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b/tmp_obj_zuQDGi",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dadaabbccddeeff00112233445566",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/pack/pack-3b18e512dba79e4c8300dd08aeb37f8e728b8dad.pack",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/info/alternates",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b1/8e512dba79e4c8300dd08aeb37f8e728b8dad",
+   "oid": null
+  },
+  {
+   "path": "objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad/x",
+   "oid": null
+  },
+  {
+   "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8da",
+   "oid": null
+  }
+ ],
+ "budgets": [
+  {
+   "id": "steady-step-cadence",
+   "start": 0,
+   "steps": [
+    {
+     "now": 15000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 30000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 45000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 60000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 75000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 90000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 105000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 120000,
+     "wanted": 100000,
+     "taken": 375
+    }
+   ]
+  },
+  {
+   "id": "idle-then-burst-then-paced",
+   "start": 0,
+   "steps": [
+    {
+     "now": 600000,
+     "wanted": 100000,
+     "taken": 500
+    },
+    {
+     "now": 600001,
+     "wanted": 100000,
+     "taken": 0
+    },
+    {
+     "now": 615000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 630000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 645000,
+     "wanted": 100000,
+     "taken": 375
+    },
+    {
+     "now": 660000,
+     "wanted": 100000,
+     "taken": 375
+    }
+   ]
+  },
+  {
+   "id": "small-demand-keeps-credit",
+   "start": 0,
+   "steps": [
+    {
+     "now": 60000,
+     "wanted": 3,
+     "taken": 3
+    },
+    {
+     "now": 60000,
+     "wanted": 100000,
+     "taken": 497
+    },
+    {
+     "now": 61000,
+     "wanted": 100000,
+     "taken": 25
+    }
+   ]
+  },
+  {
+   "id": "clock-steps-back",
+   "start": 100000,
+   "steps": [
+    {
+     "now": 160000,
+     "wanted": 1000,
+     "taken": 500
+    },
+    {
+     "now": 100000,
+     "wanted": 1000,
+     "taken": 0
+    },
+    {
+     "now": 175000,
+     "wanted": 1000,
+     "taken": 375
+    }
+   ]
+  },
+  {
+   "id": "restart-starts-empty",
+   "start": 0,
+   "steps": [
+    {
+     "now": 0,
+     "wanted": 100,
+     "taken": 0
+    },
+    {
+     "now": 40,
+     "wanted": 100,
+     "taken": 1
+    },
+    {
+     "now": 39,
+     "wanted": 100,
+     "taken": 0
+    },
+    {
+     "now": 80,
+     "wanted": 100,
+     "taken": 1
+    }
+   ]
+  },
+  {
+   "id": "one-second-cadence",
+   "start": 0,
+   "steps": [
+    {
+     "now": 1000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 2000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 3000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 4000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 5000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 6000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 7000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 8000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 9000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 10000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 11000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 12000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 13000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 14000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 15000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 16000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 17000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 18000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 19000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 20000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 21000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 22000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 23000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 24000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 25000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 26000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 27000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 28000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 29000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 30000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 31000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 32000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 33000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 34000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 35000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 36000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 37000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 38000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 39000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 40000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 41000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 42000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 43000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 44000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 45000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 46000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 47000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 48000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 49000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 50000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 51000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 52000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 53000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 54000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 55000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 56000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 57000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 58000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 59000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 60000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 61000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 62000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 63000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 64000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 65000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 66000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 67000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 68000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 69000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 70000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 71000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 72000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 73000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 74000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 75000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 76000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 77000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 78000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 79000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 80000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 81000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 82000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 83000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 84000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 85000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 86000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 87000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 88000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 89000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 90000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 91000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 92000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 93000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 94000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 95000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 96000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 97000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 98000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 99000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 100000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 101000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 102000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 103000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 104000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 105000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 106000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 107000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 108000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 109000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 110000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 111000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 112000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 113000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 114000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 115000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 116000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 117000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 118000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 119000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 120000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 121000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 122000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 123000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 124000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 125000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 126000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 127000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 128000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 129000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 130000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 131000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 132000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 133000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 134000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 135000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 136000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 137000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 138000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 139000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 140000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 141000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 142000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 143000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 144000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 145000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 146000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 147000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 148000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 149000,
+     "wanted": 100000,
+     "taken": 25
+    },
+    {
+     "now": 150000,
+     "wanted": 100000,
+     "taken": 25
+    }
+   ]
+  },
+  {
+   "id": "demand-below-rate",
+   "start": 0,
+   "steps": [
+    {
+     "now": 15000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 30000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 45000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 60000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 75000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 90000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 105000,
+     "wanted": 300,
+     "taken": 300
+    },
+    {
+     "now": 120000,
+     "wanted": 300,
+     "taken": 300
+    }
+   ]
+  }
+ ],
+ "witnesses": [
+  {
+   "id": "kept-applied-complete",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": true
+  },
+  {
+   "id": "without-packPut",
+   "facts": {
+    "packPut": false,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-idxPut",
+   "facts": {
+    "packPut": true,
+    "idxPut": false,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-keepPut",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": false,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-packLive",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": false,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-idxLive",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": false,
+    "packComplete": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-packComplete",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": false,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "authorised-to-retire",
+   "facts": {
+    "packPut": true,
+    "idxPut": true,
+    "keepPut": true,
+    "packLive": true,
+    "idxLive": true,
+    "packComplete": true,
+    "retireAuthorised": true
+   },
+   "witness": false
+  },
+  {
+   "id": "nothing-known",
+   "facts": {
+    "packPut": false,
+    "idxPut": false,
+    "keepPut": false,
+    "packLive": false,
+    "idxLive": false,
+    "packComplete": false,
+    "retireAuthorised": false
+   },
+   "witness": false
+  }
+ ],
+ "verdicts": [
+  {
+   "id": "old-witnessed-idle",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": false
+   },
+   "verdict": "drain"
+  },
+  {
+   "id": "exactly-minimum-age",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": true,
+    "ageMilliseconds": 600000,
+    "queued": false
+   },
+   "verdict": "drain"
+  },
+  {
+   "id": "one-millisecond-too-young",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": true,
+    "ageMilliseconds": 599999,
+    "queued": false
+   },
+   "verdict": "young"
+  },
+  {
+   "id": "modified-in-the-future",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": true,
+    "ageMilliseconds": -5000,
+    "queued": false
+   },
+   "verdict": "young"
+  },
+  {
+   "id": "unwitnessed-old",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": false,
+    "ageMilliseconds": 6000000,
+    "queued": false
+   },
+   "verdict": "unwitnessed"
+  },
+  {
+   "id": "unwitnessed-young",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": false,
+    "ageMilliseconds": 0,
+    "queued": false
+   },
+   "verdict": "unwitnessed"
+  },
+  {
+   "id": "queued-wins-over-witness",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": true
+   },
+   "verdict": "queued"
+  },
+  {
+   "id": "queued-unwitnessed",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "witnessed": false,
+    "ageMilliseconds": 6000000,
+    "queued": true
+   },
+   "verdict": "queued"
+  },
+  {
+   "id": "pack-file",
+   "facts": {
+    "path": ".git/objects/pack/pack-3b18e512dba79e4c8300dd08aeb37f8e728b8dad.pack",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": false
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "temporary-object",
+   "facts": {
+    "path": ".git/objects/3b/tmp_obj_zuQDGi",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": true
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "sha256-loose-object",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dadaabbccddeeff00112233445566",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": false
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "worktree-file",
+   "facts": {
+    "path": "README.md",
+    "witnessed": true,
+    "ageMilliseconds": 6000000,
+    "queued": false
+   },
+   "verdict": "not-object"
+  }
+ ]
+}

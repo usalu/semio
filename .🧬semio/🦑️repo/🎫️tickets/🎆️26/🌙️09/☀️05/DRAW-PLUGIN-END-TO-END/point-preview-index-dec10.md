@@ -1,0 +1,9 @@
+# Draw Point Preview Index
+
+The editor canvas now groups moved point references by layer once per render. It preserves the relative order and duplicates within each layer, then looks up the layer while visiting each scene node. Typically a layer identifier fits one paged text chunk and the lookup borrows that chunk. A split identifier is reconstructed once per input reference so its complete spelling still determines the lookup.
+
+Node-edit overlays build a selected-layer set and parse each point selection ID once. The lookup includes the complete geometry digest, original point index, and anchor or control role. Existing path and lock checks still gate overlay generation. The original drawing's path supplies the digest while the changed preview supplies the rendered coordinates. The direct-selection bounds query now runs only in the utility that displays those bounds.
+
+The prior drag preview scanned every target for every scene node. At 768 nodes and 256 moved points this loop made 196,608 layer-ID equality checks before path work. The new route has 256 index insertions and 768 hash lookups for the same workload. Those counts describe index operations. Preview path translation, document path lookup, record generation, and whole-canvas serialization still need separate measurement.
+
+The neutral fixture includes interleaved layers, duplicates, malformed point references, stale geometry, unknown layers, anchor and control distinctions, and UTF-8 IDs. SQLite independently reproduced all ten expected membership and movement-order results. The light native harness compiled the actual index with the actual ID parser logic and passed three tests, including a split UTF-8 layer identifier and geometry borrowing. Its paged text is a stand-in. The native application build and browser timing of the change remain pending. [Light native verifier](verify-point-preview.ts)

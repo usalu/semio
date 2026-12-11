@@ -20,13 +20,13 @@ use semio_s_artifact_norm_en1997_mut_anchor_proof::{change_anchor_bond_stress, c
 use semio_s_artifact_norm_en1997_mut_anchor_test::{change_anchor_test_pull_out_res};
 use semio_s_artifact_norm_en1997_mut_embedded_wall::{change_emb_wall_backfill_gamma, change_emb_wall_embedment, change_emb_wall_kind, change_emb_wall_phi_deg, change_emb_wall_prop_depth, change_emb_wall_retained_height, change_emb_wall_thickness};
 use semio_s_artifact_norm_en1997_mut_embedded_wall_pressure::{change_emb_wall_delta_active_deg, change_emb_wall_delta_passive_deg, change_emb_wall_surcharge, change_emb_wall_undr_strength};
-use semio_s_artifact_norm_en1997_mut_footing::{change_footing_base_incl_deg, change_footing_length, change_footing_settlement_limit};
+use semio_s_artifact_norm_en1997_mut_footing::{change_footing_base_incl_deg, change_footing_length, change_footing_settlement_limit, change_footing_interface};
 use semio_s_artifact_norm_en1997_mut_lab_point::{change_lab_point_normal_stress, change_lab_point_shear_stress};
 use semio_s_artifact_norm_en1997_mut_lab_test::{change_lab_test_consol_time, change_lab_test_drainage_height, change_lab_test_kind, change_lab_test_layer_id, change_lab_test_preload_stress, change_lab_test_void_ratio};
 use semio_s_artifact_norm_en1997_mut_layer::{change_layer_cohesion_effective, change_layer_cohesion_undrained, change_layer_depth_bottom, change_layer_depth_top, change_layer_gamma, change_layer_gamma_prime, change_layer_soil_type};
 use semio_s_artifact_norm_en1997_mut_layer_investigation::{change_layer_cpt_qc, change_layer_poisson_ratio, change_layer_spt_n};
 use semio_s_artifact_norm_en1997_mut_layer_water::{change_water_flow_length, change_water_head_difference, change_water_layer_id, change_water_permeability, change_water_piezometric_depth};
-use semio_s_artifact_norm_en1997_mut_load_case::{change_load_case_design_situation, change_load_case_horiz_permanent, change_load_case_horiz_variable, change_load_case_moment_permanent, change_load_case_moment_variable, change_load_case_vertical_perm, change_load_case_vertical_var};
+use semio_s_artifact_norm_en1997_mut_load_case::{change_load_case_design_situation, change_load_case_horiz_permanent, change_load_case_horiz_variable, change_load_case_moment_permanent, change_load_case_moment_variable, change_load_case_precautions, change_load_case_vertical_perm, change_load_case_vertical_var};
 use semio_s_artifact_norm_en1997_mut_pile::{change_pile_alpha_s, change_pile_compression_permanent, change_pile_compression_variable, change_pile_diameter, change_pile_pile_type, change_pile_unit_base_resistance, change_pile_unit_shaft_resistance};
 use semio_s_artifact_norm_en1997_mut_pile_group::{change_pile_group_cap_moment_x, change_pile_group_cap_moment_y, change_pile_group_cap_vertical, change_pile_group_columns, change_pile_group_pile_id, change_pile_group_rows, change_pile_group_spacing};
 use semio_s_artifact_norm_en1997_mut_pile_group_resistance::{change_pile_group_base_cohesion, change_pile_group_shaft_coh_sum, change_pile_group_single_res};
@@ -206,6 +206,7 @@ pub enum En1997MutationDsl {
     ChangeFootingLength { id: String, new_length: f64 },
     ChangeFootingBaseInclDeg { id: String, new_base_inclination_deg: f64 },
     ChangeFootingSettlementLimit { id: String, new_settlement_limit: f64 },
+    ChangeFootingInterface { id: String, friction_deg: Option<f64>, reference: Option<String> },
     ChangeLoadCaseDesignSituation { footing_id: String, id: String, new_design_situation: SituationChoice },
     ChangeLoadCaseVerticalPerm { footing_id: String, id: String, new_vertical_permanent: f64 },
     ChangeLoadCaseVerticalVar { footing_id: String, id: String, new_vertical_variable: f64 },
@@ -213,6 +214,7 @@ pub enum En1997MutationDsl {
     ChangeLoadCaseHorizVariable { footing_id: String, id: String, new_horizontal_variable: f64 },
     ChangeLoadCaseMomentPermanent { footing_id: String, id: String, new_moment_permanent: f64 },
     ChangeLoadCaseMomentVariable { footing_id: String, id: String, new_moment_variable: f64 },
+    ChangeLoadCasePrecautions { footing_id: String, id: String, reference: Option<String>, assessment: Option<String>, conclusion: Option<String> },
     ChangePilePileType { id: String, new_pile_type: PileType },
     ChangePileDiameter { id: String, new_diameter: f64 },
     ChangePileAlphaS { id: String, new_alpha_s: f64 },
@@ -473,6 +475,7 @@ pub fn en1997_mutation_to_dsl(mutation: &En1997Mutation) -> En1997MutationDsl {
         En1997Mutation::Footing(FootingMutation::ChangeFootingLength(payload)) => En1997MutationDsl::ChangeFootingLength { id: payload.id.clone(), new_length: payload.new_length },
         En1997Mutation::Footing(FootingMutation::ChangeFootingBaseInclDeg(payload)) => En1997MutationDsl::ChangeFootingBaseInclDeg { id: payload.id.clone(), new_base_inclination_deg: payload.new_base_inclination_deg },
         En1997Mutation::Footing(FootingMutation::ChangeFootingSettlementLimit(payload)) => En1997MutationDsl::ChangeFootingSettlementLimit { id: payload.id.clone(), new_settlement_limit: payload.new_settlement_limit },
+        En1997Mutation::Footing(FootingMutation::ChangeFootingInterface(payload)) => En1997MutationDsl::ChangeFootingInterface { id: payload.id.clone(), friction_deg: payload.friction_deg, reference: payload.reference.clone() },
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseDesignSituation(payload)) => En1997MutationDsl::ChangeLoadCaseDesignSituation { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_design_situation: payload.new_design_situation },
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalPerm(payload)) => En1997MutationDsl::ChangeLoadCaseVerticalPerm { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_vertical_permanent: payload.new_vertical_permanent },
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalVar(payload)) => En1997MutationDsl::ChangeLoadCaseVerticalVar { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_vertical_variable: payload.new_vertical_variable },
@@ -480,6 +483,7 @@ pub fn en1997_mutation_to_dsl(mutation: &En1997Mutation) -> En1997MutationDsl {
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseHorizVariable(payload)) => En1997MutationDsl::ChangeLoadCaseHorizVariable { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_horizontal_variable: payload.new_horizontal_variable },
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(payload)) => En1997MutationDsl::ChangeLoadCaseMomentPermanent { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_moment_permanent: payload.new_moment_permanent },
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentVariable(payload)) => En1997MutationDsl::ChangeLoadCaseMomentVariable { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_moment_variable: payload.new_moment_variable },
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(payload)) => En1997MutationDsl::ChangeLoadCasePrecautions { footing_id: payload.footing_id.clone(), id: payload.id.clone(), reference: payload.reference.clone(), assessment: payload.assessment.clone(), conclusion: payload.conclusion.clone() },
         En1997Mutation::Pile(PileMutation::ChangePilePileType(payload)) => En1997MutationDsl::ChangePilePileType { id: payload.id.clone(), new_pile_type: payload.new_pile_type },
         En1997Mutation::Pile(PileMutation::ChangePileDiameter(payload)) => En1997MutationDsl::ChangePileDiameter { id: payload.id.clone(), new_diameter: payload.new_diameter },
         En1997Mutation::Pile(PileMutation::ChangePileAlphaS(payload)) => En1997MutationDsl::ChangePileAlphaS { id: payload.id.clone(), new_alpha_s: payload.new_alpha_s },
@@ -691,6 +695,7 @@ pub fn en1997_mutation_from_dsl(mutation: En1997MutationDsl) -> En1997Mutation {
         En1997MutationDsl::ChangeFootingLength { id, new_length } => En1997Mutation::Footing(FootingMutation::ChangeFootingLength(change_footing_length::ChangeFootingLength { id, new_length })),
         En1997MutationDsl::ChangeFootingBaseInclDeg { id, new_base_inclination_deg } => En1997Mutation::Footing(FootingMutation::ChangeFootingBaseInclDeg(change_footing_base_incl_deg::ChangeFootingBaseInclDeg { id, new_base_inclination_deg })),
         En1997MutationDsl::ChangeFootingSettlementLimit { id, new_settlement_limit } => En1997Mutation::Footing(FootingMutation::ChangeFootingSettlementLimit(change_footing_settlement_limit::ChangeFootingSettlementLimit { id, new_settlement_limit })),
+        En1997MutationDsl::ChangeFootingInterface { id, friction_deg, reference } => En1997Mutation::Footing(FootingMutation::ChangeFootingInterface(change_footing_interface::ChangeFootingInterface { id, friction_deg, reference })),
         En1997MutationDsl::ChangeLoadCaseDesignSituation { footing_id, id, new_design_situation } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseDesignSituation(change_load_case_design_situation::ChangeLoadCaseDesignSituation { footing_id, id, new_design_situation })),
         En1997MutationDsl::ChangeLoadCaseVerticalPerm { footing_id, id, new_vertical_permanent } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalPerm(change_load_case_vertical_perm::ChangeLoadCaseVerticalPerm { footing_id, id, new_vertical_permanent })),
         En1997MutationDsl::ChangeLoadCaseVerticalVar { footing_id, id, new_vertical_variable } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalVar(change_load_case_vertical_var::ChangeLoadCaseVerticalVar { footing_id, id, new_vertical_variable })),
@@ -698,6 +703,7 @@ pub fn en1997_mutation_from_dsl(mutation: En1997MutationDsl) -> En1997Mutation {
         En1997MutationDsl::ChangeLoadCaseHorizVariable { footing_id, id, new_horizontal_variable } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseHorizVariable(change_load_case_horiz_variable::ChangeLoadCaseHorizVariable { footing_id, id, new_horizontal_variable })),
         En1997MutationDsl::ChangeLoadCaseMomentPermanent { footing_id, id, new_moment_permanent } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent { footing_id, id, new_moment_permanent })),
         En1997MutationDsl::ChangeLoadCaseMomentVariable { footing_id, id, new_moment_variable } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentVariable(change_load_case_moment_variable::ChangeLoadCaseMomentVariable { footing_id, id, new_moment_variable })),
+        En1997MutationDsl::ChangeLoadCasePrecautions { footing_id, id, reference, assessment, conclusion } => En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id, id, reference, assessment, conclusion })),
         En1997MutationDsl::ChangePilePileType { id, new_pile_type } => En1997Mutation::Pile(PileMutation::ChangePilePileType(change_pile_pile_type::ChangePilePileType { id, new_pile_type })),
         En1997MutationDsl::ChangePileDiameter { id, new_diameter } => En1997Mutation::Pile(PileMutation::ChangePileDiameter(change_pile_diameter::ChangePileDiameter { id, new_diameter })),
         En1997MutationDsl::ChangePileAlphaS { id, new_alpha_s } => En1997Mutation::Pile(PileMutation::ChangePileAlphaS(change_pile_alpha_s::ChangePileAlphaS { id, new_alpha_s })),

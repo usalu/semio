@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.cache-gc.image-drain/v1",
+  "title": "The drain of the cache images that must give their host blocks back: which images are queued for an exclusive turn, for how long, and how the answer reads",
+  "definitions": {
+    "Rule": {
+      "description": "EN: `repo cache gc --image-drain` queues one exclusive turn per image that is born and whose drain bound is above zero (the host is below its free-space reserve and the retirement of the image returns blocks), in the order of `partitions`. The turn is queued, so the commands that run finish and later ones wait behind it; it is released at once, because the retirement that follows takes its own turn, and an image whose bound ends first answers `busy`. DE: `repo cache gc --image-drain` stellt pro Image, das geboren ist und dessen Wartegrenze ueber null liegt (der Host liegt unter seiner Reserve an freiem Platz und die Entfernung gibt Bloecke zurueck), einen exklusiven Zug an, in der Reihenfolge von `partitions`. Der Zug ist angestellt, damit laufende Befehle fertig werden und spaetere dahinter warten; er wird sofort freigegeben, weil die folgende Entfernung ihren eigenen Zug nimmt, und ein Image, dessen Grenze zuerst endet, antwortet `busy`.",
+      "const": {
+        "version": 1,
+        "partitions": ["graph", "rust", "products", "dependencies"]
+      }
+    },
+    "Outcome": {
+      "enum": ["drained", "busy", "absent"]
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "images", "plan", "lines"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["partition", "born", "drainMilliseconds", "outcome"],
+            "properties": {
+              "partition": {"type": "string", "minLength": 1},
+              "born": {"type": "boolean"},
+              "drainMilliseconds": {"type": "integer", "minimum": 0},
+              "outcome": {"enum": ["drained", "busy"]}
+            }
+          }
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["partition", "waitMilliseconds"],
+            "properties": {
+              "partition": {"type": "string", "minLength": 1},
+              "waitMilliseconds": {"type": "integer", "minimum": 1}
+            }
+          }
+        },
+        "lines": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "Corpus": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/definitions/Case"}
+    }
+  }
+}

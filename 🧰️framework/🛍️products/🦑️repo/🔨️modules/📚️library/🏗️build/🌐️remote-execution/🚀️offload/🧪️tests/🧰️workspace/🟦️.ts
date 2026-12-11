@@ -29,7 +29,7 @@ export function createTestCheckoutV1(label:string,scratch:string=process.env.SEM
 }
 
 /** 🌡️ A host probe for the capacity decision, built from the sampling fixtures: `critical-pressure-gigabyte-swap` is a machine that must make units wait, `quiet-no-swap` with `roomy` is one with 62 GB free that must not. */
-export function testHostProbeV1(name:"critical-pressure-gigabyte-swap"|"quiet-no-swap",roomy=false){
+export function testHostProbeV1(name:"critical-pressure-gigabyte-swap"|"quiet-no-swap",roomy=false,load:number|null=0.25){
  const row=fixture.darwin.find(candidate=>candidate.name===name)!,vmStat=roomy?row.vmStat.replace(/Pages free:\s+\d+\./u,"Pages free:                                  4000000."):row.vmStat;
- return{platform:"darwin" as const,read:async()=>null,run:async(command:string,args:readonly string[])=>command==="vm_stat"?vmStat:command==="sysctl"&&args.includes("vm.swapusage")?row.swapUsage:command==="sysctl"&&args.includes("kern.memorystatus_vm_pressure_level")?row.pressureLevel:command==="sysctl"?(roomy?"":row.filesTable):""};
+ return{platform:"darwin" as const,load:()=>load,read:async()=>null,run:async(command:string,args:readonly string[])=>command==="vm_stat"?vmStat:command==="sysctl"&&args.includes("vm.swapusage")?row.swapUsage:command==="sysctl"&&args.includes("kern.memorystatus_vm_pressure_level")?row.pressureLevel:command==="sysctl"?(roomy?"":row.filesTable):""};
 }

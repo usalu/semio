@@ -1,0 +1,5 @@
+# DIN V 18599 extended thermal-bridge evidence editor
+
+The Properties panel exposes one bilingual, revision-aware draft for the §6.2.5 correction. The draft records the selected equivalence category, confirmation for bridges outside the correction list, and a source with every correction. Each row accepts signed actual and reference Ψ values, locale-specific decimals and an explicit unlisted value. Saving publishes the complete record in one document edit. Clearing deletes that evidence. The separately entered surcharge stays available as the fallback.
+
+The production Rust draft parser agreed with independent SQLite extraction on 14 bilingual, valid, clear and malformed vectors, including identifiers with pipes and multiline sources. The native editor behavior test checks one event per save or clear and undo from the editor wrapper. The browser suite has two hosted tests for save, the linked assessment result and clear, one per locale. The static route contract passed 10 tests with 133 assertions, and the linked correction follows the zone balance in the building overview. Native and hosted editor results remain pending.

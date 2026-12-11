@@ -10,6 +10,10 @@ extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_norm_vdi3805_model::ManufacturerCatalog;
 
+#[path = "📑️corrected-fields/🦀️.rs"]
+mod corrected_fields;
+pub use corrected_fields::{CorrectedFields, part18_tga_scope, part20_connection_scope, part27_identity_scope, published_record_fields};
+
 //#region 🔖️ComplianceHelpers
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, SubjectRef};
 #[cfg(test)] use semio_s_plugin_norm_compliance::NormError;
@@ -125,7 +129,8 @@ pub fn validate_structure(document: &Vdi3805Snapshot) -> Vec<Diagnostic> {
             if product.sheet.0 == 22 && record.family.has_part22_correction_fields() {
                 continue;
             }
-            if let Some(min) = record_min_fields(record.family.0.as_str()) {
+            let min = if (record.family.0 == "700" && !record_700_projects_title(product.sheet)) || (product.sheet.0 == 21 && record.family.0 == "200") || (product.sheet.0 == 18 && matches!(record.family.0.as_str(), "400" | "710.02" | "710.05" | "710.07" | "710.09" | "710.12" | "710.21" | "710.51" | "710.52" | "710.82")) || (product.sheet.0 == 20 && matches!(record.family.0.as_str(), "300" | "400" | "710.04" | "710.15" | "710.41")) || (product.sheet.0 == 4 && matches!(record.family.0.as_str(), "710.01" | "710.04" | "710.11" | "710.41")) { Some(2) } else { record_min_fields(record.family.0.as_str()) };
+            if let Some(min) = min {
                 if record.fields.len() < min {
                     issues.push(Diagnostic::error(format!("{base}.records[{ri}]"), format!("record {} needs ≥{min} fields, has {}", record.family.0, record.fields.len())));
                 }

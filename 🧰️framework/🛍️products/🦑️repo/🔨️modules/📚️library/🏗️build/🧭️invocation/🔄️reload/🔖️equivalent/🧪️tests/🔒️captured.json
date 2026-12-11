@@ -1,0 +1,22 @@
+[
+  {
+    "name": "captured seal",
+    "policy": "current",
+    "seal": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "live",
+    "policy": "current",
+    "seal": ""
+  },
+  {
+    "name": "fresh live",
+    "policy": "fresh",
+    "seal": ""
+  },
+  {
+    "name": "invalid marker",
+    "policy": "current",
+    "seal": "not-a-seal"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "program": ".cache/rustc-gate/rustc-gate",
+  "coresPerSlot": 2,
+  "estimateMegabytes": 2048,
+  "floorBasisPoints": 2000,
+  "floorMinimumMegabytes": 1536,
+  "floorMaximumMegabytes": 4096,
+  "rampMilliseconds": 250,
+  "pollMinimumMilliseconds": 2,
+  "pollMaximumMilliseconds": 50,
+  "firstProgressMilliseconds": 1000,
+  "progressMilliseconds": 5000,
+  "ticketGraceMilliseconds": 1500
+}

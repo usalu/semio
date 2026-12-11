@@ -49,16 +49,17 @@ impl ArtifactAssembly {
     }
 }
 
-/// ⚙️ One schema capability bound to its artifact-owned executable address.
+/// ⚙️ One schema capability bound to its explicit executable id.
 pub struct ArtifactExecutable {
     pub identity: String,
     pub executable: ArtifactExecutableIdentity,
 }
 
 impl ArtifactExecutable {
-    /// 🧷 Captures a typed artifact executable without exporting its implementation type.
-    pub fn from_function_pointer(identity: impl Into<String>, function: *const ()) -> Self {
-        Self { identity: identity.into(), executable: ArtifactExecutableIdentity::from_function_pointer(function) }
+    /// 🧷 Binds the schema capability to the executable of the same explicit id.
+    pub fn named(identity: impl Into<String>) -> Self {
+        let identity = identity.into();
+        Self { executable: ArtifactExecutableIdentity::named(&identity), identity }
     }
 }
 
@@ -1041,7 +1042,7 @@ pub fn native_codec_executables(schema: &'static str, factories: &[NativeCodecFa
         .iter()
         .map(|factory| {
             let (codec, _) = native_codec_binding(&source, factory)?;
-            Ok(ArtifactExecutable::from_function_pointer(codec.id.clone(), factory.codec as *const ()))
+            Ok(ArtifactExecutable::named(codec.id.clone()))
         })
         .collect()
 }

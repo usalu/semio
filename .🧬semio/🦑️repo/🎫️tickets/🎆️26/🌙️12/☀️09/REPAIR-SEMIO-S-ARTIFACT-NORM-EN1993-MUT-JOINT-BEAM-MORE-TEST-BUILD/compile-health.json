@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-norm-en1993-mut-joint-beam-more",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796810392973,
+ "digest": "968f2cd8ecb4325a",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_norm_en1993_mut_joint_beam_more",
+  "message": "the trait bound `StiffnessClass: serde::Serialize` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔩️joint-beam-more/📦️packages/🦀️rust/../../../🔩️change-joint-assumed-class/🦀️.rs",
+  "line": 9
+ }
+}

@@ -1,0 +1,15 @@
+# Hub Package Read Authority — 2026-12-10
+
+The mounted Hub blob read authenticates a space and content hash through authorized_for_blob and then calls HubState.db PayloadStorage.get. It does not resolve a Layout document link, its revision, an operation, or an active publication. Its DB result is a complete DbIoPages owner, not a retained source exposed to Hub across calls. It cannot safely serve as Package custody authority.
+
+The document WebSocket admits a subject against a document scope and revalidates the live socket grant. It serializes document writes behind the document gate. Neither this admission nor the generic DB ArtifactHandle exposes Layout link identity and publication generation. Holding this gate cannot prove a guest-selected link belongs to a publication; the Layout Store is a separate owner.
+
+The existing PackageReadSession and PackageReadAuthority in Hub stores bind these identities only through a trait that has no production implementation, and read from HubBlobStore, not the DB payload owner. The DB PayloadStorage interface exposes get, contains, len, put and delete but no retained bounded source or delete coordination. The SQLite executor page cursor is internal to one DB get operation and does not provide a Hub-retained lease.
+
+A safe connected route needs an owner-issued capability from the actual Layout publication that binds document, exact link, revision, content address, actor, operation and generations, and a DB-owned bounded source whose lease is coordinated with replacement, deletion and retirement. Both must remain valid while a page is delivered; failure must abort without bytes. Neither a request tuple, a space BlobRead authorization, nor a separately leased HubBlobStore establishes these facts. No route or fabricated authority was added. No test or build was run.
+
+## Follow-up: Live Session and New DB Source
+
+The exact effective link proof is already derived by Layout retained asset original_request from original_link and ParentSource. It borrows the Store snapshot, checks commit authority and pointer identity and emits document, revision, link, address, operation and generations. This proof is held inside the plugin; the Hub document socket does not own it or receive a capability to revalidate it. A Hub-side struct with these values would not be an owner-issued proof, and a document gate does not fence the Layout publication. A real binding must join those owners before adding a route.
+
+The in-progress DbIoPayloadSource is affine and requests release on drop; it records an exact source key and length and bounds reads to a DB page. Its public PayloadStorage methods and backend behavior are still being implemented. A future scoped blob stream must preserve the existing space/hash policy and pre-response BLAKE3 verification, then stream by re-reading that same source; source invalidation, close, disconnect and retirement must be tested before mounting. This is separate from document/link Package authorization. No source or test was changed in this follow-up.

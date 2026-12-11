@@ -7,8 +7,10 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { oracleHostPython, provisionPythonInterpreter, pythonSiteDirectories } from "../../🖥️host/🏗️materialization/🟦️.ts";
+import { join, sep } from "node:path";
+import { toolchainRootsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+import { testCacheRoot } from "../../📦️packages/🟦️typescript/🟦️.ts";
+import { oracleHostPython, provisionPythonInterpreter, pythonInstallPlan, pythonSiteDirectories } from "../../🖥️host/🏗️materialization/🟦️.ts";
 import { CORE_COMPARISON_PROFILES, dependencyEcosystemOf, importProbe, oracleHostModule, oracleHostPackagesFor, oracleLinkedPackages, validateCaseContract, ratchetDependencies, stubSerializerBreaches, subjectHostPackagesFor, testCacheDir, testFilenameForKind, testTaxonomy, caseContractBreaches, isSemioNativeArtifact, isQualifyingOracleKind, nativeSecondImplementationBreaches, oracleRequirementBreaches, QUALIFYING_ORACLE_KINDS, noOracleMisuseBreaches, reimplementationOracleBreaches } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { contributed, exemptAreas, relativeToRepo, repoCases, repoOracleHits, repoRegistry, repoRoot, repoWideBreaches, withTestArtifacts } from "../🧰️repository-scan/🟦️.ts";
 //#endregion 🔌️Adapters
@@ -365,6 +367,9 @@ describe("🧩️ cross-language oracle hosts", () => {
     const { interpreter, problems } = provisionPythonInterpreter(repoRoot, base, [{ implementation: "python", package: "numpy", version: numpyVersion, module: "numpy" }]);
     expect(problems).toEqual([]);
     expect(interpreter).not.toBe(base);
+    expect(interpreter.startsWith(join(toolchainRootsV1(repoRoot).dependencies, "python", "oracle-environments") + sep), `${interpreter} is not in the shared dependencies partition`).toBe(true);
+    expect(interpreter.startsWith(testCacheRoot(repoRoot) + sep), "the oracle environment must never live in a run's evidence").toBe(false);
+    expect(provisionPythonInterpreter(repoRoot, base, [{ implementation: "python", package: "numpy", version: numpyVersion, module: "numpy" }]).interpreter, "a second run reuses the shared environment").toBe(interpreter);
     const [numpyFile, pillowFile, prefix] = read(interpreter, "import numpy, PIL, sys; print(numpy.__file__); print(PIL.__file__); print(sys.prefix)");
     const sites = pythonSiteDirectories(repoRoot, base)!;
     for (const file of [numpyFile!, pillowFile!]) {
@@ -373,6 +378,15 @@ describe("🧩️ cross-language oracle hosts", () => {
     }
     expect(read(interpreter, "import importlib.metadata as meta; print(meta.version('pillow'))")).toEqual([pillowVersion]);
   }), 120_000);
+
+  test("every missing requirement installs in one pip pass constrained by all declared pins, so a transitive dependency never replaces a pinned release", () => {
+    const plan = pythonInstallPlan(["scipy>=1.18.0", "trimesh==4.1.0"], ["trimesh==4.1.0", "numpy==2.5.4", "scipy>=1.18.0"], "/c/constraints.txt");
+    expect(plan.arguments.filter((argument) => argument === "install")).toHaveLength(1);
+    expect(plan.arguments.slice(-2)).toEqual(["scipy>=1.18.0", "trimesh==4.1.0"]);
+    expect(plan.arguments).toContain("--ignore-installed");
+    expect(plan.arguments.slice(plan.arguments.indexOf("--constraint"), plan.arguments.indexOf("--constraint") + 2)).toEqual(["--constraint", "/c/constraints.txt"]);
+    expect(plan.constraints).toBe("numpy==2.5.4\nscipy>=1.18.0\ntrimesh==4.1.0\n");
+  });
 
   test("the import name defaults to the distribution name and is overridable", () => {
     expect(oracleHostModule({ implementation: "python", package: "ply-rs" })).toBe("ply_rs");

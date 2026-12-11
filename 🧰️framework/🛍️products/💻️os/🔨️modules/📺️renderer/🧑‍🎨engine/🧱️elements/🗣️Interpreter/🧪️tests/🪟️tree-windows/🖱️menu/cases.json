@@ -1,0 +1,13 @@
+{
+  "surface": "panel:artifact",
+  "row": "layout-document.page.page-2",
+  "point": {
+    "x": 37,
+    "y": 53
+  },
+  "action": "setActivePage",
+  "args": {
+    "windowId": "preview",
+    "pageId": "page-2"
+  }
+}

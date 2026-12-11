@@ -5,10 +5,12 @@ physical `(x, y, z)` with z the asset's left is left-handed, so points and force
 Member cuts are the moment of the distal loads about the cut point (uniform weight integrated over the distal part); `momentNm` is `M . w`, `momentLateralNm` `M . v`, `torsionNm` `M . u`, shear `-F . v` and `-F . w`.
 """
 import importlib.util
+import json
 import math
 from pathlib import Path
 
 import numpy as np
+from semio_repo_test import Adapter, Outcome
 
 _spec = importlib.util.spec_from_file_location("structure_oracle", Path(__file__).resolve().parents[1] / "🏗️structure-oracle" / "🐍️.py")
 oracle = importlib.util.module_from_spec(_spec)
@@ -144,6 +146,70 @@ def build_all():
 
 def compute_all(doc):
     return {"_tool": "numpy", "_version": oracle.numpy_version(), **{tree["case"]: compute_tree(tree) for tree in doc["trees"]}}
+
+
+def fresh():
+    doc = build_all()
+    values = compute_all(doc)
+    values.pop("_tool")
+    values.pop("_version")
+    stored = json.loads(oracle.fixture_path("🏗️rigid-trees-3d").read_text(encoding="utf8"))["oracle"]["values"]
+    return doc["trees"], values, stored
+
+
+def per_tree(check):
+    trees, values, stored = fresh()
+    return Outcome({tree["case"]: bool(check(tree, values[tree["case"]], stored[tree["case"]])) for tree in trees})
+
+
+def tree_coverage(ctx):
+    trees, _, _ = fresh()
+    if len(trees) < TREES:
+        return Outcome({"trees": False})
+    return per_tree(lambda tree, *_: any(abs(b.get("z", 0.0)) > 0.01 for b in tree["bones"]) and any(abs(b.get("abductionDeg", 0.0)) > 5 for b in tree["bones"]) and any(abs(b.get("twistDeg", 0.0)) > 5 for b in tree["bones"]))
+
+
+def bone_frames(ctx):
+    def check(tree, fresh_values, stored):
+        for bone, f in fresh_values["frames"].items():
+            columns = np.array([f["u"], f["v"], f["w"]])
+            if not np.allclose(columns @ columns.T, np.eye(3), atol=1e-12):
+                return False
+            if not all(oracle.close(f[key], stored["frames"][bone][key]) for key in ("origin", "u", "v", "w")):
+                return False
+        return True
+    return per_tree(check)
+
+
+def root_reaction(ctx):
+    def check(tree, fresh_values, stored):
+        frames = frames_of(tree)
+        weights, authored = pieces(tree, frames)
+        f, m = wrench(weights + authored, np.zeros(3))
+        r = fresh_values["reaction"]
+        scale = 1 + sum(float(np.linalg.norm(force)) + float(np.linalg.norm(couple)) for _, _, force, couple in weights + authored)
+        balanced = max(abs(r["fxN"] + f[0]), abs(r["fyN"] + f[1]), abs(r["fzN"] + f[2]), abs(r["mxNm"] + m[0]), abs(r["myNm"] + m[1]), abs(r["mzNm"] + m[2])) / scale < 1e-9
+        return balanced and oracle.close(fresh_values["reaction"], stored["reaction"])
+    return per_tree(check)
+
+
+def joint_loads(ctx):
+    return per_tree(lambda tree, fresh_values, stored: oracle.close(fresh_values["joints"], stored["joints"]))
+
+
+def member_cuts(ctx):
+    return per_tree(lambda tree, fresh_values, stored: oracle.close(fresh_values["stations"], stored["stations"]))
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("tree-coverage", tree_coverage)
+        .oracle("bone-frames", bone_frames)
+        .oracle("root-reaction", root_reaction)
+        .oracle("joint-loads", joint_loads)
+        .oracle("member-cuts", member_cuts)
+    )
 
 
 if __name__ == "__main__":

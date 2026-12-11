@@ -7,7 +7,7 @@ import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
-import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
+import{FLEET_COLLECT_CLASSES_V1,relieveFleetCollectPressureV1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
 import{collectLeakedImagesV1,decideLeakedImageV1,scanLeakedImagesV1,type LeakedImageFactsV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 import{attachedImagesFromLosetupV1,attachedImagesFromPlistV1,casCollectionOutcomeV1,cacheHostFleetCollectorsV1,imageHoldersFromLsofV1,realFleetCollectorsV1}from"../🔌️real/🟦️.ts";
 import{createCasStoreV1}from"../../🗄️cas/🗃️store/🟦️.ts";
@@ -20,6 +20,7 @@ import ownerVectors from"./🧫️fixtures/owner-observation.json"with{type:"jso
 import previewVectors from"./🧫️fixtures/unreferenced-preview.json"with{type:"json"};
 import previewBlobs from"./🧫️fixtures/unreferenced-blobs.json"with{type:"json"};
 import lockVectors from"./🧫️fixtures/cas-lock-observation.json"with{type:"json"};
+import findingsSchema from"../../🚢️fleet-status/🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"../../🚢️fleet-status/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 import{formatFleetReportV1,formatFleetSummaryV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSummaryV1,type FleetFactsV1}from"../../🚢️fleet-status/🟦️.ts";
 
@@ -656,4 +657,25 @@ test("a request that arrives while the role restarts is left for the next proces
  expect(w.store.io.read("g1-m07",fleetCollectNamesV1.result(asked.id))).toBeUndefined();
  await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
  expect((await w.answer(asked))?.state).toBe("done");
+});
+
+test("a worker below its disk floor collects its cache images on its own, once per cooldown, never while busy, draining or above the floor",async()=>{
+ let free=10*1024**3;const floor=P.cacheImages.floorBytes,ran:string[]=[];
+ const w=world({collectors:{"cache-images":async({dryRun})=>{ran.push(dryRun?"dry":"run");free+=20*1024**3;return{bytes:20*1024**3};}}});
+ const flags={busy:null as string|null,draining:false};
+ const ports={...w.ports("g1-m07"),busy:()=>flags.busy,draining:()=>flags.draining,pressure:()=>({freeBytes:free,floorBytes:floor})},state=createFleetCollectWorkerStateV1();
+ flags.busy="build";expect(await relieveFleetCollectPressureV1(ports,state)).toBe(0);
+ flags.busy=null;flags.draining=true;expect(await relieveFleetCollectPressureV1(ports,state)).toBe(0);
+ flags.draining=false;expect(await pickUpFleetCollectV1(ports,state)).toBe(1);expect(ran).toEqual(["run"]);
+ expect(fleetCollectLastV1(w.store.io.read("g1-m07",P.lastName),NOW)?.state).toBe("done");
+ expect(w.said.some(line=>line.includes("Disk pressure")&&line.includes(" / ")&&line.includes("Platzdruck"))).toBe(true);
+ free=1*1024**3;expect(await relieveFleetCollectPressureV1(ports,state)).toBe(0);
+ w.clock.at+=P.pressure.cooldownMilliseconds;expect(await relieveFleetCollectPressureV1(ports,state)).toBe(1);expect(ran).toEqual(["run","run"]);
+ w.clock.at+=P.pressure.cooldownMilliseconds;free=floor;expect(await relieveFleetCollectPressureV1(ports,state)).toBe(0);expect(ran.length).toBe(2);
+ const quiet={...w.ports("g1-m02")};expect(await relieveFleetCollectPressureV1(quiet,createFleetCollectWorkerStateV1())).toBe(0);
+});
+
+test("the collection floor of a worker equals the disk-low finding of `repo fleet status`",()=>{
+ expect(P.cacheImages.floorBytes).toBe(findingsSchema.definitions.Policy.const.findings.workerDiskLowBytes);
+ expect(P.pressure.classes.every(name=>(FLEET_COLLECT_CLASSES_V1 as readonly string[]).includes(name))).toBe(true);
 });

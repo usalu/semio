@@ -42,6 +42,8 @@ pub struct Iso16757Diff {
     #[state(artifact)]
     pub manufacturer_name: Option<String>,
     #[state(artifact)]
+    pub manufacturer_id: Option<String>,
+    #[state(artifact)]
     pub product_groups: Option<Iso16757ProductGroupsRows>,
     #[state(artifact)]
     pub product_classes: Option<Iso16757ProductClassesRows>,

@@ -7714,6 +7714,7 @@ dependencies = [
  "semio-framework-value-shared-issuance",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
+ "semio-framework-value-testing-effect-bank",
  "serde",
  "serde_json",
 ]

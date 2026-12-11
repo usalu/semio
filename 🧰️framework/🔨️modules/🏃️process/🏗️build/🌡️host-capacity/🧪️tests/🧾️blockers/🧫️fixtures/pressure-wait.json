@@ -1,0 +1,38 @@
+{
+  "host": {
+    "availableMegabytes": 6000,
+    "compressedMegabytes": 2000,
+    "swapUsedMegabytes": 600,
+    "totalMegabytes": 16384,
+    "pressure": "normal"
+  },
+  "memory": {
+    "compressedReclaimBasisPoints": 10000,
+    "pressureCharge": {
+      "compressedBasisPoints": 10000,
+      "swapBasisPoints": 5000,
+      "swapToleratedBasisPoints": 0
+    }
+  },
+  "floor": 1000,
+  "held": 100,
+  "cases": [
+    {
+      "binding": "available",
+      "headroom": 2600,
+      "available": 3700,
+      "budget": 0
+    },
+    {
+      "binding": "budget",
+      "headroom": 1600,
+      "available": 3700,
+      "budget": 1000
+    }
+  ],
+  "lightLane": {
+    "megabytes": 800,
+    "maximumRequestMegabytes": 512
+  },
+  "admissionAvailableWithLane": 2900
+}

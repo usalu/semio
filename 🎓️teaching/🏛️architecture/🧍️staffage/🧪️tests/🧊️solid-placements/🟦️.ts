@@ -1,20 +1,15 @@
-/** 🧊️ Solid placements: front and plan shapes that are revolved (axisymmetric, or elliptic through `lateralScale`) or extruded (laterally prismatic) solids of their bone-local profile, placed with the full bone transform.
- *
- * THE REFERENCE is shapely (🐍️.py) and the hand-computed numbers of the vectors: a 0.45 m by 0.05 m profile on a thigh that hangs down at rest and is turned by 22 degrees in the stride.
+/** 🧊️ Subject of the solid placements: front and plan shapes that are revolved (axisymmetric, or elliptic through `lateralScale`) or extruded (laterally prismatic) solids of their bone-local profile, placed with the full bone transform. Shapely (🐍️.py) is the oracle.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🧊️solid-placements/🔣️.json — the vectors
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, AuthoredRepresentation, Shape } from "../../🧬️schema/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
-import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
-import { python } from "../🧰️support/🐍️.ts";
+import { fixture } from "../🧰️support/🧰️.ts";
 
 type Extent = { minX: number; maxX: number; minY: number; maxY: number };
+type View = "front" | "plan";
 type Vectors = {
   asset: string;
   scale: number;
@@ -31,12 +26,14 @@ const key = String(vectors.scale) as keyof Asset["representations"];
 const authored = sample.representations[key] as AuthoredRepresentation;
 const patched: Asset = { ...sample, representations: { ...sample.representations, [key]: { ...authored, geometry: { ...authored.geometry, ...vectors.shapes } } } as Asset["representations"] };
 const toleranceFor = (id: string): number => (id.endsWith("crown") ? vectors.ovalToleranceM : vectors.toleranceM);
+const EDGES = ["minX", "maxX", "minY", "maxY"] as const;
+const VIEWS: readonly View[] = ["front", "plan"];
 
-function measured(pose: string): Record<"front" | "plan", Record<string, Extent>> {
+function measured(pose: string): Record<View, Record<string, Extent>> {
   const state = evaluate(patched, { kind: "pose", pose }, { kind: "scale", scale: { denominator: vectors.scale } });
   const origin = state.bones.pelvis!.origin;
   const out = { front: {} as Record<string, Extent>, plan: {} as Record<string, Extent> };
-  for (const view of ["front", "plan"] as const)
+  for (const view of VIEWS)
     for (const id of vectors.shapes[view].map((shape) => shape.id)) {
       const points = state.shapes[view].find((evaluated) => evaluated.shape.id === id)!.rings.flat();
       const xs = points.map((p) => p.x - (view === "plan" ? origin.x : 0));
@@ -46,30 +43,36 @@ function measured(pose: string): Record<"front" | "plan", Record<string, Extent>
   return out;
 }
 
-const expectExtent = (label: string, actual: Extent, expected: Extent, tolerance: number): void => {
-  for (const edge of ["minX", "maxX", "minY", "maxY"] as const) expect(Math.abs(actual[edge] - expected[edge]), `${label} ${edge}`).toBeLessThanOrEqual(tolerance);
-};
+const within = (actual: Extent, expected: Extent, tolerance: number): boolean => EDGES.every((edge) => Math.abs(actual[edge] - expected[edge]) <= tolerance);
+const ratio = (value: number): number => Math.round(value * 1000) / 1000;
+const width = (extent: Extent): number => extent.maxX - extent.minX;
 
-describe("🧊️ revolved and extruded front and plan shapes", () => {
-  for (const c of vectors.cases)
-    it(c.name, () => {
-      const found = measured(c.pose);
-      for (const view of ["front", "plan"] as const) for (const [id, extent] of Object.entries(c[view])) expectExtent(`${view} ${id}`, found[view][id]!, extent, toleranceFor(id));
-    });
-
-  it("equals the solids that shapely builds from the rotated profile", { timeout: 300_000 }, () => {
-    requireTool("uv");
-    const directory = mkdtempSync(join(tmpdir(), "staffage-solids-"));
-    try {
-      const input = join(directory, "input.json");
-      writeFileSync(input, JSON.stringify({ shapes: vectors.shapes, bones: vectors.bones, cases: vectors.cases }));
-      const reference = JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🧊️solid-placements/🐍️.py"), "geometry", [input])) as Record<string, Record<"front" | "plan", Record<string, Extent>>>;
-      for (const c of vectors.cases) {
-        const found = measured(c.pose);
-        for (const view of ["front", "plan"] as const) for (const [id, extent] of Object.entries(found[view])) expectExtent(`${c.pose} ${view} ${id} (shapely)`, extent, reference[c.pose]![view][id]!, vectors.ovalToleranceM);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "hand-computed-vectors": {
+      subject: () => ({
+        projection: vectors.cases.flatMap((c) => {
+          const found = measured(c.pose);
+          return VIEWS.flatMap((view) => Object.entries(c[view]).map(([id, extent]) => ({ pose: c.pose, view, id, withinTolerance: within(found[view][id]!, extent, toleranceFor(id)) })));
+        }),
+      }),
+    },
+    "elliptic-revolution": {
+      subject: () => ({
+        projection: vectors.cases.map((c) => {
+          const found = measured(c.pose);
+          return {
+            pose: c.pose,
+            frontWidthRatio: ratio(width(found.front.oval!) / width(found.front.canopy!)),
+            halfDistanceRatio: ratio(found.front["oval-half"]!.minX / found.front.half!.minX),
+            planSideReachRatio: ratio((found.plan["oval-crown"]!.maxY - found.plan["oval-crown"]!.minY) / (found.plan.crown!.maxY - found.plan.crown!.minY)),
+          };
+        }),
+      }),
+    },
+    "shapely-extents": {
+      subject: () => ({ projection: Object.fromEntries(vectors.cases.map((c) => [c.pose, measured(c.pose)])) }),
+    },
+  },
 });

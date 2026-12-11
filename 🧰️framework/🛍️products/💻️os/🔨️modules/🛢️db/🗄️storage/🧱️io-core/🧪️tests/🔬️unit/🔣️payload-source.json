@@ -1,0 +1,59 @@
+{
+  "maximumPageBytes": 16384,
+  "ranges": [
+    [
+      "empty",
+      0,
+      0,
+      0,
+      true
+    ],
+    [
+      "at-end",
+      9,
+      9,
+      0,
+      true
+    ],
+    [
+      "last-byte",
+      9,
+      8,
+      1,
+      true
+    ],
+    [
+      "past-end",
+      9,
+      9,
+      1,
+      false
+    ],
+    [
+      "at-limit",
+      32768,
+      4096,
+      16384,
+      true
+    ],
+    [
+      "over-limit",
+      32768,
+      4096,
+      16385,
+      false
+    ],
+    [
+      "past-start",
+      9,
+      10,
+      0,
+      false
+    ]
+  ],
+  "generationCases": [
+    1,
+    2,
+    3
+  ]
+}

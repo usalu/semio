@@ -1,0 +1,29 @@
+{
+  "valid": [
+    "",
+    "fill",
+    "false",
+    "🌿️ Farben",
+    "abc&amp;d",
+    "&lt;&gt;&quot;&apos;&amp;",
+    "R&#x1F33F;T&#65;W&#x0416;",
+    "already &amp;amp; stable",
+    "é&#00000000000000000097;🌿"
+  ],
+  "invalid": [
+    "&",
+    "é &amp",
+    "&bad;",
+    "&#XX;",
+    "&#x7Q;",
+    "&#xD800;",
+    "&#4294967296;",
+    "&&amp;"
+  ],
+  "extensions": [
+    {
+      "source": "R&#x1F33F;T&#65;W&#X0416;",
+      "decoded": "R🌿TAWЖ"
+    }
+  ]
+}

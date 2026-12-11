@@ -3,10 +3,24 @@ import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { VIEWPORT } from "./apps.mjs";
 import { activateGuestTrace } from "./guest-trace.mjs";
-import { CAMERA_JANK_MS, CAMERA_LONG_TASK_MS } from "./budgets.mjs";
+import { CAMERA_LONG_TASK_MS, CAMERA_P95_MS, CAMERA_STALL_MS } from "./budgets.mjs";
 import { camLatency, installCamProbe, zoomEffect, zoomReturn } from "./cam-probe.mjs";
 
 const SIDE = ["Results", "History", "Settings", "Command", "Display", "Marketplace", "Tasks", "Chat"];
+
+/** 🔬 In-page selection probe (context init script): the inspection tree text is watched by a MutationObserver, so the time a selection is first visible comes from the page's own clock and never from Playwright round trips or predicate polling. `window.__sel.arm()` snapshots the tree; `read()` returns `{down, up, shown}` in `performance.now()` ms. */
+export function installSelProbe() {
+  const S = window.__sel = { down: 0, up: 0, shown: 0, base: "", armed: false };
+  const tree = () => { const all = document.querySelectorAll('[id="framework.panelTab.framework.panel.inspection"] [role=tree]'); return all.length ? all[all.length - 1] : null; };
+  const text = () => (tree()?.innerText ?? "").replace(/[\r\n]+/g, " | ");
+  const picked = t => t.trim() !== "" && (/\d+\s+selected/i.test(t) || /\bID\s+(?:\|\s*)?\S+/.test(t) || !/Schema/i.test(t));
+  const check = () => { if (!S.armed || S.shown || !S.up) return; const t = text(); if (t !== S.base && picked(t)) S.shown = performance.now(); };
+  new MutationObserver(check).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  addEventListener("pointerdown", e => { if (S.armed && !S.down) S.down = e.timeStamp; }, true);
+  addEventListener("pointerup", e => { if (S.armed && !S.up) { S.up = e.timeStamp; setTimeout(check, 0); } }, true);
+  S.arm = () => { S.down = 0; S.up = 0; S.shown = 0; S.base = text(); S.armed = true; };
+  S.read = () => ({ down: S.down, up: S.up, shown: S.shown });
+}
 export class BootHang extends Error {}
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const HOVER_MS = Number(process.env.MATRIX_HOVER_MS ?? 400);
@@ -29,6 +43,7 @@ export class Ctx {
     this.context = await this.browser.newContext({ locale: "en-US", viewport: VIEWPORT, acceptDownloads: true });
     await this.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(this.app.url).origin }).catch(() => {});
     await this.context.addInitScript(installCamProbe);
+    await this.context.addInitScript(installSelProbe);
     const page = this.page = await this.context.newPage();
     if (process.env.FEM_GUEST_TRACE === "1") await activateGuestTrace(page);
     page.on("console", m => this.logs.push({ t: Date.now(), type: m.type(), text: m.text().slice(0, 600) }));
@@ -402,10 +417,11 @@ export class Ctx {
   async pickAt(spec, { mod, re = spec.re, differs = false, lat = false } = {}) {
     const [x, y] = spec.at; const was = differs ? (await this.selIds()).join(",") : null;
     for (const [dx, dy] of [[0, 0], [3, 0], [-3, 0], [0, 3], [6, 6]]) {
+      await this.page.evaluate(() => window.__sel?.arm()).catch(() => {});
       const tc = await this.hoverClick(x + dx, y + dy, { mod });
       const ok = async () => { const ids = await this.selIds(); const s = await this.selection(); return !s.summary && (!re || (s.id ? re.test(s.id) : true)) && s.n >= 1 && ids.length >= 1 && (was === null || ids.join(",") !== was); };
       const ms = await this.until(ok, 16000, 40);
-      if (ms >= 0) { const e = Date.now() - tc; if (lat) this.lat(e); return { ok: true, ms, effectMs: e, at: [x + dx, y + dy] }; }
+      if (ms >= 0) { const harnessMs = Date.now() - tc, r = await this.page.evaluate(() => window.__sel?.read()).catch(() => null), real = r?.shown && r.up ? Math.round(r.shown - r.up) : null, e = real ?? harnessMs; if (lat) this.lat(e); return { ok: true, ms, effectMs: e, harnessMs, downToShownMs: r?.shown && r.down ? Math.round(r.shown - r.down) : null, at: [x + dx, y + dy] }; }
     }
     return { ok: false, at: [x, y] };
   }
@@ -443,11 +459,11 @@ export class Ctx {
     const fwd = (await this.diffShots(i0, i1)).n, back = (await this.diffShots(i0, i2)).n;
     return { fx, cam, smooth, fwd, back, s0, s1, s2, shift: [s1.cx - s0.cx, s1.cy - s0.cy], backShift: Math.hypot(s2.cx - s0.cx, s2.cy - s0.cy) };
   }
-  smoothEnough(m) { return !m.smooth || (m.smooth.max <= CAMERA_JANK_MS && m.smooth.longest <= CAMERA_LONG_TASK_MS); }
+  smoothEnough(m) { return !m.smooth || (m.smooth.p95 <= CAMERA_P95_MS && m.smooth.max <= CAMERA_STALL_MS && m.smooth.appLongest <= CAMERA_LONG_TASK_MS); }
   async turnsDuring(fn) { const read = () => this.page.evaluate(() => window.__cam.turns), before = await read(); await fn(); return (await read()) - before; }
   camText(m) {
     const c = m.cam, k = m.smooth;
-    return `first change after ${m.fx} ms${c ? ` (in page: draw submitted after ${c.submitMs.toFixed(0)} ms, next frame at ${c.frameMs.toFixed(0)} ms)` : " (image probe)"}${k ? `; frames p50 ${k.p50.toFixed(0)} p95 ${k.p95.toFixed(0)} max ${k.max.toFixed(0)} ms, ${k.longTasks} long tasks` : ""}`;
+    return `first change after ${m.fx} ms${c ? ` (in page: draw submitted after ${c.submitMs.toFixed(0)} ms, next frame at ${c.frameMs.toFixed(0)} ms)` : " (image probe)"}${k ? `; frames p50 ${k.p50.toFixed(0)} p95 ${k.p95.toFixed(0)} max ${k.max.toFixed(0)} ms, ${k.longTasks} long tasks, app script ${k.appLongest.toFixed(0)} ms max` : ""}`;
   }
   orbitVerdict(m) {
     return { pass: m.fx >= 0 && this.smoothEnough(m) && m.fwd >= 500 && m.back <= m.fwd * 0.35, text: `${this.camText(m)}; image changed ${m.fwd} px, reversing leaves ${m.back} px (${m.fwd ? Math.round(100 * m.back / m.fwd) : "-"}%)` };
@@ -470,17 +486,17 @@ export class Ctx {
       return { n, cx: n ? mx : null, cy: n ? my : null, rms: n ? Math.sqrt(Math.max(0, sxx / n - mx * mx) + Math.max(0, syy / n - my * my)) : null, bbox: n ? [minx, miny, maxx, maxy] : null, run: best, colors: colors.size, width, height };
     }, { png, rule });
   }
-  async diffShots(a64, b64) {
-    return this.page.evaluate(async ({ a64, b64 }) => {
+  async diffShots(a64, b64, maxY = 1e9) {
+    return this.page.evaluate(async ({ a64, b64, maxY }) => {
       const load = async p => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${p}`)).blob()); const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext("2d"); cx.drawImage(bmp, 0, 0); return cx.getImageData(0, 0, bmp.width, bmp.height); };
       const A = await load(a64), B = await load(b64); const pts = [];
-      for (let y = 0; y < A.height; y++) for (let x = 0; x < A.width; x++) { const i = (y * A.width + x) * 4; if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 90) pts.push([x, y]); }
+      for (let y = 0; y < Math.min(A.height, maxY); y++) for (let x = 0; x < A.width; x++) { const i = (y * A.width + x) * 4; if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 90) pts.push([x, y]); }
       if (!pts.length) return { n: 0 };
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       const right = pts.reduce((m, p) => p[0] > m[0] ? p : m, pts[0]), bottom = pts.reduce((m, p) => p[1] > m[1] ? p : m, pts[0]), top = pts.reduce((m, p) => p[1] < m[1] ? p : m, pts[0]);
       const quad = pts.filter(p => p[0] > cx && p[1] < cy); const q = quad.length ? quad[Math.floor(quad.length / 2)] : pts[0];
       return { n: pts.length, cx, cy, right, bottom, top, quad: q };
-    }, { a64, b64 });
+    }, { a64, b64, maxY });
   }
   async handleOf(option, clip = this.app.modelClip) {
     const box = this.page.getByRole("checkbox", { name: option, exact: true }).first();
@@ -611,7 +627,9 @@ export class Ctx {
     if (await has()) return true;
     if (win === "model" && (await this.paletteOpen())) return false;
     await this.tap(panel.getByRole("button", { name: /^Actions/ }).first(), 8000);
-    return (await this.until(has, 4000, 200)) >= 0;
+    const rendered = async () => (await has()) || (await panel.getByRole("button", { name: /^Clear Selection$|^Select All$/ }).count()) > 0;
+    await this.until(rendered, 4000, 100);
+    return has();
   }
   async commandRow(label, verb) {
     await this.panel("Command", true);
@@ -628,7 +646,7 @@ export class Ctx {
         const tab = this.page.locator(`[id="${c}"]`).first();
         if (!(await tab.count())) continue;
         await tab.click({ timeout: 3000 }).catch(() => {});
-        await this.until(offered, 1500, 150);
+        let last = -1; await this.until(async () => { if (await offered()) return true; const n = await this.page.locator('[id^="command."][role="treeitem"]').count(); const settled = n > 0 && n === last; last = n; return settled; }, 1500, 100);
       }
       if (await rows().count()) { this.commandCategory = c; await this.revealCommandList(rows().first()); return rows().first().getAttribute("id"); }
       const form = await formRow(); if (form) { this.commandCategory = c; return form; }
@@ -705,7 +723,7 @@ export class Ctx {
     if (hasForm) {
       const ex = this.execLoc(id); const dis = await ex.getAttribute("aria-disabled");
       if (dis === "true") { note.push("execute disabled"); await this.until(async () => (await ex.getAttribute("aria-disabled")) !== "true", 8000, 60); }
-      await ex.click({ timeout: 8000 });
+      this.execAt = Date.now(); await ex.click({ timeout: 8000 });
     }
     if (surf.kind === "command") { const tc = Date.now(); await this.panel("Command", false).catch(() => {}); if (restore) await this.panel(restore, true).catch(() => {}); closeMs = Date.now() - tc; }
     let ok = true, why = "", effectMs;

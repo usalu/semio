@@ -290,6 +290,18 @@ test("old unheld snapshots are pruned, held and young ones stay",scratch(async d
  expect(existsSync(join(base,"held"))).toBe(true);expect(existsSync(join(base,"young"))).toBe(true);expect(existsSync(join(base,"old"))).toBe(false);expect(existsSync(join(base,policy.incremental.lane))).toBe(true);
 }));
 
+test("a pruned lane is retired in constant time: its name is free at once, the tree is deleted by a detached process, and the command that pruned does not wait for it",scratch(async directory=>{
+ const base=join(directory,"base");
+ for(let index=0;index<300;index++)write(base,`old/d${index%10}/f${index}`,"1");
+ write(base,"old.manifest.json","{}");
+ const old=new Date(Date.now()-48*3600_000);utimesSync(join(base,"old.manifest.json"),old,old);
+ expect(await snapshotPruneV1(base,Date.now())).toEqual(["old"]);
+ expect(existsSync(join(base,"old")),"the name is free immediately").toBe(false);
+ const gone=()=>!readdirSync(base).some(name=>name.startsWith(".retire-"));
+ for(let waited=0;waited<150&&!gone();waited++)await new Promise(done=>setTimeout(done,100));
+ expect(gone(),"the detached process removed the retired tree").toBe(true);
+}));
+
 const entry=`import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 const text=()=>readFileSync(join(process.cwd(),"a","x.ts"),"utf8");
@@ -619,3 +631,31 @@ test("the snapshot base and the machine state root are excluded from Spotlight o
  expect(snapshotMachineStateUnindexedV1(join(directory,"live"))).toBe(process.platform==="darwin");
  expect(existsSync(join(machinePathV1(join(directory,"live"),".cache"),marker))).toBe(process.platform==="darwin");
 }));
+
+test("a file that never rests is copied a bounded number of times, kept at its latest complete version and recorded, and the capture does not list the whole tree again",scratch(async directory=>{
+ const root=live(directory);let counter=0,copies=0,listed=0;
+ const receipt=await snapshotCaptureV1({root,lane:"churn"},ports(directory,{afterCopy:(path:string)=>{if(path==="🧰️framework/a/x.ts"){copies++;write(root,path,`export const x=${100+ ++counter};\n`);}},beforeRound:()=>{listed++;}}));
+ expect(copies).toBe(policy.capture.maximumRounds*policy.capture.fileRetries);
+ expect(receipt.consistent).toBe(false);
+ expect(receipt.moved).toEqual(["🧰️framework/a/x.ts"]);
+ expect(read(receipt.snapshotRoot,"🧰️framework/a/x.ts")).toMatch(/^export const x=1\d\d;\n$/u);
+ expect(existsSync(join(receipt.snapshotRoot,"🧰️framework/a/y.ts"))).toBe(true);
+ expect(readdirSync(join(receipt.snapshotRoot,"🧰️framework/a")).filter(name=>name.includes(".snapshot-"))).toEqual([]);
+ expect(validateSnapshotReceiptV1(receipt)).toEqual([]);
+}));
+
+test("files born after the first listing are not chased: the cut is the listing and later rounds look only at what was copied",scratch(async directory=>{
+ const root=live(directory);let born=false;
+ const receipt=await snapshotCaptureV1({root,lane:"cut"},ports(directory,{afterCopy:()=>{if(!born){born=true;write(root,"🧰️framework/a/late.ts","export const late=1;\n");}}}));
+ expect(receipt.consistent).toBe(true);
+ expect(existsSync(join(receipt.snapshotRoot,"🧰️framework/a/late.ts"))).toBe(false);
+ const next=await snapshotCaptureV1({root,lane:"cut"},ports(directory));
+ expect(read(next.snapshotRoot,"🧰️framework/a/late.ts")).toBe("export const late=1;\n");
+}));
+
+test("the wait texts name their typed reason in both languages",()=>{
+ for(const key of ["wait.base-queue","wait.file-churn"] as const){
+  expect(texts.messages[key].en).toContain(key.slice("wait.".length));
+  expect(texts.messages[key].de).toContain(key.slice("wait.".length));
+ }
+});

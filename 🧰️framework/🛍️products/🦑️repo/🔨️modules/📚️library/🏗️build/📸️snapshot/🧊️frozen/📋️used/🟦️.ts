@@ -2,6 +2,8 @@ import {existsSync,readFileSync,statSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {resolveTypecheckPathsV1} from "../../../🔬️typecheck/🟦️.ts";
 import {VERDICT_REUSE_FILE_SYSTEM_V1,VERDICT_REUSE_POLICY_V1,importClosureOfFileV1,memberDirectoryOfTestV1} from "../../../🔁️verdict-reuse/🟦️.ts";
+import testFileRules from "../../../🔬️test-file/🔣️.json" with {type:"json"};
+import {testFileVitestDeclarationsV1} from "../../../🔬️test-file/🧪️vitest/📍️declarations/🟦️.ts";
 import {landBareResolverV1} from "../../../🚉️land/🧭️resolver/🟦️.ts";
 import {manifestClosureV1} from "../../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts";
 import type {EditHealthScopeV1} from "../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts";
@@ -28,6 +30,15 @@ export function snapshotScopeOfOperationV1(request:Readonly<{root:string;cwd:str
    for(const path of importClosureOfFileV1(file,request.root,ports,policy).files)used.add(slash(relative(request.root,path)));
    const member=relative(request.root,memberDirectoryOfTestV1(file,policy));
    if(member!==""&&!member.startsWith("..")&&!isAbsolute(member))directories.add(slash(member));
+   try{for(const declaration of testFileVitestDeclarationsV1(request.root,slash(relative(request.root,file)),testFileRules as never,new Map(),true)){
+    used.add(slash(declaration.project+"/"+testFileRules.vitest.projectFile));
+    for(const config of declaration.configs){
+     const path=resolve(request.root,declaration.project,config);
+     if(!existsSync(path))continue;
+     used.add(slash(relative(request.root,path)));
+     for(const imported of importClosureOfFileV1(path,request.root,ports,policy).files)used.add(slash(relative(request.root,imported)));
+    }
+   }}catch{}
   }
  }
  if(command==="cargo"){
@@ -76,22 +87,23 @@ function editHealthTestScopeV1(request:Readonly<{root:string;cwd:string;operatio
  }
  if(files.length===0)return undefined;
  const ports={...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([request.root])},policy={...VERDICT_REUSE_POLICY_V1,maximumClosureFiles:Number.MAX_SAFE_INTEGER};
- const used=new Set<string>(),directories=new Set<string>();
+ const used=new Set<string>(),directories=new Set<string>();let exact=true;
  for(const file of files){
   const closure=importClosureOfFileV1(file,request.root,ports,policy);
-  if(closure.unresolved.length>0||closure.truncated)return undefined;
+  if(closure.unresolved.length>0||closure.truncated)exact=false;
   for(const path of [file,...closure.files]){
    const local=inside(request.root,path);
    if(local===undefined)return undefined;
-   try{if(dynamicImport.test(readFileSync(path,"utf8")))return undefined;}catch{return undefined;}
+   try{if(dynamicImport.test(readFileSync(path,"utf8")))exact=false;}catch{return undefined;}
    used.add(local);
   }
   const member=inside(request.root,memberDirectoryOfTestV1(file,policy));
   if(member===undefined)return undefined;
   directories.add(member);
  }
+ if(!exact)for(const local of used){const member=inside(request.root,memberDirectoryOfTestV1(resolve(request.root,local),policy));if(member!==undefined)directories.add(member);}
  const order=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
- return {version:1,proof:"named-tests",lanes:{typescript:{files:[...used].sort(order),directories:[...directories].sort(order)}}};
+ return {version:1,proof:exact?"named-tests":"named-tests-widened",lanes:{typescript:{files:[...used].sort(order),directories:[...directories].sort(order)}}};
 }
 
 /** 🦀️ Skips the outer switches and options of a cargo command line and names its subcommand and the index of its first argument (undefined for a switch it does not know). */

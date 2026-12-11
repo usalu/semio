@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/native-build/image-drain/v1",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "description": "EN: An image that has to be stretched but is never idle is drained: it is marked draining, new lane acquisitions spill into shards, running builds finish, and the moment nothing runs below it the image is detached, stretched and attached again. A drain is bounded: past drainMaximumSeconds it is given up and the spill goes on for cooldownSeconds before the next try. DE: Ein Image, das gestreckt werden muss, aber nie ruht, wird geleert: es wird als draining markiert, neue Lane-Zuteilungen weichen auf Shards aus, laufende Builds enden, und sobald nichts mehr darunter läuft, wird das Image abgehängt, gestreckt und wieder angehängt. Ein Drain ist begrenzt: nach drainMaximumSeconds wird er aufgegeben, und das Ausweichen läuft cooldownSeconds weiter bis zum nächsten Versuch.",
+        "file": "draining.json",
+        "drainMaximumSeconds": 900,
+        "cooldownSeconds": 900,
+        "wantBelowFreeBytes": 17179869184
+      }
+    },
+    "State": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "sinceMs"],
+      "properties": {
+        "phase": {"enum": ["draining", "cooldown"]},
+        "sinceMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "nowMs", "wantsGrow", "running"],
+      "properties": {
+        "state": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/State"}]},
+        "nowMs": {"type": "integer", "minimum": 0},
+        "wantsGrow": {"type": "boolean"},
+        "running": {"type": "boolean"}
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "input", "expect"],
+      "properties": {
+        "name": {"type": "string"},
+        "input": {"$ref": "#/definitions/Input"},
+        "expect": {"enum": ["none", "start", "wait", "grow", "clear", "give-up", "cooldown"]}
+      }
+    }
+  }
+}

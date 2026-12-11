@@ -1,0 +1,74 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
+index 8582de80148..180be103442 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
+@@ -4,6 +4,7 @@
+     { "id": "reliability", "windows": ["reliability", "properties", "diagrams", "checks", "viewport", "outliner"], "signature": ["reliability"] },
+     { "id": "fatigue", "windows": ["fatigue", "properties", "outliner", "diagrams", "viewport", "checks"], "signature": ["fatigue"] }
+   ],
++  "matrixBudget": { "maximumNodes": 128, "additionalVariables": 8, "example": "high-consequence-office", "actions": ["Q-office", "Q-partition", "Q-snow"] },
+   "signatureBodies": {
+     "actions": "norm.en1990.play.actions",
+     "combination-matrix": "norm.en1990.play.combination-matrix",
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+index 086bc686651..f41b6518bd1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -92,3 +92,57 @@ fn the_app_definition_and_the_shell_hook_agree_with_the_workspace() {
+ fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+ }
++
++#[test]
++fn the_office_combination_matrix_fits_the_retained_surface_budget() {
++    let (_, fixture) = expected();
++    let document = semio_s_artifact_norm_en1990_examples::high_consequence_office::reference_snapshot();
++    assert_eq!(document.project_id, fixture["matrixBudget"]["example"].as_str().unwrap());
++    for locale in [Locale::En, Locale::De] {
++        for controller in [Some(crate::CONTROLLER_ID), None] {
++            let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
++            let report = semio_s_artifact_norm_en1990_inferences::live::responsive(&document, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &live()).0;
++            let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
++            let node = handcrafted::render(BODY_MATRIX, &Cx { controller, locale }, &document, &report, &TreeWindows::for_body(&view, BODY_MATRIX)).expect("matrix renders");
++            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("matrix projection");
++            let tree: serde_json::Value = serde_json::from_str(&text).expect("matrix JSON");
++            fn count(node: &serde_json::Value) -> usize { 1 + node["children"].as_array().unwrap().iter().map(count).sum::<usize>() }
++            let count = count(&tree);
++            assert!(count <= fixture["matrixBudget"]["maximumNodes"].as_u64().unwrap() as usize, "{locale:?} controller={controller:?}: {count} nodes");
++            fn find_tree(node: &serde_json::Value) -> Option<&serde_json::Value> {
++                if node["component"]["type"] == "tree" { return Some(node); }
++                node["children"].as_array()?.iter().find_map(find_tree)
++            }
++            let sections = find_tree(&tree).expect("matrix tree")["children"].as_array().unwrap();
++            assert!(sections.iter().all(|section| section["component"]["type"] == "treeSection"));
++            let rows: Vec<_> = sections.iter().flat_map(|section| section["children"].as_array().unwrap()).collect();
++            assert!(!rows.is_empty() && rows.iter().all(|row| row["component"]["type"] == "treeItem"), "the host renders section children as rows");
++            for action in fixture["matrixBudget"]["actions"].as_array().unwrap() { assert!(text.contains(action.as_str().unwrap())); }
++            if controller.is_some() { assert!(text.contains("insertItem") && text.contains("factorOverrides")); }
++        }
++    }
++}
++
++#[test]
++fn the_matrix_windows_late_action_factors_within_the_same_budget() {
++    let (_, fixture) = expected();
++    let mut document = semio_s_artifact_norm_en1990_examples::high_consequence_office::reference_snapshot();
++    let extra = fixture["matrixBudget"]["additionalVariables"].as_u64().unwrap() as usize;
++    for index in 0..extra {
++        let mut action = document.variables[0].clone();
++        action.id = format!("Q-stress-{index}");
++        document.variables.push(action);
++    }
++    let offset = 2 + (document.variables.len() - 1) * 8;
++    let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
++    let report = semio_s_artifact_norm_en1990_inferences::live::responsive(&document, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &live()).0;
++    let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
++    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: BODY_MATRIX.into(), node_key: "matrix.factors.rows".into(), open: Some(true), offset: offset as u32, rows: 8 });
++    let node = handcrafted::render(BODY_MATRIX, &Cx { controller: Some(crate::CONTROLLER_ID), locale: Locale::En }, &document, &report, &TreeWindows::for_body(&view, BODY_MATRIX)).expect("paged matrix renders");
++    let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("matrix projection");
++    let tree: serde_json::Value = serde_json::from_str(&text).expect("matrix JSON");
++    fn count(node: &serde_json::Value) -> usize { 1 + node["children"].as_array().unwrap().iter().map(count).sum::<usize>() }
++    assert!(count(&tree) <= fixture["matrixBudget"]["maximumNodes"].as_u64().unwrap() as usize);
++    assert!(text.contains(&format!("Q-stress-{}", extra - 1)), "the requested late action remains reachable");
++    assert!(text.contains("factorOverrides") && text.contains("insertItem"));
++}

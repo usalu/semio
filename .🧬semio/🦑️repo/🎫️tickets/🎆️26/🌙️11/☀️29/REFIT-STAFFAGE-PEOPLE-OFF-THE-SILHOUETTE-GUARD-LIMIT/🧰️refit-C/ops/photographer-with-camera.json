@@ -1,0 +1,13 @@
+[
+  {"op": "loft", "scale": "50", "solid": "trousers-seat"},
+  {"op": "loft", "scale": "100", "solid": "trousers-seat"},
+  {"op": "loft", "scale": "200", "solid": "trousers-seat"},
+  {"op": "loft", "scale": "100", "solid": "jacket-skirt"},
+  {"op": "loft", "scale": "200", "solid": "jacket-skirt"},
+  {"op": "loft", "scale": "100", "solid": "shank-r"},
+  {"op": "loft", "scale": "500", "solid": "shank-r"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "After the crouch was corrected, drawn as the lofts of their body solids, one definition for the three views: trousers-seat.", "de": "Nach der Korrektur der Hocke als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: trousers-seat."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "After the crouch was corrected, drawn as the lofts of their body solids, one definition for the three views: trousers-seat, jacket-skirt, shank-r.", "de": "Nach der Korrektur der Hocke als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: trousers-seat, jacket-skirt, shank-r."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "After the crouch was corrected, drawn as the lofts of their body solids, one definition for the three views: trousers-seat, jacket-skirt.", "de": "Nach der Korrektur der Hocke als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: trousers-seat, jacket-skirt."},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "After the crouch was corrected, drawn as the lofts of their body solids, one definition for the three views: shank-r.", "de": "Nach der Korrektur der Hocke als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-r."}
+]

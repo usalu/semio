@@ -1,0 +1,34 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { stripTypeScriptTypes } = require("node:module");
+const source = fs.readFileSync(process.argv[2], "utf8");
+const registry = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+const read = name => {
+  const offset = source.indexOf("export function " + name + "(");
+  assert.notEqual(offset, -1, name);
+  return source.slice(offset, source.indexOf("\n}", offset) + 2).replace("export ", "");
+};
+const names = ["trustedBootstrapDescriptorKindsV1", "trustedBootstrapSelectionFindingsV1"];
+const functions = stripTypeScriptTypes(names.map(read).join("\n"));
+const [kinds, findings] = new Function(functions + "\nreturn [" + names.join(",") + "];")();
+const openPackage = id => {
+  const encoded = Array.from(source.matchAll(/Object\.freeze\(\{ pluginId: "([^"]+)", ([^\r\n]+?opensDocuments: (?:true|false)) \}\)/gu)).find(row => row[1] === id);
+  assert.ok(encoded, id);
+  const spec = new Function("return ({ pluginId:" + JSON.stringify(id) + "," + encoded[2] + "});")();
+  const component = registry.find(row => row.pluginId === id);
+  assert.ok(component?.cratePath, id);
+  const descriptor = JSON.parse(fs.readFileSync(path.join(component.cratePath, "..", "..", "🔣️.json"), "utf8"));
+  return { ...spec, linkedCodecRegistryPresent: spec.linkedCodecRegistry !== null && fs.existsSync(spec.linkedCodecRegistry), descriptor };
+};
+const stdio = openPackage("stdio");
+const layout = openPackage("layout");
+const resource = kinds(layout.descriptor).find(kind => kind.schema === "layout.layout");
+const editor = layout.descriptor.manifest.apps.find(app => app.role === "editor");
+assert.equal(resource?.id, "2d.layout");
+assert.equal(editor.dialect.artifactKind, "s.layout.layout");
+assert.deepEqual(findings("local-stdio-layout-open-v1", [stdio, layout]), []);
+const undeclared = structuredClone(layout);
+for (const app of undeclared.descriptor.manifest.apps) app.artifactKinds = [];
+assert.ok(findings("local-stdio-layout-open-v1", [stdio, undeclared]).some(message => message.startsWith("layout: declares no artifact kind")));
+console.log("Actual selection accepts stdio,layout with app codec 2d.layout/layout.layout and distinct editor dialect s.layout.layout.");

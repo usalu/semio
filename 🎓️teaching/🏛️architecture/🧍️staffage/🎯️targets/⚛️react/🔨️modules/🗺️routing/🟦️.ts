@@ -15,7 +15,7 @@ import type { EnvironmentOverride } from "../🌤️environments/🟦️.ts";
 import { DEFAULT_AIR, airFromParams, airFromToken, airToParams, airToken, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
 import { isViewpointKey, type ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
-import { BACKGROUNDS, DEFAULT_DEPTH_M, DEFAULT_LENGTH_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, clampTimeline, clampTrack, type Background, type Placement, type Playground, type SectionViewpoint, type Selection } from "../💾️persistence/🟦️.ts";
+import { BACKGROUNDS, DEFAULT_DEPTH_M, DEFAULT_LENGTH_M, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, clampTimeline, clampTrack, type Background, type Placement, type Playground, type SectionViewpoint, type Selection } from "../💾️persistence/🟦️.ts";
 
 /** 🧪️ The three playgrounds: the section (side or front elevation), the floor plan and the 3D model, all over one shared scene. */
 export const PLAYGROUND_TABS = ["section", "plan", "model"] as const;
@@ -135,6 +135,7 @@ export type ViewerState = {
   readonly view: View;
   readonly style: StyleId;
   readonly viewpoint: ViewpointKey;
+  readonly drawing: Slug | null;
   readonly camera: CameraPresetName;
   readonly layout: "single" | "all";
   readonly scale: number;
@@ -161,6 +162,7 @@ export const DEFAULT_VIEWER: ViewerState = {
   view: "dark-line",
   style: "realistic",
   viewpoint: "elevation",
+  drawing: null,
   camera: DEFAULT_CAMERA,
   layout: "single",
   scale: 100,
@@ -203,6 +205,7 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
   const style = params.get("st");
   const viewpoint = params.get("vp");
   const camera = params.get("cam");
+  const drawing = params.get("dw");
   const scale = number(params.get("scale"));
   const pose = params.get("pose");
   const clip = params.get("clip");
@@ -220,6 +223,7 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
     view: isView(view) ? view : base.view,
     style: isStyle(style) ? style : base.style,
     viewpoint: isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
+    drawing: isSlug(drawing ?? undefined) ? (drawing as Slug) : base.drawing,
     camera: isCameraPreset(camera) ? camera : base.camera,
     layout: params.get("vl") === "all" ? "all" : base.layout,
     scale: scale !== null && scale >= 1 && scale <= 100000 ? scale : base.scale,
@@ -249,6 +253,7 @@ export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new 
   if (viewer.view !== base.view) into.set("view", viewer.view);
   if (viewer.style !== base.style) into.set("st", viewer.style);
   if (viewer.viewpoint !== base.viewpoint) into.set("vp", viewer.viewpoint);
+  if (viewer.drawing !== base.drawing) into.set("dw", viewer.drawing!);
   if (viewer.camera !== base.camera) into.set("cam", viewer.camera);
   if (viewer.layout !== base.layout) into.set("vl", viewer.layout);
   if (viewer.scale !== base.scale) into.set("scale", String(round(viewer.scale, 2)));
@@ -327,8 +332,8 @@ const flag = (value: string | undefined): boolean => value === undefined || valu
 export function playgroundFromParams(params: URLSearchParams): Playground | null {
   const tokens = params.getAll("p");
   if (tokens.length === 0 && !["len", "dep", "tl", "cam", "scale", "view", "vp", "st"].some((name) => params.has(name))) return null;
-  const lengthM = clamp(number(params.get("len")) ?? DEFAULT_LENGTH_M, 4, 200);
-  const depthM = clamp(number(params.get("dep")) ?? DEFAULT_DEPTH_M, 2, 200);
+  const lengthM = clamp(number(params.get("len")) ?? DEFAULT_LENGTH_M, 4, MAX_GROUND_M);
+  const depthM = clamp(number(params.get("dep")) ?? DEFAULT_DEPTH_M, 2, MAX_GROUND_M);
   const view = params.get("view");
   const viewpoint = params.get("vp");
   const camera = params.get("cam");

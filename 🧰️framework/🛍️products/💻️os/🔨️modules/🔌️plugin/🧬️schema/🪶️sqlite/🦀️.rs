@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToValue, FromValue)]
 #[serde(deny_unknown_fields)]
+#[value(deny_unknown_fields)]
 pub struct SnapshotLimits {
     pub max_file_bytes: u64,
     pub max_value_bytes: u64,
@@ -50,6 +51,7 @@ impl SnapshotLimits {
 /// 🎟️ Carries independent original native ownership axes across the component boundary.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToValue, FromValue)]
 #[serde(deny_unknown_fields)]
+#[value(deny_unknown_fields)]
 pub struct SnapshotGrant {
     pub maximum_items: u64,
     pub maximum_copy_bytes: u64,
@@ -74,6 +76,7 @@ semio_framework_value::artifact_retire_leaf!(SnapshotLimits,SnapshotGrant);
 
 #[derive(Deserialize, Serialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[serde(deny_unknown_fields)]
+#[value(deny_unknown_fields)]
 pub struct SnapshotInput {
     pub dialect: String,
     pub encoding: String,
@@ -95,6 +98,7 @@ pub struct SnapshotInputOwner {
 /// 🧭️ Native snapshot encoding has no owned text backing at the component handoff.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToValue, FromValue)]
 #[serde(rename_all="lowercase")]
+#[value(rename_all = "lowercase")]
 pub enum SnapshotEncoding { Binary, Text }
 impl SnapshotEncoding { pub fn as_str(self)->&'static str { match self {Self::Binary=>"binary",Self::Text=>"text"} } }
 semio_framework_value::artifact_retire_leaf!(SnapshotEncoding);
@@ -114,6 +118,7 @@ pub struct SnapshotFile {
 
 #[derive(Clone, Debug, Deserialize, Serialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[serde(deny_unknown_fields)]
+#[value(deny_unknown_fields)]
 pub struct SnapshotRejection {
     pub kind: semio_framework_value::ValueRefusalKind,
     pub message: String,

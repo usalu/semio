@@ -1,0 +1,26 @@
+criterion	value	ankleC	expected
+vertical	22.99	20	within
+vertical	23	20	within
+vertical	23.01	20	outside
+vertical	19.99	20	unverified
+vertical	23		unverified
+vertical	-276	-277	unverified
+floor	18.99		outside
+floor	19		within
+floor	29		within
+floor	29.01		outside
+floor			unverified
+warm-ceiling	4.99		within
+warm-ceiling	5		outside
+warm-ceiling	5.01		outside
+cool-wall	9.99		within
+cool-wall	10		outside
+cool-wall	10.01		outside
+cool-ceiling	13.99		within
+cool-ceiling	14		outside
+cool-ceiling	14.01		outside
+warm-wall	22.99		within
+warm-wall	23		outside
+warm-wall	23.01		outside
+warm-wall	-0.1		unverified
+warm-wall			unverified

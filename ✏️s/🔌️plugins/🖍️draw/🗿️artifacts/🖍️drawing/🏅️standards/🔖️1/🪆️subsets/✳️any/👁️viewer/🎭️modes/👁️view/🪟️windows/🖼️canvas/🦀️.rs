@@ -21,6 +21,8 @@ use semio_plugin::WindowOptions;
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
+#[path = "📤️json/🦀️.rs"]
+pub mod image_json;
 pub const SET_CAMERA_ACTION_ID: &str = "setCamera";
 pub const HOST_INPUT_ACTION_IDS: [&str; 7] = ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop"];
 pub const HOST_ACTION_IDS: [&str; 8] = [SET_CAMERA_ACTION_ID, "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop"];
@@ -143,6 +145,13 @@ fn layers(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &Dr
     Ok(built)
 }
 
+/// 🚚 Projects the exact mounted lane through the window's bounded page receiver.
+pub fn render_mounted_pages<S: semio_plugin::ScenePageSegment, P: semio_plugin::ScenePageSource + ?Sized>(payload:&P,digest:u64,segments:&[S],bounds:[f64;4],config:&config::DrawingViewerCanvasWindowConfig,view:&semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
+    let requests=semio_plugin::WindowResourceRequests::scene(view,BODY_KEY).ok_or_else(||semio_plugin::PluginAssemblyError::new("drawing.viewer.page-receiver","the window has not advertised a scene page receiver"))?;
+    let camera=config.viewport;
+    let spine=Canvas2dScene { framing:(!config.framed).then(||semio_plugin::Canvas2dFraming{revision:0,bounds,padding:48.0}),camera_x:camera.x,camera_y:camera.y,zoom:camera.zoom,layers_json:"[]".into(),snapshot:None,tool_run_trace:None, raster_sources_json: None,lanes:Vec::new() };
+    semio_plugin::canvas2d_surface_from_borrowed_pages(SURFACE_ID,spine,semio_plugin::Canvas2dSceneLane::Layers,payload,digest,segments,semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche"),None,&requests)
+}
 /// 👁️ Read-only scene with measured initial fitting to the artifact world bounds.
 pub fn render(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     render_with_camera(plan,None,document,&config::DrawingViewerCanvasWindowConfig::default(),locale)
@@ -152,7 +161,7 @@ pub fn render(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, loca
 pub fn render_with_camera(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot,config: &config::DrawingViewerCanvasWindowConfig, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let camera = config.viewport;
     let layers = layers(plan, revision, document)?;
-    scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision: 0,bounds: layers.bounds,padding: 48.0 }), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: layers.json.clone(), snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
+    scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision: 0,bounds: layers.bounds,padding: 48.0 }), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: layers.json.clone(), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
 }
 
 /// 👁️ Read-only twin of the editor's `edit::artboard_scene_records` frame-only half (no dimension

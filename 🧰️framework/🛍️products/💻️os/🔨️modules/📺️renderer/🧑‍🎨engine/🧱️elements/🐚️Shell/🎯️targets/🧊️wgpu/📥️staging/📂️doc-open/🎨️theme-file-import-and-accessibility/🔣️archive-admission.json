@@ -1,0 +1,112 @@
+[
+  {
+    "name": "commit",
+    "expected": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "source": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "mounted": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 11
+    },
+    "imported": 11,
+    "cancelled": false,
+    "contribution": "ok",
+    "outcome": "commit"
+  },
+  {
+    "name": "cancel-after-load",
+    "expected": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "source": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "mounted": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 11
+    },
+    "imported": 11,
+    "cancelled": true,
+    "contribution": "ok",
+    "outcome": "cancelled"
+  },
+  {
+    "name": "contribution-refusal",
+    "expected": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "source": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "mounted": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 11
+    },
+    "imported": 11,
+    "cancelled": false,
+    "contribution": "refused",
+    "outcome": "refused"
+  },
+  {
+    "name": "source-replaced",
+    "expected": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "source": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 8
+    },
+    "mounted": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 11
+    },
+    "imported": 11,
+    "cancelled": false,
+    "contribution": "ok",
+    "outcome": "owner"
+  },
+  {
+    "name": "foreign-mounted",
+    "expected": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "source": {
+      "plugin": "sourcing",
+      "app": "curation",
+      "instance": 7
+    },
+    "mounted": {
+      "plugin": "foreign",
+      "app": "curation",
+      "instance": 11
+    },
+    "imported": 11,
+    "cancelled": false,
+    "contribution": "ok",
+    "outcome": "owner"
+  }
+]

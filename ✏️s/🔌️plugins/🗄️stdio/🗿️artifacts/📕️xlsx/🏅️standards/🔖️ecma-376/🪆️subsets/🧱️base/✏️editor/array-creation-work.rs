@@ -22,6 +22,9 @@ use std::sync::Arc;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ArrayCreationStep {
     Pending,
+    InvalidRange,
+    InvalidFormula,
+    Unavailable,
     Refused(&'static str),
     CloseRequired,
     Emitted,
@@ -56,6 +59,7 @@ impl ArrayCreationWork {
     /// 📏 Quotes the next command action for the host scheduler.
     pub fn demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
         if self.numeric.is_none() && self.preview.is_none() { return self.worksheet.demand(copy); }
+        if self.vacancy.unavailable() { return Ok(RetirementDemand::default()); }
         if self.revision.proof().is_some() && !self.publication.has_proof() {
             return Ok(ArrayCreationTransfer::receive_demand());
         }
@@ -117,13 +121,14 @@ impl ArrayCreationWork {
         if output.is_some() {
             return Err(ValueError::invariant("array creation emission slot is occupied").into());
         }
+        if self.vacancy.unavailable() { return Ok(Step::Unavailable); }
         let generation = source.operation.generation;
         let revision = source.operation.canonical_base_revision;
         if self.numeric.is_none() && self.preview.is_none() {
             let step = self.worksheet.advance(source, snapshot, &mut self.preview, cx)?;
             return Ok(match step {
-                ArrayWorksheetStep::InvalidRange => Step::Refused("invalid array formula range"),
-                ArrayWorksheetStep::InvalidFormula => Step::Refused("invalid array formula"),
+                ArrayWorksheetStep::InvalidRange => Step::InvalidRange,
+                ArrayWorksheetStep::InvalidFormula => Step::InvalidFormula,
                 ArrayWorksheetStep::Refused(reason) => Step::Refused(reason),
                 _ => Step::Pending,
             });

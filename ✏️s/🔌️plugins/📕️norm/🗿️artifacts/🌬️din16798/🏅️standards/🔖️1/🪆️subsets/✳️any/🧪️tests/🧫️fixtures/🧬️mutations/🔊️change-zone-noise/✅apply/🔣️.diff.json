@@ -31,12 +31,16 @@
           "outdoorAirSuppliedM3H": null,
           "co2Ppm": null,
           "illuminanceLx": null,
-          "noiseDb": 30.0,
+          "noiseDb": 30,
           "turbulenceIntensityPercent": null,
           "ventMethod": null,
           "ventSystemId": null,
           "unoccupiedVentilation": null,
-          "clearUnoccupiedVentilation": null
+          "clearUnoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "clearHourlyComfort": null,
+          "localThermalComfort": null,
+          "clearLocalThermalComfort": null
         }
       }
     ]

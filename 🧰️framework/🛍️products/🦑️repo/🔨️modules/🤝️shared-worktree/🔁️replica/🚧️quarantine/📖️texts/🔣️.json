@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "quarantine.report": {
+   "en": "{mode}: {candidates} live puts of {origins} since the window hold old content (a republish), {restored} restored to the content they replaced, {changed} left (the file changed since), {missing} without blob or file, {scanned} events read. Stale bytes are in .cache/f/lost, the audit rows in .cache/f/quarantine.jsonl.",
+   "de": "{mode}: {candidates} aktuelle Puts von {origins} seit dem Zeitfenster halten alten Inhalt (eine erneute Veröffentlichung), {restored} auf den ersetzten Inhalt zurückgesetzt, {changed} belassen (die Datei hat sich seither geändert), {missing} ohne Blob oder Datei, {scanned} Ereignisse gelesen. Die veralteten Bytes liegen in .cache/f/lost, die Auditzeilen in .cache/f/quarantine.jsonl."
+  },
+  "quarantine.row": {
+   "en": "{path}: {stale} replaced by {restored} ({origin}, {hlc}, {outcome}).",
+   "de": "{path}: {stale} ersetzt durch {restored} ({origin}, {hlc}, {outcome})."
+  },
+  "quarantine.origin": {
+   "en": "Name the origins whose puts are examined: --origin <id>[,<id>...].",
+   "de": "Die Ursprünge nennen, deren Puts geprüft werden: --origin <id>[,<id>...]."
+  },
+  "quarantine.window": {
+   "en": "Name the start of the window: --since <ISO 8601 time or epoch milliseconds>.",
+   "de": "Den Beginn des Zeitfensters nennen: --since <ISO-8601-Zeit oder Epoch-Millisekunden>."
+  },
+  "quarantine.release.row": {
+   "en": "{outcome}: {path} ({origin} {hlc})",
+   "de": "{outcome}: {path} ({origin} {hlc})"
+  },
+  "quarantine.release.report": {
+   "en": "Release sweep ({mode}) of the held puts of {origins}: {released} genuine puts queued for the daemon, {stale} stale trees left held, {applied} already applied, {deletes} deletes left held, {scanned} events read.",
+   "de": "Freigabelauf ({mode}) der gehaltenen Puts von {origins}: {released} echte Puts für den Daemon vorgemerkt, {stale} veraltete Bäume bleiben gehalten, {applied} bereits angewendet, {deletes} Deletes bleiben gehalten, {scanned} Ereignisse gelesen."
+  }
+ }
+}

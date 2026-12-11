@@ -28,3 +28,28 @@
 - 3D: `…/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs` `a_support_node_reference_over_the_select_capacity_reaches_every_node_3d` (bundled House, 63 nodes: picker window total = 63, paging the window reaches every node with its own id as the bound value) and `…_within_the_select_capacity_stays_a_select_3d` (demo: select with every node as an option).
 - 2D: same two laws (`…_2d`) over the demo grown to 72 nodes.
 - Run (native): `cargo test -p semio-s-artifact-fem-3d-editor --test editor_app -- support_node_reference` (same for the 2d editor package) and the plugin `app-panel-kit` test target.
+
+## Follow-up: results Source, energy, BIM (2026-12-10)
+
+- `reference_picker_item` now builds the whole picker row itself: `(windows, id, label, current, options, choose)`. Every site below uses it; the FEM inspection call sites were reduced accordingly.
+- FEM results panels (2D and 3D, `📌️panels/📊️results/🦀️.rs`): the Source select became `source_row`: a select up to `REFERENCE_SELECT_ITEMS_MAX`, otherwise a one-section tree (hosting the picker inside the column) whose rows activate `setResultDisplay {field: sourceId, value, windowId}`. `render` gained a `windows: &TreeWindows` parameter; both play apps pass `TreeWindows::for_body(view_state, results_panel::BODY_KEY)`. The `.take` cap on `result_sources` is gone. Both panels crates got a `serde_json` dev-dependency for the tests.
+- Energy inspection (`🔋️energy/…/📌️panels/🔍️inspection/🦀️.rs`): `SELECT_ITEMS_MAX` removed, every `.take(SELECT_ITEMS_MAX + 1)`/`truncate` on option lists removed, the typed-id fallback replaced by `reference_row` (select or picker); `windows` threaded through the row builders; `thermostat_select` builds the picker with the whole setpoint payload plus `value` (`thermostat_args(.., picked)`). The old test `reference_catalogues_larger_than_twenty_four_offer_admitted_id_inputs` is replaced by `reference_catalogues_beyond_the_select_capacity_are_windowed_pickers_reaching_every_target` (130 constructions) and `a_thermostat_zone_picker_decodes_every_zone_to_its_setpoint_command` (40 zones, every row decoded through the action bridge).
+- BIM properties (`🏙️bim/…/📌️panels/🔍️properties/🦀️.rs`): the `SELECT_ITEMS = 31` typed-id fallback is replaced by the same picker (`authored_row` gained `windows`); test `a_storey_reference_beyond_the_select_capacity_is_a_picker_reaching_every_storey` (41 storeys).
+- Grep of `✏️s/🔌️plugins` for `.take(`/`*_MAX`/`*SELECT*`/`*OPTION*` caps on option lists: no other option-list cap remains. Remaining `.take(n)` hits are algorithmic previews, text clipping, handles or export limits, not option lists (e.g. FEM `MARKED_IDS_LIMIT` marks highlight ids, bim schedule `.take(6)` limits action buttons).
+
+### Test status
+
+Passed (native):
+- Framework `semio-plugin-tests-04` `panel_kit_tests`: 35 of 36, including `a_reference_picker_spans_every_option_and_marks_the_current_choice`. The one failure, `host_requests_beyond_the_ledger_are_clamped_in_request_order` (reserved 51, expected 103), asserts window-ledger arithmetic I did not touch; it fails in a file area a peer is editing and is not caused by this change.
+- 3D editor `editor_app -- inspection_panel`: 18 of 18 (full inspection suite incl. the two new laws).
+- 2D panels crate `--lib` (results suite incl. the new picker law): 8 of 8.
+- 2D editor `editor_app -- support_node_reference`: 2 of 2 (earlier run, before the later peer breakage).
+
+Not re-verified after the last edits, blocked by peers' in-flight breakage (retry loop stopped on request):
+- 3D panels crate `--lib` (results suite incl. the new `results_panel_source_picker_reaches_every_source_beyond_the_select_capacity_3d`): the first run failed on my fixture (extra load cases inserted after the block closed); fixed in both tests, rerun blocked by `semio-framework-value-retirement` (`♻️retirement/🦀️.rs:344,353`, lifetime errors, peer edit).
+- 2D editor `editor_app -- inspection_panel` full suite: blocked by peer edits in `🏅️standards/…/✏️editor/🧪️tests/⏱️command-cost` (SealedShared API) and later by `value-retirement`.
+- Energy panels `--lib` (new energy tests, existing suite): blocked by `semio-s-artifact-energy-model-snapshot` (non-exhaustive `ArtifactCanonicalJsonText::Octets`) and `value-retirement`.
+- BIM gestures `--lib -- properties` (new storey picker test): blocked by `Cargo.lock` write lock (os error 1224) and `value-retirement`.
+- None of the energy, BIM and the final 3D results edits has compiled yet; the coordinator should rerun `cargo test` on those four targets once the peers' crates build.
+
+Build lanes `C:\t\sc` and `C:\t\sctmp` were deleted; no wasm build was started.

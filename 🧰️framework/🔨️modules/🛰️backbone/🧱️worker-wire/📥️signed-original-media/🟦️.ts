@@ -1,0 +1,16 @@
+/** 🎟️ Exact scoped worker requests for a signed guest media loan. */
+export type SignedOriginalMediaWorkerRequest = Readonly<{ kind: "signed-original-media-open" | "signed-original-media-cancel"; spaceId: string; documentId: string; clientInstanceId: string; requestId: string; issued: Readonly<{ kind: number; maximumFileBytes: number; loan: Readonly<{ operationId: string; generation: string; instanceId: 0; documentId: string; baseRevision: string }> }> }>;
+export type SignedOriginalMediaWorkerReply = Readonly<{ kind: "signed-original-media-reply"; spaceId: string; documentId: string; clientInstanceId: string; requestId: string; status: "opened" | "cancel-pending" | "refused" }>;
+const object = (v: unknown): Record<string, unknown> | null => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null;
+const fields = (v: Record<string, unknown>, keys: readonly string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
+const text = (v: unknown): v is string => typeof v === "string" && v.length > 0 && [...v].length <= 256;
+const hex = (v: unknown, n: number): v is string => typeof v === "string" && v.length === n && /^[0-9a-f]+$/u.test(v);
+export function parseSignedOriginalMediaWorkerRequest(value: unknown): SignedOriginalMediaWorkerRequest {
+ const r = object(value), issued = object(r?.issued), loan = object(issued?.loan);
+ if (!r || !issued || !loan || !fields(r,["kind","spaceId","documentId","clientInstanceId","requestId","issued"]) || !fields(issued,["kind","maximumFileBytes","loan"]) || !fields(loan,["operationId","generation","instanceId","documentId","baseRevision"]) || (r.kind !== "signed-original-media-open" && r.kind !== "signed-original-media-cancel") || !text(r.spaceId) || !text(r.documentId) || !text(r.clientInstanceId) || !text(r.requestId) || !Number.isInteger(issued.kind) || Number(issued.kind)<1 || Number(issued.kind)>255 || !Number.isInteger(issued.maximumFileBytes) || Number(issued.maximumFileBytes)<1 || Number(issued.maximumFileBytes)>536870912 || !hex(loan.operationId,16) || !hex(loan.generation,16) || loan.instanceId !== 0 || loan.documentId !== r.documentId || !hex(loan.baseRevision,64)) throw new Error("signed-original-media.worker-request");
+ return { kind:r.kind, spaceId:r.spaceId, documentId:r.documentId, clientInstanceId:r.clientInstanceId, requestId:r.requestId, issued:{kind:Number(issued.kind),maximumFileBytes:Number(issued.maximumFileBytes),loan:{operationId:loan.operationId,generation:loan.generation,instanceId:0,documentId:r.documentId,baseRevision:loan.baseRevision}} };
+}
+export function parseSignedOriginalMediaWorkerReply(value: unknown): SignedOriginalMediaWorkerReply {
+ const r=object(value); if(!r || !fields(r,["kind","spaceId","documentId","clientInstanceId","requestId","status"]) || r.kind!=="signed-original-media-reply" || !text(r.spaceId) || !text(r.documentId) || !text(r.clientInstanceId) || !text(r.requestId) || (r.status!=="opened" && r.status!=="cancel-pending" && r.status!=="refused")) throw new Error("signed-original-media.worker-reply");
+ return {kind:r.kind,spaceId:r.spaceId,documentId:r.documentId,clientInstanceId:r.clientInstanceId,requestId:r.requestId,status:r.status};
+}

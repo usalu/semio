@@ -11,7 +11,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { type Check as Named, claimed, judge } from "../🧰️support/✅️judge/🟦️.ts";
 import { VIEWS, type View } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { type BatchManifest, exportModels, plannedNames } from "../../🔨️modules/📤️export/📦️batch/🟦️.ts";
 import { exportIssues, modelFormats, volumeIssues } from "../../🔨️modules/🗂️catalog/🧊️volume/🟦️.ts";
@@ -33,48 +35,57 @@ const excused = (asset: string, finding: Finding): boolean => (LIMITATIONS[asset
 const entries = await assetPathsFromFiles();
 const selected = entries.filter((e) => ONLY === undefined || ONLY.includes(e.folder));
 
-describe("🧊️ every asset of the catalog has a valid 3D model set at every authored scale", () => {
-  afterEach(() => (globalThis as { Bun?: { gc(force: boolean): void } }).Bun?.gc(true));
+const gc = (): void => (globalThis as { Bun?: { gc(force: boolean): void } }).Bun?.gc(true);
 
-  it("finds every asset of the catalog, each once", () => {
-    expect(new Set(entries.map((e) => e.folder)).size).toBe(entries.length);
-    expect(entries.length).toBeGreaterThanOrEqual(152);
-  });
+const findChecks: Named[] = [["finds every asset of the catalog, each once", () => {
+  expect(new Set(entries.map((e) => e.folder)).size).toBe(entries.length);
+  expect(entries.length).toBeGreaterThanOrEqual(152);
+}]];
 
-  it("ships all four digital scales for every selected asset", async () => {
-    const report = [];
-    for (const entry of selected) {
-      const { asset } = await readStreamedAsset(entry);
-      const scales = authoredScales(asset.volumes);
-      expect(scales, asset.id).toEqual([...SCALE_DENOMINATORS].sort((a, b) => a - b));
-      report.push({ id: asset.id, scales });
+const scaleChecks: Named[] = [["ships all four digital scales for every selected asset", async () => {
+  const report = [];
+  for (const entry of selected) {
+    const { asset } = await readStreamedAsset(entry);
+    const scales = authoredScales(asset.volumes);
+    expect(scales, asset.id).toEqual([...SCALE_DENOMINATORS].sort((a, b) => a - b));
+    report.push({ id: asset.id, scales });
+  }
+  if (REPORT !== undefined) writeFileSync(REPORT, JSON.stringify({ authored: report }, null, 1) + "\n");
+}]];
+
+const assetChecks: Named[] = selected.map((entry): Named => [`${entry.folder} offers the 3D formats, has a valid volume at every authored scale, valid watertight finite scenes with falling budgets, and a valid file set in every pose, clip, scale and mode`, async () => {
+  try {
+    const { asset } = await readStreamedAsset(entry);
+    expect(volumeIssues(asset).map((i) => `${i.code} ${i.path}`)).toEqual([]);
+    expect(exportIssues(asset).map((i) => `${i.code} ${i.path}`)).toEqual([]);
+    for (const format of modelFormats(asset)) expect(asset.exports, `exports names ${format}`).toContain(format);
+    expect(asset.clips.length).toBeGreaterThanOrEqual(1);
+
+    const geometry = await auditGeometry(asset);
+    const directory = DIRECTORY ?? mkdtempSync(join(tmpdir(), "staffage-models-"));
+    try {
+      if (DIRECTORY === undefined) await exportModels({ style: "realistic", out: directory, assets: [asset.id], views: FBX_VIEWS });
+      const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")) as BatchManifest;
+      const have = new Set(manifest.files.filter((f) => f.asset === asset.id && f.kind === "fbx").map((f) => f.view));
+      const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(directory, file))), plannedNames(asset, { style: "realistic", views: DIRECTORY === undefined ? FBX_VIEWS : VIEWS.filter((v) => have.has(v)) }));
+      const findings = [...geometry.findings, ...files.findings].filter((f) => !excused(asset.id, f));
+      expect(findings.map((f) => `${f.check} ${f.item}: ${f.message}`)).toEqual([]);
+      expect(files.bounds.ok, `${asset.id} presentation pose ${files.bounds.pose}`).toBe(true);
+      expect(files.poses.length).toBe(asset.poses.filter((p) => p.key !== true).length);
+      expect(new Set(files.clips.map((c) => c.id)).size).toBe(asset.clips.length);
+    } finally {
+      if (DIRECTORY === undefined) rmSync(directory, { recursive: true, force: true });
     }
-    if (REPORT !== undefined) writeFileSync(REPORT, JSON.stringify({ authored: report }, null, 1) + "\n");
-  });
+  } finally {
+    gc();
+  }
+}]);
 
-  describe.each(selected.map((e) => [e.folder, e] as const))("%s", (id, entry) => {
-    it("offers the 3D formats, has a valid volume at every authored scale, valid watertight finite scenes with falling budgets, and a valid file set in every pose, clip, scale and mode", { timeout: 900_000 }, async () => {
-      const { asset } = await readStreamedAsset(entry);
-      expect(volumeIssues(asset).map((i) => `${i.code} ${i.path}`)).toEqual([]);
-      expect(exportIssues(asset).map((i) => `${i.code} ${i.path}`)).toEqual([]);
-      for (const format of modelFormats(asset)) expect(asset.exports, `exports names ${format}`).toContain(format);
-      expect(asset.clips.length).toBeGreaterThanOrEqual(1);
-
-      const geometry = await auditGeometry(asset);
-      const directory = DIRECTORY ?? mkdtempSync(join(tmpdir(), "staffage-models-"));
-      try {
-        if (DIRECTORY === undefined) await exportModels({ style: "realistic", out: directory, assets: [asset.id], views: FBX_VIEWS });
-        const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")) as BatchManifest;
-        const have = new Set(manifest.files.filter((f) => f.asset === asset.id && f.kind === "fbx").map((f) => f.view));
-        const files = await auditFiles(asset, manifest.files, (file) => new Uint8Array(readFileSync(join(directory, file))), plannedNames(asset, { style: "realistic", views: DIRECTORY === undefined ? FBX_VIEWS : VIEWS.filter((v) => have.has(v)) }));
-        const findings = [...geometry.findings, ...files.findings].filter((f) => !excused(asset.id, f));
-        expect(findings.map((f) => `${f.check} ${f.item}: ${f.message}`)).toEqual([]);
-        expect(files.bounds.ok, `${asset.id} presentation pose ${files.bounds.pose}`).toBe(true);
-        expect(files.poses.length).toBe(asset.poses.filter((p) => p.key !== true).length);
-        expect(new Set(files.clips.map((c) => c.id)).size).toBe(asset.clips.length);
-      } finally {
-        if (DIRECTORY === undefined) rmSync(directory, { recursive: true, force: true });
-      }
-    });
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "guard-finds-every-asset": { subject: () => ({ projection: claimed(findChecks) }), oracle: async () => ({ projection: await judge(findChecks) }) },
+    "four-scales-per-asset": { subject: () => ({ projection: claimed(scaleChecks) }), oracle: async () => ({ projection: await judge(scaleChecks) }) },
+    "asset-model-sets": { subject: () => ({ projection: claimed(assetChecks) }), oracle: async () => ({ projection: await judge(assetChecks) }) },
+  },
 });

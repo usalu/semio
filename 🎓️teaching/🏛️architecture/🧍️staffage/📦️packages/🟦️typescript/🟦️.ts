@@ -26,6 +26,12 @@ export type { FreeBodyForce, StructuralQuantity } from "../../🔨️modules/�
 export { AxonometricNotLoadedError, defaultDepictionOptions, depict, depictAll, depictAsync, loadAxonometric, modelScene, modelSceneAsync, resolveDepiction, textlessDepictionOptions } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 export { SECTION_CAPTIONS, VIEWPOINT_CAPTIONS, sectionMarker, sectionOf, viewpointCaption } from "../../🔨️modules/🎨️depiction/✂️section/🟦️.ts";
 export type { SectionMarker } from "../../🔨️modules/🎨️depiction/✂️section/🟦️.ts";
+export { depictDrawing, modelDrawing } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+export type { DrawingOptions } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+export { DrawingMissingError, drawingsAt, drawingsOf } from "../../🔨️modules/🎨️depiction/🏛️drawing/🟦️.ts";
+export { CUT_AGREEMENT_TOLERANCE_MM, drawingCutIssues, measureCutAgreement } from "../../🔨️modules/🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
+export type { CutAgreement, CutAgreementIssue } from "../../🔨️modules/🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
+export { DRAWING_SHEET_ROWS, composeDrawingSheet, drawingIdsOf, modelDrawingSheet, resolveDrawingSheet } from "../../🔨️modules/📤️export/📑️sheet/🟦️.ts";
 export { explanationBox } from "../../🔨️modules/🎨️depiction/🪧️explanation/🟦️.ts";
 export type { ExplanationBox } from "../../🔨️modules/🎨️depiction/🪧️explanation/🟦️.ts";
 export { hatchOf, regionsOf } from "../../🔨️modules/🎨️depiction/🧩️shapes/🟦️.ts";

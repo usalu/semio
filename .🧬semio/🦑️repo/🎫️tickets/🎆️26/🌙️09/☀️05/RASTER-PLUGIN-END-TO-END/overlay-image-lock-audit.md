@@ -1,0 +1,7 @@
+# Overlay Image Lock Audit
+
+The lease registry records PID 64530 refused after 15088 ms on shared native-fixed-image Rust while holding exclusive overlay lane o-8cdce3ceaa42; no Rust image holder or waiter was present at the later inspection. An idle cache GC run PID 69700 overlapped the failure (23:39:54–23:40:34 UTC), reported Rust reclaim then reclaim-failed; retained output does not prove which process held the image lease at the refusal.
+
+The retained playground preparation path wraps preparation and launch in withRetainedPlaygroundPreparationOverlayV1 (📸️prepared/🟦️.ts:103–113); launch builds/checks the descriptor emitter at line 72 within that custody. ensureFreshDescriptorEmitterV1 at emitter/🟦️.ts:169–182 catches the transient lease refusal from withDescriptorEmitterV1, which opens the compiler store at lines 271–274, and classifies it as an unreadable publication. The prerequisite then attempts a rebuild. A transient lock failure is not evidence that the publication is corrupt.
+
+Safe immediate recovery is to let image maintenance complete and retry. A narrow liveness fix should propagate or retry contention after releasing overlay custody, or acquire required image custody before overlay lane without weakening held cut validation; it should not rebuild a publication solely because a lease wait was refused. No process signals, writes to production, or builds were performed.

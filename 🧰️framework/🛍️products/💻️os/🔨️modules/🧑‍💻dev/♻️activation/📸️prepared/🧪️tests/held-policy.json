@@ -1,0 +1,157 @@
+{
+  "cases": [
+    {"variant":"draw","failed":1,"selected":["draw"],"session":["draw"],"prepared":["draw"],"sources":["current"],"boot":false,"activation":true},
+    {"variant":"draw","failed":0,"selected":["draw"],"session":["draw"],"prepared":[],"sources":["current"],"boot":true,"activation":false},
+    {"variant":"draw","failed":0,"selected":["draw"],"session":["draw"],"prepared":["draw"],"sources":["stale"],"boot":true,"activation":false},
+    {"variant":"draw","failed":0,"selected":["draw"],"session":[],"prepared":["draw"],"sources":[],"boot":true,"activation":false},
+    {"variant":"draw","failed":0,"selected":["draw"],"session":["draw"],"prepared":["draw"],"sources":["current"],"boot":true,"activation":true},
+    {
+      "variant": "cad",
+      "failed": 1,
+      "selected": [
+        "cad",
+        "extension"
+      ],
+      "session": [
+        "cad",
+        "extension"
+      ],
+      "prepared": [
+        "cad",
+        "extension"
+      ],
+      "sources": [
+        "current",
+        "current"
+      ],
+      "boot": false,
+      "activation": true
+    },
+    {
+      "variant": "cad",
+      "failed": 0,
+      "selected": [
+        "cad",
+        "extension"
+      ],
+      "session": [
+        "cad",
+        "extension"
+      ],
+      "prepared": [
+        "cad"
+      ],
+      "sources": [
+        "current",
+        "current"
+      ],
+      "boot": true,
+      "activation": false
+    },
+    {
+      "variant": "cad",
+      "failed": 0,
+      "selected": [
+        "cad",
+        "extension"
+      ],
+      "session": [
+        "cad",
+        "extension"
+      ],
+      "prepared": [
+        "cad",
+        "extension"
+      ],
+      "sources": [
+        "current",
+        "stale"
+      ],
+      "boot": true,
+      "activation": false
+    },
+    {
+      "variant": "cad",
+      "failed": 0,
+      "selected": [
+        "cad",
+        "extension"
+      ],
+      "session": [
+        "cad",
+        "cad"
+      ],
+      "prepared": [
+        "cad",
+        "extension"
+      ],
+      "sources": [
+        "current",
+        "current"
+      ],
+      "boot": true,
+      "activation": false
+    },
+    {
+      "variant": "cad",
+      "failed": 0,
+      "selected": [
+        "cad",
+        "extension"
+      ],
+      "session": [
+        "cad",
+        "extension"
+      ],
+      "prepared": [
+        "cad",
+        "extension"
+      ],
+      "sources": [
+        "current",
+        "current"
+      ],
+      "boot": true,
+      "activation": true
+    },
+    {
+      "variant": "gis2d",
+      "failed": 1,
+      "selected": [
+        "gis2d",
+        "extension"
+      ],
+      "session": [
+        "gis2d",
+        "extension"
+      ],
+      "prepared": [
+        "gis2d"
+      ],
+      "sources": [
+        "current",
+        "stale"
+      ],
+      "boot": true,
+      "activation": true
+    },
+    {
+      "variant": "sourcing",
+      "failed": 1,
+      "selected": [
+        "sourcing"
+      ],
+      "session": [
+        "sourcing"
+      ],
+      "prepared": [
+        "sourcing"
+      ],
+      "sources": [
+        "current"
+      ],
+      "boot": false,
+      "activation": true
+    }
+  ]
+}

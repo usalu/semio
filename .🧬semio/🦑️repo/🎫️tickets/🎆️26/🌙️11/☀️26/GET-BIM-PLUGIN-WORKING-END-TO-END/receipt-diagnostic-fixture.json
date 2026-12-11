@@ -1,0 +1,1 @@
+{"cases":[{"whole":1,"before":1,"after":0,"valid":false},{"whole":1,"before":1,"after":3,"valid":false},{"whole":2,"before":1,"after":3,"valid":true,"remaining":0},{"whole":3,"before":1,"after":2,"valid":true,"remaining":2}]}

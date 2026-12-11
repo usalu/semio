@@ -414,6 +414,10 @@
             }
           }
         },
+        "placement": {
+          "description": "Where a machine keeps its state (`.cache`): `auto` leaves it in the checkout except below a macOS privacy-protected folder (Documents, Desktop, Downloads) that holds no provisioned state, `checkout` always keeps it in the checkout, `library` always puts it below the user cache of the operating system (`~/Library/Caches/semio/state/<hash>`, `$XDG_CACHE_HOME/semio/state/<hash>`, `%LOCALAPPDATA%\\semio\\state\\<hash>`). The environment `SEMIO_CACHE_PLACEMENT` overrides it. Nothing is moved: a new placement starts empty.",
+          "enum": ["auto", "checkout", "library"]
+        },
         "strictStorage": {
           "type": "object",
           "additionalProperties": false,

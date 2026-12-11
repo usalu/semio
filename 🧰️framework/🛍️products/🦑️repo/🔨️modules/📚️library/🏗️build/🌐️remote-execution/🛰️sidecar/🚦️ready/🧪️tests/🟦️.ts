@@ -13,7 +13,7 @@ import{consentBlockedFaultV1}from"../../../../🏡️resident/🔐️consent/�
 import heartbeatFixture from"./💓️heartbeat/🔣️.json"with{type:"json"};
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../🌲️process-tree/🟦️.ts";
-import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,readyLocalPlanBusyV1,readyReplicaBacklogV1,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1,readyBootstrapRefusalsV1,readyBootstrapRerunV1,readyStageCommandV1,readyStageSourceEnvironmentV1}from"../🟦️.ts";
+import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,readyLocalPlanBusyV1,readyReplicaBacklogV1,readyReplicaStallV1,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1,readyBootstrapRefusalsV1,readyBootstrapRerunV1,readyStageCommandV1,readyStageSourceEnvironmentV1}from"../🟦️.ts";
 
 /** 🚦️ Readiness that drives itself: a ready machine does nothing, a machine that is not ready runs its stages and records them, a failed stage waits for its back-off and is recorded, the group server never runs, and two runners on one machine never overlap. */
 /** ⚖️ How many times slower a process gets on this host: the one-minute load per core halved, from 1 to 4. The documented load of the fleet coordinator is 60 to 70 on 16 cores, where a child needs seconds to start and a busy loop gets a fraction of a core, so a timing bound that holds at load 1 is the wrong bound there. */
@@ -126,7 +126,7 @@ test("every refusal code has its text in English and German and the stage table 
 });
 
 type Outcome=Partial<ReadyRunResultV1>;
-function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;planBusy?:boolean;replicaBacklog?:number|null;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
+function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;planBusy?:boolean;replicaBacklog?:number|null;replicaStalled?:{events:number;minutes:number}|null;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
  const shared=options.shared??{state:options.state??emptyReadyStateV1(),marker:options.marker??false,now:1_000_000,calls:[],running:0,maximum:0};
  const controller=new AbortController(),sleeps:number[]=[],said:string[]=[],updates:Partial<ReadyStatusV1>[]=[],queue=[...options.outcomes??[]];
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)});
@@ -137,7 +137,7 @@ function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:bool
   digests:async()=>digest,
   state:{read:()=>structuredClone(shared.state),write:state=>{shared.state=structuredClone(state);}},
   marker:{exists:()=>shared.marker,write:()=>{shared.marker=true;}},
-  repoPresent:()=>options.repo??true,human:()=>options.human??false,planBusy:()=>options.planBusy??false,replicaBacklog:()=>options.replicaBacklog??null,
+  repoPresent:()=>options.repo??true,human:()=>options.human??false,planBusy:()=>options.planBusy??false,replicaBacklog:()=>options.replicaBacklog??null,replicaStalled:()=>options.replicaStalled??null,
   lease:createReadyLeaseV1({directory:options.leaseDirectory??temp("lease"),owner:options.owner??"one",now:()=>Date.now()}),
   memory:()=>({availableMegabytes:options.memory===undefined?8192:options.memory,ok:options.memory===undefined||options.memory===null||options.memory>=P.memoryFloorMegabytes}),
   run:async stage=>{
@@ -259,6 +259,34 @@ test("the replica backlog counts only from a fresh attestation of a running repl
  expect(readyReplicaBacklogV1(record({queue:{}}),now)).toBeNull();
  expect(readyReplicaBacklogV1("{",now)).toBeNull();
  expect(readyReplicaBacklogV1(undefined,now)).toBeNull();
+});
+
+test("a replica whose backlog and cursors did not move for the declared time is a typed fault in the worker record, not a quiet wait",async()=>{
+ const stalled=world({replicaBacklog:196602,replicaStalled:{events:196602,minutes:21},stopAfterSleeps:2});
+ await runReadyV1(stalled.ports,stalled.controller.signal);
+ expect(stalled.shared.calls).toEqual([]);
+ const last=stalled.last();
+ expect(last.state).toBe("waiting");expect(last.refusal!.code).toBe("replica-stalled");expect(last.refusal!.en).toContain("196602");expect(last.refusal!.en).toContain("21 min");expect(last.refusal!.de).toContain("Replikat steht");
+ expect(last.fault).toBe(last.refusal!.en);
+ const input={server:false,digest:"e".repeat(64),stages:[{name:"native",digest:"1".repeat(64)}],done:{},marker:false,repo:false,human:false,lease:"free" as const,inflight:null,memoryOk:true,failure:null,now:1};
+ expect(readyDecideV1({...input,replicaBehind:true,replicaStalled:true})).toMatchObject({action:"wait",code:"replica-stalled"});
+ expect(readyDecideV1({...input,replicaBehind:true,replicaStalled:false}).code).toBe("replica-catching-up");
+});
+
+test("the replica watchdog restarts its clock on any movement of queue or cursors and on no backlog, and reports the stall once the declared time passed",()=>{
+ const now=5_000_000,record=(incoming:number,segment:number,patch:object={})=>JSON.stringify({sync:true,wallMs:now,queue:{incoming},cursors:{"g1-server":{segment,bytes:0}},...patch});
+ const first=readyReplicaStallV1(undefined,record(196602,486),now);
+ expect(first.stalled).toBeNull();expect(first.next).toBeDefined();
+ const later=now+P.replicaStallMilliseconds,still=readyReplicaStallV1(first.next,record(196602,486,{wallMs:later}),later);
+ expect(still.stalled).toEqual({events:196602,minutes:Math.floor(P.replicaStallMilliseconds/60000)});
+ const moved=readyReplicaStallV1(first.next,record(196000,486,{wallMs:later}),later);
+ expect(moved.stalled).toBeNull();expect(moved.next!.sinceMs).toBe(later);
+ const cursor=readyReplicaStallV1(first.next,record(196602,487,{wallMs:later}),later);
+ expect(cursor.stalled).toBeNull();
+ const caught=readyReplicaStallV1(first.next,record(3,486,{wallMs:later}),later);
+ expect(caught.stalled).toBeNull();expect(caught.next).toBeUndefined();
+ expect(readyReplicaStallV1(first.next,undefined,later).next).toBeUndefined();
+ expect(readyReplicaStallV1(first.next,record(196602,486,{sync:false,wallMs:later}),later).stalled).toBeNull();
 });
 
 test("a graph plan of this machine that is queued or still growing holds every stage back, and the stage runs once it has settled",async()=>{

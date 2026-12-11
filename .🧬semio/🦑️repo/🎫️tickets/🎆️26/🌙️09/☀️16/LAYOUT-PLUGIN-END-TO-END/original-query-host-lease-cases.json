@@ -1,0 +1,8 @@
+[
+  {"length":0,"capacity":512,"cancelled":false,"expected":"refuse"},
+  {"length":71,"capacity":512,"cancelled":false,"expected":"admit"},
+  {"length":256,"capacity":512,"cancelled":false,"expected":"admit"},
+  {"length":257,"capacity":512,"cancelled":false,"expected":"refuse"},
+  {"length":71,"capacity":0,"cancelled":false,"expected":"yield"},
+  {"length":71,"capacity":512,"cancelled":true,"expected":"yield"}
+]

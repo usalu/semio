@@ -61,12 +61,23 @@ try {
       SEMIO_OFFLOAD: process.env.SEMIO_OFFLOAD ?? "distribute",
       SEMIO_PLUGIN_CATALOG: join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated"),
     });
+    const restore = process.env.DRAW_FIX_PACKAGE_TRAVERSAL === "1" ? (await import("./watch-draw-source-permissions.ts")).restoreDrawTraversal : undefined;
+    await restore?.();
     const task = Bun.spawn(["repo", script, ...args], { cwd: workingDirectory, env, stdout: log.fd, stderr: log.fd });
+    let probing = false;
+    const watch = restore === undefined ? undefined : setInterval(async () => {
+      if (probing) return;
+      probing = true;
+      try { await restore(); }
+      catch (error) { console.error("Draw source traversal verification stopped", error); clearInterval(watch); }
+      finally { probing = false; }
+    }, 500);
     const interrupt = () => task.kill("SIGINT");
     const terminate = () => task.kill("SIGTERM");
     process.once("SIGINT", interrupt);
     process.once("SIGTERM", terminate);
     const status = await task.exited.finally(() => {
+      if (watch !== undefined) clearInterval(watch);
       process.off("SIGINT", interrupt);
       process.off("SIGTERM", terminate);
     });

@@ -1,0 +1,21 @@
+{
+  "sourceBytes": 1048576,
+  "pageBytes": 16384,
+  "pixelBytes": 1048576,
+  "formats": [
+    {
+      "name": "gif",
+      "hex": "474946383961010001008000004c697115588221f90405000000002c00000000010001000002024c01003b",
+      "mediaType": "image/gif",
+      "width": 1,
+      "height": 1
+    },
+    {
+      "name": "webp",
+      "hex": "524946463800000057454250565038202c000000d001009d012a0100010001402625a00274ba01f80003b000fef418b7fe219e8f52f0fff94abc163737c00000",
+      "mediaType": "image/webp",
+      "width": 1,
+      "height": 1
+    }
+  ]
+}

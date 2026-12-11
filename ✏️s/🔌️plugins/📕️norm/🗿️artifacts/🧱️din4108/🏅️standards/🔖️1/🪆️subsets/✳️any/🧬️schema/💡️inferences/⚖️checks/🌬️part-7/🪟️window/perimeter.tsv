@@ -1,0 +1,7 @@
+id	detail	evidence	perimeter	status
+complete	window A	inspection 1	complete	Pass
+incomplete	window A	inspection 2	incomplete	Fail
+unknown	window A	inspection 3	unknown	UnverifiedBasis
+missing_detail		inspection 4	complete	UnverifiedBasis
+missing_evidence	window A	 	complete	UnverifiedBasis
+invalid	window A	inspection 5	other	UnverifiedBasis

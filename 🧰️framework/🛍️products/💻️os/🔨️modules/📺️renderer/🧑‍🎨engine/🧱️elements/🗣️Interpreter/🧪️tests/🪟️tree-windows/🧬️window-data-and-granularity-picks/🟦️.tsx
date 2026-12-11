@@ -3,6 +3,7 @@ import hover from "../../../../../../../../../../🔨️modules/🖱️ui/🧪�
 import directHover from "../../../../../../../🔌️plugin/🧪️tests/🕹️interaction-selection-laws/👆️hover-targets.json";
 import { uiIntentToActionDescriptor } from "../../../🎬️intent-descriptor/🟦️.ts";
 import inspectorHover from "../../../../../../../../../../../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🖱️channel-hover.json";
+import accessibleLabels from "./accessible-labels.json";
 import type { TreeWindowsTestKit } from "../🧰️tree-windows-test-kit/🟦️.tsx";
 import { TREE_ROW_REORDER_MIME } from "../../../🌲️tree-panel-boundary/🟦️.ts";
 
@@ -28,6 +29,35 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     const leafData = treeItemToTreeData(store, state, { record: leaf, props: leaf.component }, { store, onAction: () => {}, onIntent: () => {} }, { byKey: new Map() });
     expect(leafData.window).toBeUndefined();
     expect(leafData.windowKey).toBe("objects.7");
+  });
+  it("uses authored accessible names for interpreted tree rows and preserves the visible-label fallback", () => {
+    const labelled = (record: any, label: string) => ({ ...record, accessibility: { ...record.accessibility, label } });
+    const probe = new UiDocumentStore(SURFACE);
+    const probeRow = labelled(treeItem(3, "leaf", accessibleLabels.leaf.visible), accessibleLabels.leaf.accessible);
+    probe.loadSnapshot({ surface: SURFACE, revision: 1, root: 3, nodes: [probeRow] });
+    const record = probe.getState().nodes.get(3);
+    expect(record.accessibility.label).toBe(accessibleLabels.leaf.accessible);
+    expect(treeItemToTreeData(probe, probe.getState(), { record, props: record.component }, { store: probe, onAction: () => {}, onIntent: () => {} }, { byKey: new Map() }).ariaLabel).toBe(accessibleLabels.leaf.accessible);
+    const rendered = mount([
+      node(1, "tree", { type: "tree" }, [2]),
+      node(2, "section", { type: "treeSection", label: "Checks", defaultOpen: true }, [3, 4, 6, 8]),
+      labelled(treeItem(3, "leaf", accessibleLabels.leaf.visible), accessibleLabels.leaf.accessible),
+      labelled(treeItem(4, "group", accessibleLabels.group.visible, { defaultOpen: true }, [5]), accessibleLabels.group.accessible),
+      treeItem(5, "child", "Child"),
+      labelled(treeItem(6, "property", accessibleLabels.property.visible, {}, [7]), accessibleLabels.property.accessible),
+      node(7, "property.value", { type: "text", value: "20" }),
+      treeItem(8, "fallback", accessibleLabels.fallback),
+    ], 1, () => {});
+    for (const row of [accessibleLabels.leaf, accessibleLabels.group, accessibleLabels.property]) {
+      const item = rendered.getByRole("treeitem", { name: row.accessible });
+      expect(item.getAttribute("aria-label")).toBe(row.accessible);
+      expect(item.textContent).toContain(row.visible);
+    }
+    const leaf = rendered.getByRole("treeitem", { name: accessibleLabels.leaf.accessible });
+    expect(leaf.id.endsWith("/leaf")).toBe(true);
+    expect(accessibleLabels.leaf.accessible.length).toBeGreaterThan(accessibleLabels.leaf.visible.length);
+    const fallback = rendered.getByRole("treeitem", { name: accessibleLabels.fallback });
+    expect(fallback.hasAttribute("aria-label")).toBe(false);
   });
   it("places a diagram below its disclosure label and keeps inline fields in the value column", () => {
     const rendered = mount([

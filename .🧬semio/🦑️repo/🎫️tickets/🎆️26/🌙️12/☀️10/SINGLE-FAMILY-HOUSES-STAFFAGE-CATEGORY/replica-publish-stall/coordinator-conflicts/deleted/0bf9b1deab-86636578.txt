@@ -1,0 +1,530 @@
+[
+ {
+  "name": "own=False tables=known referenced=False holders=none young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "young"
+ },
+ {
+  "name": "own=False tables=known referenced=False holders=none young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "stale"
+ },
+ {
+  "name": "own=False tables=known referenced=False holders=held young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "held"
+ },
+ {
+  "name": "own=False tables=known referenced=False holders=held young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "held"
+ },
+ {
+  "name": "own=False tables=known referenced=False holders=unknown young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "holders-unknown"
+ },
+ {
+  "name": "own=False tables=known referenced=False holders=unknown young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": false,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "holders-unknown"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=none young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=none young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=held young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=held young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=unknown young=True",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=known referenced=True holders=unknown young=False",
+  "facts": {
+   "own": false,
+   "tables": "known",
+   "referenced": true,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "referenced"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=none young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=none young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=held young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=held young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=unknown young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=False holders=unknown young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=none young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=none young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=held young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=held young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=unknown young=True",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=False tables=unknown referenced=True holders=unknown young=False",
+  "facts": {
+   "own": false,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "table-unknown"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=none young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=none young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=held young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=held young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=unknown young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=False holders=unknown young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": false,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=none young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=none young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=held young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=held young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=unknown young=True",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=known referenced=True holders=unknown young=False",
+  "facts": {
+   "own": true,
+   "tables": "known",
+   "referenced": true,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=none young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=none young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=held young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=held young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=unknown young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=False holders=unknown young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": false,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=none young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "none",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=none young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "none",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=held young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "held",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=held young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "held",
+   "young": false
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=unknown young=True",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "unknown",
+   "young": true
+  },
+  "reason": "own"
+ },
+ {
+  "name": "own=True tables=unknown referenced=True holders=unknown young=False",
+  "facts": {
+   "own": true,
+   "tables": "unknown",
+   "referenced": true,
+   "holders": "unknown",
+   "young": false
+  },
+  "reason": "own"
+ }
+]

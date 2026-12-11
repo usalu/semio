@@ -1,0 +1,11 @@
+# Hub Original Upload Audit
+
+## Current limits and ownership
+
+🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-upload/🦀️.rs:40–50 admits nonempty payloads up to HUB_BLOB_MAX_BYTES and MIME tokens of at most 127 bytes; pages must be contiguous, nonempty and no larger than ORIGINAL_PAGE_BYTES. 🌎️hub/🏗️bootstrap/🪞️pair-blobs/🦀️.rs:196 defines the maximum as DB_IO_PAGE_BYTES times DB_IO_OPERATION_PAGES; 🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/💳️credit-limits-and-operation-ledger/🦀️.rs:17–19 sets 16 KiB times 64, so the exact limit is 1 MiB. Empty originals are refused. The existing Hub bounded original read verifier also refuses lengths above this limit (pair-blobs/🦀️.rs:247–252). These are shared limits on all host platforms; ordinary images above 1 MiB cannot pass this path.
+
+BlobUpload (pair-blobs/📤️upload/🦀️.rs:10–65) reserves a paged writer for the complete declared length, retains all bytes, hashes the contents, and seals them into DbIoPages before PayloadStorage::put. The upload is pagewise at ingress but has whole-payload retained memory within the 1 MiB cap; it is not the backend-owned incremental DB stage proposed in canonical-payload-staging-audit.md. A native fs implementation eventually publishes in the canonical backend, using filesystem hard links in its stage; failures surface as storage errors. Cross-platform support depends on that filesystem operation being supported by the actual storage filesystem, so it needs real Windows/macOS/Linux acceptance rather than assuming success on all filesystems.
+
+At inspection original-upload/🦀️.rs:129 supplied five arguments to admit_session_original_capture, while check-in/🦀️.rs:512–517 accepts four; this is a compile mismatch. The implementing agent was informed while mounting the path, so re-read current source before acting. The 30-second bound is a no-progress stall bound with an independent receive timeout, not an absolute total upload timeout (artifact-authority/🦀️.rs:228–267; artifact-authority/📌️check-in/🦀️.rs:26).
+
+The corrected React missing-original replay run 20261210T171130987Z-4937-9np9vv remained queued for 3328 MB under host capacity at the time checked; no listener or browser had started. No product files were edited and no new browser was launched by this audit.

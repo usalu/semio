@@ -1,0 +1,42 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -113,1 +113,2 @@
+-    command.args(&words).env(text("attempted"), number("maximumHandoffs").to_string()).env(text("installSource"), text("installSourceHeal")).stdin(Stdio::null());
++    for name in POLICY["backgroundAuthorityEnvironment"].as_array().expect("background authority environment").iter().filter_map(Value::as_str) { command.env_remove(name); }
++    command.args(&words).env(text("attempted"), number("maximumHandoffs").to_string()).env(text("installSource"), text("installSourceHeal")).stdin(Stdio::null());
+@@ -387,3 +388,3 @@
+-        let expected = fixture["background"]["removedEnvironment"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>();
+-        assert_eq!(removed, expected);
+-        assert!(!enabled(&|name| (name == "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED").then(|| "2".to_owned())));
++        let expected = fixture["background"]["removedEnvironment"].as_array().unwrap().iter().chain(fixture["background"]["detachedEnvironment"].as_array().unwrap()).map(|name| name.as_str().unwrap().to_owned()).collect::<std::collections::BTreeSet<_>>();
++        assert_eq!(removed.into_iter().collect::<std::collections::BTreeSet<_>>(), expected);
++        assert!(!enabled(&|name| (name == "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED").then(|| "2".to_owned())));
+@@ -392,2 +393,14 @@
+-    #[test]
+-    fn only_the_machine_wide_install_command_is_an_install_whatever_flags_follow() {
++    #[test]
++    fn the_background_flight_drops_caller_authority_but_the_foreground_child_retains_it() {
++        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
++        let background = background_command(Path::new("/store/g/old/repo"));
++        let foreground = super::install_command(Path::new("/store/g/old/repo"), &[], "nonce");
++        for name in fixture["background"]["detachedEnvironment"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()) {
++            assert!(background.get_envs().any(|(key, value)| key == name && value.is_none()), "background must remove {name}");
++            if name != "SEMIO_REPO_INSTALL_FLIGHT" { assert!(!foreground.get_envs().any(|(key, _)| key == name), "foreground must inherit {name}"); }
++        }
++        assert!(foreground.get_envs().any(|(key, value)| key == "SEMIO_REPO_INSTALL_FLIGHT" && value == Some(std::ffi::OsStr::new("nonce"))));
++    }
++
++    #[test]
++    fn only_the_machine_wide_install_command_is_an_install_whatever_flags_follow() {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json
+@@ -12,1 +12,2 @@
+-  "callerBuildEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"],
++  "callerBuildEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"],
++  "backgroundAuthorityEnvironment": ["SEMIO_SCRIPT_PROCESS_OWNER","SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_POLICY","SEMIO_SCRIPT_CAPABILITIES","SEMIO_HOST_CAPACITY_GRANT","SEMIO_HOST_CAPACITY_PLAN","SEMIO_HOST_CAPACITY_HANDOVER","SEMIO_HOST_CAPACITY_REQUESTER","SEMIO_HOST_CAPACITY_PHASE_MARKS","SEMIO_SCHEDULED_JOB","SEMIO_ADMISSION_WAIT_RELAY","SEMIO_REPO_ARGV","SEMIO_REPO_INSTALL_FLIGHT","SEMIO_OWNER_ARGUMENTS","SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_BUILD_REUSE_GRAPH","SEMIO_BUILD_PLAN_REPLY","SEMIO_BUILD_TASK_PLAN_REPLY"],
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧪️tests/🔁️reinstall/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧪️tests/🔁️reinstall/🔣️.json
+@@ -5,1 +5,2 @@
+-    "removedEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"]
++    "removedEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"],
++    "detachedEnvironment": ["SEMIO_SCRIPT_PROCESS_OWNER","SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_POLICY","SEMIO_SCRIPT_CAPABILITIES","SEMIO_HOST_CAPACITY_GRANT","SEMIO_HOST_CAPACITY_PLAN","SEMIO_HOST_CAPACITY_HANDOVER","SEMIO_HOST_CAPACITY_REQUESTER","SEMIO_HOST_CAPACITY_PHASE_MARKS","SEMIO_SCHEDULED_JOB","SEMIO_ADMISSION_WAIT_RELAY","SEMIO_REPO_ARGV","SEMIO_REPO_INSTALL_FLIGHT","SEMIO_OWNER_ARGUMENTS","SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_BUILD_REUSE_GRAPH","SEMIO_BUILD_PLAN_REPLY","SEMIO_BUILD_TASK_PLAN_REPLY"]

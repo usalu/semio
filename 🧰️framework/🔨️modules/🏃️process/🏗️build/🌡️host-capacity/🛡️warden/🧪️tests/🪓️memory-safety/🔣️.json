@@ -6014,6 +6014,366 @@
      ]
     }
    }
+  },
+  {
+   "name": "2026-12-10 07:15: 32 GB swapped at warn pressure with 2992 MB available ends the refused agent scripts, youngest first, though the swap reads as not ours",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2992,
+    "swapUsedMegabytes": 32352,
+    "swapOutMegabytesPerSecond": 1.49,
+    "compressedMegabytes": 7667,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 1100,
+    "compressedOwnedMegabytes": 5722
+   },
+   "subjects": [
+    {
+     "id": "s10166",
+     "pid": 10166,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 59,
+     "megabytes": 1008,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    },
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 1023,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    },
+    {
+     "id": "s10587",
+     "pid": 10587,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 18,
+     "megabytes": 645,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    },
+    {
+     "id": "s10600",
+     "pid": 10600,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 4,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "claiming"
+    },
+    {
+     "id": "e1",
+     "pid": 9001,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 300,
+     "megabytes": 122,
+     "suspended": true,
+     "suspendedSeconds": 40,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 512
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2676,
+     "terminate": [
+      {
+       "id": "s8949",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "s10166",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "s10587",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "s8949",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "s10166",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "s10587",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "2026-12-10 07:14: the hard swap line holds above the low available line (3394 MB available, 31 GB swapped, warn)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3394,
+    "swapUsedMegabytes": 31043,
+    "swapOutMegabytesPerSecond": 4.73,
+    "compressedMegabytes": 7667,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 5722
+   },
+   "subjects": [
+    {
+     "id": "s10166",
+     "pid": 10166,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 59,
+     "megabytes": 1008,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    },
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 1023,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2031,
+     "terminate": [
+      {
+       "id": "s8949",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "s8949",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "stale swap of the size of the memory at normal pressure with memory to spare ends nothing (2026-12-06 law kept)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 17000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 7667,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 5722
+   },
+   "subjects": [
+    {
+     "id": "s10166",
+     "pid": 10166,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 59,
+     "megabytes": 1008,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    },
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 1023,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "a script whose gate claim is still pending is queued and never a victim, even at the hard swap line",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2992,
+    "swapUsedMegabytes": 32352,
+    "swapOutMegabytesPerSecond": 1.49,
+    "compressedMegabytes": 7667,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 1100,
+    "compressedOwnedMegabytes": 5722
+   },
+   "subjects": [
+    {
+     "id": "s10600",
+     "pid": 10600,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 4,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "claiming"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 28551,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": []
+    }
+   }
   }
  ]
 }

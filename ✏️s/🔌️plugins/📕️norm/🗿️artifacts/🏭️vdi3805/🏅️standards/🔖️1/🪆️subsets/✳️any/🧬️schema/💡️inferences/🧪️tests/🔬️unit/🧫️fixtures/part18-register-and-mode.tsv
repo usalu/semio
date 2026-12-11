@@ -1,0 +1,12 @@
+case	family	date	count	edits	expected
+register-before	710.07	201308	18	14=x	scope
+register-empty	710.07	201309	18		scope
+register-valid	710.07	201309	18	14=0.85;15=10;16=20;17=0;18=2147483647	-
+register-bad	710.07	201309	18	14=NaN;15=x;16=inf;17=x;18=0	14,15,16,17,18
+register-pipe-sentinel	710.07	201309	17	17=0	-
+register-picture-overflow	710.07	201309	18	18=2147483648	18
+mode-before	400	201903	2	2=3	scope
+mode-hydraulic	400	201904	2	2=1	-
+mode-electric	400	201904	2	2=2	-
+mode-invalid	400	201904	2	2=3	2
+mode-blank	400	201904	2	2= 	scope

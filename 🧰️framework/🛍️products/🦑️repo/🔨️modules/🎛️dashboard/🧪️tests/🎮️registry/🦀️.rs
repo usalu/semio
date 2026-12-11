@@ -10,7 +10,7 @@ use semio_repo_test_host::Adapter;
 
 #[cfg(feature = "sut")]
 mod subject {
-    use semio_framework_repo_dashboard_inventory::discover_with_catalog;
+    use semio_framework_repo_dashboard_inventory::{discover_with_catalog, fold_projects, registry, start_projected, Update};
     use semio_framework_repo_dashboard_registry::{Locale, Registry, Request, RunPolicy};
     use semio_repo_test_host::{parse_json, Context, Json, Outcome};
     use std::path::{Path, PathBuf};
@@ -19,6 +19,8 @@ mod subject {
     const WORKSPACE: &str = "shared://🎮️registry/🏗️workspace.json";
     const LAUNCHES: &str = "shared://🎮️registry/🎯️launches.json";
     const AXES: &str = "shared://🎮️registry/🎯️axes.json";
+    const ALIASES: &str = "shared://🎮️registry/project-aliases.json";
+    const PUBLICATION: &str = "shared://🎮️registry/catalogue-publication.json";
     const PLAYGROUND_ENV: [&str; 11] = ["SEMIO_APP_ID", "VITE_SEMIO_APP_ID", "S_OS_PORT", "SEMIO_PLUGIN", "SEMIO_RENDERER", "S_DATA_DIR", "S_HUB_URL", "S_LOCAL_ONLY", "PLAYGROUND_LOCKED_EXAMPLE_ID", "SEMIO_APP_ROLE", "SEMIO_BUILD_TERMINAL"];
 
     fn text(value: &Json) -> String { if let Json::String(text) = value { text.clone() } else { String::new() } }
@@ -51,34 +53,34 @@ mod subject {
         Request { parameters: pairs(row, "parameters"), args: row.array("args").iter().map(text).collect(), env: pairs(row, "env") }
     }
 
-    fn comparable(process: &Json, playground: bool) -> Json {
-        let mut env: Vec<(String, Json)> = process.array("env").iter().filter_map(|pair| { let pair = if let Json::Array(items) = pair { items.clone() } else { Vec::new() }; Some((text(pair.first()?), pair.get(1)?.clone())) }).filter(|(key, _)| !playground || PLAYGROUND_ENV.contains(&key.as_str())).collect();
+    fn comparable(process: &Json, playground: bool, root: &str) -> Json {
+        let mut env: Vec<(String, Json)> = process.array("env").iter().filter_map(|pair| { let pair = if let Json::Array(items) = pair { items.clone() } else { Vec::new() }; Some((text(pair.first()?), match pair.get(1)? { Json::String(value) => Json::String(value.strip_prefix(root).map_or(value.clone(), |rest| rest.trim_start_matches('/').to_string())), other => other.clone() })) }).filter(|(key, _)| !playground || PLAYGROUND_ENV.contains(&key.as_str())).collect();
         env.sort_by(|left, right| left.0.cmp(&right.0));
         let mut entries = vec![("commandId", Json::String(process.str("commandId"))), ("cmd", Json::String(process.str("cmd"))), ("args", Json::Array(process.array("args"))), ("cwd", Json::String(process.str("cwd"))), ("env", Json::Object(env))];
         if let Some(ready) = process.get("ready") { entries.push(("ready", ready.clone())); }
         object(entries)
     }
 
-    fn shape(launch: &Json) -> Json {
+    fn shape(launch: &Json, root: &str) -> Json {
         let processes = launch.array("processes");
-        object(vec![("processes", Json::Array(processes.iter().map(|process| comparable(process, process.str("commandId").starts_with("playground:"))).collect())), ("requires", Json::Array(launch.array("requires").iter().map(shape).collect()))])
+        object(vec![("processes", Json::Array(processes.iter().map(|process| comparable(process, process.str("commandId").starts_with("playground:"), root)).collect())), ("requires", Json::Array(launch.array("requires").iter().map(|required| shape(required, root)).collect()))])
     }
 
     pub fn launches(ctx: &Context, scenario: &str) -> Result<Outcome, String> {
-        let root = workspace(ctx, scenario)?;
+        let root = workspace(ctx, &scenario[..3])?;
         let registry = discover(&root);
         let mut rows = Vec::new();
         for row in ctx.input_json(LAUNCHES)?.array("cases").iter().filter(|row| row.str("scenario") == scenario) {
             let id = row.str("id");
             let launch = registry.resolve_with(&id, &request(row), RunPolicy::default()).map_err(|error| format!("{id}: {error}"))?;
             let plan = parse_json(&registry.launch_plan_json(&launch).to_string())?;
-            rows.push(object(vec![("id", Json::String(id)), ("parameters", Json::Object(pairs(row, "parameters").into_iter().map(|(key, value)| (key, Json::String(value))).collect())), ("shape", shape(&plan)), ("stop", Json::String(plan.str("stop"))), ("group", plan.get("group").cloned().unwrap_or(Json::Null))]));
+            rows.push(object(vec![("id", Json::String(id)), ("parameters", Json::Object(pairs(row, "parameters").into_iter().map(|(key, value)| (key, Json::String(value))).collect())), ("shape", shape(&plan, &root.to_string_lossy())), ("stop", Json::String(plan.str("stop"))), ("group", plan.get("group").cloned().unwrap_or(Json::Null))]));
         }
         Ok(Outcome::projection(object(vec![("launches", Json::Array(rows))])))
     }
 
     pub fn listing(ctx: &Context) -> Result<Outcome, String> {
-        let root = workspace(ctx, "listing")?;
+        let root = workspace(ctx, "lst")?;
         let registry = discover(&root);
         let mut ids: Vec<String> = registry.entries().iter().map(|entry| entry.id.clone()).collect();
         ids.sort();
@@ -100,7 +102,7 @@ mod subject {
     }
 
     pub fn axes_by_verb(ctx: &Context) -> Result<Outcome, String> {
-        let root = workspace(ctx, "axes-by-verb")?;
+        let root = workspace(ctx, "axs")?;
         let registry = discover(&root);
         let mut rows = Vec::new();
         for id in ctx.input_json(LAUNCHES)?.array("axisTools").iter().map(text) {
@@ -111,7 +113,7 @@ mod subject {
     }
 
     pub fn refusals(ctx: &Context) -> Result<Outcome, String> {
-        let root = workspace(ctx, "refusals")?;
+        let root = workspace(ctx, "ref")?;
         let registry = discover(&root);
         let mut rows = Vec::new();
         for row in ctx.input_json(LAUNCHES)?.array("refusals").iter() {
@@ -126,7 +128,7 @@ mod subject {
     pub fn broken(ctx: &Context) -> Result<Outcome, String> {
         let document = ctx.input_json(LAUNCHES)?;
         let broken = document.get("broken").cloned().ok_or("the vector has no broken manifest")?;
-        let root = workspace(ctx, "broken")?;
+        let root = workspace(ctx, "brk")?;
         let clean = discover(&root).check().is_empty();
         write(&root.join(broken.str("path")), &broken.get("manifest").map(Json::to_string).unwrap_or_default())?;
         let problems = discover(&root).check();
@@ -138,7 +140,7 @@ mod subject {
     pub fn ports(ctx: &Context) -> Result<Outcome, String> {
         let document = ctx.input_json(LAUNCHES)?;
         let spec = document.get("ports").cloned().ok_or("the vector has no port claims")?;
-        let root = workspace(ctx, "ports")?;
+        let root = workspace(ctx, "prt")?;
         for project in spec.array("projects") {
             let tools: Vec<String> = project.array("tools").iter().map(|row| { let row = if let Json::Array(items) = row { items.clone() } else { Vec::new() }; format!(r#"{{"id":"{}","command":["x"],"continuous":true,"ready":{{"port":{}}}}}"#, text(&row[0]), number(&row[1])) }).collect();
             let targets: Vec<String> = project.array("targets").iter().map(|row| { let row = if let Json::Array(items) = row { items.clone() } else { Vec::new() }; format!(r#""{}":{{"continuous":true,"metadata":{{"semio":{{"dashboard":{{"ready":{{"port":{}}}}}}}}}}}"#, text(&row[0]), number(&row[1])) }).collect();
@@ -164,7 +166,7 @@ mod subject {
     pub fn verbs(ctx: &Context) -> Result<Outcome, String> {
         let document = ctx.input_json(LAUNCHES)?;
         let usage = document.get("usage").cloned().ok_or("the vector has no usage expectations")?;
-        let root = workspace(ctx, "verbs")?;
+        let root = workspace(ctx, "vrb")?;
         let mut refused = Vec::new();
         for verb in usage.array("unknown").iter().map(text) {
             let code = semio_framework_repo_dashboard::run_selected(&[verb.clone()], Some(&root));
@@ -187,6 +189,7 @@ mod subject {
                 let _ = std::fs::remove_dir_all(&root);
                 let parameter = format!(r#"{{"id":"scope","kind":"text","appliesTo":{},"valueEnv":"SCOPE_VALUE"}}"#, scope.to_string());
                 write(&root.join("📋️project.json"), &manifest(&parameter, "build"))?;
+                write(&root.join("catalog").join("🚀️playgrounds.json"), "[]")?;
                 accepted.push(object(vec![("set", Json::String(name.to_string())), ("index", Json::Number(index as f64)), ("accepted", Json::Bool(discover(&root).problems().is_empty()))]));
             }
         }
@@ -203,6 +206,42 @@ mod subject {
             offered.push(object(vec![("index", Json::Number(index as f64)), ("offered", Json::Bool(registry.parameters(entry).iter().any(|parameter| parameter.id == "scope")))]));
         }
         Ok(Outcome::projection(object(vec![("scopes", Json::Array(accepted)), ("cases", Json::Array(offered))])))
+    }
+
+    pub fn aliases(ctx: &Context) -> Result<Outcome, String> {
+        let contract = ctx.input_json(ALIASES)?;
+        let rows = |value: &Json| -> Vec<[String; 2]> { match value { Json::Array(items) => items.iter().map(|row| match row { Json::Array(pair) => [text(&pair[0]), text(&pair[1])], _ => [String::new(), String::new()] }).collect(), _ => Vec::new() } };
+        let graph = rows(contract.get("graph").ok_or("the vector has no graph")?);
+        let mut cases = Vec::new();
+        for (index, row) in contract.array("cases").iter().enumerate() {
+            let (projects, conflicts) = fold_projects(&graph, &rows(row.get("manifests").ok_or("the case has no manifests")?));
+            cases.push(object(vec![("index", Json::Number(index as f64)), ("projects", Json::Array(projects.into_iter().map(|[name, root]| Json::Array(vec![Json::String(name), Json::String(root)])).collect())), ("conflicts", Json::Number(conflicts as f64))]));
+        }
+        Ok(Outcome::projection(object(vec![("cases", Json::Array(cases))])))
+    }
+
+    pub fn publication(ctx: &Context) -> Result<Outcome, String> {
+        let contract = ctx.input_json(PUBLICATION)?;
+        let mut cases = Vec::new();
+        for (index, case) in contract.array("cases").iter().enumerate() {
+            let root = workspace(ctx, &format!("p{index}"))?;
+            if flag(case, "warm") { registry(&root); }
+            if let Some(addition @ Json::Object(_)) = case.get("addition") { write(&root.join(addition.str("path")), &addition.get("manifest").map(Json::to_string).unwrap_or_default())?; }
+            let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let observed = count.clone();
+            let job = start_projected(&root, false, move |registry, _| { observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed); Some(registry) });
+            let mut phases = Vec::new();
+            loop {
+                match job.receiver.recv_timeout(std::time::Duration::from_secs(30)).map_err(|error| error.to_string())? {
+                    Update::Ready(registry, phase) => phases.push((phase, registry)),
+                    Update::Failed(error) => return Err(error),
+                    Update::Finished => break,
+                }
+            }
+            let generations: Vec<usize> = std::iter::once(0).chain((1..phases.len()).scan(0, |generation, position| { if !std::sync::Arc::ptr_eq(&phases[position - 1].1, &phases[position].1) { *generation += 1; } Some(*generation) })).collect();
+            cases.push(object(vec![("name", Json::String(case.str("name"))), ("phases", list(phases.iter().map(|(phase, _)| phase.clone()).collect())), ("generation", Json::Array(generations.iter().map(|generation| Json::Number(*generation as f64)).collect())), ("projections", Json::Number(count.load(std::sync::atomic::Ordering::Relaxed) as f64)), ("shared", Json::Bool(std::sync::Arc::ptr_eq(&phases[0].1, &phases[phases.len() - 1].1)))]));
+        }
+        Ok(Outcome::projection(object(vec![("cases", Json::Array(cases))])))
     }
 
     fn manifest(parameter: &str, verb: &str) -> String {
@@ -225,6 +264,8 @@ pub fn adapter() -> Adapter {
         .subject("declarations-that-break-the-schema-are-reported-with-their-file", subject::broken)
         .subject("two-services-never-claim-one-port-and-the-graph-is-whole", subject::ports)
         .subject("semio-has-only-the-dashboard-verbs", subject::verbs)
-        .subject("a-process-time-limit-reaches-every-authored-command-verb", subject::process_axes);
+        .subject("a-process-time-limit-reaches-every-authored-command-verb", subject::process_axes)
+        .subject("project-aliases-follow-manifest-ownership", subject::aliases)
+        .subject("an-unchanged-catalogue-keeps-its-projection-across-discovery", subject::publication);
     adapter
 }

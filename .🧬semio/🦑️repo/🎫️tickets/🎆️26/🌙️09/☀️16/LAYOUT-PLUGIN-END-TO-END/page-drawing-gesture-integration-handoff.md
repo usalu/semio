@@ -1,0 +1,7 @@
+# Page Drawing Gesture Integration Handoff
+
+The existing `PageDrawingWork` retains only `PatchPage`, so a gesture path must retain the actual pointer payload independently. Each turn must prepare `OriginalPageDrawingSource` from the exact Store snapshot, locate the active page and its current member, and preserve the source while the child command is qualified and dispatched.
+
+After the source is ready, project the latest pointer sample through the Blueprint camera and the inverse of the same `DrawingAffine::canvas` used for rendering. Use the prepared child canvas and active page bounds; reject invalid dimensions. For cancellation, dispatch a release without a coordinate. Admit the resulting `DrawingChildShapeCommand` into a retained source with a paid original effect, then qualify its `registration()` against the fresh member read and issue its authority. Dispatch that exact retained command and authority through the borrowed instance operation owner, with the original operation context and window identity.
+
+On a successful release, require at most one Drawing mutation and admit that owned mutation and authority through `ChildEmitPreparation::admit_owned_qualified`. Press and move need empty parent emits; hover before press is a no-op. Every staged owner must be represented in demand and controlled retirement, including cancellation and refusals. The host publication contract must declare Child for release. No implementation was made in this handoff.

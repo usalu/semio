@@ -1,0 +1,45 @@
+{
+  "sample": {
+    "outdoorMeanC": 20,
+    "operativeC": 24,
+    "occupiedFraction": 1
+  },
+  "evidence": {
+    "simulationValidation": "validated",
+    "testReferenceYear": "TRY",
+    "referencePoint": "centre",
+    "temperatureStratified": false,
+    "referenceHeightM": 1.1,
+    "referenceHeightJustification": "seated",
+    "adjustableClothing": true
+  },
+  "cases": [
+    {
+      "id": "complete",
+      "hours": 8760,
+      "accepted": true
+    },
+    {
+      "id": "missing-hour",
+      "hours": 8759,
+      "accepted": false
+    },
+    {
+      "id": "extra-hour",
+      "hours": 8761,
+      "accepted": false
+    },
+    {
+      "id": "invalid-occupancy",
+      "hours": 8760,
+      "occupiedFraction": 2,
+      "accepted": false
+    },
+    {
+      "id": "zero-height",
+      "hours": 8760,
+      "referenceHeightM": 0,
+      "accepted": false
+    }
+  ]
+}

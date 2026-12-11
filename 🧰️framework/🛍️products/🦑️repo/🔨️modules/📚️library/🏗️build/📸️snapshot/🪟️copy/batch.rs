@@ -28,13 +28,36 @@ fn fingerprint(facts: EntryFacts) -> Option<String> {
     Some(format!("{}:{}:{}:{}:",facts.byte_length(),modified,facts.physical_identity().1,flag))
 }
 
+/// 👁️ What one read attempt of one live file showed (twin of `🎚️convergence/🟦️.ts`).
+#[derive(Clone,Copy,PartialEq,Eq,Debug)]
+pub(crate) enum Observation { Stable, Moved, Torn, Absent }
+
+/// 🎚️ The bounded convergence rule of one file: the first stable read is stable, a missing file is absent, and after `attempts` reads a file that moved is churned and one never read completely is lost; fewer reads leave the verdict open (`retry`). Never waits for quiet.
+pub(crate) fn converge(observations:&[Observation],attempts:usize) -> (&'static str,usize) {
+    let mut moved=false;
+    for (index,observation) in observations.iter().enumerate() {
+        if index>=attempts { break; }
+        match observation {
+            Observation::Stable => return ("stable",index+1),
+            Observation::Absent => return ("absent",index+1),
+            Observation::Moved => moved=true,
+            Observation::Torn => {}
+        }
+    }
+    let used=observations.len().min(attempts);
+    if used<attempts { return ("retry",used); }
+    (if moved {"churned"} else {"lost"},used)
+}
+
 fn copy(source:&Workspace,target:&Workspace,path:&str,retries:usize,stop:&dyn Fn()->bool) -> Value {
-    for _ in 0..retries {
+    let mut seen=Vec::new();
+    while converge(&seen,retries).0=="retry" {
         if stop() { break; }
         match source.copy_regular_to(target,path,stop) {
             Ok(Some((facts,digest))) => return fingerprint(facts).map(|stamp|json!([stamp,digest])).unwrap_or(Value::Bool(false)),
             Ok(None) => return Value::Null,
-            Err(error) if matches!(error.kind,ErrorKind::Conflict|ErrorKind::Busy) => continue,
+            Err(error) if matches!(error.kind,ErrorKind::Conflict) => seen.push(Observation::Moved),
+            Err(error) if matches!(error.kind,ErrorKind::Busy) => seen.push(Observation::Torn),
             Err(_) => break,
         }
     }
@@ -129,4 +152,30 @@ pub fn compare(stop:&(dyn Fn()->bool+Sync)) -> i32 {
         output.flush().map_err(|_|if stop(){130}else{75})
     }
     execute(stop).err().unwrap_or(0)
+}
+
+#[cfg(test)]
+mod convergence_tests {
+    use super::{converge,Observation};
+
+    #[test]
+    fn every_declared_case_is_decided_as_the_shared_fixture_says() {
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("../🎚️convergence/🧪️tests/🔣️.json")).expect("convergence fixture");
+        let cases=fixture["cases"].as_array().expect("cases");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let observations:Vec<Observation>=case["observations"].as_array().unwrap().iter().map(|value|match value.as_str().unwrap() {
+                "stable"=>Observation::Stable,"moved"=>Observation::Moved,"torn"=>Observation::Torn,"absent"=>Observation::Absent,other=>panic!("undeclared observation {other}"),
+            }).collect();
+            let verdict=converge(&observations,case["attempts"].as_u64().unwrap() as usize);
+            assert_eq!(verdict,(case["outcome"].as_str().unwrap(),case["used"].as_u64().unwrap() as usize),"{}",case["id"]);
+        }
+    }
+
+    #[test]
+    fn a_file_that_changes_on_every_attempt_always_ends_after_the_bound() {
+        for attempts in 1..=16usize {
+            assert_eq!(converge(&vec![Observation::Moved;attempts*3],attempts),("churned",attempts));
+        }
+    }
 }

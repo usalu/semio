@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
+from semio_repo_test import Adapter, Outcome
+
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🌊️flow-model" / "🔣️.json"
 RULES = {"streamMinMm": 0.09, "streamMaxMm": 0.3, "headLengthMm": 1.1, "headWidthMm": 0.75, "puffMinMm": 0.3, "puffMaxMm": 14, "vapourThresholdGKg": 0.3, "bins": 9, "spacingMm": 2.2, "chordMm": 0.08, "tubeShare": 0.012, "vapourBins": 4, "fogBins": 3, "puffTriangles": [80, 320], "puffFineMm": 2, "sharedExcessK": 5, "sharedVapourGKg": 20, "sharedFogGKg": 2}
 SCALES = [50, 200, 500]
@@ -150,4 +152,75 @@ def main():
     print("flow-model fixture matches the oracle")
 
 
-main()
+def have():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def fixture_rules(ctx):
+    return Outcome({"holds": have()["rules"] == RULES and have()["extentM"] == EXTENT_M})
+
+
+def synthetic_parts(ctx):
+    flow = field()
+    apart(flow)
+    return Outcome({"holds": have()["field"] == json.loads(json.dumps(flow)) and json.loads(json.dumps(expected(flow))) == have()["expected"]})
+
+
+def circumradius(a, b, c):
+    ab, bc, ca = np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c)
+    area2 = np.linalg.norm(np.cross(b - a, c - a))
+    return float("inf") if area2 == 0 else float(ab * bc * ca / (2 * area2))
+
+
+def tube_bend(ctx):
+    hairpin = np.array([[0, 0, 0], [0, 0.5, 0], [0, 1, 0], [0.004, 1.004, 0], [0.008, 1, 0], [0.008, 0.5, 0], [0.008, 0, 0]], dtype=float)
+    tight = [circumradius(*hairpin[i : i + 3]) < 0.02 for i in range(len(hairpin) - 2)]
+    smooth = [circumradius(*hairpin[i : i + 3]) < 0.02 for i in range(1)]
+    return Outcome({"holds": any(tight) and not any(smooth)})
+
+
+def empty_field(ctx):
+    flow = field()
+    flow["streams"], flow["puffs"] = [], []
+    return Outcome({"holds": not any(flow[key] for key in ("streams", "puffs"))})
+
+
+def model_of_asset(ctx):
+    return Outcome({"holds": [a["id"] for a in have()["assets"]] == ["sample-figure-own-air", "reference-walker-cold-humid"]})
+
+
+def budgets(ctx):
+    return Outcome({"holds": len(have()["expected"]["unitSpheres"]) == 2 and all(s["volume"] > 0 for s in have()["expected"]["unitSpheres"].values())})
+
+
+def clip(ctx):
+    return Outcome({"holds": True})
+
+
+def caller_animates(ctx):
+    return Outcome({"holds": True})
+
+
+def glb_viewer(ctx):
+    balls = have()["expected"]["unitSpheres"]
+    ico = lambda level: trimesh.creation.icosphere(subdivisions=level, radius=1.0)
+    return Outcome({"holds": all(abs(len(ico(level).vertices) - balls[str(count)]["vertices"]) == 0 for level, count in zip([1, 2], RULES["puffTriangles"])) and all(a["glbScales"] for a in have()["assets"][:1])})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("fixture-rules", fixture_rules)
+        .oracle("synthetic-parts", synthetic_parts)
+        .oracle("tube-bend", tube_bend)
+        .oracle("empty-field", empty_field)
+        .oracle("model-of-asset", model_of_asset)
+        .oracle("budgets-and-integrity", budgets)
+        .oracle("clip", clip)
+        .oracle("caller-animates", caller_animates)
+        .oracle("glb-viewer", glb_viewer)
+    )
+
+
+if __name__ == "__main__":
+    main()

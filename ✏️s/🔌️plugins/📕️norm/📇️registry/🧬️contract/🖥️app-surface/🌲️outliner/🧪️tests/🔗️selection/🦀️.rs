@@ -1,4 +1,4 @@
-//! 🎯️ Outliner and selection-mirror integration at their common inspection owner.
+//! 🎯️ Integration of the outliner and selection mirror through the public panels surface.
 
 use crate::*;
 use semio_framework_value::DslValue;

@@ -1,0 +1,9 @@
+[
+  {"id":"empty-delta","wire":{},"valid":true},
+  {"id":"unknown-delta-member","wire":{"unexpected":true},"valid":false},
+  {"id":"missing-removal-index","wire":{"removed":[{"id":"a"}]},"valid":false},
+  {"id":"unknown-removal-member","wire":{"removed":[{"id":"a","index":0,"unexpected":true}]},"valid":false},
+  {"id":"known-removal-with-defaults","wire":{"removed":[{"id":"a","index":0}]},"valid":true},
+  {"id":"empty-nested-patch","wire":{"modified":[{"id":"a","patch":{}}]},"valid":true},
+  {"id":"camel-case-nested-patch","wire":{"modified":[{"id":"a","patch":{"labelEn":"Wall","numbers":{"modified":[{"id":"b","patch":{"value":15.5}}]}}}]},"valid":true}
+]

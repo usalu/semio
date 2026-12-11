@@ -6,7 +6,7 @@ The installed `repo` command starts in Rust. Repository verbs, the dashboard, ag
 
 ## 🔌️ MCP workspace and language
 
-`repo --language=en --repo=. mcp` serves the native MCP protocol over stdio for the selected workspace. The equivalent `repo mcp --repo . --language=de` selects German for command text. Add `--dry-run` to initialize the workspace server without opening stdio. `--repo` accepts an existing workspace directory; without one, the server discovers the workspace or uses the client’s confirmed roots.
+`repo --language=en --repo=. mcp` serves the native MCP protocol over stdio for the selected workspace. The equivalent `repo mcp --repo . --language=de` selects German for command text. Add `--dry-run` to initialize the workspace server without opening stdio. The installed `repo` serves `mcp` and `dev mcp stdio os …` through the [MCP front](../🔌️mcp/🛡️front/README.md): the front owns the client session, restarts the backend generation on its own and `repo mcp --front-health` probes it. `--repo` accepts an existing workspace directory; without one, the server discovers the workspace or uses the client’s confirmed roots.
 
 ## 📦️ Packages
 

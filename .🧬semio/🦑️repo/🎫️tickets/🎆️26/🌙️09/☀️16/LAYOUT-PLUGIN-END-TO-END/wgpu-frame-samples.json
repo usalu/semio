@@ -1,0 +1,44 @@
+{
+  "lines": [
+    {
+      "t": 100,
+      "text": "[TRACE] frame owner sample tick=1024 generation=21 demand=live-build+deferred live-build=true deferred=true applies=false awaiting-runtime=true gate=[pending=true phase=Some(Paint) input-wait=Some(Runtime) retirement=false retained-fault=None gate-ack=false stall-steps=5]"
+    },
+    {
+      "t": 200,
+      "text": "[TRACE] frame owner sample tick=2048 generation=18446744073709551615 demand=none live-build=false deferred=false applies=false awaiting-runtime=false gate=[pending=false phase=None input-wait=None retirement=false retained-fault=None gate-ack=false stall-steps=0]"
+    },
+    {
+      "t": 300,
+      "text": "other message"
+    },
+    {
+      "t": 400,
+      "text": "[TRACE] frame owner sample tick=garbage generation=3 demand=none live-build=false deferred=false applies=false awaiting-runtime=false gate=[]"
+    }
+  ],
+  "expected": [
+    {
+      "t": 100,
+      "tick": "1024",
+      "generation": "21",
+      "demand": "live-build+deferred",
+      "liveBuild": true,
+      "deferred": true,
+      "applies": false,
+      "awaitingRuntime": true,
+      "gate": "pending=true phase=Some(Paint) input-wait=Some(Runtime) retirement=false retained-fault=None gate-ack=false stall-steps=5"
+    },
+    {
+      "t": 200,
+      "tick": "2048",
+      "generation": "18446744073709551615",
+      "demand": "none",
+      "liveBuild": false,
+      "deferred": false,
+      "applies": false,
+      "awaitingRuntime": false,
+      "gate": "pending=false phase=None input-wait=None retirement=false retained-fault=None gate-ack=false stall-steps=0"
+    }
+  ]
+}

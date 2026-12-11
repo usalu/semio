@@ -1,0 +1,1 @@
+{"schema":"semio.draw.selection-replacement-neutral.v1","domains":[{"id":"strokes","granularity":"stroke","selected":"svg.0","replacement":["svg.0","svg.1"]},{"id":"points","granularity":"point","selected":"svg.0:point:0","replacement":["svg.0:point:0"]}],"distinct":{"strokes":["other.0"],"points":["other.0:point:0"]}}

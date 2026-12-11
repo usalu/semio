@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "peer": "192.0.2.1",
+      "accept": "gzip",
+      "gzip": true
+    },
+    {
+      "peer": "192.0.2.1",
+      "accept": "br, *;q=0.5",
+      "gzip": true
+    },
+    {
+      "peer": "192.0.2.1",
+      "accept": "gzip;q=0, *;q=1",
+      "gzip": false
+    },
+    {
+      "peer": "192.0.2.1",
+      "accept": "GZip; q=0.5",
+      "gzip": true
+    },
+    {
+      "peer": "192.0.2.1",
+      "accept": "gzip;q=bogus",
+      "gzip": false
+    },
+    {
+      "peer": "127.0.0.7",
+      "accept": "gzip",
+      "gzip": false
+    },
+    {
+      "peer": "::1",
+      "accept": "gzip",
+      "gzip": false
+    },
+    {
+      "peer": "::ffff:7f00:1",
+      "accept": "gzip",
+      "gzip": false
+    },
+    {
+      "peer": "",
+      "accept": "gzip",
+      "gzip": false
+    }
+  ]
+}

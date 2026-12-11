@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "id": "browser-same",
+      "browser": true,
+      "start": 1,
+      "updates": [
+        {
+          "text": "3",
+          "owner": 1
+        }
+      ],
+      "commit": 1,
+      "accept": true
+    },
+    {
+      "id": "browser-reopened",
+      "browser": true,
+      "start": 1,
+      "updates": [
+        {
+          "text": "3",
+          "owner": 2
+        }
+      ],
+      "commit": 2,
+      "accept": false
+    },
+    {
+      "id": "browser-no-owner-to-stepper",
+      "browser": true,
+      "start": null,
+      "updates": [
+        {
+          "text": "3",
+          "owner": 1
+        }
+      ],
+      "commit": 1,
+      "accept": false
+    },
+    {
+      "id": "native-preedit-same",
+      "browser": false,
+      "start": null,
+      "updates": [
+        {
+          "text": "3",
+          "owner": 1
+        }
+      ],
+      "commit": 1,
+      "accept": true
+    },
+    {
+      "id": "native-preedit-changed",
+      "browser": false,
+      "start": null,
+      "updates": [
+        {
+          "text": "3",
+          "owner": 1
+        },
+        {
+          "text": "4",
+          "owner": 2
+        }
+      ],
+      "commit": 2,
+      "accept": false
+    },
+    {
+      "id": "native-empty-preedit",
+      "browser": false,
+      "start": null,
+      "updates": [
+        {
+          "text": "",
+          "owner": 1
+        }
+      ],
+      "commit": 2,
+      "accept": true
+    },
+    {
+      "id": "unscoped",
+      "browser": true,
+      "start": null,
+      "updates": [
+        {
+          "text": "x",
+          "owner": null
+        }
+      ],
+      "commit": null,
+      "accept": true
+    }
+  ]
+}

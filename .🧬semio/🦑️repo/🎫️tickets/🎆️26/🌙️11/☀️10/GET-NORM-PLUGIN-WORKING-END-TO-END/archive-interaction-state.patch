@@ -1,0 +1,30 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -270,6 +270,7 @@
+     pub replacement_decoded: u64,
+     pub decoded: u64,
+     pub merge: bool,
++    pub interaction_settled: bool,
+     pub ahead: u64,
+     pub fault: Vec<u8>,
+     pub work: semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority<ArchiveWorkProducer>,
+@@ -366,6 +367,7 @@
+             replacement_decoded: 0,
+             decoded: 0,
+             merge: false,
++            interaction_settled: false,
+             ahead: 0,
+             fault: Vec::new(),
+             work: semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ArchiveWorkProducer),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-child-member-registry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-child-member-registry/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-child-member-registry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-child-member-registry/🦀️.rs
+@@ -91,6 +91,7 @@
+                 let archive=protocol::DocumentArchivePack{parent_pack:bytes(),parent_spr:bytes(),members};
+                 let history=document_archive_history_decoder(archive.parent_spr.len()).unwrap();
+                 let mut active=ActiveDocumentArchiveLoad::<TestSnapshot,TestMutation>::new(19,archive,history);
++                assert!(!active.interaction_settled, "a newly admitted archive has not initialized its interaction");
+                 active.decoded_history=Some(protocol::HistoryLog{doc_id:text(),schema:text(),edits:vec![protocol::HistoryEdit{id:text(),actor:None,started_at:text(),finished_at:Some(text()),verb:Some(text()),line:Some(text()),ops:vec![protocol::OpPayload{text:Some(text()),binary:Some(bytes())}],inverse:vec![protocol::OpPayload{text:None,binary:Some(bytes())}],meta:Some(vec![protocol::HistoryOpMeta{op_id:Some(text()),dependencies:vec![text()],group_id:Some(text()),..Default::default()}]),lane:Some(text())}].into(),transitions:vec![protocol::HistoryTransitionRecord{id:text(),actor:Default::default(),hlt:(1,2,3),dependencies:vec![text()],observed:Some(text()),payload:semio_framework_value::paged::PagedBytes::from_retained_bytes(bytes().into())}],composition:Some(protocol::HistoryComposition{owner:Some((text(),text(),text())),dialect:Some((text(),text(),text()))}),conflicts:vec![protocol::HistoryConflict{id:text(),kind:0,status:0,actors:vec![Default::default()],hlt:(1,2,3),edit_ids:vec![text()],envelopes:vec![bytes()],messages:vec![protocol::HistoryMessage{level:1,code:text(),message:text(),target:vec![text()],op_index:Some(0)}]}],viewer_line:Some(text()),viewer_checkpoint:Some(text())});active
+             });
+             let held=heap.requested_bytes-heap.released_bytes;let original=active.archive.as_ref().unwrap().parent_pack.as_ptr();let original_history=active.decoded_history.as_ref().unwrap().doc_id.as_ptr();let mut births=0;let mut released=0;let mut turns=0;

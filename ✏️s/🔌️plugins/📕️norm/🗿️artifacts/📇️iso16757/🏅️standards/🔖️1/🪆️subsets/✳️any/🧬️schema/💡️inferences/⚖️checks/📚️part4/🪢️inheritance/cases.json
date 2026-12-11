@@ -1,0 +1,169 @@
+[
+  {
+    "id": "direct",
+    "subjects": [
+      "child",
+      "parent"
+    ],
+    "edges": [
+      [
+        "child",
+        "parent"
+      ]
+    ],
+    "properties": [
+      [
+        "length",
+        "parent"
+      ]
+    ],
+    "root": "child",
+    "inherited": [
+      "length"
+    ]
+  },
+  {
+    "id": "transitive",
+    "subjects": [
+      "child",
+      "parent",
+      "root"
+    ],
+    "edges": [
+      [
+        "child",
+        "parent"
+      ],
+      [
+        "parent",
+        "root"
+      ]
+    ],
+    "properties": [
+      [
+        "length",
+        "parent"
+      ],
+      [
+        "height",
+        "root"
+      ],
+      [
+        "own",
+        "child"
+      ]
+    ],
+    "root": "child",
+    "inherited": [
+      "height",
+      "length"
+    ]
+  },
+  {
+    "id": "diamond",
+    "subjects": [
+      "child",
+      "a",
+      "b",
+      "top"
+    ],
+    "edges": [
+      [
+        "child",
+        "a"
+      ],
+      [
+        "child",
+        "b"
+      ],
+      [
+        "a",
+        "top"
+      ],
+      [
+        "b",
+        "top"
+      ]
+    ],
+    "properties": [
+      [
+        "width",
+        "top"
+      ]
+    ],
+    "root": "child",
+    "inherited": null
+  },
+  {
+    "id": "cycle",
+    "subjects": [
+      "a",
+      "b"
+    ],
+    "edges": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "b",
+        "a"
+      ]
+    ],
+    "properties": [
+      [
+        "width",
+        "b"
+      ]
+    ],
+    "root": "a",
+    "inherited": null
+  },
+  {
+    "id": "missing",
+    "subjects": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        "missing"
+      ]
+    ],
+    "properties": [],
+    "root": "a",
+    "inherited": null
+  },
+  {
+    "id": "duplicate",
+    "subjects": [
+      "a",
+      "b",
+      "b"
+    ],
+    "edges": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "properties": [],
+    "root": "a",
+    "inherited": null
+  },
+  {
+    "id": "none",
+    "subjects": [
+      "a"
+    ],
+    "edges": [],
+    "properties": [
+      [
+        "width",
+        "a"
+      ]
+    ],
+    "root": "a",
+    "inherited": []
+  }
+]

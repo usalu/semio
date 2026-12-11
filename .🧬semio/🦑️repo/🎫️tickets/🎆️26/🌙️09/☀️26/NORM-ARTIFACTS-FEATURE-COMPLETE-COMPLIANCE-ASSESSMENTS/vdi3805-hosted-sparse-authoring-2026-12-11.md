@@ -1,0 +1,5 @@
+# VDI 3805 hosted sparse authoring regression
+
+The existing English desktop Play scenario `VDI source correction is retained by the hosted editor` now creates record 710.15, enters its index, activates the record's append-empty-field action, then enters field 4 while verifying field 3 remains empty. Every change waits for an applied `setField` input-ledger receipt, and the final values are checked after surface settlement. The existing 700 edit still exercises the published Part 2 source correction; the synthetic 710.15 record exercises sparse source authoring rather than a Part 2 correction rule.
+
+Playwright discovery through `repo tools exec --light` and the existing Play config listed exactly one Chromium test for this title. The Standards test selection already includes the title. Discovery did not start a browser or server. The existing Play job had already moved to its source snapshot, so this latest scenario has not been run against the hosted application. Native export/reopen and mutation tests remain separate and pending the consolidated VDI package; this scenario does not claim hosted save/reopen coverage.

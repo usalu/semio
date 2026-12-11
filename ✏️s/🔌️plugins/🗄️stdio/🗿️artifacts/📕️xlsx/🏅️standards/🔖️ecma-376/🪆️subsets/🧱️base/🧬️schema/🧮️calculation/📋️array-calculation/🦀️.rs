@@ -12,10 +12,12 @@ enum Vector {
     Grid(Vec<Eval<Val>>),
 }
 
-fn map_unary(value: Vector, f: impl Fn(Val) -> Eval<Val>) -> Vector {
-    match value {
-        Vector::Scalar(value) => Vector::Scalar(value.and_then(f)),
-        Vector::Grid(values) => Vector::Grid(values.into_iter().map(|value| value.and_then(&f)).collect()),
+impl Vector {
+    fn map(self, apply: impl Fn(Eval<Val>) -> Eval<Val>) -> Self {
+        match self {
+            Self::Scalar(value) => Self::Scalar(apply(value)),
+            Self::Grid(values) => Self::Grid(values.into_iter().map(apply).collect()),
+        }
     }
 }
 
@@ -69,8 +71,8 @@ fn expression(calc: &Calc<'_>, home: usize, target: &XlsxArrayFormulaRange, rows
                 Vector::Grid((first_row..=last_row).flat_map(|row| (first_col..=last_col).map(move |col| calc.cell_value(sheet, row, col))).collect())
             }
         }
-        Expr::Neg(inner) => map_unary(expression(calc, home, target, rows, cols, inner, remaining)?, |value| finite(-value.number()?)),
-        Expr::Percent(inner) => map_unary(expression(calc, home, target, rows, cols, inner, remaining)?, |value| finite(value.number()? / 100.0)),
+        Expr::Neg(inner) => expression(calc, home, target, rows, cols, inner, remaining)?.map(|value| finite(-value?.number()?)),
+        Expr::Percent(inner) => expression(calc, home, target, rows, cols, inner, remaining)?.map(|value| finite(value?.number()? / 100.0)),
         Expr::Binary(operator, left, right) => {
             let left = expression(calc, home, target, rows, cols, left, remaining)?;
             let right = expression(calc, home, target, rows, cols, right, remaining)?;
@@ -87,20 +89,29 @@ fn expression(calc: &Calc<'_>, home: usize, target: &XlsxArrayFormulaRange, rows
             if unresolved(&left) || unresolved(&right) { return None }
             map_binary(left, right, |left, right| compare_value(operator, left?, right?))
         }
+        Expr::Call(name, arguments) if name == "NA" && arguments.is_empty() => Vector::Scalar(Err(NA)),
+        Expr::Call(name, arguments) if matches!(name.as_str(), "ISERR" | "ISNONTEXT") => {
+            let [Some(argument)] = arguments.as_slice() else { return None };
+            expression(calc, home, target, rows, cols, argument, remaining)?.map(|value| information_result(name, value))
+        }
         Expr::Name(_) | Expr::Call(..) | Expr::SheetSpan { .. } => return None,
     })
 }
 
 /// 🧮️ Evaluates affected groups lazily over one shared workbook index.
 pub fn affected_array_formula_evaluations<'a>(before: &'a XlsxWorkbook, workbook: &'a XlsxWorkbook, old_names: &[XlsxDefinedName], names: &'a [XlsxDefinedName], arrays: &'a [XlsxArrayFormulaRange]) -> impl Iterator<Item = (usize, Option<Vec<XlsxCellValue>>)> + 'a {
-    let calc = (!arrays.is_empty()).then(|| Calc::after_edit(before, workbook, old_names, names, arrays, &[]));
-    let affected = calc.as_ref().map(Calc::affected_arrays).unwrap_or_default();
-    affected.into_iter().map(move |index| {
-        let calc = calc.as_ref().expect("affected groups require a calculator");
-        calc.memo.borrow_mut().clear();
-        calc.visiting.borrow_mut().clear();
-        calc.visiting_names.borrow_mut().clear();
-        (index, evaluate_with_calc(calc, index))
+    let mut cursor = if arrays.is_empty() { None } else {
+        let mut index = XlsxCalculationIndex::new(before, workbook);
+        while !index.is_complete() { index.advance(); }
+        Some(XlsxCalculationCursor::after_edit(index, old_names, names, arrays, &[], true).expect("completed calculation index"))
+    };
+    std::iter::from_fn(move || loop {
+        match cursor.as_mut()?.advance() {
+            XlsxCalculationStep::Array { index, cache } => return Some((index, cache)),
+            XlsxCalculationStep::Skipped => {},
+            XlsxCalculationStep::Complete => return None,
+            XlsxCalculationStep::Scalar { .. } => unreachable!("array calculation cursor"),
+        }
     })
 }
 
@@ -125,9 +136,9 @@ pub(super) fn evaluate_with_calc(calc: &Calc<'_>, index: usize) -> Option<Vec<Xl
     let parsed = parse_formula(expr)?;
     let mut remaining = MAX_ARRAY_EXPRESSION_NODES;
     let result = match expression(calc, home, target, rows, cols, &parsed, &mut remaining)? {
-        Vector::Scalar(value) if count == 1 => vec![value],
+        Vector::Scalar(value) => vec![value; count],
         Vector::Grid(values) if values.len() == count => values,
-        Vector::Scalar(_) | Vector::Grid(_) => return None,
+        Vector::Grid(_) => return None,
     };
     result.into_iter().map(|value| match value {
         Ok(value) => Some(value.into_cached()),

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-grid2d-v1",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796783300151,
+ "digest": "4df2f65cd48f6672",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_artifact_wfc_grid2d_v1",
+  "message": "cannot find value `TOOL_RUN_ARG_WINDOW_ID` in this scope",
+  "file": "🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/././././././../../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 128
+ }
+}

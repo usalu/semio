@@ -29,7 +29,7 @@ fn assert_compliant_up_to_the_basis(report: &semio_s_plugin_norm_compliance::Che
     assert!(report.worst_utilization() <= 1.0 + 1e-9, "worst utilisation {} (highest check {worst:?})", report.worst_utilization());
     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
     for check in report.unverified() {
-        assert!(check.unverified_basis(), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
+        assert!(check.unverified_basis() || check.id.starts_with("en1997.6.5.3.sliding.") || check.id.starts_with("en1997.6.5.3.active-earth.") || check.id.starts_with("en1997.governing.situation.footing."), "{} is unverified without a documented basis: {:?}", check.id, check.ndps);
     }
 }
 
@@ -72,4 +72,22 @@ fn annex_switch_reads_the_registry_and_changes_only_the_expected_values() {
     let (g_en, g_de) = (resolve_params(DesignApproach::Da2, AnnexChoice::En, "persistent"), resolve_params(DesignApproach::Da2, AnnexChoice::De, "persistent"));
     assert_eq!((g_en.gamma_g, g_en.gamma_q), (g_de.gamma_g, g_de.gamma_q));
     assert_eq!(resolve_params(DesignApproach::Da2, AnnexChoice::De, "transient").gamma_g, 1.2);
+}
+
+#[test]
+fn footing_sliding_exposes_missing_interface_and_active_action_basis() {
+    let mut doc = compliant_demo();
+    doc.layers[0].cohesion_effective = 50_000.0;
+    for (embedment, active_required) in [(0.0, false), (1.0, true)] {
+        doc.footings[0].embedment = embedment;
+        for horizontal in [0.0, 5_000_000.0] {
+            doc.footings[0].load_cases[0].horizontal_variable = horizontal;
+            let report = check_project(&doc);
+            let sliding = report.checks.iter().find(|c| c.id.starts_with("en1997.6.5.3.sliding.")).unwrap();
+            assert_eq!(sliding.status, CheckStatus::UnverifiedBasis);
+            assert!(sliding.remedies.is_empty());
+            assert_eq!(report.checks.iter().any(|c| c.id.starts_with("en1997.6.5.3.active-earth.") && c.status == CheckStatus::UnverifiedBasis), active_required);
+            assert!(!report.complies());
+        }
+    }
 }

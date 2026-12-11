@@ -114,6 +114,18 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | change-vent-humidification-provided | 🚿change-vent-humidification-provided | ✅apply  |
       | change-zone-unoccupied-ventilation | 🌛️change-zone-unoccupied-ventilation | ✅apply  |
       | clear-zone-unoccupied-ventilation | 🌜️clear-zone-unoccupied-ventilation | ✅apply  |
+      | change-zone-local-thermal-comfort | 🌡️change-zone-local-thermal-comfort | ✅apply |
+      | clear-zone-local-thermal-comfort | 🧊️clear-zone-local-thermal-comfort | ✅apply |
+      | change-zone-hourly-comfort | 🗓️change-zone-hourly-comfort | ✅apply |
+      | clear-zone-hourly-comfort | 🧹️clear-zone-hourly-comfort | ✅apply |
+      | change-vent-inspection-evidence | 🗂️change-vent-inspection-evidence | ✅apply |
+      | clear-vent-inspection-evidence | 🧽️clear-vent-inspection-evidence | ✅apply |
+      | change-vent-monthly-fan-evidence | 📅️change-vent-monthly-fan-evidence | ✅apply |
+      | clear-vent-monthly-fan-evidence | 🧹️clear-vent-monthly-fan-evidence | ✅apply |
+      | change-vent-inspection-evidence-replace | 🗂️change-vent-inspection-evidence | 🔄️replace |
+      | clear-vent-inspection-evidence-absent | 🧽️clear-vent-inspection-evidence | ⏸️absent |
+      | change-vent-monthly-fan-evidence-replace | 📅️change-vent-monthly-fan-evidence | 🔄️replace |
+      | clear-vent-monthly-fan-evidence-absent | 🧹️clear-vent-monthly-fan-evidence | ⏸️absent |
 
   @id-inverse
   @level-exhaustive
@@ -179,6 +191,14 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | change-vent-humidification-provided | 🚿change-vent-humidification-provided | ✅apply  |
       | change-zone-unoccupied-ventilation | 🌛️change-zone-unoccupied-ventilation | ✅apply  |
       | clear-zone-unoccupied-ventilation | 🌜️clear-zone-unoccupied-ventilation | ✅apply  |
+      | change-zone-local-thermal-comfort | 🌡️change-zone-local-thermal-comfort | ✅apply |
+      | clear-zone-local-thermal-comfort | 🧊️clear-zone-local-thermal-comfort | ✅apply |
+      | change-zone-hourly-comfort | 🗓️change-zone-hourly-comfort | ✅apply |
+      | clear-zone-hourly-comfort | 🧹️clear-zone-hourly-comfort | ✅apply |
+      | change-vent-inspection-evidence | 🗂️change-vent-inspection-evidence | ✅apply |
+      | clear-vent-inspection-evidence | 🧽️clear-vent-inspection-evidence | ✅apply |
+      | change-vent-monthly-fan-evidence | 📅️change-vent-monthly-fan-evidence | ✅apply |
+      | clear-vent-monthly-fan-evidence | 🧹️clear-vent-monthly-fan-evidence | ✅apply |
 
   @id-identity-round-trip
   @level-long

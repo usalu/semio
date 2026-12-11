@@ -449,3 +449,41 @@ fn the_choice_leaves_take_the_enum_token_a_choice_grip_writes() {
 fn the_catalogue_contains_every_native_mutation_kind() {
     semio_s_mutation_vectors::assert_mutation_catalogue(crate::KINDS, &semio_framework_test_fixtures::fixture_path!("../../../../🔮️oracles/🔣️.json"));
 }
+
+#[test]
+fn case_editor_dispatch_and_operation_codecs_round_trip() {
+    use protocol::{OpBinary, OpText};
+    use semio_framework_value::ToValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    use semio_s_plugin_norm_compliance::design_case;
+    use semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases;
+
+    let before = base();
+    let entry = design_case::entry::<En1993Cases>("C93-01").expect("catalogue entry");
+    let case = design_case::seed::<En1993Cases>(&entry, "case-test");
+    let key = case.numbers[0].id.clone();
+    let insert = NormEdit::InsertItem { path: "cases".into(), index: 0, value: Some(case.to_value()) };
+    let inserted = crate::resolve(&before, &insert).expect("resolve insert").remove(0);
+    let (after_insert, _) = apply_en1993_mutation(&before, &inserted).expect("insert");
+    assert_eq!(after_insert.cases[0], case);
+    let edit = NormEdit::SetField { path: format!("cases[id=case-test].numbers[id={key}].value"), value: 42.0_f64.to_value() };
+    let changed = crate::resolve(&after_insert, &edit).expect("resolve number").remove(0);
+    let (after_change, _) = apply_en1993_mutation(&after_insert, &changed).expect("change");
+    assert_eq!(after_change.cases[0].numbers[0].value, 42.0);
+    let removed = crate::resolve(&after_change, &NormEdit::RemoveItem { path: "cases".into(), index: 0 }).expect("resolve removal").remove(0);
+    let (after_remove, _) = apply_en1993_mutation(&after_change, &removed).expect("remove");
+    assert!(after_remove.cases.is_empty());
+    let mut mutations = vec![inserted, changed, removed];
+    for (path, value) in [
+        ("cases[id=case-test].labelEn", "Example"),
+        ("cases[id=case-test].labelDe", "Beispiel"),
+        ("cases[id=case-test].entryId", "C93-01"),
+        ("cases[id=case-test].texts[id=choice].value", "selected"),
+    ] {
+        mutations.extend(crate::resolve(&after_insert, &NormEdit::SetField { path: path.into(), value: value.to_string().to_value() }).expect("resolve text"));
+    }
+    for mutation in mutations {
+        assert_eq!(En1993Mutation::parse_op(&mutation.print_op()).expect("text"), mutation);
+        assert_eq!(En1993Mutation::decode_op(&mutation.encode_op().expect("encode")).expect("decode"), mutation);
+    }
+}

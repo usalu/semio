@@ -1,0 +1,11 @@
+# Native Explicit Grant Observation
+
+Grant `23fd2cdb1deb886bc1ce1b23d32acd26` is a live explicit 4,096 MiB `command` reservation. Its heartbeat revision had reached 57 while `observedMegabytes` remained null. The native selector's `Class::new` rejects both explicitly sized reservations and `command` operations for learning. `Grant::learn` then passes the unwrapped holder observer to the receipt; that observer deliberately reports no memory. The tree measurement wrapper exists only in the learning branch. The heartbeat therefore advances without publishing a footprint.
+
+A read-only macOS libproc walk of holder PID 96439 succeeded over 20 processes in approximately 2 ms and found approximately 2,326 MiB of physical footprint at that instant. This is a point-in-time measurement, not a ledger update or proof that every sample would succeed. It shows the missing observation is not explained by a persistent inability to read that tree.
+
+The explicit reservation has `retainReservation: true`. An observation accounts for memory already reflected in host availability; it does not itself remove the reservation. The source correction applies the existing birth-checked live observer to non-learning commands while leaving learning and explicit sizing unchanged. A neutral JSON fixture and real child-tree test check observed memory, retained reservation, and disabled learning.
+
+The test route dry-run selected `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-capacity-run-admission --lib`. Run narrowly later with `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --locked -p semio-framework-capacity-run-admission --lib tests::policy_sized::explicit_command_observes_owned_tree_without_learning_or_resizing -- --exact`. No compiler ran: even the pinned formatter entered the shared capacity queue and its two requests were cancelled. Compilation and the real-child fixture remain unverified. The already-running executable is unchanged; no live process was signalled and no ledger was modified.
+
+The repository-pinned nightly parser accepted both the native observation implementation and its real-child fixture with `-Zparse-crate-root-only --edition=2024`. No native Cargo verdict was produced.

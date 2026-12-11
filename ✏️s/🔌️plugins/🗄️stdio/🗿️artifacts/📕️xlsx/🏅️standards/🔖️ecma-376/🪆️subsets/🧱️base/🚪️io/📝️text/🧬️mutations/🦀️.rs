@@ -76,6 +76,7 @@ pub(crate) fn print_xlsx_mutation(m: &XlsxMutation) -> String {
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name, new_name }) => format!("rename-sheet name={} new-name={}", enc_str(name), enc_str(new_name)),
         XlsxMutation::MoveSheet(move_sheet::MoveSheet { name, index }) => format!("move-sheet name={} index={index}", enc_str(name)),
         XlsxMutation::SetCell(set_cell::SetCell { address, value, node }) => format!("set-cell address={} value={}{}", enc_cell_address(address), enc_cell_value(value), enc_optional_json("node", node)),
+        XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet, cells }) => format!("set-numeric-cells worksheet={} cells={}", enc_json(worksheet), enc_json(cells)),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address, value, node }) => format!("insert-cell address={} value={}{}", enc_cell_vacancy_address(address), enc_cell_value(value), enc_optional_json("node", node)),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row }) => format!("remove-cell address={}{}", enc_cell_address(address), if *keep_row { " keep-row=1" } else { "" }),
         XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value, index, node }) => format!("insert-shared-string value={}{}{}", enc_str(value), index.map_or_else(String::new, |index| format!(" index={index}")), enc_optional_json("node", node)),
@@ -112,6 +113,7 @@ pub(crate) fn parse_xlsx_mutation(line: &str) -> Result<XlsxMutation, String> {
         "rename-sheet" => Ok(XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: dec_str(arg("name")?)?, new_name: dec_str(arg("new-name")?)? })),
         "move-sheet" => Ok(XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: dec_str(arg("name")?)?, index: usize_arg("index")? })),
         "set-cell" => Ok(XlsxMutation::SetCell(set_cell::SetCell { address: dec_cell_address(arg("address")?)?, value: dec_cell_value(arg("value")?)?, node: dec_optional_json(&args, "node")? })),
+        "set-numeric-cells" => Ok(XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet: dec_json(arg("worksheet")?)?, cells: dec_json(arg("cells")?)? })),
         "insert-cell" => Ok(XlsxMutation::InsertCell(insert_cell::InsertCell { address: dec_cell_vacancy_address(arg("address")?)?, value: dec_cell_value(arg("value")?)?, node: dec_optional_json(&args, "node")? })),
         "remove-cell" => {
             let keep_row = match args.get("keep-row").copied() {

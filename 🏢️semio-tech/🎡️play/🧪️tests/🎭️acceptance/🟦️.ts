@@ -430,6 +430,43 @@ test.describe("semio-tech play", () => {
     expect(fallbackAssets, "assets answered by the SPA fallback").toEqual([]);
   });
 
+  test("VDI source correction is retained by the hosted editor", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT_MS);
+    const errors = collectErrors(page);
+    const pane = playPanes().find(item => item.variant === "vdi3805")!;
+    await page.goto("./#vdi3805");
+    expect(await waitForPaneShellOutcome(page, pane.variant)).toBe("ready");
+    await dismissPaneIntroduction(page, pane);
+    const scope = page.locator('[data-layered-pane="vdi3805"]');
+    const input = scope.getByRole("textbox", { name: "700 · field 2", exact: true });
+    const commit = async (control: typeof input, value: string) => {
+      const after = await page.evaluate(() => (globalThis as typeof globalThis & { __semioInputLedger?: { issued: number } }).__semioInputLedger?.issued ?? 0);
+      await control.fill(value);
+      await control.press("Tab");
+      const receipt = await page.waitForFunction(after => {
+        type Entry = { inputSeq: number; action: string; outcome?: { kind: string } | null };
+        const ledger = (globalThis as typeof globalThis & { __semioInputLedger?: { recent: readonly Entry[] } }).__semioInputLedger;
+        return ledger?.recent.find(entry => entry.inputSeq > after && entry.action === "setField" && entry.outcome)?.outcome?.kind;
+      }, after);
+      try { expect(await receipt.jsonValue()).toBe("applied"); }
+      finally { await receipt.dispose(); }
+    };
+    await expect(input).toHaveValue("1");
+    await commit(input, "0");
+    await expect(input).toHaveValue("0");
+    await commit(input, "2");
+    await waitForSurfaceSettlement(page, pane);
+    await expect(input).toHaveValue("2");
+    await expect(scope.getByText("Source records: 6", { exact: true })).toBeVisible();
+    const family = scope.getByRole("textbox", { name: "Add source record by family", exact: true });
+    await commit(family, "710.15");
+    await expect(scope.getByText("Source records: 7", { exact: true })).toBeVisible();
+    expect(await readFrameworkFaults(page, pane.variant)).toEqual([]);
+    errors.stop();
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
   const generation3dLabels = productLabelCataloguesV1(fileURLToPath(new URL("../../../../", import.meta.url)), generation3dWorkflow.catalogues);
   for (const language of (["en", "de"] as const).map(code => ({ browser: generation3dWorkflow.browsers[code], ...Object.fromEntries(Object.entries(generation3dWorkflow.labels).map(([key, reference]) => [key, resolveLabelV1(generation3dLabels, reference, code)])) as Record<keyof typeof generation3dWorkflow.labels, string> }))) test.describe(`3d ${language.browser}`, () => {
   test.use({locale:language.browser});

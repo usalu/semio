@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-manufacturer-id/schema.json",
+  "title": "ChangeManufacturerId",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "newId"
+  ],
+  "properties": {
+    "newId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Manufacturer ID",
+          "de": "Hersteller-ID"
+        },
+        "group": "catalogue",
+        "order": 10
+      }
+    }
+  }
+}

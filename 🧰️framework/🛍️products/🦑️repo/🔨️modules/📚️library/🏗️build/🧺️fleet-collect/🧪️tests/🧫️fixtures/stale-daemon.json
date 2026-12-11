@@ -1,0 +1,294 @@
+{
+ "decisions": [
+  {
+   "name": "no beat",
+   "facts": {
+    "beat": null,
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-absent"
+   }
+  },
+  {
+   "name": "beat but no process",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": false,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-absent"
+   }
+  },
+  {
+   "name": "collection below the daemon",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": true,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-self"
+   }
+  },
+  {
+   "name": "creation time unreadable",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": null,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-identity-unknown"
+   }
+  },
+  {
+   "name": "creation time differs from the beat",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999409000,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-identity-unknown"
+   }
+  },
+  {
+   "name": "younger than the minimum uptime",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999700001
+    },
+    "alive": true,
+    "startOf": 999700501,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-young"
+   }
+  },
+  {
+   "name": "exactly the minimum uptime restarts",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999700000
+    },
+    "alive": true,
+    "startOf": 999700500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true,
+     "pending": {
+      "ok": false,
+      "reason": "waiting: Store call refused: an earlier store call did not return within its deadline"
+     }
+    }
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "daemon-candidate-waiting"
+   }
+  },
+  {
+   "name": "attestation unreadable",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": false
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-attest-unknown"
+   }
+  },
+  {
+   "name": "no pending candidate",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-no-candidate"
+   }
+  },
+  {
+   "name": "candidate fails its self-check",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true,
+     "pending": {
+      "ok": false,
+      "reason": "self-check exited with 1: the daemon does not boot: Closed fleet event required:  must match exactly one oneOf branch"
+     }
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-candidate-fails"
+   }
+  },
+  {
+   "name": "candidate waits on a store refusal",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true,
+     "pending": {
+      "ok": false,
+      "reason": "waiting: Store call refused: an earlier store call did not return within its deadline"
+     }
+    }
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "daemon-candidate-waiting"
+   }
+  },
+  {
+   "name": "candidate passed its check",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": 999400500,
+    "self": false,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true,
+     "pending": {
+      "ok": true,
+      "reason": ""
+     }
+    }
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "daemon-candidate-ready"
+   }
+  },
+  {
+   "name": "absent beats every other fact",
+   "facts": {
+    "beat": null,
+    "alive": true,
+    "startOf": 999400500,
+    "self": true,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": false
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-absent"
+   }
+  },
+  {
+   "name": "self beats identity",
+   "facts": {
+    "beat": {
+     "pid": 4242,
+     "startMs": 999400000
+    },
+    "alive": true,
+    "startOf": null,
+    "self": true,
+    "nowMs": 1000000000,
+    "attest": {
+     "known": true
+    }
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "daemon-self"
+   }
+  }
+ ]
+}

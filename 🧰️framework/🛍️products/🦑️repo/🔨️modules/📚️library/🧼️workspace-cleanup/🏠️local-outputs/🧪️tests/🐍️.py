@@ -28,7 +28,7 @@ def status_of(text):
 def decide(row):
     if row["status"] == "unknown":
         return False, "unknown-ticket"
-    if row["status"] == "open":
+    if row["status"] == "open" and not (row["pressure"] and row["idleMs"] >= POLICY["abandonedOpenIdleMilliseconds"]):
         return False, "open-ticket"
     if row["holders"] is None:
         return False, "holders-unknown"

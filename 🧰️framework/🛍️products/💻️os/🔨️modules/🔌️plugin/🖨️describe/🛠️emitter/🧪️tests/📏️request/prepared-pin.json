@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "fault": "none",
+      "accepted": true
+    },
+    {
+      "name": "foreign-cut",
+      "fault": "origin",
+      "accepted": false
+    },
+    {
+      "name": "changed-source",
+      "fault": "source",
+      "accepted": false
+    },
+    {
+      "name": "changed-cargo",
+      "fault": "cargo",
+      "accepted": false
+    },
+    {
+      "name": "missing-toolchain",
+      "fault": "toolchain",
+      "accepted": false
+    },
+    {
+      "name": "wrong-pin",
+      "fault": "pin",
+      "accepted": false
+    },
+    {
+      "name": "forged-proof",
+      "fault": "proof",
+      "accepted": false
+    },
+    {
+      "name": "changed-artifact",
+      "fault": "artifact",
+      "accepted": false
+    }
+  ]
+}

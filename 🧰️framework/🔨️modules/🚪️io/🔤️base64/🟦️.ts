@@ -8,6 +8,10 @@
  * @see https://www.rfc-editor.org/rfc/rfc4648#section-4
  */
 
+export { Base64EncodeCursor } from "./🎮️encode/🟦️.ts";
+export type { Base64EncodeGrant, Base64EncodeReceipt, Base64EncodeParts } from "./🎮️encode/🟦️.ts";
+export { Base64EncodeWork, Base64EncodedBytes } from "./🎮️encode/🎟️funded/🟦️.ts";
+
 const BASE64_STANDARD_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /** ❌️ Strict RFC 4648 standard-base64 decoding failure — the TS mirror of Rust's `Base64Error`. */

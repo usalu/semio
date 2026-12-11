@@ -1,0 +1,17 @@
+[
+  {
+    "name": "snapshot",
+    "options": [
+      "--source=snapshot"
+    ],
+    "source": "snapshot"
+  },
+  {
+    "name": "live",
+    "options": [
+      "--source",
+      "live"
+    ],
+    "source": "live"
+  }
+]

@@ -1,0 +1,7 @@
+# Retained React Graph Readiness, 2026-12-10
+
+At 13:39 UTC process 10751 remained the owner, descended from retained launcher 10749. Its retained child 23459 owns build-door 23754, which owns graph client 24342 for `repo run @semio-tech/framework-editor-rs:wasm`. Journal processes 10780 and 10783 are also children of 10751. The owner log reports the wasm Vite input producer still running and repeated graph-service waits increasing past 145 seconds, most recently `host-ready`; `acceptance.log` remains empty. This confirms an active wait at the graph connection boundary, not a successful HTTP startup or a demonstrated deadlock.
+
+`host-ready` is a host boot phase, not evidence that the client's graph plan has been answered. The client calls `connectHostV1` in the profiled `graph.host.connect` phase. Repeating wait lines are client heartbeats and alone do not prove service progress. No causal link to the earlier stalled producer has been established beyond the same target name.
+
+Next safe action: inspect the specific candidate host service logs and boot progress associated with PID 24342, comparing their timestamps and phase or CPU advance over a bounded interval; continue retaining the existing process while progress is attributable. Distinguish an idle heartbeat from a changing boot phase or CPU advance; do not restart the fleet daemon or start another build. If the configured start-stall limit is reached with no qualifying progress, capture that explicit failure and its candidate host log before deciding a targeted remedy.

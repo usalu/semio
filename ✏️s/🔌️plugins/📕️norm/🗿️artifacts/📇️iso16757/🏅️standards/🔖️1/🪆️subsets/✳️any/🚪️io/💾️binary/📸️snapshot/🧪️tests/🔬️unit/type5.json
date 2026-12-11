@@ -1,0 +1,26 @@
+{
+  "product": {
+    "geometryId": "geometry-product",
+    "recognition": {
+      "result": "recognized",
+      "assessedClassId": "class-valve",
+      "assessedGeometryFingerprint": "sha256:v1:abc",
+      "assessor": "reviewer",
+      "assessedAt": "2024-02-29T12:34:56.123Z"
+    }
+  },
+  "variant": {
+    "geometryId": "geometry-variant",
+    "recognition": {
+      "result": "notRecognized",
+      "assessedClassId": "class-valve",
+      "assessedGeometryFingerprint": "sha256:v1:abc",
+      "assessor": "reviewer",
+      "assessedAt": "2024-02-29T12:34:56.123Z"
+    }
+  },
+  "unknown": {
+    "geometryId": "geometry-unknown",
+    "recognition": null
+  }
+}

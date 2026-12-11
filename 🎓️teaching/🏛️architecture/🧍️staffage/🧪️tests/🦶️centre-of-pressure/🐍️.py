@@ -1,45 +1,56 @@
-"""🦶️ Oracle of the centre of pressure of a single foot: base moment of the loaded stance by an anastruct fixed-support beam, COP = M / N clamped at half the footprint."""
-import importlib.util
+"""🦶️ Oracle of the centre of pressure of a single foot: the base moment of the loaded stance from an anastruct fixed-support beam, COP = M / N clamped at half the footprint.
+
+@see https://anastruct.readthedocs.io
+@see ./🥒️.feature
+"""
+import json
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("structure_oracle", Path(__file__).resolve().parents[1] / "🏗️structure-oracle" / "🐍️.py")
-oracle = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(oracle)
 from anastruct import SystemElements
 
-G, LEG_KG, TORSO_KG, LENGTH, HIP = 9.81, 8.0, 62.0, 0.25, 0.95
+from semio_repo_test import Adapter, Outcome
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+DOCUMENT = json.loads((ROOT / "🧫️fixtures/🦶️centre-of-pressure/🔣️.json").read_text(encoding="utf-8"))
+G = DOCUMENT["gravityMS2"]
+LEG_KG = next(bone["mass"]["kg"] for bone in DOCUMENT["bones"] if bone["id"] == "leg")
+TORSO_KG = next(bone["mass"]["kg"] for bone in DOCUMENT["bones"] if bone["id"] == "torso")
+FOOT = DOCUMENT["anchors"][0]
+LENGTH, WIDTH = FOOT["footprintLengthM"], FOOT["footprintWidthM"]
 
 
-def build():
-    return {
-        "case": "🦶️centre-of-pressure", "gravityMS2": G, "dynamics": "quasi-static", "kind": "anatomical", "materials": [],
-        "root": {"x": 0, "y": HIP, "angleDeg": -90},
-        "bones": [
-            {"id": "leg", "parent": None, "x": 0, "y": 0, "angleDeg": 0, "lengthM": HIP, "mass": {"kg": LEG_KG, "comX": 0, "comY": 0, "distribution": "uniform"}},
-            {"id": "torso", "parent": "leg", "x": 0, "y": 0.0, "angleDeg": 0, "lengthM": 0.0, "mass": {"kg": TORSO_KG, "comX": 0, "comY": 0, "distribution": "point"}},
-        ],
-        "anchors": [{"id": "foot", "bone": "leg", "x": HIP, "y": 0, "kind": "contact", "support": "contact", "normalDeg": 90, "footprintLengthM": LENGTH, "footprintWidthM": 0.1, "frictionCoefficient": 0.6}],
-        "contacts": ["foot"], "supports": [], "loads": [],
-        "scenarios": [{"id": "within", "bones": {"torso": {"y": 0.04}}}, {"id": "beyond", "bones": {"torso": {"y": 0.2}}}],
-    }
-
-
-def scenario_values(doc, sc):
-    offset = sc["bones"]["torso"]["y"]
-    ss = SystemElements()
-    ss.add_element([[0, 0], [offset, 0]], EA=1e9, EI=1e7)
-    ss.add_support_fixed(1)
-    ss.point_load(1, Fy=-LEG_KG * G)
-    ss.point_load(2, Fy=-TORSO_KG * G)
-    ss.solve()
-    base = ss.get_node_results_system(1)
+def stance(scenario):
+    offset = next(s for s in DOCUMENT["scenarios"] if s["id"] == scenario)["bones"]["torso"]["y"]
+    beam = SystemElements()
+    beam.add_element([[0, 0], [offset, 0]], EA=1e9, EI=1e7)
+    beam.add_support_fixed(1)
+    beam.point_load(1, Fy=-LEG_KG * G)
+    beam.point_load(2, Fy=-TORSO_KG * G)
+    beam.solve()
+    base = beam.get_node_results_system(1)
     normal, moment = float(-base["Fy"]), float(-base["Tz"])
     limit = LENGTH / 2
-    return {"normalN": normal, "baseMomentNm": moment, "copX": max(-limit, min(limit, moment / normal)), "unclampedCopX": moment / normal, "clamped": abs(moment / normal) > limit}
+    unclamped = moment / normal
+    return normal, moment, max(-limit, min(limit, unclamped)), unclamped, abs(unclamped) > limit, limit
 
 
-def compute(doc):
-    return {"_tool": "anastruct", "_version": oracle.anastruct_version(), **{sc["id"]: scenario_values(doc, sc) for sc in doc["scenarios"]}}
+def rounded(value):
+    return round(float(value), 9)
 
 
-oracle.run("🦶️centre-of-pressure", build, compute)
+def within(ctx):
+    normal, moment, cop, unclamped, clamped, _ = stance("within")
+    return Outcome({"clamped": clamped, "normalN": rounded(normal), "baseMomentNm": rounded(moment), "copX": rounded(cop), "copUnderCentreOfMass": not clamped, "balanced": not clamped, "pressurePa": rounded(normal / (LENGTH * WIDTH))})
+
+
+def beyond(ctx):
+    normal, _, cop, unclamped, clamped, limit = stance("beyond")
+    return Outcome({"clamped": clamped, "copX": rounded(cop), "residualMzNm": rounded(-(normal * (unclamped - limit))), "unbalancedNoted": clamped, "unbalanced": abs(normal * (unclamped - limit)) > 1})
+
+
+def notes(ctx):
+    return Outcome({"stated": stance("within")[4] is False})
+
+
+def adapter() -> Adapter:
+    return Adapter("python").oracle("within-footprint", within).oracle("beyond-footprint", beyond).oracle("assumption-notes", notes)

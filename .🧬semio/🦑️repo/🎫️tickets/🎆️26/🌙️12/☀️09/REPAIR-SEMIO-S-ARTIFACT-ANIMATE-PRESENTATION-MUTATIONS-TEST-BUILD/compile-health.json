@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-animate-presentation-mutations",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796802955066,
+ "digest": "0e4495eb4cbd6deb",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_animate_presentation_mutations",
+  "message": "the trait bound `PresentationMutation: DslOwnedReceivingVariants` is not satisfied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/../../🫴️receiving/🦀️.rs",
+  "line": 16
+ }
+}

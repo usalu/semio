@@ -11,13 +11,14 @@ const canonical = (hash: string): string => {
 };
 
 describe("routes", () => {
-  it.each(["#/", "#/all", "#/humans", "#/humans/walking-commuter", "#/collections", "#/collections/street-life", "#/compare", "#/playground"])("round-trips %s and agrees with the URL parser", (hash) => {
+  it.each(["#/", "#/all", "#/humans", "#/humans/walking-commuter", "#/houses", "#/houses/stacked-box-house", "#/collections", "#/collections/street-life", "#/compare", "#/playground"])("round-trips %s and agrees with the URL parser", (hash) => {
     expect(canonical(hash)).toBe(hash);
     expect(new URL(`https://archive.example/${hash}`).hash).toBe(hash);
   });
 
   it("reads anything unknown as the overview and drops what it cannot name", () => {
     expect(parseAddress("#/nothing/here").route).toEqual({ page: "overview" });
+    expect(parseAddress("#/houses").route).toEqual({ page: "category", category: "houses" });
     expect(parseAddress("#/humans/Not A Slug").route).toEqual({ page: "category", category: "humans" });
     expect(parseAddress("").route).toEqual({ page: "overview" });
   });

@@ -59,6 +59,7 @@ impl StagedFormBindingSource for Borrowed<'_> {
 }
 #[test]
 fn borrowed_binding_sources_match_neutral_exact_payloads_without_intermediate_allocation() {
+    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/binding-cases.json")).unwrap();
     let pages: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/page-cases.json")).unwrap();
     let mut warm = UiMapBuilder::try_new().unwrap(); warm.try_insert("warm".into(), UiValue::Null).unwrap(); close(UiValue::Map(warm.finish()));

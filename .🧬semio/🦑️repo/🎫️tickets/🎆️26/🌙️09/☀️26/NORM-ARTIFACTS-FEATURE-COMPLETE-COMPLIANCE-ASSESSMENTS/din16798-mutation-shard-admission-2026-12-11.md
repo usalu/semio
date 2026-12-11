@@ -1,0 +1,5 @@
+# DIN EN 16798 mutation shard admission
+
+The zone-more shard mounted 52 Rust files, exceeding the native 32-file compile-unit limit. Four paired thermal-comfort/hourly-comfort leaves moved to the existing thermal crate; four paired monthly-fan and inspection-evidence leaves moved to the existing zone facade crate. The zone facade re-exports the thermal leaves, preserving aggregate and text/binary mutation paths and operation type identity. A zones-to-thermal dependency was added and the hub, bridge and DIN16798 lock inputs record that edge. No mutation leaf, diff, inverse, schema or SQLite code changed.
+
+An independent Python/SQLite physical-source inventory checked unique module ownership, three files per leaf, stable facade exports and all three lock edges: zones 25, zones-more 28 and thermal 25 files. `repo limits --strict` passed the three manifests. The existing independent mutation oracle passed 132 DIN16798 mutation/inverse handlers and four evidence replace/absent cases, run `20261211T015215240Z-9253-2oc6h4`. No Cargo build was launched; the publisher must establish real compile success.

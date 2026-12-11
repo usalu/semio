@@ -37,18 +37,15 @@ pub(super) fn sheet_mandatory_keys(sheet: u16, profile: EditionProfileChoice) ->
         6 => &["standard_output_w", "n", "length_m", "height_m", "depth_m", "connection_type"][..],
         4 => &["dn_suction", "dn_discharge", "nominal_flow_m3_s", "nominal_head_m", "motor_power_w", "hydraulic_efficiency"][..],
         3 => &["nominal_heat_output_w", "fuel_type", "flow_temp_max_c", "return_temp_min_c"][..],
-        14 | 18 | 33 | 36 | 37 | 40 | 42 => &["product_group", "type_code", "dn", "pressure_class"][..],
-        11 | 28 | 32 | 34 | 35 | 38 | 41 | 43 | 44 | 45 | 50 | 51 | 52 | 54 | 55 | 99 => {
+        14 => &["product_group", "type_code", "dn", "pressure_class"][..],
+        11 | 44 | 45 | 50 | 51 | 52 | 54 | 55 | 99 => {
             &["product_group", "type_code", "dn"][..]
         }
-        17 => &["product_group", "type_code", "airflow_m3_s", "pressure_drop_pa"][..],
-        20 | 21 | 23 | 24 | 26 | 27 => &["product_group", "type_code", "airflow_m3_s"][..],
-        5 | 7 | 8 | 9 | 10 | 16 | 19 | 22 | 29 | 53 | 60..=66 | 100 => &[],
+        5 | 7 | 8 | 9 | 10 | 16 | 17 | 18..=24 | 26 | 27 | 28 | 29 | 32..=38 | 40..=43 | 53 | 60..=66 | 100 => &[],
         _ => &["product_group", "type_code"][..],
     };
     let legacy = match sheet {
-        14 | 18 | 33 | 36 | 37 | 40 | 42 => &["product_group", "dn"][..],
-        17 => &["product_group", "type_code"][..],
+        14 => &["product_group", "dn"][..],
         _ => current,
     };
     match profile {
@@ -60,15 +57,10 @@ pub(super) fn sheet_mandatory_keys(sheet: u16, profile: EditionProfileChoice) ->
 /// 📏 Blatt-sourced numeric domains (VDI 3805 Part 1 §5 field ranges + product-sheet tables).
 /// 📘 DN series and numerical ranges used by the catalogue checks.
 pub(super) fn sheet_numeric_bounds(sheet: u16) -> &'static [(&'static str, f64, f64)] {
-    const BOUNDS_AIR: &[(&str, f64, f64)] = &[
-        ("airflow_m3_s", SHEET_NUMERIC_BOUNDS_AIRFLOW.0, SHEET_NUMERIC_BOUNDS_AIRFLOW.1),
-        ("pressure_drop_pa", SHEET_NUMERIC_BOUNDS_16_PRESSURE_DROP_PA.0, SHEET_NUMERIC_BOUNDS_16_PRESSURE_DROP_PA.1),
-    ];
     const BOUNDS_DN: &[(&str, f64, f64)] = &[("dn", SHEET_NUMERIC_BOUNDS_DN.0, SHEET_NUMERIC_BOUNDS_DN.1)];
     match sheet {
-        14 | 18 | 33 | 36 | 37 | 40 | 42 => BOUNDS_DN,
-        11 | 28 | 32 | 34 | 35 | 38 | 41 | 43 | 44 | 45 | 50 | 51 | 52 | 54 | 55 | 99 => BOUNDS_DN,
-        17 | 20 | 21 | 23 | 24 | 26 | 27 => BOUNDS_AIR,
+        14 => BOUNDS_DN,
+        11 | 44 | 45 | 50 | 51 | 52 | 54 | 55 | 99 => BOUNDS_DN,
         _ => &[],
     }
 }

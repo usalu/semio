@@ -1,0 +1,18 @@
+{
+  "kind": "signed-original-media-open",
+  "spaceId": "space-1",
+  "documentId": "signed-document",
+  "clientInstanceId": "client-1",
+  "requestId": "request-1",
+  "issued": {
+    "kind": 1,
+    "maximumFileBytes": 8192,
+    "loan": {
+      "operationId": "0000000000000001",
+      "generation": "0000000000000002",
+      "instanceId": 0,
+      "documentId": "signed-document",
+      "baseRevision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  }
+}

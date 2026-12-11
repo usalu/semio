@@ -1,0 +1,14 @@
+{
+  "format": "test.runner.binary-custody",
+  "mime": "application/vnd.semio.runner-binary-custody",
+  "payload": [
+    137,
+    0,
+    255,
+    42
+  ],
+  "other": [
+    81
+  ],
+  "empty": []
+}

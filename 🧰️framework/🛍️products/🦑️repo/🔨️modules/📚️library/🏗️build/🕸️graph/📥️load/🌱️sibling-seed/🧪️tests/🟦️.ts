@@ -7,6 +7,8 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {packAdmissionMemoV1,writeAdmissionMemoV1} from "../../🧠️admission-memo/🟦️.ts";
 import {seedFromSiblingMemosV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {graphSnapshotPolicyV1} from "../../../📏️policy/🟦️.ts";
 
 const format="f".repeat(64),other="e".repeat(64),sid=(letter:string)=>letter.repeat(64);
 const base=mkdtempSync(join(tmpdir(),"sibling-seed-"));
@@ -51,14 +53,20 @@ print(json.dumps(out,sort_keys=True))
  const expected=JSON.parse(model.stdout) as Record<string,string>;
  expect(Object.fromEntries([...seeded].sort(([a],[b])=>a<b?-1:1))).toEqual(expected);
  expect(expected).toEqual({e:"4",b:"2",c:"2",d:"2"});
- expect(counts).toEqual({memos:3,owners:4});
+ expect(counts).toMatchObject({memos:3,owners:4,forgotten:0});
+ expect(counts.candidates).toBeGreaterThanOrEqual(3);expect(counts.scopes.length).toBe(3);
  expect(known.has("e\0[[],[]]")).toBe(true);
 });
 
 test("an oversized memo, a missing directory and an aborted read seed nothing and never throw except the abort",async()=>{
  const directory=join(base,"b");require("node:fs").mkdirSync(directory);
  await memo(directory,sid("1"),format,["a"],1_000_000);
- expect(await seedFromSiblingMemosV1({directory:join(base,"absent"),scope:sid("9"),format,known:new Set(),seed:()=>{throw Error("never");}})).toEqual({memos:0,owners:0});
+ expect(await seedFromSiblingMemosV1({directory:join(base,"absent"),scope:sid("9"),format,known:new Set(),seed:()=>{throw Error("never");}})).toMatchObject({memos:0,owners:0});
  const controller=new AbortController();controller.abort();
  await expect(seedFromSiblingMemosV1({directory,scope:sid("9"),format,known:new Set(),seed:()=>undefined,signal:controller.signal})).rejects.toBeDefined();
+});
+
+test("a memo the writer may publish is a memo the seed may read: a graph past 128 MiB still seeds a restart",()=>{
+ expect(schema.$defs.Limits.const.maximumMemoBytes).toBeGreaterThanOrEqual(graphSnapshotPolicyV1.maximumSnapshotBytes);
+ expect(schema.$defs.Limits.const.maximumMemoBytes).toBeGreaterThan(207757451);
 });

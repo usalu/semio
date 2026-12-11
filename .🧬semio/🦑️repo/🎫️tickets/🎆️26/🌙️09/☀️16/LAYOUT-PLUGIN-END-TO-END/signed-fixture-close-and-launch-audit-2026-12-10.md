@@ -1,0 +1,5 @@
+# Signed Fixture Close Contract and Launch Route
+
+At the time of this review the signed fixture read the full one-page original once and then waited for `OriginalClosed`. The current `OriginalReadPosition` in `🌎️hub/🏗️bootstrap/🔌️document-socket/📦️original-source/🦀️.rs` requires two complete passes, resetting the offset to zero after each pass; automatic close follows the second pass. The fixture must read and verify the page a second time before waiting for automatic close. Its separate subsequent open/cancel case can exercise cancellation.
+
+The `os-hub-ts` project configuration maps its `two-client-e2e` target to the direct governed script in `🌎️hub/📦️packages/🟦️typescript`: `repo ./📜️script.ts two-client-e2e sqlite ...`. The script issues the finite Hub test phase and invokes the real Vitest runner; setting `HUB_LAYOUT_SIGNED_ORIGINAL_E2E=1` selects the signed case. This is a plausible way to bypass outer target graph selection, but it is not established to be graph-free end to end: the selected fixture still builds the actual Hub and isolated signed components under their own retained source and build authorities. It was not launched.

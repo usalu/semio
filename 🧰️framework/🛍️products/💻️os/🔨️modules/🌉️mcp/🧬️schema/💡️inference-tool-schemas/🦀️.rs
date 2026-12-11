@@ -8,7 +8,7 @@ pub fn inference_list_input_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
         "properties": {
-            "artifactId": { "type": "string" },
+            "artifactId": artifact_id_shape(),
             "inferenceSchema": { "type": "string" },
             "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
             "cursor": { "type": "string", "description": "The `nextCursor` of a previous page; omit for the first page." },
@@ -32,7 +32,7 @@ pub fn inference_list_output_schema() -> serde_json::Value {
 pub fn inference_get_input_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": { "type": "string" }, "inferenceSchema": { "type": "string" } },
+        "properties": { "artifactId": artifact_id_shape(), "inferenceSchema": { "type": "string" } },
         "required": ["artifactId", "inferenceSchema"],
         "additionalProperties": false,
     })
@@ -60,7 +60,7 @@ fn with_retained_policy_definition(mut shape:serde_json::Value)->serde_json::Val
 fn with_inline_retained_policy(mut input:serde_json::Value)->serde_json::Value{input["properties"]["retainedPolicy"]=inference_retained_policy_shape();if let Some(map)=input.as_object_mut(){map.remove("definitions");}input}
 
 pub fn inference_submit_input_shape() -> serde_json::Value {
-    let mut schema:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).expect("committed MCP schema is valid");with_retained_policy_definition(schema["$defs"]["InferenceSubmitInput"].take())
+    let mut schema:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).expect("committed MCP schema is valid");{let mut shape=schema["$defs"]["InferenceSubmitInput"].take();shape["properties"]["documentId"]=artifact_id_shape();with_retained_policy_definition(shape)}
 }
 
 pub fn inference_submit_input_schema() -> serde_json::Value {
@@ -107,7 +107,7 @@ pub fn inference_job_output_schema(capability_id: &str) -> serde_json::Value {
 /// caller's canonical request body for the plugin's own inference schema; `pluginId`/`artifactId`
 /// are optional disambiguators when a kind declares rows from more than one contributor.
 pub fn inference_run_input_shape() -> serde_json::Value {
-    let mut schema:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).expect("committed MCP schema is valid");with_retained_policy_definition(schema["$defs"]["InferenceRunInput"].take())
+    let mut schema:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).expect("committed MCP schema is valid");let mut shape=schema["$defs"]["InferenceRunInput"].take();shape["properties"]["artifactId"]=artifact_id_shape();with_retained_policy_definition(shape)
 }
 
 pub fn inference_run_input_schema() -> serde_json::Value {

@@ -16,8 +16,8 @@
   },
   {
     "reason": "load",
-    "en": "Waiting for host capacity (the cores are fully booked by our own running jobs).",
-    "de": "Warte auf Hostkapazität (die Kerne sind von unseren laufenden Jobs voll belegt)."
+    "en": "Waiting for host capacity (the cores are busy: the processes we observe use them, or our running grants book them).",
+    "de": "Warte auf Hostkapazität (die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie)."
   },
   {
     "reason": "unknown",

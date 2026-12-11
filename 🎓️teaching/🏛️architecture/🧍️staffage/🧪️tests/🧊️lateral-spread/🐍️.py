@@ -1,4 +1,4 @@
-"""🧊️ Oracle of the lateral spread and the axial twist (shared by 🧪️tests/🧊️axial-twist): numpy rotation matrices solve the bone chain in three dimensions (a bone turns out of the sagittal plane about its normal; the side view is the projection of the chain), shapely measures the stretched front and plan rectangles.
+"""🧊️ Oracle of the lateral spread and the axial twist (the script entry `main` is shared by 🧪️tests/🧊️axial-twist; `adapter` is the contract oracle of this case): numpy rotation matrices solve the bone chain in three dimensions (a bone turns out of the sagittal plane about its normal; the side view is the projection of the chain), shapely measures the stretched front and plan rectangles.
 
 Input: the path of a JSON document written by the test: `rig` (bones with parent, x, y, angleDeg, lengthM), `cases` (name, offsets per bone, root, shapes per view, standing travel `lift` of the sagittal pose, rest travel).
 Output: JSON `{case: {"bones": {id: {"origin": [x, y, z], "tip": [x, y, z]}} (absolute positions of the spread chain), "extents": {"view/shape": {minX, maxX, minY, maxY}}}}`.
@@ -6,6 +6,7 @@ Output: JSON `{case: {"bones": {id: {"origin": [x, y, z], "tip": [x, y, z]}} (ab
 import json
 import math
 import sys
+from pathlib import Path
 
 import numpy as np
 from shapely.geometry import MultiPoint, Polygon
@@ -164,9 +165,7 @@ def moved(view, shape, bone, rest, now, is_affected, depth=None):
     return MultiPoint([tuple(point) for point in result]).convex_hull
 
 
-def main():
-    with open(sys.argv[1], encoding="utf-8") as handle:
-        document = json.load(handle)
+def compute(document):
     rig = document["rig"]
     rest_frames = solve(rig, {}, {"x": 0.0, "y": 0.0, "angleDeg": 0.0}, False)
     rest = {id_: {"origin": f[0].tolist(), "tip": f[2].tolist(), "rotation": f[1].tolist()} for id_, f in rest_frames.items()}
@@ -197,7 +196,171 @@ def main():
                 minx, miny, maxx, maxy = geometry.bounds
                 extents[f"{view}/{shape['id']}"] = {"minX": minx, "maxX": maxx, "minY": miny, "maxY": maxy, **({"area": geometry.area} if shape.get("solid") else {})}
         output[name] = {"bones": {k: {"origin": v["origin"], "tip": v["tip"]} for k, v in now.items()}, "extents": extents}
-    json.dump(output, sys.stdout, allow_nan=False)
+    return output
+
+
+def main():
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        json.dump(compute(json.load(handle)), sys.stdout, allow_nan=False)
+
+
+
+try:
+    from jsonschema import Draft7Validator
+    from semio_repo_test import Adapter, Outcome
+except ImportError:
+    Adapter = Outcome = Draft7Validator = None
+
+STAFFAGE = Path(__file__).resolve().parent.parent.parent
+VECTORS = json.loads((STAFFAGE / "🧫️fixtures/🧊️lateral-spread/🔣️.json").read_text(encoding="utf-8"))
+SAMPLE = json.loads((STAFFAGE / "🧫️fixtures/👤️sample-figure/🔣️.json").read_text(encoding="utf-8"))["asset"]
+ROOT_BONE = {"x": 0, "y": 0.96, "angleDeg": 0}
+AXIS = 2000
+EDGES = ["minX", "maxX", "minY", "maxY"]
+RIG = [{key: bone[key] for key in ("id", "parent", "x", "y", "angleDeg", "lengthM") if key in bone} | ({"z": bone["z"]} if "z" in bone else {}) for bone in SAMPLE["rig"]["bones"]]
+
+
+def scaled(values):
+    return [value * AXIS + 0 for value in values]
+
+
+def offsets_of(pose):
+    return {} if pose == "stand" else VECTORS["poses"][pose]["bones"]
+
+
+def shapely_extents(rig, offsets, shapes):
+    document = {"rig": rig, "cases": {"c": {"offsets": offsets, "root": ROOT_BONE, "lift": 0.96, "shapes": shapes}}}
+    return compute(document)["c"]
+
+
+def picked(got, wanted):
+    return {key: {edge: got[key][edge] for edge in part} for key, part in wanted.items()}
+
+
+def extent_vectors(ctx):
+    return Outcome([{"name": c["name"], "extents": c["extents"]} for c in VECTORS["cases"]])
+
+
+def matrices_follow_spread(ctx):
+    def tip_y(offsets):
+        return solve(RIG, offsets, ROOT_BONE, True)["arm-l"][2][1]
+
+    return Outcome({"flat": scaled([tip_y({})])[0], "spread": scaled([tip_y(offsets_of("arm-60"))])[0]})
+
+
+def no_frames_without_spread(ctx):
+    flat = shapely_extents(RIG, {}, {"front": VECTORS["shapes"]["front"], "plan": VECTORS["shapes"]["plan"]})
+    zero = shapely_extents(RIG, {"arm-l": {"abductionDeg": 0}}, {"front": VECTORS["shapes"]["front"], "plan": VECTORS["shapes"]["plan"]})
+    elevation = shapely_extents(RIG, {}, {"elevation": VECTORS["shapes"]["elevation"]})
+    elevation_zero = shapely_extents(RIG, {"arm-l": {"abductionDeg": 0}}, {"elevation": VECTORS["shapes"]["elevation"]})
+    return Outcome({"framesNull": not any(affected(RIG, {}).values()), "equalExtents": flat == zero and elevation == elevation_zero})
+
+
+def chain_hand_computed(ctx):
+    return Outcome([{"name": d["name"], "origin": scaled([d["originWorld"]["x"], d["originWorld"]["y"], d["originZ"]]), "tip": scaled([d["tipWorld"]["x"], d["tipWorld"]["y"], d["tipZ"]])} for d in VECTORS["displacements"]])
+
+
+def spread_poses():
+    return [c["pose"] for c in VECTORS["cases"] if "transitionAt" not in c]
+
+
+def chain_numpy(ctx):
+    result = {}
+    for pose in spread_poses():
+        offsets = offsets_of(pose)
+        if not any(affected(RIG, offsets).values()):
+            result[pose] = {}
+            continue
+        now = positions({"offsets": offsets, "root": ROOT_BONE}, RIG)
+        result[pose] = {bone: {"origin": scaled(frame["origin"]), "tip": scaled(frame["tip"])} for bone, frame in now.items()}
+    return Outcome(result)
+
+
+def extents_shapely(ctx):
+    shapes = {"front": VECTORS["shapes"]["front"], "plan": VECTORS["shapes"]["plan"]}
+    result = {}
+    for pose in spread_poses():
+        got = shapely_extents(RIG, offsets_of(pose), shapes)
+        result[pose] = {key: {edge: extent[edge] for edge in EDGES} for key, extent in got.items()}
+    return Outcome(result)
+
+
+def spread_limits(ctx):
+    schema = {"if": {"properties": {"joint": {"const": "revolute"}}}, "then": {"properties": {"abductionDeg": {"minimum": -180, "maximum": 180}}}, "else": {"properties": {"abductionDeg": {"const": 0}}}}
+    validator = Draft7Validator(schema)
+    return Outcome([{"name": limit["name"], "refused": not validator.is_valid({"joint": limit["joint"], "abductionDeg": limit["abductionDeg"]})} for limit in VECTORS["limits"]])
+
+
+def loop_closing_spread(ctx):
+    clip = next(c for c in SAMPLE["clips"] if c["loop"] and len(c["keys"]) > 1 and c["keys"][-1]["t"] >= c["durationS"])
+    first = clip["keys"][0].get("bones", {}).get("arm-l", {})
+    result = {}
+    for field in ("abductionDeg", "twistDeg"):
+        validator = Draft7Validator({"properties": {"closing": {"const": first.get(field, 0)}}})
+        result[field] = not validator.is_valid({"closing": 20})
+    return Outcome(result)
+
+
+def bone_z_rig(offset):
+    return [dict(bone, z=offset) if bone["id"] == VECTORS["boneZ"]["bone"] else bone for bone in RIG]
+
+
+def bone_z_extents(ctx):
+    z = VECTORS["boneZ"]
+    shapes = {"front": z["shapes"]["front"], "plan": z["shapes"]["plan"]}
+    elevation = {"elevation": VECTORS["shapes"]["elevation"]}
+    cases = [{"name": c["name"], "extents": picked(shapely_extents(bone_z_rig(z["z"]), offsets_of(c["pose"]), shapes), c["extents"])} for c in z["cases"]]
+    untouched = shapely_extents(bone_z_rig(z["z"]), {}, elevation)["elevation/arm"] == shapely_extents(bone_z_rig(0), {}, elevation)["elevation/arm"]
+    return Outcome({"cases": cases, "elevationUntouched": untouched})
+
+
+def bone_z_limits(ctx):
+    d = SAMPLE["dimensions"]
+    limit = d["depthM"] / 2 + max(0.02, 0.03 * max(d["heightM"], d["widthM"], d["depthM"]))
+    validator = Draft7Validator({"properties": {"z": {"minimum": -limit, "maximum": limit}}})
+    return Outcome([{"name": item["name"], "refused": not validator.is_valid({"z": item["z"]})} for item in VECTORS["boneZ"]["limits"]])
+
+
+def herring_gull_wings(ctx):
+    gull = next(json.loads(path.read_text(encoding="utf-8"))["asset"] for path in sorted((STAFFAGE / "🗂️catalog").glob("*/herring-gull/🔣️.json")))
+    rig = gull["rig"]["bones"]
+    poses = {pose["id"]: pose.get("bones", {}) for pose in gull["poses"]}
+    wings = {}
+    for shoulder in ("humerus-n", "humerus-f"):
+        members = {shoulder}
+        for bone in rig:
+            if bone["parent"] in members:
+                members.add(bone["id"])
+        wings[shoulder] = members
+
+    def wide(pose):
+        frames = solve(rig, poses[pose], {"x": 0.0, "y": 0.0, "angleDeg": 0.0}, True)
+        reach = lambda shoulder: [value for bone in wings[shoulder] for value in (frames[bone][0][2], frames[bone][2][2])]
+        return -min(reach("humerus-n")), max(reach("humerus-f"))
+
+    standing = wide("standing")
+    rows = {}
+    for pose in ("gliding", "gliding-up", "gliding-down", "approach-a", "flare-key", "landing", "touchdown"):
+        near, far = wide(pose)
+        rows[pose] = {"nearWider": near > standing[0] + 0.1, "farWider": far > standing[1] + 0.1, "mirrored": abs(near - far) < 0.08}
+    return Outcome({"front": rows, "plan": rows})
+
+
+def adapter():
+    return (
+        Adapter("python")
+        .oracle("extent-vectors", extent_vectors)
+        .oracle("matrices-follow-spread", matrices_follow_spread)
+        .oracle("no-frames-without-spread", no_frames_without_spread)
+        .oracle("chain-hand-computed", chain_hand_computed)
+        .oracle("chain-numpy", chain_numpy)
+        .oracle("extents-shapely", extents_shapely)
+        .oracle("spread-limits", spread_limits)
+        .oracle("loop-closing-spread", loop_closing_spread)
+        .oracle("bone-z-extents", bone_z_extents)
+        .oracle("bone-z-limits", bone_z_limits)
+        .oracle("herring-gull-wings", herring_gull_wings)
+    )
 
 
 if __name__ == "__main__":

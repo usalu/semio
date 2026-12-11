@@ -6,7 +6,8 @@
  * @see ../../🔗️contracts/🟦️.ts — {@link Legend}
  */
 import { formatNumber, decimalsFor, LABEL_TEXT_MM, ANNOTATION_TEXT_MM, ANNOTATION_PEN_MM } from "../../📐️units/🟦️.ts";
-import type { Legend } from "../../🔗️contracts/🟦️.ts";
+import type { Legend, EvaluationQuery } from "../../🔗️contracts/🟦️.ts";
+import type { Asset, Language, Text } from "../../../🧬️schema/🟦️.ts";
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { mix, wrap } from "../🖍️palette/🟦️.ts";
 import { commandsOf } from "../📐️geometry/🟦️.ts";
@@ -98,13 +99,26 @@ export function scaleBar(canvas: Canvas, ctx: Ctx, x: number, y: number): number
   return height + 3.4;
 }
 
+/** 🏷️ The bilingual title of a query: the title of the pose or the clip, and "from → to" of a transition (an id without a title stands for itself). */
+export function queryTitle(asset: Asset, query: EvaluationQuery): Text {
+  const titled = (list: readonly { readonly id: string; readonly title: Text }[], id: string): Text => list.find((entry) => entry.id === id)?.title ?? { en: id, de: id };
+  if (query.kind === "pose") return titled(asset.poses, query.pose);
+  if (query.kind === "clip") return titled(asset.clips, query.clip);
+  const from = titled(asset.poses, query.from);
+  const to = titled(asset.poses, query.to);
+  return { en: `${from.en} → ${to.en}`, de: `${from.de} → ${to.de}` };
+}
+
+/** 🕰️ The caption of a query in a language: its title, and for a clip or a transition the localized time in seconds. */
+export function queryCaption(title: Text, query: EvaluationQuery, language: Language): string {
+  return query.kind === "pose" ? title[language] : `${title[language]} @ ${formatNumber(query.timeS, 2, language)} s`;
+}
+
 /** 🪧️ The title line (asset, view) and the scale / query line; returns the height used. */
 export function titleBlock(canvas: Canvas, ctx: Ctx, x: number, y: number, viewTitle: string): number {
   const { state, language, colours, options } = ctx;
-  const q = state.query;
-  const when = q.kind === "pose" ? q.pose : q.kind === "clip" ? `${q.clip} @ ${formatNumber(q.timeS, 2, language)} s` : `${q.from} → ${q.to} @ ${formatNumber(q.timeS, 2, language)} s`;
   canvas.text("annotations", "title:asset", { x, y: y + ANNOTATION_TEXT_MM }, state.asset.title[language], ANNOTATION_TEXT_MM, colours.ink, { weight: "bold" });
-  canvas.text("annotations", "title:scale", { x, y: y + ANNOTATION_TEXT_MM + 3 }, `1:${options.scale.denominator} · ${viewTitle} · ${when}`, LABEL_TEXT_MM, colours.ink);
+  canvas.text("annotations", "title:scale", { x, y: y + ANNOTATION_TEXT_MM + 3 }, `1:${options.scale.denominator} · ${viewTitle} · ${queryCaption(queryTitle(state.asset, state.query), state.query, language)}`, LABEL_TEXT_MM, colours.ink);
   return ANNOTATION_TEXT_MM + 4.6;
 }
 

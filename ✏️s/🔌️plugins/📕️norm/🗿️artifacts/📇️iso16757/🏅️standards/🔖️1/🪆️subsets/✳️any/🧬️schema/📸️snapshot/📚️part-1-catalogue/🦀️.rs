@@ -104,6 +104,53 @@ pub struct PropertyValue {
     pub function_id: Option<String>,
 }
 
+/// 🔍️ Recorded product-class recognition outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+pub enum RecognitionResult {
+    #[dsl(key = "recognized")]
+    Recognized,
+    #[dsl(key = "notRecognized")]
+    NotRecognized,
+}
+
+/// 🧾️ Recognition decision and its provenance.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+pub struct RecognitionAssessment {
+    pub result: RecognitionResult,
+    pub assessed_class_id: String,
+    pub assessed_geometry_fingerprint: String,
+    pub assessor: String,
+    pub assessed_at: String,
+}
+
+/// 🖼️ Type 5 geometry and optional recognition evidence.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+pub struct Type5Evidence { pub geometry_id: String, pub recognition: Option<RecognitionAssessment> }
+
+/// 📅️ Accepts a valid UTC Gregorian assessment timestamp.
+pub fn valid_type5_assessed_at(value: &str) -> bool {
+    let b = value.as_bytes();
+    if b.len() < 20 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' || b[b.len() - 1] != b'Z' { return false; }
+    if b.len() != 20 && (b.len() < 22 || b[19] != b'.' || !b[20..b.len()-1].iter().all(u8::is_ascii_digit)) { return false; }
+    let number = |a: usize, z: usize| -> Option<u32> { let mut n = 0; for c in &b[a..z] { if !c.is_ascii_digit() { return None; } n = n * 10 + u32::from(c - b'0'); } Some(n) };
+    let (Some(year), Some(month), Some(day), Some(hour), Some(minute), Some(second)) = (number(0,4), number(5,7), number(8,10), number(11,13), number(14,16), number(17,19)) else { return false; };
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month { 1|3|5|7|8|10|12 => 31, 4|6|9|11 => 30, 2 if leap => 29, 2 => 28, _ => 0 };
+    year > 0 && day > 0 && day <= days && hour < 24 && minute < 60 && second < 60
+}
+
 /// 🧩️ Product variant with parameters.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -116,6 +163,7 @@ pub struct ProductVariant {
     pub property_values: Vec<PropertyValue>,
     pub article_number: Option<String>,
     pub geometry_id: Option<String>,
+    pub type5: Option<Type5Evidence>,
 }
 
 /// 📦️ Catalogue product (generic or resolved).
@@ -131,6 +179,7 @@ pub struct Product {
     pub parameter_domains: Vec<ParameterDomain>,
     pub variants: Vec<ProductVariant>,
     pub static_properties: Vec<PropertyValue>,
+    pub type5: Option<Type5Evidence>,
 }
 
 /// 🔍️ Product index for selection.

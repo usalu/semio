@@ -1,0 +1,82 @@
+/** 🎟️ Exact picker admission, completion and attached-folder ownership for document replacement. */
+import { makeEffectDispatchOne, type EffectDispatchOne } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+import { startedTypedOperationV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+
+type Operation = Readonly<{ operation: bigint; generation: bigint }>;
+type Slot<Entry> = { owner: Entry; current: () => boolean; ready: Promise<void>; resolve: () => void; admitted: boolean; operation?: Operation; finished: boolean; terminal: Set<bigint>; loads: Set<bigint>; claimed: boolean; overflow: boolean; dispose?: () => void };
+const EARLY_TERMINAL_LIMIT = 64;
+
+/** 🪪️ One bounded pre-admission picker per exact plugin receiver; unrelated loads wait without claiming. */
+export class SelectedFileRegistryV1<Plugin extends object, Entry> {
+  readonly #plugins = new WeakMap<Plugin, Map<number, Slot<Entry>>>();
+  begin(plugin: Plugin, receiver: number, owner: Entry, current: () => boolean) {
+    let slots = this.#plugins.get(plugin);
+    if (!slots) { slots = new Map(); this.#plugins.set(plugin, slots); }
+    if (slots.has(receiver)) return undefined;
+    let resolve!: () => void;
+    const ready = new Promise<void>(done => { resolve = done; });
+    const slot: Slot<Entry> = { owner, current, ready, resolve, admitted: false, finished: false, terminal: new Set(), loads: new Set(), claimed: false, overflow: false };
+    slots.set(receiver, slot);
+    const close = () => { if (slots!.get(receiver) !== slot) return; slots!.delete(receiver); slot.dispose?.(); slot.resolve(); };
+    const retire = () => { if (slot.finished && (!slot.operation || slot.terminal.has(slot.operation.operation) && !slot.loads.has(slot.operation.operation))) close(); };
+    return {
+      subscribe(dispose: () => void) { if (slots!.get(receiver) === slot) slot.dispose = dispose; else dispose(); },
+      admit(operation: Operation | undefined) { if (slot.overflow) throw new Error("selected-file.early-completion-capacity"); if (slot.admitted) return; slot.admitted = true; slot.operation = operation; slot.resolve(); },
+      terminal(operation: bigint, hasLoad = false) { if (slot.admitted && slot.operation?.operation !== operation) return; if (slot.terminal.size >= EARLY_TERMINAL_LIMIT && !slot.terminal.has(operation)) { slot.overflow = true; close(); return; } slot.terminal.add(operation); if (hasLoad) slot.loads.add(operation); queueMicrotask(retire); },
+      finish() { slot.finished = true; if (!slot.admitted) { slot.admitted = true; slot.resolve(); } if (!slot.operation) close(); else queueMicrotask(retire); },
+    };
+  }
+  async claim(plugin: Plugin, receiver: number, operation: DocumentLoadOperationV1 | undefined, signal?: AbortSignal): Promise<Entry | undefined> {
+    const slot = this.#plugins.get(plugin)?.get(receiver);
+    if (!slot || !operation || operation.instanceId !== receiver) return undefined;
+    if (signal?.aborted) throw signal.reason;
+    if (signal) {
+      let abort!: () => void;
+      const stopped = new Promise<never>((_, reject) => { abort = () => reject(signal.reason); signal.addEventListener("abort", abort, { once: true }); });
+      try { await Promise.race([slot.ready, stopped]); } finally { signal.removeEventListener("abort", abort); }
+    } else await slot.ready;
+    if (slot.overflow) throw new Error("selected-file.early-completion-capacity");
+    if (slot.claimed || slot.operation?.operation !== operation.operation) return undefined;
+    if (slot.operation.generation !== operation.generation) throw new Error("selected-file.generation-mismatch");
+    if (!slot.current()) { const slots = this.#plugins.get(plugin)!; if (slots.get(receiver) === slot) { slots.delete(receiver); slot.dispose?.(); } throw new Error("selected-file.owner-retired"); }
+    slot.claimed = true;
+    const slots = this.#plugins.get(plugin)!;
+    if (slots.get(receiver) !== slot) return undefined;
+    slots.delete(receiver); slot.dispose?.();
+    return slot.owner;
+  }
+}
+
+type FolderOwner = Readonly<{ key: string; entry: OpenDocumentSession }>;
+
+/** 📂️ Wraps the picked-file invocation so its exact operation is admitted before its response effects. */
+export function selectedFileDispatchV1(registry: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>, sessions: Map<string, OpenDocumentSession>, plugin: OpenDocumentSession["plugin"], receiver: number, current: () => boolean, args: Parameters<typeof makeEffectDispatchOne>): EffectDispatchOne {
+  return async (action, values) => {
+    const matches = [...sessions].filter(([, entry]) => entry.plugin === plugin && entry.session.instanceId === receiver && entry.persistenceBindings.some(binding => binding.kind === "folder"));
+    if (matches.length > 1) throw new Error("selected-file.ambiguous-owner");
+    if (matches.length === 0) return makeEffectDispatchOne(...args)(action, values);
+    const [key, owner] = matches[0]!;
+    const exact = () => current() && sessions.get(key) === owner && owner.plugin === plugin && owner.session.instanceId === receiver;
+    const lease = registry.begin(plugin, receiver, owner, exact);
+    if (!lease) throw new Error("selected-file.admission-busy");
+    try {
+      lease.subscribe(plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation))));
+      const [entry, session, apply, live, resolve, provenance] = args;
+      const dispatch = makeEffectDispatchOne(entry, session, async (response, target) => {
+        const started = startedTypedOperationV1(response.output);
+        lease.admit(started && { operation: started.operation, generation: started.generationValue });
+        await apply(response, target);
+      }, live, resolve, provenance);
+      await dispatch(action, values);
+    } finally { lease.finish(); }
+  };
+}
+
+/** 💾️ Binds a claimed picker load to the exact still-attached folder owner. */
+export async function selectedFileReplacementV1(registry: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>, sessions: Map<string, OpenDocumentSession>, plugin: OpenDocumentSession["plugin"], receiver: number, operation: DocumentLoadOperationV1 | undefined, current: () => boolean, signal?: AbortSignal): Promise<FolderOwner | undefined> {
+  const entry = await registry.claim(plugin, receiver, operation, signal);
+  if (!entry || !current()) return undefined;
+  const matches = [...sessions].filter(([, candidate]) => candidate === entry && candidate.plugin === plugin && candidate.session.instanceId === receiver && candidate.persistenceBindings.some(binding => binding.kind === "folder"));
+  return matches.length === 1 ? { key: matches[0]![0], entry } : undefined;
+}

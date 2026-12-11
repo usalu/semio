@@ -1,0 +1,1 @@
+{"version":1,"width":7,"height":7,"radius":1,"fill":[12,74,164],"tolerance":4,"cases":[{"name":"interior","rectangle":[1,1,5,5],"expected":[2,2]},{"name":"too-small","rectangle":[2,2,2,2],"expected":null},{"name":"absent","rectangle":[0,0,0,0],"expected":null}]}

@@ -1,0 +1,22 @@
+{
+  "mutation": "insertCase",
+  "index": 99,
+  "case": {
+    "id": "case-angle-2",
+    "labelEn": "Angle two",
+    "labelDe": "Winkel zwei",
+    "entryId": "C93-33",
+    "numbers": [
+      {
+        "id": "angle_one_leg_d0",
+        "value": 0.024
+      }
+    ],
+    "texts": [
+      {
+        "id": "angle_one_leg_basis",
+        "value": "unconfirmed"
+      }
+    ]
+  }
+}

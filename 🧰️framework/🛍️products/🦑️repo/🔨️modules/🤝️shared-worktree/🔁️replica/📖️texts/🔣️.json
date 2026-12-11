@@ -1,6 +1,9 @@
 {
   "version": 1,
-  "languages": ["en", "de"],
+  "languages": [
+    "en",
+    "de"
+  ],
   "messages": {
     "selfcheck.ok": {
       "en": "Self-check passed: {modules} modules load, {schemas} schemas compile, {texts} text catalogues are complete in all languages.",
@@ -77,6 +80,10 @@
     "error.origin.taken": {
       "en": "The origin {origin} already belongs to another machine (its home.json carries another key). Use an unused origin id, or retire the origin and join with a new one.",
       "de": "Der Ursprung {origin} gehört bereits einer anderen Maschine (seine home.json trägt einen anderen Schlüssel). Verwende eine unbenutzte Ursprungs-Kennung oder lege den Ursprung still und tritt mit einer neuen bei."
+    },
+    "error.state.kept": {
+      "en": "The code that runs because the worktree code does not start finds the local state unreadable ({reason}) and keeps it as it is: an older code reads a newer state as damaged. Fix the worktree code; nothing is rebuilt.",
+      "de": "Der Code, der läuft, weil der Code des Arbeitsverzeichnisses nicht startet, findet den lokalen Zustand unlesbar ({reason}) und lässt ihn unverändert: ein älterer Code liest einen neueren Zustand als beschädigt. Den Code des Arbeitsverzeichnisses reparieren; es wird nichts neu aufgebaut."
     },
     "error.retire.unreadable": {
       "en": "The attestation of origin {origin} exists but cannot be read, so its state is unknown. Pass --force to retire it anyway.",
@@ -534,6 +541,10 @@
       "en": "{path} lost the structural conflict ({reason}) against {winner}; its bytes, if it was here, are kept in .cache/f/lost.",
       "de": "{path} unterlag dem Strukturkonflikt ({reason}) gegen {winner}; die Bytes, falls vorhanden, liegen in .cache/f/lost."
     },
+    "event.stale-base-write": {
+      "en": "{path} was not published: the file here is older than the fleet content it builds on (stale {sha}, base {base}), a stale copy from a snapshot jump, a half-applied tree or an old checkout. The stale bytes are in .cache/f/lost and the fleet content is applied over the file.",
+      "de": "{path} wurde nicht veröffentlicht: die Datei hier ist älter als der Inhalt der Flotte, auf dem sie aufbaut (veraltet {sha}, Basis {base}), eine veraltete Kopie nach einem Snapshot-Sprung, einem halb angewendeten Baum oder einem alten Checkout. Die veralteten Bytes liegen in .cache/f/lost, der Inhalt der Flotte wird über die Datei angewendet."
+    },
     "event.stale-republish": {
       "en": "{path} was republished with older content and is not applied; the newer content is published again.",
       "de": "{path} wurde mit älterem Inhalt erneut veröffentlicht und wird nicht übernommen; der neuere Inhalt wird erneut veröffentlicht."
@@ -647,8 +658,8 @@
       "de": "Relay beendet."
     },
     "consolidate.nothing": {
-      "en": "One pack and nothing to retire: nothing to do.",
-      "de": "Ein Pack und nichts zu entfernen: nichts zu tun."
+      "en": "One pack, nothing to retire and no loose objects due for a pack: nothing to do.",
+      "de": "Ein Pack, nichts zu entfernen und keine losen Objekte fällig für ein Pack: nichts zu tun."
     },
     "consolidate.planned": {
       "en": "Plan: {packs} packs, {bytes}; {retired} would be retired and about {freed} freed (run with --apply).",
@@ -657,6 +668,10 @@
     "consolidate.consolidated": {
       "en": "Consolidated: {retired} packs retired, {freed} freed; every fleet machine follows through the replica.",
       "de": "Zusammengeführt: {retired} Packs entfernt, {freed} frei; alle Maschinen des Fleets folgen über das Replikat."
+    },
+    "consolidate.packed": {
+      "en": "Packed {objects} loose objects into one kept pack and published it; every fleet machine now drains its loose copies at a bounded rate.",
+      "de": "{objects} lose Objekte in ein behaltenes Pack geschrieben und veröffentlicht; jede Maschine des Fleets baut ihre losen Kopien nun gedrosselt ab."
     },
     "consolidate.locked": {
       "en": "Another consolidation of this worktree is running; nothing was done.",
@@ -702,10 +717,26 @@
       "en": "{origin} does not hold back the retirement of segments ({why}).",
       "de": "{origin} hält das Entfernen von Segmenten nicht auf ({why})."
     },
-    "compaction.why.stale": {"en": "silent for too long, it resumes from the snapshot", "de": "zu lange still, es setzt beim Schnappschuss wieder auf"},
-    "compaction.why.off": {"en": "synchronisation is off", "de": "Synchronisation ist aus"},
-    "compaction.why.retired": {"en": "retired", "de": "ausgemustert"},
-    "compaction.why.unattested": {"en": "never attested", "de": "nie bestätigt"},
+    "compaction.why.stale": {
+      "en": "silent for too long, it resumes from the snapshot",
+      "de": "zu lange still, es setzt beim Schnappschuss wieder auf"
+    },
+    "compaction.why.off": {
+      "en": "synchronisation is off",
+      "de": "Synchronisation ist aus"
+    },
+    "compaction.why.behind": {
+      "en": "further behind than the catch-up distance, it resumes from the snapshot",
+      "de": "weiter zurück als die Aufholdistanz, es setzt beim Schnappschuss wieder auf"
+    },
+    "compaction.why.retired": {
+      "en": "retired",
+      "de": "ausgemustert"
+    },
+    "compaction.why.unattested": {
+      "en": "never attested",
+      "de": "nie bestätigt"
+    },
     "compaction.plan": {
       "en": "Plan on the newest snapshot ({entries} paths): {segments} journal segments ({segmentbytes}) and {blobs} blobs ({blobbytes}) could be removed; {pending} blobs ({pendingbytes}) are still too young. Nothing was changed.",
       "de": "Plan auf dem neuesten Schnappschuss ({entries} Pfade): {segments} Journal-Segmente ({segmentbytes}) und {blobs} Blobs ({blobbytes}) ließen sich entfernen; {pending} Blobs ({pendingbytes}) sind noch zu jung. Es wurde nichts geändert."
@@ -861,6 +892,10 @@
     "status.tiers": {
       "en": "Background tiers, last pass (cost, duty cycle of one core): hot {hot}, directory sweep {sweep}, file sweep {file}, tree walk {walk}, git view {view}.",
       "de": "Hintergrundstufen, letzter Durchlauf (Kosten, Auslastung eines Kerns): heiß {hot}, Verzeichnisdurchlauf {sweep}, Dateidurchlauf {file}, Baumdurchlauf {walk}, Git-Ansicht {view}."
+    },
+    "event.stale-put-held": {
+      "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl: it republishes an older content ({sha}) on an older base ({base}) while the fleet head is newer, the shape of a stale tree from a snapshot jump or an old checkout. Nothing is dropped; the content stays in the store.",
+      "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten: er veröffentlicht einen älteren Inhalt ({sha}) auf einer älteren Basis ({base}), während der Stand der Flotte neuer ist, die Form eines veralteten Baums nach einem Snapshot-Sprung oder alten Checkout. Nichts wird verworfen; der Inhalt bleibt im Speicher."
     }
   }
 }

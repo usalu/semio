@@ -70,7 +70,7 @@ impl WorkbookRootChildPlan {
     ) -> RetainedWorkOutcome<Option<RetainedCloneProgress>> {
         let start = effect.performed_work();
         let result = (|| {
-            if !funded(effect, Self::indexed_demand(), Self::indexed_work())? || !effect.performed(1)? { return Ok(None); }
+            if effect.grant().maximum_items < WorksheetIndexedEdit::birth_item_demand() || !funded(effect, Self::indexed_demand(), Self::indexed_work())? || !effect.performed(1)? { return Ok(None); }
             self.check(snapshot, root, previous, authored, effect)?;
             let turn = match self.edit {
                 WorkbookRootChildEdit::Insert(index) => WorksheetIndexedEdit::receive(root, authored.ok_or_else(changed)?, capture, candidate, index, output, effect),

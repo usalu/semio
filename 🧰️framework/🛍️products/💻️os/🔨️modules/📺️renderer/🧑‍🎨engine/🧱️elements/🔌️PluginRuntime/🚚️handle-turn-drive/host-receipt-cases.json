@@ -1,0 +1,50 @@
+{
+  "receipt": {
+    "receiver": 7,
+    "operation": "9007199254740993",
+    "generation": "9",
+    "sequence": 3,
+    "attempt": 1,
+    "outcome": "ready"
+  },
+  "mismatches": {
+    "receiver": 8,
+    "operation": "9007199254740994",
+    "generation": "10",
+    "sequence": 4,
+    "attempt": 2,
+    "outcome": "fault"
+  },
+  "schema": {
+    "type": "object",
+    "required": [
+      "receiver",
+      "operation",
+      "generation",
+      "sequence",
+      "attempt",
+      "outcome"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "receiver": {
+        "const": 7
+      },
+      "operation": {
+        "const": "9007199254740993"
+      },
+      "generation": {
+        "const": "9"
+      },
+      "sequence": {
+        "const": 3
+      },
+      "attempt": {
+        "const": 1
+      },
+      "outcome": {
+        "const": "ready"
+      }
+    }
+  }
+}

@@ -209,6 +209,17 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         return;
     }
     let layers: Vec<CanvasLayer> = serde_json::from_str(&canvas.layers_json).unwrap_or_default();
+    #[derive(serde::Deserialize)]
+    struct RasterSource<'a>(#[serde(borrow)] std::borrow::Cow<'a, str>, #[serde(borrow)] std::borrow::Cow<'a, str>);
+    let raster_sources: Vec<RasterSource<'_>> = canvas.raster_sources_json.as_deref()
+        .and_then(|json| serde_json::from_str(json).ok()).unwrap_or_default();
+    let mut sources = std::collections::BTreeMap::new();
+    for RasterSource(asset, source) in raster_sources {
+        if sources.insert(asset, source).is_some() {
+            sources.clear();
+            break;
+        }
+    }
     if layers.iter().any(|layer| layer.kind == "polyline") {
         draw_checkerboard(ctx.draw, &viewport, inner, ctx.theme, 1024.0);
     }
@@ -219,7 +230,11 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
             continue;
         }
         if canvas_layer_is_scene_node(layer) {
-            render_canvas_scene_node(scene, layer, &viewport, inner, &mut order, ctx);
+            let image_source = layer.image.as_ref().and_then(|image| match image.asset_id.as_deref() {
+                Some(asset) => sources.get(asset).map(std::borrow::Cow::as_ref),
+                None => image.src.as_deref(),
+            });
+            render_canvas_scene_node(scene, layer, image_source, &viewport, inner, &mut order, ctx);
             continue;
         }
         let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);

@@ -1,0 +1,13 @@
+# Native House Source Cut And Visible Evidence
+
+## Cut selection
+
+The proposed dev playground bim native prototype --source-cut=62431105116afb795ae3f9ae8505d94aa1f80fa5642f8abc5895c78096bc45cb is not a supported native request in current checked-in code. rootDevPlaygroundRequestV1 parses the trailing digest but validates PlaygroundRequest. Its sourceCut branch permits only react or wgpu; its additional wgpu branch only permits generation3d or raster. Native with any sourceCut is therefore refused. serveExisting explicitly forbids sourceCut too. The help synopsis alone is broader than these restrictions. This is source-level validation, not an executed CLI verdict.
+
+The native route uses runNativePlayground: it selects model plugins with non-current retained source verdicts, computes an executable Cargo selection, and calls captureComponentRunSourceV1 through withPlaygroundRunSourceV1. The capture selection consists of those plugin IDs, generated prerequisites and the native executable Cargo closure. Model passes and host compilation receive that resulting immutable run source; the native branch does not consume sourceCutDigest. Neither the browser cut nor a matching host identity may be assumed from this route; verify actual source and host/guest receipts. A current retained model may be reused and separately verified against the selected host.
+
+## Admission and evidence
+
+A historical 4,608 MiB launch reservation and final link demand of 4,096 MiB plus 2,458 MiB separate physical reserve are documented in native-family-smoke.md. They do not prove a minimum or peak for the current closure. The current nearly full products image and concurrent grants require normal capacity/storage admission and fresh observation; no heavy build was started.
+
+When a verified matching pair launches, set SEMIO_DEFAULT_EXAMPLE=house SEMIO_RUNTIME_DIAGNOSTICS=1 SEMIO_LOCKED_LOCALE=en and observe the actual window. The trace must confirm House selection. Observe recognisable Plan linework and World geometry; switch Viewer storey and confirm Plan changes. For World record ingress window, generation, surface and complete log interval, then verify page drainage and two stable draw censuses with native-family-census.py. Close the World dock tab or use Mod+Shift+W, observe dismissal, use Mod+P and choose World in Windows, then verify a fresh ingress generation, pages and stable draw census plus visible model. The census alone cannot prove visible presentation or retirement. See native-acceptance-runbook.md and native-family-smoke.md for exact controls and commands. No GUI was accessed.

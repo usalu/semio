@@ -75,6 +75,8 @@ message En1993Snapshot {
   repeated MaterialDuctility material_ductility = 36;
   // @state artifact
   repeated FastenedJoint fastened_joints = 37;
+  // @state artifact
+  repeated CaseRow cases = 38;
 }
 enum MaterialKind {
   MATERIAL_KIND_CARBON = 0;
@@ -984,3 +986,7 @@ enum FatigueConsequence {
   FATIGUE_CONSEQUENCE_LOW = 0;
   FATIGUE_CONSEQUENCE_HIGH = 1;
 }
+
+message CaseNumber { string id = 1; double value = 2; }
+message CaseText { string id = 1; string value = 2; }
+message CaseRow { string id = 1; string label_en = 2; string label_de = 3; string entry_id = 4; repeated CaseNumber numbers = 5; repeated CaseText texts = 6; }

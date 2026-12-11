@@ -1,0 +1,205 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://shared-worktree/replica/sidecars/mesh",
+  "title": "Fleet SSH Mesh",
+  "description": "EN: The SSH mesh of a fleet group: every machine runs a user-level sshd (no privileges) that only accepts the fleet keys of the roster and only runs the fleet gate (a forced command with a closed set of verbs), and every machine reaches every other with its own fleet key. Keys, roster and revocations travel through the replica store (`<store>/v1/fleet/mesh/`). DE: Das SSH-Netz einer Flottengruppe: jede Maschine betreibt einen sshd ohne Privilegien, der nur die Flottenschlüssel des Verzeichnisses annimmt und nur das Flottentor ausführt (erzwungener Befehl mit geschlossener Verbmenge); Schlüssel, Verzeichnis und Widerrufe reisen über den Replikaspeicher.",
+  "definitions": {
+    "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+    "PublicKey": {"type": "string", "pattern": "^ssh-ed25519 [A-Za-z0-9+/]{68}$"},
+    "Fingerprint": {"type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"},
+    "Platform": {"enum": ["linux", "macos", "windows"]},
+    "Verb": {"enum": ["status", "stopped", "resume", "restart-replica", "adopt", "collect", "reap", "shell"]},
+    "Policy": {
+      "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform; the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname.",
+      "const": {
+        "port": 22977,
+        "rotateDays": 30,
+        "overlapDays": 3,
+        "hostActivationMilliseconds": 600000,
+        "rosterStaleDays": 14,
+        "provisionMilliseconds": 60000,
+        "connectTimeoutSeconds": 6,
+        "commandTimeoutSeconds": 900,
+        "verbs": {
+          "status": {"enabled": true, "arguments": "none"},
+          "stopped": {"enabled": true, "arguments": "none"},
+          "resume": {"enabled": true, "arguments": "pids"},
+          "restart-replica": {"enabled": true, "arguments": "none"},
+          "adopt": {"enabled": true, "arguments": "digest"},
+          "collect": {"enabled": true, "arguments": "none"},
+          "reap": {"enabled": true, "arguments": "none"},
+          "shell": {"enabled": false, "arguments": "any"}
+        },
+        "agentNames": ["claude", "codex", "droid", "kiro-cli", "cursor-agent", "copilot", "gemini", "node", "bun", "repo"],
+        "resumeAfterSeconds": 60,
+        "reapParentNames": ["bun", "node", "repo"],
+        "reapMinimum": 5,
+        "binaries": {
+          "sshd": {"macos": ["/usr/sbin/sshd"], "linux": ["/usr/sbin/sshd", "/usr/local/sbin/sshd", "/usr/bin/sshd"], "windows": ["C:\\Windows\\System32\\OpenSSH\\sshd.exe", "C:\\Program Files\\OpenSSH\\sshd.exe"]},
+          "ssh": {"macos": ["/usr/bin/ssh"], "linux": ["/usr/bin/ssh", "/usr/local/bin/ssh"], "windows": ["C:\\Windows\\System32\\OpenSSH\\ssh.exe", "C:\\Program Files\\OpenSSH\\ssh.exe"]},
+          "keygen": {"macos": ["/usr/bin/ssh-keygen"], "linux": ["/usr/bin/ssh-keygen", "/usr/local/bin/ssh-keygen"], "windows": ["C:\\Windows\\System32\\OpenSSH\\ssh-keygen.exe", "C:\\Program Files\\OpenSSH\\ssh-keygen.exe"]}
+        },
+        "directory": {"macos": "Library/Application Support/semio/fleet/mesh", "linux": ".local/share/semio/fleet/mesh", "windows": "AppData\\Local\\semio\\fleet\\mesh"},
+        "service": {"macos": "tech.semio.fleet.mesh", "linux": "semio-fleet-mesh.service", "windows": "semio-fleet-mesh"},
+        "replica": {"macos": "tech.semio.fleet.replica", "linux": "semio-fleet-replica", "windows": "semio-fleet-replica"}
+      }
+    },
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "fingerprint", "createdMs", "activeFromMs", "retiresMs"],
+      "properties": {
+        "key": {"$ref": "#/definitions/PublicKey"},
+        "fingerprint": {"$ref": "#/definitions/Fingerprint"},
+        "createdMs": {"type": "integer", "minimum": 0},
+        "activeFromMs": {"type": "integer", "minimum": 0},
+        "retiresMs": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "RosterEntry": {
+      "description": "EN: `<store>/v1/fleet/mesh/roster/<origin>.json`, written only by its origin: the account, the addresses and port to reach it, its user keys (accepted by every peer until `retiresMs`) and host keys (known to every peer until `retiresMs`; the sshd presents the newest active one), the MAC addresses for wake-on-LAN, the sequence that grows with every change and the wall clock of the last refresh. DE: Der Verzeichniseintrag einer Herkunft, nur von ihr geschrieben.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "originId", "platform", "user", "port", "addresses", "macs", "userKeys", "hostKeys", "sequence", "wallMs"],
+      "properties": {
+        "version": {"const": 1},
+        "originId": {"$ref": "#/definitions/Origin"},
+        "platform": {"$ref": "#/definitions/Platform"},
+        "user": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
+        "port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "addresses": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[0-9.]{7,15}$"}},
+        "macs": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"}},
+        "userKeys": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/definitions/Key"}},
+        "hostKeys": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/definitions/Key"}},
+        "sequence": {"type": "integer", "minimum": 1},
+        "wallMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "value", "byOrigin", "atMs", "reason"],
+      "properties": {
+        "kind": {"enum": ["origin", "key"]},
+        "value": {"type": "string", "minLength": 1, "maxLength": 64},
+        "byOrigin": {"$ref": "#/definitions/Origin"},
+        "atMs": {"type": "integer", "minimum": 0},
+        "reason": {"type": "string", "maxLength": 300}
+      }
+    },
+    "Revocations": {
+      "description": "EN: `<store>/v1/fleet/mesh/revoked.json`: origins and key fingerprints no peer accepts or trusts any more; an origin whose current key is revoked rotates it at its next round. DE: Widerrufene Herkünfte und Schlüssel.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "entries"],
+      "properties": {
+        "version": {"const": 1},
+        "entries": {"type": "array", "maxItems": 512, "items": {"$ref": "#/definitions/Revocation"}}
+      }
+    },
+    "Process": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "ppid", "comm"],
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1},
+        "ppid": {"type": "integer", "minimum": 0},
+        "comm": {"type": "string", "maxLength": 128},
+        "stoppedForMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "GateStatus": {
+      "description": "EN: What the gate verb `status` prints: the machine, its disk and load, the installed boot program, the replica service and the stopped and zombie processes. DE: Was das Torverb `status` ausgibt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "platform", "wallMs", "uptimeSeconds", "load", "diskFreeBytes", "bootVersion", "replicaPid", "stopped", "zombies"],
+      "properties": {
+        "version": {"const": 1},
+        "platform": {"$ref": "#/definitions/Platform"},
+        "wallMs": {"type": "integer"},
+        "uptimeSeconds": {"type": "integer", "minimum": 0},
+        "load": {"type": "number", "minimum": 0},
+        "diskFreeBytes": {"type": ["integer", "null"], "minimum": 0},
+        "bootVersion": {"type": ["integer", "null"]},
+        "replicaPid": {"type": ["integer", "null"]},
+        "stopped": {"type": "array", "maxItems": 256, "items": {"$ref": "#/definitions/Process"}},
+        "zombies": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/definitions/Process"}}
+      }
+    },
+    "MeshState": {
+      "description": "EN: `<store>/v1/origins/<origin>/mesh.json`, published by the mesh sidecar every round: whether the service and its sshd run (with the tail of the sshd log), the roster sequence it serves, how many peers it accepts and knows, the last probe of each peer and the last notice. DE: Der Netzzustand einer Herkunft.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "originId", "wallMs", "service", "accepted", "known", "sshd", "peers", "notice"],
+      "properties": {
+        "version": {"const": 1},
+        "originId": {"$ref": "#/definitions/Origin"},
+        "wallMs": {"type": "integer"},
+        "service": {"enum": ["running", "installed", "missing", "unsupported"]},
+        "accepted": {"type": "integer", "minimum": 0},
+        "known": {"type": "integer", "minimum": 0},
+        "sshd": {"description": "EN: The sshd of the mesh service as `meshServeReportV1` reads it: its pid (null when none runs), the age of `serve.json` (null without one) the last lines of `sshd.log` and the last lines of `service.log` (what the service printed before or instead of serving), so a peer that is refused can read why. DE: Der sshd des Netzdienstes: PID (null, wenn keiner läuft), Alter von `serve.json`, die letzten Zeilen von `sshd.log` und von `service.log` (was der Dienst vor oder statt des Betriebs ausgab).", "type": "object", "additionalProperties": false, "required": ["pid", "ageMs", "logTail", "serviceTail"], "properties": {"pid": {"type": ["integer", "null"]}, "ageMs": {"type": ["integer", "null"], "minimum": 0}, "logTail": {"type": "string", "maxLength": 1000}, "serviceTail": {"type": "string", "maxLength": 1000}}},
+        "peers": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["reachable", "atMs"], "properties": {"reachable": {"type": "boolean"}, "atMs": {"type": "integer"}, "error": {"type": "string", "maxLength": 300}}}},
+        "notice": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Notice"}]}
+      }
+    },
+    "Notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "params", "en", "de"],
+      "properties": {
+        "key": {"type": "string"},
+        "params": {"type": "object", "additionalProperties": {"type": "string"}},
+        "en": {"type": "string"},
+        "de": {"type": "string"}
+      }
+    },
+    "Messages": {
+      "description": "EN: The typed notices of the mesh and its gate, English and German, with `{name}` placeholders. DE: Die typisierten Meldungen des Netzes und seines Tors.",
+      "const": {
+        "mesh.provisioned": {"en": "Mesh of {origin} ready: sshd on port {port}, {accepted} peer keys accepted, {known} peer hosts known.", "de": "Netz von {origin} bereit: sshd auf Port {port}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."},
+        "mesh.sshd-missing": {"en": "No sshd found on {platform} (looked for {candidates}); the mesh cannot accept connections here.", "de": "Kein sshd auf {platform} gefunden (gesucht: {candidates}); das Netz kann hier keine Verbindungen annehmen."},
+        "mesh.key-rotated": {"en": "Rotated the mesh {kind} key of {origin}: new {fingerprint}, the previous one stays valid until {until}.", "de": "Netz-{kind}-Schlüssel von {origin} rotiert: neu {fingerprint}, der vorige bleibt bis {until} gültig."},
+        "mesh.key-revoked": {"en": "The mesh key {fingerprint} of {origin} is revoked; rotating it now.", "de": "Der Netzschlüssel {fingerprint} von {origin} ist widerrufen; er wird jetzt rotiert."},
+        "mesh.revoked": {"en": "Revoked {kind} {value} by {by}: {reason}", "de": "{kind} {value} durch {by} widerrufen: {reason}"},
+        "mesh.service-installed": {"en": "Installed the mesh service {service}.", "de": "Netzdienst {service} eingerichtet."},
+        "mesh.service-failed": {"en": "Could not install the mesh service {service}: {error}", "de": "Netzdienst {service} konnte nicht eingerichtet werden: {error}"},
+        "mesh.peer-unreachable": {"en": "Peer {peer} is not reachable over the mesh: {error}", "de": "Peer {peer} ist über das Netz nicht erreichbar: {error}"},
+        "gate.refused": {"en": "The fleet gate refused {verb} from {peer}: {reason}.", "de": "Das Flottentor hat {verb} von {peer} abgelehnt: {reason}."},
+        "gate.done": {"en": "The fleet gate ran {verb} for {peer}: {result}.", "de": "Das Flottentor hat {verb} für {peer} ausgeführt: {result}."},
+        "gate.failed": {"en": "The fleet gate could not run {verb} for {peer}: {error}", "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"},
+        "reason.empty": {"en": "no command", "de": "kein Befehl"},
+        "reason.verb-unknown": {"en": "the verb is not one of the gate", "de": "das Verb gehört nicht zum Tor"},
+        "reason.verb-refused": {"en": "the policy does not allow this verb", "de": "die Richtlinie erlaubt dieses Verb nicht"},
+        "reason.argument-invalid": {"en": "an argument is not of the declared kind", "de": "ein Argument hat nicht die erklärte Art"}
+      }
+    },
+    "GateCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "expected"],
+      "properties": {
+        "command": {"type": "string"},
+        "expected": {"type": "object"}
+      }
+    },
+    "Fixture": {
+      "description": "EN: The language-agnostic cases of the pure mesh rules, played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Netzregeln.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "nowMs", "self", "gateCommand", "gate", "rotation", "roster", "revocations", "authorized", "known"],
+      "properties": {
+        "version": {"const": 1},
+        "nowMs": {"type": "integer"},
+        "gate": {"type": "array", "items": {"$ref": "#/definitions/GateCase"}},
+        "rotation": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["createdMs", "expected"], "properties": {"createdMs": {"type": "integer"}, "expected": {"enum": ["keep", "rotate"]}}}},
+        "roster": {"type": "array", "items": {"$ref": "#/definitions/RosterEntry"}},
+        "revocations": {"$ref": "#/definitions/Revocations"},
+        "self": {"$ref": "#/definitions/Origin"},
+        "gateCommand": {"type": "string"},
+        "authorized": {"type": "string"},
+        "known": {"type": "string"}
+      }
+    }
+  }
+}

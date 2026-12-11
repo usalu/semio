@@ -1,0 +1,31 @@
+/** 🔎️ Checks the actual published WGPU renderer against its retained compiler observation. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { fileSha256 } from "./layout-publication-proof.mjs";
+import { verifyWgpuRendererObservation } from "./wgpu-renderer-current-proof.mjs";
+
+const root = resolve(fileURLToPath(new URL("../../../../../../..", import.meta.url)));
+const publication = join(root, ".cache/b/p/m/renderer/513017abe154c7333be5/prototype/wasm");
+const wasm = join(publication, "semio-renderer-wgpu-component_bg.wasm");
+const glue = join(publication, "semio-renderer-wgpu-component.js");
+const artifact = JSON.parse(readFileSync(join(publication, ".semio-artifact.json"), "utf8"));
+assert.equal(artifact.owner, "wgpu-renderer:prototype");
+assert.deepEqual(new Set(artifact.files), new Set(["semio-renderer-wgpu-component_bg.wasm", "semio-renderer-wgpu-component.js"]));
+const rendererSha = fileSha256(wasm), glueSha = fileSha256(glue);
+console.log(JSON.stringify({ publication, rendererSha, glueSha }));
+const path = process.env.SEMIO_WGPU_RENDERER_PROVENANCE;
+assert.ok(path && isAbsolute(path), "retained absolute WGPU renderer wasm.json observation required");
+const observation = JSON.parse(readFileSync(path, "utf8"));
+const sourceRoot = observation.sourceCut?.root;
+assert.ok(sourceRoot && isAbsolute(sourceRoot), "renderer source-cut observation required");
+const wgpu = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu";
+const producer = join(root, wgpu, "🏗️compiler/🌐️wasm/📜️script.ts");
+assert.equal(resolve(observation.owner?.path ?? ""), producer, "WGPU producer identity");
+assert.equal(observation.owner.sha256, fileSha256(producer), "current WGPU producer digest");
+assert.equal(resolve(observation.manifest ?? ""), join(sourceRoot, wgpu, "🧩️component/📦️packages/🦀️rust/Cargo.toml"), "WGPU component manifest identity");
+const scene = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs";
+const proof = verifyWgpuRendererObservation(observation, root, sourceRoot, rendererSha, [scene]);
+assert.equal(proof.glue, glueSha, "published WGPU glue identity");
+console.log(JSON.stringify(proof));

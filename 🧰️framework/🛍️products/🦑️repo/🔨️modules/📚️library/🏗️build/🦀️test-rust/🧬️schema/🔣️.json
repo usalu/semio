@@ -18,13 +18,17 @@
     "cargo": {
      "type": "object",
      "additionalProperties": false,
-     "required": ["prefix", "verb", "always", "artifactFormat", "exact"],
+     "required": ["prefix", "verb", "always", "artifactFormat", "exact", "list"],
      "properties": {
       "prefix": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } },
       "verb": { "const": "test" },
       "always": { "type": "array", "items": { "type": "string", "pattern": "^--" } },
       "artifactFormat": { "const":"--message-format=json-render-diagnostics" },
-      "exact": { "const": "--exact" }
+      "exact": { "const": "--exact" },
+      "list": {
+       "type": "object", "additionalProperties": false, "required": ["workspace", "targets", "flag"],
+       "properties": { "workspace": { "const": "--workspace" }, "targets": { "type": "array", "items": { "type": "string", "pattern": "^--" } }, "flag": { "const": "--list" } }
+      }
      }
     },
     "discovery": { "const": ["tools", "exec", "--light", "cargo", "--", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked"] },
@@ -55,7 +59,7 @@
     "texts": {
      "type": "object",
      "additionalProperties": false,
-     "required": ["usage", "discoveryFailed", "unknownCrate", "noFilter", "mixed", "start", "verdict", "notRun", "sharedOutput"],
+     "required": ["usage", "discoveryFailed", "unknownCrate", "noFilter", "mixed", "start", "verdict", "notRun", "unmatched", "noMatch", "ambiguous", "sharedOutput"],
      "properties": {
       "usage": { "$ref": "#/definitions/Text" },
       "discoveryFailed": { "$ref": "#/definitions/Text" },
@@ -65,6 +69,9 @@
       "start": { "$ref": "#/definitions/Text" },
       "verdict": { "$ref": "#/definitions/Text" },
       "notRun": { "$ref": "#/definitions/Text" },
+      "unmatched": { "$ref": "#/definitions/Text" },
+      "noMatch": { "$ref": "#/definitions/Text" },
+      "ambiguous": { "$ref": "#/definitions/Text" },
       "sharedOutput": { "$ref": "#/definitions/Text" }
      }
     }
@@ -117,7 +124,7 @@
    "description": "Language-neutral target selection, Cargo arguments and harness verdicts for Rust, TypeScript and the Python oracle.",
    "type": "object",
    "additionalProperties": false,
-   "required": ["version", "packages", "selections", "arguments", "workspaces", "verdicts"],
+   "required": ["version", "packages", "selections", "arguments", "workspaces", "verdicts", "resolutions", "declarations", "fileWorkspaces"],
    "properties": {
     "version": { "const": 1 },
     "packages": {
@@ -168,6 +175,48 @@
       }
      }
     },
+    "declarations": {
+     "type": "array",
+     "description": "The standalone workspaces a root manifest declares through `[workspace] exclude`, read without a walk of the tree.",
+     "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "root", "manifests", "expected"],
+      "properties": {
+       "id": { "type": "string" },
+       "root": { "type": "string" },
+       "manifests": { "type": "object", "additionalProperties": { "type": "string" } },
+       "expected": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "workspace"], "properties": { "name": { "type": "string" }, "workspace": { "type": "string" } } } }
+      }
+     }
+    },
+    "fileWorkspaces": {
+     "type": "array",
+     "description": "The Cargo workspace manifest of a source file, from its ancestors only.",
+     "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "file", "root", "manifests", "expected"],
+      "properties": {
+       "id": { "type": "string" },
+       "file": { "type": "string", "minLength": 1 },
+       "root": { "type": "string" },
+       "manifests": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Directory (\"\" is the root) to the text of its Cargo.toml." },
+       "expected": { "type": "string", "minLength": 1 }
+      }
+     }
+    },
+    "resolutions": {
+     "type": "array",
+     "description": "Bare test names and source files resolved against the `--list` output of the workspace tests: the full paths, or the typed error.",
+     "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "query", "packages", "listing"],
+      "properties": {
+       "id": { "type": "string" },
+       "query": { "type": "string", "minLength": 1 },
+       "packages": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["package", "lib", "tests", "directory"], "properties": { "package": { "type": "string" }, "lib": { "type": "string" }, "tests": { "type": "array", "items": { "type": "string" } }, "directory": { "type": "string" } } } },
+       "listing": { "type": "array", "items": { "type": "string" } },
+       "expected": { "type": "array", "items": { "type": "string" } },
+       "error": { "enum": ["noMatch", "ambiguous"] }
+      }
+     }
+    },
     "verdicts": {
      "type": "array",
      "items": {
@@ -179,7 +228,8 @@
        "owners": { "type":"object", "additionalProperties":{ "type":"string" } },
        "output": { "type": "array", "items": { "type": "string" } },
        "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Part" } },
-       "expected": { "type": "array", "items": { "$ref": "#/definitions/Verdict" } }
+       "expected": { "type": "array", "items": { "$ref": "#/definitions/Verdict" } },
+       "unmatched": { "type": "array", "description": "Per part, the filters of a binary that ran but had no test of that exact name.", "items": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
       }
      }
     }

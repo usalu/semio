@@ -403,3 +403,38 @@ fn affine_multiplies_identity() {
     let moved = Affine2D::translate(1.0, 2.0).multiply(Affine2D::identity()).transform_point(point);
     assert_eq!(moved, [4.0, 6.0]);
 }
+
+#[test]
+fn svg_export_preserves_small_and_large_polyline_bytes() {
+    fn oracle_segments(svg: &str) -> usize {
+        let visible = svg.replace("fill=\"none\"", "fill=\"none\" stroke=\"black\"");
+        let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
+        tree.root().children().iter().map(|node| match node { usvg::Node::Path(path) => path.data().segments().count(), _ => 0 }).sum()
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/svg-export.json")).unwrap();
+    let points: Vec<[f64; 2]> = serde_json::from_value(fixture["points"].clone()).unwrap();
+    let mut store = DrawingStore::new();
+    let handle = store.polyline_path(&points).unwrap();
+    let svg = store.export_svg_sync(&handle).unwrap();
+    assert_eq!(svg, fixture["expectedSvg"].as_str().unwrap());
+    assert_eq!(oracle_segments(&svg), points.len());
+
+    let segments_fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let segments = serde_json::from_value::<Vec<PathSegmentJson>>(segments_fixture["segments"].clone()).unwrap().into_iter().map(Into::into).collect();
+    let scene = DrawingScene { width: 512.0, height: 512.0, nodes: vec![SceneNode { transform: Affine2D::identity(), node: DrawingNode::Path { segments }, fill: None, stroke: None, opacity: 1.0, clip: None }] };
+    let svg = serialize_svg(&scene);
+    assert_eq!(svg, fixture["allSegmentsSvg"].as_str().unwrap());
+    assert!(oracle_segments(&svg) >= 6);
+
+    let count = fixture["largePointCount"].as_u64().unwrap() as usize;
+    let points: Vec<_> = (0..count).map(|i| [i as f64, (i % 173) as f64]).collect();
+    let handle = store.polyline_path(&points).unwrap();
+    let svg = store.export_svg_sync(&handle).unwrap();
+    let mut expected = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><path d=\"M 0 0");
+    for i in 1..count { expected.push_str(&format!(" L {} {}", i, i % 173)); }
+    expected.push_str("\" fill=\"none\"/></svg>");
+    assert_eq!(svg, expected);
+    assert_eq!(oracle_segments(&svg), count);
+}
+
+

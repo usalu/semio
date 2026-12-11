@@ -14,8 +14,6 @@ mod handcrafted_diff_codec_tests;
 mod result_apply_tests;
 #[path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧪️tests/🔬️unit/🦀️.rs"]
 mod schema_tests;
-#[path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/📋️shared-formula/🧪️tests/🔬️unit/🦀️.rs"]
-mod shared_formula_tests;
 
 #[test]
 fn xlsx_guest_pack_metadata_matches_the_authored_native_factory() {

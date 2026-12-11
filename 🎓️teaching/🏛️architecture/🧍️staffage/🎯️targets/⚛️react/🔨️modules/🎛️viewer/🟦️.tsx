@@ -9,7 +9,7 @@
  */
 import { DrawingScaleField } from "./📐️scale/🟦️.tsx";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
+import { FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, depictDrawing, drawingsAt, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
 import type { Asset, AuthoredRepresentation, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowField, ItemValue, StructuralResult, Slug, StyleId, Styling, ThermalField, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
 import { flowConditionsOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
@@ -23,7 +23,7 @@ import { Bar, Button, ButtonGroup, CheckField, Column, Group, Note, Notice, Prog
 import { FigureBoundary, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { Transport } from "../⏯️transport/🟦️.tsx";
 import { scaleChoices } from "../🧊️spatial/🟦️.ts";
-import { depictionOptions } from "../🧮️pipeline/🟦️.ts";
+import { depictionOptions, inlineSvg } from "../🧮️pipeline/🟦️.ts";
 import { drawingWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
 import { useViewpointReady } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
@@ -195,6 +195,16 @@ export function Viewer(props: ViewerProps): ReactElement {
   const groundColour = bg === "transparent" ? "transparent" : GROUND_COLOURS[bg];
   const reasons = useMemo(() => new Map(scaleChoices(asset, language).flatMap((choice) => (choice.available ? [] : [[choice.scale, t("model.scaleUnavailable", { scale: choice.scale, reason: choice.reason })] as const]))), [asset, language]);
   const patch = (next: Partial<ViewerState>, replace = true): void => onChange(next, replace);
+  const drawings = useMemo(() => drawingsAt(asset, viewer.scale), [asset, viewer.scale]);
+  const drawing = drawings.find((candidate) => candidate.id === viewer.drawing);
+  const drawingScene = useMemo(() => {
+    if (drawing === undefined) return undefined;
+    try {
+      return { scene: depictDrawing(asset, viewer.scale, drawing.id, { ...depictionOptions({ ...depiction, viewpoint: drawing.viewpoint }), query }) };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [asset, viewer.scale, drawing, query, depictionKey, faces]);
   const controls = (
     <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-start" : "w-full min-w-0"}>
       <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
@@ -214,6 +224,9 @@ export function Viewer(props: ViewerProps): ReactElement {
             {styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
             {styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
           </Column>
+          {drawings.length === 0 ? null : (
+            <Segmented label={t("viewer.drawings")} value={drawing?.id ?? ""} onChange={(id) => patch({ drawing: id === "" ? null : (id as Slug) })} options={[{ value: "", label: t("viewer.drawingNone"), title: t("viewer.drawingNone") }, ...drawings.map((candidate) => ({ value: candidate.id as string, label: candidate.title[language], title: candidate.title[language] }))]} />
+          )}
           <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
           <DrawingScaleField scale={viewer.scale} onChange={(scale) => patch({ scale })} unavailable={model ? reasons : undefined} />
           <Note>{t("viewer.onPaper", { height: formatNumber(reference100, 1, language), mm: "mm", metres: formatNumber(asset.dimensions.heightM, 2, language) })}</Note>
@@ -264,6 +277,12 @@ export function Viewer(props: ViewerProps): ReactElement {
             <p className="m-0">{unavailable.message[language]}</p>
             <p className="m-0 text-muted-foreground">{viewpointWord("viewpoints.nothingInstead", language)}</p>
           </Notice>
+        ) : drawingScene !== undefined && drawing !== undefined ? (
+          drawingScene.scene === undefined ? (
+            <Notice kind="error" title={drawing.title[language]}>{t("viewer.drawingFailed", { reason: drawingScene.error ?? "" })}</Notice>
+          ) : (
+            <div role="img" aria-label={t("viewer.drawingStage", { title: drawing.title[language] })} data-stage="" data-drawing={drawing.id} data-shared-border-cell="" className="relative h-[clamp(22rem,64vh,42rem)] w-full overflow-auto" dangerouslySetInnerHTML={{ __html: inlineSvg(drawingScene.scene) }} />
+          )
         ) : model ? (
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>

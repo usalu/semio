@@ -1,0 +1,5 @@
+# Payload Ingress Milestone
+
+The repository-owned DbIo core now defines typed staged ingress commands and receipts; the filesystem payload session driver can open an unaddressed or expected-address stage, append ordered pages, commit in bounded steps, and cancel. A commit receipt exposes an address only after the stage completes. The schema-backed neutral fixture exercises incorrect offsets, incomplete commit, ordered completion and cancellation; an FS unit case consumes it.
+
+This remains an internal backend milestone. It is not connected to DbIoTask, the scheduler, PayloadStorage or Hub, so the 1 MiB upload cap remains unchanged. A complete transport needs an affine ingress owner, drop-triggered release and backend generation fencing, task/result lifecycle integration, FS worker dispatch, a storage-neutral API adapter, unsupported-backend handling and end-to-end cancellation tests. The repo test-file call did not finish in over 50 seconds and was terminated; no Rust validation passed in this pass.

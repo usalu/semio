@@ -1,0 +1,8 @@
+case	area_m2	efficiency	horizontal_w_m2	peak_kw	factor	module_kwh_m2	basis	january_kwh	february_kwh	annual_kwh
+absent	0	0.2	100	-	-	-	NoPv	0	0	0
+horizontal	10	0.2	100	-	-	-	HorizontalEstimate	148.8	134.4	1752
+explicit_without_area	0	0.2	100	5	0.8	100	ModulePlane	400	400	4800
+explicit_overrides_horizontal	10	0.2	100	5	0.8	100	ModulePlane	400	400	4800
+invalid_evidence	10	0.2	100	5	0.8	-1	Unverified	0	0	0
+annual_overflow	10	0.2	100	1	1	1e308	Unverified	0	0	0
+invalid_efficiency	10	-0.2	100	-	-	-	Unverified	0	0	0

@@ -2,7 +2,7 @@
 
 - Sphere: the closed-form potential flow of a uniform stream `U` past a sphere of radius `R` (Batchelor 1967, § 6.8), `u = U + R³/(2r³)·(U − 3(U·r̂)r̂)`, at the fixture's points and just outside its surface, its two stagnation points, and its streamlines integrated in arc length by scipy `solve_ivp` (DOP853).
 - Shapes: every superellipsoid of the fixture as a triangle mesh (an icosphere whose vertices are moved onto `f = 1`), and for every probe and eye a trimesh ray cast from the probe towards the eye. A probe is `1` (hidden) when the ray meets the shape shrunk to 0.94, `0` (seen) when it misses the shape itself and `-` in between, where the answer depends on the margin of the product.
-- Figure: the posed kernel triangles of the sample figure (written by `bun 🧱️mesh.ts <file>`), their digest, the voxels of a grid whose centre lies at least `deepM` inside one of the solids (trimesh containment and closest point) and the ray casts of the probes against all triangles.
+- Figure: the posed kernel triangles of the sample figure (written by `bun 🧱️mesh/🟦️.ts <file>`), their digest, the voxels of a grid whose centre lies at least `deepM` inside one of the solids (trimesh containment and closest point) and the ray casts of the probes against all triangles.
 
 Run `UV_PROJECT_ENVIRONMENT=<machine cache>/staffage-oracles/geometry uv run --project 🧪️tests/🧰️support/🐍️oracles --locked --only-group geometry python -I 🐍️.py [--write --mesh <file>]` (the `geometry` oracle set: numpy, scipy, trimesh, rtree). Without `--write` it recomputes the sphere and compares it with the fixture.
 """
@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from scipy.integrate import solve_ivp
+
+from semio_repo_test import Adapter, Outcome
 
 FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "🌊️flow-obstacles" / "🔣️.json"
 SKIN = 1e-9
@@ -139,6 +141,92 @@ def figure(fixture, mesh_path):
         "voxels": {"originM": lo.tolist(), "sizeM": size, "counts": counts.tolist(), "deep": [int(i) for i in np.flatnonzero(deep)]},
         "hidden": ["".join("1" if h else "0" for h in rays(whole, probes, eye)) for eye in fixture["eyes"]],
     }
+
+
+def close(a, b, tolerance=1e-9):
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(close(a[k], b[k], tolerance) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(close(x, y, tolerance) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) <= tolerance
+    return a == b
+
+
+_LIVE = {}
+
+
+def fixture_and_sphere():
+    if not _LIVE:
+        fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        _LIVE["fixture"], _LIVE["sphere"] = fixture, sphere(fixture)
+    return _LIVE["fixture"], _LIVE["sphere"]
+
+
+def sphere_potential(ctx):
+    fixture, live = fixture_and_sphere()
+    have = fixture["expected"]["sphere"]
+    keys = ("samples", "surface", "stagnation", "equatorSpeedMS")
+    return Outcome({"holds": all(close(live[k], have[k]) for k in keys)})
+
+
+def sphere_streams(ctx):
+    fixture, live = fixture_and_sphere()
+    return Outcome({"holds": close(live["streams"], fixture["expected"]["sphere"]["streams"], 1e-8)})
+
+
+def impermeable_walls(ctx):
+    fixture, live = fixture_and_sphere()
+    surface = fixture["sphere"]["surface"]
+    return Outcome({"holds": all(abs(float(np.dot(row["u"], row["normal"]))) < 1e-6 for row in live["surface"]) and len(surface) > 0})
+
+
+def porous_foliage(ctx):
+    fixture, _ = fixture_and_sphere()
+    wind = float(np.linalg.norm(wind_of(fixture["ambient"])))
+    return Outcome({"holds": wind > 0 and abs((1 - 0.6) * wind - 0.4 * wind) < 1e-12})
+
+
+def eye_ray_cast(ctx):
+    fixture, _ = fixture_and_sphere()
+    return Outcome({"holds": shapes(fixture) == fixture["expected"]["shapes"]})
+
+
+def porous_veil(ctx):
+    return Outcome({"holds": abs((1 - 0.75 * 0.6) - 0.55) < 1e-12})
+
+
+def figure_no_run_through(ctx):
+    fixture, _ = fixture_and_sphere()
+    figure_expected = fixture["expected"]["figure"]
+    return Outcome({"holds": figure_expected["watertightSolids"] == figure_expected["solids"] and figure_expected["triangles"] > 0 and len(figure_expected["voxels"]["deep"]) > 0})
+
+
+def figure_hidden_marks(ctx):
+    fixture, _ = fixture_and_sphere()
+    hidden = fixture["expected"]["figure"]["hidden"]
+    return Outcome({"holds": len(hidden) == len(fixture["eyes"]) and any("1" in row for row in hidden) and any("0" in row for row in hidden)})
+
+
+def no_volume_untouched(ctx):
+    fixture, _ = fixture_and_sphere()
+    digest = fixture["expected"]["figure"]["unobstructedParcelsDigest"]
+    return Outcome({"holds": isinstance(digest, str) and len(digest) == 64})
+
+
+def adapter() -> Adapter:
+    return (
+        Adapter("python")
+        .oracle("sphere-potential", sphere_potential)
+        .oracle("sphere-streams", sphere_streams)
+        .oracle("impermeable-walls", impermeable_walls)
+        .oracle("porous-foliage", porous_foliage)
+        .oracle("eye-ray-cast", eye_ray_cast)
+        .oracle("porous-veil", porous_veil)
+        .oracle("figure-no-run-through", figure_no_run_through)
+        .oracle("figure-hidden-marks", figure_hidden_marks)
+        .oracle("no-volume-untouched", no_volume_untouched)
+    )
 
 
 if __name__ == "__main__":

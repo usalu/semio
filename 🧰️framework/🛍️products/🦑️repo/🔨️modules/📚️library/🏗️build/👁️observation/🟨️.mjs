@@ -636,15 +636,18 @@ function analysisRowsV1(ids){const rows=new Array(ids.length);for(let at=0;at<id
 let analysisStoreV1;
 export function useSourceAnalysisStoreV1(store){analysisStoreV1=store===undefined?undefined:Object.freeze({root:store.root,directory:store.directory});}
 
+const sourceAnalysisCountsV1={process:0,record:0,store:0,parsed:0};
+/** 📊️ How the source analyses of this process were answered: from the process image, a record, the machine store, or by parsing; the store hits against the parses say whether the machine store works. */
+export function sourceAnalysisCountersV1(){return {...sourceAnalysisCountsV1,storeEnabled:analysisStoreV1!==undefined};}
 /** 🪶️ Bounds reusable JSON parser results without retaining source buffers or parser trees. */
 function sourceAnalysisImageV1(registered,path,bytes,sha256,copyBytes=false){
  const records=recordScopes.getStore()?.records,key=recordKey("source-analysis-v1",registered.provider.id,registered.provider.revision,path,sha256),previous=sourceAnalysisImages.get(key);let result;
- if(previous){sourceAnalysisImages.delete(key);sourceAnalysisBytes-=previous.bytes;const rows=analysisRowsV1(previous.ids);if(rows!==undefined&&current(rows))result={image:previous.image,nestedObservations:rows};}
+ if(previous){sourceAnalysisImages.delete(key);sourceAnalysisBytes-=previous.bytes;const rows=analysisRowsV1(previous.ids);if(rows!==undefined&&current(rows)){result={image:previous.image,nestedObservations:rows};sourceAnalysisCountsV1.process++;}}
  const hit=result?undefined:records?.get(key);
- if(hit!==undefined)try{const candidate=JSON.parse(utf8TextV1(hit));if(typeof candidate.image==="string"&&jsonImage(JSON.parse(candidate.image))===candidate.image&&Array.isArray(candidate.nestedObservations)&&current(candidate.nestedObservations))result=candidate;}catch{}
+ if(hit!==undefined)try{const candidate=JSON.parse(utf8TextV1(hit));if(typeof candidate.image==="string"&&jsonImage(JSON.parse(candidate.image))===candidate.image&&Array.isArray(candidate.nestedObservations)&&current(candidate.nestedObservations)){result=candidate;sourceAnalysisCountsV1.record++;}}catch{}
  let storeKey;
- if(!result&&analysisStoreV1!==undefined){storeKey=analysisStoreKeyV1(analysisStoreV1.root,registered.provider.id,registered.provider.revision,path,sha256,bytes.length);if(storeKey!==undefined){const stored=readStoredAnalysisV1(analysisStoreV1.directory,analysisStoreV1.root,storeKey);try{if(stored!==undefined&&jsonImage(JSON.parse(stored.image))===stored.image&&current(stored.nestedObservations)){result=stored;storeKey=undefined;}}catch{}}}
- if(!result){result=analyzeSourceV1(registered,path,copyBytes?Buffer.from(bytes):bytes);if(storeKey!==undefined)writeStoredAnalysisV1(analysisStoreV1.directory,analysisStoreV1.root,storeKey,result);}
+ if(!result&&analysisStoreV1!==undefined){storeKey=analysisStoreKeyV1(analysisStoreV1.root,registered.provider.id,registered.provider.revision,path,sha256,bytes.length);if(storeKey!==undefined){const stored=readStoredAnalysisV1(analysisStoreV1.directory,analysisStoreV1.root,storeKey);try{if(stored!==undefined&&jsonImage(JSON.parse(stored.image))===stored.image&&current(stored.nestedObservations)){result=stored;storeKey=undefined;sourceAnalysisCountsV1.store++;}}catch{}}}
+ if(!result){sourceAnalysisCountsV1.parsed++;result=analyzeSourceV1(registered,path,copyBytes?Buffer.from(bytes):bytes);if(storeKey!==undefined)writeStoredAnalysisV1(analysisStoreV1.directory,analysisStoreV1.root,storeKey,result);}
  const size=Buffer.byteLength(result.image)+4*result.nestedObservations.length+OBSERVATION_LIMITS_V1.sourceAnalysisOverheadBytes;
  if(size<=SOURCE_ANALYSIS_BYTES){while(sourceAnalysisBytes+size>SOURCE_ANALYSIS_BYTES){const oldest=sourceAnalysisImages.keys().next().value;sourceAnalysisBytes-=sourceAnalysisImages.get(oldest).bytes;sourceAnalysisImages.delete(oldest);}sourceAnalysisImages.set(key,{image:result.image,ids:Uint32Array.from(result.nestedObservations,row=>rowTableV1.id(row)),bytes:size});sourceAnalysisBytes+=size;records?.put(key,Buffer.from(JSON.stringify(result)));}
  return result;
@@ -983,6 +986,20 @@ export async function prepareGlobalFactsV1(rows){
  for(const[name,list]of byName)await globalFactPreparersV1.get(name)(list);
 }
 function globalFactHoldsV1(path,fact){let name,root,segments;try{[name,root,segments]=JSON.parse(path);}catch{return false;}const holds=globalFactResolversV1.get(name);if(holds===undefined)return false;try{return holds(root,segments,JSON.parse(fact))===true;}catch{return false;}}
+/** 🔁️ Names the rows of a stored closure for the workspace root that now runs: a `global` row records the root it was read under (every sealed snapshot has its own root), so a stored answer would never hold again under the next root although the question and its answer are unchanged. The root of the row, and every occurrence of it in the question and the answer, becomes `root`; the row then holds exactly when the answer to the same question under `root` is the stored one. Rows of other kinds and rows already under `root` stay; the same array answers when nothing changes.
+ * @see ./🧪️tests/🔁️global-rebase/🟦️.ts */
+export function rebaseGlobalRowsV1(rows,root){
+ if(typeof root!=="string"||root==="")return rows;
+ let changed;
+ for(let at=0;at<rows.length;at++){
+  const row=rows[at];if(row?.kind!=="global")continue;
+  let name,held,segments;try{[name,held,segments]=JSON.parse(row.path);}catch{continue;}
+  if(typeof held!=="string"||held===""||held===root)continue;
+  changed??=rows.slice();
+  changed[at]={kind:"global",path:JSON.stringify([name,root]).slice(0,-1)+","+JSON.stringify(segments).split(held).join(root)+"]",fact:typeof row.fact==="string"?row.fact.split(held).join(root):row.fact};
+ }
+ return changed===undefined?rows:shareObservationRowsV1(changed);
+}
 /** ✍️ Records what the running inference read of one global fact, as a row of its record. */
 export function observeGlobalFactV1(name,workspaceRoot,segments,fact){record("global",JSON.stringify([name,workspaceRoot,segments]),JSON.stringify(fact));}
 /** 🔭️ The collection of rows the running inference records into, undefined outside an inference: a reader that records once per collection tells apart the computations whose rows are replayed to others. */

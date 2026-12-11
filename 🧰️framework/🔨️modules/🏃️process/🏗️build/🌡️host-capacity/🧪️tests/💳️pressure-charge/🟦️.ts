@@ -1,8 +1,13 @@
 /** 💳️ Contract: the pressure charge never takes more than its declared share of the physical memory, so a 16 GB host with parked swap (the measured m08: 17330 MB swap, 6210 MB compressed, 8519 MB foreign, 7017 MB available) keeps room and budget for one maintenance job instead of reading as having none.
- * @see ../../📏️decision/🟦️.ts */
+ * @see ../../📏️decision/🟦️.ts
+ * @see ./🐍️guarantee.py */
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{admissionHostV1,hostFloorMegabytesV1,hostInteractiveReserveMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1}from"../../📏️decision/🟦️.ts";
+import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+import{fileURLToPath}from"node:url";
+import{admissionHostV1,decideHostCapacityV1,hostFloorMegabytesV1,readHostCapacityPolicyV1,withUnmanagedHostV1,hostInteractiveReserveMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1}from"../../📏️decision/🟦️.ts";
 import policyFile from"../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json"with{type:"json"};
 import vectors from"./🔣️.json"with{type:"json"};
 
@@ -48,4 +53,24 @@ test("the g1-server host (32 GB, 19.2 GB swap parked, 6.8 GB compressed, 11.4 GB
  expect(seen.available).toBe(g1.availableMegabytes-Math.floor(g1.totalMegabytes*750/10000));
  expect(seen.available).toBe(8943);
  expect(Math.min(seen.room,seen.budget)).toBeGreaterThanOrEqual(1549);
+});
+
+test("the progress guarantee: an idle host admits the oldest memory waiter that fits the raw available memory when only the charge made it wait, as the independent Python model says",()=>{
+ const {lightLane:_lane,...laneless}=policyFile.hostCapacity as unknown as Record<string,unknown>&{memory:{pressureCharge:Record<string,unknown>}},{maximumBasisPoints:_cap,...charge}=laneless.memory.pressureCharge;
+ const uncapped={...laneless,memory:{...laneless.memory,pressureCharge:charge}},directory=mkdtempSync(join(tmpdir(),"guarantee-"));
+ try{
+  const policyPath=join(directory,"policy.json"),casesPath=join(directory,"cases.json");
+  writeFileSync(policyPath,JSON.stringify({hostCapacity:uncapped}));writeFileSync(casesPath,JSON.stringify(vectors.guarantee.cases));
+  const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️guarantee.py",import.meta.url)),policyPath,casesPath],{encoding:"utf8"});
+  expect(run.status,run.stderr).toBe(0);
+  const modelled=JSON.parse(run.stdout) as [string,string,number][],rules=readHostCapacityPolicyV1(uncapped as never),now=1_800_000_000_000;
+  vectors.guarantee.cases.forEach((row,at)=>{
+   const sample={version:1,atMs:now,platform:"darwin",openFiles:100,openFilesMaximum:245760,attachedImages:0,swapOutMegabytesPerSecond:0,...row.host} as unknown as HostSampleV1;
+   const ledger=((row as {grants?:{observedMegabytes:number}[]}).grants??[]).map((grant,index)=>({id:`grant${index}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.observedMegabytes,observedMegabytes:grant.observedMegabytes,admittedAtMs:now-3_600_000,pid:1,bootAtMs:0}) as never);
+   const waiter={request:{id:"guarantee-waiter",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:row.needMegabytes,cpuPerJob:1},arrivedAtMs:now-1_200_000,pid:2} as never;
+   const decision=decideHostCapacityV1(rules,withUnmanagedHostV1(sample,ledger),ledger,[waiter],now).decisions[0]!;
+   expect([decision.verdict,decision.reason,decision.reservedMegabytes],row.name).toEqual(modelled[at]!);
+   expect({verdict:decision.verdict,reason:decision.reason,reservedMegabytes:decision.reservedMegabytes},row.name).toEqual(row.expected);
+  });
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

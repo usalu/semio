@@ -1,0 +1,7 @@
+# WGPU Palette Presentation Consumer Investigation
+
+The active typed Search route awaits `ActionsCtx::dispatch_command` in the input turn. Its command must remain there unless the exact resolved definition explicitly declares `AfterPresentation` and the address is an active app owner. The shell's `app_document_identities.document(&(plugin_id, instance_id))` offers a cached parent-document identity; `ProgramBridge::read_app_document_identity` reads the current authority. Both package identity (`package_id`, `component_sha256`) and session identity need rechecking before dispatch.
+
+The marker is acknowledged in `AppPresentPhase::Acknowledge` after exact input and presenter gate acknowledgements. A successful marker acknowledgement can arm the existing settle lane. The marker must not release an earlier admission after a later Search activation replaces its candidate.
+
+The native settle task uses a frame execution owner envelope; the wasm branch moves the interaction into a spawned future. A pending command taken into an async dispatch before completion has no demonstrated restoration or terminal outcome on future cancellation. A one-slot pending admission therefore needs explicit cancellation/terminal custody through the existing execution owner, in addition to validating the document identity and rejecting duplicate admission. Implementing only an Option and taking it before await would leave a cancellation hole. No renderer source was changed; no build or test was run.

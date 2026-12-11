@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 use std::time::Duration;
 use std::time::Instant;
-use crate::ui::{conversation_reply_handler, read_ui_resource, register_ui_tools, ui_resource_templates, ui_resources};
+use crate::ui::{conversation_reply_handler, open_dialog_shell_command, read_ui_resource, register_ui_tools, ui_resource_templates, ui_resources};
 use semio_os_mcp_bridge::session::{AgentConversation, BridgeHandle};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, dispatch_shell_command_with_timeout};
 use semio_os_mcp_bridge_codec::bridge::{AGENT_CONVERSATION_MAX_TEXT, GatewayToShell, SELF_PUBLISHING_CONVERSATION_TOOLS, ShellToGateway, truncate_conversation_text};
@@ -51,10 +51,10 @@ fn filled_slot() -> BridgeSlot {
 }
 
 #[test]
-fn all_four_tools_register_under_valid_mcp_names_with_object_top_level_schemas() {
+fn all_five_tools_register_under_valid_mcp_names_with_object_top_level_schemas() {
     let registry = full_registry();
     let tools = registry.list();
-    let names = ["ui_focus", "ui_reveal", "job_get", "job_cancel"];
+    let names = ["ui_focus", "ui_reveal", "ui_dialog_open", "job_get", "job_cancel"];
     for name in names {
         let tool = tools.iter().find(|tool| tool.name == name).unwrap_or_else(|| panic!("missing tool {name}"));
         assert!(is_valid_tool_name(&tool.name));
@@ -83,6 +83,100 @@ fn ui_capabilities_expose_the_same_five_tool_names_with_the_right_kinds() {
         assert_eq!(capability.input_schema["type"], "object");
         assert_eq!(capability.output_schema["type"], "object");
     }
+}
+
+const OPEN_DIALOG_CASES: &str = fixture_text!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️agent-dialog-open/🧪️tests/🧫️cases/🔣️.json");
+
+fn open_dialog_cases() -> Vec<serde_json::Value> {
+    serde_json::from_str::<serde_json::Value>(OPEN_DIALOG_CASES).expect("open-dialog cases are JSON")["cases"].as_array().expect("cases array").clone()
+}
+
+#[test]
+fn the_dialog_capability_is_the_direct_ui_dialog_open_tool_under_the_dialog_scope() {
+    let capability = semio_os_mcp_catalog::catalog::ui_dialog_open_capability(&["createArtifact".to_string()]);
+    assert_eq!(capability.exposure, ToolExposure::Direct { tool_name: "ui_dialog_open".to_string() });
+    assert_eq!(capability.kind, CapabilityKind::Ui);
+    assert_eq!(capability.policy.scopes.iter().map(|scope| scope.0.as_str()).collect::<Vec<_>>(), ["ui.dialog"]);
+    assert!(full_registry().list().iter().any(|tool| tool.name == "ui_dialog_open"));
+}
+
+#[test]
+fn ui_dialog_open_builds_exactly_the_open_dialog_shell_command_the_renderer_plans_against() {
+    for case in open_dialog_cases().iter().filter(|case| case["gatewayBuilds"] != serde_json::json!(false)) {
+        assert_eq!(open_dialog_shell_command(&case["arguments"]).expect("valid arguments"), case["shellCommand"], "{}", case["name"]);
+    }
+}
+
+#[test]
+fn ui_dialog_open_refuses_a_missing_or_malformed_argument_before_any_shell_is_asked() {
+    for arguments in [serde_json::json!({}), serde_json::json!({ "dialogId": "" }), serde_json::json!({ "dialogId": 7 }), serde_json::json!({ "dialogId": "a", "args": ["x"] })] {
+        let error = open_dialog_shell_command(&arguments).expect_err("invalid");
+        assert_eq!(error.code, GatewayErrorCode::InputInvalid, "{arguments}");
+    }
+    let mut registry = InMemoryToolRegistry::new();
+    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control"]));
+    let result = registry.call("ui_dialog_open", serde_json::json!({})).expect("tool registered");
+    assert_eq!(result.structured_content.expect("typed error")["code"], "INPUT_INVALID");
+}
+
+#[test]
+fn ui_dialog_open_refuses_a_principal_without_ui_control_and_needs_an_attached_shell() {
+    let mut registry = InMemoryToolRegistry::new();
+    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["workspace.read"]));
+    let denied = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
+    assert_eq!(denied.structured_content.expect("typed error")["code"], "PERMISSION_DENIED");
+
+    let registry = full_registry();
+    let unbound = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
+    assert_eq!(unbound.structured_content.as_ref().expect("typed error")["code"], "PLUGIN_UNAVAILABLE");
+
+    let mut registry = InMemoryToolRegistry::new();
+    register_ui_tools(&mut registry, Some(filled_slot()), None, ui_principal(&["ui.control"]));
+    let headless = registry.call("ui_dialog_open", serde_json::json!({ "dialogId": "a" })).expect("tool registered");
+    let structured = headless.structured_content.expect("typed error");
+    assert_eq!((structured["code"].as_str(), structured["retryable"].as_bool()), (Some("PLUGIN_UNAVAILABLE"), Some(true)));
+}
+
+/// 🗨️ A stand-in shell answers each `openDialog` it receives with the fault the real renderer's plan gives for it
+/// (the same cases the TypeScript tests run), and the tool turns it into the ok answer or the typed refusal.
+#[test]
+fn ui_dialog_open_relays_the_shells_answer_as_success_or_a_typed_refusal() {
+    let slot = filled_slot();
+    let bridge = slot.get().expect("filled").clone();
+    let (connection_id, mut outbox) = bridge.register();
+    let cases: Vec<serde_json::Value> = open_dialog_cases().into_iter().filter(|case| case["gatewayBuilds"] != serde_json::json!(false)).collect();
+    let replies = cases.clone();
+    let reply_bridge = bridge.clone();
+    let replier = std::thread::spawn(move || {
+        for case in replies {
+            let deadline = Instant::now() + Duration::from_millis(5_000);
+            let (seq, command) = loop {
+                match outbox.try_recv() {
+                    Some(GatewayToShell::ShellCommand { seq, command }) => break (seq, command),
+                    Some(other) => panic!("the gateway queued {other:?} instead of a ShellCommand"),
+                    None => {
+                        assert!(Instant::now() < deadline, "no ShellCommand was queued");
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                }
+            };
+            assert_eq!(serde_json::from_slice::<serde_json::Value>(&command).expect("JSON command"), case["shellCommand"]);
+            let fault = case["plan"]["fault"].as_str().map(str::to_string);
+            reply_bridge.record(connection_id, ShellToGateway::ShellCommandResult { in_reply_to: seq, ok: fault.is_none(), fault });
+        }
+    });
+    let mut registry = InMemoryToolRegistry::new();
+    register_ui_tools(&mut registry, Some(slot), None, ui_principal(&["ui.control"]));
+    for case in &cases {
+        let result = registry.call("ui_dialog_open", case["arguments"].clone()).expect("tool registered");
+        let structured = result.structured_content.clone().expect("structured content");
+        match case["plan"]["fault"].as_str() {
+            None => assert!(!result.is_error && structured["ok"] == true && structured["dialogId"] == case["arguments"]["dialogId"], "{}: {structured}", case["name"]),
+            Some("dialog.no-session") => assert!(result.is_error && structured["code"] == "PLUGIN_UNAVAILABLE" && structured["retryable"] == true, "{}: {structured}", case["name"]),
+            Some(_) => assert!(result.is_error && structured["code"] == "INPUT_INVALID" && structured["details"]["remedy"]["de"].is_string(), "{}: {structured}", case["name"]),
+        }
+    }
+    replier.join().expect("reply thread");
 }
 
 #[test]
@@ -411,7 +505,7 @@ fn an_agent_cancel_frame_flips_the_tool_calls_own_job_and_settles_it_cancelled()
     let (connection, _outbox) = handle.register();
     let conversation = AgentConversation::new(slot, "claude-code");
 
-    let invocation = conversation.begin_tool_call("inference_run", &serde_json::json!({ "artifactKind": "cad" }));
+    let invocation = conversation.begin_tool_call("inference_run", &serde_json::json!({ "artifactId": "cad-1" }));
     let opened = job_registry().snapshot(&invocation).expect("a tool call is a real job keyed by its invocation id");
     assert_eq!(opened.kind, "toolCall");
     assert!(!opened.cancel_requested, "nothing has asked it to stop yet");

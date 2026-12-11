@@ -1,0 +1,27 @@
+[
+  {
+    "character": "a",
+    "repeat": 256,
+    "accepted": true
+  },
+  {
+    "character": "a",
+    "repeat": 257,
+    "accepted": false
+  },
+  {
+    "character": "é",
+    "repeat": 128,
+    "accepted": true
+  },
+  {
+    "character": "é",
+    "repeat": 129,
+    "accepted": false
+  },
+  {
+    "character": "",
+    "repeat": 1,
+    "accepted": false
+  }
+]

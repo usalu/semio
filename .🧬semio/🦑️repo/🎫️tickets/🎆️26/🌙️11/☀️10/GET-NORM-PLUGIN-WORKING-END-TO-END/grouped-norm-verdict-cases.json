@@ -1,0 +1,9 @@
+[
+ {"name":"exact routes and remedy","ids":["en1992","en1993"],"rows":[["pass","en1992"],["pass","en1993"],["pass","remedy"]],"ok":true},
+ {"name":"skipped route","ids":["en1992"],"rows":[["skip","en1992"],["pass","remedy"]],"ok":false},
+ {"name":"duplicate route","ids":["en1992"],"rows":[["pass","en1992"],["pass","en1992"],["pass","remedy"]],"ok":false},
+ {"name":"wrong route","ids":["en1992"],"rows":[["pass","en1992"],["pass","en1993"],["pass","remedy"]],"ok":false},
+ {"name":"missing remedy","ids":["en1992"],"rows":[["pass","en1992"]],"ok":false},
+ {"name":"skipped remedy","ids":["en1992"],"rows":[["pass","en1992"],["skip","remedy"]],"ok":false},
+ {"name":"unexpected remedy","ids":["en1993"],"rows":[["pass","en1993"],["pass","remedy"]],"ok":false}
+]

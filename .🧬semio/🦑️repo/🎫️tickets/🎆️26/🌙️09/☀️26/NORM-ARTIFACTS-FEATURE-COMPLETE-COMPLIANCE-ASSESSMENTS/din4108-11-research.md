@@ -1,0 +1,9 @@
+# DIN 4108-11:2026-08 evidence research
+
+DIN Media states that this edition concerns durable adhesive tapes and adhesive masses used for airtight layers where neither permanent weathering nor permanent UV exposure applies. Its section 5 lists applicable tests and refers to DIN EN 17990:2025-12; the public catalogue does not provide the list or minimum values. [DIN Media, DIN 4108-11](https://www.dinmedia.de/de/norm/din-4108-11/402333490).
+
+The public EN 17990 preview identifies test methods in its contents, but does not establish which of those tests section 5 of DIN 4108-11 requires for a particular product or its acceptance thresholds. [SIST EN 17990 preview](https://cdn.standards.iteh.ai/sist-preview/sist/sist-en-17990-2025/d08b603322134d1b878b03e28716bc1c/sist-en-17990-2025.pdf). The DIN Media entry identifies the test-method edition. [DIN EN 17990](https://www.dinmedia.de/en/standard/din-en-17990/391970195).
+
+No verified mechanical acceptance threshold was found in the accessible sources. Record the specific assembly, adhesive/product, substrates and laboratory report as evidence; missing or supplied evidence remains unverified, and a permanently UV- or weather-exposed application is outside this scope. D-12 stays open for the actual applicable test matrix and thresholds.
+
+DINB-01 implements this evidence route in the editable design-case catalogue. D-31 traces that partial route to DIN 4108-11:2026-08 §§1 and 5; D-12 remains not modelled for the test matrix and numerical durability requirements. A shared routing fixture expects UnverifiedBasis for unknown UV exposure, missing records and complete declarations, and NotApplicable for permanent weather exposure. Independent SQLite tests cover case persistence and scope outcomes. The owned DIN trace generator produced a byte-identical Rust twin; Ajv validated the JSON and the D-12/D-31 mapping. Native Rust test execution remains subject to the known stale repo binary.

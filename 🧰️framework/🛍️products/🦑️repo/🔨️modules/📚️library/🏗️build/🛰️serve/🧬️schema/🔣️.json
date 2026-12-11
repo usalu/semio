@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: `repo serve` starts a long-running task (a dev or serve target) under repo's own supervisor instead of under the calling shell: the supervisor owns the child, tees its output to a log it created first, beats a heartbeat and writes an event journal from which every reader derives one machine-readable record (phase, ready address, first failure); `serve wait` blocks on that record. This schema holds the policy, the record, the events and the bilingual texts. DE: `repo serve` startet eine langlaufende Aufgabe (ein dev- oder serve-Ziel) unter dem eigenen Supervisor von repo statt unter der aufrufenden Shell: der Supervisor besitzt das Kind, leitet dessen Ausgabe in ein zuerst angelegtes Protokoll, schlägt einen Herzschlag und schreibt ein Ereignisjournal, aus dem jeder Leser einen maschinenlesbaren Datensatz ableitet (Phase, Bereitschaftsadresse, erster Fehler); `serve wait` blockiert auf diesem Datensatz. Dieses Schema enthält die Richtlinie, den Datensatz, die Ereignisse und die zweisprachigen Texte.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "subcommands": ["start", "wait", "status", "list", "logs", "stop"],
+        "valued": ["name", "timeout", "ready-pattern", "first-log-timeout", "tail", "tool"],
+        "plain": ["json", "wait-ready", "follow"],
+        "directory": [".cache", "f", "serve"],
+        "journalFile": "events.jsonl",
+        "heartbeatFile": "heartbeat",
+        "stopFile": "stop",
+        "logFile": "output.log",
+        "namePattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+        "phases": ["starting", "building", "ready", "failed", "stopped"],
+        "terminalPhases": ["failed", "stopped"],
+        "heartbeatMilliseconds": 1000,
+        "staleHeartbeatMilliseconds": 8000,
+        "pollMilliseconds": 250,
+        "firstLogSeconds": 60,
+        "readySeconds": 900,
+        "stopSeconds": 30,
+        "defaultTail": 40,
+        "maximumLogBytes": 67108864,
+        "maximumLineCharacters": 400,
+        "readyAddress": "https?://(?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|\\[::1\\]):[0-9]{2,5}[^\\s\"'<>)]*",
+        "failureLines": [
+          "\\berror\\b\\s*(?:\\[|:|TS[0-9]+|E[0-9]{4})",
+          "\\bEADDRINUSE\\b",
+          "\\bEACCES\\b",
+          "Cannot find module",
+          "panicked at",
+          "\\bELIFECYCLE\\b",
+          "\\bFATAL\\b",
+          "could not compile"
+        ],
+        "failureReasons": ["no-log", "log-unwritable", "spawn-error", "exited", "ready-timeout", "supervisor-lost"],
+        "supervisorEnvironment": "SEMIO_SERVE_SUPERVISED",
+        "exit": { "ready": 0, "failed": 1, "usage": 2, "timeout": 3, "interrupted": 130 }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "required": ["kind", "atMs"],
+      "properties": {
+        "kind": { "enum": ["started", "spawned", "output", "ready", "failure-line", "failed", "stop-requested", "exited"] },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "name": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "supervisorPid": { "type": "integer", "minimum": 1 },
+        "childPid": { "type": "integer", "minimum": 1 },
+        "logFile": { "type": "string" },
+        "url": { "type": ["string", "null"] },
+        "line": { "type": "string" },
+        "reason": { "enum": ["no-log", "log-unwritable", "spawn-error", "exited", "ready-timeout", "supervisor-lost"] },
+        "code": { "type": ["integer", "null"] },
+        "signal": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "name", "phase", "argv", "startedAtMs", "supervisorPid", "logFile", "url", "firstFailure", "failure", "heartbeatAtMs", "readyAtMs", "endedAtMs", "exitCode"],
+      "properties": {
+        "version": { "const": 1 },
+        "name": { "type": "string" },
+        "phase": { "enum": ["starting", "building", "ready", "failed", "stopped"] },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "startedAtMs": { "type": "integer", "minimum": 0 },
+        "supervisorPid": { "type": ["integer", "null"] },
+        "childPid": { "type": ["integer", "null"] },
+        "logFile": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "firstFailure": { "type": ["string", "null"] },
+        "failure": { "enum": [null, "no-log", "log-unwritable", "spawn-error", "exited", "ready-timeout", "supervisor-lost"] },
+        "heartbeatAtMs": { "type": ["integer", "null"] },
+        "readyAtMs": { "type": ["integer", "null"] },
+        "endedAtMs": { "type": ["integer", "null"] },
+        "exitCode": { "type": ["integer", "null"] },
+        "stopRequested": { "type": "boolean" },
+        "logBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "lines", "scenarios"],
+      "properties": {
+        "version": { "const": 1 },
+        "lines": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["line", "url", "failure"], "properties": { "line": { "type": "string" }, "url": { "type": ["string", "null"] }, "failure": { "type": "boolean" } } }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "now", "heartbeatAtMs", "supervisorAlive", "events", "expect"],
+            "properties": {
+              "id": { "type": "string" },
+              "now": { "type": "integer" },
+              "heartbeatAtMs": { "type": ["integer", "null"] },
+              "supervisorAlive": { "type": "boolean" },
+              "events": { "type": "array", "items": { "$ref": "#/definitions/Event" } },
+              "expect": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["phase", "url", "firstFailure", "failure"],
+                "properties": { "phase": { "type": "string" }, "url": { "type": ["string", "null"] }, "firstFailure": { "type": ["string", "null"] }, "failure": { "type": ["string", "null"] } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "serve-command",
+        "languages": ["en", "de"],
+        "messages": {
+          "usage": {
+            "en": "Expected: repo serve start <project:target> [--name=<id>] [--wait-ready] [--timeout=<s>] [--first-log-timeout=<s>] [--ready-pattern=<regex>] [--tool=<nx|bazel|semio>] [--json] [-- <arguments>] | wait <id> [--timeout=<s>] [--json] | status [<id>] [--json] | list [--json] | logs <id> [--tail=<n>] [--follow] | stop <id> [--timeout=<s>] [--json]",
+            "de": "Erwartet: repo serve start <Projekt:Ziel> [--name=<Id>] [--wait-ready] [--timeout=<s>] [--first-log-timeout=<s>] [--ready-pattern=<Regex>] [--tool=<nx|bazel|semio>] [--json] [-- <Argumente>] | wait <Id> [--timeout=<s>] [--json] | status [<Id>] [--json] | list [--json] | logs <Id> [--tail=<n>] [--follow] | stop <Id> [--timeout=<s>] [--json]"
+          },
+          "option.unknown": { "en": "Unknown option for serve: {option}", "de": "Unbekannte Option für serve: {option}" },
+          "option.value": { "en": "Option {option} needs a value", "de": "Option {option} braucht einen Wert" },
+          "option.number": { "en": "Option {option} needs a positive number, got {value}", "de": "Option {option} braucht eine positive Zahl, erhalten: {value}" },
+          "option.pattern": { "en": "Option --ready-pattern is not a regular expression: {value}", "de": "Option --ready-pattern ist kein regulärer Ausdruck: {value}" },
+          "name.invalid": { "en": "The name {name} is not allowed (lowercase letters, digits, . _ -, at most 64 characters)", "de": "Der Name {name} ist nicht erlaubt (Kleinbuchstaben, Ziffern, . _ -, höchstens 64 Zeichen)" },
+          "target.required": { "en": "Name the target to serve, for example @semio-tech/semio-tech-play:serve", "de": "Das Ziel nennen, das bereitgestellt werden soll, zum Beispiel @semio-tech/semio-tech-play:serve" },
+          "id.required": { "en": "Name the serve id (see repo serve list)", "de": "Die Serve-Id nennen (siehe repo serve list)" },
+          "unknown": { "en": "No serve named {name} (see repo serve list)", "de": "Kein Serve namens {name} (siehe repo serve list)" },
+          "conflict": { "en": "{name} already runs a different command ({command}); stop it first with repo serve stop {name} or choose another --name", "de": "{name} führt bereits einen anderen Befehl aus ({command}); zuerst mit repo serve stop {name} beenden oder einen anderen --name wählen" },
+          "reused": { "en": "{name} already runs ({phase}); reusing it", "de": "{name} läuft bereits ({phase}); wird wiederverwendet" },
+          "started": { "en": "{name} started under the supervisor (pid {pid}); wait with repo serve wait {name}, read with repo serve logs {name}", "de": "{name} läuft unter dem Supervisor (pid {pid}); warten mit repo serve wait {name}, lesen mit repo serve logs {name}" },
+          "phase.starting": { "en": "{name}: starting, no output yet", "de": "{name}: startet, noch keine Ausgabe" },
+          "phase.building": { "en": "{name}: building, output flows ({bytes} bytes)", "de": "{name}: baut, Ausgabe fließt ({bytes} Bytes)" },
+          "phase.ready": { "en": "{name}: ready at {url}", "de": "{name}: bereit unter {url}" },
+          "phase.ready.noaddress": { "en": "{name}: ready (no address declared)", "de": "{name}: bereit (keine Adresse deklariert)" },
+          "phase.stopped": { "en": "{name}: stopped", "de": "{name}: beendet" },
+          "phase.failed": { "en": "{name}: failed ({reason}){first}", "de": "{name}: fehlgeschlagen ({reason}){first}" },
+          "first": { "en": "; first failure: {line}", "de": "; erster Fehler: {line}" },
+          "reason.no-log": { "en": "no output within the first-log deadline", "de": "keine Ausgabe innerhalb der Frist für das erste Protokoll" },
+          "reason.log-unwritable": { "en": "the log file cannot be written", "de": "die Protokolldatei lässt sich nicht schreiben" },
+          "reason.spawn-error": { "en": "the command could not be started", "de": "der Befehl ließ sich nicht starten" },
+          "reason.exited": { "en": "the process ended with code {code}", "de": "der Prozess endete mit Code {code}" },
+          "reason.ready-timeout": { "en": "not ready within the ready deadline", "de": "nicht bereit innerhalb der Bereitschaftsfrist" },
+          "reason.supervisor-lost": { "en": "the supervisor died without a final record", "de": "der Supervisor starb ohne abschließenden Datensatz" },
+          "wait.timeout": { "en": "{name} is not ready after {seconds} s (phase {phase}); it keeps running, wait again or stop it", "de": "{name} ist nach {seconds} s nicht bereit (Phase {phase}); es läuft weiter, erneut warten oder beenden" },
+          "wait.progress": { "en": "{name}: {phase}", "de": "{name}: {phase}" },
+          "list.empty": { "en": "no serves", "de": "keine Serves" },
+          "stop.done": { "en": "{name} stopped", "de": "{name} wurde beendet" },
+          "stop.already": { "en": "{name} is not running ({phase})", "de": "{name} läuft nicht ({phase})" },
+          "stop.timeout": { "en": "{name} did not stop within {seconds} s; its process tree was terminated", "de": "{name} endete nicht innerhalb von {seconds} s; sein Prozessbaum wurde beendet" },
+          "log.missing": { "en": "{name} has no log yet", "de": "{name} hat noch kein Protokoll" }
+        }
+      }
+    }
+  }
+}

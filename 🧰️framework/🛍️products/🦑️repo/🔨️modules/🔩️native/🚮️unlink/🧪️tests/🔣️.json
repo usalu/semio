@@ -1,0 +1,6 @@
+[
+  {"kind":"readonly-file","firstRefusal":true,"removed":true,"targetModeChanged":false},
+  {"kind":"directory-link","firstRefusal":false,"removed":true,"targetModeChanged":false},
+  {"kind":"directory-link","firstRefusal":true,"removed":false,"targetModeChanged":false},
+  {"kind":"hardlink","firstRefusal":true,"removed":false,"targetModeChanged":false}
+]

@@ -1,7 +1,7 @@
 //! 📚️ EN 1991 play app panel — examples plus Table 6.1 / snow-zone / wind q_p reference tables.
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-use semio_s_artifact_norm_en1991_checks::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
+use semio_s_artifact_norm_en1991_checks::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_s_artifact_norm_en1991_checks::{na_de, part_1_1, part_1_3, part_1_4};
 use semio_ui_locale::LocalizedLabel;
@@ -22,7 +22,9 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables shared with `evaluate()` (Table 6.1 / NA, snow zones, DE NA B.3 q_p).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    vec![imposed_qk_de(), imposed_qk_en(), snow_zone_map(), wind_qp_na_b3(), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([imposed_qk_de(), imposed_qk_en(), snow_zone_map(), wind_qp_na_b3()]);
+    tables
 }
 
 fn imposed_columns() -> Vec<CatalogueColumn> {
@@ -120,11 +122,18 @@ pub fn verification_table(locale: semio_ui_locale::Locale) -> CatalogueTable {
     semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases>("EN 1991", AnnexChoice::En, "", locale)
 }
 
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: semio_ui_locale::Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(
+    examples: Vec<semio_plugin::ExampleSource>,
+    locale: semio_ui_locale::Locale,
+    controller_id: &'static str,
+    windows: &semio_plugin::TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow],
+    report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>,
+) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut tables = reference_tables();
     tables.push(semio_s_plugin_norm_app_surface::case_catalogue_table("en1991", &<semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::entries(), "", locale));
     tables.push(verification_table(locale));
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &tables, locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases>(&examples, &tables, rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

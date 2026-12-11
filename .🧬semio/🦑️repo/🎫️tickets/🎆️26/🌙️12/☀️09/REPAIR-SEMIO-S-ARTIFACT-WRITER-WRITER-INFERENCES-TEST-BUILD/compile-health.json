@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-writer-writer-inferences",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796777369661,
+ "digest": "75f67d2de4b041f1",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_artifact_writer_writer_inferences",
+  "message": "cannot find function `diff_set_snapshot` in this scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../🔺️diff/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 10
+ }
+}

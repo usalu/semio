@@ -126,6 +126,7 @@ def declared_parent(document, kind, arguments):
 def declared_siblings(parent, kind, arguments):
     """👪 The `(argument, field)` pairs of the further `new<Field>` arguments a declared set-field kind carries: the rule names one field of its record, every other new-value argument writes the sibling field its name spells (`change-script-limits` is declared on `scriptLimits.timeoutMs` and also writes `maxSteps`); `None` when one names a field the record does not carry."""
     pairs = [(argument, key_of(parent, named_field(argument))) for argument in new_value_arguments(arguments) if argument != SETS[kind]["value"]]
+    pairs.extend((argument, key_of(parent, field)) for argument, field in SETS[kind].get("companions", {}).items() if argument in arguments)
     return None if any(key is None for _, key in pairs) else pairs
 
 
@@ -344,8 +345,45 @@ def apply_mutation(base, kind, arguments, view=MISSING):
     return mutated
 
 
+def type5_target(document, arguments):
+    """🖼️ Selects the owned product or its explicitly identified variant."""
+    product = next((p for p in document.get("catalogue", {}).get("products", []) if p.get("id") == arguments.get("productId")), None)
+    if product is None:
+        return None
+    variant = arguments.get("variantId")
+    return product if variant is None else next((v for v in product.get("variants", []) if v.get("id") == variant), None)
+
+
+def apply_type5(document, arguments):
+    """🧾️ Enforces the same evidence references and provenance as the typed mutation."""
+    import datetime
+    import re
+    target = type5_target(document, arguments)
+    if target is None:
+        raise Refused("Product or variant does not exist", "mutation.target-missing")
+    evidence = arguments.get("newEvidence")
+    if evidence is not None:
+        if evidence.get("geometryId") not in document.get("geometry", {}).get("objects", {}):
+            raise Refused("Geometry does not exist", "mutation.invalid-reference")
+        recognition = evidence.get("recognition")
+        if recognition is not None:
+            date = recognition.get("assessedAt", "")
+            match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.[0-9]+)?Z", date)
+            try:
+                valid_date = bool(match) and datetime.datetime.strptime(match.group(1), "%Y-%m-%dT%H:%M:%S") is not None
+            except ValueError:
+                valid_date = False
+            classes = document.get("catalogue", {}).get("productClasses", [])
+            if not any(c.get("id") == recognition.get("assessedClassId") for c in classes) or not recognition.get("assessedGeometryFingerprint", "").strip() or not recognition.get("assessor", "").strip() or not valid_date:
+                raise Refused("Recognition class and provenance must be valid", "mutation.invalid-evidence")
+    target["type5"] = copy.deepcopy(evidence)
+    return document
+
+
 def apply_verb(document, kind, arguments):
     """⚙️ The verb itself, on a document this call owns — inside the record a nested addressing selects."""
+    if kind == "set-product-type5-evidence":
+        return apply_type5(document, arguments)
     if kind in DECLARED:
         return declared_apply(document, kind, arguments)
     if kind in SETS and declared_set(document, kind, arguments) is not None:
@@ -570,6 +608,9 @@ def inverse_mutation(kinds, document, kind, arguments):
     """↩️ The mutation's own inverse, always computed from the BASE document, and empty when the target
     is missing — both stated by the addressing convention. A nested kind inverts inside the record its
     addressing selects and every inverse step keeps that same addressing."""
+    if kind == "set-product-type5-evidence":
+        target = type5_target(document, arguments)
+        return [] if target is None else [(kind, {**arguments, "newEvidence": copy.deepcopy(target.get("type5"))})]
     if kind in DECLARED:
         return declared_inverse(document, kind, arguments)
     if kind in SETS and declared_set(copy.deepcopy(document), kind, arguments) is not None:

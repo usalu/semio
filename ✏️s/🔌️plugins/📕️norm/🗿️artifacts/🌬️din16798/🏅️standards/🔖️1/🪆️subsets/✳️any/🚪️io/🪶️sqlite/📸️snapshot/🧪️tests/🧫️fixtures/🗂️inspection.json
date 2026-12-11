@@ -1,0 +1,22 @@
+{
+  "originalDocuments": "reviewed",
+  "subsequentAlterations": "noneAvailable",
+  "originalDocumentsBasis": "Original drawings reviewed",
+  "subsequentAlterationsBasis": "Archive search and owner interview",
+  "designDocumentation": "Drawing A",
+  "systemCharacteristics": "Air handler nameplate",
+  "operationsAndMaintenance": "Maintenance log",
+  "visualSurvey": "Site survey 2026",
+  "inspectionReport": "Report R",
+  "recommendations": "Review filters",
+  "supplyAirflowM3H": null,
+  "supplyAirflowReference": "",
+  "extractAirflowM3H": null,
+  "extractAirflowReference": "",
+  "buildingUsePeriods": "Mon-Fri 08:00-17:00, owner schedule",
+  "controlOperatingPeriods": "Mon-Fri 06:00-18:00, BMS log",
+  "operatingPeriodComparison": "Two hours before and one hour after use",
+  "fanPowerKw": null,
+  "fanPowerReference": null,
+  "filterFindings": null
+}

@@ -171,6 +171,12 @@ message En1997FootingsLoadCasesPatch {
   optional double horizontal_variable = 5;
   optional double moment_permanent = 6;
   optional double moment_variable = 7;
+  optional string precaution_reference = 8;
+  optional bool clear_precaution_reference = 9;
+  optional string precaution_assessment = 10;
+  optional bool clear_precaution_assessment = 11;
+  optional string precaution_conclusion = 12;
+  optional bool clear_precaution_conclusion = 13;
 }
 message En1997FootingsLoadCasesRemoved {
   string id = 1;
@@ -198,6 +204,10 @@ message En1997FootingsPatch {
   optional double base_inclination_deg = 4;
   optional double settlement_limit = 5;
   optional En1997FootingsLoadCasesRows load_cases = 6;
+  optional double base_interface_friction_deg = 7;
+  optional bool clear_base_interface_friction_deg = 8;
+  optional string base_interface_reference = 9;
+  optional bool clear_base_interface_reference = 10;
 }
 message En1997FootingsRemoved {
   string id = 1;

@@ -112,6 +112,48 @@ export async function launchGraphCollectorIfPressedV1(workspace:string,overrides
  }catch{return "unmounted";}
 }
 
+/** 🆘️ What a writer that met a full graph image needs from the machine: the free bytes of the mounted image, the clock and one collector run to its end (its exit code, `null` when it was cancelled or could not start); tests replace them. */
+export type GraphReliefPortsV1=Readonly<{now():number;freeBytes(workspace:string):number|undefined;run(command:string,args:readonly string[],options:Readonly<{cwd:string;env:Readonly<Record<string,string>>;log:string;signal?:AbortSignal}>):Promise<number|null>;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1}>;
+/** 🧾️ What one relief of a full graph image did: whether a collector ran to its end, the free bytes of the image before and after, and whether the writer should write again (`relieved`: bytes came free). */
+export type GraphReliefV1=Readonly<{ran:boolean;beforeBytes:number;afterBytes:number;relieved:boolean}>;
+/** ⏳️ After a relief that freed nothing the next one waits this long, so a writer that meets an image full of held data does not collect in a loop. */
+export const GRAPH_RELIEF_BACKOFF_MS_V1=CACHE_GC_LIMITS_V1.graphCollectorIntervalMilliseconds;
+const reliefDefaultsV1=():GraphReliefPortsV1=>({
+ now:()=>Date.now(),freeBytes:mountedGraphFreeBytesV1,environment:process.env,
+ run:(command,args,options)=>new Promise(resolve=>{
+  if(options.signal?.aborted){resolve(null);return;}
+  const fd=openSync(options.log,"w");
+  try{
+   const child=spawn(command,[...args],{cwd:options.cwd,env:{...options.env},stdio:["ignore",fd,fd],windowsHide:true,...options.signal===undefined?{}:{signal:options.signal}});
+   child.on("error",error=>{try{appendFileSync(options.log,"relief failed: "+error.message+"\n");}catch{}resolve(null);});
+   child.on("close",code=>resolve(code));
+   if(child.pid!==undefined)try{setPriority(child.pid,5);}catch{}
+  }catch{resolve(null);}
+  finally{closeSync(fd);}
+ })
+});
+const reliefInFlightV1=new Map<string,Promise<GraphReliefV1>>(),reliefEmptyAtV1=new Map<string,number>();
+/** 🆘️ Collects the graph image now, to the end, because a writer met `ENOSPC` on it: it runs the same single-flight `repo cache gc --area=graph-inference` the background pressure collector runs (never evicting held, leased or recent units, those are the rules of the collector itself), shares one run between all writers that fail together, and answers whether bytes came free, so the writer writes again instead of failing a build while collectable data exists. After a run that freed nothing it does not collect again for `GRAPH_RELIEF_BACKOFF_MS_V1`. Never throws.
+ * @see ../../📥️inputs/💾️storage/🟨️.mjs the optional writers launch the same collector under pressure */
+export function relieveFullGraphImageV1(workspace:string,options:Readonly<{signal?:AbortSignal;ports?:Partial<GraphReliefPortsV1>}>={}):Promise<GraphReliefV1>{
+ const ports={...reliefDefaultsV1(),...options.ports},shared=reliefInFlightV1.get(workspace);
+ if(shared!==undefined)return shared;
+ let measured:number|undefined;try{measured=ports.freeBytes(workspace);}catch{}
+ const before=measured??0,none:GraphReliefV1={ran:false,beforeBytes:before,afterBytes:before,relieved:false};
+ if(measured===undefined||options.signal?.aborted||ports.now()-(reliefEmptyAtV1.get(workspace)??-Infinity)<GRAPH_RELIEF_BACKOFF_MS_V1)return Promise.resolve(none);
+ const work=(async():Promise<GraphReliefV1>=>{
+  try{
+   const[command,args,env]=backgroundCacheCollectorCommandV1(workspace,graphTarget.arguments,ports.environment,ports.command),code=await ports.run(command,args,{cwd:workspace,env,log:repoCacheDirectory(workspace,"build",graphTarget.name+".relief.log"),...options.signal===undefined?{}:{signal:options.signal}});
+   if(code!==0||options.signal?.aborted)return none;
+   const after=ports.freeBytes(workspace)??before,relieved=after>before;
+   if(relieved)reliefEmptyAtV1.delete(workspace);else reliefEmptyAtV1.set(workspace,ports.now());
+   return{ran:true,beforeBytes:before,afterBytes:after,relieved};
+  }catch{return none;}
+ })().finally(()=>{reliefInFlightV1.delete(workspace);});
+ reliefInFlightV1.set(workspace,work);
+ return work;
+}
+
 /** 🛍️ What any loader does about a pressed products image: it reads the free space of the mounted image (`undefined` means not mounted, which counts as free) and launches the single-flight background collector below the soft threshold. Never waits, never throws. */
 export async function launchProductsCollectorIfPressedV1(workspace:string,overrides:Partial<GraphCollectorPortsV1>={},measure:(workspace:string)=>number|undefined=mountedProductsFreeBytesV1):Promise<GraphCollectorDecisionV1|"unmounted">{
  try{

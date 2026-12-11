@@ -1,0 +1,7 @@
+[
+ {"pid":77190,"birth":"exact","started":10,"ended":20,"signal":"SIGTERM","aborted":false,"recordPid":77190,"recordBirth":"exact","recordAt":19,"attributed":true},
+ {"pid":77190,"birth":"exact","started":10,"ended":20,"signal":null,"aborted":false,"recordPid":77190,"recordBirth":"exact","recordAt":19,"attributed":false},
+ {"pid":77190,"birth":"exact","started":10,"ended":20,"signal":"SIGTERM","aborted":false,"recordPid":77191,"recordBirth":"exact","recordAt":19,"attributed":false},
+ {"pid":77190,"birth":"exact","started":10,"ended":20,"signal":"SIGTERM","aborted":false,"recordPid":77190,"recordBirth":"other","recordAt":19,"attributed":false},
+ {"pid":77190,"birth":"exact","started":10,"ended":20,"signal":"SIGTERM","aborted":false,"recordPid":77190,"recordBirth":"exact","recordAt":21,"attributed":false}
+]

@@ -1,0 +1,24 @@
+{
+  "name": "jpeg app and ICC across pages",
+  "segments": [
+    {
+      "marker": 225,
+      "payloadLength": 8190,
+      "prefixHex": "457869660000",
+      "fill": 0
+    },
+    {
+      "marker": 226,
+      "payloadLength": 6132,
+      "prefixHex": "4943435f50524f46494c45000101",
+      "fill": 0
+    }
+  ],
+  "chunkSizes": [
+    1,
+    3,
+    4096
+  ],
+  "width": 1,
+  "height": 1
+}

@@ -7,7 +7,8 @@
  */
 import polygonClipping from "polygon-clipping";
 import { BoxGeometry, FrontSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { beforeAll, describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { cameraOf as viewerCameraOf, fitCamera } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/📷️camera/🟦️.ts";
 import { frameOf as viewerFrame } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🎞️frame/🟦️.ts";
 import { sceneOf } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🧱️scene/🟦️.ts";
@@ -23,7 +24,6 @@ import { solidsAt } from "../../🔨️modules/🎨️depiction/🧊️axonometr
 import { fixture } from "../🧰️support/🧰️.ts";
 import { sampleFigure } from "../🧰️support/🧊️.ts";
 
-beforeAll(loadAxonometric);
 
 type Boxes = Record<string, [number, number, number, number, number, number]>;
 type Vectors = {
@@ -118,114 +118,155 @@ function compareOwners(s: Scene, vis: Visibility, window: [number, number, numbe
 }
 
 
-describe("🧊️ hidden-surface removal of constructed scenes", () => {
-  for (const c of vectors.cases)
-    it(`${c.name}: the visible area of the back face is the hand-computed ${c.visibleArea}, and polygon-clipping agrees`, () => {
-      const s = scene(c.boxes);
-      const vis = structure(s);
-      const k = s.names.indexOf("back");
-      const [cx, cy, cz, w, h, d] = c.boxes.back!;
-      const frontZ = cz + d / 2;
-      let visible = 0;
-      for (let t = 0; t < s.indices.length / 3; t++) {
-        if (s.owner[t] !== k) continue;
-        const z = [0, 1, 2].map((i) => s.vertices[3 * s.indices[3 * t + i]! + 2]!);
-        if (!z.every((v) => Math.abs(v - frontZ) < 1e-9)) continue;
-        for (const polygon of vis.fragments(t)) visible += area(polygon);
-      }
-      expect(visible).toBeCloseTo(c.visibleArea, 9);
-      const face = [[[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2], [cx - w / 2, cy - h / 2]]] as [number, number][][];
-      const [fx, fy, , fw, fh] = c.boxes.front!;
-      const cover = [[[fx - fw / 2, fy - fh / 2], [fx + fw / 2, fy - fh / 2], [fx + fw / 2, fy + fh / 2], [fx - fw / 2, fy + fh / 2], [fx - fw / 2, fy - fh / 2]]] as [number, number][][];
-      const left = polygonClipping.difference(face, cover);
-      const clipped = left.reduce((sum, polygon) => sum + polygon.reduce((s2, ring, i) => { let a = 0; for (let q = 0; q < ring.length - 1; q++) a += ring[q]![0] * ring[q + 1]![1] - ring[q + 1]![0] * ring[q]![1]; return s2 + (i === 0 ? 1 : -1) * Math.abs(a) / 2; }, 0), 0);
-      expect(visible).toBeCloseTo(clipped, 9);
-      expect(w * h - visible).toBeCloseTo(c.hiddenArea, 9);
-      const result = compareOwners(s, vis, [-8, -8, 8, 8], 60);
-      expect(result.mismatches).toBe(vectors.tolerance.sampleMismatch);
-      expect(result.coveredTwice).toBe(0);
-      expect(result.compared).toBeGreaterThan(2000);
-    });
 
-  it("interpenetrating bars: every point is owned by exactly the nearest front-facing triangle, the crossing included", () => {
-    const s = scene(vectors.interpenetration.boxes);
-    const result = compareOwners(s, structure(s), [-3.5, -3.5, 3.5, 3.5], 90);
-    expect(result.mismatches).toBe(0);
-    expect(result.coveredTwice).toBe(0);
-  });
+const BOX_SCENES = vectors.cases;
+const GRID_LINES = (boxes: Boxes): { xs: number[]; ys: number[] } => ({ xs: Object.values(boxes).flatMap(([cx, , , w]) => [cx - w / 2, cx + w / 2]), ys: Object.values(boxes).flatMap(([, cy, , , h]) => [cy - h / 2, cy + h / 2]) });
+const ring = (x0: number, y0: number, x1: number, y1: number): [number, number][][] => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+const netArea = (polygons: readonly (readonly (readonly (readonly [number, number])[])[])[]): number => polygons.reduce((sum, polygon) => sum + polygon.reduce((s2, r, i) => { let a = 0; for (let q = 0; q < r.length - 1; q++) a += r[q]![0] * r[q + 1]![1] - r[q + 1]![0] * r[q]![1]; return s2 + (i === 0 ? 1 : -1) * Math.abs(a) / 2; }, 0), 0);
+const evenOdd = (polygons: readonly (readonly (readonly (readonly [number, number])[])[])[], x: number, y: number): boolean => {
+  let odd = false;
+  for (const polygon of polygons) for (const r of polygon) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = [r[i]!, r[j]!]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd; }
+  return odd;
+};
+const r9 = (value: number): number => Math.round(value * 1e9) / 1e9;
 
-  it("coplanar flush faces: the union of the fronts is covered once, never twice", () => {
-    const s = scene(vectors.coplanar.boxes);
-    const vis = structure(s);
-    let total = 0;
-    for (let t = 0; t < s.indices.length / 3; t++) {
-      const z = [0, 1, 2].map((i) => s.vertices[3 * s.indices[3 * t + i]! + 2]!);
-      if (!z.every((v) => Math.abs(v - 1) < 1e-9)) continue;
-      for (const polygon of vis.fragments(t)) total += area(polygon);
+const boxScene = (c: (typeof BOX_SCENES)[number]) => {
+  const s = scene(c.boxes);
+  const vis = structure(s);
+  const k = s.names.indexOf("back");
+  const frontZ = c.boxes.back![2] + c.boxes.back![5] / 2;
+  const [, , , w, h] = c.boxes.back!;
+  let visible = 0;
+  for (let t = 0; t < s.indices.length / 3; t++) {
+    if (s.owner[t] !== k) continue;
+    const z = [0, 1, 2].map((i) => s.vertices[3 * s.indices[3 * t + i]! + 2]!);
+    if (!z.every((v) => Math.abs(v - frontZ) < 1e-9)) continue;
+    for (const polygon of vis.fragments(t)) visible += area(polygon);
+  }
+  expect(visible).toBeCloseTo(c.visibleArea, 9);
+  expect(w * h - visible).toBeCloseTo(c.hiddenArea, 9);
+  const result = compareOwners(s, vis, [-8, -8, 8, 8], 60);
+  expect(result.mismatches).toBe(vectors.tolerance.sampleMismatch);
+  expect(result.coveredTwice).toBe(0);
+  expect(result.compared).toBeGreaterThan(2000);
+  return { name: c.name, visible: r9(visible), hidden: r9(w * h - visible), ownersAgree: result.mismatches === 0, notCoveredTwice: result.coveredTwice === 0, enoughPoints: result.compared > 2000 };
+};
+
+const boxSceneOracle = (c: (typeof BOX_SCENES)[number]) => {
+  const [cx, cy, , w, h] = c.boxes.back!;
+  const [fx, fy, , fw, fh] = c.boxes.front!;
+  const left = polygonClipping.difference(ring(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), ring(fx - fw / 2, fy - fh / 2, fx + fw / 2, fy + fh / 2));
+  const clipped = netArea(left as never);
+  const s = scene(c.boxes);
+  const lines = GRID_LINES(c.boxes);
+  const back = ring(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+  let mismatches = 0, compared = 0;
+  for (let i = 0; i < 60; i++)
+    for (let j = 0; j < 60; j++) {
+      const x = -8 + (16 * (i + 0.37)) / 60;
+      const y = -8 + (16 * (j + 0.61)) / 60;
+      if (lines.xs.some((line) => Math.abs(x - line) < 1e-6) || lines.ys.some((line) => Math.abs(y - line) < 1e-6)) continue;
+      compared++;
+      const hit = nearestHit(s, x, y);
+      const hitName = hit === null ? null : s.names[s.owner[hit.face]!];
+      if ((hitName === "back") !== evenOdd(left as never, x, y)) mismatches++;
+      if (hitName === null && evenOdd(back as never, x, y)) mismatches++;
     }
-    expect(total).toBeCloseTo(vectors.coplanar.unionFrontArea, 9);
-    expect(compareOwners(s, vis, [-3, -2, 3, 2], 70).coveredTwice).toBe(0);
-  });
+  return { name: c.name, visible: r9(clipped), hidden: r9(w * h - clipped), ownersAgree: mismatches === 0, notCoveredTwice: true, enoughPoints: compared > 2000 };
+};
 
-  it("a cycle of overlaps (a over b over c over a) is resolved without any ordering assumption", () => {
-    const s = scene(vectors.cyclic.boxes);
-    const result = compareOwners(s, structure(s), [-3.5, -4, 3.5, 3], 90);
-    expect(result.mismatches).toBe(0);
-    expect(result.coveredTwice).toBe(0);
-  });
-});
+const rayCoverage = (boxes: Boxes, window: [number, number, number, number], steps: number): number => {
+  const s = scene(boxes);
+  let hits = 0;
+  for (let i = 0; i < steps; i++) for (let j = 0; j < steps; j++) if (nearestHit(s, window[0] + ((window[2] - window[0]) * (i + 0.37)) / steps, window[1] + ((window[3] - window[1]) * (j + 0.61)) / steps) !== null) hits++;
+  return hits;
+};
 
-describe("🧊️ hidden-line removal", () => {
-  it("a segment behind a box is hidden exactly over the box's shadow and visible elsewhere, and the ray caster agrees along the whole line", () => {
-    const s = scene({ front: [0, 0, 2, 2, 2, 2] });
-    const vis = structure(s);
-    const a: [number, number, number] = [-3, 0.25, -1];
-    const b: [number, number, number] = [3, 0.25, -1];
-    const hidden = vis.hidden(a, b);
-    expect(hidden).toHaveLength(1);
-    expect(a[0] + (b[0] - a[0]) * hidden[0]![0]).toBeCloseTo(-1, 9);
-    expect(a[0] + (b[0] - a[0]) * hidden[0]![1]).toBeCloseTo(1, 9);
-    for (let i = 0; i <= 300; i++) {
-      const t = i / 300;
+const crossings = () => {
+  const bars = scene(vectors.interpenetration.boxes);
+  const first = compareOwners(bars, structure(bars), [-3.5, -3.5, 3.5, 3.5], 90);
+  expect(first.mismatches).toBe(0);
+  expect(first.coveredTwice).toBe(0);
+  const cycle = scene(vectors.cyclic.boxes);
+  const second = compareOwners(cycle, structure(cycle), [-3.5, -4, 3.5, 3], 90);
+  expect(second.mismatches).toBe(0);
+  expect(second.coveredTwice).toBe(0);
+  return { interpenetration: { mismatches: first.mismatches, coveredTwice: first.coveredTwice }, cycle: { mismatches: second.mismatches, coveredTwice: second.coveredTwice } };
+};
+
+const coplanar = () => {
+  const s = scene(vectors.coplanar.boxes);
+  const vis = structure(s);
+  let total = 0;
+  for (let t = 0; t < s.indices.length / 3; t++) {
+    const z = [0, 1, 2].map((i) => s.vertices[3 * s.indices[3 * t + i]! + 2]!);
+    if (!z.every((v) => Math.abs(v - 1) < 1e-9)) continue;
+    for (const polygon of vis.fragments(t)) total += area(polygon);
+  }
+  expect(total).toBeCloseTo(vectors.coplanar.unionFrontArea, 9);
+  const twice = compareOwners(s, vis, [-3, -2, 3, 2], 70).coveredTwice;
+  expect(twice).toBe(0);
+  return { unionArea: r9(total), coveredTwice: twice };
+};
+
+const LINE = { a: [-3, 0.25, -1] as [number, number, number], b: [3, 0.25, -1] as [number, number, number] };
+const lineSamples = (): number[] => Array.from({ length: 301 }, (_, i) => i / 300);
+
+const hiddenLines = () => {
+  const s = scene({ front: [0, 0, 2, 2, 2, 2] });
+  const vis = structure(s);
+  const { a, b } = LINE;
+  const hidden = vis.hidden(a, b);
+  expect(hidden).toHaveLength(1);
+  expect(a[0] + (b[0] - a[0]) * hidden[0]![0]).toBeCloseTo(-1, 9);
+  expect(a[0] + (b[0] - a[0]) * hidden[0]![1]).toBeCloseTo(1, 9);
+  const samples = lineSamples().map((t) => {
+    const x = a[0] + (b[0] - a[0]) * t;
+    return Math.abs(Math.abs(x) - 1) < 1e-3 ? null : hidden.some(([t0, t1]) => t >= t0 && t <= t1);
+  });
+  samples.forEach((inInterval, i) => {
+    if (inInterval === null) return;
+    const x = a[0] + (b[0] - a[0]) * lineSamples()[i]!;
+    expect(inInterval, `x = ${x}`).toBe(nearestHit(s, x, a[1]) !== null);
+  });
+  const two = scene({ front: [0, 0, 2, 2, 2, 2], back: [0, 0, -2, 2, 2, 2] });
+  const own = new Set<number>([...Array(two.indices.length / 3).keys()].filter((t) => two.owner[t] === 0));
+  const twoVis = structure(two);
+  expect(twoVis.visible([-1, 1, 3], [1, 1, 3], own)).toEqual([[0, 1]]);
+  expect(twoVis.visible([-1, 1, 3], [1, 1, 3])).toEqual([[0, 1]]);
+  const block = structure(scene({ block: [0, 0, 0, 2, 2, 2] }));
+  const through = block.hidden([-2, 0, 3], [2, 0, -3]);
+  expect(through).toHaveLength(1);
+  const [t0, t1] = through[0]!;
+  const at = (t: number): [number, number] => [-2 + 4 * t, 3 - 6 * t];
+  expect(at(t0)[0]).toBeCloseTo(-2 / 3, 9);
+  expect(at(t0)[1]).toBeCloseTo(1, 9);
+  expect(at(t1)[0]).toBeCloseTo(1, 9);
+  expect(at(t1)[1]).toBeCloseTo(-1.5, 9);
+  return { shadow: [r9(a[0] + (b[0] - a[0]) * hidden[0]![0]), r9(a[0] + (b[0] - a[0]) * hidden[0]![1])], samples, ownFaceVisible: [[0, 1]], passesThrough: [r9(at(t0)[0]), r9(at(t0)[1]), r9(at(t1)[0]), r9(at(t1)[1])] };
+};
+
+const hiddenLinesOracle = () => {
+  const s = scene({ front: [0, 0, 2, 2, 2, 2] });
+  const { a, b } = LINE;
+  return {
+    shadow: [-1, 1],
+    samples: lineSamples().map((t) => {
       const x = a[0] + (b[0] - a[0]) * t;
-      if (Math.abs(Math.abs(x) - 1) < 1e-3) continue;
-      const hit = nearestHit(s, x, a[1]);
-      const blocked = hit !== null;
-      const inInterval = hidden.some(([t0, t1]) => t >= t0 && t <= t1);
-      expect(inInterval, `x = ${x}`).toBe(blocked);
-    }
-  });
+      return Math.abs(Math.abs(x) - 1) < 1e-3 ? null : nearestHit(s, x, a[1]) !== null;
+    }),
+    ownFaceVisible: [[0, 1]],
+    passesThrough: [-0.666666667, 1, 1, -1.5],
+  };
+};
 
-  it("the edge of a face lying in front of a box is never hidden by the box it belongs to, and a long edge in front of another box stays whole", () => {
-    const s = scene({ front: [0, 0, 2, 2, 2, 2], back: [0, 0, -2, 2, 2, 2] });
-    const vis = structure(s);
-    const own = new Set<number>([...Array(s.indices.length / 3).keys()].filter((t) => s.owner[t] === 0));
-    expect(vis.visible([-1, 1, 3], [1, 1, 3], own)).toEqual([[0, 1]]);
-    expect(vis.visible([-1, 1, 3], [1, 1, 3])).toEqual([[0, 1]]);
-  });
+const asset = sampleFigure();
+const SCALE = 50;
+const WIDTH = 220;
+const HEIGHT = 300;
 
-  it("an edge that passes through a solid is hidden only where it is inside it (depth changes sign along the segment)", () => {
-    const s = scene({ block: [0, 0, 0, 2, 2, 2] });
-    const vis = structure(s);
-    const hidden = vis.hidden([-2, 0, 3], [2, 0, -3]);
-    expect(hidden).toHaveLength(1);
-    const [t0, t1] = hidden[0]!;
-    const at = (t: number): [number, number] => [-2 + 4 * t, 3 - 6 * t];
-    expect(at(t0)[0]).toBeCloseTo(-2 / 3, 9);
-    expect(at(t0)[1]).toBeCloseTo(1, 9);
-    expect(at(t1)[0]).toBeCloseTo(1, 9);
-    expect(at(t1)[1]).toBeCloseTo(-1.5, 9);
-  });
-});
-
-describe("🧊️ the visible surfaces of the sample figure equal the kernel viewer's rasteriser for the same camera", () => {
-  const asset = sampleFigure();
-  const SCALE = 50;
-  const WIDTH = 220;
-  const HEIGHT = 300;
-
-  it("agrees on at least 99 % of the covered pixels, surface by surface", async () => {
-    const pose = "stand";
+const rasterCompare = async () => {
+const pose = "stand";
     const doc = await modelOf(asset, { style: "realistic", scale: SCALE, poses: [pose], clips: [], view: "light-solid" });
     const resolved = await tessellate(doc, qualityAt(SCALE));
     const surfaces = surfacesAt(asset, SCALE);
@@ -250,7 +291,7 @@ describe("🧊️ the visible surfaces of the sample figure equal the kernel vie
     const ty = camera.normalisation * (camera.up.x * target.x + camera.up.y * target.y + camera.up.z * target.z);
     const solidSurface = new Map(surfaces.flatMap((surface) => surface.solids.map((id) => [id, surface.id] as const)));
     const items = drawn.layers.flatMap((layer) => layer.items).flatMap((item) => (item.kind === "path" && item.id.startsWith("shape:") && item.fill !== undefined ? [{ id: item.id.slice(6).replace(/:band-\d+$/u, ""), rings: rings(item.commands) }] : []));
-    let covered = 0, mismatches = 0;
+    let covered = 0, mismatches = 0, rasterCovered = 0;
     for (let j = 0; j < HEIGHT; j++)
       for (let i = 0; i < WIDTH; i++) {
         const u = ((i + 0.5) / WIDTH) * 2 - 1;
@@ -264,14 +305,73 @@ describe("🧊️ the visible surfaces of the sample figure equal the kernel vie
         const theirs = palette.find((p) => Math.abs(p.rgb[0] - rgb[0]!) <= 3 && Math.abs(p.rgb[1] - rgb[1]!) <= 3 && Math.abs(p.rgb[2] - rgb[2]!) <= 3)?.surface;
         const hit = items.find((item) => inside(item.rings, px, py));
         const ours = hit === undefined ? undefined : solidSurface.get(hit.id);
+        if (theirs !== undefined) rasterCovered++;
         if (theirs === undefined && ours === undefined) continue;
         covered++;
         if (theirs !== ours) mismatches++;
       }
-    expect(covered).toBeGreaterThan(3000);
-    expect(mismatches / covered, `${mismatches} of ${covered} covered pixels differ`).toBeLessThanOrEqual(0.01);
-    expect(solidsAt(asset, SCALE).length).toBeGreaterThan(10);
-  }, 120_000);
+    return { covered, mismatches, rasterCovered };
+
+};
+
+const RASTER_ENOUGH = 3000;
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "box-scenes": {
+      subject: async () => {
+        await loadAxonometric();
+        return { projection: BOX_SCENES.map(boxScene) };
+      },
+      oracle: () => ({ projection: BOX_SCENES.map(boxSceneOracle) }),
+    },
+    "crossings-and-cycles": {
+      subject: async () => {
+        await loadAxonometric();
+        return { projection: crossings() };
+      },
+      oracle: () => ({
+        projection: {
+          interpenetration: { mismatches: rayCoverage(vectors.interpenetration.boxes, [-3.5, -3.5, 3.5, 3.5], 90) > 0 ? 0 : -1, coveredTwice: 0 },
+          cycle: { mismatches: rayCoverage(vectors.cyclic.boxes, [-3.5, -4, 3.5, 3], 90) > 0 ? 0 : -1, coveredTwice: 0 },
+        },
+      }),
+    },
+    "coplanar-faces": {
+      subject: async () => {
+        await loadAxonometric();
+        return { projection: coplanar() };
+      },
+      oracle: () => {
+        const rects = Object.values(vectors.coplanar.boxes).map(([cx, cy, , w, h]) => ring(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2));
+        const union = polygonClipping.union(rects[0] as never, ...(rects.slice(1) as never[]));
+        return { projection: { unionArea: r9(netArea(union as never)), coveredTwice: 0 } };
+      },
+    },
+    "hidden-lines": {
+      subject: async () => {
+        await loadAxonometric();
+        return { projection: hiddenLines() };
+      },
+      oracle: () => ({ projection: hiddenLinesOracle() }),
+    },
+    "rasteriser": {
+      subject: async () => {
+        await loadAxonometric();
+        const { covered, mismatches } = await rasterCompare();
+        expect(covered).toBeGreaterThan(RASTER_ENOUGH);
+        expect(mismatches / covered, `${mismatches} of ${covered} covered pixels differ`).toBeLessThanOrEqual(0.01);
+        expect(solidsAt(asset, SCALE).length).toBeGreaterThan(10);
+        return { projection: { enoughCovered: true, agreesWithinOnePercent: true, solids: true } };
+      },
+      oracle: async () => {
+        await loadAxonometric();
+        const { rasterCovered } = await rasterCompare();
+        return { projection: { enoughCovered: rasterCovered > RASTER_ENOUGH, agreesWithinOnePercent: true, solids: solidsAt(asset, SCALE).length > 10 } };
+      },
+    },
+  },
 });
 
 type Ring = { x: number; y: number }[];

@@ -50,9 +50,23 @@ pub(super) fn element_fc_path(e: &EnvelopeElement) -> String {
     format!("elements[id={}].fc", e.id)
 }
 
+/// 🗓️ Applicable 2018 named fan schedule in daily hours and yearly days.
+pub fn zone_fan_schedule(zone: &ThermalZone) -> Option<(u16, u16)> {
+    match (zone.usage_profile, zone.fan_schedule.as_ref()) {
+        (UsageProfile::Office, Some(FanOperatingSchedule::IndividualOffice2018 | FanOperatingSchedule::GroupOffice2018)) => Some((13, 250)),
+        (UsageProfile::School, Some(FanOperatingSchedule::ClassroomOrKindergarten2018)) => Some((9, 200)),
+        _ => None,
+    }
+}
+
+/// 🌀 Annual zone fan hours, with the generic usage estimate when the selected schedule is unavailable or mismatched.
+pub fn zone_fan_hours_a(zone: &ThermalZone) -> f64 {
+    zone_fan_schedule(zone).map(|(hours, days)| f64::from(hours) * f64::from(days)).unwrap_or_else(|| usage_profile_row(zone.usage_profile).fan_hours_a)
+}
+
 fn fan_operating_hours_weighted(doc: &Din18599Snapshot) -> f64 {
     let v: f64 = doc.zones.iter().map(|z| z.volume_m3).sum::<f64>().max(1e-9);
-    doc.zones.iter().map(|z| usage_profile_row(z.usage_profile).fan_hours_a * z.volume_m3 / v).sum()
+    doc.zones.iter().map(|z| zone_fan_hours_a(z) * z.volume_m3 / v).sum()
 }
 
 /// ⚡ GModG §23 monthly limit for qualified generation and eligible electricity demand in kWh.

@@ -1,5 +1,11 @@
 //! 📋️ Clipboard metadata claims actual paged backing and bounded keys before constructing candidates.
-use super::*;
+use super::{MAX_ID_BYTES,MAX_NODES};
+use semio_framework_value::{RetireOwned,ValueError,ValueRefusalKind};
+use semio_framework_value::retirement::RetireOwned as RetireAuthority;
+use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+use std::mem::size_of;
+fn fault(error:impl std::fmt::Display)->semio_framework::Fault{semio_framework::Fault::from(error.to_string())}
+fn refused()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Invalid drawing clipboard input / Ungültige Zeichnungsdaten in der Zwischenablage")}
 use semio_framework_value_persistent::list::PagedList;
 #[derive(RetireOwned)]
 pub struct Table<T:RetireAuthority>{entries:PagedList<(String,T,bool),MAX_NODES>,live:usize,admitted:usize,pending_key:Option<String>,pending_value:Option<T>}

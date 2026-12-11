@@ -26,6 +26,8 @@ import {builtArtifactsIdentityV1,shareBuiltArtifactsV1} from "../../../../📚�
 import {fleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
 import {GREEN_GENERATION_POLICY_V1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {homedir} from "node:os";
+import {signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
+import {runSealedPhaseV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import schema from "./🔣️.json" with {type:"json"};
 
 export {priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
@@ -101,9 +103,10 @@ export async function stageFrozenRepoReleaseV1(options:Readonly<{cut:SourceCut;f
  await mkdir(cut.state,{recursive:true});
  const scratch=await mkdtemp(join(cut.state,"fr-"));
  try{
-  const receipt=join(scratch,receiptName),text=JSON.stringify(facts)+"\n";
+  const signed=await signedReleaseBinaryV1(source,facts,scratch,{say:line=>console.log(line)}),published=signed.facts;
+  const receipt=join(scratch,receiptName),text=JSON.stringify(published)+"\n";
   await writeFile(receipt,text,{flag:"wx"});
-  await stageVerifiedArtifactsV1(destination,owner,new Map([[facts.binary.name,source],[receiptName,receipt]]),new Map([[facts.binary.name,facts.binary.sha256],[receiptName,sha256(text)]]),{leaseDirectory,control,beforeCommit:async()=>{await verifyFrozenRepoReleaseSourceV1(cut,source,destination,control,options.verification);}});
+  await stageVerifiedArtifactsV1(destination,owner,new Map([[published.binary.name,signed.source],[receiptName,receipt]]),new Map([[published.binary.name,published.binary.sha256],[receiptName,sha256(text)]]),{leaseDirectory,control,beforeCommit:async()=>{await verifyFrozenRepoReleaseSourceV1(cut,source,destination,control,options.verification);}});
  }finally{await rm(scratch,{recursive:true,force:true});}
 }
 
@@ -151,5 +154,6 @@ export async function buildFrozenRepoReleaseV1(options:Readonly<{workspace:strin
    await stageFrozenRepoReleaseV1({cut,facts:held.facts,source:artifact.path,destination:dirname(binary),owner,leaseDirectory,control:reader,...prior?{verification:{invocation,prior}}:{}});
   },{sourceRoot:cut.root});
  };
- await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName],executables:[name],context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},compile);
+ await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName],executables:[name],context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(compile,{signal:control.signal}));
+ await (await import("../🟢️green/🟦️.ts")).recordGreenContractsV1({root:cut.root,binary});
 }

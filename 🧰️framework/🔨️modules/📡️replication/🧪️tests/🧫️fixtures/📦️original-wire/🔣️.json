@@ -1,0 +1,188 @@
+{
+  "description": "Original messages encoded on command lane; known values independently assembled as unsigned LEB128 and raw UTF-8/bytes.",
+  "client": [
+    {
+      "name": "open",
+      "hex": "000807046c696e6b03646f630000000000000000000000000000000000000000000000000000000000000000000000",
+      "frame": {
+        "OriginalOpen": {
+          "request_id": 7,
+          "link_id": "link",
+          "frontier": {
+            "document_id": "doc",
+            "head_edit_ordinal": 0,
+            "head_edit_id": "",
+            "last_commit_seq": 0,
+            "chain_hash": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "read",
+      "hex": "000907028001",
+      "frame": {
+        "OriginalRead": {
+          "request_id": 7,
+          "offset": 2,
+          "length": 128
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "hex": "000a07",
+      "frame": {
+        "OriginalCancel": {
+          "request_id": 7
+        }
+      }
+    }
+  ],
+  "server": [
+    {
+      "name": "opened",
+      "hex": "000d07050101010101010101010101010101010101010101010101010101010101010101",
+      "frame": {
+        "OriginalOpened": {
+          "request_id": 7,
+          "length": 5,
+          "hash": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "page",
+      "hex": "000e070103656c6c",
+      "frame": {
+        "OriginalPage": {
+          "request_id": 7,
+          "offset": 1,
+          "bytes": [
+            101,
+            108,
+            108
+          ]
+        }
+      }
+    },
+    {
+      "name": "closed",
+      "hex": "000f07",
+      "frame": {
+        "OriginalClosed": {
+          "request_id": 7
+        }
+      }
+    },
+    {
+      "name": "missing",
+      "hex": "00100701",
+      "frame": {
+        "OriginalMissing": {
+          "request_id": 7,
+          "link_known": true
+        }
+      }
+    },
+    {
+      "name": "progress",
+      "hex": "0011070205",
+      "frame": {
+        "OriginalProgress": {
+          "request_id": 7,
+          "verified_bytes": 2,
+          "total_bytes": 5
+        }
+      }
+    },
+    {
+      "name": "error",
+      "hex": "00120701",
+      "frame": {
+        "OriginalError": {
+          "request_id": 7,
+          "code": "StaleFrontier"
+        }
+      }
+    }
+  ],
+  "invalidClient": [
+    "0009070000",
+    "00090700818001",
+    "00080700"
+  ],
+  "invalidServer": [
+    "000e070000",
+    "000e0700818001",
+    "00100702",
+    "0011070605",
+    "00120705"
+  ]
+}

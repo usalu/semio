@@ -85,7 +85,8 @@ function itemMarkup(item: DrawingItem, patterns: Set<string>, compact: boolean):
   const id = slug(item.id);
   if (item.kind === "text") {
     const weight = item.weight === "bold" ? ` font-weight="bold"` : "";
-    return `<text id="${id}" x="${num(item.x)}" y="${num(item.y)}" font-family="${DRAWING_FONT_STACK}" font-size="${num(item.sizeMm)}"${weight} text-anchor="${item.anchor}" fill="${item.color}">${esc(item.text)}</text>`;
+    const turn = item.rotationDeg ? ` transform="rotate(${num(-item.rotationDeg)} ${num(item.x)} ${num(item.y)})"` : "";
+    return `<text id="${id}" x="${num(item.x)}" y="${num(item.y)}" font-family="${DRAWING_FONT_STACK}" font-size="${num(item.sizeMm)}"${weight} text-anchor="${item.anchor}"${turn} fill="${item.color}">${esc(item.text)}</text>`;
   }
   const { stroke, fill } = item;
   const d = compact ? compactData(item.commands) : pathData(item.commands);

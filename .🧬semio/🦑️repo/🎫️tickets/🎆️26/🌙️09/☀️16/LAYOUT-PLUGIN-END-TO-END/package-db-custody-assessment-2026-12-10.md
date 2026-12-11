@@ -1,0 +1,9 @@
+# Package DB Custody Assessment — 2026-12-10
+
+The canonical DB `PayloadStorage` contract exposes only whole-payload `get`, plus `len`, `contains`, `put`, and `delete`. The filesystem executor retains `PayloadRangeRead` only inside one `PayloadGet` operation; it opens the canonical file, reads at most one DB I/O page per scheduler turn, then releases the handle when the complete `DbIoPages` result is sealed. It cannot be reloaned across calls by the document socket. `DB_IO_MAX_READ_BYTES` also limits that whole operation.
+
+A hash plus repeated `get` would both materialize the complete object and reopen its source without a retained identity or deletion fence. Exposing the filesystem-private reader would bypass the configured DB backend and would not cover memory, log, SQLite, PostgreSQL, Neo4j, or fault storage. An authenticated socket grant alone does not establish the retained Layout Store link proof. Therefore no production bridge or new grant was added in this assessment.
+
+The required next integrated change is a backend-neutral retained payload reader contract, backed by the same configured `DbStorage`, with bounded page reads, cancellation and close, stable generation/owner validation, and an explicit GC/source-lifetime guarantee. It must be implemented across supported storage backends and consumed under the live Store publication/link fence by the authenticated document session. The existing filesystem read cursor is useful implementation precedent but is not that cross-call contract. The neutral fixture should exercise page bounds, empty and missing payloads, cancellation, stale owner, concurrent deletion and content verification through the actual contract.
+
+No runtime or build was run. A `repo tools exec node` inspection request was capacity queued and did not execute; source was inspected using the persistent Node tool.

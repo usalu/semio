@@ -44,6 +44,8 @@ static RELEASE_VALIDATOR: LazyLock<semio_framework_schema_validator::OwnedJsonSc
 fn release_policy() -> &'static Value { &RELEASE["definitions"]["publication"]["const"] }
 fn release_filename() -> &'static str { release_policy()["filename"].as_str().unwrap() }
 
+static LAYOUT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json")).expect("installation layout"));
+fn layout_policy() -> &'static Value { &LAYOUT }
 fn policy() -> &'static Value { &POLICY["$defs"]["Protocol"]["const"] }
 fn contract() -> &'static Value { &SCHEMA["$defs"]["Protocol"]["const"] }
 fn name(key: &str) -> &'static str { contract()[key].as_str().unwrap() }
@@ -62,7 +64,7 @@ impl Platform {
     }
 
     fn filename(self) -> String {
-        format!("repo{}", if self == Self::Windows { ".exe" } else { "" })
+        format!("{}{}", layout_policy()["binaryName"].as_str().unwrap(), if self == Self::Windows { layout_policy()["windowsExecutableSuffix"].as_str().unwrap() } else { "" })
     }
 
     fn binary(self, header: &[u8]) -> bool {

@@ -1,0 +1,5 @@
+{
+  "proofEntries": ["door", "task"],
+  "entries": ["door", "preflight", "task", "runtime", "task-extra"],
+  "retainsText": [true, false, true, false, false]
+}

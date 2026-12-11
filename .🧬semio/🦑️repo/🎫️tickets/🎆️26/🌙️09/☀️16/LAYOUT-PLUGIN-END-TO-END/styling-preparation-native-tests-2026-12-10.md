@@ -1,0 +1,7 @@
+# Styling Preparation in the Native Test Path
+
+Both the exact WP3 library case and the Layout painted archive producer entered the managed `@semio-tech/ui-styling-tokens:generate` dependency before Cargo. Their run receipts are `20261210T014609595Z-21453-aomi3x` and `20261210T015107832Z-49842-agu55v`. The WP3 loader initially holds a 512 MiB grant and lends it while requesting a larger scheduler grant of 2,048 MiB fixed plus 877 MiB for one job. Capacity reported queue ordering before any Rust compiler descendant existed.
+
+The styling owner's read-only `previewStylingArtifacts` and `checkStylingArtifacts` both succeeded in managed Bun. The preview contained eight files totaling 168,691 bytes, and independent Buffer comparisons matched every current generated artifact. The preview reported zero stale removals. In this individual run, planning and verification took 17.7 and 10.4 ms respectively. The process RSS snapshots were 30.3 MB before preview and 47.3 MB after both operations. These measurements cover the projection and check source, while the managed producer includes the full loader, build context and any actual writes. Neither measurement is a producer receipt.
+
+The source action remains side-effecting when generation is needed. A framework path that first verifies the actual declared output could avoid admitting that producer when the owning artifacts already match, if the authored preparation contract can express and preserve that readiness law. Both original managed test processes are still live.

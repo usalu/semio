@@ -1,0 +1,7 @@
+id	n50	volume_m3	cellar_area_m2	status
+low	0.8	500	0	unverified
+mechanical-boundary	1.5	500	40	unverified
+former-false-pass	2	500	40	unverified
+former-false-fail	4	500	40	unverified
+large-volume	2	2000	40	unverified
+missing-volume	0	0	0	unverified

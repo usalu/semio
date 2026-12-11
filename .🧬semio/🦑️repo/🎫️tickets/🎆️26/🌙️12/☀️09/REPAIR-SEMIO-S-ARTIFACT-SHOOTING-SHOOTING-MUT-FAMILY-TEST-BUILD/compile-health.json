@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-shooting-shooting-mut-family",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796804564718,
+ "digest": "1041f8b9f19b6325",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_s_artifact_shooting_shooting_mut_family",
+  "message": "the trait bound `ShootingAsset: serde::Serialize` is not satisfied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️create-asset/📦️packages/🦀️rust/./././././././../../🦀️.rs",
+  "line": 9
+ }
+}

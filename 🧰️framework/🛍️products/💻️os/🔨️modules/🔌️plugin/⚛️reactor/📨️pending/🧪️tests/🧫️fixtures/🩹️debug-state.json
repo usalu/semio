@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "slots": [],
+      "expected": "slots=[] handback_empty=true handback_sequences=[] exhausted=false closing=0"
+    },
+    {
+      "id": "queued-and-delivered",
+      "slots": [
+        {
+          "emitted": false,
+          "acknowledged": false,
+          "rejection": false
+        },
+        {
+          "emitted": true,
+          "acknowledged": false,
+          "rejection": false
+        }
+      ],
+      "expected": "slots=[1:Queued:-----,2:Delivered:e----] handback_empty=true handback_sequences=[] exhausted=false closing=0"
+    },
+    {
+      "id": "phase-precedence",
+      "slots": [
+        {
+          "emitted": true,
+          "acknowledged": false,
+          "rejection": true
+        },
+        {
+          "emitted": true,
+          "acknowledged": true,
+          "rejection": true
+        }
+      ],
+      "expected": "slots=[1:Rejecting:e--r-,2:Acknowledged:ea-r-] handback_empty=true handback_sequences=[] exhausted=false closing=0"
+    },
+    {
+      "id": "issued",
+      "slots": [
+        {
+          "emitted": true,
+          "acknowledged": false,
+          "rejection": false,
+          "issued": "staged"
+        },
+        {
+          "emitted": true,
+          "acknowledged": false,
+          "rejection": false,
+          "issued": "committed"
+        }
+      ],
+      "expected": "slots=[1:Issued:e-i--,2:Issued:e-c--] handback_empty=true handback_sequences=[] exhausted=false closing=0"
+    }
+  ]
+}

@@ -344,7 +344,7 @@ export default defineConfig({
     env: { SEMIO_PROCEDURAL_COMPOSITION_DESCRIPTOR: resolve(repoRoot, "./🌎️hub/🧩️compositions/🌀️procedural/🧩️component/🔣️.json") },
     coverage: { include: ["../../🟦️.tsx"] },
     exclude: [...configDefaults.exclude, ...playwrightEngineTestSuites, ...rootPolicySelfTestSuites],
-    include: (includeAgentBridge ? agentBridgeTestSuites : testLevel === "fundamental" || testLevel === "quick" ? [quickTestSuite] : testLevel === "exhaustive" ? [...engineTestSuites, ...exhaustiveTestSuites] : [...engineTestSuites]).map(path => relative(testRoot, path).replaceAll("\\", "/")),
+    include: (includeAgentBridge ? agentBridgeTestSuites : testLevel === "fundamental" || testLevel === "quick" ? [quickTestSuite] : testLevel === "exhaustive" ? [...engineTestSuites, ...exhaustiveTestSuites, ...agentBridgeTestSuites] : [...engineTestSuites, ...agentBridgeTestSuites]).map(path => relative(testRoot, path).replaceAll("\\", "/")),
     testNamePattern: testLevel === "fundamental" ? /validates the language-neutral renderer resident capacity with the Node oracle/ : undefined,
     // 🧪️ In-source (`import.meta.vitest`) suites in the `🧑‍🎨engine/🧱️elements/` co-location dirs —
     // NOT under this package's own `root`, so the default `include` glob never finds them. Fundamental

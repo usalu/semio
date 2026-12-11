@@ -1,0 +1,15 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const source = fs.readFileSync(process.argv[2], "utf8");
+const anchor = '            if action.action == "canvasDoubleClick"';
+const start = source.indexOf(anchor);
+assert.ok(start > source.indexOf("let invocation = self.prefs.session_action_invocation"), "optional Canvas double-click must use the exact admitted window");
+const end = source.indexOf("\n            let ", start);
+assert.ok(end > start);
+const guard = source.slice(start, end);
+assert.match(guard, /kind\.id == invocation\.address\.window_kind_id/);
+assert.match(guard, /resolve_window_actions\(&session\.app, kind\)/);
+assert.match(guard, /definition\.id == action\.action/);
+assert.match(guard, /return Ok\(\(\)\)/);
+assert.ok(end < source.indexOf("program.handle_action(session.instance_id", end), "optional event must be filtered before invoking the guest");
+console.log("Optional WGPU Canvas double-click is fenced by the addressed window's action roster");

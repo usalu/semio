@@ -1,0 +1,5 @@
+case	reference	automation	actual_dhw	actual_cooling	primary_kwh
+actual-class-c-gas	0	C	natural_gas	0	1920.6
+actual-class-a-electric-with-cooling	0	A	electricity	1	2552
+reference-with-actual-class-c-gas	1	C	natural_gas	0	1920.6
+reference-with-actual-class-a-electric-with-cooling	1	A	electricity	1	1920.6

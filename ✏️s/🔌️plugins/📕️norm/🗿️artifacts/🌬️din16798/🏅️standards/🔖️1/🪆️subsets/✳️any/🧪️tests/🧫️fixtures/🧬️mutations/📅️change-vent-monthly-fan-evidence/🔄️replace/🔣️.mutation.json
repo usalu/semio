@@ -1,0 +1,25 @@
+{
+  "ChangeVentMonthlyFanEvidence": {
+    "ventId": "vent-central",
+    "newMonthlyFanEvidence": {
+      "scope": "slovenianSimplified",
+      "reference": "plan A",
+      "year": 2024,
+      "m01Hours": null,
+      "m02Hours": null,
+      "m03Hours": null,
+      "m04Hours": 720,
+      "m05Hours": null,
+      "m06Hours": null,
+      "m07Hours": null,
+      "m08Hours": null,
+      "m09Hours": null,
+      "m10Hours": null,
+      "m11Hours": null,
+      "m12Hours": null,
+      "supplyPowerKw": 0.4,
+      "extractPowerKw": 0.2,
+      "controlFactor": 0.85
+    }
+  }
+}

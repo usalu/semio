@@ -44,6 +44,8 @@ pub use store_owners::{ErasedWindowConfigStoreOwner, WindowConfigPartition, Wind
 #[path = "🧭️owner-registry/🦀️.rs"]
 pub mod owner_registry;
 pub use owner_registry::WindowConfigOwnerRegistry;
+#[cfg(any(test, feature = "artifact-app-testing"))]
+pub use owner_registry::FixtureLifetime;
 pub use owner_registry::{close_window_actor, controlled_owner_demands, window_actor_demands};
 
 pub use owner_registry::OriginalWindowOwnerRegistration;

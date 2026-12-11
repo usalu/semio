@@ -1,0 +1,7 @@
+# Retained Sourcing source keeper
+
+The independently held keeper for `react-prepared-compact-dec11` was started before the serving receipt appeared. It discovers a genuine `managed-*` readiness record only while that record’s serving PID has the exact live owner PID and original birth time in its ancestry, re-reads the live serving lease, and admits the recorded cut through `withSourcingAcceptanceSourceV1`; the recorded ingress digest must match the held source. It writes `source-keeper.json` only after custody is acquired.
+
+The keeper releases on browser failure, SIGINT, SIGTERM, or its 24-hour timeout; after browser success it continues holding for native acceptance. It does not create browser or native evidence. Log and PID are in the attempt’s generated directory. The keeper acquired the genuine serving cut `283f3c11863fb94311aefe7b20f3a475b5e40c338c4c6d2dd3e2c3cbde52a7f3` for `managed-1796948632856`; `source-keeper.json` records its held root and ingress digest. Browser journeys remain in progress.
+
+`withSourcingAcceptanceSourceV1` now accepts an optional abort signal; existing callers retain their previous behavior. A temporary real-process negative test independently checked that a nonexistent owner PID exits with failure and emits no custody receipt; a schema-first neutral fixture passed the actual Bun admission test (seven assertions), with an independent AJV ancestry oracle and Python JSON parsing for malformed foreign, matching, and wrong-birth records. The encoder build remains on the existing governed capacity queue.

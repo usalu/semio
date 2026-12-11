@@ -59,6 +59,10 @@
     },
     {
       "variant": "cad"
+    },
+    {
+      "variant": "s",
+      "sourceCutComponent": "norm"
     }
   ],
   "serialOwners": [

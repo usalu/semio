@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "threads": false,
+      "command": "wasm-pack",
+      "wrapped": true
+    },
+    {
+      "threads": true,
+      "command": "cargo",
+      "wrapped": true
+    }
+  ]
+}

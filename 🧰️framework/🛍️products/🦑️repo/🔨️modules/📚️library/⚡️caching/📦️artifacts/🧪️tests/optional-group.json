@@ -1,0 +1,12 @@
+{
+  "request": {
+    "version": 1,
+    "owner": "fixture:optional",
+    "maximumBytes": 65536,
+    "maximumFiles": 1
+  },
+  "expected": [
+    null,
+    "fixture"
+  ]
+}

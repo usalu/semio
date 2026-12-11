@@ -2,6 +2,9 @@
   "$schema": "https://json.schemas.assets.semio-tech.com/s/norm/compliance/design-case/schema.json",
   "artifact": "s.norm-eurocode.en1997",
   "inputs": [
+    {"key":"precaution_reference","scope":"GEO-F01,GEO-F02,GEO-F03","kind":"text","en":"Special precaution evidence reference","de":"Nachweisreferenz für besondere Maßnahmen","confidence":"high"},
+    {"key":"precaution_assessment","scope":"GEO-F01,GEO-F02,GEO-F03","kind":"text","en":"Special precaution assessment","de":"Beurteilung der besonderen Maßnahmen","confidence":"high"},
+    {"key":"precaution_conclusion","scope":"GEO-F01,GEO-F02,GEO-F03","kind":"choice","en":"Special precaution conclusion","de":"Ergebnis der Beurteilung besonderer Maßnahmen","confidence":"high","choices":[{"value":"adequate","en":"Adequate","de":"Geeignet"},{"value":"inadequate","en":"Inadequate","de":"Nicht geeignet"}]},
     {
       "key": "a",
       "scope": "GI-02",

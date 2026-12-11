@@ -1,0 +1,9 @@
+# WGPU streamed gzip delivery
+
+WGPU renderer, plugin, and extension static mounts opt into level-1 streaming gzip for wasm at least 1 MiB when the direct socket peer is a valid non-loopback IP and Accept-Encoding permits gzip. Loopback and unknown peer addresses, small wasm, other files, and unrelated default consumers retain identity delivery. No proxy forwarding header is trusted. The existing captured-file opener remains the sole authority where supplied; compression consumes its descriptor without reopening the path. Existing route and symlink handling were not changed.
+
+Negotiable assets emit Vary: Accept-Encoding for identity, gzip and 304 responses. Their representation-specific weak ETags prevent reuse of the wrong encoding, and date-only revalidation is disabled for them because Last-Modified alone cannot identify the selected representation. Gzip omits Content-Length and HEAD returns the selected representation headers without a body. The streaming pipeline closes descriptors on abort or read failure.
+
+A neutral JSON fixture drove real loopback HTTP tests with controlled socket peer values; Bun tests passed 62 assertions, including independent zlib decoding, explicit q=0 over wildcard, IPv4/IPv6 loopback, identity/default paths, ETag 200/304, HEAD, denial of a captured open, and error/abort closure. Pinned Node independently verified mapped IPv4 and IPv6 loopback classification. The route and symlink guard code was not modified; this focused test does not independently exercise the production capture authority's full symlink policy. No actual remote browser or full managed server/build was run.
+
+The prior full-file benchmark measured a representative activated 57.3 MB core wasm at 8.0 MB gzip, but one sample does not establish a remote boot speedup. Production results require an admitted fresh source cut and end-to-end remote measurement.

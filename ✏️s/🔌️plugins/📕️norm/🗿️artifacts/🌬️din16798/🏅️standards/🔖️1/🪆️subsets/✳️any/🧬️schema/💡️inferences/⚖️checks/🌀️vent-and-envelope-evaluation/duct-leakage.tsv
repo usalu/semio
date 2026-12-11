@@ -1,0 +1,18 @@
+class	pressure	measured	expected
+A	1	0.000027	pass
+A	1	0.0000271	fail
+B	1	0.000009	pass
+B	1	0.0000091	fail
+C	1	0.000003	pass
+C	1	0.0000031	fail
+D	1	0.000001	pass
+D	1	0.0000011	fail
+ATC 6	1	0.0000675	pass
+ATC 1	1	0.00000033	pass
+ATC 5	1	0.0000271	fail
+C	100	0.000059	pass
+C	100	0.000061	fail
+unknown	1	0	unverified
+C	0	0	unverified
+C	-1	0	unverified
+C	1	-1	unverified

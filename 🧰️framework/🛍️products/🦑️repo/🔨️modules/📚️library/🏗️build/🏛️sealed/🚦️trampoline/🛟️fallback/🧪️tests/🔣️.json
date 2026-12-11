@@ -1,0 +1,9 @@
+{
+  "description": "🧫️ Language-agnostic vectors of the stored-generation fallback: which generations a store holds (written as files), which survive the integrity check, and which one runs.",
+  "cases": [
+    {"name": "current first", "generations": ["c", "p1", "p2"], "broken": [], "runs": "c", "rank": 0},
+    {"name": "a torn current falls back to the first previous", "generations": ["c", "p1", "p2"], "broken": ["c"], "runs": "p1", "rank": 1},
+    {"name": "only the second previous is intact", "generations": ["c", "p1", "p2"], "broken": ["c", "p1"], "runs": "p2", "rank": 2},
+    {"name": "nothing intact answers the retry exit", "generations": ["c"], "broken": ["c"], "runs": null, "exit": 75}
+  ]
+}

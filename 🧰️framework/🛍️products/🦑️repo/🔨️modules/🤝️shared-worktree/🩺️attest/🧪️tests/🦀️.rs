@@ -10,7 +10,7 @@ use std::{fs, path::PathBuf};
 fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
 
 fn scratch(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("attest-{label}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    let path = std::env::temp_dir().join(format!("attest-{label}-{}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
     fs::create_dir_all(&path).unwrap();
     path
 }
@@ -210,3 +210,23 @@ fn a_self_check_that_misses_a_module_is_incomplete_and_retryable_of_the_shared_v
     }
 }
 
+
+#[test]
+fn a_restart_directive_is_written_closed_and_read_with_one_file() {
+    let store = scratch("restart");
+    let directive = json!({"version": 1, "originId": "b", "by": "a", "nonce": "0123456789abcdef", "wallMs": 5, "reason": "adopt"});
+    assert!(read_restart(&store, "b").is_none());
+    write_restart(&store, &directive).unwrap();
+    assert_eq!(read_restart(&store, "b").unwrap(), directive);
+    assert!(read_restart(&store, "a").is_none());
+    assert!(write_restart(&store, &json!({"version": 1, "originId": "b", "by": "a", "nonce": "zz", "wallMs": 5, "reason": "x"})).is_err());
+}
+
+#[test]
+fn sweep_deferral_follows_the_shared_vectors() {
+    let vectors: Value = serde_json::from_str(include_str!("🕰️reload-coalescing/🔣️.json")).unwrap();
+    for row in vectors["sweepDeferral"].as_array().unwrap() {
+        let got = crate::attester::sweep_deferred(row["sweeping"].as_bool().unwrap(), row["dueSeconds"].as_u64().unwrap() * 1000, row["limitSeconds"].as_u64().unwrap() * 1000);
+        assert_eq!(got, row["deferred"].as_bool().unwrap());
+    }
+}

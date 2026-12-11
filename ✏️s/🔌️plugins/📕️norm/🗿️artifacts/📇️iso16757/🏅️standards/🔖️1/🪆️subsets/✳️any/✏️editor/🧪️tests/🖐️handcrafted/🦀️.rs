@@ -160,12 +160,25 @@ async fn the_read_only_surface_raises_no_document_command_and_keeps_every_window
 async fn the_symbolic_preview_is_a_second_diagram_of_the_same_object() {
     let mut app = context::app_with_registry().await;
     let mut document = app.snapshot().expect("projection");
-    let shape = document.geometry.objects.get(OBJECT).and_then(|object| object.shape.clone()).expect("shape");
-    document.geometry.objects.get_mut(OBJECT).expect("object").symbolic = Some(shape);
+    let object = document.geometry.objects.get_mut(OBJECT).expect("object");
+    object.symbolic = object.shape.clone();
+    object.parameter_bindings.cold_clear();
     let report = semio_s_artifact_norm_iso16757_inferences::evaluate(&document);
     let detailed = semio_s_artifact_norm_iso16757_scene::diagrams::preview(&document, &report, OBJECT, false).expect("detailed preview");
     let symbolic = semio_s_artifact_norm_iso16757_scene::diagrams::preview(&document, &report, OBJECT, true).expect("symbolic preview");
     assert_ne!(detailed.id, symbolic.id);
+    let picked = vec![PRODUCT.to_owned()];
+    let windows = TreeWindows::unhosted();
+    for (locale, title, explanation) in [
+        (Locale::En, "Symbolic geometry on the XY plane", "The represented symbol extends outside the XY plane."),
+        (Locale::De, "Symbolgeometrie in der XY-Ebene", "Das dargestellte Symbol ragt aus der XY-Ebene."),
+    ] {
+        let context = Context { surface: Surface::Play, document: &document, report: &report, picked: &picked, locale, windows: &windows };
+        let node = handcrafted::render(handcrafted::GEOMETRY, &context).expect("geometry window");
+        let shown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("geometry projection");
+        assert!(shown.contains(title) && shown.contains(explanation));
+        assert!(shown.contains(&format!("geometry.objects.{OBJECT}.symbolic.parameters.depth")));
+    }
     context::close(&mut app);
 }
 //#endregion 🔖️Rendering
@@ -173,6 +186,20 @@ async fn the_symbolic_preview_is_a_second_diagram_of_the_same_object() {
 //#region 🔖️Commands
 async fn set(app: &mut context::NormApp, path: &str, value: &str) {
     context::dispatch(app, Iso16757Command::SetField(set_field::SetField { path: path.into(), value_json: value.into() })).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_catalogue_edits_manufacturer_identity() {
+    let mut app = context::app_with_registry().await;
+    let shown = render_in(&mut app, handcrafted::CLASSES, Locale::En).await;
+    assert!(shown.contains("catalogue.manufacturer.id"));
+    assert!(shown.contains("catalogue.manufacturer.names.preferred.text"));
+    set(&mut app, "catalogue.manufacturer.id", "\"mfg-new\"").await;
+    set(&mut app, "catalogue.manufacturer.names.preferred.text", "\"New Manufacturer\"").await;
+    let after = app.snapshot().expect("projection");
+    assert_eq!(after.catalogue.manufacturer.id, "mfg-new");
+    assert_eq!(after.catalogue.manufacturer.names.preferred.text, "New Manufacturer");
+    context::close(&mut app);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -215,3 +242,51 @@ async fn the_geometry_window_resizes_the_body_and_the_ports_window_moves_a_port(
     context::close(&mut app);
 }
 //#endregion 🔖️Commands
+
+#[semio_framework_async_macros::async_test]
+async fn the_ports_window_edits_each_direction_component() {
+    let fixture: Value = serde_json::from_str(include_str!("port-direction.json")).unwrap();
+    let object = fixture["geometry"].as_str().unwrap();
+    let port = fixture["port"].as_str().unwrap();
+    let mut app = context::app_with_registry().await;
+    for (locale, title) in [(Locale::En, "Direction"), (Locale::De, "Richtung")] {
+        let shown = render_in(&mut app, handcrafted::PORTS, locale).await;
+        for component in fixture["directions"].as_array().unwrap() {
+            let axis = component["axis"].as_str().unwrap();
+            assert!(shown.contains(&format!("direction.{axis}")), "{shown}");
+            assert!(shown.contains(&format!("{title} {axis}")), "{shown}");
+        }
+    }
+    for component in fixture["directions"].as_array().unwrap() {
+        let index = component["index"].as_u64().unwrap() as usize;
+        let value = component["value"].as_f64().unwrap();
+        set(&mut app, &format!("geometry.objects.{object}.ports[id={port}].direction[{index}]"), &value.to_string()).await;
+    }
+    let document = app.snapshot().unwrap();
+    let direction = document.geometry.objects.get(object).unwrap().ports.iter().find(|item| item.id == port).unwrap().direction;
+    for component in fixture["directions"].as_array().unwrap() {
+        assert_eq!(direction[component["index"].as_u64().unwrap() as usize], component["value"].as_f64().unwrap());
+    }
+    context::close(&mut app);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn symbolic_geometry_draft_imports_and_removes_a_symbol() {
+    let mut app = context::app_with_registry().await;
+    for (locale, title) in [(Locale::En, "Save symbolic geometry"), (Locale::De, "Symbolgeometrie speichern")] {
+        let shown = render_in(&mut app, handcrafted::GEOMETRY, locale).await;
+        assert!(shown.contains(title), "{shown}");
+        assert!(shown.contains("symbolicDraft"), "{shown}");
+    }
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../../📐️symbolic-draft/cases.json")).unwrap();
+    let path = format!("geometry.objects.{OBJECT}.symbolicDraft");
+    let body_before = app.snapshot().unwrap().geometry.objects.get(OBJECT).unwrap().shape.clone();
+    set(&mut app, &path, &cases[0]["value"].to_string()).await;
+    let changed = app.snapshot().unwrap();
+    let object = changed.geometry.objects.get(OBJECT).unwrap();
+    assert!(object.symbolic.is_some());
+    assert_eq!(object.shape, body_before);
+    set(&mut app, &path, "null").await;
+    assert!(app.snapshot().unwrap().geometry.objects.get(OBJECT).unwrap().symbolic.is_none());
+    context::close(&mut app);
+}

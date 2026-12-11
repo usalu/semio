@@ -1,0 +1,4 @@
+[
+  {"action":"down","world":[136,435],"expected":"frame-image-1"},
+  {"action":"move","world":[156,220],"expected":"frame-text-1"}
+]

@@ -108,7 +108,14 @@ message Iso16757ProductSeriesRows {
 
 message Iso16757ProductsPatch {
   optional string name = 1;
+  Iso16757Type5Update type5 = 2;
+  repeated Iso16757VariantType5Update variant_type5 = 3;
 }
+
+message Iso16757Type5Update { Iso16757Type5EvidenceValue value = 1; }
+message Iso16757VariantType5Update { string id = 1; Iso16757Type5Update evidence = 2; }
+message Iso16757Type5EvidenceValue { string geometry_id = 1; Iso16757RecognitionValue recognition = 2; }
+message Iso16757RecognitionValue { string result = 1; string assessed_class_id = 2; string assessed_geometry_fingerprint = 3; string assessor = 4; string assessed_at = 5; }
 
 message Iso16757ProductsRemoved {
   string id = 1;
@@ -290,6 +297,7 @@ message Iso16757ScriptLimitsPatch {
 message Iso16757Diff {
   optional string catalogue_name = 1;
   optional string manufacturer_name = 2;
+  optional string manufacturer_id = 18;
   optional Iso16757ProductGroupsRows product_groups = 3;
   optional Iso16757ProductClassesRows product_classes = 4;
   optional Iso16757ProductSeriesRows product_series = 5;

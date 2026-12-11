@@ -19,6 +19,8 @@ use semio_s_artifact_stdio_zip::opc::OpcTargetMode;
 pub mod insert_cell;
 #[path = "✍️set-cell/🦀️.rs"]
 pub mod set_cell;
+#[path = "🔢️set-numeric-cells/🦀️.rs"]
+pub mod set_numeric_cells;
 #[path = "🧽️remove-cell/🦀️.rs"]
 pub mod remove_cell;
 #[path = "🔁️restore-shared-formula/🦀️.rs"]
@@ -67,7 +69,7 @@ use canonical_edit::XlsxPlan;
 pub mod cell_address {
     use super::xlsx_inferences;
     pub use xlsx_inferences::cell_address::array_groups;
-    pub use xlsx_inferences::cell_address::{addressed_cell_mut, resolve_xlsx_cell_address, resolve_xlsx_cell_vacancy_address, resolve_xlsx_worksheet_address, validate_cell_edit_worksheet_location, xlsx_cell_address, xlsx_cell_address_at_path, xlsx_cell_target_revision, xlsx_cell_vacancy_address, xlsx_worksheet_address, ResolvedXlsxCellAddress, ResolvedXlsxWorksheetAddress, XlsxCellAddress, XlsxCellPlacement, XlsxCellVacancyAddress, XlsxWorksheetAddress, XlsxWorksheetAuthority, WorkbookRelationshipCursor, WorksheetRelationshipCursor, WorksheetPartCursor, WorksheetAttributeCursor, WorksheetAddressCursor, WorksheetAddressStatus, WorksheetAddressStorage, WorksheetDiscoveryStatus, WorksheetScratchFailure, WorksheetScratchPhase, WorksheetScratchSelection, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+    pub use xlsx_inferences::cell_address::{addressed_cell_mut, resolve_xlsx_cell_address, resolve_xlsx_cell_vacancy_address, resolve_xlsx_worksheet_address, validate_cell_edit_worksheet_location, xlsx_cell_address, xlsx_cell_address_at_path, xlsx_cell_target_revision, xlsx_cell_vacancy_address, xlsx_worksheet_address, xlsx_worksheet_part_path, ResolvedXlsxCellAddress, ResolvedXlsxWorksheetAddress, XlsxCellAddress, XlsxCellPlacement, XlsxCellVacancyAddress, XlsxWorksheetAddress, XlsxWorksheetAuthority, WorkbookRelationshipCursor, WorksheetRelationshipCursor, WorksheetPartCursor, WorksheetAttributeCursor, WorksheetAddressCursor, WorksheetAddressStatus, WorksheetAddressStorage, WorksheetDiscoveryStatus, WorksheetScratchFailure, WorksheetScratchPhase, WorksheetScratchSelection, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
     pub(crate) use xlsx_inferences::cell_address::{addressed_cell_scope, addressed_worksheet_scope, cell_address_in, cell_address_in_view, scoped_node_at_path, worksheet_address_in, worksheet_address_in_view};
     pub use semio_s_artifact_stdio_zip::opc::RelationshipTargetCursor;
     pub use xlsx_inferences::cell_address::worksheet_cells;
@@ -164,6 +166,8 @@ pub enum XlsxMutation {
     MoveSheet(move_sheet::MoveSheet),
     /// ✍️ Replaces one revision-bound canonical SpreadsheetML cell value.
     SetCell(set_cell::SetCell),
+    /// 🔢️ Replaces existing numeric text on one revision-bound worksheet.
+    SetNumericCells(set_numeric_cells::SetNumericCells),
     /// ➕️ Inserts one cell into a revision-bound canonical SpreadsheetML vacancy.
     InsertCell(insert_cell::InsertCell),
     /// ➖️ Removes the cell at `(row, col)` in sheet `sheet_name`.
@@ -274,6 +278,7 @@ mod history_target {
                     ConflictPath::worksheet(part, &[], None)
                 }
                 SetArrayAnchor(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
+                SetNumericCells(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
                 CreateArrayFormula(_) => return None,
                 SetCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
                 RemoveCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
@@ -323,7 +328,7 @@ mod history_target {
 /// 🧾️ Kebab-case spelling of every `XlsxMutation` variant, in declaration order — the exhaustive
 /// mutation catalog `xlsx-ecma-376-base` (`../../🔣️oracle.json`) is measured against
 /// this exact list. `kinds_match_enum_and_catalog` proves it never drifts from either side.
-pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula", "set-array-anchor"];
+pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "set-numeric-cells", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula", "set-array-anchor"];
 //#endregion 🔖️Mutations
 
 //#region 🔖️Apply

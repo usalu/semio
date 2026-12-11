@@ -1,0 +1,6 @@
+{
+  "maximumItems": 1024,
+  "itemCopyBytes": 4096,
+  "itemCapacityBytes": 4096,
+  "itemReleaseBytes": 1024
+}

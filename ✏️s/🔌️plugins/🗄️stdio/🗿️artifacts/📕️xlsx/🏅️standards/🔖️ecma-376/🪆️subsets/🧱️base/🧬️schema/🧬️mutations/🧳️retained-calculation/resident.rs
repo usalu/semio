@@ -73,6 +73,14 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
         }
     }
 
+    fn decision_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
+        self.check(draft, source)?;
+        match self.backing.get() {
+            Some(owner) => owner.decision_item_demand(draft, source, body, work),
+            None => Ok(usize::from(work != 0)),
+        }
+    }
+
     fn decide_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool,
     ) -> Result<Done<'r>, ValueError> {
@@ -106,6 +114,11 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
         self.backing.get().ok_or_else(changed)?.inverse_work_demand(draft, source, diff, body, work)
     }
 
+    fn inverse_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
+        self.check(draft, source)?;
+        self.backing.get().ok_or_else(changed)?.inverse_item_demand(draft, source, diff, body, work)
+    }
+
     fn inverse_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool,
     ) -> Result<Done<'r>, ValueError> {
@@ -127,13 +140,13 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
 
     fn begin_close_demand(&self) -> RetirementDemand {
         if self.closing { return Default::default(); }
-        let child = self.backing.get().map_or_else(RetirementDemand::default, RetainedCalculation::begin_close_demand);
-        RetirementDemand { copy_bytes: child.copy_bytes.saturating_add(size_of::<bool>()), depth: child.depth.max(1), ..child }
+        self.backing.get().filter(|owner| !owner.close_started())
+            .map_or_else(|| fixed(size_of::<bool>()), RetainedCalculation::begin_close_demand)
     }
 
     fn begin_close_work_demand(&self) -> u64 {
         if self.closing { return 0; }
-        self.backing.get().map_or(0, RetainedCalculation::begin_close_work_demand).saturating_add(1)
+        self.backing.get().filter(|owner| !owner.close_started()).map_or(1, RetainedCalculation::begin_close_work_demand)
     }
 
     fn begin_close_paid(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneProgress> {
@@ -145,18 +158,14 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
             if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < self.begin_close_work_demand() {
                 return Ok(Default::default());
             }
-            let mut progress = RetainedCloneProgress::default();
-            if let Some(owner) = self.backing.get_mut() {
+            if let Some(owner) = self.backing.get_mut().filter(|owner| !owner.close_started()) {
                 let child = owner.begin_close_paid(effect);
                 if child.work != effect.performed_work() - before { return Err(changed()); }
-                progress = child.result?;
-                if !owner.close_started() { return Ok(progress); }
+                return child.result;
             }
-            if !effect.performed(1).map_err(|error| error.with_retained_progress(progress))? {
-                return Err(changed().with_retained_progress(progress));
-            }
+            if !effect.performed(1)? { return Ok(Default::default()); }
             self.closing = true;
-            progress.checked_add(mark(fixed(size_of::<bool>())))
+            Ok(mark(demand))
         })();
         RetainedWorkOutcome { result, work: effect.performed_work() - before }
     }

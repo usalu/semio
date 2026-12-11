@@ -9,7 +9,8 @@ import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🌐️scenarios.json" with {type:"json"};
 import traces from "./🧫️fixtures/🌪️traces.json" with {type:"json"};
-import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaOptionsV1,type ReplicaV1} from "../../🟦️.ts";
+import lineage from "./🧫️fixtures/🧬️lineage.json" with {type:"json"};
+import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,refreshV1,type ReplicaOptionsV1,type ReplicaV1} from "../../🟦️.ts";
 
 setDefaultTimeout(120_000);
 const scratch:string[]=[];
@@ -36,10 +37,10 @@ const lostOf=(root:string):string[]=>{
 
 test("the scenario file follows its schema",()=>{
  const check=new Ajv({strict:false,allowUnionTypes:true}).compile({$ref:"#/definitions/Fixture",definitions:schema.definitions});
- for(const document of [fixture,traces])expect(check(document),JSON.stringify(check.errors?.[0])).toBe(true);
+ for(const document of [fixture,traces,lineage])expect(check(document),JSON.stringify(check.errors?.[0])).toBe(true);
 });
 
-for(const scenario of [...fixture.scenarios,...traces.scenarios])test(scenario.name,async()=>{
+for(const scenario of [...fixture.scenarios,...traces.scenarios,...lineage.scenarios])test(scenario.name,async()=>{
  const store=temp("store"),people=new Map<string,Who>();
  const get=(name:string):Who=>{
   let who=people.get(name);
@@ -50,7 +51,7 @@ for(const scenario of [...fixture.scenarios,...traces.scenarios])test(scenario.n
   const who=get(name);
   if(who.replica===undefined){
    if(people.size===1&&!existsSync(join(who.options.worktree,".cache","f","machine.json")))await seedV1(who.options);
-   else if(!existsSync(join(who.options.worktree,".cache","f","machine.json")))await joinV1(who.options);
+   else if(!(scenario as {unjoined?:boolean}).unjoined&&!existsSync(join(who.options.worktree,".cache","f","machine.json")))await joinV1(who.options);
    who.replica=await openReplicaV1(who.options);
   }
   return who;
@@ -71,9 +72,11 @@ for(const scenario of [...fixture.scenarios,...traces.scenarios])test(scenario.n
    else if(step.do==="delete"){rmSync(target);for(let up=dirname(target);up!==who.options.worktree&&readdirSync(up).length===0;up=dirname(up))rmSync(up,{recursive:true});who.dirty.push(step.path);}
    else if(step.do==="publish"){
     const paths=who.dirty.splice(0),result=await publishOnceV1(who.replica!,undefined,paths);
-    for(const [key,value] of Object.entries(step.expect))expect((result as Record<string,unknown>)[key],`${scenario.name}: ${key}`).toBe(value);
+    who.dirty.push(...result.retry);
+    for(const [key,value] of Object.entries(step.expect??{}))expect((result as Record<string,unknown>)[key],`${scenario.name}: ${key}`).toBe(value);
    }
-   else if(step.do==="follow"){for(let round=0;round<3;round++)await followOnceV1(who.replica!);}
+   else if(step.do==="refresh")await refreshV1(who.replica!);
+   else if(step.do==="follow"){for(let round=0;round<3;round++)await followOnceV1(who.replica!,undefined,false,false);}
    else if(step.do==="expect"){
     if(step.tree!==undefined)expect(tree(who.options.worktree),`${scenario.name}: tree of ${name}`).toEqual(step.tree);
     for(const absent of step.absent??[])expect(existsSync(join(who.options.worktree,absent)),absent).toBe(false);

@@ -1,0 +1,7 @@
+# DIN 18599 mutation fixture recovery
+
+The 103 independent mutation-oracle failures came from stale fixtures: the current `EnvelopeElement` snapshot schema requires `transparentAreaRatio`, nullable but without a JSON Schema default. The native field is `Option<f64>` and absent evidence serializes as `null`. The DIN oracle already preserves that nullable field in applied snapshots. The affected old snapshots omitted it, including unchanged elements, so comparing the mutated document with the old after image and inverse with the old before image failed. Shared `canonical_snapshot` cannot fix this omission merely by restoring schema-default projection because the property has no declared default and this family did not register a snapshot schema for that projection.
+
+Updated 215 DIN mutation fixture JSON files: every complete element row in before/after, insertion mutation and diff structures now carries explicit `transparentAreaRatio: null` when evidence was absent; existing non-null and null values remain intact. No shared oracle core, snapshot schema or production behavior changed.
+
+`audit-din18599-mutation-fixtures.py` exercises the current independent generic mutation engine against the committed vector bytes: 159 mutation/inverse handlers passed, up from 103 failures. A separate `jsonschema` property validator checked all 2,109 complete element rows for required ratio presence and its current value constraint, with zero failures. This verifies the ratio field and the independent reference, not a native Cargo or browser execution.

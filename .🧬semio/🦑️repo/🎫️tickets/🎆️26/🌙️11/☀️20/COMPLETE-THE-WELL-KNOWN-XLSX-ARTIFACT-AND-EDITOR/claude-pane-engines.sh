@@ -3,7 +3,7 @@
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR"; N=$T/🗑️generated/claude-pane/native-wasm
 mkdir -p $N
 R=/Users/ueli/Documents/semio
-export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR=$N/build
+export CARGO_TARGET_DIR=$N/target CARGO_BUILD_BUILD_DIR=$N/build
 export CARGO_BUILD_JOBS=${JOBS:-3} CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
 export PATH="$R/.cache/b/r/m/cargo/home/bin:$PATH"
 P=$R/.cache/b/p/m/browser/prototype/wasm-packages

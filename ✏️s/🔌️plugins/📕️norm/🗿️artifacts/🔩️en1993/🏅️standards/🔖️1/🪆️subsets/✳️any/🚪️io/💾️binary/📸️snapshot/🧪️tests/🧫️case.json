@@ -1,0 +1,8 @@
+{
+  "id": "case-1",
+  "labelEn": "Steel check",
+  "labelDe": "Stahlnachweis",
+  "entryId": "M-01",
+  "numbers": [{"id": "fy", "value": 355.0}],
+  "texts": [{"id": "grade", "value": "S355"}]
+}

@@ -26,7 +26,7 @@ fn drive(supervision: &mut Supervision, milliseconds: u64, busy: bool, stop: imp
     let (mut notices, end) = (Vec::new(), Instant::now() + Duration::from_millis(milliseconds));
     while Instant::now() < end && !stop(supervision) {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
-        supervision.tick(now, true, busy, &mut |line| notices.push(line));
+        supervision.tick(now, true, false, busy, &mut |line| notices.push(line));
         thread::sleep(Duration::from_millis(5));
     }
     notices
@@ -143,7 +143,7 @@ fn sidecar_machine(name: &str) -> PathBuf {
     let root = scratch(name);
     let topology = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🗺️topology");
     fs::create_dir_all(&topology).unwrap();
-    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true}]});
+    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"}]});
     fs::write(topology.join("🔣️.json"), json!({"sidecars": sidecars}).to_string()).unwrap();
     program(&root.join("child.sh"), "exec sleep 30");
     root
@@ -166,7 +166,7 @@ fn the_sidecars_wait_for_the_attester_or_the_boot_grace_and_the_daemon_publishes
     waiting.attester_ready();
     drive(&mut waiting, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
     let fresh = health_of(&root).unwrap();
-    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
+    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
     waiting.close(now());
     let _ = fresh;
     let published = after.expect("a later record shows the supervisor loop ticking");

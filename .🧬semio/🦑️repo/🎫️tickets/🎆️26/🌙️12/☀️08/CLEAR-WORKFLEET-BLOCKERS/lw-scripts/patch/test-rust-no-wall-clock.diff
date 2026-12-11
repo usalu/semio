@@ -1,0 +1,21 @@
+--- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/🗑️generated/lw/patch/before.ts	2026-12-10 05:02:57
++++ .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/🗑️generated/lw/patch/after.ts	2026-12-10 05:02:57
+@@ -151,14 +151,14 @@
+ const metadataOf=(root:string)=>{
+  if(cargoForComparison===undefined){
+   const repo=readyRepoBinaryV1(homedir(),process.env)??"repo";
+-  const resolved=spawnSync(repo,["--language=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8",timeout:10000});
+-  expect(resolved.status,resolved.stderr).toBe(0);
++  const resolved=spawnSync(repo,["--language=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8"});
++  expect(resolved.status,`${resolved.signal??""} ${resolved.stderr}`).toBe(0);
+   const program=resolved.stdout.trim();
+   expect(isAbsolute(program)).toBe(true);
+   cargoForComparison=program;
+  }
+- const run=spawnSync(cargoForComparison,["metadata","--format-version=1","--no-deps","--offline","--locked"],{cwd:root,encoding:"utf8",timeout:10000});
+- expect(run.status,run.stderr).toBe(0);
++ const run=spawnSync(cargoForComparison,["metadata","--format-version=1","--no-deps","--offline","--locked"],{cwd:root,encoding:"utf8"});
++ expect(run.status,`${run.signal??""} ${run.stderr}`).toBe(0);
+  return JSON.parse(run.stdout);
+ };
+ 

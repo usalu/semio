@@ -20,6 +20,9 @@ impl<M:RelationshipMutationSource+RelationshipInverseMutation> RelationshipFrame
  fn vector_size(&self,slot:u8)->Option<usize>{match(slot,self.selected){(16,RelationshipSelection::Insert{new_owner:true,..})=>Some(size_of::<OpcOwnerInsertion>()),(17,RelationshipSelection::Insert{new_owner:false,..}|RelationshipSelection::Modify{..}|RelationshipSelection::Remove{last_row:false,..})=>Some(size_of::<OpcOwnerModification>()),(18,RelationshipSelection::Remove{last_row:true,..})=>Some(size_of::<OpcOwnerRemoval>()),(19,RelationshipSelection::Insert{new_owner:false,..})=>Some(size_of::<OpcRelationshipInsertion>()),(20,RelationshipSelection::Modify{..})=>Some(size_of::<OpcRelationshipModification>()),(21,RelationshipSelection::Remove{last_row:false,..})=>Some(size_of::<OpcRelationshipRemoval>()),(22,RelationshipSelection::Insert{new_owner:true,..})=>Some(size_of::<OpcRelationship>()),(23,_)=>Some(size_of::<M>()),_=>None}}
  /// ✅ Reports all required text and vector backing fully staged.
  pub fn ready(&self)->bool{self.slot==24&&!self.closing}
+ /// 📏 Quotes the paid item receipts for the selected producer or final frame.
+ pub fn next_item_demand(&self)->Result<usize,ValueError>{if self.closing{return Err(fault())}if self.ready(){return self.inputs.as_ref().map(|inputs|inputs.values.iter().filter(|value|value.is_some()).count()+2).ok_or_else(fault)}Ok(if (8..16).contains(&self.slot)&&self.needed_text(self.slot-8){2}else{1})}
+
  /// 📏 Quotes one text, vector, or fixed cursor turn from authenticated projections.
  pub fn quote(&self,sources:&RelationshipFrameSources<'_>)->Result<(RetirementDemand,u64),ValueError>{if self.ids!=source_identities(sources){return Err(fault())}let length=if self.slot<8&&self.needed_text(self.slot){Some(self.source(sources,self.slot)?.get().len())}else{None};self.quote_length(length)}
  /// 📏 Quotes from the original mutation and snapshot without creating an alias.

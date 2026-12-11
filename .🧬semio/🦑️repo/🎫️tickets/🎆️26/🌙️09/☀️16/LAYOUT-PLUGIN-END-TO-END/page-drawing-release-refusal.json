@@ -1,0 +1,5 @@
+[
+  {"projection":"valid","owner":"ready","result":"release","cancellations":0},
+  {"projection":"invalid","owner":"busy","result":"yield","cancellations":0},
+  {"projection":"invalid","owner":"ready","result":"refusal","cancellations":1}
+]

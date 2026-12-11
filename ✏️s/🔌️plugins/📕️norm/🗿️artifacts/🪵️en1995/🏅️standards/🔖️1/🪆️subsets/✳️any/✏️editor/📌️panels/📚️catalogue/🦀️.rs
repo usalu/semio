@@ -8,8 +8,8 @@ use semio_ui_locale::Terminology;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
-use semio_s_plugin_norm_app_surface::{spec_trace_table, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable, NormFieldChoice};
-use semio_s_artifact_norm_en1995_schema::spec_trace::TABLE as SPEC_TRACE;
+use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable, NormFieldChoice};
+use semio_s_artifact_norm_en1995_schema::spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_artifact_norm_en1995_schema::checks::timber::{k_mod, parse_service_class, properties_for_class, spacing_minima, strength_class_options, LoadDuration};
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_en1995_model::{FastenerType, StrengthClass, TimberConnection, TimberProduct};
@@ -213,13 +213,20 @@ fn role_table(locale: Locale) -> CatalogueTable {
 
 /// 📚️ Normative reference tables for the timber subject, localized to `locale`.
 pub fn reference_tables(locale: Locale) -> Vec<CatalogueTable> {
-    vec![strength_class_table(locale), k_mod_table(locale), fastener_table(locale), role_table(locale), semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>("EN 1995", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale), spec_trace_table(&SPEC_TRACE)]
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    tables.extend([strength_class_table(locale), k_mod_table(locale), fastener_table(locale), role_table(locale), semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>("EN 1995", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale)]);
+    tables
 }
 //#endregion 📚️Tables
 
 //#region 🔖️Render
-pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: Locale, controller_id: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(locale), locale, controller_id, &semio_plugin::TreeWindows::unhosted())
+pub fn render(examples: Vec<semio_plugin::ExampleSource>, locale: Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>, report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_s_plugin_norm_app_surface::render_catalogue(&examples, &reference_tables(locale), locale, controller_id, windows, report)
+}
+
+pub fn render_with_cases(examples: Vec<semio_plugin::ExampleSource>, locale: Locale, controller_id: &'static str, windows: &semio_plugin::TreeWindows<'_>,
+    rows: &[semio_s_plugin_norm_compliance::design_case::CaseRow], report: Option<semio_s_plugin_norm_app_surface::CatalogueAssessment<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_s_plugin_norm_app_surface::render_catalogue_with_case_browser::<semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>(&examples, &reference_tables(locale), rows, locale, controller_id, windows, report)
 }
 //#endregion 🔖️Render
 

@@ -110,13 +110,18 @@ export function worstImageNeedBytesV1(root:string):number{
 }
 /** 📐️ The capacity the shares of a cache root are taken of: what the caller derived from its home image, and for a root split into shard images (see `🧩️shard`) at least the sum of the declared capacities of all its images. The home image alone (32 GiB, less one workspace) is not the capacity of a root whose lanes and temporaries live in images of their own: judged against it, one lane that legitimately holds half of it is permanent pressure, and every collection evicts the compiled units of the lane that is about to be reused. The pressure of one image is judged by that image (`imageNeedBytes`), what the host can give by the free bytes of the aggregate. */
 export function gcCapacityBytesV1(root:string,capacityBytes:number,measureShards:typeof measureNativeImageShardRootV1=measureNativeImageShardRootV1):number{const shards=measureShards(root);return shards===undefined?capacityBytes:Math.max(capacityBytes,shards.capacityBytes);}
-/** 🔭️ The size of the image a cache root lives in and its free bytes. A root whose volume cannot be read is unknown: it is reported as `unmeasured:true` and, so that no collection starts on a guess, counts as empty and as large as its capacity. */
-export function measureVolumeV1(root:string,capacityBytes:number,measureShards:typeof measureNativeImageShardRootV1=measureNativeImageShardRootV1):VolumeFactsV1{
- const space=nativeFreeSpaceSyncV1(root);
+/** 💽️ The free bytes and capacity of the physical volume holding a path. */
+export function measurePhysicalVolumeV1(path:string,capacityBytes:number):VolumeFactsV1{
+ const space=nativeFreeSpaceSyncV1(path);
  if(space?.totalBytes===undefined)return{volumeBytes:capacityBytes,freeBytes:capacityBytes,unmeasured:true};
- const shards=measureShards(root);
- if(shards!==undefined)return{...nativeImageShardVolumeFactsV1(shards,Math.max(capacityBytes,shards.capacityBytes)),imageNeedBytes:worstImageNeedBytesV1(root)};
  return{volumeBytes:Math.max(1,space.totalBytes),freeBytes:Math.min(space.totalBytes,space.availableBytes)};
+}
+/** 🔭️ The storage available to collection across the cache root and its shards. */
+export function measureVolumeV1(root:string,capacityBytes:number,measureShards:typeof measureNativeImageShardRootV1=measureNativeImageShardRootV1):VolumeFactsV1{
+ const physical=measurePhysicalVolumeV1(root,capacityBytes);
+ if(physical.unmeasured)return physical;
+ const shards=measureShards(root);
+ return shards===undefined?physical:{...nativeImageShardVolumeFactsV1(shards,Math.max(capacityBytes,shards.capacityBytes)),imageNeedBytes:worstImageNeedBytesV1(root)};
 }
 
 /** 📏️ Measures a cache root on disk. `capacityBytes` is the share basis of its parts (the image minus one compile workspace), the pressure comes from the image itself. */

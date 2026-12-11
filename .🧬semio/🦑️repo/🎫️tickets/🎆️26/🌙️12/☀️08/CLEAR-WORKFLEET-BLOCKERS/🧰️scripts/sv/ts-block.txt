@@ -1,0 +1,63 @@
+const directedFile=(root:string):string=>join(bootDirectory(root),"directed-restart.json");
+const handledFile=(root:string):string=>join(bootDirectory(root),"directed-handled.json");
+const directivePollMs=(environment:Readonly<Record<string,string|undefined>>):number=>{const value=Number(environment.SEMIO_FLEET_BOOT_DIRECTIVE_MS);return Number.isFinite(value)&&value>=50?value:5000;};
+
+/** 🛰️ One order to the boot stage of one origin: stop the daemon gracefully (SIGTERM, `drainMs` before the kill) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one; `sequence` only grows, the stage runs a sequence once (it records it in `.cache/f/boot/directed-handled.json` before it stops the daemon) and ignores every sequence it handled. The stage reads this one file itself, so the order works while the daemon, its store guard and its attester are latched.
+ * @see ../🧬️schema/🔣️.json `SupervisorDirective` */
+export type DirectiveV1=Readonly<{version:1;originId:string;by:string;sequence:number;wallMs:number;reason:string;drainMs?:number}>;
+/** 🧾️ The outcome of one order: `stopping` (the stage ended the daemon, `exitCode` is the daemon's own), `restarted` (the new stage process is up), `refused` (the file was not an order for this origin). Its classification is never a watchdog kill: no `loop-blocked-restart.json` is written, so no code digest is refused for it.
+ * @see ../🧬️schema/🔣️.json `DirectedOutcome` */
+export type DirectedOutcomeV1=Readonly<{version:1;originId:string;sequence:number;by:string;state:"stopping"|"restarted"|"refused";classification:"directed-restart"|"refused-directive";pid:number;atMs:number;exitCode:number|null;forced:boolean;reason:string;message:Readonly<{en:string;de:string}>}>;
+export type DirectiveVerdictV1=Readonly<{kind:"idle"}>|Readonly<{kind:"due";directive:DirectiveV1}>|Readonly<{kind:"refused";why:"shape"|"origin"}>;
+const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs"];
+
+/** 🔎️ The verdict on the content of an order file: `idle` when there is none or its sequence was handled, `refused` when it is no closed order (`shape`) or belongs to another origin (`origin`), else `due`. Pure; the Rust twin plays the same fixture.
+ * @see ../🧪️tests/🧫️fixtures/🔣️.json `directive` */
+export function directiveVerdictV1(value:unknown,originId:string,handled:number):DirectiveVerdictV1{
+ if(value===undefined)return {kind:"idle"};
+ if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
+ const found=value as Record<string,unknown>,count=(item:unknown,low:number,high:number):boolean=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
+ if(Object.keys(found).some(key=>!directiveKeys.includes(key))||found.version!==1||typeof found.originId!=="string"||typeof found.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)||!count(found.sequence,1,Number.MAX_SAFE_INTEGER)||!count(found.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof found.reason!=="string"||found.reason.length>500||(found.drainMs!==undefined&&!count(found.drainMs,1000,300_000)))return {kind:"refused",why:"shape"};
+ if(found.originId!==originId)return {kind:"refused",why:"origin"};
+ return (found.sequence as number)<=handled?{kind:"idle"}:{kind:"due",directive:found as unknown as DirectiveV1};
+}
+
+/** 🗣️ The bilingual words of one outcome. */
+export function directedMessageV1(state:DirectedOutcomeV1["state"],sequence:number,by:string,why?:string):Readonly<{en:string;de:string}>{
+ if(state==="refused")return {en:`The boot stage ignores the order of ${by}: ${why==="origin"?"it names another origin":"it is not a closed order"}`,de:`Die Boot-Stufe ignoriert den Auftrag von ${by}: ${why==="origin"?"er nennt einen anderen Ursprung":"er ist kein geschlossener Auftrag"}`};
+ if(state==="restarted")return {en:`The boot stage restarted after the directed restart ${sequence} of ${by}`,de:`Die Boot-Stufe wurde nach dem angewiesenen Neustart ${sequence} von ${by} neu gestartet`};
+ return {en:`The boot stage stopped the daemon on the directed restart ${sequence} of ${by} and exits for its respawn (not a watchdog kill)`,de:`Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart ${sequence} von ${by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)`};
+}
+
+const originOf=(root:string):Readonly<{originId:string;store:string}>|undefined=>{const machine=readJson(join(root,".cache","f","machine.json")) as {originId?:unknown;storeRoot?:unknown}|undefined;return typeof machine?.originId==="string"&&typeof machine.storeRoot==="string"?{originId:machine.originId,store:machine.storeRoot}:undefined;};
+const handledSequence=(root:string):number=>{const value=readJson(handledFile(root)) as {sequence?:unknown}|undefined;return typeof value?.sequence==="number"&&Number.isInteger(value.sequence)&&value.sequence>=0?value.sequence:0;};
+
+/** 📣️ Records one outcome locally (`.cache/f/boot/directed-restart.json`) and publishes it into the origin folder of the store (`supervisor-outcome.json`), bounded by `storeMs`; never throws. */
+async function publishDirected(root:string,outcome:DirectedOutcomeV1,storeMs:number):Promise<void>{
+ const body=JSON.stringify(outcome);
+ try{writeAtomic(directedFile(root),body);}catch{}
+ const where=originOf(root);
+ if(where===undefined)return;
+ try{
+  const directory=join(where.store,"v1","origins",where.originId),temporary=join(directory,`.supervisor-outcome.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
+  await timed((async()=>{try{await writeFile(temporary,body);await rename(temporary,join(directory,"supervisor-outcome.json"));}catch(error){await rm(temporary,{force:true}).catch(()=>{});throw error;}})(),storeMs);
+ }catch{}
+}
+
+async function readDirective(root:string,storeMs:number):Promise<Readonly<{verdict:DirectiveVerdictV1;digest:string;by:string;sequence:number}>|undefined>{
+ const where=originOf(root);
+ if(where===undefined)return undefined;
+ let raw:string;
+ try{raw=await timed(readFile(join(where.store,"v1","origins",where.originId,"supervisor-restart.json"),"utf8"),storeMs);}catch{return undefined;}
+ let value:unknown=null;
+ try{value=JSON.parse(raw);}catch{}
+ const verdict=directiveVerdictV1(value,where.originId,handledSequence(root)),found=(typeof value==="object"&&value!==null?value:{}) as {by?:unknown;sequence?:unknown};
+ return {verdict,digest:sha(raw),by:typeof found.by==="string"&&/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)?found.by:"unknown",sequence:typeof found.sequence==="number"&&Number.isInteger(found.sequence)?found.sequence:0};
+}
+
+async function confirmDirected(root:string,storeMs:number):Promise<void>{
+ const earlier=readJson(directedFile(root)) as DirectedOutcomeV1|undefined;
+ if(earlier?.state!=="stopping"||earlier.pid===process.pid)return;
+ await publishDirected(root,{...earlier,state:"restarted",pid:process.pid,atMs:Date.now(),message:directedMessageV1("restarted",earlier.sequence,earlier.by)},storeMs);
+}
+

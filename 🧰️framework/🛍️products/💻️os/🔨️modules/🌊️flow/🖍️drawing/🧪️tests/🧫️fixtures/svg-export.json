@@ -1,0 +1,6 @@
+{
+  "points": [[0, 1.5], [10, 1.5], [-2, 4]],
+  "expectedSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><path d=\"M 0 1.5 L 10 1.5 L -2 4\" fill=\"none\"/></svg>",
+  "allSegmentsSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><path d=\"M 0 1.5 L 10 1.5 Q 12 4 10 8 C 8 9 2 9 0 8 A 3 2 0.25 1 0 0 1.5 Z\" fill=\"none\"/></svg>",
+  "largePointCount": 10000
+}

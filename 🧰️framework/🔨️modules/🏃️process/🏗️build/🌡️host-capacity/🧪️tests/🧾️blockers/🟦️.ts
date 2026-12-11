@@ -14,6 +14,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 import upgradeFixture from "../🔼️upgrade/🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import waiting from "./🧫️fixtures/⏳️waiting.json";
+import pressureWait from "./🧫️fixtures/pressure-wait.json";
 import laneWait from "./🧫️fixtures/lane-wait.json";
 import waitLines from "./🧫️fixtures/wait-lines.json";
 import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
@@ -82,7 +83,7 @@ function arithmetic(){
   const oracle=database.query("select ?1 - ?2 - ?3 - ?4 as adjustment, ?4 - ?5 as spare").get(row.available,row.floor,row.held,row.headroom,row.ahead) as {adjustment:number;spare:number};
   expect(oracle.adjustment).toBe(row.budgetAdjustment);
   const decisions=[{id:"ahead00000000001",verdict:"admit",jobs:1,reservedMegabytes:row.ahead,reason:"fits"},{id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"memory"}] as const;
-  const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,headroomMegabytes:row.headroom,binding,loadRoom:null,reachableMegabytes:Number.MAX_SAFE_INTEGER,decisions};
+  const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,admissionAvailableMegabytes:row.available,headroomMegabytes:row.headroom,binding,loadRoom:null,reachableMegabytes:Number.MAX_SAFE_INTEGER,decisions};
   for(const [language,spareLabel,budgetLabel] of [["en","MB spare","MB unavailable under the managed budget"],["de","MB frei","MB im verwalteten Budget nicht verfügbar"]] as const){
    const line=hostWaitingLineV1(language,request,machine(row.available),evaluation,0,1,policy,[],[{request,pid:process.pid,startMs:1,arrivedAtMs:now}],now);
    expect(line).toContain(oracle.spare+" "+spareLabel);
@@ -90,6 +91,32 @@ function arithmetic(){
    else expect(line).not.toContain(budgetLabel);
   }
  }}finally{database.close();}
+}
+
+function pressureArithmetic(){
+ const {host:sample,memory,floor,held,cases}=pressureWait;
+ const measured=machine(sample.availableMegabytes);
+ const host:HostSampleV1={...measured,compressedMegabytes:sample.compressedMegabytes,swapUsedMegabytes:sample.swapUsedMegabytes};
+ const configured=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,...memory}});
+ const database=new Database(":memory:"),request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1};
+ try{
+  const oracle=database.query("select ?1-?2-cast(?3/2 as integer) as available");
+  const withLane=readHostCapacityPolicyV1({...configured,lightLane:pressureWait.lightLane});
+  const result=evaluateHostCapacityV1(withLane,host,[],[{request,pid:1,startMs:1,arrivedAtMs:0}],1000);
+  expect(result.admissionAvailableMegabytes).toBe(pressureWait.admissionAvailableWithLane);
+  for(const row of cases){
+   const {available}=oracle.get(sample.availableMegabytes,sample.compressedMegabytes,sample.swapUsedMegabytes) as {available:number};
+   expect(available).toBe(row.available);
+   expect(available-floor-held-row.headroom).toBe(row.budget);
+   const evaluation={floorMegabytes:floor,unrealizedMegabytes:held,admissionAvailableMegabytes:row.available,headroomMegabytes:row.headroom,binding:row.binding as "available"|"budget",loadRoom:null,reachableMegabytes:9000,decisions:[{id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"memory"}] as const};
+   for(const [language,label,budget] of [["en","available","unavailable under the managed budget"],["de","verfügbar","im verwalteten Budget nicht verfügbar"]] as const){
+    const line=hostWaitingLineV1(language,request,host,evaluation,0,1,configured,[],[{request,pid:1,startMs:1,arrivedAtMs:0}],1000);
+    expect(line).toContain(`${available} MB ${label}`);
+    if(row.budget)expect(line).toContain(`${row.budget} MB ${budget}`);
+    else expect(line).not.toContain(budget);
+   }
+  }
+ }finally{database.close();}
 }
 
 function printableLabel(){
@@ -102,7 +129,7 @@ function printableLabel(){
 
 function effectiveLaneWait(){
  const request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2048,perJobMegabytes:0,cpuPerJob:1},now=Date.now();
- const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,headroomMegabytes:4096,binding:"available" as const,loadRoom:null,reachableMegabytes:8192,decisions:[{id:request.id,verdict:"admit" as const,jobs:1,reservedMegabytes:2048,reason:"fits" as const}]};
+ const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,admissionAvailableMegabytes:6144,headroomMegabytes:4096,binding:"available" as const,loadRoom:null,reachableMegabytes:8192,decisions:[{id:request.id,verdict:"admit" as const,jobs:1,reservedMegabytes:2048,reason:"fits" as const}]};
  const oracle=new Database(":memory:");const reason=(oracle.query("select json_extract(?1, '$.effectiveReason') as reason").get(JSON.stringify(laneWait)) as {reason:string}).reason;oracle.close();expect(reason).toBe("occupied");
  for(const language of ["en","de"] as const){let facts:unknown;const line=hostWaitingLineV1(language,request,machine(6144),evaluation,1,0,policy,[],[{request,pid:process.pid,startMs:1,arrivedAtMs:now}],now,value=>{facts=value;},laneWait.effectiveReason as "occupied");expect(line).toContain(laneWait[language]);expect(line).not.toContain("undefined");expect(facts).toMatchObject({reason:laneWait.effectiveReason});expect(isHostCapacityV1("WaitProgress",facts)).toBe(true);}
 }
@@ -125,7 +152,7 @@ function waitingLineCorpus(){
 const run=(...bodies:(()=>unknown)[])=>async()=>{try{for(const body of bodies)await body();}catch(error){throw Object.assign(new Error(String((error as Error)?.stack??error)),{name:"AssertionError"});}finally{sweep();}return{projection:true};};
 
 export default defineTestAdapter({implementation:"typescript",scenarios:{
- "the-door-names-the-runs-that-hold-the-memory":{subject:run(storedWorlds,atTheDoor,arithmetic,printableLabel)},
+ "the-door-names-the-runs-that-hold-the-memory":{subject:run(storedWorlds,atTheDoor,arithmetic,pressureArithmetic,printableLabel)},
  "the-memory-deadline-names-its-holder":{subject:run(pastTheDeadline)},
  "a-growing-run-names-what-it-waits-for":{subject:run(growing)},
  "the-host-itself-holds-it-back":{subject:run(hostItself,effectiveLaneWait,waitingLineCorpus)},

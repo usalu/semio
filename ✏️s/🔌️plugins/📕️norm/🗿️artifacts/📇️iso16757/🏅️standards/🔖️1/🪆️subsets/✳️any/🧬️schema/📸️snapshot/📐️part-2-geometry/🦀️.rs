@@ -8,6 +8,10 @@ pub mod solid;
 #[path = "📦️space-envelopes/🦀️.rs"]
 pub mod space_envelopes;
 
+#[path = "🔏️shape-fingerprint/🦀️.rs"]
+mod shape_identity;
+pub use shape_identity::{shape_fingerprint, ShapeFingerprintError};
+
 /// 📐️ Space classification per Part 2 §5.3.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -184,5 +188,87 @@ impl GeometryCatalogue {
             PrimitiveKind { id: "cylinder".into(), parameters: vec!["radius".into(), "height".into()] },
             PrimitiveKind { id: "sphere".into(), parameters: vec!["radius".into()] },
         ]
+    }
+}
+
+/// 🚧️ A geometry occurrence count can be incomplete when traversal cannot safely finish.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OccurrenceCountError { MissingGeometry(String), MissingShape(String), CyclicReference(String), WorkLimit, Cancelled }
+
+/// 👁️ A referenced geometry object or one node of its expanded shape.
+pub enum ShapeVisit<'a> { Object(&'a str, &'a GeometryObject), Node(&'a GeometryNode) }
+
+/// 🚶️ Visits every referenced occurrence in order with bounded work and cycle detection.
+pub fn visit_shape<'a, E: From<OccurrenceCountError>>(
+    catalogue: &'a GeometryCatalogue, geometry_id: &'a str, max_nodes: usize,
+    mut progress: impl FnMut(usize) -> bool, mut visit: impl FnMut(ShapeVisit<'a>) -> Result<(), E>,
+) -> Result<(), E> {
+    enum Task<'a> { Object(&'a str), Leave(&'a str), Node(&'a GeometryNode) }
+    let mut stack = vec![Task::Object(geometry_id)];
+    let mut active = std::collections::HashSet::new();
+    let mut nodes = 0usize;
+    while let Some(task) = stack.pop() {
+        match task {
+            Task::Leave(id) => { active.remove(id); }
+            Task::Object(id) => {
+                if !active.insert(id) { return Err(OccurrenceCountError::CyclicReference(id.into()).into()); }
+                let object = catalogue.objects.get(id).ok_or_else(|| E::from(OccurrenceCountError::MissingGeometry(id.into())))?;
+                let shape = object.shape.as_ref().ok_or_else(|| E::from(OccurrenceCountError::MissingShape(id.into())))?;
+                visit(ShapeVisit::Object(id, object))?;
+                stack.push(Task::Leave(id)); stack.push(Task::Node(shape));
+            }
+            Task::Node(node) => {
+                if nodes >= max_nodes { return Err(OccurrenceCountError::WorkLimit.into()); }
+                nodes += 1;
+                if !progress(nodes) { return Err(OccurrenceCountError::Cancelled.into()); }
+                visit(ShapeVisit::Node(node))?;
+                match node {
+                    GeometryNode::Primitive { .. } => {},
+                    GeometryNode::Transform { child, .. } => stack.push(Task::Node(child)),
+                    GeometryNode::Boolean { children, .. } => {
+                        if children.len() > max_nodes.saturating_sub(nodes) || stack.len().saturating_add(children.len()) > max_nodes.saturating_mul(2) { return Err(OccurrenceCountError::WorkLimit.into()); }
+                        stack.extend(children.iter().rev().map(Task::Node));
+                    }
+                    GeometryNode::Reference { geometry_id } => stack.push(Task::Object(geometry_id)),
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 🔢️ A Type 5 count requires resolved supported static solids and unions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Type5CountError { Traversal(OccurrenceCountError), Unresolved, Unsupported }
+impl From<OccurrenceCountError> for Type5CountError { fn from(value: OccurrenceCountError) -> Self { Self::Traversal(value) } }
+
+/// 📏️ Counts supported geometric elements in a resolved Type 5 shape.
+pub fn count_type5_elements(catalogue: &GeometryCatalogue, geometry_id: &str, max_nodes: usize, progress: impl FnMut(usize) -> bool) -> Result<usize, Type5CountError> {
+    let mut count = 0usize;
+    visit_shape(catalogue, geometry_id, max_nodes, progress, |event| {
+        match event {
+            ShapeVisit::Object(_, object) if !object.parameter_bindings.is_empty() => return Err(Type5CountError::Unresolved),
+            ShapeVisit::Node(GeometryNode::Primitive { kind, parameters }) => {
+                let required: &[&str] = match kind.as_str() { "box" => &["width", "height", "depth"], "cylinder" => &["radius", "height"], "sphere" => &["radius"], _ => return Err(Type5CountError::Unsupported) };
+                if parameters.len() != required.len() || required.iter().any(|key| !parameters.get(*key).is_some_and(|v| v.is_finite() && *v > 0.0)) { return Err(Type5CountError::Unsupported); }
+                count = count.checked_add(1).ok_or(OccurrenceCountError::WorkLimit)?;
+            }
+            ShapeVisit::Node(GeometryNode::Transform { translation, rotation_deg, .. }) if translation.iter().chain(rotation_deg).any(|value| !value.is_finite()) => return Err(Type5CountError::Unsupported),
+            ShapeVisit::Node(GeometryNode::Boolean { operator, children }) if *operator != BooleanOperator::Union || children.is_empty() => return Err(Type5CountError::Unsupported),
+            _ => {},
+        }
+        Ok(())
+    })?;
+    Ok(count)
+}
+
+#[cfg(test)]
+mod occurrence_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_missing_geometry() {
+        let catalogue = GeometryCatalogue::default();
+        assert!(matches!(count_type5_elements(&catalogue, "missing", 10, |_| true), Err(Type5CountError::Traversal(OccurrenceCountError::MissingGeometry(_)))));
     }
 }

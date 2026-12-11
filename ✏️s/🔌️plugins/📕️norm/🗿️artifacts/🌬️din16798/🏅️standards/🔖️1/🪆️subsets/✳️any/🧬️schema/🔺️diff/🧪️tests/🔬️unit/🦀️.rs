@@ -25,3 +25,15 @@ fn midway() -> Din16798Snapshot {
     other
 }
 
+
+#[test]
+fn optional_record_patches_remain_independent_when_absorbed() {
+    use protocol::list_delta::RowPatch;
+    let mut patch = Din16798ZonePatch { clear_unoccupied_ventilation: Some(true), ..Default::default() };
+    patch.absorb(Din16798ZonePatch { clear_hourly_comfort: Some(true), ..Default::default() });
+    assert_eq!(patch.clear_unoccupied_ventilation, Some(true));
+    assert_eq!(patch.clear_hourly_comfort, Some(true));
+    let inverse = patch.inverse(&semio_s_artifact_norm_din16798_model::ZoneDocument::default());
+    assert_eq!(inverse.clear_unoccupied_ventilation, Some(true));
+    assert_eq!(inverse.clear_hourly_comfort, Some(true));
+}

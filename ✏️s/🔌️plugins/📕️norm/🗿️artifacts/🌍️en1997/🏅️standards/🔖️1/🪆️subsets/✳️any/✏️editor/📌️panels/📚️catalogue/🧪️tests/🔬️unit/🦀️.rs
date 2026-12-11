@@ -25,6 +25,7 @@ fn renders_reference_tables_with_examples() {
         semio_ui_locale::Locale::En,
         "norm.catalogue",
         &semio_plugin::TreeWindows::unhosted(),
+        None,
     )
     .expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");

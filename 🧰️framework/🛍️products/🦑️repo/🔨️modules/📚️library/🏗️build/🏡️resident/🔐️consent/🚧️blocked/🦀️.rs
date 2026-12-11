@@ -1,300 +1,210 @@
-//! 🚧️ The consent door of the native entry: a bounded read of one file of the protected checkout plus a write below `.cache`, run by a throwaway shell that has the access of the door, ends within a bound with `ok`, `denied` (EPERM) or `timeout` (a consent dialog parks the call and nothing ends it); a blocked door ends with the typed fault `consent-blocked` in English and German that names the binary to give the consent to and the one step to take. The same vectors as the TypeScript door (`../🧪️tests/🚧️consent-blocked/🔣️.json`) pin both.
-//! @see ./🧬️schema/🔣️.json the policy, the verdict and the fault
-//! @see ./📖️texts/🔣️.json the six messages of the fault (the TypeScript suite pins them equal to the shared catalog)
-use serde_json::Value;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::{env, fs, thread};
 
-const CATALOG: &str = include_str!("📖️texts/🔣️.json");
-const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+const TEXTS: &str = include_str!("📖️texts/🔣️.json");
 
-fn policy() -> Value { serde_json::from_str::<Value>(SCHEMA).expect("consent door schema")["definitions"]["Policy"]["const"].clone() }
+/// 🚧️ The exit code of a process that macOS keeps from its checkout (schema `Policy.exit`).
+pub const EXIT: i32 = 4;
+/// ⏱️ The seconds a probe waits for an answer before it names a waiting consent dialog (schema `Policy.timeoutSeconds`).
+pub const TIMEOUT_SECONDS: u64 = 3;
+const PROTECTED: [&str; 3] = ["Documents", "Desktop", "Downloads"];
 
-/// 🧭️ What the probe found, in the words of the listing probes: nothing to ask (`Unprotected`), access (`Ok`), a refusal (`Denied`) or a call that never returned (`Waiting`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum State { Unprotected, Ok, Denied, Waiting }
+/// 🪪️ Whether the launcher that asks is the one the consent was given to: its bytes are those the marker of the checkout names (`Same`), another build (`Changed`), or never proved here (`Unknown`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Identity { Same, Changed, Unknown }
 
-/// 🧭️ Why a door is blocked: the system answered EPERM, or the call did not return within the bound.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cause { Denied, Timeout }
+/// 🔬️ What the probe of a checkout answered: it passed, macOS refused it (`EPERM`), or nothing answered in time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome { Passed, Denied, Timeout }
 
-/// 🔎️ What the probe found: the state, the protected folder, and for a blocked door the cause, the part that was refused or hung and its place.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Verdict { pub state: State, pub folder: String, pub cause: Option<Cause>, pub step: Option<&'static str>, pub place: Option<String> }
+/// 📍️ The probe of a checkout: the step it reached (`start`, `read` or `write`), its outcome and the place it stopped at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Probe { pub step: &'static str, pub outcome: Outcome, pub place: String }
 
-/// 🙋️ The typed fault `consent-blocked`: the data of the refusal and its texts in both languages (exit status 4).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fault { pub door: String, pub cause: Cause, pub step: &'static str, pub folder: String, pub root: PathBuf, pub place: String, pub binary: PathBuf, pub identity: String, pub en: String, pub de: String, pub user_step_en: String, pub user_step_de: String }
-
-fn verdict(state: State, folder: &str) -> Verdict { Verdict { state, folder: folder.into(), cause: None, step: None, place: None } }
-
-fn blocked(cause: Cause, step: &'static str, root: &Path, folder: &str) -> Verdict {
-    let policy = policy();
-    let place = match step {
-        "read" => root.join(policy["readFile"].as_str().unwrap()),
-        "write" => root.join(policy["writeDirectory"].as_str().unwrap()),
-        _ => root.to_path_buf(),
-    };
-    Verdict { state: if cause == Cause::Denied { State::Denied } else { State::Waiting }, folder: folder.into(), cause: Some(cause), step: Some(step), place: Some(place.to_string_lossy().into_owned()) }
-}
-
-/// 🧭️ The protected folder a checkout lies below on macOS (`Documents`, `Desktop`, `Downloads`), nothing everywhere else.
-pub fn protected_folder(root: &Path, home: &Path, macos: bool) -> Option<&'static str> {
-    if !macos || !root.is_absolute() { return None; }
-    let first = root.strip_prefix(home).ok()?.components().next()?.as_os_str().to_str()?.to_owned();
-    ["Documents", "Desktop", "Downloads"].into_iter().find(|folder| *folder == first)
-}
-
-/// 🔬️ Judges what the probe reported: an EPERM of the read or of the write is `Denied` (the answer of the consent), everything else is no access problem.
-pub fn judge(read: &str, write: &str, root: &Path, folder: &str) -> Verdict {
-    for (step, code) in [("read", read), ("write", write)] {
-        if code == "EPERM" { return blocked(Cause::Denied, step, root, folder); }
-    }
-    verdict(State::Ok, folder)
-}
-
-/// ⏳️ The verdict of a probe that did not finish within the bound, naming the last part it announced.
-pub fn timeout_verdict(announced: &[&str], root: &Path, folder: &str) -> Verdict {
-    let step = match announced.last() { Some(&"read") => "read", Some(&"write") => "write", _ => "start" };
-    blocked(Cause::Timeout, step, root, folder)
-}
-
-/// 🪪️ The binary macOS judges the consent for: a generation directory (`.../semio/repo/g/<hash>/repo`) changes with every install and the consent of an ad-hoc signed binary is bound to its code directory hash, so the stable public entry is named instead; every other path is its own binary.
-pub fn responsible_binary(executable: &Path, home: &Path) -> PathBuf {
-    let parts: Vec<&str> = executable.components().filter_map(|part| part.as_os_str().to_str()).collect();
-    let [.., semio, repo, generation, hash, file] = parts.as_slice() else { return executable.to_path_buf(); };
-    let hashed = hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
-    let named = matches!(*file, "repo" | "repo.exe");
-    if *semio == "semio" && *repo == "repo" && *generation == "g" && hashed && named {
-        policy()["publicEntry"].as_array().unwrap().iter().fold(home.to_path_buf(), |path, part| path.join(part.as_str().unwrap()))
-    } else { executable.to_path_buf() }
-}
-
-fn say(key: &str, language: &str, fields: &[(&str, String)]) -> String {
-    let catalog: Value = serde_json::from_str(CATALOG).expect("build text catalog");
-    let mut text = catalog["messages"][key][language].as_str().unwrap_or_default().to_owned();
-    for (name, value) in fields { text = text.replace(&format!("{{{name}}}"), value); }
-    text
-}
-
-/// 🙋️ The typed fault of a blocked verdict, with the text and the one user step in English and German; `None` for a verdict that is not blocked.
-pub fn fault(verdict: &Verdict, root: &Path, binary: &Path, door: &str, identity: &str, timeout_milliseconds: u64) -> Option<Fault> {
-    let (cause, step) = (verdict.cause?, verdict.step.unwrap_or("start"));
-    let key = if cause == Cause::Denied { "resident.consent-blocked-denied" } else { "resident.consent-blocked-timeout" };
-    let place = verdict.place.clone().unwrap_or_else(|| root.to_string_lossy().into_owned());
-    let text = |name: &str, language: &str| {
-        let part = say(&format!("resident.consent-blocked-part-{step}"), language, &[]);
-        say(name, language, &[("binary", binary.to_string_lossy().into_owned()), ("folder", verdict.folder.clone()), ("root", root.to_string_lossy().into_owned()), ("place", place.clone()), ("door", door.into()), ("seconds", timeout_milliseconds.div_ceil(1000).to_string()), ("step", part)])
-    };
-    Some(Fault { door: door.into(), cause, step, folder: verdict.folder.clone(), root: root.to_path_buf(), place: place.clone(), binary: binary.to_path_buf(), identity: identity.into(), en: text(key, "en"), de: text(key, "de"), user_step_en: text("resident.consent-blocked-step", "en"), user_step_de: text("resident.consent-blocked-step", "de") })
+/// 🚧️ The typed fault `consent-blocked` of a door (schema `Fault`), in English and German.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fault {
+    pub door: String, pub cause: &'static str, pub step: &'static str, pub folder: String, pub root: String, pub place: String,
+    pub binary: String, pub identity: Identity, pub at_ms: u64, pub en: String, pub de: String, pub user_step_en: String, pub user_step_de: String,
 }
 
 impl Fault {
-    /// 🗣️ The refusal as one line in both languages, the way the entry prints it (no language is assumed).
+    /// 🗣️ The one line the door prints: English and German, the way every line of the build speaks.
     pub fn line(&self) -> String { format!("{} / {}", self.en, self.de) }
 }
 
-fn script() -> String {
-    let policy = policy();
-    let (file, bytes, directory, name) = (policy["readFile"].as_str().unwrap(), policy["readBytes"].as_u64().unwrap(), policy["writeDirectory"].as_str().unwrap(), policy["writeName"].as_str().unwrap());
-    format!(
-        "r=\"$1/{file}\"; d=\"$1/{directory}\"; f=\"$d/{name}-$$\"; echo at:read\n\
-         e=$(head -c {bytes} -- \"$r\" 2>&1 >/dev/null); s=$?\n\
-         if [ $s -eq 0 ]; then rs=ok; else case \"$e\" in *\"Operation not permitted\"*) rs=EPERM;; *\"No such file\"*) rs=ENOENT;; *\"ermission denied\"*) rs=EACCES;; *) rs=EUNKNOWN;; esac; fi\n\
-         echo at:write\n\
-         e=$(mkdir -p -- \"$d\" 2>&1 && {{ : > \"$f\"; }} 2>&1); s=$?\n\
-         rm -f -- \"$f\" 2>/dev/null\n\
-         if [ $s -eq 0 ]; then ws=ok; else case \"$e\" in *\"Operation not permitted\"*) ws=EPERM;; *\"No such file\"*) ws=ENOENT;; *\"ermission denied\"*) ws=EACCES;; *) ws=EUNKNOWN;; esac; fi\n\
-         echo done:$rs:$ws\n"
-    )
+/// 🧭️ The root a door guards: the one the caller selected, else the one `discover` finds from the working directory.
+pub fn gate_root(root: Option<PathBuf>, discover: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> { root.or_else(discover) }
+
+/// 📁️ The protected folder a root lies below (`Documents`, `Desktop`, `Downloads`), `None` off macOS, for relative or foreign roots and for the home folder itself.
+pub fn protected_folder(root: &Path, home: &Path, macos: bool) -> Option<&'static str> {
+    if !macos || !root.is_absolute() { return None; }
+    let first = root.strip_prefix(home).ok()?.components().next()?.as_os_str().to_str()?;
+    PROTECTED.into_iter().find(|name| *name == first)
 }
 
-fn run(shell: &str, text: &str, root: &Path, folder: &str, timeout: Duration) -> Verdict {
-    let Ok(mut child) = Command::new(shell).args(["-c", text, "sh"]).arg(root).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return verdict(State::Ok, folder); };
-    let Some(output) = child.stdout.take() else { return verdict(State::Ok, folder); };
-    let (sender, receiver) = mpsc::channel::<String>();
-    std::thread::spawn(move || { for line in BufReader::new(output).lines().map_while(Result::ok) { if sender.send(line).is_err() { break; } } });
-    let (deadline, mut announced) = (Instant::now() + timeout, Vec::<String>::new());
-    loop {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        match receiver.recv_timeout(remaining) {
-            Ok(line) => {
-                if let Some(step) = line.strip_prefix("at:") { announced.push(step.to_owned()); }
-                else if let Some(rest) = line.strip_prefix("done:") {
-                    let _ = child.wait();
-                    let (read, write) = rest.split_once(':').unwrap_or(("ok", "ok"));
-                    return judge(read, write, root, folder);
-                }
-            }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                let _ = child.kill();
-                drop(child);
-                let steps: Vec<&str> = announced.iter().map(String::as_str).collect();
-                return timeout_verdict(&steps, root, folder);
-            }
-            Err(mpsc::RecvTimeoutError::Disconnected) => { let _ = child.wait(); return verdict(State::Ok, folder); }
+fn message(key: &str, language: &str, values: &[(&str, &str)]) -> String {
+    let head = TEXTS.find(&format!("\"resident.consent-blocked-{key}\"")).expect("catalog key");
+    let from = head + TEXTS[head..].find(&format!("\"{language}\": \"")).expect("catalog language") + language.len() + 5;
+    let (mut text, mut escaped) = (String::new(), false);
+    for character in TEXTS[from..].chars() {
+        match (escaped, character) {
+            (true, 'n') => { text.push('\n'); escaped = false; }
+            (true, other) => { text.push(other); escaped = false; }
+            (false, '\\') => escaped = true,
+            (false, '"') => break,
+            (false, other) => text.push(other),
         }
     }
+    values.iter().fold(text, |text, (name, value)| text.replace(&format!("{{{name}}}"), value))
 }
 
-/// 🚪️ Probes the checkout the way the work reads and writes it and never blocks: a throwaway shell reads the first bytes of one file and writes below `.cache`; an EPERM is `Denied`, a shell that has not answered within the bound is `Timeout` (it is killed and never awaited, it may stay parked until the dialog is answered), a shell that cannot start proves nothing and is `Ok`; a checkout that needs no consent is not touched.
-pub fn probe(root: &Path, home: &Path, macos: bool, timeout: Duration) -> Verdict {
-    match protected_folder(root, home, macos) {
-        None => verdict(State::Unprotected, ""),
-        Some(folder) => run("/bin/sh", &script(), root, folder, timeout),
+/// 🚪️ The fault of a door that macOS keeps from `root`, or `None` when nothing blocks it: pure, the probe is given.
+/// @see ./🧬️schema/🔣️.json
+pub fn decide(root: &Path, home: &Path, macos: bool, door: &str, binary: &str, identity: Identity, at_ms: u64, probe: &Probe) -> Option<Fault> {
+    let folder = protected_folder(root, home, macos)?;
+    let (cause, seconds) = match probe.outcome { Outcome::Passed => return None, Outcome::Denied => ("denied", ""), Outcome::Timeout => ("timeout", "3") };
+    let root_text = root.to_string_lossy();
+    let say = |language: &str| {
+        let part = message(&format!("part-{}", probe.step), language, &[]);
+        message(cause, language, &[("binary", binary), ("folder", folder), ("place", probe.place.as_str()), ("root", root_text.as_ref()), ("door", door), ("seconds", seconds), ("step", part.as_str())])
+    };
+    let user = |language: &str| message("step", language, &[("folder", folder), ("binary", binary)]);
+    let (en, de) = (say("en"), say("de"));
+    Some(Fault { door: door.into(), cause, step: probe.step, folder: folder.into(), root: root_text.into_owned(), place: probe.place.clone(), binary: binary.into(), identity, at_ms, en, de, user_step_en: user("en"), user_step_de: user("de") })
+}
+
+/// 🔬️ Probes a root with the identity of this process: the metadata of the root, then one entry of its listing; `EPERM` is denied, no answer within `TIMEOUT_SECONDS` is a timeout, every other error passes.
+pub fn probe(root: &Path) -> Probe {
+    let (sender, receiver) = mpsc::channel();
+    let reached = Arc::new(AtomicU8::new(0));
+    let (path, mark) = (root.to_path_buf(), Arc::clone(&reached));
+    thread::spawn(move || {
+        let answer = fs::metadata(&path).and_then(|_| { mark.store(1, Ordering::SeqCst); fs::read_dir(&path).map(|mut entries| { entries.next(); }) });
+        let _ = sender.send(answer.err().and_then(|error| error.raw_os_error()) == Some(1));
+    });
+    let step = |reached: &AtomicU8| if reached.load(Ordering::SeqCst) == 0 { "start" } else { "read" };
+    let outcome = match receiver.recv_timeout(Duration::from_secs(TIMEOUT_SECONDS)) { Ok(true) => Outcome::Denied, Ok(false) => Outcome::Passed, Err(_) => Outcome::Timeout };
+    Probe { step: step(&reached), outcome, place: root.to_string_lossy().into_owned() }
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut state: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    let mut padded = data.to_vec();
+    padded.push(0x80);
+    while padded.len() % 64 != 56 { padded.push(0); }
+    padded.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
+    for block in padded.chunks(64) {
+        let mut w = [0u32; 64];
+        for (index, word) in block.chunks(4).enumerate() { w[index] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]); }
+        for index in 16..64 {
+            let (a, b) = (w[index - 15], w[index - 2]);
+            w[index] = w[index - 16].wrapping_add(a.rotate_right(7) ^ a.rotate_right(18) ^ (a >> 3)).wrapping_add(w[index - 7]).wrapping_add(b.rotate_right(17) ^ b.rotate_right(19) ^ (b >> 10));
+        }
+        let mut v = state;
+        for index in 0..64 {
+            let t1 = v[7].wrapping_add(v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25)).wrapping_add((v[4] & v[5]) ^ (!v[4] & v[6])).wrapping_add(K[index]).wrapping_add(w[index]);
+            let t2 = (v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22)).wrapping_add((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
+            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+        }
+        for (slot, value) in state.iter_mut().zip(v) { *slot = slot.wrapping_add(value); }
+    }
+    state.iter().map(|word| format!("{word:08x}")).collect()
+}
+
+/// 🪪️ What the launcher marker of a checkout says about the launcher file as it is now (the same reading as `launcherStateV1` of the consent module): the marker lies in `<home>/Library/Application Support/semio/access/<first 12 hex of sha-256 of the root>/launcher.json`.
+pub fn launcher_identity(root: &Path, home: &Path, data_home: Option<&Path>) -> Identity {
+    let access = home.join("Library/Application Support/semio/access").join(&sha256_hex(root.to_string_lossy().as_bytes())[..12]);
+    let launcher = data_home.map_or_else(|| home.join(".local/share"), Path::to_path_buf).join("semio/launcher/bin/repo");
+    let (Ok(marker), Ok(bytes)) = (fs::read_to_string(access.join("launcher.json")), fs::read(launcher)) else { return Identity::Unknown };
+    let field = |name: &str| marker.split(&format!("\"{name}\":\"")).nth(1).and_then(|rest| rest.split('"').next()).map(str::to_owned);
+    match (field("sha256"), field("root")) {
+        (Some(digest), Some(owner)) if owner == root.to_string_lossy() => if digest == sha256_hex(&bytes) { Identity::Same } else { Identity::Changed },
+        _ => Identity::Unknown,
     }
 }
 
-/// 🕰️ The bound of the probe: the environment value when it is a whole number of at least 50 ms, else the schema's.
-pub fn window(environment: Option<&str>) -> Duration {
-    let policy = policy();
-    let value = environment.and_then(|text| text.parse::<u64>().ok()).filter(|value| *value >= 50).unwrap_or_else(|| policy["timeoutMilliseconds"].as_u64().unwrap());
-    Duration::from_millis(value)
-}
-
-/// 🧭️ The checkout the gate probes: the root a prefix argument selected, else the one discovered from the working directory (found only when none was selected, so a prefixed command never walks); `None` when the command runs outside any checkout.
-pub fn gate_root(selected: Option<PathBuf>, discover: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> { selected.or_else(discover) }
-
-/// 🚪️ The gate of the native entry: probes the checkout once per command tree (the environment marker `SEMIO_CONSENT_BLOCKED_PROBED` names the checkout that passed) and answers the fault of a blocked door; the binary named is the stable public entry, never the generation directory.
+/// 🚪️ The consent door of a process: on macOS and only for a root below a protected folder of the home folder it probes the root and answers the fault, else `None` at no cost.
 pub fn gate(root: &Path, door: &str) -> Option<Fault> {
-    let marker = "SEMIO_CONSENT_BLOCKED_PROBED";
-    if std::env::var_os(marker).is_some_and(|value| value == root.as_os_str()) { return None; }
-    let home = std::env::var_os("HOME").map(PathBuf::from)?;
-    let timeout = window(std::env::var("SEMIO_CONSENT_BLOCKED_MS").ok().as_deref());
-    let found = probe(root, &home, cfg!(target_os = "macos"), timeout);
-    match found.state {
-        State::Unprotected => None,
-        State::Ok => { std::env::set_var(marker, root); None }
-        State::Denied | State::Waiting => {
-            let binary = responsible_binary(&std::env::current_exe().ok()?, &home);
-            fault(&found, root, &binary, door, "unknown", timeout.as_millis() as u64)
-        }
-    }
+    let home = PathBuf::from(env::var_os("HOME")?);
+    protected_folder(root, &home, cfg!(target_os = "macos"))?;
+    let outcome = probe(root);
+    let binary = env::current_exe().ok().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_else(|| "repo".into());
+    let at_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
+    decide(root, &home, true, door, &binary, launcher_identity(root, &home, env::var_os("XDG_DATA_HOME").map(PathBuf::from).as_deref()), at_ms, &outcome)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
-    fn corpus() -> Value {
-        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../🧪️tests/🚧️consent-blocked/🔣️.json");
-        serde_json::from_str(&std::fs::read_to_string(file).expect("shared consent vectors")).unwrap()
+    fn corpus() -> Vec<Value> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../🧪️tests/🚧️consent-blocked/🔣️.json");
+        serde_json::from_str(&fs::read_to_string(path).expect("shared vectors")).expect("vectors are json")
     }
-    fn text<'a>(value: &'a Value, key: &str) -> &'a str { value[key].as_str().unwrap() }
 
-    fn shown(verdict: &Verdict) -> Value {
-        let mut row = serde_json::json!({"state": match verdict.state { State::Unprotected => "unprotected", State::Ok => "ok", State::Denied => "denied", State::Waiting => "waiting" }, "folder": verdict.folder});
-        if let Some(cause) = verdict.cause { row["cause"] = Value::from(if cause == Cause::Denied { "denied" } else { "timeout" }); }
-        if let Some(step) = verdict.step { row["step"] = Value::from(step); }
-        if let Some(place) = &verdict.place { row["place"] = Value::from(place.as_str()); }
-        if matches!(verdict.state, State::Denied | State::Waiting) { row["error"] = Value::from(if verdict.cause == Some(Cause::Denied) { "EPERM" } else { "no answer" }); }
-        row
-    }
+    fn text<'a>(value: &'a Value, name: &str) -> &'a str { value[name].as_str().expect("string") }
 
     #[test]
-    fn the_children_answers_are_judged_like_the_typescript_door() {
-        let corpus = corpus();
-        let root = PathBuf::from(text(&corpus, "root"));
-        for row in corpus["judge"].as_array().unwrap() {
-            let message = &row["message"];
-            assert_eq!(shown(&judge(text(message, "read"), text(message, "write"), &root, "Documents")), row["expect"], "{}", text(row, "name"));
+    fn every_shared_vector_decides_as_stored() {
+        for case in corpus() {
+            let probe = Probe {
+                step: ["start", "read", "write"].into_iter().find(|step| *step == text(&case["probe"], "step")).expect("step"),
+                outcome: match text(&case["probe"], "outcome") { "denied" => Outcome::Denied, "timeout" => Outcome::Timeout, _ => Outcome::Passed },
+                place: text(&case["probe"], "place").into(),
+            };
+            let identity = match text(&case, "identity") { "same" => Identity::Same, "changed" => Identity::Changed, _ => Identity::Unknown };
+            let found = decide(Path::new(text(&case, "root")), Path::new(text(&case, "home")), text(&case, "platform") == "darwin", text(&case, "door"), text(&case, "binary"), identity, case["atMs"].as_u64().unwrap(), &probe);
+            let name = text(&case, "name");
+            match (&case["expect"], found) {
+                (Value::Null, None) => {}
+                (expected, Some(fault)) if !expected.is_null() => {
+                    assert_eq!(fault.cause, text(expected, "cause"), "{name}");
+                    assert_eq!(fault.folder, text(expected, "folder"), "{name}");
+                    assert_eq!(fault.place, text(expected, "place"), "{name}");
+                    assert_eq!(fault.en, text(expected, "en"), "{name}");
+                    assert_eq!(fault.de, text(expected, "de"), "{name}");
+                    assert_eq!(fault.user_step_en, text(&expected["userStep"], "en"), "{name}");
+                    assert_eq!(fault.user_step_de, text(&expected["userStep"], "de"), "{name}");
+                    assert_eq!(fault.at_ms, expected["atMs"].as_u64().unwrap(), "{name}");
+                }
+                (expected, found) => panic!("{name}: expected {expected}, found {found:?}"),
+            }
         }
     }
 
     #[test]
-    fn a_call_that_never_returns_is_a_timeout_naming_its_step() {
-        let corpus = corpus();
-        let root = PathBuf::from(text(&corpus, "root"));
-        for row in corpus["hang"].as_array().unwrap() {
-            let announced: Vec<&str> = row["announced"].as_array().unwrap().iter().map(|step| step.as_str().unwrap()).collect();
-            assert_eq!(shown(&timeout_verdict(&announced, &root, "Documents")), row["expect"], "{}", text(row, "name"));
-        }
+    fn the_numbers_are_those_of_the_schema() {
+        let schema: Value = serde_json::from_str(&fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧬️schema/🔣️.json")).unwrap()).unwrap();
+        let policy = &schema["definitions"]["Policy"]["const"];
+        assert_eq!(policy["exit"].as_i64(), Some(i64::from(EXIT)));
+        assert_eq!(policy["timeoutSeconds"].as_u64(), Some(TIMEOUT_SECONDS));
+        assert_eq!(policy["protectedFolders"], serde_json::json!(PROTECTED));
     }
 
     #[test]
-    fn a_checkout_that_needs_no_consent_is_unprotected() {
-        let corpus = corpus();
-        let home = PathBuf::from(text(&corpus, "home"));
-        for row in corpus["unprotected"].as_array().unwrap() {
-            let macos = text(row, "platform") == "darwin";
-            assert_eq!(protected_folder(Path::new(text(row, "root")), &home, macos), None, "{}", text(row, "name"));
-        }
-        assert_eq!(protected_folder(Path::new(text(&corpus, "root")), &home, true), Some("Documents"));
+    fn sha256_matches_the_published_vectors() {
+        assert_eq!(sha256_hex(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+        assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 
     #[test]
-    fn a_generation_directory_never_names_the_binary_the_stable_entry_does() {
-        let corpus = corpus();
-        let home = PathBuf::from(text(&corpus, "home"));
-        for row in corpus["binary"].as_array().unwrap() {
-            assert_eq!(responsible_binary(Path::new(text(row, "executable")), &home), PathBuf::from(text(row, "expect")), "{}", text(row, "name"));
-        }
-    }
-
-    #[test]
-    fn the_fault_names_the_binary_the_cause_and_the_one_step_in_both_languages() {
-        let corpus = corpus();
-        let root = PathBuf::from(text(&corpus, "root"));
-        for row in corpus["fault"].as_array().unwrap() {
-            let given = &row["verdict"];
-            let found = if given["cause"] == "denied" { blocked(Cause::Denied, if given["step"] == "read" { "read" } else { "write" }, &root, "Documents") } else { blocked(Cause::Timeout, if given["step"] == "read" { "read" } else if given["step"] == "write" { "write" } else { "start" }, &root, "Documents") };
-            assert_eq!(found.place.as_deref(), Some(text(given, "place")), "{}", text(row, "name"));
-            let made = fault(&found, &root, Path::new(text(row, "binary")), text(row, "door"), text(row, "identity"), row["timeoutMilliseconds"].as_u64().unwrap()).unwrap();
-            let expect = &row["expect"];
-            assert_eq!(made.en, text(expect, "en"), "{}", text(row, "name"));
-            assert_eq!(made.de, text(expect, "de"), "{}", text(row, "name"));
-            assert_eq!(made.user_step_en, text(expect, "userStepEn"));
-            assert_eq!(made.user_step_de, text(expect, "userStepDe"));
-            assert!(made.line().contains(" / "));
-        }
-        assert!(fault(&verdict(State::Ok, "Documents"), &root, Path::new("/b"), "cli", "unknown", 8000).is_none());
-    }
-
-    #[test]
-    fn a_command_without_a_prefix_gates_the_discovered_root_and_a_prefixed_one_never_discovers() {
-        let found = PathBuf::from("/Users/worker/Documents/semio");
-        assert_eq!(gate_root(None, || Some(found.clone())), Some(found.clone()));
-        assert_eq!(gate_root(None, || None), None);
-        let chosen = PathBuf::from("/Users/worker/Desktop/other");
-        assert_eq!(gate_root(Some(chosen.clone()), || panic!("discovered although a root was selected")), Some(chosen));
-    }
-
-    #[test]
-    fn the_bound_is_the_schemas_and_an_environment_value_of_at_least_50_ms_replaces_it() {
-        assert_eq!(window(None), Duration::from_millis(8000));
-        assert_eq!(window(Some("250")), Duration::from_millis(250));
-        for bad in ["10", "soon", ""] { assert_eq!(window(Some(bad)), Duration::from_millis(8000), "{bad}"); }
-    }
-
-    #[test]
-    fn a_shell_that_reports_eperm_is_denied_at_once_and_one_that_hangs_is_a_timeout() {
-        let root = PathBuf::from("/Users/worker/Documents/semio");
-        let began = Instant::now();
-        let denied = run("/bin/sh", "echo at:read; echo done:EPERM:ok", &root, "Documents", Duration::from_secs(20));
-        assert_eq!((denied.cause, denied.step), (Some(Cause::Denied), Some("read")));
-        assert!(began.elapsed() < Duration::from_secs(10));
-        let hung = run("/bin/sh", "echo at:read; echo at:write; sleep 30", &root, "Documents", Duration::from_millis(300));
-        assert_eq!((hung.cause, hung.step), (Some(Cause::Timeout), Some("write")));
-        let silent = run("/bin/sh", "sleep 30", &root, "Documents", Duration::from_millis(300));
-        assert_eq!((silent.cause, silent.step), (Some(Cause::Timeout), Some("start")));
-        let gone = run("/bin/sh", "exit 1", &root, "Documents", Duration::from_secs(20));
-        assert_eq!(gone.state, State::Ok);
-        assert_eq!(run("/nonexistent/shell", "true", &root, "Documents", Duration::from_secs(1)).state, State::Ok);
-    }
-
-    #[test]
-    fn the_real_probe_reads_and_writes_a_readable_checkout_and_leaves_nothing_behind() {
-        let home = std::env::temp_dir().join(format!("consent-door-{}", std::process::id()));
-        let checkout = home.join("Documents").join("semio");
-        std::fs::create_dir_all(&checkout).unwrap();
-        std::fs::write(checkout.join("package.json"), "{}").unwrap();
-        let found = probe(&checkout, &home, true, Duration::from_secs(20));
-        assert_eq!(found.state, State::Ok);
-        assert_eq!(std::fs::read_dir(checkout.join(".cache")).unwrap().count(), 0);
-        assert_eq!(probe(&checkout, &home, false, Duration::from_secs(1)).state, State::Unprotected);
-        std::fs::remove_dir_all(&home).unwrap();
+    fn the_line_speaks_both_languages_and_a_missing_root_passes_the_probe() {
+        let probe = probe(Path::new("/nonexistent-consent-door-root"));
+        assert_eq!(probe.outcome, Outcome::Passed);
+        let fault = decide(Path::new("/Users/dev/Documents/x"), Path::new("/Users/dev"), true, "cli", "repo", Identity::Same, 1, &Probe { step: "read", outcome: Outcome::Denied, place: "/Users/dev/Documents/x".into() }).unwrap();
+        assert!(fault.line().contains(" / ") && fault.line().starts_with("macOS blocks"));
+        assert_eq!(gate_root(None, || Some("/r".into())), Some(PathBuf::from("/r")));
+        assert_eq!(gate_root(Some("/a".into()), || Some("/b".into())), Some(PathBuf::from("/a")));
     }
 }

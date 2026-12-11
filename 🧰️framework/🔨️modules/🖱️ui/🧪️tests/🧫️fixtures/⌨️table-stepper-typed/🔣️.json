@@ -1,0 +1,52 @@
+{
+  "cell": {
+    "rowId": "beam-kvh-c24",
+    "columnId": "curated",
+    "min": 0,
+    "max": 60,
+    "step": 1,
+    "value": 5
+  },
+  "cases": [
+    {
+      "input": "4",
+      "expected": 4
+    },
+    {
+      "input": " 7 ",
+      "expected": 7
+    },
+    {
+      "input": "99999",
+      "expected": 60
+    },
+    {
+      "input": "0",
+      "expected": 0
+    },
+    {
+      "input": "-3",
+      "expected": null
+    },
+    {
+      "input": "abc",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": "1.5",
+      "expected": null
+    },
+    {
+      "input": "1e2",
+      "expected": null
+    },
+    {
+      "input": "5",
+      "expected": null
+    }
+  ]
+}

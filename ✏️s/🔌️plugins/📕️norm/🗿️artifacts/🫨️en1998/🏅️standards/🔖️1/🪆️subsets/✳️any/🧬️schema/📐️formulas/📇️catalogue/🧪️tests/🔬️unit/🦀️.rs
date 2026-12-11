@@ -46,6 +46,12 @@ entry_tests! {
     buried_pipe_joint_combination => "C98-21",
     pipe_fault_crossing_design_measures => "C98-22",
     horizontal_silo_wall_pressure => "C98-23",
+    frp_confinement_pressure => "C98-24",
+    cyclic_frp_hinge_contribution => "C98-25",
+    frp_confinement_demand => "C98-26",
+    frp_circular_splice => "C98-27",
+    pipeline_rupture_alignment => "C98-28",
+    fault_burial_and_interface_friction => "C98-29",
 }
 
 #[test]
@@ -263,4 +269,100 @@ fn silo_pressure_reports_a_signed_increment_and_refuses_suction() {
     let rows = evaluate_design_case(&case, AnnexChoice::En);
     assert!((rows[0].computed.value - 16_000.0).abs() < 1e-6);
     assert!((rows[2].computed.value - 4_000.0).abs() < 1e-6);
+}
+
+#[test]
+fn frp_confinement_requires_documented_basis_and_reports_pressure() {
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let entry = design_case::entry::<En1998Cases>("C98-24").unwrap();
+    let mut case = En1998Cases::new_document_case(&entry, "confinement");
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+    case.values = case.values.with_text("conf_basis", "confirmed");
+    let rows = evaluate_design_case(&case, AnnexChoice::En);
+    assert_eq!(rows[0].status, CheckStatus::Info);
+    assert!((rows[0].computed.value - 9_900_000.0).abs() < 1e-6);
+    case.values = case.values.with_text("conf_section", "rectangular").with_number("conf_gap", 100.0);
+    assert!((evaluate_design_case(&case, AnnexChoice::En)[0].computed.value - 757_968.75).abs() < 1e-6);
+}
+
+#[test]
+fn cyclic_frp_requires_a_full_hinge_wrap_and_reports_only_contribution() {
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let entry = design_case::entry::<En1998Cases>("C98-25").unwrap();
+    let mut case = En1998Cases::new_document_case(&entry, "hinge");
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+    case.values = case.values.with_text("cyclic_frp_basis", "confirmed");
+    let rows = evaluate_design_case(&case, AnnexChoice::En);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].status, CheckStatus::Info);
+    assert!((rows[0].computed.value - 864_000.0).abs() < 1e-6);
+    case.values = case.values.with_number("cyclic_frp_length", 499.0);
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+}
+
+#[test]
+fn frp_confinement_demand_requires_documented_basis() {
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let entry = design_case::entry::<En1998Cases>("C98-26").unwrap();
+    let mut case = En1998Cases::new_document_case(&entry, "demand");
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+    case.values = case.values.with_text("conf_demand_basis", "confirmed");
+    let rows = evaluate_design_case(&case, AnnexChoice::En);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].status, CheckStatus::Info);
+    assert!((rows[0].computed.value - 490_000.0).abs() < 1e-6);
+    case.values = case.values.with_number("conf_jacket_strain", 0.015);
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+}
+
+#[test]
+fn frp_splice_requires_documented_circular_basis() {
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let entry = design_case::entry::<En1998Cases>("C98-27").unwrap();
+    let mut case = En1998Cases::new_document_case(&entry, "splice");
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+    case.values = case.values.with_text("frp_splice_basis", "confirmed");
+    let rows = evaluate_design_case(&case, AnnexChoice::En);
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|row| row.status == CheckStatus::Info));
+    assert!((rows[0].computed.value - 1_614_857.142857).abs() < 0.01);
+    assert!((rows[1].computed.value - 0.001414857142857).abs() < 1e-10);
+    case.values = case.values.with_number("frp_splice_existing", 2.0);
+    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
+}
+
+#[test]
+fn rupture_alignment_uses_project_evidence_without_a_safety_verdict() {
+    let entry = design_case::entry::<En1998Cases>("C98-28").unwrap();
+    let initial = En1998Cases::new_document_case(&entry, "alignment");
+    assert_eq!(evaluate_design_case(&initial, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+    for line in include_str!("../../../../../🧪️tests/🧫️fixtures/🛤️rupture-alignment.tsv").lines().skip(1) {
+        let fields: Vec<_> = line.split('\t').collect();
+        let mut case = initial.clone();
+        for (key, value) in ["pipe_alignment_basis", "pipe_alignment_route", "pipe_alignment_fittings"].iter().zip(&fields[1..4]) {
+            case.values = case.values.with_text(*key, *value);
+        }
+        let flags: String = evaluate_design_case(&case, AnnexChoice::En).iter().map(|row| match row.status {
+            CheckStatus::Info => 'I', CheckStatus::Warning => 'W', CheckStatus::UnverifiedBasis => 'U',
+            other => panic!("Unexpected {other:?} for {}", fields[0]),
+        }).collect();
+        assert_eq!(flags, fields[4], "{}", fields[0]);
+    }
+}
+
+#[test]
+fn fault_burial_compares_project_depths_and_friction_evidence() {
+    let entry = design_case::entry::<En1998Cases>("C98-29").unwrap();
+    let initial = En1998Cases::new_document_case(&entry, "burial");
+    assert_eq!(evaluate_design_case(&initial, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+    for line in include_str!("../../../../../🧪️tests/🧫️fixtures/🛤️fault-burial.tsv").lines().skip(1) {
+        let fields: Vec<_> = line.split('\t').collect();
+        let mut case = initial.clone();
+        case.values = case.values.with_text("pipe_burial_basis", fields[1]).with_number("pipe_burial_selected", fields[2].parse().unwrap()).with_number("pipe_burial_practical", fields[3].parse().unwrap()).with_text("pipe_burial_friction", fields[4]);
+        let flags: String = evaluate_design_case(&case, AnnexChoice::En).iter().map(|row| match row.status {
+            CheckStatus::Info => 'I', CheckStatus::Warning => 'W', CheckStatus::UnverifiedBasis => 'U',
+            other => panic!("Unexpected {other:?} for {}", fields[0]),
+        }).collect();
+        assert_eq!(flags, fields[5], "{}", fields[0]);
+    }
 }

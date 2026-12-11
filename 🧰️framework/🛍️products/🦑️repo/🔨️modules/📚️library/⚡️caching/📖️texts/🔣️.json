@@ -1182,6 +1182,10 @@
       "en": "Exact qualified Source binding target directory changed",
       "de": "Exaktes qualifiziertes Source-Binding-Zielverzeichnis geändert"
     },
+    "storage.graph-headroom-unfunded": {
+      "en": "The graph cache image has {availableBytes} free bytes of the {minimumAvailableBytes} it needs and nothing left to retire ({retiredBytes} bytes retired in {retiredFiles} files)",
+      "de": "Das Graph-Cache-Image hat {availableBytes} freie Bytes von benötigten {minimumAvailableBytes} und nichts Entfernbares mehr ({retiredBytes} Bytes in {retiredFiles} Dateien entfernt)"
+    },
     "storage.original-selected-publication-directory-changed": {
       "en": "Original selected publication directory changed",
       "de": "Ursprünglich ausgewähltes Veröffentlichungsverzeichnis geändert"

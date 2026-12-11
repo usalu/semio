@@ -1,0 +1,6 @@
+coefficient	pressure_n_mm2	span_mm	thickness_mm	stress_n_mm2
+0.5	0.02	500	10	25
+0.5	0.04	500	10	50
+0.5	0	500	10	0
+0.5	0.04	500	20	12.5
+0.5	0.04	1000	10	200

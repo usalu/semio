@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-mathematical-equation-inferences",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796780668252,
+ "digest": "e0c3de2bf76dbd52",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_s_artifact_mathematical_equation_inferences",
+  "message": "no method named `absorb` found for struct `mirror::standards::v1::subsets::any::schema::diff::component::EquationDiff` in the current scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../🔺️diff/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 22
+ }
+}

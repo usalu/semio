@@ -1,9 +1,12 @@
 """⚖️ Oracle of the seeded random rigid trees: determinate supports by numpy equilibrium, indeterminate pins by an independent numpy assembly of the equal-stiffness spring model."""
 import importlib.util
+import json
 import math
 from pathlib import Path
 
 import numpy as np
+
+from semio_repo_test import Adapter, Outcome
 
 _spec = importlib.util.spec_from_file_location("structure_oracle", Path(__file__).resolve().parents[1] / "🏗️structure-oracle" / "🐍️.py")
 oracle = importlib.util.module_from_spec(_spec)
@@ -81,4 +84,66 @@ def compute(doc):
     return {"_tool": "numpy", "_version": oracle.numpy_version(), **{t["case"]: reactions(t) for t in doc["trees"]}}
 
 
-oracle.run("⚖️equilibrium", build, compute)
+def stored():
+    return json.loads(oracle.fixture_path("⚖️equilibrium").read_text(encoding="utf8"))
+
+
+def resultants(doc):
+    forces, pts, reacts = external(doc), anchor_points(doc), reactions(doc)
+    fx = sum(f[2] for f in forces) + sum(r["fxN"] for r in reacts)
+    fy = sum(f[3] for f in forces) + sum(r["fyN"] for r in reacts)
+    px, py = pts[0]
+    moment = sum((f[0] - px) * f[3] - (f[1] - py) * f[2] + f[4] for f in forces) + sum((p[0] - px) * r["fyN"] - (p[1] - py) * r["fxN"] + r["momentNm"] for p, r in zip(pts, reacts))
+    scale = 1 + sum(math.hypot(f[2], f[3]) for f in forces)
+    moments = 1 + sum(abs(f[0] * f[3] - f[1] * f[2]) + abs(f[4]) for f in forces)
+    return fx, fy, moment, scale, moments
+
+
+def support_families(ctx):
+    trees = stored()["trees"]
+    return Outcome({"atLeast18Trees": len(trees) >= 18, "families": sorted({t["kindOfSupports"] for t in trees})})
+
+
+def residual(ctx):
+    rows = []
+    for t in stored()["trees"]:
+        fx, fy, m, scale, moments = resultants(t)
+        rows.append({"case": t["case"], "residualVanishes": math.hypot(fx, fy) / scale < 1e-9 and abs(m) / moments < 1e-9})
+    return Outcome(rows)
+
+
+def oracle_reactions(ctx):
+    document = stored()
+    rows = []
+    for t in document["trees"]:
+        live, kept = reactions(t), document["oracle"]["values"][t["case"]]
+        rows.append({"case": t["case"], "reactionsMatch": all(abs(a[k] - b[k]) < 1e-9 * (1 + abs(b[k])) for a, b in zip(live, kept) for k in ("fxN", "fyN", "momentNm"))})
+    return Outcome(rows)
+
+
+def joint_balance(ctx):
+    rows = []
+    for t in stored()["trees"]:
+        fx, fy, m, scale, moments = resultants(t)
+        rows.append({"case": t["case"], "jointsBalance": math.hypot(fx, fy) / scale < 1e-9})
+    return Outcome(rows)
+
+
+def root_cut(ctx):
+    rows = []
+    for t in stored()["trees"]:
+        fx, fy, m, scale, moments = resultants(t)
+        rows.append({"case": t["case"], "rootCutVanishes": math.hypot(fx, fy) / scale < 1e-9 and abs(m) / moments < 1e-9})
+    return Outcome(rows)
+
+
+def member_stations(ctx):
+    return Outcome([{"case": t["case"], "atLeast24Stations": all(len(np.linspace(0.0, b["lengthM"], 24)) >= 24 for b in t["bones"])} for t in stored()["trees"]])
+
+
+def adapter() -> Adapter:
+    return Adapter("python").oracle("support-families", support_families).oracle("residual", residual).oracle("oracle-reactions", oracle_reactions).oracle("joint-balance", joint_balance).oracle("root-cut", root_cut).oracle("member-stations", member_stations)
+
+
+if __name__ == "__main__":
+    oracle.run("⚖️equilibrium", build, compute)

@@ -5958,6 +5958,34 @@
       "verb": "change"
     },
     {
+      "aggregateVariant": "ChangeFootingInterface",
+      "artifact": "🌍️en1997",
+      "edit": {
+        "rule": "set-field",
+        "path": "footings[].baseInterfaceFrictionDeg",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "value": "frictionDeg",
+        "companions": {
+          "reference": "baseInterfaceReference"
+        }
+      },
+      "entity": "footing-interface",
+      "kind": "change-footing-interface",
+      "module": "🏛️change-footing-interface",
+      "physicalLayout": "direct",
+      "record": "ChangeFootingInterface",
+      "source": "🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-footing-interface/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeFootingInterface",
+      "verb": "change"
+    },
+    {
       "aggregateVariant": "ChangeFootingLength",
       "artifact": "🌍️en1997",
       "edit": {
@@ -6150,6 +6178,39 @@
       "standard": "🔖️1",
       "subset": "✳️any",
       "type": "ChangeLoadCaseMomentVariable",
+      "verb": "change"
+    },
+    {
+      "aggregateVariant": "ChangeLoadCasePrecautions",
+      "artifact": "🌍️en1997",
+      "edit": {
+        "rule": "set-field",
+        "path": "footings[].loadCases[].precautionReference",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "footingId"
+          },
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "value": "reference",
+        "companions": {
+          "assessment": "precautionAssessment",
+          "conclusion": "precautionConclusion"
+        }
+      },
+      "entity": "load-case-precautions",
+      "kind": "change-load-case-precautions",
+      "module": "🏛️change-load-case-precautions",
+      "physicalLayout": "direct",
+      "record": "ChangeLoadCasePrecautions",
+      "source": "🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeLoadCasePrecautions",
       "verb": "change"
     },
     {
@@ -9492,6 +9553,56 @@
       "verb": "change"
     },
     {
+      "aggregateVariant": "ChangeZoneUnoccupiedVentilation",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "zones[].unoccupiedVentilation",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "zoneId"
+          }
+        ],
+        "value": "newUnoccupiedVentilation"
+      },
+      "entity": "zone-unoccupied-ventilation",
+      "kind": "change-zone-unoccupied-ventilation",
+      "module": "🌛️change-zone-unoccupied-ventilation",
+      "physicalLayout": "direct",
+      "record": "ChangedZoneUnoccupiedVentilation",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌛️change-zone-unoccupied-ventilation/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeZoneUnoccupiedVentilation",
+      "verb": "change"
+    },
+    {
+      "aggregateVariant": "ClearZoneUnoccupiedVentilation",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "zones[].unoccupiedVentilation",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "zoneId"
+          }
+        ],
+        "value": ""
+      },
+      "entity": "zone-unoccupied-ventilation",
+      "kind": "clear-zone-unoccupied-ventilation",
+      "module": "🌜️clear-zone-unoccupied-ventilation",
+      "physicalLayout": "direct",
+      "record": "ClearedZoneUnoccupiedVentilation",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌜️clear-zone-unoccupied-ventilation/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ClearZoneUnoccupiedVentilation",
+      "verb": "clear"
+    },
+    {
       "aggregateVariant": "ChangeVentFanFlow",
       "artifact": "🌬️din16798",
       "edit": {
@@ -9977,6 +10088,31 @@
       "verb": "change"
     },
     {
+      "aggregateVariant": "ChangeVentMonthlyFanEvidence",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "ventSystems[].monthlyFanEvidence",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "ventId"
+          }
+        ],
+        "value": "newMonthlyFanEvidence"
+      },
+      "entity": "vent-monthly-fan-evidence",
+      "kind": "change-vent-monthly-fan-evidence",
+      "module": "📅️change-vent-monthly-fan-evidence",
+      "physicalLayout": "direct",
+      "record": "ChangedVentMonthlyFanEvidence",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📅️change-vent-monthly-fan-evidence/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeVentMonthlyFanEvidence",
+      "verb": "change"
+    },
+    {
       "aggregateVariant": "ChangeZoneFloorArea",
       "artifact": "🌬️din16798",
       "edit": {
@@ -10167,6 +10303,31 @@
       "verb": "change"
     },
     {
+      "aggregateVariant": "ChangeVentInspectionEvidence",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "ventSystems[].inspectionEvidence",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "ventId"
+          }
+        ],
+        "value": "newInspectionEvidence"
+      },
+      "entity": "vent-inspection-evidence",
+      "kind": "change-vent-inspection-evidence",
+      "module": "🗂️change-vent-inspection-evidence",
+      "physicalLayout": "direct",
+      "record": "ChangedVentInspectionEvidence",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️change-vent-inspection-evidence/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeVentInspectionEvidence",
+      "verb": "change"
+    },
+    {
       "aggregateVariant": "RemoveVentSystem",
       "artifact": "🌬️din16798",
       "edit": null,
@@ -10307,6 +10468,31 @@
       "verb": "change"
     },
     {
+      "aggregateVariant": "ClearVentMonthlyFanEvidence",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "ventSystems[].monthlyFanEvidence",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "ventId"
+          }
+        ],
+        "value": ""
+      },
+      "entity": "vent-monthly-fan-evidence",
+      "kind": "clear-vent-monthly-fan-evidence",
+      "module": "🧹️clear-vent-monthly-fan-evidence",
+      "physicalLayout": "direct",
+      "record": "ClearedVentMonthlyFanEvidence",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧹️clear-vent-monthly-fan-evidence/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ClearVentMonthlyFanEvidence",
+      "verb": "clear"
+    },
+    {
       "aggregateVariant": "ChangeVentFilterSup",
       "artifact": "🌬️din16798",
       "edit": {
@@ -10330,6 +10516,31 @@
       "subset": "✳️any",
       "type": "ChangeVentFilterSup",
       "verb": "change"
+    },
+    {
+      "aggregateVariant": "ClearVentInspectionEvidence",
+      "artifact": "🌬️din16798",
+      "edit": {
+        "rule": "set-field",
+        "path": "ventSystems[].inspectionEvidence",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "ventId"
+          }
+        ],
+        "value": ""
+      },
+      "entity": "vent-inspection-evidence",
+      "kind": "clear-vent-inspection-evidence",
+      "module": "🧽️clear-vent-inspection-evidence",
+      "physicalLayout": "direct",
+      "record": "ClearedVentInspectionEvidence",
+      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️clear-vent-inspection-evidence/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ClearVentInspectionEvidence",
+      "verb": "clear"
     },
     {
       "aggregateVariant": "ChangeVentId",
@@ -10380,56 +10591,6 @@
       "subset": "✳️any",
       "type": "ChangeZoneCo2",
       "verb": "change"
-    },
-    {
-      "aggregateVariant": "ChangeZoneUnoccupiedVentilation",
-      "artifact": "🌬️din16798",
-      "edit": {
-        "rule": "set-field",
-        "path": "zones[].unoccupiedVentilation",
-        "selectors": [
-          {
-            "kind": "id",
-            "key": "zoneId"
-          }
-        ],
-        "value": "newUnoccupiedVentilation"
-      },
-      "entity": "zone-unoccupied-ventilation",
-      "kind": "change-zone-unoccupied-ventilation",
-      "module": "🌛️change-zone-unoccupied-ventilation",
-      "physicalLayout": "direct",
-      "record": "ChangedZoneUnoccupiedVentilation",
-      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌛️change-zone-unoccupied-ventilation/🦀️.rs",
-      "standard": "🔖️1",
-      "subset": "✳️any",
-      "type": "ChangeZoneUnoccupiedVentilation",
-      "verb": "change"
-    },
-    {
-      "aggregateVariant": "ClearZoneUnoccupiedVentilation",
-      "artifact": "🌬️din16798",
-      "edit": {
-        "rule": "set-field",
-        "path": "zones[].unoccupiedVentilation",
-        "selectors": [
-          {
-            "kind": "id",
-            "key": "zoneId"
-          }
-        ],
-        "value": ""
-      },
-      "entity": "zone-unoccupied-ventilation",
-      "kind": "clear-zone-unoccupied-ventilation",
-      "module": "🌜️clear-zone-unoccupied-ventilation",
-      "physicalLayout": "direct",
-      "record": "ClearedZoneUnoccupiedVentilation",
-      "source": "🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌜️clear-zone-unoccupied-ventilation/🦀️.rs",
-      "standard": "🔖️1",
-      "subset": "✳️any",
-      "type": "ClearZoneUnoccupiedVentilation",
-      "verb": "clear"
     },
     {
       "aggregateVariant": "ChangeAssumedCraneHorizontal",
@@ -22328,6 +22489,35 @@
       "verb": "remove"
     },
     {
+      "aggregateVariant": "ChangeProductRecords",
+      "artifact": "🏭️vdi3805",
+      "edit": {
+        "rule": "set-field",
+        "path": "catalog.products[].records[].fields",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          },
+          {
+            "kind": "index",
+            "key": "recordIndex"
+          }
+        ],
+        "value": "newFields"
+      },
+      "entity": "product-records",
+      "kind": "change-product-records",
+      "module": "🧾️change-product-records",
+      "physicalLayout": "direct",
+      "record": "ChangedProductRecords",
+      "source": "🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧾️change-product-records/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeProductRecords",
+      "verb": "change"
+    },
+    {
       "aggregateVariant": "RetireSubject",
       "artifact": "📇️iso16757",
       "edit": {
@@ -22401,6 +22591,26 @@
       "standard": "🔖️1",
       "subset": "✳️any",
       "type": "ChangeSelectionClass",
+      "verb": "change"
+    },
+    {
+      "aggregateVariant": "ChangeManufacturerId",
+      "artifact": "📇️iso16757",
+      "edit": {
+        "rule": "set-field",
+        "path": "catalogue.manufacturer.id",
+        "selectors": [],
+        "value": "newId"
+      },
+      "entity": "manufacturer-id",
+      "kind": "change-manufacturer-id",
+      "module": "🏭️change-manufacturer-id",
+      "physicalLayout": "split",
+      "record": "ChangedManufacturerId",
+      "source": "📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭️change-manufacturer-id/🦠️mutation/🦀️.rs",
+      "standard": "🔖️1",
+      "subset": "✳️any",
+      "type": "ChangeManufacturerId",
       "verb": "change"
     },
     {
@@ -23073,7 +23283,18 @@
     {
       "aggregateVariant": "InsertCfAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "coldFormedMembers[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "cf-action",
       "kind": "insert-cf-action",
       "module": "➕️insert-cf-action",
@@ -23103,7 +23324,18 @@
     {
       "aggregateVariant": "InsertCraneAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "craneRunways[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "crane-action",
       "kind": "insert-crane-action",
       "module": "➕️insert-crane-action",
@@ -23148,7 +23380,18 @@
     {
       "aggregateVariant": "InsertFatigueBand",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "fatigueDetails[].spectrum",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "fatigue-band",
       "kind": "insert-fatigue-band",
       "module": "➕️insert-fatigue-band",
@@ -23268,7 +23511,13 @@
     {
       "aggregateVariant": "InsertFrameMemberBasis",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "frameMemberBases",
+        "selectors": [],
+        "index": "index",
+        "item": "frameMemberBasis"
+      },
       "entity": "frame-member-basis",
       "kind": "insert-frame-member-basis",
       "module": "➕️insert-frame-member-basis",
@@ -23313,7 +23562,18 @@
     {
       "aggregateVariant": "InsertJointAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "joints[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "joint-action",
       "kind": "insert-joint-action",
       "module": "➕️insert-joint-action",
@@ -23463,7 +23723,18 @@
     {
       "aggregateVariant": "InsertPileAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "piles[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "pile-action",
       "kind": "insert-pile-action",
       "module": "➕️insert-pile-action",
@@ -23508,7 +23779,18 @@
     {
       "aggregateVariant": "InsertPlatedAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "platedPanels[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "plated-action",
       "kind": "insert-plated-action",
       "module": "➕️insert-plated-action",
@@ -23598,7 +23880,18 @@
     {
       "aggregateVariant": "InsertTensionAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "tensionComponents[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "tension-action",
       "kind": "insert-tension-action",
       "module": "➕️insert-tension-action",
@@ -23628,7 +23921,18 @@
     {
       "aggregateVariant": "InsertTowerAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "insert-item",
+        "path": "towerLegs[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index",
+        "item": "element"
+      },
       "entity": "tower-action",
       "kind": "insert-tower-action",
       "module": "➕️insert-tower-action",
@@ -23718,7 +24022,17 @@
     {
       "aggregateVariant": "RemoveCfAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "coldFormedMembers[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "cf-action",
       "kind": "remove-cf-action",
       "module": "➖️remove-cf-action",
@@ -23748,7 +24062,17 @@
     {
       "aggregateVariant": "RemoveCraneAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "craneRunways[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "crane-action",
       "kind": "remove-crane-action",
       "module": "➖️remove-crane-action",
@@ -23793,7 +24117,17 @@
     {
       "aggregateVariant": "RemoveFatigueBand",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "fatigueDetails[].spectrum",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "fatigue-band",
       "kind": "remove-fatigue-band",
       "module": "➖️remove-fatigue-band",
@@ -23913,7 +24247,12 @@
     {
       "aggregateVariant": "RemoveFrameMemberBasis",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "frameMemberBases",
+        "selectors": [],
+        "index": "index"
+      },
       "entity": "frame-member-basis",
       "kind": "remove-frame-member-basis",
       "module": "➖️remove-frame-member-basis",
@@ -23958,7 +24297,17 @@
     {
       "aggregateVariant": "RemoveJointAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "joints[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "joint-action",
       "kind": "remove-joint-action",
       "module": "➖️remove-joint-action",
@@ -24108,7 +24457,17 @@
     {
       "aggregateVariant": "RemovePileAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "piles[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "pile-action",
       "kind": "remove-pile-action",
       "module": "➖️remove-pile-action",
@@ -24153,7 +24512,17 @@
     {
       "aggregateVariant": "RemovePlatedAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "platedPanels[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "plated-action",
       "kind": "remove-plated-action",
       "module": "➖️remove-plated-action",
@@ -24243,7 +24612,17 @@
     {
       "aggregateVariant": "RemoveTensionAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "tensionComponents[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "tension-action",
       "kind": "remove-tension-action",
       "module": "➖️remove-tension-action",
@@ -24273,7 +24652,17 @@
     {
       "aggregateVariant": "RemoveTowerAction",
       "artifact": "🔩️en1993",
-      "edit": null,
+      "edit": {
+        "rule": "remove-item",
+        "path": "towerLegs[].actions",
+        "selectors": [
+          {
+            "kind": "id",
+            "key": "id"
+          }
+        ],
+        "index": "index"
+      },
       "entity": "tower-action",
       "kind": "remove-tower-action",
       "module": "➖️remove-tower-action",

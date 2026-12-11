@@ -71,3 +71,9 @@ test("a loss is explained by the last exit row, by a kill without a record and i
   expect(explainServiceLossV1(root)).toBe("the service exited: crash: Error: boom");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("the first row of a fresh state directory creates the directory",()=>{
+  const fresh=join(mkdtempSync(join(tmpdir(),"xl-")),"f","host-log");
+  expect(appendServiceExitRowV1(fresh,{event:"start",at:1,pid:1})).toBe(true);
+  expect(readServiceExitRowsV1(fresh)).toHaveLength(1);
+});

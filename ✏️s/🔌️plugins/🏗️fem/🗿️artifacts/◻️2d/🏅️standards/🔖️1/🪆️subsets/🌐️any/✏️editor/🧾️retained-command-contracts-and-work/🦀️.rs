@@ -103,6 +103,47 @@ pub(super) fn fem2d_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(FEM2D_RETAINED_RAW_BYTES, FEM2D_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
 }
 
+/// 🎯️ The document and window config tools whose work is one bounded reducer pass over one entity or one window record: the typed `ToolExecutionShape::BoundedOneShot` declaration the host runs inline and publishes as a direct emission instead of a worker job.
+pub(super) const FEM2D_ONE_SHOT_TOOL_IDS: &[&str] = &[
+    "addNode",
+    "addBar",
+    "addBeam",
+    "addMaterial",
+    "addSection",
+    "addSupport",
+    "addNodalLoad",
+    "addMemberUdl",
+    "addAreaLoad",
+    "addRegion",
+    "addLoadCase",
+    "addCombination",
+    "setSelfWeight",
+    "setAnalysisSettings",
+    "removeSelection",
+    "patchNode",
+    "patchElement",
+    "patchMaterial",
+    "patchSection",
+    "patchSupport",
+    "patchRegion",
+    "patchLoad",
+    "patchLoadCase",
+    "patchCombination",
+    "setCamera",
+    "setResultDisplay",
+    "focusEntity",
+    "setTransformGumballFlag",
+];
+
+/// 🎯️ The declared contract of one fem2d tool: the one-shot shape for the bounded document edits, the first-step worker shape for every other row.
+pub(super) fn fem2d_tool_contract(tool_id: &str) -> ToolExecutionContract {
+    if FEM2D_ONE_SHOT_TOOL_IDS.contains(&tool_id) {
+        ToolExecutionContract::bounded_one_shot(FEM2D_RETAINED_RAW_BYTES, FEM2D_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
+    } else {
+        fem2d_retained_contract()
+    }
+}
+
 /// 🧮️ Every fem2d route reduces in exactly one bounded step, admitted only while the live document
 /// stays inside `FEM2D_MAXIMUM_DOCUMENT_ITEMS` — an oversized document faults as "exceeds semantic
 /// work capacity" instead of silently blowing the step budget.
@@ -129,22 +170,23 @@ fn fem2d_retained_reduce(
     snapshot: &Fem2dSnapshot,
     config: &NoConfig,
     history: &semio_plugin::HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Fem2dPlayApp>>>,
+    window: Option<&semio_plugin::WindowConfigSnapshot>,
+    view: Option<&semio_plugin::ViewModel>,
     operation: &AppOperationContext,
 ) -> Result<Emit<Fem2dMutation, NoConfigMutation, NoDraftMutation>, Fault> {
     if !FEM2D_RETAINED_TOOL_IDS.contains(&command.command_id()) {
         return Err(Fault::from("fem2d-command-retained-route-rejected"));
     }
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
-    let cfg = ConfigView { snapshot: config, window: context.and_then(|context| context.window_config.as_ref()) };
-    let view = context.and_then(|context| context.view_state.as_deref());
+    let cfg = ConfigView { snapshot: config, window };
     match command {
         Fem2dCommand::SetCamera(payload) => set_camera::handle_window(payload, &cfg, view.ok_or_else(|| Fault::from("fem2d.camera.window-context-required"))?),
         Fem2dCommand::SetResultDisplay(payload) => set_result_display::handle_window(&set_result_display::resolved(payload, &doc), &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
         Fem2dCommand::SetResultAnimation(payload) => set_result_animation::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
         Fem2dCommand::ResultAnimationTick(payload) => result_animation_tick::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.results.window-context-required"))?),
+        Fem2dCommand::RemoveSelection(payload) => remove_selection::handle(&remove_selection::with_selection(payload, &fem2d_interaction_selection_ids(interaction)), &doc, &cfg),
         Fem2dCommand::CanvasPointerDown(payload) => canvas_pointer_down::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.pointer.window-context-required"))?),
         Fem2dCommand::CanvasPointerMove(payload) => canvas_pointer_move::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.pointer.window-context-required"))?),
         Fem2dCommand::CanvasPointerUp(payload) => canvas_pointer_up::handle_window(payload, &doc, &cfg, view.ok_or_else(|| Fault::from("fem2d.pointer.window-context-required"))?),
@@ -152,6 +194,14 @@ fn fem2d_retained_reduce(
         Fem2dCommand::SetTransformGumballFlag(payload) => set_transform_gumball_flag::handle_window(payload, &cfg, view.ok_or_else(|| Fault::from("fem2d.gumball-flag.window-context-required"))?),
         _ => command.dispatch(&doc, &cfg),
     }
+}
+
+/// 🎯️ The one reducer pass of a `BoundedOneShot` fem2d tool: the same extent gate and the same owned reducer the worker route runs, over the window config partition and view roster the dispatch captured.
+pub(super) fn fem2d_one_shot_reduce(input: &semio_plugin::ArtifactBoundedOneShotInputs<'_, EditorApp<Fem2dPlayApp>>) -> Result<Emit<Fem2dMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+    if fem2d_retained_extent(input.command, input.snapshot, input.interaction).is_none() {
+        return Err(Fault::from("fem2d-command-payload-too-large"));
+    }
+    fem2d_retained_reduce(input.command, input.snapshot, input.config, input.history, input.interaction, input.hover, input.window_config, input.view, input.operation)
 }
 
 /// 🧵️ The one bounded work every fem2d route runs: the gumball verbs drive the gumball tool (committing a transaction
@@ -206,11 +256,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<Fem2dPlayApp>
                 let step = set_result_animation::set_result_animation_step::<set_result_animation::Fem2dResultsPlayback>(payload, &cfg, view, clock)?;
                 Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit: step.emit, ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: step.window_transient } })
             }
-            Fem2dCommand::RemoveSelection(payload) => {
-                let routed = Fem2dCommand::RemoveSelection(remove_selection::with_selection(payload, &selected));
-                fem2d_retained_reduce(&routed, snapshot, config, history, interaction, hover, context, operation).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete)
-            }
-            _ => fem2d_retained_reduce(command, snapshot, config, history, interaction, hover, context, operation).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete),
+            _ => fem2d_retained_reduce(command, snapshot, config, history, interaction, hover, context.and_then(|context| context.window_config.as_ref()), context.and_then(|context| context.view_state.as_deref()), operation).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete),
         }
     
         })();

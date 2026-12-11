@@ -7,10 +7,6 @@
     "en": "The machine capacity directory cannot be located. Set a writable home directory (HOME or USERPROFILE) or SEMIO_CAPACITY_DIRECTORY. Path: {path}; value: {value}.",
     "de": "Das Kapazitätsverzeichnis der Maschine ist nicht auffindbar. Ein beschreibbares Home-Verzeichnis (HOME oder USERPROFILE) oder SEMIO_CAPACITY_DIRECTORY setzen. Pfad: {path}; Wert: {value}."
   },
-  "registryChanged": {
-    "en": "The tool registry of the checkout is valid JSON that differs from the one this repo binary was built with: this binary is outdated. Path: {path}; value: {value}.",
-    "de": "Das Werkzeugregister des Checkouts ist gültiges JSON, das vom Register dieser repo-Version abweicht: die ausführbare Datei ist veraltet. Pfad: {path}; Wert: {value}."
-  },
   "binaryOutdated": {
     "en": "The capacity ledger holds a row of format {value}, newer than this repo binary reads: this binary is outdated.",
     "de": "Das Kapazitäts-Ledger enthält eine Zeile des Formats {value}, neuer als dieses repo liest: diese ausführbare Datei ist veraltet."
@@ -72,8 +68,8 @@
     "de": "Der Prozess läuft unter einem Kill-Ledger (SEMIO_KILL_LEDGER), das native Werkzeugstarts verbietet. SEMIO_KILL_LEDGER entfernen oder das Werkzeug über repo starten. Pfad: {path}; Wert: {value}."
   },
   "toolRegistry": {
-    "en": "The tool registry of the checkout is unreadable or not trusted. Repair the tool registry at the path (repo tools setup all) or reinstall repo. Path: {path}; value: {value}.",
-    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder nicht vertrauenswürdig. Das Werkzeugverzeichnis am Pfad reparieren (repo tools setup all) oder repo neu installieren. Pfad: {path}; Wert: {value}."
+    "en": "The tool registry of the checkout is unreadable, or it differs from the registry compiled into this repo binary (an edited registry is untrusted until repo is rebuilt; repo tools setup all does not change that). Reinstall repo with `repo run repo-mcp:install`. Path: {path}; value: {value}.",
+    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder weicht vom in diese repo-Binärdatei einkompilierten Verzeichnis ab (ein geändertes Verzeichnis gilt bis zum Neubau von repo als nicht vertrauenswürdig; repo tools setup all ändert das nicht). repo mit `repo run repo-mcp:install` neu installieren. Pfad: {path}; Wert: {value}."
   },
   "launcherRegistry": {
     "en": "The launcher registry of the checkout is unreadable. Repair the launcher registry at the path (repo tools setup all). Path: {path}; value: {value}.",

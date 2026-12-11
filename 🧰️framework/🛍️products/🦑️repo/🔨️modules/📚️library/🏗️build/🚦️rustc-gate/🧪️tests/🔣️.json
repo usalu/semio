@@ -1,0 +1,47 @@
+{
+  "slotCount": [
+    {"name": "16 threads, 2 per slot", "cores": 16, "perSlot": 2, "forced": null, "slots": 8},
+    {"name": "one thread never starves", "cores": 1, "perSlot": 2, "forced": null, "slots": 1},
+    {"name": "odd cores round down", "cores": 7, "perSlot": 2, "forced": null, "slots": 3},
+    {"name": "override wins", "cores": 16, "perSlot": 2, "forced": 3, "slots": 3},
+    {"name": "override zero is one", "cores": 16, "perSlot": 2, "forced": 0, "slots": 1}
+  ],
+  "floor": [
+    {"name": "64 GB hits the maximum", "total": 65447, "basisPoints": 2000, "minimum": 1536, "maximum": 4096, "megabytes": 4096},
+    {"name": "8 GB is a fifth", "total": 8192, "basisPoints": 2000, "minimum": 1536, "maximum": 4096, "megabytes": 1638},
+    {"name": "2 GB hits the minimum", "total": 2048, "basisPoints": 2000, "minimum": 1536, "maximum": 4096, "megabytes": 1536}
+  ],
+  "memoryAdmits": [
+    {"name": "first slot always", "available": 0, "floor": 4096, "estimate": 2048, "index": 0, "admits": true},
+    {"name": "second slot needs floor plus estimate", "available": 6143, "floor": 4096, "estimate": 2048, "index": 1, "admits": false},
+    {"name": "exactly enough", "available": 6144, "floor": 4096, "estimate": 2048, "index": 1, "admits": true},
+    {"name": "unknown memory admits", "available": null, "floor": 4096, "estimate": 2048, "index": 5, "admits": true}
+  ],
+  "passthrough": [
+    {"name": "version probe", "arguments": ["-vV"], "passes": true},
+    {"name": "cargo cfg probe", "arguments": ["-", "--crate-name", "___", "--print=file-names", "--crate-type", "bin"], "passes": true},
+    {"name": "separate print value", "arguments": ["--crate-name", "x", "--print", "cfg"], "passes": true},
+    {"name": "help", "arguments": ["--help"], "passes": true},
+    {"name": "no arguments", "arguments": [], "passes": true},
+    {"name": "a real compile", "arguments": ["--crate-name", "semio", "--edition=2024", "src/lib.rs", "--emit=dep-info,metadata,link"], "passes": false},
+    {"name": "a path that merely contains print", "arguments": ["--crate-name", "blueprint", "src/print.rs"], "passes": false}
+  ],
+  "ticketName": [
+    {"name": "zero padded", "nanoseconds": 1765421000000000000, "pid": 4242, "name_": "000000000000000000001765421000000000000-0000004242"}
+  ],
+  "position": [
+    {"name": "alone", "tickets": [["a-1", true]], "mine": "a-1", "ahead": 0},
+    {"name": "two live ahead", "tickets": [["a-1", true], ["a-2", true], ["a-3", true]], "mine": "a-3", "ahead": 2},
+    {"name": "a dead ticket does not count", "tickets": [["a-1", false], ["a-2", true], ["a-3", true]], "mine": "a-3", "ahead": 1},
+    {"name": "later tickets do not count", "tickets": [["a-1", true], ["a-2", true], ["a-3", true]], "mine": "a-1", "ahead": 0}
+  ],
+  "poll": [
+    {"name": "starts at the minimum", "polls": 0, "milliseconds": 2},
+    {"name": "doubles", "polls": 3, "milliseconds": 16},
+    {"name": "is capped", "polls": 30, "milliseconds": 50}
+  ],
+  "policyAgreement": {
+    "buildPolicy": "../🔣️policy.json",
+    "buildKeys": {"floorBasisPoints": "floorBasisPoints", "floorMinimumMegabytes": "floorMinimumMegabytes", "floorMaximumMegabytes": "floorMaximumMegabytes", "estimateMegabytes": "nestedPlanFloorMegabytes"}
+  }
+}

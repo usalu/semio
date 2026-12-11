@@ -84,3 +84,12 @@ fn deep_loose_records_physical_bytes_once_and_never_publishes_after_cancellation
     let guarded=parse(&["status".into(),"--deep".into(),"--area=rust".into()]).unwrap().unwrap();
     assert!(matches!(build_report(&scratch.0,&scratch.0,&guarded,&||false,&|_,_|{}),Err(ProbeError::Unavailable)));
 }
+
+#[test]
+fn an_elastic_image_inside_its_rule_is_no_recreate_pending() {
+    const GIB: u64 = 1 << 30;
+    let graph = ELASTIC.get("graph").expect("the graph partition is elastic");
+    for (partition, bytes, expected) in [("graph", Some(8 * GIB), true), ("graph", Some(graph.minimum_bytes), true), ("graph", Some(graph.maximum_bytes), true), ("graph", Some(graph.minimum_bytes - 1), false), ("graph", Some(graph.maximum_bytes + 1), false), ("graph", None, false), ("tools", Some(8 * GIB), false)] {
+        assert_eq!(elastic_size_admitted(partition, bytes), expected, "{partition} {bytes:?}");
+    }
+}

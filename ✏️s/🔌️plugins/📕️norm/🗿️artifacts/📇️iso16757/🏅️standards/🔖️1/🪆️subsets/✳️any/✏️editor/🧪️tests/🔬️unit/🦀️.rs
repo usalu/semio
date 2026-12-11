@@ -240,6 +240,25 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     crate::unit_tests::context::close(&mut app);
 }
 
+#[semio_framework_async_macros::async_test]
+async fn type5_draft_sets_and_clears_the_selected_variant() {
+    let mut app = context::app_with_registry().await;
+    let base = app.snapshot().expect("projection");
+    let product = &base.catalogue.products[0];
+    let variant = &product.variants[0].id;
+    let geometry = base.geometry.objects.keys().next().unwrap();
+    let path = format!("catalogue.products[id={}].variants[id={variant}].type5Draft", product.id);
+    let draft = |geometry: &str| format!("Geometry ID = {geometry}\nRecognition = \nAssessor = \nAssessed at (UTC) = ");
+    context::dispatch(&mut app, Iso16757Command::SetField(set_field::SetField { path: path.clone(), value_json: draft(geometry) })).await;
+    let authored = app.snapshot().expect("projection");
+    assert_eq!(authored.catalogue.products[0].variants[0].type5.as_ref().unwrap().geometry_id, *geometry);
+    assert_eq!(authored.catalogue.products[0].type5, product.type5);
+    context::dispatch(&mut app, Iso16757Command::SetField(set_field::SetField { path, value_json: draft("") })).await;
+    let cleared = app.snapshot().expect("projection");
+    assert_eq!(cleared.catalogue.products[0].variants[0].type5, None);
+    context::close(&mut app);
+}
+
 /// 🎞️ `report:out` dumps the currently computed `CheckReport` as a `Structured` media payload.
 #[test]
 fn compiled_input_metadata_matches_all_native_schema_rows() {

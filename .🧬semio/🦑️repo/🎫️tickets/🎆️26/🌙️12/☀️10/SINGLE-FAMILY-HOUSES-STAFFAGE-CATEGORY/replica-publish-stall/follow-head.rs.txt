@@ -1,0 +1,22 @@
+    /// 🛬️ Reads the new journal events of the other origins and applies every path whose manifest entry differs from what this replica holds, the whole queue in one call; a path that is not shared or refused is dropped for that entry, a put whose blob is missing stays queued. Use `follow_within` where the thread must stay responsive.
+    pub fn follow_once(&mut self) -> Result<Followed, Error> { self.follow_within(&Budget::unbounded()) }
+
+    /// ⏱️ One bounded follow turn: applies the oldest paths of the queue that lie behind the cursor of the pass, at most `budget.paths` of them and only while `budget.slice` lasts and `budget.stop` is false, then returns with `more` set while paths remain. A path that stays queued (blob missing, refused rename) is passed over and tried again when the pass wraps, so it cannot starve the paths behind it; the order of one pass is the manifest order, oldest first. Cost per call is linear in the queue (a partial selection, no full sort and no copy of the queue).
+    pub fn follow_within(&mut self, budget: &Budget) -> Result<Followed, Error> {
+        self.refresh()?;
+        while let Some((origin, events)) = self.gate.settle(&self.settings) { self.fold(&origin, events)?; }
+        let mut followed = Followed::default();
+        let bounded = budget.paths != usize::MAX;
+        let behind = |replica: &Replica, cursor: &Option<(String, String)>| -> Vec<String> {
+            let mut candidates: Vec<&String> = replica.queue.iter().filter(|path| replica.dropped.get(*path) != replica.manifest.get(*path).map(|entry| &entry.hlc)).filter(|path| cursor.as_ref().is_none_or(|(hlc, last)| (&replica.manifest[*path].hlc, *path) > (hlc, last))).collect();
+            let order = |left: &&String, right: &&String| (&replica.manifest[*left].hlc, *left).cmp(&(&replica.manifest[*right].hlc, *right));
+            if candidates.len() > budget.paths { candidates.select_nth_unstable_by(budget.paths, order); candidates.truncate(budget.paths); }
+            candidates.sort_by(order);
+            candidates.into_iter().cloned().collect()
+        };
+        let cursor = if bounded { self.follow_cursor.clone() } else { None };
+        let mut queue = behind(self, &cursor);
+        if bounded && queue.is_empty() && cursor.is_some() { self.follow_cursor = None; queue = behind(self, &None); }
+        let started = std::time::Instant::now();
+        let total = queue.len();
+        let mut handled = 0usize;

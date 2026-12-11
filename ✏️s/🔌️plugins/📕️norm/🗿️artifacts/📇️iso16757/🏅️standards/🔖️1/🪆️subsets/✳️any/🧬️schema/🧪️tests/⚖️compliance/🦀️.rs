@@ -126,8 +126,10 @@ async fn select_products_filters_by_series_id() {
             property_values: vec![semio_s_artifact_norm_iso16757_model::part_1::PropertyValue { definition_id: "prop-dn".into(), value: CatalogueValue::Decimal { value: 50.0 }, function_id: None }],
             article_number: None,
             geometry_id: None,
+            type5: None,
         }],
         static_properties: Vec::new(),
+        type5: None,
     };
     doc.catalogue.product_series.push(other_series);
     doc.catalogue.products.push(other_product);

@@ -1,0 +1,70 @@
+[
+  {
+    "name": "matching-cancel",
+    "ids": [
+      41
+    ],
+    "frames": [
+      "cancel"
+    ],
+    "remaining": 41,
+    "cancelled": true,
+    "replies": []
+  },
+  {
+    "name": "duplicate-cancel",
+    "ids": [
+      41,
+      41
+    ],
+    "frames": [
+      "cancel",
+      "cancel"
+    ],
+    "remaining": 41,
+    "cancelled": true,
+    "replies": []
+  },
+  {
+    "name": "page-after-cancel",
+    "ids": [
+      41,
+      41
+    ],
+    "frames": [
+      "cancel",
+      "read"
+    ],
+    "remaining": 41,
+    "cancelled": true,
+    "replies": []
+  },
+  {
+    "name": "open-after-cancel",
+    "ids": [
+      41,
+      41
+    ],
+    "frames": [
+      "cancel",
+      "open"
+    ],
+    "remaining": 41,
+    "cancelled": true,
+    "replies": []
+  },
+  {
+    "name": "a-cancel-for-a-different-request",
+    "ids": [
+      42
+    ],
+    "frames": [
+      "cancel"
+    ],
+    "remaining": 41,
+    "cancelled": false,
+    "replies": [
+      42
+    ]
+  }
+]

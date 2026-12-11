@@ -1,0 +1,9 @@
+[
+ {"name": "no declaration", "root": "/work/tree", "state": null, "expected": null},
+ {"name": "the declaration names the checkout's own cache", "root": "/work/tree", "state": "/work/tree/.cache", "expected": null},
+ {"name": "a trailing separator is the same directory", "root": "/work/tree", "state": "/work/tree/.cache/", "expected": null},
+ {"name": "a dotted spelling is the same directory", "root": "/work/tree", "state": "/work/tree/x/../.cache", "expected": null},
+ {"name": "another directory is its own state", "root": "/work/tree", "state": "/machines/one", "expected": "/machines/one"},
+ {"name": "the cache of another checkout is its own state", "root": "/work/tree", "state": "/work/other/.cache", "expected": "/work/other/.cache"},
+ {"name": "a relative declaration is no declaration", "root": "/work/tree", "state": ".cache", "expected": null}
+]

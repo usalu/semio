@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json
+@@ -6,6 +6,7 @@
+   "optOut": "SEMIO_REPO_SELF_REINSTALL",
+   "optOutValue": "off",
+   "attempted": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
++  "argvEnvironment": "SEMIO_REPO_ARGV",
+   "installSource": "SEMIO_REPO_INSTALL_SOURCE",
+   "installSourceHeal": "heal",
+   "callerBuildEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"],

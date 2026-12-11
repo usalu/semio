@@ -37,3 +37,5 @@ mod patch_material;
 mod patch_node;
 #[path = "../⚖️declared-verbs/🦀️.rs"]
 mod declared_verbs;
+#[path = "../⏱️command-cost/🦀️.rs"]
+mod command_cost;

@@ -7,6 +7,7 @@ const ORIGINAL_WORKER_FAULT:&[u8]=b"job-session.terminal-fault";
 pub struct OriginalWorkerPageReservation{origin:OriginalJobReturnOrigin,fault:Option<Box<RetainedPayloadBuilder>>,binding:Option<OriginalSourceBinding>,returned:Option<OriginalJobOutcome>,pending_continuation:Option<OriginalJobContinuation>,closing:bool}
 impl OriginalWorkerPageReservation{
  pub const fn new()->Self{Self{origin:OriginalJobReturnOrigin::empty(),fault:None,binding:None,returned:None,pending_continuation:None,closing:false}}
+ pub fn admission_phase(&self)->&'static str{if self.closing{"payload-closing"}else if self.has_pending_return(){"payload-return"}else if !self.origin.body_ready(){self.origin.admission_phase()}else if self.fault.is_none(){"fault-owner"}else if self.fault.as_ref().is_some_and(|fault|!fault.is_initialized()){"fault-init"}else if self.fault.as_ref().is_some_and(|fault|fault.published().is_none()){"fault-page-or-seal"}else if self.binding.is_none(){"fault-binding"}else{"payload-ready"}}
  pub fn available()->bool{JOB_PAYLOAD_PROCESS_OWNED_BYTES.load(Ordering::Acquire)<=JOB_PAYLOAD_PROCESS_BYTES-JOB_PAYLOAD_PAGE_BYTES}
  pub fn ready(&self)->bool{!self.closing&&!self.has_pending_return()&&self.binding.is_some()&&self.origin.body_ready()&&self.fault.as_ref().is_some_and(|builder|builder.published().is_some_and(|payload|payload.len()==ORIGINAL_WORKER_FAULT.len()))}
  pub fn terminal_is_empty(&self)->bool{!self.has_pending_return()&&self.fault.is_none()&&self.origin.terminal_is_empty()&&self.binding.is_none()&&!self.closing}

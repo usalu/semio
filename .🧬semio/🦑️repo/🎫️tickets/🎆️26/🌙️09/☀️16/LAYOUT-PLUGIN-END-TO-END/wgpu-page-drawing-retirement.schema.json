@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WGPU Page Drawing Retirement Acceptance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["currentPublication", "mountedPageDrawing", "toolRetirement", "panRetirement", "freshGesture"],
+  "properties": {
+    "currentPublication": { "$ref": "#/definitions/publication" },
+    "mountedPageDrawing": { "$ref": "#/definitions/mount" },
+    "toolRetirement": { "$ref": "#/definitions/retirement" },
+    "panRetirement": { "$ref": "#/definitions/retirement" },
+    "freshGesture": { "$ref": "#/definitions/fresh" }
+  },
+  "definitions": {
+    "publication": { "type": "object", "additionalProperties": false, "required": ["admittedBefore", "admittedAfter"], "properties": { "admittedBefore": { "const": true }, "admittedAfter": { "const": true } } },
+    "mount": { "type": "object", "additionalProperties": false, "required": ["sameOwnerAndPage", "rectangleAndEllipseAndPanExposed", "blueprintSceneAndPointerTargetObserved"], "properties": { "sameOwnerAndPage": { "const": true }, "rectangleAndEllipseAndPanExposed": { "const": true }, "blueprintSceneAndPointerTargetObserved": { "const": true } } },
+    "retirement": { "type": "object", "additionalProperties": false, "required": ["draftObserved", "switchWhilePointerHeld", "releaseAfterSwitchBack", "svgGeometryUnchanged"], "properties": { "draftObserved": { "const": true }, "switchWhilePointerHeld": { "const": true }, "releaseAfterSwitchBack": { "const": true }, "svgGeometryUnchanged": { "const": true } } },
+    "fresh": { "type": "object", "additionalProperties": false, "required": ["previewObserved", "releaseAddedExactlyOneShape"], "properties": { "previewObserved": { "const": true }, "releaseAddedExactlyOneShape": { "const": true } } }
+  }
+}

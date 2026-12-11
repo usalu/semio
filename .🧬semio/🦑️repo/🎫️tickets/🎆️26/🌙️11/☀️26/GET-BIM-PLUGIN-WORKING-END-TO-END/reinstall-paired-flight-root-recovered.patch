@@ -1,0 +1,98 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -222,6 +222,17 @@
+     }
+ }
+ 
++/// 🧭 The build front door's paired workspace, shared by flight suppression and capture.
++fn paired_flight_root(start: &Path) -> Result<PathBuf, String> {
++    crate::repo_cli::version::required_root(start).map(Path::to_path_buf)
++}
++
++/// 📍 Resolves the selected repository, workspace environment or current directory as the build does.
++fn flight_root(env: crate::repo_cli::version::Environment<'_>) -> Result<PathBuf, String> {
++    let start = crate::repo_cli::version::start_directory(env).map_err(|error| error.to_string())?;
++    paired_flight_root(&start)
++}
++
+ /// 🛫 The door of every external install: `repo run repo-mcp:install` queues in the machine-wide flight (one install per machine and source snapshot, every other caller waits and observes its result), whoever starts it; `None` when the call is not an install, is the holder's own child, or the installation root is unavailable.
+ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> bool) -> Option<i32> {
+     let env = |name: &str| std::env::var(name).ok();
+@@ -232,8 +243,7 @@
+     let (binary, baseline) = (binary(), active_installation().map(|(id, _)| id));
+     let (active, found) = (|| active_installation().map(|(id, _)| id), || active_installation().map_or_else(|| binary.clone(), |(_, frontend)| frontend));
+     let timed_out = |seconds: u64| TIMED_OUT.replace("{seconds}", &seconds.to_string()).replace("{generation}", baseline.as_deref().unwrap_or(NO_GENERATION));
+-    let root = std::env::current_dir().unwrap_or_default();
+-    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
++    let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return Some(2); } };
+     let mut say = |line: &str| eprintln!("{line}");
+     let scopes = flight::closure(&root);
+     let quiet = || {
+@@ -257,11 +267,13 @@
+     let binary = binary();
+     let Some(directory) = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok()) else { return None };
+     let moved = active_installation().filter(|(_, frontend)| !running(&binary, frontend)).map(|(_, frontend)| frontend);
+-    let root = std::env::current_dir().unwrap_or_default();
+-    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
++
+     let on = enabled(&env);
+     let (held, record) = if on && moved.is_none() { (flight::held(&directory), flight::last(&directory)) } else { (false, None) };
+-    let snapshot = if on && moved.is_none() && !held { flight::snapshot(&root, flight::now_ms()) } else { String::new() };
++    let snapshot = if on && moved.is_none() && !held {
++        let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return None; } };
++        flight::snapshot(&root, flight::now_ms())
++    } else { String::new() };
+     let log = directory.join(text("logFile"));
+     act(route(on, moved, held, record.as_ref(), &snapshot), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
+ }
+@@ -448,6 +460,50 @@
+     }
+ 
+     #[test]
++    fn flight_source_root_honors_the_explicit_repository_selection() {
++        const CHILD: &str = "SEMIO_TEST_FLIGHT_SELECTED_ROOT";
++        if let Some(sandbox) = std::env::var_os(CHILD) {
++            let sandbox = PathBuf::from(sandbox);
++            let selected = sandbox.join("second");
++            crate::repo_cli::version::bind_repository(&selected);
++            let competing = sandbox.join("first").to_string_lossy().into_owned();
++            assert_eq!(super::flight_root(&|name| (name == "SEMIO_WORKSPACE_ROOT").then(|| competing.clone())).unwrap(), selected);
++            return;
++        }
++        let sandbox = std::env::temp_dir().join(format!("semio-flight-selected-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&sandbox);
++        for path in ["first", "second"] {
++            let directory = sandbox.join(path);
++            std::fs::create_dir_all(&directory).unwrap();
++            std::fs::write(directory.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
++            std::fs::write(directory.join("📋️project.json"), "{}").unwrap();
++        }
++        let status = std::process::Command::new(std::env::current_exe().unwrap())
++            .arg("flight_source_root_honors_the_explicit_repository_selection")
++            .env(CHILD, &sandbox).status().unwrap();
++        std::fs::remove_dir_all(&sandbox).unwrap();
++        assert!(status.success());
++    }
++
++    #[test]
++    fn flight_source_root_matches_the_selected_paired_workspace() {
++        let vector: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
++        let sandbox = std::env::temp_dir().join(format!("semio-flight-root-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&sandbox);
++        for path in ["first/nested", "second", "unpaired"] { std::fs::create_dir_all(sandbox.join(path)).unwrap(); }
++        for path in ["first", "second"] {
++            std::fs::write(sandbox.join(path).join("package.json"), r#"{"workspaces":[]}"#).unwrap();
++            std::fs::write(sandbox.join(path).join("📋️project.json"), "{}").unwrap();
++        }
++        for case in vector["sourceRootCases"].as_array().unwrap() {
++            let start = sandbox.join(case["start"].as_str().unwrap());
++            let expected = case["root"].as_str().map(|root| sandbox.join(root));
++            assert_eq!(super::paired_flight_root(&start).ok(), expected, "{}", case["name"]);
++        }
++        std::fs::remove_dir_all(&sandbox).unwrap();
++    }
++
++    #[test]
+     fn the_wait_scenarios_of_the_vectors_end_where_they_declare() {
+         let vector: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+         for case in vector["cases"].as_array().unwrap() {

@@ -22,7 +22,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
-    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue").expect("catalogue");
+    let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("norm-catalogue.examples") || json.contains("Examples") || json.contains("Beispiele") || json.contains("catalogue"), "{json}");
     let tables = reference_tables();
@@ -69,7 +69,7 @@ fn verification_table_has_one_row_per_catalogue_entry_and_renders() {
         assert_eq!(table.rows.len(), entries.len());
         assert_eq!(table.id, "verification-cases");
     }
-    let node = render(Vec::new(), semio_ui_locale::Locale::De, "norm.catalogue").expect("catalogue");
+    let node = render(Vec::new(), semio_ui_locale::Locale::De, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("verification-cases") || json.contains("Nachweisfälle"), "{json}");
 }

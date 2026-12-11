@@ -1,0 +1,9 @@
+# Stdio fleet placement and BIM descriptor rebuild
+
+At 22:00 UTC remote execution was reachable and reported current scheduler heartbeats and positive headroom on several darwin-arm64 workers. The checkout-worker reader timed out after five seconds, so its partial readiness report did not establish that the same workers could run this test. Scheduler compiler-unit eligibility and ready checkout eligibility are distinct.
+
+The capability-based offer `20261209T220059123Z-90383-c8bt0q` requested both registered Stdio harness files through the standard fleet test-file route on any approved Darwin ARM64 worker, with 4,096 MB requested memory, 5,500 MB minimum headroom and an 1,800 second operation bound. The scheduler selected g1-m06 and declined it with `queue-timeout`; the offer exited 2. There were no remote compile or harness results. The native installer and successor playground continued independently.
+
+The successor's third framework build was the Node Graph component. It finished in 5 minutes 55 seconds. The following stage found the shared descriptor emitter stale on 31 files, reported the trace clock as the first changed source and started compiling the required emitter under the held successor root. This is a prerequisite for the normal BIM artifact path. No successor BIM publication is established by emitter compilation. The previous native WGPU cached pair still lacks matching current contract authority. [Native pair inspection](native-wgpu-cached-pair-refresh.md)
+
+At 22:02 UTC the emitter was still in an active managed build. Several individual units received 409 MB growth grants, while heavier 2,048 MB growth offers waited under the enforced memory floor. Both builder roots were still live. The installer emitted its CLI library artifact but had not activated a release. Warden reported calm protection and normal pressure. The existing jobs kept their grants and were left running.

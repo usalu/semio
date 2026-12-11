@@ -16,6 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dev-dependencies]
+semio-framework-value-testing-effect-bank = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 png = { workspace = true }
 rustybuzz = { workspace = true }
 semio-framework-2d-text-font-catalog = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust" }

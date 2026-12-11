@@ -1,0 +1,48 @@
+[
+  {
+    "actions": [
+      "capture",
+      "read-fails"
+    ],
+    "owned": true,
+    "read": false
+  },
+  {
+    "actions": [
+      "capture",
+      "read-fails",
+      "read",
+      "retire"
+    ],
+    "owned": false,
+    "read": false
+  },
+  {
+    "actions": [
+      "capture",
+      "read",
+      "retire-fails"
+    ],
+    "owned": true,
+    "read": true
+  },
+  {
+    "actions": [
+      "capture",
+      "read",
+      "retire"
+    ],
+    "owned": false,
+    "read": false
+  },
+  {
+    "actions": [
+      "capture",
+      "read",
+      "retire-fails",
+      "retire"
+    ],
+    "owned": false,
+    "read": false
+  }
+]

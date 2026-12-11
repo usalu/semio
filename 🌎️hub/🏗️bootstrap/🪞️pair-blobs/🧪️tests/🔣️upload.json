@@ -1,0 +1,67 @@
+{
+  "pageBytes": 16384,
+  "maximumBytes": 1048576,
+  "cases": [
+    {
+      "name": "empty",
+      "declared": 0,
+      "parts": [],
+      "outcome": "accepted",
+      "length": 0
+    },
+    {
+      "name": "cross page",
+      "declared": 16387,
+      "parts": [
+        3,
+        16384
+      ],
+      "outcome": "accepted",
+      "length": 16387
+    },
+    {
+      "name": "until EOF",
+      "declared": null,
+      "parts": [
+        9,
+        17,
+        3
+      ],
+      "outcome": "accepted",
+      "length": 29
+    },
+    {
+      "name": "over limit",
+      "declared": 1048577,
+      "parts": [],
+      "outcome": "limit"
+    },
+    {
+      "name": "short stream",
+      "declared": 19,
+      "parts": [
+        9,
+        8
+      ],
+      "outcome": "extent"
+    },
+    {
+      "name": "beyond length",
+      "declared": 11,
+      "parts": [
+        8,
+        5
+      ],
+      "outcome": "extent"
+    },
+    {
+      "name": "address mismatch",
+      "declared": 3,
+      "parts": [
+        3
+      ],
+      "wrongDigest": true,
+      "outcome": "digest"
+    }
+  ]
+}

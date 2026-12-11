@@ -1,0 +1,38 @@
+[
+  {
+    "release": false,
+    "rows": 0,
+    "paged": false,
+    "accepted": true
+  },
+  {
+    "release": false,
+    "rows": 1,
+    "paged": false,
+    "accepted": false
+  },
+  {
+    "release": true,
+    "rows": 0,
+    "paged": false,
+    "accepted": true
+  },
+  {
+    "release": true,
+    "rows": 1,
+    "paged": false,
+    "accepted": true
+  },
+  {
+    "release": true,
+    "rows": 2,
+    "paged": false,
+    "accepted": false
+  },
+  {
+    "release": true,
+    "rows": 0,
+    "paged": true,
+    "accepted": false
+  }
+]

@@ -1,0 +1,10 @@
+[package]
+name="en1993-pack-generator"
+version="0.1.0"
+edition="2021"
+[workspace]
+[dependencies]
+semio-s-artifact-norm-en1993-io={path="/Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"}
+[[bin]]
+name="en1993-pack-generator"
+path="main.rs"

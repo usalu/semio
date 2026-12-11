@@ -1,0 +1,10 @@
+mass_kg_per_m2	resistance_m2k_per_w	status
+249.99	0.15	pass
+125	0.149	fail
+100	0.3	pass
+250		not-applicable
+251	0.10	not-applicable
+249		unverified
+0	0.15	unverified
+	0.15	unverified
+100	-0.1	unverified

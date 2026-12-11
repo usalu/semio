@@ -1,0 +1,4 @@
+{
+  "event": {"mutation":"changeLoadCasePrecautions","footingId":"f1","id":"l1","reference":null,"assessment":"reviewed","conclusion":"adequate"},
+  "patch": {"clearPrecautionReference":true,"precautionAssessment":"reviewed","precautionConclusion":"adequate"}
+}

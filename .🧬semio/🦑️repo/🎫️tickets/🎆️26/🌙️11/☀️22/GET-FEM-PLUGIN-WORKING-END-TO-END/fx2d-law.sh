@@ -7,5 +7,5 @@ A="/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts"
 if [ "$2" = 2d ]; then DIR="$A/◻️2d"; else DIR="$A/🧊️3d"; fi
 shift 2; PKG="$1"; shift
 if [ "$1" = "--lib" ]; then SEL="--lib"; shift; else SEL="$1 $2"; shift 2; fi
-(cd "$DIR" && cargo test -j 3 --config 'unstable.build-dir-new-layout=false' --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' -p "$PKG" $SEL -- --nocapture "$@") > "$LOG" 2>&1
+(cd "$DIR" && cargo test -j 3 --config 'unstable.build-dir-new-layout=false' -p "$PKG" $SEL -- --nocapture "$@") > "$LOG" 2>&1
 echo "rc=$?" >> "$LOG"

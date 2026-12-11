@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-2d-pin-slot",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m06",
+ "atMs": 1796782198030,
+ "digest": "1d3e54aae1b3d8cc",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_2d_pin_slot",
+  "message": "unresolved import `crate::editor::wfc2d::modes::edit::windows::graph::action`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-slot/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 4
+ }
+}

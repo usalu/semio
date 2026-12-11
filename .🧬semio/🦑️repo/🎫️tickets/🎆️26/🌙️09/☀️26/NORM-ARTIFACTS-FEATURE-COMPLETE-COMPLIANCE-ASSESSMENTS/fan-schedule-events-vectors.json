@@ -1,0 +1,8 @@
+[
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1","newFanSchedule":"individualOffice2018"},"valid":true},
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1","newFanSchedule":"groupOffice2018"},"valid":true},
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1","newFanSchedule":"classroomOrKindergarten2018"},"valid":true},
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1","newFanSchedule":null},"valid":true},
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1","newFanSchedule":"generic"},"valid":false},
+  {"wire":{"mutation":"changeZoneFanSchedule","zoneId":"zone-1"},"valid":false}
+]

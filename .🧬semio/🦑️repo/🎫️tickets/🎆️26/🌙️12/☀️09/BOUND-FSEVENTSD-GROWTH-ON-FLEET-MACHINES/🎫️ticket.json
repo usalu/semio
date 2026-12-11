@@ -1,8 +1,9 @@
 {
   "title": "Bound Fseventsd Growth on Fleet Machines",
   "emoji": "🌊",
-  "status": "open",
+  "status": "closed",
   "description": "Find why macOS fseventsd grows without bound on semio fleet machines (g1-server 32 GB footprint, 77-97% CPU, no events delivered; swap full, capacity queue starved). Fix at source: replica watcher subscriptions (stream leaks, unconsumed/duplicate streams, high-churn roots), DMG cache volumes (.fseventsd/no_log, noindex), Spotlight; watcher detects dead stream and resubscribes. Prove fseventsd memory stays flat for 1 h on g1-server. Sub-lane of ticket 2026/12/08/CLEAR-WORKFLEET-BLOCKERS.",
+  "summary": "Diagnosed fseventsd growth on g1-server without root (see findings.md). The Dec 9 blowup came from an event-table overflow at 06:02 (more than 196k distinct paths on the logged Data volume), followed by a Spotlight mdsync history replay storm (447k USER DROPPED events in 43 min). Experiments ruled out paused clients, stream churn leaks, missing image markers and Spotlight content indexing. Our largest logged writers are the loose git object pile (503k, 460k prune-packable), code seals in .cache/f/code and the capacity gate lock. Fixed the recovery gap: a schema-declared event daemon generation (EventDaemonPolicy plus 8 shared vectors; TS, Rust and Python oracle) lets the replica resubscribe at once after an fseventsd restart and stop git's fsmonitor, which would otherwise serve stale git status. Tests: Python 81/0, TS tiers 101 pass (1 unrelated settings test fails), Rust tiers 13 pass, replica recency 11 pass. Proof: fseventsd flat at 3.9 to 4.7 MB for 1 h. Remaining causes ranked in findings.md section 7; the loose-object lane is proposed as its own session.",
   "goal": "🎯runningrepo",
   "interactions": [
     {
@@ -14,6 +15,47 @@
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "Find why macOS fseventsd grows without bound on semio fleet machines (g1-server 32 GB footprint, 77-97% CPU, no events delivered; swap full, capacity queue starved). Fix at source: replica watcher subscriptions (stream leaks, unconsumed/duplicate streams, high-churn roots), DMG cache volumes (.fseventsd/no_log, noindex), Spotlight; watcher detects dead stream and resubscribes. Prove fseventsd memory stays flat for 1 h on g1-server. Sub-lane of ticket 2026/12/08/CLEAR-WORKFLEET-BLOCKERS.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-09 22:50:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "summary": "Diagnosed fseventsd growth on g1-server without root (see findings.md). The Dec 9 blowup came from an event-table overflow at 06:02 (more than 196k distinct paths on the logged Data volume), followed by a Spotlight mdsync history replay storm (447k USER DROPPED events in 43 min). Experiments ruled out paused clients, stream churn leaks, missing image markers and Spotlight content indexing. Our largest logged writers are the loose git object pile (503k, 460k prune-packable), code seals in .cache/f/code and the capacity gate lock. Fixed the recovery gap: a schema-declared event daemon generation (EventDaemonPolicy plus 8 shared vectors; TS, Rust and Python oracle) lets the replica resubscribe at once after an fseventsd restart and stop git's fsmonitor, which would otherwise serve stale git status. Tests: Python 81/0, TS tiers 101 pass (1 unrelated settings test fails), Rust tiers 13 pass, replica recency 11 pass. Proof: fseventsd flat at 3.9 to 4.7 MB for 1 h. Remaining causes ranked in findings.md section 7; the loose-object lane is proposed as its own session.",
+      "files": [
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐤️recency.ts"
+        }
+      ]
     }
   ]
 }

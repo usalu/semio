@@ -1,0 +1,7 @@
+# Native capacity ledger heartbeat replacement
+
+The shared Norm compliance run `20261211T000136420Z-30522-l1tnxh` failed at ingress while reading an interactive-service grant. The referenced row remained active and later passed the regular single-link check. Its TypeScript heartbeat publishes by replacing the grant atomically. The Rust observed-file reader can open the prior inode just before that replacement and then observe zero links on the open descriptor.
+
+The portable JSON fixture drives the production reader and an independent Python file-descriptor observation. On this host the old open descriptor had zero links after replacement and retained its old bytes. The deterministic Rust witness reproduced `Boundary` when replacement fell between open and metadata inspection. An unlinked open record now returns `Conflict` without delivering bytes. The next open reads the replacement, and an actual two-link file still returns `Boundary`. The capacity row reader already converts `Conflict` to `WouldBlock` for the established wait path. No directory, volume or hard-link check was relaxed.
+
+The standalone production Rust witness and independent file-descriptor checks passed. The installed repo process was left running with its existing toolchain. The targeted report test was retried through the normal gated `repo cargo` entry. The precise scheduling of the original replacement was inferred from the live row and reproduced code path.

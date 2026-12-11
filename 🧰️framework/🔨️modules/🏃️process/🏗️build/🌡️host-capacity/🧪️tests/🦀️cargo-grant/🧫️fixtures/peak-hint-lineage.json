@@ -1,0 +1,94 @@
+{
+ "records": [
+  {
+   "package": "semio-plugin-tests-05-4",
+   "megabytes": 2343
+  },
+  {
+   "package": "semio-small",
+   "megabytes": 1500
+  }
+ ],
+ "initialGrantMegabytes": 2048,
+ "cases": [
+  {
+   "name": "a class naming one package is priced at that package",
+   "lineage": [
+    "cargo",
+    "cargo:test",
+    "cargo:test:semio-small"
+   ],
+   "subcommand": "test",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 1500,
+    "perJobMegabytes": 1500,
+    "minimumMegabytes": 3036
+   }
+  },
+  {
+   "name": "a class naming a package without a record has no hint",
+   "lineage": [
+    "cargo",
+    "cargo:test",
+    "cargo:test:semio-other"
+   ],
+   "subcommand": "test",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": null,
+    "perJobMegabytes": 1088,
+    "minimumMegabytes": 2624
+   }
+  },
+  {
+   "name": "a named package is priced at the largest record of its dependency closure",
+   "lineage": [
+    "cargo",
+    "cargo:test",
+    "cargo:test:semio-app"
+   ],
+   "subcommand": "test",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 2343,
+    "perJobMegabytes": 2343,
+    "minimumMegabytes": 3879
+   }
+  },
+  {
+   "name": "a workspace class is priced at the largest unit, above the initial grant",
+   "lineage": [
+    "cargo",
+    "cargo:test",
+    "cargo:test:workspace"
+   ],
+   "subcommand": "test",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 2343,
+    "perJobMegabytes": 2343,
+    "minimumMegabytes": 3879
+   }
+  },
+  {
+   "name": "a bare Cargo class is priced at the largest unit",
+   "lineage": [
+    "cargo"
+   ],
+   "subcommand": null,
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 2343,
+    "perJobMegabytes": 2343,
+    "minimumMegabytes": 3879
+   }
+  }
+ ],
+ "lock": "version = 4\n\n[[package]]\nname = \"semio-app\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-mid\",\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"semio-mid\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-plugin-tests-05-4\",\n]\n\n[[package]]\nname = \"semio-plugin-tests-05-4\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"semio-small\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+}

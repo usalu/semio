@@ -8,6 +8,8 @@ import { parseUpdateCooling, type UpdateCooling } from "./❄️update-cooling/�
 import { type InsertZone, parseInsertZone } from "./➕insert-zone/🧬️schema/🟦️.ts";
 import { parseRemoveZone, type RemoveZone } from "./➖remove-zone/🧬️schema/🟦️.ts";
 import { type ChangeElementAreaM2, parseChangeElementAreaM2 } from "./⬜change-element-area-m2/🧬️schema/🟦️.ts";
+import { type ChangeAirTreatmentEvidence, parseChangeAirTreatmentEvidence } from "./🌬change-air-treatment-evidence/🧬️schema/🟦️.ts";
+import { type ChangeThermalBridgeCorrection, parseChangeThermalBridgeCorrection } from "./🌉change-thermal-bridge-correction/🧬️schema/🟦️.ts";
 import { type ChangeDeltaUWb, parseChangeDeltaUWb } from "./🌉change-delta-u-wb/🧬️schema/🟦️.ts";
 import { type ChangeElementU, parseChangeElementU } from "./🌡️change-element-u/🧬️schema/🟦️.ts";
 import { parseUpdateClimate, type UpdateClimate } from "./🌦️update-climate/🧬️schema/🟦️.ts";
@@ -25,6 +27,7 @@ import { type ChangeElementOrientationDeg, parseChangeElementOrientationDeg } fr
 import { type ChangeElementTiltDeg, parseChangeElementTiltDeg } from "./🔷change-element-tilt-deg/🧬️schema/🟦️.ts";
 import { type ChangeElementGValue, parseChangeElementGValue } from "./🔸change-element-g-value/🧬️schema/🟦️.ts";
 import { type ChangeElementFc, parseChangeElementFc } from "./🔹change-element-fc/🧬️schema/🟦️.ts";
+import { type ChangeElementTransparentAreaRatio, parseChangeElementTransparentAreaRatio } from "./🔅change-element-transparent-area-ratio/🧬️schema/🟦️.ts";
 import { type ChangeElementAdjacency, parseChangeElementAdjacency } from "./🔻change-element-adjacency/🧬️schema/🟦️.ts";
 import { type ChangeZoneThermalMass, parseChangeZoneThermalMass } from "./🧊change-zone-thermal-mass/🧬️schema/🟦️.ts";
 import { type ChangeMethod, parseChangeMethod } from "./🧮change-method/🧬️schema/🟦️.ts";
@@ -33,6 +36,7 @@ import { parseRemoveElement, type RemoveElement } from "./🚮remove-element/�
 import { parseSpecifyDhwSystem, type SpecifyDhwSystem } from "./🚿specify-dhw-system/🧬️schema/🟦️.ts";
 import { type ChangeZoneLabelEn, parseChangeZoneLabelEn } from "./🟠change-zone-label-en/🧬️schema/🟦️.ts";
 import { type ChangeZoneLabelDe, parseChangeZoneLabelDe } from "./🟡change-zone-label-de/🧬️schema/🟦️.ts";
+import { type ChangeZoneFanSchedule, parseChangeZoneFanSchedule } from "./🌀change-zone-fan-schedule/🧬️schema/🟦️.ts";
 import { type ChangeZoneUsageProfile, parseChangeZoneUsageProfile } from "./🟢change-zone-usage-profile/🧬️schema/🟦️.ts";
 import { type ChangeZoneAreaM2, parseChangeZoneAreaM2 } from "./🟣change-zone-area-m2/🧬️schema/🟦️.ts";
 import { type ChangeZoneVolumeM3, parseChangeZoneVolumeM3 } from "./🟤change-zone-volume-m3/🧬️schema/🟦️.ts";
@@ -46,6 +50,8 @@ import { type ChangeElementZoneId, parseChangeElementZoneId } from "./🟫change
 import { type InsertElement, parseInsertElement } from "./🆕insert-element/🧬️schema/🟦️.ts";
 
 export type Din18599Mutation =
+  | ChangeAirTreatmentEvidence
+  | ChangeThermalBridgeCorrection
   | ChangeBuildingCategory
   | ChangeAttachment
   | ChangeUseClass
@@ -65,6 +71,7 @@ export type Din18599Mutation =
   | RemoveZone
   | ChangeZoneLabelEn
   | ChangeZoneLabelDe
+  | ChangeZoneFanSchedule
   | ChangeZoneUsageProfile
   | ChangeZoneOccupants
   | ChangeZoneAreaM2
@@ -85,6 +92,7 @@ export type Din18599Mutation =
   | ChangeElementTiltDeg
   | ChangeElementGValue
   | ChangeElementFc
+  | ChangeElementTransparentAreaRatio
   | ChangeElementAdjacency
   | ChangeElementU
   | UpdateClimate;
@@ -98,6 +106,8 @@ export const parseDin18599Mutation: NormWireReader<Din18599Mutation> = normWireT
   changeHeatedVolumeM3: parseChangeHeatedVolumeM3,
   changeGegQpFactor: parseChangeGegQpFactor,
   changeDeltaUWb: parseChangeDeltaUWb,
+  changeAirTreatmentEvidence: parseChangeAirTreatmentEvidence,
+  changeThermalBridgeCorrection: parseChangeThermalBridgeCorrection,
   changeAutomationClass: parseChangeAutomationClass,
   specifyHeatingSystem: parseSpecifyHeatingSystem,
   specifyDhwSystem: parseSpecifyDhwSystem,
@@ -109,6 +119,7 @@ export const parseDin18599Mutation: NormWireReader<Din18599Mutation> = normWireT
   removeZone: parseRemoveZone,
   changeZoneLabelEn: parseChangeZoneLabelEn,
   changeZoneLabelDe: parseChangeZoneLabelDe,
+  changeZoneFanSchedule: parseChangeZoneFanSchedule,
   changeZoneUsageProfile: parseChangeZoneUsageProfile,
   changeZoneOccupants: parseChangeZoneOccupants,
   changeZoneAreaM2: parseChangeZoneAreaM2,
@@ -129,6 +140,7 @@ export const parseDin18599Mutation: NormWireReader<Din18599Mutation> = normWireT
   changeElementTiltDeg: parseChangeElementTiltDeg,
   changeElementGValue: parseChangeElementGValue,
   changeElementFc: parseChangeElementFc,
+  changeElementTransparentAreaRatio: parseChangeElementTransparentAreaRatio,
   changeElementAdjacency: parseChangeElementAdjacency,
   changeElementU: parseChangeElementU,
   updateClimate: parseUpdateClimate,
