@@ -1,0 +1,21 @@
+# Lane SP3: post-split lockfiles, dependents, 9 failing tests (12/12)
+
+## Done
+- Lockfiles: `repo dependencies lock` is the package-manager (bun) lock only, so it does not touch Cargo.lock. Cargo.lock refresh = `repo cargo --store=shared --configuration=prototype -- metadata --format-version 1` run in each lock's directory (cargo rewrites the lock minimally, never hand-edited). Offline pass refreshed 162 of 188; the 26 whose lock needed a new registry crate (json-patch etc.) were refreshed online (only the 3 new path packages plus already-missing workspace members were added, no registry version bumps seen in the stdio sample). Root and framework locks were already done by SP2.
+- Verified: no Cargo.lock listing `semio-os-store-one-item-publication` lacks `semio-os-store-one-item-operation-wire`; `metadata --locked` exits 0 for `plugins/stdio` and `trinity/jack` workspaces.
+- Dependents `repo cargo check --keep-going`: paged-one-item, one-item-batch, operation-wire, snapshot-clone, engine (+bundle, command, core, live, member-group, owners, stage), testing-doubles, durable-group (+commit, wire), space-member, space-schema, codec-registry, os-kernel, dsl-record: all exit 0.
+- Tests: borrowed-cursor now 31/31, one-item-publication lib 6/6.
+  - Heap-observation cause (not pre-existing in HEAD graph terms): nothing in the publication lib linked `semio-framework-value-testing-allocator` (its `#[global_allocator]` is only linked when referenced); added `#[cfg(test)] use semio_framework_value_testing_allocator as _;` to publication `🦀️.rs` (repo pattern, as ledger/canonical-edit). This fixed the diagnostics counters.
+  - The 3 `prepared_binding` tests then failed differently ("ticket close requires its original producer invocation"): the test `retire` helper used `testing::fx` (no producer invocation). It now drives the close step through `semio_framework_job::OriginalRetirementPump` (testing-doubles cannot be used: cycle with publication). File: `store/📦️prepared/🔗️binding/🧪️tests/🦀️.rs`.
+  - borrowed-cursor 4 tests: current io-control work model commits actions into the control and settles via the recipient only at turn end, so per-commit `settle_partial`/`loan.committed` is not observable through `with_work_recipient`. Tests now assert `control.actual_work()` (token, text-source x2), dropped the parked settlement-failure assert in the unwind test, and the record refusal test asserts `settlement.is_none()`. Settlement-refusal coverage lives in the work-loan laws (`🎟️work-action/🤝️loan`, `🫴️borrow` tests), not re-created here.
+
+## Not done
+- `--locked` build of a full plugin check not run (downloads/compile of whole wasm closure); only `metadata --locked`.
+- Install: none needed beyond SP2's conditional request.
+
+## Addendum: settlement-refusal coverage (audit-sp3-settlement.md)
+- Finding: in the current work model `commit_work` never calls `settle_partial` (settlement is invoked explicitly by the host/payout path), so a refusing `settle_partial` driver (the old `RefusingDriver`) cannot surface through the cursors. The refusal that `commit_work` can raise is the loan's `validate_context` re-check at commit, which the cursors map into `reason`. Tests drive exactly that.
+- Added in `dsl-record-borrowed-cursor/🧪️tests/`: shared one-shot `PoisonDriver` (admits arms a refusal, `validate_context` refuses once with OwnershipLimit at commit) and tests `scalar_record_maps_refused_settlement_into_reason` (record.rs), `token_maps_refused_settlement_into_reason` (token.rs), `tree_maps_refused_settlement_into_reason` (tree.rs). Each asserts `reason.kind == OwnershipLimit`, `settlement.is_none()` (and `written_bytes == 0` for record/tree), then releases the reservation with `cancel_work` (a refused commit leaves the action open and the scope asserts on drop).
+- The old combined test is renamed `scalar_record_preserves_source_refusal_without_settlement` and covers only the source refusal.
+- Verified: `repo cargo test -p semio-framework-dsl-record-borrowed-cursor --lib`: 34 passed (31 + 3), 0 failed.
+- Note: the reservation staying open after a refused commit is a latent runtime hazard (cursors return the failure but leave the action for the caller to cancel); not changed here.

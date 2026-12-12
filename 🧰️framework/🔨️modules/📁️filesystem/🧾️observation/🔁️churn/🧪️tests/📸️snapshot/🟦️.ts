@@ -9,9 +9,9 @@ import schema from "../../🧬️schema/📸️snapshot.json";
 import batchCases from "./consumer-completion.json";
 import {concurrentEditV1,ConcurrentEditErrorV1,churnProtocolV1} from "../../🟦️.ts";
 import {observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
-import {testPythonV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
-const python=testPythonV1(),protocol=stableTreeProtocolV1(),churn=churnProtocolV1();
+const python=requireTestToolV1("python"),protocol=stableTreeProtocolV1(),churn=churnProtocolV1();
 let sandbox="",saved:string|undefined;
 beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"snapshot-")));writeFileSync(join(sandbox,"AGENTS.md"),"x");writeFileSync(join(sandbox,"package.json"),"{}");saved=process.env.SEMIO_WORKSPACE_ROOT;process.env.SEMIO_WORKSPACE_ROOT=sandbox;});
 afterAll(()=>{if(saved===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=saved;rmSync(sandbox,{recursive:true,force:true});});

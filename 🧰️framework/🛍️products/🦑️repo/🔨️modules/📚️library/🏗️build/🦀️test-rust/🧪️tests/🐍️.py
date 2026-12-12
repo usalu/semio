@@ -68,7 +68,7 @@ def binary_of(line):
 
 
 def verdicts(output, parts, owners):
-    seen, current, ran = {}, None, set()
+    seen, current = {}, None
     artifacts = {}
     for line in output:
         if line.startswith("{"):
@@ -82,8 +82,6 @@ def verdicts(output, parts, owners):
             binary, stem = b
             candidates = {p["package"] for p in parts if p["binary"] == binary}
             current = (next(iter(candidates)) if len(candidates) == 1 else artifacts.get(stem), binary)
-            if current[0] is not None:
-                ran.add(current)
             continue
         if line.strip().startswith("Doc-tests "):
             current = None
@@ -96,112 +94,11 @@ def verdicts(output, parts, owners):
             results = seen.setdefault(current, {})
             if results.get(name) != "FAILED":
                 results[name] = state
-    answers, unmatched = [], []
+    answers = []
     for part in parts:
         states = [seen.get((part["package"], part["binary"]), {}).get(f) for f in part["filters"]]
         answers.append("failed" if "FAILED" in states else "split" if None in states else "ok")
-        key = (part["package"], part["binary"])
-        unmatched.append([f for f, st in zip(part["filters"], states) if st is None] if key in ran else [])
-    return answers, unmatched
-
-
-def resolve(query, packages, listing):
-    tests, owners = [], []
-    for line in listing:
-        b = binary_of(line)
-        if b is not None:
-            owners = [(p["package"], None) for p in packages if norm(p["lib"]) == b[0]] + [(p["package"], t) for p in packages for t in p["tests"] if norm(t) == b[0]]
-            continue
-        if line.strip().startswith("Doc-tests "):
-            owners = []
-            continue
-        if line.endswith(": test") and not line[0].isspace():
-            tests += [(o[0], o[1], line[:-6]) for o in owners]
-
-    def full(t):
-        lib = next(p["lib"] for p in packages if p["package"] == t[0])
-        return lib + "::" + t[2] if t[1] is None else lib + "::" + norm(t[1]) + "::" + t[2]
-    if "/" in query or "\\" in query or query.endswith(".rs"):
-        path = query.replace("\\", "/")
-        owner = max((p for p in packages if path.startswith(p["directory"] + "/")), key=lambda p: len(p["directory"]), default=None)
-        if owner is None:
-            return {"error": "noMatch"}
-        inside = path[len(owner["directory"]) + 1:].split("/")
-        found = []
-        if inside[0] == "src" and len(inside) > 1:
-            mods = [m[:-3] if m.endswith(".rs") else m for m in inside[1:]]
-            if mods[-1] in ("lib", "main", "mod"):
-                mods.pop()
-            prefix = "::".join(mods)
-            found = [t for t in tests if t[0] == owner["package"] and t[1] is None and (prefix == "" or t[2].startswith(prefix + "::"))]
-        elif inside[0] == "tests" and len(inside) > 1:
-            target = inside[1][:-3] if inside[1].endswith(".rs") else inside[1]
-            found = [t for t in tests if t[0] == owner["package"] and t[1] is not None and norm(t[1]) == norm(target)]
-        paths = sorted({full(t) for t in found})
-        return {"expected": paths} if paths else {"error": "noMatch"}
-    if "::" in query and any(norm(p["lib"]) == norm(query.split("::")[0]) or norm(p["package"]) == norm(query.split("::")[0]) for p in packages):
-        return {"expected": [query]}
-    paths = sorted({full(t) for t in tests if t[2] == query or t[2].endswith("::" + query)})
-    if not paths:
-        return {"error": "noMatch"}
-    return {"error": "ambiguous"} if len(paths) > 1 else {"expected": paths}
-
-
-def package_name(text):
-    inside = False
-    for line in text.splitlines():
-        line = line.strip()
-        if line.startswith("["):
-            inside = line == "[package]"
-        elif inside:
-            m = re.match(r'name\s*=\s*"([^"]+)"', line)
-            if m:
-                return m.group(1)
-    return None
-
-
-def has_workspace(text):
-    return any(re.match(r"\[workspace[\].]", line) for line in text.splitlines())
-
-
-def declared(root, manifests):
-    body, inside, listing, entries = root.splitlines(), False, False, []
-    for line in body:
-        t = line.strip()
-        if t.startswith("["):
-            inside, listing = t == "[workspace]", False
-        elif inside and re.match(r"exclude\s*=\s*\[", t):
-            listing = True
-            entries += re.findall(r'"([^"]+)"', t)
-            if "]" in t.split("[", 1)[1]:
-                listing = False
-        elif inside and listing:
-            entries += re.findall(r'"([^"]+)"', t)
-            if t.startswith("]"):
-                listing = False
-    rows = []
-    for entry in entries:
-        d = entry.rstrip("/")
-        if "*" in d:
-            continue
-        name = package_name(manifests.get(d, ""))
-        if name:
-            rows.append({"name": name, "workspace": d + "/Cargo.toml"})
-    return sorted(rows, key=lambda r: r["name"])
-
-
-def file_workspace(file, manifests, crates):
-    parts = file.replace("\\", "/").split("/")[:-1]
-    chain = ["/".join(parts[:len(parts) - i]) for i in range(len(parts))] + [""]
-    crate = next((d for d in chain if package_name(manifests.get(d, ""))), None)
-    if crate is None:
-        return "Cargo.toml"
-    name = package_name(manifests[crate])
-    standalone = next((c for c in crates if c["name"] == name), None)
-    if standalone:
-        return standalone["workspace"]
-    owner = next((d for d in chain[chain.index(crate):] if has_workspace(manifests.get(d, ""))), None)
-    return "Cargo.toml" if owner in (None, "") else owner + "/Cargo.toml"
+    return answers
 
 
 def merge_environment(env):
@@ -227,9 +124,5 @@ if __name__ == "__main__":
         "selections": [select(row["path"], vectors["packages"]) for row in vectors["selections"]],
         "arguments": [arguments(row["target"], row["parts"]) for row in vectors["arguments"]],
         "workspaces": [workspaces(row["crates"], row["known"], row["paths"]) for row in vectors["workspaces"]],
-        "declarations": [declared(row["root"], row["manifests"]) for row in vectors["declarations"]],
-        "fileWorkspaces": [file_workspace(row["file"], row["manifests"], declared(row["manifests"].get("", ""), row["manifests"])) for row in vectors["fileWorkspaces"]],
-        "resolutions": [resolve(row["query"], row["packages"], row["listing"]) for row in vectors["resolutions"]],
-        "verdicts": [verdicts(row["output"], row["parts"], row.get("owners", {}))[0] for row in vectors["verdicts"]],
-        "unmatched": [verdicts(row["output"], row["parts"], row.get("owners", {}))[1] for row in vectors["verdicts"]],
+        "verdicts": [verdicts(row["output"], row["parts"], row.get("owners", {})) for row in vectors["verdicts"]],
     }, ensure_ascii=False))

@@ -4,46 +4,8 @@
   "sourceRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",
   "projectType": "library",
   "namedInputs": {
-    "cmakeSources": [
-      "{workspaceRoot}/CMakeLists.txt",
-      "{workspaceRoot}/CMakePresets.json",
-      "{workspaceRoot}/**/*.{c,cc,cpp,cxx,h,hh,hpp,hxx,ixx}"
-    ],
-    "cmakeToolchain": [
-      {
-        "runtime": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts\" fingerprint cmake"
-      },
-      {
-        "env": "CC"
-      },
-      {
-        "env": "CFLAGS"
-      },
-      {
-        "env": "CMAKE_GENERATOR"
-      },
-      {
-        "env": "CMAKE_TOOLCHAIN_FILE"
-      },
-      {
-        "env": "CXX"
-      },
-      {
-        "env": "CXXFLAGS"
-      },
-      {
-        "env": "DEVELOPER_DIR"
-      },
-      {
-        "env": "LDFLAGS"
-      },
-      {
-        "env": "MACOSX_DEPLOYMENT_TARGET"
-      },
-      {
-        "env": "SDKROOT"
-      }
-    ],
+    "cmakeSources": ["{workspaceRoot}/CMakeLists.txt", "{workspaceRoot}/CMakePresets.json", "{workspaceRoot}/**/*.{c,cc,cpp,cxx,h,hh,hpp,hxx,ixx}"],
+    "cmakeToolchain": [{"runtime": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts\" fingerprint cmake"}, {"env": "CC"}, {"env": "CFLAGS"}, {"env": "CMAKE_GENERATOR"}, {"env": "CMAKE_TOOLCHAIN_FILE"}, {"env": "CXX"}, {"env": "CXXFLAGS"}, {"env": "DEVELOPER_DIR"}, {"env": "LDFLAGS"}, {"env": "MACOSX_DEPLOYMENT_TARGET"}, {"env": "SDKROOT"}],
     "workspaceMembershipSources": [
       "sharedGlobals",
       "{workspaceRoot}/package.json",

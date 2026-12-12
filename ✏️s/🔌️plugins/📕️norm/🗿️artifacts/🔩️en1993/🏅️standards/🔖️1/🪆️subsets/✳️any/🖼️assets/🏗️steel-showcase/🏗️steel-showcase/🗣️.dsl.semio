@@ -150,5 +150,3 @@ material-ductility [id:TEXT material-id:TEXT elongation:NUM ultimate-strain:NUM]
 fastened-joints [id:TEXT member-id:TEXT kind:ENUM diameter:NUM washer-diameter:NUM count:UINT per-row:UINT head-thickness:NUM base-thickness:NUM head-strength:NUM base-strength:NUM end-distance:NUM edge-distance:NUM pitch:NUM gauge:NUM sheet-width:NUM shear-force:NUM tension-force:NUM shear-resistance:NUM] {
   fastened-1 cf-1 self-tapping-screw 0.0055 0.016 4 2 0.00075 0.0015 360000000 360000000 0.03 0.015 0.03 0.03 0.1 4000 1200 0
 }
-cases [id:TEXT label-en:TEXT label-de:TEXT entry-id:TEXT numbers:TABLE texts:TABLE] {
-}

@@ -1,0 +1,15 @@
+import ts from "typescript";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+const ticket=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END");
+const names=["browser-retained-whole-admission.ts","browser-successor-host-launch.ts","browser-retained-successor-run.ts","browser-retained-producer.ts","browser-successor-captured-entry.ts"];
+const sources=new Map<string,string>(),exports=new Map<string,Set<string>>(),specs=new Map<string,string>();
+for(const name of names){const path=resolve(ticket,name),text=readFileSync(path,"utf8");sources.set(path,text);const tree=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true);for(const node of tree.statements){if(!ts.isImportDeclaration(node)||!ts.isStringLiteral(node.moduleSpecifier))continue;const spec=node.moduleSpecifier.text,key="/__semio_stub__/"+createHash("sha256").update(spec).digest("hex")+".ts";specs.set(spec,key);const names=exports.get(key)??new Set<string>();const bindings=node.importClause?.namedBindings;if(bindings&&ts.isNamedImports(bindings))for(const item of bindings.elements)names.add((item.propertyName??item.name).text);exports.set(key,names);}}
+for(const [path,names] of exports)sources.set(path,'declare const defaultValue:any;export default defaultValue;\n'+[...names].map(name=>'export declare const '+name+':any;export type '+name+'<A=any,B=any,C=any,D=any,E=any> = any;').join("\n"));
+const globalPath="/__semio_stub__/globals.ts";sources.set(globalPath,'declare const process:any;declare const Buffer:any;type Buffer=any;declare namespace NodeJS { interface ProcessEnv { [key:string]:string|undefined } } interface ImportMeta { readonly semioCapturedImplementationIdentity?:unknown; readonly semioCapturedLoaderIdentity?:unknown; }');
+const options:ts.CompilerOptions={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,skipLibCheck:true,noEmit:true,types:[],lib:["lib.es2022.d.ts","lib.dom.d.ts"]},host=ts.createCompilerHost(options),read=host.readFile.bind(host),exists=host.fileExists.bind(host),get=host.getSourceFile.bind(host);
+host.readFile=path=>sources.get(path)??read(path);host.fileExists=path=>sources.has(path)||exists(path);host.getSourceFile=(path,language,onError,create)=>sources.has(path)?ts.createSourceFile(path,sources.get(path)!,language,true):get(path,language,onError,create);host.resolveModuleNames=(modules)=>modules.map(spec=>{const path=specs.get(spec);return path?{resolvedFileName:path,extension:ts.Extension.Ts}:undefined;});
+const program=ts.createProgram([...names.map(name=>resolve(ticket,name)),globalPath],options,host),diagnostics=ts.getPreEmitDiagnostics(program).filter(d=>d.file&&names.some(name=>d.file!.fileName.endsWith(name))).map(d=>({file:d.file!.fileName.split("/").pop(),line:d.file!.getLineAndCharacterOfPosition(d.start??0).line+1,code:d.code,message:ts.flattenDiagnosticMessageText(d.messageText," ")}));
+console.log(JSON.stringify({version:1,scope:"isolated-files-with-import-stubs",files:names.length,diagnostics,rssBytes:process.memoryUsage().rss}));
+

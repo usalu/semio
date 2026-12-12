@@ -21,20 +21,17 @@ pub mod time;
 pub mod undo;
 #[path = "🗑️restore/🦀️.rs"]
 pub mod restore;
-#[path = "🚧️quarantine/🦀️.rs"]
-pub mod quarantine;
 #[path = "🏷️intend/🦀️.rs"]
 pub mod intend;
 
 pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 pub const REPLICA_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json");
-const CATALOGUES: [&str; 7] = [
+const CATALOGUES: [&str; 6] = [
     include_str!("../../../../🤝️shared-worktree/🔁️replica/🧲️adopt/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📖️texts/🔣️.json"),
     include_str!("../../../../🤝️shared-worktree/🔁️replica/↩️undo/📖️texts/🔣️.json"),
-    include_str!("../../../../🤝️shared-worktree/🔁️replica/🚧️quarantine/📖️texts/🔣️.json"),
     include_str!("📖️texts/🔣️.json"),
 ];
 
@@ -168,9 +165,6 @@ pub fn adapt(invocation: &mut Invocation<'_>, handler: fn(&mut Context<'_>, &[St
 pub fn undo(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, undo::run) }
 /// 🗑️ `repo replica restore [--path <path> | --batch <id>] [--dry-run] [--json]`.
 pub fn restore(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, restore::run) }
-
-/// 🚧️ `repo replica quarantine --origin <id>[,<id>] --since <time> [--dry-run] [--json]`.
-pub fn quarantine(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, quarantine::run) }
 /// 🏷️ `repo replica intend --prefix <path> --max <count> [--minutes <m>]`.
 pub fn intend(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, intend::run) }
 /// ✅️ `repo replica confirm [--origin <origin>] [--discard]`.

@@ -84,6 +84,26 @@ fn a_checkpoint_is_closed_any_truncation_and_any_flipped_byte_is_detected() {
 }
 
 #[test]
+fn a_promoted_checkpoint_keeps_the_previous_good_one_and_a_corrupt_newest_is_told_by_its_checksum() {
+    let directory = scratch("keep");
+    let (file, previous, temporary) = (directory.join("state.ckp"), directory.join("state.ckp.prev"), directory.join("tmp"));
+    checkpoint::write_checkpoint_kept(&file, &temporary, &small(), None, &|| false, Some(&previous)).unwrap();
+    assert!(!previous.exists());
+    let mut next = small();
+    next.generation = 2;
+    checkpoint::write_checkpoint_kept(&file, &temporary, &next, None, &|| false, Some(&previous)).unwrap();
+    assert_eq!(checkpoint::read_checkpoint(&previous, &|_| false).unwrap().unwrap().0.generation, 1);
+    assert_eq!(checkpoint::read_checkpoint(&file, &|_| false).unwrap().unwrap().0.generation, 2);
+    assert!(!temporary.exists());
+    let mut bytes = fs::read(&file).unwrap();
+    let last = bytes.len() - 3;
+    bytes[last] ^= 0xff;
+    fs::write(&file, &bytes).unwrap();
+    assert!(matches!(checkpoint::read_checkpoint(&file, &|_| false), Err(Error::Corrupt(_))));
+    assert_eq!(checkpoint::read_checkpoint(&previous, &|_| false).unwrap().unwrap().0.generation, 1);
+}
+
+#[test]
 fn a_write_killed_at_any_byte_leaves_the_old_checkpoint_intact_and_a_partial_temporary() {
     let directory = scratch("killed");
     let file = directory.join("state.ckp");

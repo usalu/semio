@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Native (repo-free) FEM 2D / 3D dev route. Usage: native-fem-dev.sh <step>
 #   wasm      cargo build of the semio:fem component (wasm32-wasip2, prototype-component profile)
-#   serve2d   vite on 6086 (FEM 2D)        serve3d   vite on 6087 (FEM 3D)
+#   serve2d   vite on 6086 (FEM 2D)        serve3d   vite on 6087 (FEM 3D); both with PRODUCTION React (NODE_ENV=production, own optimizer cache), what users get
 #   check     curl readiness of both servers
 # Each step writes its log to $T/🗑️generated/nfd-<step>.log. Replicates what the repo targets run (see native-fem-dev.md).
 T="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END"
@@ -25,9 +25,9 @@ wasm)
 serve2d|serve3d)
   v=fem${1#serve}; v=${v/fem2d/fem2d}; port=6086; [ "$v" = fem3d ] && port=6087
   cd "$R" || exit 2
-  export SEMIO_PLUGIN=$v SEMIO_RENDERER=react SEMIO_BUILD_MODE=prototype VITE_SEMIO_PLUGIN=$v VITE_SEMIO_RENDERER=react
+  export NODE_ENV=production SEMIO_PLUGIN=$v SEMIO_RENDERER=react SEMIO_BUILD_MODE=prototype VITE_SEMIO_PLUGIN=$v VITE_SEMIO_RENDERER=react
   export VITE_SEMIO_APP_ID="s.fem.$v@1/*#editor" SEMIO_VITE_HMR=0 S_OS_PORT=$port S_HUB_URL= SEMIO_BRAND=
-  export SEMIO_VITE_CACHE_DIRECTORY="C:\\semio\\.cache\\b\\p\\m\\vite\\prototype\\native-$v"
+  export SEMIO_VITE_CACHE_DIRECTORY="C:\\semio\\.cache\\b\\p\\m\\vite\\prototype\\native-$v-prodreact"
   nohup bun "$VITE" --mode prototype --config "$R/✏️s/🧑‍💻dev/🎭️variants/🏗️fem/🏗️builder/🌐️vite/🟦️.ts" \
     --configLoader native --host 127.0.0.1 --port $port --strictPort --clearScreen false \
     > "$G/nfd-$1.log" 2>&1 &

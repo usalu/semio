@@ -1,11 +1,4 @@
 {
-  "rustMinStackDefault": "134217728",
-  "sources": [
-    {"name":"live", "source":null, "receipt":null, "accepted":true},
-    {"name":"matching held cut", "source":{"root":"/cut", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "receipt":{"root":"/cut", "origin":"/work", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "accepted":true},
-    {"name":"digest differs", "source":{"root":"/cut", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "receipt":{"root":"/cut", "origin":"/work", "digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "accepted":false},
-    {"name":"origin differs", "source":{"root":"/cut", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "receipt":{"root":"/cut", "origin":"/else", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "accepted":false}
-  ],
   "environment": [
     {
       "name": "current consumer selector overrides stale compiler inheritance without overriding compiler authority",

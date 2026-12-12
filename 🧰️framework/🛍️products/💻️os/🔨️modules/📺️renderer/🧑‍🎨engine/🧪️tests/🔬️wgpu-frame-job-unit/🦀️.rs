@@ -200,7 +200,7 @@ fn retained_frame_owner_turn_advances_once_and_charges_terminal_work() {
     let mut original=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(fixture_frame_grant());
     for turn in 0..turns {
         original.turn(|context|{
-            let step=run_frame_owner_turn(context,|_|{calls+=1;if turn+1==turns{ActiveFrameStep::Complete(None)}else{ActiveFrameStep::Pending}});
+            let step=run_frame_owner_turn(context,1,|_|{calls+=1;(if turn+1==turns{ActiveFrameStep::Complete(None)}else{ActiveFrameStep::Pending},false)});
             assert!(matches!((turn+1==turns,step),(false,Some(ActiveFrameStep::Pending))|(true,Some(ActiveFrameStep::Complete(None)))));
             assert!(context.should_yield(),"the same original one-unit loan is exhausted");
         });

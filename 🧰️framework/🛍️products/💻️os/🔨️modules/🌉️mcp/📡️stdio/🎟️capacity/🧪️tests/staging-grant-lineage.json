@@ -1,0 +1,27 @@
+{
+  "resident": {
+    "SEMIO_HOST_CAPACITY_GRANT": "fixture-resident",
+    "SEMIO_HOST_CAPACITY_PLAN": "resident-plan"
+  },
+  "staging": {
+    "SEMIO_HOST_CAPACITY_GRANT": "fixture-staging",
+    "SEMIO_HOST_CAPACITY_PLAN": "staging-plan"
+  },
+  "expected": [
+    {
+      "phase": "before",
+      "grant": "fixture-resident",
+      "plan": "resident-plan"
+    },
+    {
+      "phase": "child",
+      "grant": "fixture-staging",
+      "plan": "staging-plan"
+    },
+    {
+      "phase": "after",
+      "grant": "fixture-resident",
+      "plan": "resident-plan"
+    }
+  ]
+}

@@ -16,12 +16,62 @@
         "timeoutSeconds": {"type": "integer", "minimum": 1}
       }
     },
+    "Publication": {
+      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}},
+      "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen."
+    },
+    "Sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "Record": {
+      "type": "object",
+      "required": ["version", "target", "sha256", "bytes", "sourceDigest", "generation", "publishedAtMs", "publisher"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "target": {"type": "string", "pattern": "^[a-z0-9]+-[a-z0-9_]+$", "maxLength": 64},
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "sourceDigest": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}], "description": "EN: The digest of the native sources the binary was built from (`native_digest`), embedded in the binary and reported by its self-check; null for a binary that carries none. DE: Der Digest der nativen Quellen, aus denen die Binärdatei gebaut wurde, in der Binärdatei eingebettet und von ihrem Selbsttest gemeldet; null für eine Binärdatei ohne ihn."},
+        "generation": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]},
+        "publishedAtMs": {"type": "integer", "minimum": 1},
+        "publisher": {"type": "string", "minLength": 1, "maxLength": 128}
+      }
+    },
+    "Upgrade": {
+      "const": {"none": "no record of this target within the maximum age", "current": "the installed binary is the newest record, has its source digest or is newer than it", "stage": "the newest record is newer than the installed binary"},
+      "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the records of this target not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture)."
+    },
+    "UpgradeCase": {
+      "type": "object",
+      "required": ["name", "target", "nowMs", "installed", "records", "expect"],
+      "properties": {
+        "name": {"type": "string"},
+        "target": {"type": "string"},
+        "nowMs": {"type": "integer"},
+        "installed": {"type": "object", "required": ["sha256", "mtimeMs", "sourceDigest"], "properties": {"sha256": {"type": ["string", "null"]}, "mtimeMs": {"type": ["integer", "null"]}, "sourceDigest": {"type": ["string", "null"]}}},
+        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs"]}},
+        "expect": {"type": "object", "required": ["action", "sha256"], "properties": {"action": {"enum": ["none", "current", "stage"]}, "sha256": {"type": ["string", "null"]}}}
+      }
+    },
+    "BootstrapCase": {
+      "type": "object",
+      "required": ["name", "target", "sourceDigest", "entry", "binary", "files"],
+      "properties": {
+        "name": {"type": "string"},
+        "target": {"type": "string"},
+        "sourceDigest": {"type": ["string", "null"]},
+        "entry": {"type": ["string", "null"], "description": "EN: the path of the entry below the store, null when the record writes none. DE: der Pfad des Eintrags unter dem Store, null wenn der Eintrag keinen schreibt."},
+        "binary": {"type": ["string", "null"], "description": "EN: the path of the binary below the entry. DE: der Pfad der Binärdatei unter dem Eintrag."},
+        "files": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "Fixture": {
       "type": "object",
-      "required": ["targets", "digests"],
+      "required": ["targets", "digests", "upgrade", "bootstrap"],
       "properties": {
         "targets": {"type": "array", "items": {"type": "object", "required": ["os", "arch", "name"], "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "name": {"type": "string"}}}},
-        "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}}
+        "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}},
+        "upgrade": {"type": "array", "items": {"$ref": "#/definitions/UpgradeCase"}},
+        "bootstrap": {"type": "array", "items": {"$ref": "#/definitions/BootstrapCase"}}
       }
     }
   }

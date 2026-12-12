@@ -1,0 +1,13 @@
+# BIM Issued IFC and BCF Composition
+
+The latest combined candidate `ry` incorporates the mounted wall-placement stage, cold shape owner and regression, shared warm and cold plan-wall product emission, and the issued IFC–BCF binding. The product patches remain staged in the ticket. The shared product files were read for exact preimage checks.
+
+The mounted writer checks the live issued read for every ordinary, wall, opening, and original-level stage. The resulting IFC artifact carries that binding and the mounted command retains the artifact before validating and mapping BCF. The synchronous reference route derives IFC and BCF during one immutable model borrow and accepts caller-supplied inference. The production registered route owns the inference it derives from its borrowed model. This live binding does not serve as a durable identity after the issued source is released.
+
+The draft IFC test exercises another lease on the same root, an edited root, a retired read, plain operations on an issued writer, and accepted output against the same-borrow route. The cold plan-wall writer tests compare warm and plan placement, IFC events, relationships and quantities for the pinned House in both schemas. None of those Rust fixtures have run.
+
+Official descriptor `ddbbc5305e27d7490acbe38c255b9df5bfedc61ccd8041080dc335ed3d1ae7dd`, patch SHA-256 `41c9bb5457ad7d55797ce2b4bb05359d655afb0c38975007e9f287fa9694875c`. Official stage and two House pins passed in `20261211T034618540Z-53082-93445v`. Read-only applicability passed in `20261211T034618547Z-53083-twypyz`. The browser source gate suite passed 31 tests and 186 assertions in `20261211T034653354Z-53625-u6wsq8`.
+
+Successor `rz` keeps the public debug representation and semantic equality independent of the live authorization stamp. Official descriptor `835eca0ea5796d788bf10d23da75db54dcd6f24c66b47a14170e026a7730e0e6`, patch SHA-256 `98df262ba629261b968d308f5e9e4281520453359301814a0eaee9c12266249e`. Stage and pins passed in `20261211T034835163Z-55259-pg725e` and read-only apply passed in `20261211T034835150Z-55260-u7edp8`. [Issued Pair Review](browser-ry-rz-issued-pair-0348.md)
+
+The cold IFC consumer still needs actual source-backed opening validity, elevation and quantity feeds. The portable opening-cut fixture and 500 seeded unions agreed with Shapely/GEOS in `20261211T034649506Z-53568-8pyisn`. This validates the geometric oracle for the next funded cursor. It does not show that cold export consumes the quantities. [Wall Shape Regression](ifc-wall-shapes-regression-0342.md) · [Fleet and source convergence](bim-coordinator-convergence-0339.md)

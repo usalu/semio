@@ -139,11 +139,3 @@ test("a package owner collision names the package and both owners",()=>{
  const owner=(name:string,root:string,packages:string[])=>({name,root,manifest:root+"/Cargo.toml",packages});
  expect(collisionMessageV1({version:1,owners:[owner("a","a",["lib"]),owner("b","b",["lib"])],catalogProviders:[]}).split("\n")).toEqual(["Canonical package owner collision","field: package",'value: "lib"','earlier owner: "a" (root "a")','current owner: "b" (root "b")']);
 });
-test("show targets names one project exactly like show project, and stays whole without a project",async()=>{
- const {buildInvocationGraphSelectionV1}=await import("../🟦️.ts");
- const owners=(args:string[])=>buildInvocationGraphSelectionV1(args);
- expect(owners(["show","targets","@scope/name"])).toEqual(owners(["show","project","@scope/name"]));
- expect(owners(["show","targets","@scope/name"]).kind).toBe("owners");
- expect(owners(["show","targets"]).kind).toBe("all");
- expect(owners(["show","targets","--json"]).kind).toBe("all");
-});

@@ -1148,5 +1148,265 @@
     105226698752
    ]
   }
+ ],
+ "growth": [
+  {
+   "name": "worker 228 GB disk, admitted",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "admitted",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, empty",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "empty",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, persistent-state",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "persistent-state",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, lane-charges",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "lane-charges",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, foreign-charge",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "foreign-charge",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, incomplete-charge",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "incomplete-charge",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "worker 228 GB disk, unreadable",
+   "platform": "darwin",
+   "volumeBytes": 244813135872,
+   "verdict": "unreadable",
+   "ceilingBytes": 29377576304
+  },
+  {
+   "name": "big host 2 TB, admitted",
+   "platform": "darwin",
+   "volumeBytes": 2199023255552,
+   "verdict": "admitted",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "volume unknown, admitted",
+   "platform": "darwin",
+   "verdict": "admitted",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "linux without volume, admitted",
+   "platform": "linux",
+   "verdict": "admitted",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "big host 2 TB, persistent-state",
+   "platform": "darwin",
+   "volumeBytes": 2199023255552,
+   "verdict": "persistent-state",
+   "ceilingBytes": 34359738368
+  },
+  {
+   "name": "volume unknown, persistent-state",
+   "platform": "darwin",
+   "verdict": "persistent-state",
+   "ceilingBytes": 34359738368
+  },
+  {
+   "name": "linux without volume, persistent-state",
+   "platform": "linux",
+   "verdict": "persistent-state",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "platform without images",
+   "platform": "freebsd",
+   "volumeBytes": 244813135872,
+   "verdict": "persistent-state",
+   "ceilingBytes": null
+  },
+  {
+   "name": "big host 2 TB, lane-charges",
+   "platform": "darwin",
+   "volumeBytes": 2199023255552,
+   "verdict": "lane-charges",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "volume unknown, lane-charges",
+   "platform": "darwin",
+   "verdict": "lane-charges",
+   "ceilingBytes": 137438953472
+  },
+  {
+   "name": "linux without volume, lane-charges",
+   "platform": "linux",
+   "verdict": "lane-charges",
+   "ceilingBytes": 137438953472
+  }
+ ],
+ "plans": [
+  {
+   "name": "m11: rust home 72 GiB, a foreign charge next to the lane charges, host below its reserve",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "foreign-charge",
+   "action": "blocked",
+   "blocker": "release-foreign-charge"
+  },
+  {
+   "name": "m11: rust home 72 GiB, one lane charge per build lane, host below its reserve drains",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "lane-charges",
+   "action": "drain",
+   "blocker": "none"
+  },
+  {
+   "name": "rust home 72 GiB, one lane charge per build lane, host with room rotates",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 68719476736,
+   "hostReserveBytes": 25769803776,
+   "journal": "lane-charges",
+   "action": "rotate",
+   "blocker": "none"
+  },
+  {
+   "name": "m11: products 40 GiB image with the machine state, host below its reserve",
+   "platform": "darwin",
+   "capacityBytes": 42949672960,
+   "allocatedBytes": 38654705664,
+   "usedBytes": 6442450944,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "persistent-state",
+   "action": "blocked",
+   "blocker": "relocate-state"
+  },
+  {
+   "name": "oversize rust home with one admitted charge, host below its reserve",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "admitted",
+   "action": "drain",
+   "blocker": "none"
+  },
+  {
+   "name": "oversize rust home with one admitted charge, host with room",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 64424509440,
+   "hostReserveBytes": 25769803776,
+   "journal": "admitted",
+   "action": "rotate",
+   "blocker": "none"
+  },
+  {
+   "name": "oversize image with an unsettled charge",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 64424509440,
+   "hostReserveBytes": 25769803776,
+   "journal": "incomplete-charge",
+   "action": "blocked",
+   "blocker": "settle-charge"
+  },
+  {
+   "name": "oversize image with an unreadable journal, host below its reserve",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 1073741824,
+   "hostReserveBytes": 25769803776,
+   "journal": "unreadable",
+   "action": "blocked",
+   "blocker": "inspect-journal"
+  },
+  {
+   "name": "image within the cap kicks online whatever the journal says",
+   "platform": "darwin",
+   "capacityBytes": 34359738368,
+   "allocatedBytes": 30064771072,
+   "usedBytes": 6442450944,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "persistent-state",
+   "action": "kick",
+   "blocker": "none"
+  },
+  {
+   "name": "oversize image without slack is kept whatever the journal says",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 64424509440,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "persistent-state",
+   "action": "keep",
+   "blocker": "none"
+  },
+  {
+   "name": "oversize image that is not mounted is kept",
+   "platform": "darwin",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "foreign-charge",
+   "action": "keep",
+   "blocker": "none"
+  },
+  {
+   "name": "platform without images keeps",
+   "platform": "freebsd",
+   "capacityBytes": 77309411328,
+   "allocatedBytes": 65498251264,
+   "usedBytes": 12884901888,
+   "hostFreeBytes": 6442450944,
+   "hostReserveBytes": 25769803776,
+   "journal": "foreign-charge",
+   "action": "keep",
+   "blocker": "none"
+  }
  ]
 }

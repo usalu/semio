@@ -110,7 +110,7 @@ pub fn parse_native_text(text: &str, limits: SecurityLimits) -> Result<Manufactu
                 products.push(CatalogueProduct {
                     id: article_number.clone(),
                     identity,
-                    title: if !record_700_projects_title(SheetId(sheet_no)) { bilingual(&article_number, &article_number) } else { bilingual("Produkt", "Product") },
+                    title: if sheet_no == 22 { bilingual(&article_number, &article_number) } else { bilingual("Produkt", "Product") },
                     sheet: SheetId(sheet_no),
                     records: vec![record],
                     configuration: Configuration {
@@ -156,7 +156,7 @@ pub fn parse_native_text(text: &str, limits: SecurityLimits) -> Result<Manufactu
     }
     for product in &mut products {
         product.configuration.attributes = attributes_from_records(product.sheet, &product.records);
-        if !record_700_projects_title(product.sheet) {
+        if product.sheet.0 == 22 {
             continue;
         }
         if let Some(de) = product.records.iter().find(|r| r.family.0 == "700").and_then(|r| r.fields.get(2)) {

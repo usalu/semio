@@ -5,6 +5,7 @@ import{join}from"node:path";
 import{createReadyLeaseV1,createReadyPortsV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStageV1}from"../../../🟦️.ts";
 import{PLAN_PRODUCER_POLICY_V1 as P}from"../../🟦️.ts";
 import cases from"../../../🧮️plan-funding/🧪️tests/🔣️.json"with{type:"json"};
+import{storeGateV1}from"../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 🔌️ Contract: a worker that waits for a plan it cannot fund leaves a want with the arguments of its stage and the grant it needs (and only then), the production ports write it into the group store and count the group server as a peer through its own memory row.
  * @see ../../🟦️.ts */
@@ -32,7 +33,7 @@ test("a stage that waits for the fleet leaves a want with its arguments and the 
 });
 
 test("the production ports write the want into the group store and read the group server as a peer",async()=>{
- const store=mkdtempSync(join(tmpdir(),"ready-pp-store-"));scratch.push(store);
+ const store=mkdtempSync(join(tmpdir(),"ready-pp-store-"));scratch.push(store);await storeGateV1.settle(store);
  const origins=join(store,"v1","origins");
  for(const[origin,rows]of Object.entries({"g1-server":{"memory.json":{version:1,atMs:Date.now(),host:{totalMegabytes:32768}}},"g1-m01":{"memory.json":{version:1,atMs:Date.now(),host:{totalMegabytes:16384}},"ready.json":{ready:true,updatedMs:Date.now()}}})){mkdirSync(join(origins,origin),{recursive:true});for(const[name,value]of Object.entries(rows))writeFileSync(join(origins,origin,name),JSON.stringify(value));}
  const written:{file:string;text:string}[]=[],ports=await createReadyPortsV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m07",group:"g1",writer:{write:(file,text)=>{written.push({file,text});},flush:async()=>undefined,pending:()=>0},say:()=>undefined});

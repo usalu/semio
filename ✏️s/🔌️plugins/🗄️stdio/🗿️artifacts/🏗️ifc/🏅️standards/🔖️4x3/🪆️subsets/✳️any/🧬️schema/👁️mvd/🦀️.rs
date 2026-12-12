@@ -8,31 +8,20 @@ use semio_s_artifact_stdio_ifc4x3_step as io;
 #[path = "🧾️requirements/coverage.rs"]
 mod requirements_coverage;
 pub use header::{IfcMvdDeclaration, ifc4x3_mvd_declarations, ifc4x3_mvd_header_mutation, ifc4x3_mvd_header_text};
+/// 🧮️ Shared native concept machinery consumed by the body and alignment concept crates.
 #[path = "🧩️concepts/native.rs"]
-mod native;
+pub mod native;
 #[path = "🧩️concepts/types.rs"]
-mod concept_types;
+pub mod concept_types;
 pub use concept_types::{IfcConceptDiagnostic, IfcConceptLabel, IfcConceptSource, IfcConceptTarget, IfcConceptTargetReport};
 #[path = "../../../../../../📥️source/🗂️index/🦀️.rs"]
-mod source_index;
+pub mod source_index;
 #[path = "🧩️concepts/lease.rs"]
-mod lease;
+pub mod lease;
 #[path = "🧩️concepts/preparation.rs"]
-mod preparation;
+pub mod preparation;
 #[path = "🧩️concepts/population.rs"]
-mod population;
-#[path = "🧩️concepts/🧱️body/🦀️.rs"]
-mod body;
-#[path = "🧩️concepts/📐️alignment/roles.rs"]
-mod alignment_roles;
-
-pub use body::{IfcBodyConceptRequest, IfcBodyConceptReport, IfcBodyConceptWork};
-#[path = "🧩️concepts/📐️alignment/direct.rs"]
-mod alignment_direct;
-pub use alignment_direct::{IfcAlignmentDirectTarget,IfcAlignmentDirectRequest,IfcAlignmentDirectTargetReport,IfcAlignmentDirectReport,IfcAlignmentDirectWork};
-#[path="🧩️concepts/📐️alignment/terminal.rs"]
-mod alignment_terminal;
-pub use alignment_terminal::{IfcAlignmentTerminalTarget,IfcAlignmentTerminalRequest,IfcAlignmentTerminalTargetReport,IfcAlignmentTerminalReport,IfcAlignmentTerminalWork};
+pub mod population;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IfcMvdView {

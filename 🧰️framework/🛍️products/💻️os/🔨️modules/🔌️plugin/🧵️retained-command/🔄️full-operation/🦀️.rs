@@ -7,6 +7,29 @@ impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWork
     }
 }
 
+/// 🧮️ Posts the Work a lent identity scope performed to the turn when the scope ends, however it ends.
+struct ForwardedIdentityWorkSettlement<'turn, 'step> {
+    context: &'turn mut semio_framework_job::StepContext<'step>,
+    work: semio_framework_job::NativeEncoderWork,
+}
+
+impl Drop for ForwardedIdentityWorkSettlement<'_, '_> {
+    fn drop(&mut self) {
+        self.context.consume_fuel(self.work.performed());
+    }
+}
+
+/// 🤲️ Runs `operation` on the caller's forwarded identity under the current turn's Work: the identity borrows the turn's fuel, deadline and cancellation for the scope and the Work its hops performed is charged back to `cx` when the scope ends. The identity keeps its original receipt and observer; one that already carries a Work lender or is not forwarded is refused.
+pub async fn with_forwarded_identity_work<R>(
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    cx: &mut semio_framework_job::StepContext<'_>,
+    operation: impl AsyncFnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> R,
+) -> Result<R, semio_framework_value::ValueError> {
+    let work = cx.native_encoder_work();
+    let mut settlement = ForwardedIdentityWorkSettlement { context: cx, work };
+    identity.with_forwarded_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)), operation).await
+}
+
 /// 🧭️ Why one publication unit could not advance: a static cause, the `phase` of the settlement that waited and the `resource` of its quote that was short (both empty when the cause says it all), and the three figures it was measured against. A funding shortfall reads `[stage, demand, grant]`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PublicationWait { pub cause: &'static str, pub phase: &'static str, pub resource: &'static str, pub have: [u64; 3] }
@@ -183,6 +206,34 @@ mod publication_failure_tests{
         }
     }
 
+    fn identity_work_context<'a>(sequence:&'a mut u64,progress:&'a mut RetainedCloneProgress,fuel:u64)->semio_framework_job::StepContext<'a>{
+        semio_framework_job::StepContext::new(semio_framework_job::OperationId(44804),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(fuel,u64::MAX,stock()),semio_framework_job::root_cancel_token(),||Some(0),sequence,progress)
+    }
+    fn block_on<F:std::future::Future>(future:F)->F::Output{
+        let mut future=std::pin::pin!(future);let mut context=std::task::Context::from_waker(std::task::Waker::noop());
+        loop{if let std::task::Poll::Ready(result)=future.as_mut().poll(&mut context){return result}}
+    }
+    #[test]
+    fn forwarded_identity_work_refuses_a_native_receipt_and_spends_no_fuel(){
+        use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
+        let(mut sequence,mut progress)=(0,RetainedCloneProgress::default());let mut cx=identity_work_context(&mut sequence,&mut progress,1000);
+        let mut observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;
+        let mut identity=EntityIdentityAuthority::new(4096,&mut observer as &mut Observer<'_>).unwrap();
+        let refusal=block_on(with_forwarded_identity_work(&mut identity,&mut cx,async|_|())).unwrap_err();
+        assert_eq!(refusal.kind,Kind::UnsupportedOwner);
+        assert_eq!(cx.fuel_remaining(),1000);
+    }
+    #[test]
+    fn forwarded_identity_work_refuses_a_second_lender(){
+        use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
+        let(mut sequence,mut progress)=(0,RetainedCloneProgress::default());let mut cx=identity_work_context(&mut sequence,&mut progress,1000);
+        let mut lent=cx.native_encoder_work();
+        let mut observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;
+        let mut identity=EntityIdentityAuthority::new(4096,&mut observer as &mut Observer<'_>).unwrap().with_work_lender(Box::new(MountedIdentityWork(&mut lent)));
+        let refusal=block_on(with_forwarded_identity_work(&mut identity,&mut cx,async|_|())).unwrap_err();
+        assert_eq!(refusal.kind,Kind::InvariantViolated);
+        assert_eq!(cx.fuel_remaining(),1000);
+    }
     use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,OriginalTurnFailure};
     const BODY:usize=2048;
     fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:4096}}

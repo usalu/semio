@@ -27,7 +27,7 @@ pub fn read_settled_repository_graph<R>(budget_root: &Path, backend: GraphStoreB
 pub struct ProductsObservation<'a>(&'a GraphStoreRead<'a>);
 
 impl ProductsObservation<'_> {
-    /// 🧮️ Returns the Products artifact allowance after the persistent-state charge.
+    /// 🧮️ Returns the Products artifact allowance: the whole filesystem of the image, the machine state lives in its own `state` image.
     pub fn allowance(&self) -> u64 { self.0.allowance() }
 
     /// 📊️ Counts action entries and the bytes of actions and blobs under the Products read leases.

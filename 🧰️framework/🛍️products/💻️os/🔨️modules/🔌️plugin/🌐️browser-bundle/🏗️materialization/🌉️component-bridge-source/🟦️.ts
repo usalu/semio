@@ -157,17 +157,6 @@ function versionedUrl(path) {
   return url.href;
 }
 
-let contentKey;
-function contentAddressedCoreUrl(name) {
-  contentKey ??= componentWasmSha256().then((sha256) => sha256 === null ? null : sha256.slice(0, 32));
-  return contentKey.then((key) => {
-    if (key === null) return versionedUrl("./" + name);
-    const url = new URL("./" + name, import.meta.url);
-    url.searchParams.set("h", key);
-    return url.href;
-  });
-}
-
 export async function createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null, guestTrace = false) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= 0n || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (typeof coreModule !== "function") throw new Error("actor-core-module.loader-required");
@@ -176,7 +165,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   if (typeof factory.instantiate !== "function" || typeof hostModule.createActorHost !== "function") throw new Error("actor-component.not-a-factory: the staged component must be a jco instantiation factory (--instantiation async) with a host factory");
   const hostShim = hostModule.createActorHost(actorId, activationGeneration);
   const recorder = guestTrace === true ? guestTraceRecorder({ actorId, activationGeneration, component, wasmSha256: await componentWasmSha256() }, GUEST_TRACE_MAXIMUM_CALLS) : undefined;
-  const instance = await factory.instantiate(async (name) => coreModule(await contentAddressedCoreUrl(name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
+  const instance = await factory.instantiate((name) => coreModule(versionedUrl("./" + name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
   const { reactor, jobs, checkpoint, describe, codec } = pluginStagedGuest(recorder ? recorder.exports(instance) : instance);
   hostShim.__bindOriginalClock(operationClockUs);
   const originalSource = new OriginalOperationSource(originalAdmission, () => hostShim.operationClockUs());
@@ -329,4 +318,4 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   };
 }
 `;
-}
+}

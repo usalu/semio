@@ -250,6 +250,136 @@
      ]
     }
    ]
+  },
+  {
+   "name": "nested workspace excluded by the root",
+   "files": {
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@x/fw-lib-rs\", \"root\": \"fw/lib\", \"manifest\": \"fw/lib/📋️project.json\", \"packages\": []}, {\"name\": \"listed-pkg\", \"root\": \"fw/listed\", \"manifest\": \"fw/listed/Cargo.toml\", \"packages\": []}], \"catalogProviders\": []}",
+    "Cargo.toml": "[workspace]\nmembers = [\"m/a\"]\nexclude = [\n    \"fw\",\n    \"iso/*\",\n    \"twin-a\",\n    \"twin-b\",\n]\n",
+    "m/a/Cargo.toml": "[package]\nname = \"root-pkg\"\nworkspace = \"../..\"\n",
+    "fw/Cargo.toml": "[workspace]\nmembers = [\n    \"lib\",\n    \"listed\",\n    \"glob/*\",\n    \"absent\",\n]\n",
+    "fw/lib/Cargo.toml": "[package]\nworkspace = \"..\"\nname = \"fw-lib\"\n",
+    "fw/listed/Cargo.toml": "[package]\nname = \"listed-pkg\"\nworkspace = \"..\"\n",
+    "fw/glob/g/Cargo.toml": "[package]\nname = \"glob-pkg\"\nworkspace = \"../..\"\n",
+    "twin-a/Cargo.toml": "[package]\nname = \"twin\"\n\n[workspace]\n",
+    "twin-b/Cargo.toml": "[package]\nname = \"twin\"\n\n[workspace]\n"
+   },
+   "cases": [
+    {
+     "name": "a member of a nested workspace without a Cargo owner row binds its manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "fw-lib",
+      "--tests"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "fw/lib/Cargo.toml",
+      "-p",
+      "fw-lib",
+      "--tests"
+     ]
+    },
+    {
+     "name": "a member of a nested workspace with a Cargo owner row binds its manifest",
+     "cwd": ".",
+     "args": [
+      "test",
+      "-p",
+      "listed-pkg"
+     ],
+     "expected": [
+      "test",
+      "--manifest-path",
+      "fw/listed/Cargo.toml",
+      "-p",
+      "listed-pkg"
+     ]
+    },
+    {
+     "name": "the nested manifest is relative to the working directory",
+     "cwd": "fw",
+     "args": [
+      "check",
+      "--package=fw-lib"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "lib/Cargo.toml",
+      "--package=fw-lib"
+     ]
+    },
+    {
+     "name": "two members of one nested workspace bind the first manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "fw-lib",
+      "-p",
+      "listed-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "fw/lib/Cargo.toml",
+      "-p",
+      "fw-lib",
+      "-p",
+      "listed-pkg"
+     ]
+    },
+    {
+     "name": "a nested member and a root member stay Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "fw-lib",
+      "-p",
+      "root-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "fw-lib",
+      "-p",
+      "root-pkg"
+     ]
+    },
+    {
+     "name": "a glob member of a nested workspace stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "glob-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "glob-pkg"
+     ]
+    },
+    {
+     "name": "a package of two nested workspaces stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "twin"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "twin"
+     ]
+    }
+   ]
   }
  ],
  "outside": {

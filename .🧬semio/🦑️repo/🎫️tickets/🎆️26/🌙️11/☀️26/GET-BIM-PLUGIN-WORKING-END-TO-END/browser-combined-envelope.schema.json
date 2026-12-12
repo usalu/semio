@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "parent",
+    "ancestry",
+    "receipt",
+    "live",
+    "publisherReady",
+    "runnerLive",
+    "cancelled",
+    "reserved",
+    "service",
+    "smoke",
+    "margin",
+    "demandGrant",
+    "requiredDemand"
+  ],
+  "properties": {
+    "parent": {
+      "type": "boolean"
+    },
+    "ancestry": {
+      "type": "boolean"
+    },
+    "receipt": {
+      "type": "boolean"
+    },
+    "live": {
+      "type": "boolean"
+    },
+    "publisherReady": {
+      "type": "boolean"
+    },
+    "runnerLive": {
+      "type": "boolean"
+    },
+    "cancelled": {
+      "type": "boolean"
+    },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "service": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "smoke": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "margin": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "demandGrant": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requiredDemand": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

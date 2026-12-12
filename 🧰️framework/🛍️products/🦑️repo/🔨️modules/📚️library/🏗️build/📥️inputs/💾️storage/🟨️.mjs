@@ -171,11 +171,11 @@ export function withBuildGraphOptionalPublicationsV1(paths,plan,write,onDecline)
  const free=nativeStatfsSyncV1(scope.store.root),availableBytes=free.bavail*free.bsize,policy=quotaSchema.definitions.DefaultPolicy.const;
  const decline=reason=>{
   backing?.observeOptionalPublication?.("declined");
-  if((reason==="retained-quota"||reason==="disk-headroom")&&!backing&&!scope.optionalReclaimRequested){
+  if(reason==="retained-quota"&&!backing&&!scope.optionalReclaimRequested){
    scope.optionalReclaimRequested=true;
    const retained={usedBytes:scope.optionalQuota.usedBytes,targetBytes:policy.lowWaterBytes};
    void import("../../🧹️cache-gc/🚀️launch/🟦️.ts").then(({launchGraphOptionalCollectorV1})=>
-    launchGraphOptionalCollectorV1(scope.workspace,availableBytes,{},undefined,retained)).catch(()=>undefined).finally(()=>{scope.optionalReclaimRequested=false;});
+    launchGraphOptionalCollectorV1(scope.workspace,availableBytes,{},undefined,retained)).catch(()=>undefined);
   }
   onDecline?.(reason);
   return false;
@@ -217,10 +217,6 @@ export function withBuildGraphProjectSourceV1(workspace,sourceRoot,body){
  const held=projections.getStore();if(held!==undefined){if(held.workspace===original&&held.sourceRoot===source)return body();throw Error("Nested project source of another snapshot refused");}
  return projections.run(Object.freeze({workspace:original,sourceRoot:source}),body);
 }
-
-/** 🪞️ The projection this async context runs under (`{workspace, sourceRoot}`: the original workspace and the held snapshot its project is read from), or undefined outside one; a child process that derives for a read of a snapshot is handed it and opens the same projection, so its paths of the implementation (the library, the provider designation) map to the snapshot as they do in the parent.
- * @see ../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🧬️schema/🔣️.json */
-export function buildGraphProjectSourceViewV1(){const view=projections.getStore();return view===undefined?undefined:{workspace:view.workspace,sourceRoot:view.sourceRoot};}
 
 /** 🪞️ The same file inside the project source of a held snapshot: a path of the original workspace maps to the snapshot folder while a projection is open, every other path (and every path outside a projection) stays as it is. The implementation's own tool scripts live in the original workspace, and a graph that is a function of a snapshot reads them from that snapshot.
  * @param {string} path @returns {string} */

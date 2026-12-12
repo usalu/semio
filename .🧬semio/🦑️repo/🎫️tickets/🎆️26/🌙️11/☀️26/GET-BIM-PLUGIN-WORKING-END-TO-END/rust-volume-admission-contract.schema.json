@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:repo:rust-volume-admission:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scope",
+    "keyPrefix",
+    "keyEncoding",
+    "lock",
+    "demand",
+    "spaceCheck",
+    "parent",
+    "priorOwner",
+    "unmeasurable",
+    "failure"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scope": {
+      "const": "host-physical-volume"
+    },
+    "keyPrefix": {
+      "const": "cargo-volume-"
+    },
+    "keyEncoding": {
+      "const": "device-u64-hex16"
+    },
+    "lock": {
+      "const": "ledger-exclusive-key"
+    },
+    "demand": {
+      "const": "live-broker-waiter"
+    },
+    "spaceCheck": {
+      "const": "inside-ledger-transaction"
+    },
+    "parent": {
+      "const": "fenced-matching-key"
+    },
+    "priorOwner": {
+      "const": "drain-before-enable"
+    },
+    "unmeasurable": {
+      "const": "refuse"
+    },
+    "failure": {
+      "const": "no-grant"
+    }
+  }
+}

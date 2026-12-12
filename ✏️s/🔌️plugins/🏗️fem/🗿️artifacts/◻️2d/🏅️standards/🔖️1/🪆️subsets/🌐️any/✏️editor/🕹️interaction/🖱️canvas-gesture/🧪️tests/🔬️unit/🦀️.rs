@@ -217,6 +217,37 @@ fn a_cancelled_release_selects_nothing_and_leaves_no_gesture() {
     let emit = pointer_up(&doc, &camera, &direct, BODY_KEY, x, y, CANVAS_WIDTH, CANVAS_HEIGHT, "replace", true).expect("cancel");
     assert!(emit.effects.is_empty(), "no pick on a cancelled release");
 }
+/// 🪶️ A plain pick press asks for no refresh of its own (the applied `interactionSelect` declares the scope it earns), and the release that follows tracks no gesture: no effect, no refresh.
+#[test]
+fn a_plain_pick_press_and_its_untracked_release_ask_for_no_refresh_of_their_own() {
+    let doc = demo();
+    let camera = Viewport2d::default();
+    let direct = addressed(FEM2D_UTILITY_SELECT_DIRECT);
+    let n1 = find_node_2d(&doc.nodes, "n1").expect("n1");
+    let (x, y) = fem2d_layer_to_canvas(&camera, screen_2d(n1.x, n1.y), CANVAS_WIDTH, CANVAS_HEIGHT);
+    let pressed = pointer_down(&doc, &camera, &direct, BODY_KEY, x, y, CANVAS_WIDTH, CANVAS_HEIGHT, 0, "replace").expect("down");
+    assert_eq!(pressed.effects.len(), 1, "the press carries the pick");
+    assert_eq!(pressed.ui_scope, UiDirtyScope::None);
+    let released = pointer_up(&doc, &camera, &direct, BODY_KEY, x, y, CANVAS_WIDTH, CANVAS_HEIGHT, "replace", false).expect("up");
+    assert!(released.effects.is_empty() && released.artifact_mutations.is_empty() && released.window_config_mutations.is_empty());
+    assert_eq!(released.ui_scope, UiDirtyScope::None);
+    let cancelled = pointer_up(&doc, &camera, &direct, BODY_KEY, x, y, CANVAS_WIDTH, CANVAS_HEIGHT, "replace", true).expect("cancel");
+    assert_eq!(cancelled.ui_scope, UiDirtyScope::None, "a cancel with no gesture has no overlay to clear");
+}
+
+/// 🪶️ A hover over the canvas asks for no refresh of its own: the applied `interactionHover` declares the narrow pointer-transient scope, and a `Full` carrier would absorb it and repaint every window and panel for every pointer move.
+#[test]
+fn a_hover_move_asks_for_no_refresh_of_its_own() {
+    let doc = demo();
+    let camera = Viewport2d::default();
+    let direct = addressed(FEM2D_UTILITY_SELECT_DIRECT);
+    let n1 = find_node_2d(&doc.nodes, "n1").expect("n1");
+    let (x, y) = fem2d_layer_to_canvas(&camera, screen_2d(n1.x, n1.y), CANVAS_WIDTH, CANVAS_HEIGHT);
+    let moved = pointer_move(&doc, &camera, &direct, BODY_KEY, &[(x, y)], CANVAS_WIDTH, CANVAS_HEIGHT).expect("move");
+    assert_eq!(moved.effects.len(), 1, "the move carries the hover");
+    assert_eq!(moved.ui_scope, UiDirtyScope::None);
+}
+
 //#endregion 🧪️BatchedSamples
 
 /// 🖱️ The 2D camera binding the host reads from the meta layer: right drag always pans, a plain left drag pans only under the direct-select utility, so marquee and lasso keep the left button.
@@ -227,5 +258,65 @@ fn the_meta_layer_declares_which_buttons_pan() {
     for utility in [FEM2D_UTILITY_SELECT_MARQUEE, FEM2D_UTILITY_SELECT_LASSO, FEM2D_UTILITY_TRANSFORM, FEM2D_UTILITY_PAN] {
         let layer = fem2d_canvas_meta_utility_layer(utility);
         assert_eq!((layer["leftDragPans"].as_bool(), layer["rightDragPans"].as_bool()), (Some(false), Some(true)), "{utility}");
+    }
+}
+
+/// 🖱️ The pointer contract the shell reads: only the direct-select utility completes its work on the press, so its release matters only after a drag; every other utility needs its release.
+#[test]
+fn the_meta_layer_declares_that_only_direct_select_needs_no_release_without_a_move() {
+    for utility in [FEM2D_UTILITY_SELECT_DIRECT, FEM2D_UTILITY_SELECT_MARQUEE, FEM2D_UTILITY_SELECT_LASSO, FEM2D_UTILITY_TRANSFORM, FEM2D_UTILITY_PAN] {
+        let layer = fem2d_canvas_meta_utility_layer(utility);
+        assert_eq!(layer["releaseAfterMove"].as_bool(), Some(utility == FEM2D_UTILITY_SELECT_DIRECT), "{utility}");
+    }
+}
+
+/// 📦️ The shell previews a marquee or lasso itself, so the only guest command of the gesture is the release carrying the whole path: it selects what press + move + release selected, asks for no refresh and leaves no gesture behind.
+#[test]
+fn a_release_carrying_the_whole_path_selects_what_press_moves_and_release_selected_without_a_refresh() {
+    let doc = demo();
+    let camera = Viewport2d::default();
+    let selected = |emit: &Emit<Fem2dMutation, NoConfigMutation>| {
+        let Some(semio_framework::kernel::Effect::ReplayShellCommand { args: Some(args), .. }) = emit.effects.first() else { panic!("selection effect") };
+        (args.get("method").and_then(semio_framework_value::DslValue::as_str).map(str::to_string), args.get("targets").and_then(semio_framework_value::DslValue::as_str).map(str::to_string))
+    };
+    for (utility, path) in [(FEM2D_UTILITY_SELECT_MARQUEE, vec![(12.0, 12.0), (CANVAS_WIDTH - 12.0, CANVAS_HEIGHT - 12.0)]), (FEM2D_UTILITY_SELECT_LASSO, [vec![(12.0, 12.0)], LASSO_PATH.to_vec()].concat())] {
+        let tracked = addressed(utility);
+        pointer_down(&doc, &camera, &tracked, BODY_KEY, path[0].0, path[0].1, CANVAS_WIDTH, CANVAS_HEIGHT, 0, "replace").expect("down");
+        pointer_move(&doc, &camera, &tracked, BODY_KEY, &path[1..path.len() - 1], CANVAS_WIDTH, CANVAS_HEIGHT).expect("move");
+        let last = *path.last().unwrap();
+        let reference = pointer_up(&doc, &camera, &tracked, BODY_KEY, last.0, last.1, CANVAS_WIDTH, CANVAS_HEIGHT, "replace", false).expect("up");
+        let carried = pointer_release(&doc, &camera, &addressed(utility), &path[..path.len() - 1], last.0, last.1, CANVAS_WIDTH, CANVAS_HEIGHT, "replace").expect("release");
+        assert_eq!(selected(&carried), selected(&reference), "{utility}");
+        assert_eq!(carried.ui_scope, UiDirtyScope::None, "{utility}: the shell clears its own preview");
+        assert_eq!(gesture_for_window("w"), Fem2dCanvasGesture::default(), "{utility}: the guest tracked nothing");
+    }
+}
+
+/// 📦️ A one-point path is a click under a selection utility: the release picks at its point.
+#[test]
+fn a_release_carrying_one_point_picks_at_it() {
+    let doc = demo();
+    let camera = Viewport2d::default();
+    let n1 = find_node_2d(&doc.nodes, "n1").expect("n1");
+    let (x, y) = fem2d_layer_to_canvas(&camera, screen_2d(n1.x, n1.y), CANVAS_WIDTH, CANVAS_HEIGHT);
+    let emit = pointer_release(&doc, &camera, &addressed(FEM2D_UTILITY_SELECT_MARQUEE), &[(x, y)], x, y, CANVAS_WIDTH, CANVAS_HEIGHT, "replace").expect("release");
+    let Some(semio_framework::kernel::Effect::ReplayShellCommand { args: Some(args), .. }) = emit.effects.first() else { panic!("selection effect") };
+    assert_eq!(args.get("method").and_then(semio_framework_value::DslValue::as_str), Some("pick"));
+    assert!(args.get("targets").and_then(semio_framework_value::DslValue::as_str).is_some_and(|raw| raw.contains("n1")));
+}
+
+/// 📦️ A utility that is no selection drag refuses a path quietly: no effect, no refresh.
+#[test]
+fn a_release_carrying_a_path_under_a_non_selection_utility_does_nothing() {
+    let doc = demo();
+    let emit = pointer_release(&doc, &Viewport2d::default(), &addressed(FEM2D_UTILITY_TRANSFORM), &[(12.0, 12.0)], 300.0, 300.0, CANVAS_WIDTH, CANVAS_HEIGHT, "replace").expect("release");
+    assert!(emit.effects.is_empty() && emit.ui_scope == UiDirtyScope::None);
+}
+
+/// 🖱️ The meta layer names the shape the host previews itself and keeps from the guest until the release: marquee and lasso only.
+#[test]
+fn the_meta_layer_declares_the_drags_the_host_previews_locally() {
+    for (utility, shape) in [(FEM2D_UTILITY_SELECT_MARQUEE, Some("rectangle")), (FEM2D_UTILITY_SELECT_LASSO, Some("lasso")), (FEM2D_UTILITY_SELECT_DIRECT, None), (FEM2D_UTILITY_TRANSFORM, None), (FEM2D_UTILITY_PAN, None)] {
+        assert_eq!(fem2d_canvas_meta_utility_layer(utility)["localDrag"].as_str(), shape, "{utility}");
     }
 }

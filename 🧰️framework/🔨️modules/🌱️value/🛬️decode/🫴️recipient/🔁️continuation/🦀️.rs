@@ -2,9 +2,7 @@
 use super::{NativeDecodeControl,NativeDecodeContinuation,NativeDecodeProgress,NativeDecodeRetirementRecipient,allocation};
 use crate::{ValueError,ValueRefusalKind,ErasedSnapshotRetirement};
 use std::mem::size_of;
-#[cfg(test)]
-#[path="🧪️tests/invalid.rs"]
-mod tests;
+
 pub use semio_framework_value_call::NativeCallFailure;
 /// 🫴️ Loans one original local receipt and its actual retained recipient.
 pub struct NativeRetirementDecodeContinuation<'recipient>{receipt:Option<NativeDecodeContinuation>,recipient:&'recipient mut NativeDecodeRetirementRecipient}
@@ -124,3 +122,7 @@ impl NativeDecodeFrame{
  /// 📦️ Returns only a never-bound admission while preserving any recipient or Work binding.
  pub fn into_continuation(mut self)->Result<NativeDecodeContinuation,Self>{if self.recipient.is_some()||self.work_binding.is_some()||self.terminal_lock.is_some()||self.terminal_prior.is_some(){return Err(self)}Ok(self.receipt.take().expect("resident decoder receipt exists between hops"))}
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/invalid.rs"]
+mod tests;

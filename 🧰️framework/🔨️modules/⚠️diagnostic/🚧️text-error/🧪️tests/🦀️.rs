@@ -3,6 +3,22 @@ use semio_framework_value::{DslValue, FromValue, NativeEncodeControl, ToValue, V
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use std::{io::Write, process::{Command, Stdio}};
 
+/// ⏱️ Runs the Bun oracle with piped stdin and a hard wall bound so a stalled oracle fails the test instead of hanging the suite.
+fn run_bun_oracle(script: &str, input: String) -> std::process::Output {
+    let mut child = Command::new("bun").args(["-e", script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let pid = child.id();
+    let mut stdin = child.stdin.take().unwrap();
+    let writer = std::thread::spawn(move || stdin.write_all(input.as_bytes()));
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || { let _ = sender.send(child.wait_with_output()); });
+    let output = receiver.recv_timeout(std::time::Duration::from_secs(120)).unwrap_or_else(|_| {
+        let _ = Command::new("kill").args(["-9", &pid.to_string()]).status();
+        panic!("bun oracle exceeded 120 s")
+    }).unwrap();
+    writer.join().unwrap().unwrap();
+    output
+}
+
 fn text_refusal_fixture() -> serde_json::Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
 fn text_refusal_kind(value: &str) -> ValueRefusalKind {
     match value { "invalidValue" => ValueRefusalKind::InvalidValue, "canceled" => ValueRefusalKind::Canceled, "ownershipLimit" => ValueRefusalKind::OwnershipLimit, "allocationFailed" => ValueRefusalKind::AllocationFailed, "workLimit" => ValueRefusalKind::WorkLimit, "depthLimit" => ValueRefusalKind::DepthLimit, "unsupportedOwner" => ValueRefusalKind::UnsupportedOwner, "invariantViolated" => ValueRefusalKind::InvariantViolated, _ => panic!("closed kind") }
@@ -44,7 +60,5 @@ fn controlled_diagnostic_text_error_retains_explicit_kind_and_span_corpus() {
     let diagnostic_schema: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/🎛️controlled/🔣️.json")).unwrap();
     let value_schema: serde_json::Value = serde_json::from_str(include_str!("../../../🌱️value/⚠️refusal/🧬️schema/🔣️.json")).unwrap();
     let script = "import Ajv from'ajv';import{Database}from'bun:sqlite';const x=JSON.parse(await Bun.stdin.text());const a=new Ajv({strict:true}).addSchema(x.valueSchema).addSchema(x.diagnosticSchema);const v=a.getSchema(x.diagnosticSchema.$id+'#/$defs/TextError');for(const r of x.fixture.wireCases)if(v(r.input)!==r.accepted)throw Error(r.id);const db=new Database(':memory:');const q=db.query(\"SELECT ? || ' at ' || ? || ':' || ? AS display\");const output=x.fixture.cases.map(r=>({wire:r.expectedWire,display:q.get(r.message,r.span.line,r.span.column).display}));db.close();await Bun.write(Bun.stdout,JSON.stringify(output));";
-    let mut child = Command::new("bun").args(["-e", script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    child.stdin.take().unwrap().write_all(serde_json::json!({"diagnosticSchema":diagnostic_schema,"valueSchema":value_schema,"fixture":fixture}).to_string().as_bytes()).unwrap();
-    let output = child.wait_with_output().unwrap(); assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr)); assert_eq!(serde_json::from_slice::<Vec<serde_json::Value>>(&output.stdout).unwrap(), outputs);
+    let output = run_bun_oracle(script, serde_json::json!({"diagnosticSchema":diagnostic_schema,"valueSchema":value_schema,"fixture":fixture}).to_string()); assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr)); assert_eq!(serde_json::from_slice::<Vec<serde_json::Value>>(&output.stdout).unwrap(), outputs);
 }

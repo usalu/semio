@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "reservedMiB": 64,
+  "samples": [
+    {
+      "id": "observed",
+      "measuredMiB": 17,
+      "expectedMiB": 17
+    },
+    {
+      "id": "unavailable",
+      "measuredMiB": null,
+      "expectedMiB": null
+    },
+    {
+      "id": "recovered",
+      "measuredMiB": 17,
+      "expectedMiB": 17
+    }
+  ]
+}

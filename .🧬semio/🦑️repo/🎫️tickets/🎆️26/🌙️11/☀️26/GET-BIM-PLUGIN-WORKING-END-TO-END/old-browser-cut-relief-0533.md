@@ -1,0 +1,5 @@
+# Old Browser Cut Relief at 05:33 UTC
+
+The prior handoff identifies the exact captured checkout as `/Users/ueli/.lv/o/3f08/c/62431105116a` for digest `62431105116afb795ae3f9ae8505d94aa1f80fa5642f8abc5895c78096bc45cb`. Its task-owned hold was released at 03:44 after the then-existing process-user check; that observation is historical and does not prove present-day absence of all references. An exact filesystem existence and symlink check at 05:32 reports this path absent. Therefore that named snapshot root is not an available reclamation candidate. No alternate root or current proof that its underlying shared content is unreferenced was established.
+
+The checkout snapshot store and command snapshot lease are distinct. Existing notes identify a fleet `content-store-unreferenced` dry-run route on an eligible cache host and a local CAS-specific plan whose pin reads may mutate stale metadata. Neither route proves this particular digest unreferenced without a current custody check. Neither was run. No deletion, collection, compaction, or owner change occurred; current source cuts and live owners remain protected.

@@ -140,7 +140,7 @@ test("a replica far behind consumes the backlog slice by slice, keeps publishing
  const slow=async(who:Machine)=>{let clock=Date.now();const spy=spyOn(Date,"now").mockImplementation(()=>(clock+=600));try{return await follow(who);}finally{spy.mockRestore();}};
  const sizes:number[]=[];
  await closeReplicaV1(b.replica!);b.options={...b.options,concurrentEditMilliseconds:86_400_000};await open(b);
- holdInboundForPublishV1(b.replica!,()=>true,60_000);
+ holdInboundForPublishV1(b.replica!,()=>true,1);
  {
   const first=await slow(b);sizes.push(first.events);
   expect(first.events).toBeGreaterThan(0);expect(first.events).toBeLessThanOrEqual(1024);
@@ -150,7 +150,7 @@ test("a replica far behind consumes the backlog slice by slice, keeps publishing
   for(let guard=0;guard<20&&!existsSync(join(c.options.worktree,"mine.txt"));guard++)await follow(c);
   expect(read(c,"mine.txt")).toBe("published while catching up");
   expect(Object.keys(await walkFiles(b)).filter(path=>path.startsWith("far/")).length).toBeLessThan(3000);
-  for(let guard=0;guard<20;guard++){const next=await slow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
+  for(let guard=0;guard<400;guard++){const next=await slow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
  }
  expect(sizes.every(size=>size<=1024)).toBe(true);expect(sizes.filter(size=>size>0).length).toBeGreaterThanOrEqual(3);
  expect(sizes.reduce((sum,size)=>sum+size,0)).toBe(3000);

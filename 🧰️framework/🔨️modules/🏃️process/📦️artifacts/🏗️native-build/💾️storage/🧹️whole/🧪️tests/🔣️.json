@@ -449,6 +449,183 @@
       "verdict": "foreign-charge"
     },
     {
+      "name": "lane-charges-release-and-prototype",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "lane-charges"
+    },
+    {
+      "name": "lane-charges-three",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "c",
+          "owner": "repo:compiler:fast",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "lane-charges"
+    },
+    {
+      "name": "lane-charge-with-store-publication",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repository:rust-store",
+          "kind": "artifact-publication",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "foreign-charge"
+    },
+    {
+      "name": "lane-charge-uncommitted",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "reserved"
+        }
+      ],
+      "verdict": "foreign-charge"
+    },
+    {
+      "name": "lane-charges-same-owner",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "foreign-charge"
+    },
+    {
+      "name": "lane-charges-same-id",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "a",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "foreign-charge"
+    },
+    {
+      "name": "lane-charge-with-child",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed",
+          "child": {
+            "directory": "/x"
+          }
+        }
+      ],
+      "verdict": "foreign-charge"
+    },
+    {
+      "name": "lane-charges-with-persistent-state",
+      "allocations": [
+        {
+          "id": "a",
+          "owner": "repo:compiler:release",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "b",
+          "owner": "repo:compiler:prototype",
+          "kind": "compiler-workspace",
+          "bytes": 1,
+          "phase": "committed"
+        },
+        {
+          "id": "c",
+          "owner": "p",
+          "kind": "persistent-state",
+          "bytes": 1,
+          "phase": "committed"
+        }
+      ],
+      "verdict": "persistent-state"
+    },
+    {
       "name": "reserved",
       "allocations": [
         {

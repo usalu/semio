@@ -158,9 +158,17 @@ async fn txt_dsl_carrier_round_trips_exactly() {
     use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
     use semio_os_kernel::io::io_mechanism::{Deserializer, Serializer};
     use semio_framework::io_schema::IoPayload;
+    use semio_os_kernel::io::io_mechanism::IoRunControl;
+    let bytes = 1usize << 26;
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: bytes / 64, maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes, maximum_depth: 64 };
+    let mut decode_callback = |_| true;
+    let mut encode_callback = |_| true;
+    let mut decode = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(bytes, &mut decode_callback);
+    let mut encode = semio_framework_value::NativeEncodeControl::new(bytes, &mut encode_callback);
+    let mut control = IoRunControl::new(&mut decode, &mut encode, grant);
     let snapshot = crate::EquationSnapshot::default();
-    let exported = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default()).await.expect("dsl txt export");
+    let exported = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default(), &mut control).await.expect("dsl txt export");
     let IoPayload::Text(text) = exported.value else { panic!("txt is a text payload") };
-    let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text)).await.expect("dsl txt import");
+    let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text), &mut control).await.expect("dsl txt import");
     assert_eq!(back.value, snapshot);
 }

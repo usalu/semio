@@ -315,7 +315,6 @@ pub fn push_governing_situation_summary(
     governing_remedies: &[Remedy],
 ) {
     let sit_lbl = situation_short(sit);
-    let basis_unverified = report.checks.iter().any(|c| c.id == governing_check && c.status == CheckStatus::UnverifiedBasis);
     let mut summary =
         CheckResult::assess(
             id,
@@ -328,11 +327,11 @@ pub fn push_governing_situation_summary(
             Quantity::new(QuantityKind::Dimensionless, util),
             Quantity::new(QuantityKind::Dimensionless, 1.0),
         )
-        .status(if basis_unverified { CheckStatus::UnverifiedBasis } else if util > 1.0 { CheckStatus::Warning } else { CheckStatus::Pass })
+        .status(if util > 1.0 { CheckStatus::Warning } else { CheckStatus::Pass })
         .annex(annex)
         .explanation(loc(
-            &format!("Governing: {sit_lbl} ({sit}) + approach {approach}; check {governing_check}; u={util:.3}.{}", if basis_unverified { " The governing check has an unverified basis." } else { "" }),
-            &format!("Maßgebend: {sit_lbl} ({sit}) + Ansatz {approach}; Nachweis {governing_check}; u={util:.3}.{}", if basis_unverified { " Die Grundlage des maßgebenden Nachweises ist ungeprüft." } else { "" }),
+            &format!("Governing: {sit_lbl} ({sit}) + approach {approach}; check {governing_check}; u={util:.3}."),
+            &format!("Maßgebend: {sit_lbl} ({sit}) + Ansatz {approach}; Nachweis {governing_check}; u={util:.3}."),
         ));
     if util > 1.0 {
         for remedy in governing_remedies {

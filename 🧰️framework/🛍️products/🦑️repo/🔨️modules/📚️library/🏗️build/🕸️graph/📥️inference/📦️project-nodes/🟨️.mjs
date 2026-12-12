@@ -570,18 +570,13 @@ export async function stagedPrepareV1(name, away, work) {
   finally { stageV1(name, STAGE_INFER_V1); }
 }
 
-/** 🅿️ The owners of a wave that have run for `PARKED_SECONDS_V1` with no observation row, or with no new row for that long (a project of thousands of rows that waits an hour for the memory governor is as parked as one with none), and why: the stage they are in (a farm child, the memory governor, the closure derivation of the parent, the recording of rows), one bilingual line per owner at most every `PARKED_REPEAT_SECONDS_V1`. `say` writes a line; `told` remembers when a name was last named. */
+/** 🅿️ The owners of a wave that have run for `PARKED_SECONDS_V1` with no observation row and why: the stage they are in (a farm child, the memory governor, the closure derivation of the parent, the recording of rows), one bilingual line per owner at most every `PARKED_REPEAT_SECONDS_V1`. `say` writes a line; `told` remembers when a name was last named. */
 export function reportParkedOwnersV1(list, told, say, now = performance.now(), detail = undefined) {
   for (const row of list) {
-    const rows = row.rows ?? 0, key = "\u0000rows:" + row.name, mark = told.get(key), moved = mark === undefined || mark.rows !== rows;
-    if (moved) told.set(key, { rows, at: now });
-    const quiet = rows === 0 ? row.seconds : moved ? 0 : (now - mark.at) / 1000;
-    if (!(row.seconds >= PARKED_SECONDS_V1) || !(quiet >= PARKED_SECONDS_V1) || now - (told.get(row.name) ?? -Infinity) < PARKED_REPEAT_SECONDS_V1 * 1000) continue;
+    if (!(row.seconds >= PARKED_SECONDS_V1) || (row.rows ?? 0) > 0 || now - (told.get(row.name) ?? -Infinity) < PARKED_REPEAT_SECONDS_V1 * 1000) continue;
     told.set(row.name, now);
-    const stage = stagesV1.get(row.name) ?? STAGE_INFER_V1, tail = detail ? " [" + detail + "]" : "";
-    say(rows === 0
-      ? `graph: ${row.name} has run ${Math.round(row.seconds)} s with 0 rows and is parked: ${stage.en}${tail} / Graph: ${row.name} läuft seit ${Math.round(row.seconds)} s ohne Zeile und ist geparkt: ${stage.de}${tail}`
-      : `graph: ${row.name} has run ${Math.round(row.seconds)} s and is parked: no new row of its ${rows} for ${Math.round(quiet)} s, ${stage.en}${tail} / Graph: ${row.name} läuft seit ${Math.round(row.seconds)} s und ist geparkt: seit ${Math.round(quiet)} s keine neue Zeile von ${rows}, ${stage.de}${tail}`);
+    const stage = stagesV1.get(row.name) ?? STAGE_INFER_V1;
+    say(`graph: ${row.name} has run ${Math.round(row.seconds)} s with 0 rows and is parked: ${stage.en}${detail ? " [" + detail + "]" : ""} / Graph: ${row.name} läuft seit ${Math.round(row.seconds)} s ohne Zeile und ist geparkt: ${stage.de}${detail ? " [" + detail + "]" : ""}`);
   }
 }
 

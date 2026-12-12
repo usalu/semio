@@ -1,0 +1,22 @@
+# Lane BTS result (12/12): bootstrap publication, follow-while-retired lift, probation watchdog
+
+## Design
+1. One publication, two readers. `v1/native/<target>/<ts>-<sha16>/` (WNB) stays the canonical copy. The same publish call now also writes the entry that every shipped old native updater reads: `v1/bootstrap/code/<native source digest>/{sealed.json, files/bin/repo-<target>}` (hard link to the payload, copy fallback, built in a temp dir, sealed last, renamed, read back with `code::verify` + sha256 == record). Also written for a record that already exists (heals a store published before), none for a record without source digest. Schema: `Publication.bootstrap` + `BootstrapCase` fixture rows (native schema), Python oracle plays them. The code pruning of the store now protects every digest a native record names (Rust supervise x2, TS `shareCode`). `🗑️generated/stl/publish-source-snapshot.py` is obsolete after the install.
+2. Retirement deadlock. Proven from the old binary's embedded schema: its `Retirement` is closed (`additionalProperties:false`); a record with an unknown field reads as "no record", i.e. the old daemon follows and applies instead of parking on `retired:true`. New optional fields (attest schema): `autoLift` (on a retirement) and `probation.untilMs` (on an undo). New binaries already follow while retired (TS `turn:follow-retired`, Rust `follow_slice`), publish only new paths, and receivers drop puts of retired origins (RCV). New rule (tiers schema `RetirementPolicy`, `RetirementWatchCase`, `ProbationPutCase`): any healthy daemon lifts an `autoLift` retirement when the origin attests publishCode >= floor, incoming <= 200, fresh attestation (5 min), retired >= 10 min (no flapping); the lift writes `retired:false` + probation 1 h.
+3. Guard as product watchdog. During probation every receiver drops a put that differs from the head of its path (audit reason `probation`, finding en/de) and re-retires the origin (`autoLift:true`). TS: `refuseRetiredPuts` + `liftDrainedRetirementsV1`/`retireAfterProbationBreachV1` (attest), loop duty `turn:retirement-watch` every 5 s. Rust: engine `refuse_retired_puts` queues `probation_breaches`, daemon `♻️retirement` module writes the record, fleet view thread runs `lift_drained` every 5 s. `repo replica retire` now writes `autoLift` by default (`--stay` keeps it manual).
+4. Side fixes: TS attester reported `sync:true` for a retired daemon (Rust twin fixed by SW2) -> `syncOn&&!parked`; stale attest test updated to follow-while-retired contract.
+
+## Verified by running
+- TS: native entry tests 40/40 (new bootstrap test); attest 175/175; tiers 233 pass (1 pre-existing unrelated fail: settings hook test); new `♻️retirement-lift.ts` 2/2 (lift rules, probation breach end-to-end between two replicas); retired-puts 3/3; retired-restart-flush 1/1; python oracles (native, tiers) agree.
+- Rust: see the coordination line / addendum below (cargo test native, tiers, engine, daemon was queued for memory for a long time).
+
+## Not done / caveats
+- Nothing installed or changed in the store; guard.py (pid via pgrep) is still running for g1-m14 and must stay until the install lands. Afterwards: `bun sw-retire.ts g1-m14 probation`, check the daemon finding path, then stop guard.py.
+- After install: `bun sw-retire.ts <origin> arm` rewrites an existing retirement with autoLift (invalid for old readers -> they follow; receivers with RCV code drop their puts; OLD receivers do not, so arm one origin at a time, m14-style). Disk-short workers (m08 m10 m16 m18) still need the operator line: old whole-queue disk rule is not store-side fixable.
+- Windows/linux paths untested; engine file stays under the 4000 line limit.
+
+INSTALL REQUEST (BTS): native daemon + repo binary (replica-native publication, engine probation, daemon retirement watch, fleet), TS replica daemon (`🔁️replica/🟦️.ts`, attest, tiers), install script publish path. Needs `SEMIO_REPO_SEAL=promote repo tools list` first.
+
+## Addendum: Rust verified (12/12)
+- `repo cargo test --no-fail-fast`: replica-native 12/12 (new bootstrap-entry and heal tests), replica-tiers 23/23 (probation + retirement-watch vectors), replica-daemon 35/35 (new `retirement::tests`: lift, breach re-retire).
+- replica-engine: 60 pass, 1 fail (`a_loose_object_with_other_bytes_is_replaced_without_a_conflict_like_the_typescript_replica`, loose-object replacement, not touched by this lane, not confirmed as pre-existing); the new probation engine test passes.

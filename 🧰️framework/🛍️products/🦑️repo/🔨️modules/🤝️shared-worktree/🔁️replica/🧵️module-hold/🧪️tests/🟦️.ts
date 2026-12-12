@@ -21,10 +21,12 @@ test("every import specifier of the fixture resolves to its candidate paths",()=
  for(const row of fixture.candidates)expect(moduleCandidatesV1(row.importer,row.spec)).toEqual(row.paths);
 });
 
+type StepV1=Readonly<{op:string;path:string;source?:string;now?:number;exists?:readonly string[];decision?:unknown;findings?:unknown}>;
+
 test("every case of the fixture gives the decisions and findings of the module hold",()=>{
  for(const row of fixture.cases){
   const hold=new ModuleHoldV1();
-  row.steps.forEach((step,index)=>{
+  (row.steps as readonly StepV1[]).forEach((step,index)=>{
    const label=`${row.name} step ${index}`;
    if(step.op==="findings"){expect(hold.findings("o",step.now!),label).toEqual(step.findings as never);return;}
    if(step.op==="syntax"){expect(hold.decideSyntax(step.path,syntaxErrorV1(step.path,step.source!),step.now!),label).toEqual(step.decision as never);return;}

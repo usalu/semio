@@ -44,8 +44,6 @@ export function fixedImagesV1(root){
 }
 /** 🔎️ Whether a mount point is a mounted volume in `mount` output. */
 export const mountedInV1=(table,mount)=>table.split("\n").some(line=>line.includes(" on "+mount+" ("));
-/** 🔒️ Whether a mount point is mounted read-only in `mount` output (`read-only` among the flags): the sign of a volume that macOS attached read-only after a dirty unmount. */
-export const readOnlyInV1=(table,mount)=>table.split("\n").some(line=>line.includes(" on "+mount+" (")&&/[(,]\s*read-only\s*[,)]/u.test(line));
 /** 🛡️ Whether the image still is the image its record names (inode), so a foreign file is never mounted. */
 export function fixedImageRecordedV1(image,record){try{return String(statSync(image,{bigint:true}).ino)===String(JSON.parse(readFileSync(record,"utf8")).ino);}catch{return false;}}
 const run=(program,args,milliseconds,input)=>spawnSync(program,args,{encoding:"utf8",timeout:milliseconds,killSignal:"SIGKILL",...input===undefined?{}:{input}});
@@ -57,15 +55,6 @@ const system=()=>({
   const info=run(INFO,["info","-plist"],POLICY.infoTimeoutMilliseconds);if(info.status!==0)return[];
   const json=run(CONVERT,["-convert","json","-o","-","-"],POLICY.infoTimeoutMilliseconds,info.stdout);if(json.status!==0)return[];
   try{return(JSON.parse(json.stdout).images??[]).filter(row=>row["image-path"]===image&&Number.isInteger(row["hdid-pid"])).map(row=>({device:String(row["system-entities"]?.[0]?.["dev-entry"]??""),pid:row["hdid-pid"]})).filter(row=>row.device!=="");}catch{return[];}
- },
- detach:mount=>{const ran=run(INFO,["detach",mount],POLICY.detachTimeoutMilliseconds);return{ok:ran.status===0,message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};},
- repair:image=>{
-  const attached=run(INFO,["attach","-nomount","-nobrowse",image],POLICY.attachTimeoutMilliseconds);
-  if(attached.status!==0)return{ok:false,message:String(attached.stderr||attached.stdout||attached.error?.message||"").trim().split("\n")[0]??""};
-  const lines=String(attached.stdout).split("\n"),volume=lines.find(line=>/^\/dev\/disk\d+s\d+\s+Apple_APFS\b/u.test(line))?.split(/\s+/u)[0],whole=lines.map(line=>line.split(/\s+/u)[0]).find(device=>/^\/dev\/disk\d+$/u.test(device??""));
-  const fsck=volume===undefined?{status:1,stderr:"no APFS container in the attached image"}:run(POLICY.repairProgram,[...POLICY.repairArguments,volume],POLICY.repairTimeoutMilliseconds);
-  if(whole!==undefined)run(INFO,["detach",whole,"-force"],POLICY.detachTimeoutMilliseconds);
-  return{ok:fsck.status===0,message:String(fsck.stderr||fsck.stdout||fsck.error?.message||"").trim().split("\n").pop()??""};
  },
  detachForce:device=>{const ran=run(INFO,["detach",device,"-force"],POLICY.detachTimeoutMilliseconds);return{ok:ran.status===0,message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};},
  wedged:()=>run(PROGRAM,[...POLICY.probeArguments],POLICY.probeMilliseconds).error?.code==="ETIMEDOUT",
@@ -80,46 +69,27 @@ export function attachFixedImagesV1(root,options={}){
  let wedged;let table=ports.mountTable();const real=(()=>{try{return realpathSync(resolve(root));}catch{return resolve(root);}})();
  for(const row of fixedImagesV1(root)){
   if(only&&!only.includes(row.name))continue;
-  const resolved=path=>{try{return realpathSync(path);}catch{return path;}},mount=resolved(join(real,".cache","b",row.name,"m")),image=resolved(join(real,".cache","b",row.name,"fixed.dmg"));
-  if(mountedInV1(table,mount)){
-   if(!readOnlyInV1(table,mount)||options.keepReadOnly===true){ports.markers(mount);result.present.push(row.name);continue;}
-   say(fill(TEXTS.readOnly,{name:row.name}));
-   const detached=ports.detach(mount);
-   if(!detached.ok){result.failed.push({name:row.name,code:"attach-readonly",message:detached.message});continue;}
-   table=ports.mountTable();
-   if(mountedInV1(table,mount)){result.failed.push({name:row.name,code:"attach-readonly",message:"the image stayed attached / das Abbild blieb angehängt"});continue;}
-  }
+  const mount=join(real,".cache","b",row.name,"m"),image=join(real,".cache","b",row.name,"fixed.dmg");
+  if(mountedInV1(table,mount)){ports.markers(mount);result.present.push(row.name);continue;}
   if(!fixedImageRecordedV1(row.image,row.record)){result.failed.push({name:row.name,code:"attach-refused",message:"the image is not the recorded one / das Abbild ist nicht das aufgezeichnete"});continue;}
   try{if(readdirSync(row.mount).length){result.failed.push({name:row.name,code:"attach-refused",message:"the mount directory holds files / das Einhängeverzeichnis enthält Dateien"});continue;}}catch{}
   let fallback=(wedged??=ports.wedged());
-  const attachLoop=()=>{
-   for(let attempt=0;;attempt++){
-    const ran=ports.attach(mount,image,fallback);
-    if(ran.ok){table=ports.mountTable();if(mountedInV1(table,mount))ports.markers(mount);return true;}
-    table=ports.mountTable();
-    if(mountedInV1(table,mount)){ports.markers(mount);return true;}
-    const code=fixedImageCodeV1(ran);
-    if(code==="attach-timeout")fallback=true;
-    if(!POLICY.retryableCodes.includes(code)||attempt+1>=POLICY.maximumAttempts){result.failed.push({name:row.name,code,message:ran.message});return false;}
-    for(const stale of ports.stale(image)){
-     if(ports.alive(stale.pid))continue;
-     if(ports.detachForce(stale.device).ok){const entry={name:row.name,device:stale.device,pid:stale.pid};result.forced.push(entry);say(fill(TEXTS.forced,entry));}
-    }
-    const seconds=POLICY.backoffMilliseconds[Math.min(attempt,POLICY.backoffMilliseconds.length-1)]/1000,entry={name:row.name,attempt:attempt+1,attempts:POLICY.maximumAttempts,seconds,message:ran.message};
-    result.retries.push(entry);say(fill(TEXTS.retrying,entry));
-    ports.sleep(seconds*1000);
+  for(let attempt=0;;attempt++){
+   const ran=ports.attach(mount,image,fallback);
+   if(ran.ok){result.attached.push(row.name);table=ports.mountTable();if(mountedInV1(table,mount))ports.markers(mount);break;}
+   table=ports.mountTable();
+   if(mountedInV1(table,mount)){ports.markers(mount);result.attached.push(row.name);break;}
+   const code=fixedImageCodeV1(ran);
+   if(code==="attach-timeout")fallback=true;
+   if(!POLICY.retryableCodes.includes(code)||attempt+1>=POLICY.maximumAttempts){result.failed.push({name:row.name,code,message:ran.message});break;}
+   for(const stale of ports.stale(image)){
+    if(ports.alive(stale.pid))continue;
+    if(ports.detachForce(stale.device).ok){const entry={name:row.name,device:stale.device,pid:stale.pid};result.forced.push(entry);say(fill(TEXTS.forced,entry));}
    }
-  };
-  if(!attachLoop())continue;
-  if(readOnlyInV1(table,mount)&&options.keepReadOnly!==true){
-   say(fill(TEXTS.dirty,{name:row.name}));
-   const detached=ports.detach(mount);
-   const repaired=detached.ok?ports.repair(image):detached;
-   if(!repaired.ok){result.failed.push({name:row.name,code:"attach-readonly",message:repaired.message});continue;}
-   if(!attachLoop())continue;
-   if(readOnlyInV1(table,mount)){result.failed.push({name:row.name,code:"attach-readonly",message:"the volume is still read-only after the repair / das Volume ist nach der Reparatur weiterhin schreibgeschützt"});continue;}
+   const seconds=POLICY.backoffMilliseconds[Math.min(attempt,POLICY.backoffMilliseconds.length-1)]/1000,entry={name:row.name,attempt:attempt+1,attempts:POLICY.maximumAttempts,seconds,message:ran.message};
+   result.retries.push(entry);say(fill(TEXTS.retrying,entry));
+   ports.sleep(seconds*1000);
   }
-  result.attached.push(row.name);
  }
  return result;
 }
@@ -130,9 +100,3 @@ export function fixedImagesNoticesV1(result){
 }
 /** 🪢️ Whether `node_modules` of a worktree is a link whose target is gone: the sign of a detached dependency image. */
 export function danglingModulesV1(root){const path=join(resolve(root),"node_modules");try{if(!lstatSync(path).isSymbolicLink())return false;statSync(path);return false;}catch(error){return error?.code==="ENOENT"&&(()=>{try{lstatSync(path);return true;}catch{return false;}})();}}
-/** 🚪️ Run as a program (`<runtime> 🟨️.mjs <root> [partition...]`, the one opener of every entry that must not depend on the repository CLI: the service entry shim, the machine state resolver) it attaches the detached fixed images (the named partitions, else all), says each retry and failure in both languages on the error stream and ends with 1 when an attach failed. Importing the module runs nothing. */
-if(import.meta.main){
- const [root,...only]=process.argv.slice(2),say=line=>process.stderr.write(line+"\n");
- if(root===undefined){say("A checkout root is required / Eine Checkout-Wurzel ist erforderlich");process.exitCode=2;}
- else{const result=attachFixedImagesV1(root,{...only.length?{only}:{},say});for(const line of fixedImagesNoticesV1(result))say(line);process.exitCode=result.failed.length?1:0;}
-}

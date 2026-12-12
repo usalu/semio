@@ -113,7 +113,7 @@ fn every_component_variant_round_trips() {
     component_round_trips(Component::Text(TextProps { value: label("hi"), emphasize: Some(true), data_attributes: None, heading_level: None }));
     component_round_trips(Component::Button(ButtonProps { icon: ui_text("plus"), label: label("Add") }));
     component_round_trips(Component::Separator(SeparatorProps {}));
-    component_round_trips(Component::Input(InputProps { kind: InputKind::Number, value: ui_text("3"), placeholder: None, commit: Some(ui_text("blur")), min: Some(0.0), max: Some(10.0), step: Some(1.0), accept: None, precision: Some(2), snaps: Default::default(), display_factor: None, limits: None, draft_target: Some(ui_text("fixture.number/value")), publication_revision: Some(crate::UiPublicationRevision(5)) }));
+    component_round_trips(Component::Input(InputProps { kind: InputKind::Number, value: ui_text("3"), placeholder: None, commit: Some(ui_text("blur")), min: Some(0.0), max: Some(10.0), step: Some(1.0), accept: None, precision: Some(2), snaps: Default::default(), display_factor: None, limits: None, draft_target: Some(ui_text("fixture.number/value")), publication_revision: Some(crate::UiPublicationRevision(5)), presentation: Some(ui_text("3.00")) }));
     component_round_trips(Component::Select(SelectProps { value: ui_text("a"), items: crate::UiFixedList::default(), placeholder: None, appearance: SelectAppearance::Menu }));
     component_round_trips(Component::Select(SelectProps { value: ui_text("a"), items: crate::UiFixedList::default(), placeholder: None, appearance: SelectAppearance::Segmented }));
     component_round_trips(Component::Toggle(ToggleProps { appearance: ToggleAppearance::Button, on: true, icon: ui_text("toggle-left"), text: Some(label("Enabled")) }));

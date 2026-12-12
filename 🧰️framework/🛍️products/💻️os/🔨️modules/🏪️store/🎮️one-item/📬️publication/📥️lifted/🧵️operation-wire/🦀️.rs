@@ -39,10 +39,10 @@ impl From<BorrowedProjectedPackFailure> for ArtifactPreparedOperationError {
 pub use semio_os_store_canonical_json::ArtifactCanonicalTreeSource;
 
 /// 📮️ Admits a batch message from the original edit under the Store's installed wire.
-pub type OriginalBatchMessageAdmission<M> = fn(&mut Option<Box<semio_os_spr::Edit<M>>>,ArtifactOperationWire<M>,RetainedCloneGrant)->Result<Option<(Box<dyn crate::batch_digest::ArtifactStoreBatchMessage<M>>,semio_framework_value::RetainedCloneProgress)>,ValueError>;
+pub type OriginalBatchMessageAdmission<M> = fn(&mut Option<Box<semio_os_spr::Edit<M>>>,ArtifactOperationWire<M>,RetainedCloneGrant)->Result<Option<(Box<dyn semio_os_store_canonical_json::batch_digest::ArtifactStoreBatchMessage<M>>,semio_framework_value::RetainedCloneProgress)>,ValueError>;
 
 /// 🪪️ Store-installed canonical wire for a mutation vocabulary. Preparation factories can
-/// override it per mutation through [`ArtifactStoreOneItemPreparationFactory::operation_wire_source`](super::ArtifactStoreOneItemPreparationFactory::operation_wire_source).
+/// override it per mutation through `ArtifactStoreOneItemPreparationFactory::operation_wire_source`.
 pub struct ArtifactOperationWire<M> {
     pub source: for<'a> fn(&'a M) -> Option<ArtifactPreparedOperationSource<'a>>,
     pub schema: for<'a> fn(&'a M) -> Option<(&'a str, &'a str)>,
@@ -60,7 +60,7 @@ pub type OriginalHistoryDigestStep<M> = fn(&mut semio_os_store_ledger::native_di
 fn original_history_digest<M:ArtifactCanonicalJsonTree>(cursor:&mut semio_os_store_ledger::native_digest::NativeEditDigest,edit:&semio_os_spr::Edit<M>,inverse:&semio_framework_value_persistent::list::PagedList<M,{usize::MAX}>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress>{cursor.advance_with_inverse(edit,inverse,grant)}
 
 /// 🔏️ Admission of the canonical digest owner of one original aggregate edit: a pure function of the mutation vocabulary, so the Store owns it beside the wire.
-pub type BatchDigestAdmission<M> = fn(&mut Option<Box<semio_os_spr::Edit<M>>>, RetainedCloneGrant) -> Result<Option<(Box<dyn crate::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError>;
+pub type BatchDigestAdmission<M> = fn(&mut Option<Box<semio_os_spr::Edit<M>>>, RetainedCloneGrant) -> Result<Option<(Box<dyn semio_os_store_canonical_json::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError>;
 
 impl<M> Clone for ArtifactOperationWire<M> {
     fn clone(&self) -> Self { *self }
@@ -79,7 +79,7 @@ fn semantic_schema<P, M: semio_os_spr::SemanticMutation<P>>(mutation: &M) -> Opt
 
 fn no_schema<M>(_mutation: &M) -> Option<(&str, &str)> { None }
 
-fn no_digest<M>(_edit: &mut Option<Box<semio_os_spr::Edit<M>>>, _grant: RetainedCloneGrant) -> Result<Option<(Box<dyn crate::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError> {
+fn no_digest<M>(_edit: &mut Option<Box<semio_os_spr::Edit<M>>>, _grant: RetainedCloneGrant) -> Result<Option<(Box<dyn semio_os_store_canonical_json::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError> {
     Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "the installed operation wire carries no batch digest authority"))
 }
 
@@ -93,7 +93,7 @@ impl<M: ArtifactCanonicalJsonTree> ArtifactOperationWire<M> {
 
 impl<M: ArtifactCanonicalJsonTree + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static> ArtifactOperationWire<M> {
     /// 🔏️ Grants the wire its aggregate-edit digest authority: with it, a Store whose factory slot is empty still commits multi-operation gestures and transactions.
-    pub fn with_batch_digest(mut self) -> Self { self.digest = crate::batch_digest::admit_artifact_batch_digest::<M>; self }
+    pub fn with_batch_digest(mut self) -> Self { self.digest = semio_os_store_canonical_json::batch_digest::admit_artifact_batch_digest::<M>; self }
 }
 
 /// 🎯️ Borrows authored conflict path segments without manufacturing an owned path.
@@ -127,7 +127,7 @@ impl<M> ArtifactOperationWire<M> {
     pub fn advance_history_digest(&self,cursor:&mut semio_os_store_ledger::native_digest::NativeEditDigest,edit:&semio_os_spr::Edit<M>,inverse:&semio_framework_value_persistent::list::PagedList<M,{usize::MAX}>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress>{(self.history_digest)(cursor,edit,inverse,grant)}
 
     /// 🔏️ Admits the canonical digest owner of one original aggregate edit through the Store's own vocabulary.
-    pub fn begin_batch_digest(&self, edit: &mut Option<Box<semio_os_spr::Edit<M>>>, grant: RetainedCloneGrant) -> Result<Option<(Box<dyn crate::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError> { (self.digest)(edit, grant) }
+    pub fn begin_batch_digest(&self, edit: &mut Option<Box<semio_os_spr::Edit<M>>>, grant: RetainedCloneGrant) -> Result<Option<(Box<dyn semio_os_store_canonical_json::batch_digest::ArtifactStoreBatchDigest<M>>, semio_framework_value::RetainedCloneProgress)>, ValueError> { (self.digest)(edit, grant) }
 
     /// 📛️ Borrows the `(entity, kind)` schema pair of one original mutation, when its lane has a semantic vocabulary.
     pub fn schema<'a>(&self, mutation: &'a M) -> Option<(&'a str, &'a str)> { (self.schema)(mutation) }

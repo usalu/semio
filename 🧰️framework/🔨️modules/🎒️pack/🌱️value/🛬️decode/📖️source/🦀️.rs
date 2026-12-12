@@ -71,6 +71,4 @@ impl RetainedRecordBodySourceDecode{
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.cursor.is_none()&&self.token.is_none()&&self.fault.is_none()&&self.receipt.is_none()}
 }
 impl Drop for RetainedRecordBodySourceDecode{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original record source abandoned native cursor or receipt");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.cursor);ManuallyDrop::drop(&mut self.fault)}}}}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+

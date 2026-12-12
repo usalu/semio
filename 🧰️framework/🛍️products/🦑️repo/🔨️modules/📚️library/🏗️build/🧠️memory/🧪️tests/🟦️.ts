@@ -311,7 +311,6 @@ test("the process tree reader sums the resident memory of the process and all it
 
 /** 🧪️ Runs one owner that holds its slot for `holdMilliseconds` of modeled time and answers when it started. */
 const holdOwner=(governor:ReturnType<typeof memory.createMemoryGovernorV1>,time:FakeTime,key:string,holdMilliseconds:number,started:Record<string,number>,kind="rust")=>governor.run(async()=>{started[key]=time.now();await time.sleep(holdMilliseconds);},{kind,key});
-const holdGrowing=(governor:ReturnType<typeof memory.createMemoryGovernorV1>,time:FakeTime,key:string,holdMilliseconds:number,started:Record<string,number>,live:{used:number},megabytes:number,kind="rust")=>governor.run(async()=>{started[key]=time.now();live.used+=megabytes*MEGABYTE;await time.sleep(holdMilliseconds);live.used-=megabytes*MEGABYTE;},{kind,key});
 const learnedPeaks=(megabytes:number)=>({read:()=>({rust:[megabytes*MEGABYTE]}),write:()=>undefined});
 
 test("with one project running and a headroom below its estimate the smallest pending project runs one bound after the last progress when it fits the grant, and every wait line names project, need and seconds",async()=>{
@@ -344,8 +343,8 @@ test("a headroom below the estimate with nothing running starts the project at o
 
 test("a project above the grant that the free memory still holds is not refused: it waits for the running project and then runs",async()=>{
  const time=new FakeTime(),started:Record<string,number>={},lines:string[]=[];
- const live={used:0},governor=memory.createMemoryGovernorV1({workers:2,headroom:()=>1500*MEGABYTE-live.used,ownerLimitBytes:700*MEGABYTE,peaks:learnedPeaks(900),now:time.now,sleep:time.sleep,report:line=>lines.push(line),environment:{SEMIO_LANGUAGE:"en"}});
- const first=holdGrowing(governor,time,"first",200000,started,live,600),second=holdOwner(governor,time,"second",1000,started);
+ const governor=memory.createMemoryGovernorV1({workers:2,headroom:()=>1000*MEGABYTE,ownerLimitBytes:400*MEGABYTE,peaks:learnedPeaks(900),now:time.now,sleep:time.sleep,report:line=>lines.push(line),environment:{SEMIO_LANGUAGE:"en"}});
+ const first=holdOwner(governor,time,"first",200000,started),second=holdOwner(governor,time,"second",1000,started);
  let done=false;void second.then(()=>{done=true;});
  await time.drive(()=>done);
  await first.catch(()=>undefined);
@@ -371,8 +370,8 @@ test("a project that needs more than one project is granted is refused with the 
 
 test("an owner of an unlearned kind waits for the running owner only up to the bound and its line says for how long",async()=>{
  const time=new FakeTime(),started:Record<string,number>={},lines:string[]=[];
- const live={used:0},governor=memory.createMemoryGovernorV1({workers:2,headroom:()=>10*1024*MEGABYTE-live.used,now:time.now,sleep:time.sleep,report:line=>lines.push(line),environment:{SEMIO_LANGUAGE:"en"}});
- const first=holdGrowing(governor,time,"first",600000,started,live,10*1024-100,"cold"),second=holdOwner(governor,time,"second",1000,started,"cold");
+ const governor=memory.createMemoryGovernorV1({workers:2,headroom:()=>10*1024*MEGABYTE,now:time.now,sleep:time.sleep,report:line=>lines.push(line),environment:{SEMIO_LANGUAGE:"en"}});
+ const first=holdOwner(governor,time,"first",600000,started,"cold"),second=holdOwner(governor,time,"second",1000,started,"cold");
  await time.drive(()=>started.second!==undefined);
  expect(started.second!).toBeGreaterThanOrEqual(memory.GRAPH_MEMORY_POLICY_V1.waitBoundMilliseconds);
  expect(lines.some(line=>line.includes("no memory peak learned for cold projects")&&/second has waited \d+ s for the running project, at most 60 s/u.test(line))).toBe(true);
@@ -400,14 +399,4 @@ test("the command entry finds the typed refusal behind wrappers and ends the com
  const source=await Bun.file(new URL("../../⌨️command/📥️entry/🪪️original/🟦️.ts",import.meta.url)).text();
  expect(source).toContain("graphMemoryRefusalOfV1");expect(source).toContain("process.exitCode=refused.exitCode");
  const probe=Bun.spawnSync([process.execPath,"-e",`process.exitCode=75;`]);expect(probe.exitCode).toBe(refused.exitCode);
-});
-
-test("an owner that holds little is not charged its estimate: three owners estimated at 900 MB that hold 100 MB do not block a fourth within the measured headroom",async()=>{
- const time=new FakeTime(),started:Record<string,number>={},live={used:0};
- const governor=memory.createMemoryGovernorV1({workers:4,headroom:()=>2147*MEGABYTE-live.used,peaks:learnedPeaks(900),now:time.now,sleep:time.sleep,environment:{SEMIO_LANGUAGE:"en"}});
- const all=["a","b","c"].map(key=>holdGrowing(governor,time,key,600000,started,live,100));
- let done=false;const fourth=holdOwner(governor,time,"d",1000,started).then(()=>{done=true;});
- await time.drive(()=>done);await fourth;
- expect(started.d!,"admitted once the three are observed, long before they end").toBeLessThan(memory.GRAPH_MEMORY_POLICY_V1.observedRampMilliseconds+memory.GRAPH_MEMORY_POLICY_V1.waitBoundMilliseconds);
- governor.dispose();void all;
 });

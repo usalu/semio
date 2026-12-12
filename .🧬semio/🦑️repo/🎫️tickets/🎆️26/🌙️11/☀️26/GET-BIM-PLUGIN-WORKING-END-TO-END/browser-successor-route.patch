@@ -1,0 +1,26 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -123,7 +123,8 @@
+           "if": {"required": ["serveExisting"], "properties": {"serveExisting": true}},
+           "then": {
+             "properties": {"renderer": {"enum": ["react", "native"]}},
+-            "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["publishedEmitter"]}, {"required": ["freshLane"]}]}
++            "not": {"anyOf": [{"required": ["publishedEmitter"]}, {"required": ["freshLane"]}]},
++            "allOf": [{"if": {"required": ["sourceCut"]}, "then": {"required": ["sourceCutDigest"], "properties": {"renderer": {"const": "react"}, "profile": {"const": "prototype"}}}}]
+           }
+         },
+         {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -68,6 +68,11 @@
+       const control = createIssuedResourceControlV1(this.invocation, "dev:playground:bootstrap", 0);
+       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
+         if (request.sourceCut) {
++          if(request.serveExisting&&resolve(this.implementationRoot)===resolve(workspace)){
++            if(!request.sourceCutDigest)throw Error("Exact retained successor cut required");
++            const {runRetainedBrowserSuccessorV1}=await import("./🎮️playground/🤝️successor/🟦️.ts");
++            return runRetainedBrowserSuccessorV1(workspace,this.invocation,argv,request.sourceCutDigest,async identity=>{console.log(JSON.stringify({version:1,kind:"retained-browser-successor-ready",...identity}));});
++          }
+           if (resolve(this.implementationRoot) === resolve(workspace)) {
+             const {withPreparedPlaygroundCutChildV1} = await import("./🎮️playground/📸️prepared/🟦️.ts");
+             return withPreparedPlaygroundCutChildV1(workspace, this.invocation, argv, control, {stdout:process.stdout,stderr:process.stderr});

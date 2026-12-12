@@ -69,8 +69,6 @@ pub const ARRAY_RANGE_REQUIRED_EN: &str = "Select the whole range and edit its f
 pub const ARRAY_RANGE_REQUIRED_DE: &str = "Wählen Sie den ganzen Bereich aus und bearbeiten Sie seine erste Zelle, um die Matrixformel zu ändern.";
 pub const ARRAY_COPY_RANGE_REQUIRED: &str = "stdio.xlsx.clipboard.array-partial";
 pub const ARRAY_COPY_RANGE_REQUIRED_EN: &str = "Select the whole array formula range to copy it.";
-pub(super) const CLIPBOARD_DISJOINT_SELECTION: &str = "stdio.xlsx.clipboard.disjoint-selection";
-pub(super) const CLIPBOARD_DISJOINT_SELECTION_EN: &str = "Select one continuous block of cells to copy or cut.";
 
 /// 📢️ Returns localized XLSX fault notices alongside the shared stdio notices.
 pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
@@ -78,7 +76,6 @@ pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         let own = [
             (ARRAY_RANGE_REQUIRED, ARRAY_RANGE_REQUIRED_EN, ARRAY_RANGE_REQUIRED_DE),
             (ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN, "Wählen Sie zum Kopieren den ganzen Matrixformelbereich aus."),
-            (CLIPBOARD_DISJOINT_SELECTION, CLIPBOARD_DISJOINT_SELECTION_EN, "Wählen Sie zum Kopieren oder Ausschneiden einen zusammenhängenden Zellbereich aus."),
             (SHARED_STRING_UNMOVABLE, "A shared string cannot be moved: cells refer to it by its position in the table.", "Eine gemeinsame Zeichenfolge kann nicht verschoben werden: Zellen verweisen über ihre Position in der Tabelle darauf."),
             (CELL_UNMOVABLE, "Rows and cells cannot be moved here: a worksheet places them by their address, such as B7, not by their order.", "Zeilen und Zellen können hier nicht verschoben werden: Ein Arbeitsblatt platziert sie über ihre Adresse, etwa B7, nicht über ihre Reihenfolge."),
             (WORKBOOK_NODE_UNMOVABLE, "Only worksheets can be reordered in a workbook.", "In einer Arbeitsmappe lassen sich nur Arbeitsblätter umordnen."),

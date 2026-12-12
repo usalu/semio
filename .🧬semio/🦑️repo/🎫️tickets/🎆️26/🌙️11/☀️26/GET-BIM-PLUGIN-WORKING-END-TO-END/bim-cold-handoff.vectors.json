@@ -1,0 +1,72 @@
+[
+  {
+    "name": "matching",
+    "mode": "match",
+    "accepted": true
+  },
+  {
+    "name": "other-owner",
+    "mode": "owner",
+    "accepted": false
+  },
+  {
+    "name": "other-pid",
+    "mode": "pid",
+    "accepted": false
+  },
+  {
+    "name": "wrong-port",
+    "mode": "port",
+    "accepted": false
+  },
+  {
+    "name": "not-serving",
+    "mode": "state",
+    "accepted": false
+  },
+  {
+    "name": "wrong-origin",
+    "mode": "origin",
+    "accepted": false
+  },
+  {
+    "name": "wrong-cut",
+    "mode": "cut",
+    "accepted": false
+  },
+  {
+    "name": "extra-field",
+    "mode": "extra",
+    "accepted": false
+  },
+  {
+    "name": "source-held",
+    "mode": "source-held",
+    "accepted": true
+  },
+  {
+    "name": "source-wrong-cut",
+    "mode": "source-wrong-cut",
+    "accepted": false
+  },
+  {
+    "name": "source-wrong-origin",
+    "mode": "source-wrong-origin",
+    "accepted": false
+  },
+  {
+    "name": "source-wrong-root",
+    "mode": "source-wrong-root",
+    "accepted": false
+  },
+  {
+    "name": "source-denied",
+    "mode": "source-denied",
+    "accepted": false
+  },
+  {
+    "name": "source-pin",
+    "mode": "source-pin",
+    "accepted": false
+  }
+]

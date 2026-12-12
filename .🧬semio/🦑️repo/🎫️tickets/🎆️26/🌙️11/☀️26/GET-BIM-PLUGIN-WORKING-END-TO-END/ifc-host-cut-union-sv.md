@@ -1,0 +1,7 @@
+# Issued host cut union sv
+
+`OriginalHostCutUnion` consumes the completed ordinal rows from `OriginalFlatOpeningCuts` on each turn, with no retained borrow or full cut vector. It binds the exact issued lease, revision, generation, Original parent, operation, host and source extent; it rejects incomplete/retired rows and wrong hosts. It validates coordinates, ranks only valid published cuts in funded retained ordinal rows, ignores explicit omissions and computes strip union. The result remains accessible only while the matching issued row owner and read remain live; retirement closes the rank before the source binding. The existing slice-based union stays available to its current tests and callers.
+
+The added issued-read fixture compares each host area with the sum of independently existing warm valid-frame rectangles, which are nonoverlapping by construction, checks wrong-host access, then retires both owners. It is authored source only: Rust typecheck, execution, cancellation cases, and an independent IFC oracle still require admission. Mounted consumer integration and attached-wall support are not claimed.
+
+Patch SHA-256 `8aaecf9c139b4ae6a6d600a1c981a82cb642ccc57bf1634985f50487387070d4`; descriptor SHA-256 `d80ceb5b72f33aa92724fe646e4d59d73d2efc8cbfbdcf22e012af161d999c2a`. Reconstructed `20261211T041332585Z-77522-n9jm9r`; Rust syntax `20261211T041348631Z-77738-ofcd3k`; exact apply `20261211T041348619Z-77740-w6ag8q`; canonical stage verification `20261211T041348621Z-77739-xxba6r`.

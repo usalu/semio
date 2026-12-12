@@ -29,7 +29,6 @@ semio-framework-replica-engine = { path = "../../../../../../🤝️shared-workt
 semio-framework-replica-apply = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust" }
 semio-framework-replica-boundary = { path = "../../../../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
 semio-framework-replica-delete-breaker = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust" }
-semio-framework-replica-tiers = { path = "../../../../../../🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust" }
 semio-framework-replica-undo = { path = "../../../../../../🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
 semio-framework-runtime-language = { path = "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }

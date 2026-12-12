@@ -1,0 +1,42 @@
+[
+  {
+    "name": "exact",
+    "challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repo": "/repo",
+    "materializer": "/repo",
+    "resolved": "/repo",
+    "accepted": true
+  },
+  {
+    "name": "bad-nonce",
+    "challenge": "bad",
+    "repo": "/repo",
+    "materializer": "/repo",
+    "resolved": "/repo",
+    "accepted": false
+  },
+  {
+    "name": "missing-tool",
+    "challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repo": "",
+    "materializer": "/repo",
+    "resolved": "/repo",
+    "accepted": false
+  },
+  {
+    "name": "wrong-materializer",
+    "challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repo": "/repo",
+    "materializer": "/other",
+    "resolved": "/repo",
+    "accepted": false
+  },
+  {
+    "name": "unregistered",
+    "challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repo": "/repo",
+    "materializer": "/repo",
+    "resolved": "/other",
+    "accepted": false
+  }
+]

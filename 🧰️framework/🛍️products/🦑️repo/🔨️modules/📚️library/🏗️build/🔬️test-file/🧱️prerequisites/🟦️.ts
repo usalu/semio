@@ -5,7 +5,7 @@ import {bootstrapRepoCommandV1} from "../../📥️caller/🚪️command/🟦️
 import {isRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {readCheckoutTestFilePolicyV1,resolveTestFilesV1,testFileResolutionRootV1,testFileArgumentsV1,type TestFilePolicyV1} from "../🟦️.ts";
 import {testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
-import {testFileVitestDeclarationsV1,type VitestDeclarationCacheV1} from "../🧪️vitest/📍️declarations/🟦️.ts";
+import {testFileVitestDeclarationsV1,type VitestDeclarationCacheV1} from "../🧪️vitest/🟦️.ts";
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
 
 /** ⛓️ The prerequisites of a test file: the project that owns it and the `project:target` tasks its `test` target declares in `dependsOn`, which the repo task graph must have materialized before the file is run.

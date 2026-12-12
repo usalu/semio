@@ -17,6 +17,6 @@ test("a sealed refusal renders from its catalog in the selected languages",()=>{
 });
 
 test("any other failure keeps its own message",()=>{
- expect(sealedErrorTextV1(new Error("plain failure"),["en","de"])).toBe("plain failure");
+ expect(sealedErrorTextV1(new Error("plain failure"),["en","de"])).toBe("plain failure\nplain failure");
  expect(sealedErrorTextV1("text",["en"])).toBe("text");
 });

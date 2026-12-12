@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-ui-retained-tree-reveal-grace = { path = "../../../🔀️reconcile/⏳️reveal-grace/📦️packages/🦀️rust" }
 semio-ui-layout = { path = "../../../../../📜️declaration/📐️layout/📦️packages/🦀️rust" }
 ui_scene = { path = "../../../../../🎬️scene/📦️packages/🦀️rust", package = "semio-ui-scene" }
 serde = { version = "1.0.219", features = ["derive"] }
@@ -38,7 +39,3 @@ semio-ui-select-behavior = { path = "../../../../../🧱️elements/🔽️Selec
 semio-ui-theme = { path = "../../../../../🎨️styling/🎭️theme/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
 
-[dev-dependencies]
-semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
-semio-ui-viewport = { path = "../../../../../🪟️viewport/📦️packages/🦀️rust" }
-semio-ui-contract-values = { path = "../../../../../🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }

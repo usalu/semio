@@ -1,0 +1,13 @@
+# BIM TXT Compile Closure Audit
+
+For the actual held `00ca4b76b6b5` BIM component, the normal Cargo unit graph at `.cache/b/r/m/components/runs/wxIiVLR/l/unit-graph-prototype-00-lean.json` has 1,186 units and root `semio_hub_bim_component`. Independent graph traversal (`20261210T041804396Z-88822-dzaisk`) found the normal build path:
+
+`semio_hub_bim_component → semio_hub_bim → semio_s_artifact_bim_model → semio_s_artifact_bim_model_examples → semio_s_artifact_stdio_csv_snapshot → semio_s_artifact_stdio_txt → semio_s_artifact_stdio_txt_tests`.
+
+The recorded process inspection in `20261210T041516504Z-85987-rv88s3` observed Cargo using the exact held hub manifest and rustc processes with `--crate-name semio_s_artifact_stdio_txt_tests`. That unit's grant grew to 2,996 MB. Two prior WASI prototype library telemetry samples recorded 1,661,536,536 and 1,929,412,608 bytes peak RSS, 100,715 and 96,404 ms wall, and about 67.5 MB output. These historical figures are observations, not the current unit's final RSS or a guarantee of build savings.
+
+Despite its name, `semio-s-artifact-stdio-txt-tests` is a normal library dependency: its root wires and reexports real TXT editor/viewer apps, artifact definitions, codecs, registries and production snapshot functionality. The TXT root facade depends on it and reexports those symbols. It cannot safely be classified or removed as test-only code.
+
+The BIM examples library is likewise not merely a test fixture: its mounted CSV codec uses `semio_s_artifact_stdio_csv_snapshot` to construct and encode CSV records, and the production BIM CSV exporter calls that codec. The CSV snapshot crate directly lists the entire TXT facade as a normal Cargo dependency. Its mounted snapshot and codec sources did not reveal a direct TXT use in this bounded search, but that is not proof that deleting a dependency preserves macro-generated references or every feature. In any event the recorded graph has a second path when that edge is removed: `csv_snapshot → csv_editor → txt → txt_tests`. The snapshot facade reexports CSV editor's example module; that editor package also declares the TXT facade. CSV's actual TXT serializer and deserializer use `TxtSnapshot`, so those capabilities must remain intact.
+
+A future clean carve could separate CSV snapshot/codec and example ownership from the broad editor facade and use a narrow TXT schema owner where the real TXT conversion needs it, preserving the public surfaces and all existing codecs. Establish actual feature-aware module use, complete alternative graph paths, and codec/registration parity before changing manifests. No sufficiently proven behavior-preserving minimal patch, build, or live source edit was made in this audit.

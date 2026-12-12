@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:bim:paired-publication:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "phases",
+    "publication",
+    "revision",
+    "cancelRule"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "phases": {
+      "const": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive",
+        "verify",
+        "publish"
+      ]
+    },
+    "publication": {
+      "const": "single-payload"
+    },
+    "revision": {
+      "const": "sha256-canonical-snapshot-json"
+    },
+    "cancelRule": {
+      "const": "before-publication-no-payload"
+    }
+  }
+}

@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("replace-shot-camera diff applies")
@@ -63,7 +63,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "replace-shot-camera/rewrites-cam-wide-through-shot-wide: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "replace-shot-camera/rewrites-cam-wide-through-shot-wide: committed mutation JSON is not canonical");
 }
@@ -77,7 +77,7 @@ async fn declared_outcome_holds_and_an_unbound_shot_is_a_no_op() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "replace-shot-camera/rewrites-cam-wide-through-shot-wide: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "replace-shot-camera/rewrites-cam-wide-through-shot-wide: a bound shot must raise no diagnostic");
 
-    let unbound: ShootingMutation = serde_json::from_str(r#"{"mutation":"replaceShotCamera","shotId":"shot-close","newCamera":{"position":[3.0,-3.0,2.0],"target":[0.0,0.0,0.5],"zoom":1.5,"fov":40.0}}"#).expect("probe mutation decodes");
+    let unbound: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"replaceShotCamera","shotId":"shot-close","newCamera":{"position":[3.0,-3.0,2.0],"target":[0.0,0.0,0.5],"zoom":1.5,"fov":40.0}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let skipped = unbound.diff(&before());
     assert_eq!(skipped.worst_level(), Some(semio_framework_diagnostic::Severity::Warning), "replace-shot-camera/rewrites-cam-wide-through-shot-wide: an unbound shot is a Warning, not an Error");
     assert_eq!(skipped.messages()[0].code.0, "mutation.no-op", "replace-shot-camera/rewrites-cam-wide-through-shot-wide: the dereference guard's frozen code");

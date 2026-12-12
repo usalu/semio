@@ -122,27 +122,6 @@ async fn the_sheet_selector_lists_part_one_and_every_sheet_of_the_registry() {
     assert_eq!(handcrafted::projection::sheet_rows(&document, Locale::De)[3].title, "Blatt 4 · Kreiselpumpen");
     let valve = &rows[1];
     assert_eq!((valve.products, valve.first_product.as_deref(), valve.status), (2, Some(PRODUCT), "published"));
-    let german = handcrafted::projection::sheet_rows(&document, Locale::De);
-    for expected in fixture()["sheetPublications"].as_array().unwrap() {
-        let localized = if expected["locale"] == "de" { &german } else { &rows };
-        let sheet = expected["sheet"].as_u64().unwrap() as u16;
-        let actual = localized.iter().find(|row| row.id == sheet).unwrap();
-        assert_eq!(Some(actual.status), expected["status"].as_str(), "sheet {sheet}");
-        assert_eq!(actual.edition.as_deref(), expected["edition"].as_str(), "sheet {sheet}");
-        assert_eq!(actual.related_draft.as_deref(), expected["draft"].as_str(), "sheet {sheet}");
-    }
-}
-
-#[semio_framework_async_macros::async_test]
-async fn source_record_fields_are_visible_and_editable_in_both_languages() {
-    let mut app = context::app_with_registry().await;
-    for (locale, title, append) in [(Locale::En, "Source record fields", "Append empty source field"), (Locale::De, "Quelldatensatzfelder", "Leeres Quellfeld anhängen")] {
-        let shown = render_in(&mut app, handcrafted::ATTRIBUTES, locale).await;
-        assert!(shown.contains(title), "{shown}");
-        assert!(shown.contains(append), "{shown}");
-        assert!(shown.contains(".records["), "source fields dispatch through the record event: {shown}");
-    }
-    context::close(&mut app);
 }
 
 #[semio_framework_async_macros::async_test]

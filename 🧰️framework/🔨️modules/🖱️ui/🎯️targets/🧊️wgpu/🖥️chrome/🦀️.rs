@@ -314,12 +314,4 @@ impl UiDriverChrome {
 }
 //#endregion 🎙️DriverTooltips
 
-#[cfg(test)]
-#[path = "../../../🧪️tests/🎨️foreground-on-fill/🦀️.rs"]
-mod foreground_on_fill_tests;
-
-#[cfg(test)]
-#[path = "../../../🧪️tests/🎞️hover-motion/🦀️.rs"]
-mod hover_motion_tests;
-
 // #endregion chrome

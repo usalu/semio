@@ -39,3 +39,52 @@ fn value_primitives_follow_serde_optionality() {
     value_push_if_nonempty::<String>(&mut out, "empty", &[]);
     assert_eq!(out, vec![("k".to_string(), DslValue::String("v".into()))]);
 }
+
+#[test]
+fn the_overlay_wire_is_length_prefixed_and_refuses_anything_but_a_complete_canonical_text() {
+    for payload in ["", "{}", "grüße — 世界 🌍", "line\nbreak"] {
+        let wire = scene_overlay_wire(payload);
+        assert_eq!(wire, format!("{}\n{payload}", payload.len()));
+        assert_eq!(scene_overlay_unwire(&wire), Some(payload));
+        assert_eq!(scene_overlay_unwire(&wire[..wire.len() - 1]), None, "a text one byte short");
+    }
+    for refused in ["", "0", "2\nabc", "02\nab", "+2\nab", "2 \nab", "ab"] {
+        assert_eq!(scene_overlay_unwire(refused), None, "{refused:?}");
+    }
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+struct Probe {
+    overlay: String,
+    structure: String,
+}
+
+impl SceneDoc for Probe {
+    const SCHEMA: &'static str = "probe@1";
+
+    fn merge_lane(&mut self, key: &str, payload: String) -> bool {
+        match key {
+            "probe.overlay" => self.overlay = payload,
+            "probe.structure" => self.structure = payload,
+            _ => return false,
+        }
+        true
+    }
+
+    fn overlay_lane(key: &str) -> bool {
+        key == "probe.overlay"
+    }
+}
+
+#[test]
+fn only_an_overlay_carrier_is_wrapped_and_a_torn_one_leaves_the_scene_unchanged() {
+    assert_eq!(Probe::carrier_text("probe.structure", "abc"), "abc");
+    assert_eq!(Probe::carrier_text("probe.overlay", "abc"), "3\nabc");
+    let mut scene = Probe::default();
+    assert!(scene.merge_carrier("probe.structure", "raw"));
+    assert!(scene.merge_carrier("probe.overlay", "3\nabc"));
+    assert!(!scene.merge_carrier("probe.overlay", "9\nabc"));
+    assert!(!scene.merge_carrier("probe.other", "x"));
+    assert_eq!((scene.structure.as_str(), scene.overlay.as_str()), ("raw", "abc"));
+    assert!(!Probe::overlay_lane("probe.structure"));
+}

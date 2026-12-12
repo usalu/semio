@@ -13,10 +13,16 @@ fn synapse_digest(synapse: &semio_framework_artifact_flow_flow::SynapseSpec) -> 
     digest
 }
 
-fn admit(session: &mut Generation3dMountedPackSession, value: u8) {
+const FUNDED: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 8 };
+
+fn funded<T, E>(bank: &mut semio_framework_value_testing_admission::EffectBank, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<T, E>) -> Result<T, E> {
+    semio_framework_value_testing_admission::bank_primitive(bank, FUNDED, operation)
+}
+
+fn admit(bank: &mut semio_framework_value_testing_admission::EffectBank, session: &mut Generation3dMountedPackSession, value: u8) {
     loop {
         if let Some(exact) = session.next_retained_allocation_bytes().expect("P3 source allocation query") {
-            let step = session.reserve_retained_allocation(exact).expect("P3 source allocation grant");
+            let step = funded(bank, |effect| session.reserve_retained_allocation(exact, effect)).expect("P3 source allocation grant");
             assert!(step.progressed);
             continue;
         }
@@ -25,13 +31,13 @@ fn admit(session: &mut Generation3dMountedPackSession, value: u8) {
     }
 }
 
-fn close(session: &mut Generation3dMountedPackSession) {
+fn close(bank: &mut semio_framework_value_testing_admission::EffectBank, session: &mut Generation3dMountedPackSession) {
     session.request_cancel();
     let admitted_allocation_bytes = session.retained_allocated_bytes();
     let mut released_allocation_bytes = 0;
     for _ in 0..100_000 {
         let maximum_bytes = session.next_retained_release_allocation_bytes().unwrap_or(0);
-        let step = session.close_step(1, maximum_bytes).expect("P3 retained session close");
+        let step = funded(bank, |effect| session.close_step(1, maximum_bytes, effect)).expect("P3 retained session close");
         if let mounted::RetainedTypedPackCloseStep::Pending { released_bytes, .. } = step {
             released_allocation_bytes += released_bytes;
         }
@@ -76,6 +82,7 @@ fn non_empty_canonical_snapshot_round_trips_one_grant_at_a_time() {
     assert!(!expected.host_snapshot.layout.is_empty());
     let bytes = encode_mounted(&expected);
     assert_eq!(&bytes[..4], &GENERATION3D_MOUNTED_PREFIX);
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
     let mut session = generation3d_mounted_pack_session(bytes.len(), 8_192).expect("P3 retained snapshot preflight");
     for (index, byte) in bytes.into_iter().enumerate() {
         if index == GENERATION3D_MOUNTED_PREFIX.len() {
@@ -83,13 +90,13 @@ fn non_empty_canonical_snapshot_round_trips_one_grant_at_a_time() {
             assert_eq!(session.admit_byte(byte), Err(byte));
             assert_eq!(session.progress(), Some(before));
         }
-        admit(&mut session, byte);
+        admit(&mut bank, &mut session, byte);
     }
     session.seal().expect("exact snapshot seal");
     let mut ready = false;
     for _ in 0..1_000_000 {
         if let Some(exact) = session.next_retained_allocation_bytes().expect("P3 retained allocation query") {
-            assert!(session.reserve_retained_allocation(exact).expect("P3 retained allocation grant").progressed);
+            assert!(funded(&mut bank, |effect| session.reserve_retained_allocation(exact, effect)).expect("P3 retained allocation grant").progressed);
             continue;
         }
         if session.grant().expect("one retained snapshot grant") {
@@ -104,17 +111,18 @@ fn non_empty_canonical_snapshot_round_trips_one_grant_at_a_time() {
     assert_eq!(synapse_digest(actual.host_snapshot.synapses.last().expect("typed retained synapse")), synapse_digest(expected.host_snapshot.synapses.last().expect("expected retained synapse")));
     assert_eq!(actual.host_snapshot.layout, expected.host_snapshot.layout, "typed layout owner must retain the semantically attached widget positions");
     assert_eq!(actual, expected, "all typed snapshot owners must round-trip exactly");
-    close(&mut session);
+    close(&mut bank, &mut session);
     actual.retire_cold();
     expected.retire_cold();
 }
 
 #[test]
 fn p2d2_is_rejected_before_semantic_allocation() {
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
     let mut session = generation3d_mounted_pack_session(8, 8).expect("P3 hostile discriminator preflight");
     session.admit_byte(b'P').expect("shared first discriminator byte");
     assert!(!session.semantic_allocated());
     assert_eq!(session.admit_byte(b'2'), Err(b'2'));
     assert!(!session.semantic_allocated());
-    close(&mut session);
+    close(&mut bank, &mut session);
 }

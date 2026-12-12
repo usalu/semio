@@ -8,7 +8,7 @@ import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
-import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotExcludedV1,snapshotLaneNameV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+import {snapshotCaptureV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotExcludedV1,snapshotLaneNameV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../📋️inventory/🟦️.ts";
 import {NEVER_INPUT_V1} from "../../🕸️graph/🧭️roster/🟨️.mjs";
@@ -62,9 +62,8 @@ const readState=(path:string):SnapshotBaseStateV1|undefined=>{try{const value=JS
 
 /** 🔒️ Holds the lease of the persistent snapshot for one piece of work (the lease of a dead owner is reclaimed, a live one is waited for).
  * @see ../🔒️lease/🟦️.ts */
-export async function snapshotWithBaseLockV1<T>(base:string,work:()=>Promise<T>,ports:Pick<SnapshotPortsV1,"sleep"|"now"|"signal"|"wait">&Readonly<{alive?:(pid:number)=>boolean}>={},limits:SnapshotPolicyV1=rules):Promise<T>{
- const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),now=ports.now??Date.now,arrived=now(),limit=arrived+limits.incremental.lockWaitSeconds*1000,poll=limits.incremental.queuePollMilliseconds;
- let reportedAt=arrived;
+export async function snapshotWithBaseLockV1<T>(base:string,work:()=>Promise<T>,ports:Pick<SnapshotPortsV1,"sleep"|"now"|"signal">&Readonly<{alive?:(pid:number)=>boolean}>={},limits:SnapshotPolicyV1=rules):Promise<T>{
+ const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),now=ports.now??Date.now,limit=now()+limits.incremental.lockWaitSeconds*1000,poll=limits.incremental.queuePollMilliseconds;
  ports.signal?.throwIfAborted();
  const queue=join(base,limits.incremental.lane+limits.incremental.queueSuffix),ticket=join(queue,String(now()).padStart(16,"0")+"-"+process.pid+"-"+randomBytes(3).toString("hex"));
  mkdirSync(queue,{recursive:true});writeFileSync(ticket,"");
@@ -79,43 +78,10 @@ export async function snapshotWithBaseLockV1<T>(base:string,work:()=>Promise<T>,
     }
    }
    if(now()>limit)throw Error("snapshot-base-lock-busy");
-   if(ports.wait!==undefined&&now()-reportedAt>=limits.capture.waitReportSeconds*1000){reportedAt=now();let position=1;try{position=Math.max(1,readdirSync(queue).sort().indexOf(basename(ticket))+1);}catch{}ports.wait({reason:"base-queue",seconds:Math.round((reportedAt-arrived)/1000),count:position});}
    try{const at=new Date(now());utimesSync(ticket,at,at);}catch{}
    await sleep(poll);
   }
  }finally{rmSync(ticket,{force:true});}
-}
-
-/** 📖️ Registers a reader of the persistent snapshot: a command that copies its lane from the base without holding the base lease. Readers run in parallel; an advance (the writer, which holds the lease) first waits until every live reader ended, and no reader can start meanwhile because registering takes the lease. The registration of an ended process, or older than `incremental.readerMaximumSeconds`, is void. Returns the release.
- * @see ../🧪️tests/🟦️.ts the laws */
-export function snapshotBaseReaderEnterV1(base:string,limits:SnapshotPolicyV1=rules):()=>void{
- const directory=join(base,limits.incremental.lane+".readers");mkdirSync(directory,{recursive:true});
- const file=join(directory,process.pid+"-"+randomBytes(4).toString("hex"));writeFileSync(file,"");
- return ()=>rmSync(file,{force:true});
-}
-/** 📖️ The live readers of the persistent snapshot (void registrations are removed). */
-export function snapshotBaseReadersV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}}):number{
- const directory=join(base,limits.incremental.lane+".readers");let names:string[];
- try{names=readdirSync(directory);}catch{return 0;}
- let live=0;
- for(const name of names){
-  const file=join(directory,name),pid=Number(name.split("-")[0]);let at:number;
-  try{at=statSync(file).mtimeMs;}catch{continue;}
-  if(Number.isInteger(pid)&&alive(pid)&&nowMs-at<limits.incremental.readerMaximumSeconds*1000)live++;else rmSync(file,{force:true});
- }
- return live;
-}
-/** 📖️ Before the persistent snapshot is changed: waits, bounded by `incremental.lockWaitSeconds`, until every command that still copies its lane from it ended (the caller holds the lease, so no new reader starts); reports the typed reason `base-readers`. An advance that finds the generation already advanced by a peer, or changes nothing, never calls this. */
-export async function snapshotBaseReadersDrainV1(base:string,ports:Pick<SnapshotPortsV1,"sleep"|"now"|"signal"|"wait">&Readonly<{alive?:(pid:number)=>boolean}>={},limits:SnapshotPolicyV1=rules):Promise<void>{
- const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),now=ports.now??Date.now,arrived=now(),limit=arrived+limits.incremental.lockWaitSeconds*1000,poll=limits.incremental.queuePollMilliseconds;
- let reportedAt=arrived,count=snapshotBaseReadersV1(base,arrived,limits,ports.alive);
- while(count>0){
-  ports.signal?.throwIfAborted();
-  if(now()>limit)throw Error("snapshot-base-lock-busy");
-  if(ports.wait!==undefined&&now()-reportedAt>=limits.capture.waitReportSeconds*1000){reportedAt=now();ports.wait({reason:"base-readers",seconds:Math.round((reportedAt-arrived)/1000),count});}
-  await sleep(poll);
-  count=snapshotBaseReadersV1(base,now(),limits,ports.alive);
- }
 }
 
 /** 🎟️ Whether `ticket` is the oldest live ticket of the waiting queue of the persistent snapshot: tickets are named by arrival time, then pid; a ticket is live while its owner process exists and it was touched within `queueStaleSeconds` (a waiter touches it on every poll), so a crashed waiter never blocks the ones behind it and a waiter that arrived first is served first, whoever polls next. A queue that cannot be read admits the caller, since the lease alone is still correct.
@@ -341,18 +307,17 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
    if(live===undefined){unstable.delete(path);if(known!==undefined){beginUpdate();snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}}
     else if(!known||known[0]!==snapshotFingerprintV1(live)||!snapshotEntryMaterializedV1(paths.directory,path,known)){
     beginUpdate();
-    const result=snapshotCopyConvergedV1(root,paths.directory,path,limits.capture.fileRetries,ports.afterCopy);
+    const result=snapshotCopyFileV1(root,paths.directory,path,limits.capture.fileRetries,ports.afterCopy);
     if(result===null){unstable.delete(path);snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}
     else if(result===undefined){unstable.add(path);}
-    else{entries[path]=[result.print,null];changed.add(path);removed.delete(path);if(result.churned)unstable.add(path);else unstable.delete(path);}
+    else{entries[path]=[result,null];changed.add(path);removed.delete(path);unstable.delete(path);}
     phase("mutated");
    }else unstable.delete(path);
    ports.signal?.throwIfAborted();ports.progress?.(1);
   }
   if(round===limits.incremental.maximumRounds)consistent=false;
  }
- for(const path of unstable)pending.set(path,{operation:"retry"});
- if(unstable.size)ports.wait?.({reason:"file-churn",seconds:Math.round((now()-began)/1000),count:unstable.size,first:[...unstable][0]!});
+ if(unstable.size)throw refuseBuildV1("failed","snapshot.source-changed-during-snapshot-copy");
  const touched=new Set([...changed,...removed,...redo]),total=touched.size;
  let generation=state.generation,digest=state.digest,files=state.files;
  if(total>0){
@@ -523,26 +488,21 @@ export async function snapshotAcquireV1(request:Readonly<{root:string;lane:strin
  if(snapshotLaneNameV1(request.lane)===limits.incremental.lane)throw refuseBuildV1("invalid","snapshot.dedicated-source-snapshot-run-lane-required");
  const paths=snapshotBasePathsV1(request.base,limits);
  if(!request.build&&readState(paths.state)===undefined)return undefined;
- const heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers;
- const refresh=(generation:number)=>profilePhaseV1("snapshot.lane.refresh",()=>snapshotRefreshLaneV1({base:request.base,lane:request.lane,generation},{...ports,liveRoot:root,heavyMembers:heavy},limits));
- const advanceBase=(options:SnapshotAdvancePortsV1)=>profilePhaseV1("snapshot.base.advance",()=>snapshotAdvanceV1({root,base:request.base},options,limits));
- const claim=(options:SnapshotAdvancePortsV1,allowShared:boolean)=>snapshotWithBaseLockV1(request.base,async()=>{
-  const shareable=allowShared?snapshotSharedAdvanceV1(readState(paths.state),arrived,{heavy,...ports.fresh===undefined?{}:{fresh:ports.fresh},named:(ports.extraDirectories?.length??0)>0},limits,now):undefined;
+ return snapshotWithBaseLockV1(request.base,async()=>{
+  const heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers;
+  const refresh=(generation:number)=>profilePhaseV1("snapshot.lane.refresh",()=>snapshotRefreshLaneV1({base:request.base,lane:request.lane,generation},{...ports,liveRoot:root,heavyMembers:heavy},limits));
+  const advanceBase=(options:SnapshotAdvancePortsV1)=>profilePhaseV1("snapshot.base.advance",()=>snapshotAdvanceV1({root,base:request.base},options,limits));
+  const shareable=snapshotSharedAdvanceV1(readState(paths.state),arrived,{heavy,...ports.fresh===undefined?{}:{fresh:ports.fresh},named:(ports.extraDirectories?.length??0)>0},limits,now);
   const shared=shareable!==undefined&&snapshotNamedInSyncV1(root,paths.manifest,ports.extraPaths??[],heavy,limits)?shareable:undefined;
-  if(shared===undefined)await snapshotBaseReadersDrainV1(request.base,ports,limits);
-  const advance=shared??await advanceBase({...options,heavyMembers:heavy});
-  return {advance,leave:snapshotBaseReaderEnterV1(request.base,limits)};
- },ports,limits);
- let held=await claim(ports,true);
- try{
-  let advance=held.advance,lane:Awaited<ReturnType<typeof snapshotRefreshLaneV1>>;
+  let advance=shared??await advanceBase({...ports,heavyMembers:heavy});
+  let lane:Awaited<ReturnType<typeof snapshotRefreshLaneV1>>;
   try{lane=await refresh(advance.generation);}
   catch(error){
    if(!(error instanceof SnapshotBaseCopyIncomplete))throw error;
-   held.leave();held=await claim({...ports,fresh:false,extraPaths:[...ports.extraPaths??[],...error.paths]},false);
-   advance=held.advance;lane=await refresh(advance.generation);
+   advance=await advanceBase({...ports,heavyMembers:heavy,fresh:false,extraPaths:[...ports.extraPaths??[],...error.paths]});
+   lane=await refresh(advance.generation);
   }
   const receipt:SnapshotReceiptV1={version:1,digest:advance.digest,files:advance.files,copied:lane.copied,removed:lane.removed,rounds:advance.rounds,consistent:advance.consistent,...advance.moved===undefined?{}:{moved:advance.moved},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:lane.directory,mode:request.mode,generation:advance.generation,via:advance.via,lagSeconds:advance.lagSeconds,pending:advance.pending};
   return Object.freeze(receipt);
- }finally{held.leave();}
+ },ports,limits);
 }

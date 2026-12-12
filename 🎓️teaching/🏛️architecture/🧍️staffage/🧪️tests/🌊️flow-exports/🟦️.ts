@@ -6,9 +6,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import assert from "node:assert/strict";
-import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { afterAll, beforeAll, describe, expect, it, runGroup } from "./🧱️expect/🟦️.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import { DEFAULT_FLOW_LAYERS, FLOW_LAYERS, type DepictionOptions, type EvaluationQuery, type FlowField, type Point } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
@@ -38,8 +36,9 @@ type DxfReport = { projectname: string; errors: string[]; fixes: string[]; layer
 const vectors = fixture<Vectors>("🌊️flow-exports");
 const { still, loop, cad, tolerances } = vectors;
 const ORACLE = join(STAFFAGE_ROOT, "🧪️tests/🌊️flow-exports/🐍️.py");
+const DXF_ORACLE = join(STAFFAGE_ROOT, "🧪️tests/📐️dxf-reopen/🐍️.py");
 const readSvg = (file: string): SvgReport => JSON.parse(python(ORACLE, "geometry", ["svg", file])) as SvgReport;
-const readDxf = (file: string): DxfReport => JSON.parse(python(ORACLE, "documents", ["dxf", file])) as DxfReport;
+const readDxf = (file: string): DxfReport => JSON.parse(python(DXF_ORACLE, "documents", [file])) as DxfReport;
 
 requireTool("uv");
 
@@ -499,34 +498,4 @@ describe("🎥️ frame sequences and videos of a pose", { timeout: 600_000 }, (
     expect(changed(0, 1)).toBeGreaterThan(20);
     expect(changed(0, still.raster.frames - 1)).toBeGreaterThan(20);
   });
-});
-
-const PREFIXES = { "command-line": "🎬️", "svg-and-pdf": "🖼️", "frames-of-a-pose": "🎞️", "looping-clip": "🔁️", "dxf-and-dwg": "📐️", "multiview-sheets": "📑️", "frame-sequences-and-videos": "🎥️" } as const;
-const layerTable = (): Record<string, { aci: number; lineweight: number }> =>
-  Object.fromEntries(Object.keys(cad.layers).map((layer) => {
-    const [, kind, flowClass] = layer.split("-") as [string, string, string | undefined];
-    const aci = FLOW_CAD.aci as Record<string, number>;
-    const weight = FLOW_CAD.lineweight as Record<string, number>;
-    return [layer, { aci: aci[flowClass ?? kind.toLowerCase()]!, lineweight: weight[kind.toLowerCase()]! }];
-  }));
-
-const scenario = (key: keyof typeof PREFIXES, facts: () => unknown = () => ({})) => ({
-  subject: async () => {
-    const held = await runGroup(PREFIXES[key]);
-    assert.ok(held.length > 0);
-    return { projection: { checksHold: true, ...(facts() as object) } };
-  },
-});
-
-export default defineTestAdapter({
-  implementation: "typescript",
-  scenarios: {
-    "command-line": scenario("command-line", () => ({ refusals: vectors.refusals.length })),
-    "svg-and-pdf": scenario("svg-and-pdf", () => ({ marks: [...still.marks].sort(), layer: still.svgLayer })),
-    "frames-of-a-pose": scenario("frames-of-a-pose", () => ({ times: still.play.times })),
-    "looping-clip": scenario("looping-clip"),
-    "dxf-and-dwg": scenario("dxf-and-dwg", () => ({ layers: layerTable() })),
-    "multiview-sheets": scenario("multiview-sheets", () => ({ prefixes: cad.sheetPrefixes })),
-    "frame-sequences-and-videos": scenario("frame-sequences-and-videos", () => ({ frames: still.raster.frames, fps: still.raster.fps })),
-  },
 });

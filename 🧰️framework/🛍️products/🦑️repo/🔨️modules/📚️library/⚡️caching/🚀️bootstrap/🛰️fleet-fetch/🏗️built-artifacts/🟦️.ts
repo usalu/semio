@@ -1,7 +1,10 @@
 import {createHash} from "node:crypto";
-import {chmodSync,existsSync,readFileSync} from "node:fs";
-import {lstat,readFile,writeFile} from "node:fs/promises";
-import {join} from "node:path";
+import {chmodSync,constants,existsSync,readFileSync} from "node:fs";
+import {copyFile,lstat,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
+import {dirname,join,resolve} from "node:path";
+import {stageVerifiedArtifactsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
+import {readArtifactPublicationManifestV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/📋️manifest/🟦️.ts";
+import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type {FleetFetchContextV1} from "../🟦️.ts";
 import {fleetSetupOutputV1,type SetupHostV1,type SetupKindV1,type SetupOutcomeV1} from "../🧰️setup/🟦️.ts";
@@ -18,8 +21,11 @@ export type BuiltArtifactsKindV1=keyof typeof policy.kinds;
 /** 📜️ The manifest that travels with every shared output and is verified after a restore. */
 export type BuiltArtifactsManifestV1=Readonly<{version:1;kind:BuiltArtifactsKindV1;name:string;sourceClosure:string;identity:string;artifacts:readonly Readonly<{path:string;sha256:string;bytes:number}>[]}>;
 
+/** 🏛️ Who owns the directory the artifacts live in: the publication that owner, lease directory and control stand for. Every file of a shared build, its manifest included, is published through it, so a restored folder and a built folder carry the same ownership marker. */
+export type BuiltArtifactsPublicationV1=Readonly<{owner:string;leaseDirectory:string;control?:ResourceLeaseControl}>;
+
 /** 🧾️ One shared build: its kind and name, the digest of its source closure, the identity of the toolchain, where its artifacts live and the ones that must stay executable. */
-export type BuiltArtifactsRequestV1=Readonly<{kind:BuiltArtifactsKindV1;name:string;sourceClosure:string;identity:string;base:string;artifacts:readonly string[];executables?:readonly string[];context:FleetFetchContextV1;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1}>;
+export type BuiltArtifactsRequestV1=Readonly<{kind:BuiltArtifactsKindV1;name:string;sourceClosure:string;identity:string;base:string;artifacts:readonly string[];executables?:readonly string[];publication?:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1}>;
 
 const sha256=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
 
@@ -58,6 +64,29 @@ export async function writeBuiltArtifactsManifestV1(request:Pick<BuiltArtifactsR
  return manifest;
 }
 
+/** 🏛️ Whether `base` is a directory of the publication `owner` that lists exactly the artifacts and the manifest of a shared build. */
+export async function builtArtifactsOwnedV1(base:string,owner:string,artifacts:readonly string[]):Promise<boolean>{
+ try{
+  const marker=await readArtifactPublicationManifestV1(resolve(base),{signal:new AbortController().signal});
+  return marker.owner===owner&&[...marker.files].sort().join("\n")===[...artifacts,policy.manifestName].sort().join("\n");
+ }catch(error){console.error("DBG-OWNED",error);return false;}
+}
+
+/** 📤️ Publishes the artifacts and the manifest found in `from` (default: `base` itself, copied beside it first because the publication refuses sources inside its destination) into `base` through the artifact publication: the directory gets its ownership marker, whatever put the bytes there before (a restore of the fleet, a release install). */
+export async function publishBuiltArtifactsV1(request:Pick<BuiltArtifactsRequestV1,"base"|"artifacts"|"publication">&Readonly<{from?:string}>):Promise<void>{
+ const publication=request.publication;if(publication===undefined)return;
+ const names=[...request.artifacts,policy.manifestName],scratch=request.from===undefined?await mkdtemp(join(dirname(request.base),".publish-")):undefined,source=request.from??scratch!;
+ try{
+  const files=new Map<string,string>(),digests=new Map<string,string>();
+  for(const name of names){
+   const path=join(source,...name.split("/"));
+   if(scratch!==undefined)await copyFile(join(request.base,...name.split("/")),path,constants.COPYFILE_FICLONE);
+   files.set(name,path);digests.set(name,sha256(await readFile(path)));
+  }
+  await stageVerifiedArtifactsV1(request.base,publication.owner,files,digests,{leaseDirectory:publication.leaseDirectory,...publication.control===undefined?{}:{control:publication.control}});
+ }finally{if(scratch!==undefined)await rm(scratch,{recursive:true,force:true});}
+}
+
 /** 🔬️ Why the artifacts on disk are not the shared build the request names, or `undefined` when they are: the manifest must carry the same kind, name, source closure and identity, list exactly the requested artifacts and every file must hold its digest and size. */
 export async function builtArtifactsMismatchV1(request:Pick<BuiltArtifactsRequestV1,"kind"|"name"|"sourceClosure"|"identity"|"base"|"artifacts">):Promise<string|undefined>{
  const manifest=await readBuiltArtifactsManifestV1(request.base);
@@ -79,14 +108,16 @@ export async function builtArtifactsMismatchV1(request:Pick<BuiltArtifactsReques
  * @see ../🧰️setup/🟦️.ts */
 export async function shareBuiltArtifactsV1(request:BuiltArtifactsRequestV1,build:()=>Promise<void>):Promise<SetupOutcomeV1>{
  const environment=request.environment??process.env,roots=[...request.artifacts,policy.manifestName];
- const outcome=await fleetSetupOutputV1(request.context,{task:`${policy.taskPrefix}:${request.kind}:${request.name}`,inputs:builtArtifactsInputsV1(request),kind:policy.kinds[request.kind] as SetupKindV1,base:request.base,roots},async()=>{await build();await writeBuiltArtifactsManifestV1(request);},{
+ const outcome=await fleetSetupOutputV1(request.context,{task:`${policy.taskPrefix}:${request.kind}:${request.name}`,inputs:builtArtifactsInputsV1(request),kind:policy.kinds[request.kind] as SetupKindV1,base:request.base,roots},async()=>{await build();await writeBuiltArtifactsManifestV1(request);await publishBuiltArtifactsV1(request);},{
   environment,...request.host===undefined?{}:{host:request.host},...request.say===undefined?{}:{say:request.say},
-  ready:async()=>await builtArtifactsMismatchV1(request)===undefined,
+  ready:async()=>await builtArtifactsMismatchV1(request)===undefined&&(request.publication===undefined||await builtArtifactsOwnedV1(request.base,request.publication.owner,request.artifacts)),
   verify:async()=>{
    if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
    const reason=await builtArtifactsMismatchV1(request);
-   if(reason!==undefined)request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));
-   return reason===undefined;
+   if(reason!==undefined){request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));return false;}
+   await publishBuiltArtifactsV1(request);
+   if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
+   return true;
   },
  });
  if(outcome.source==="present")request.say?.(builtArtifactsTextV1("present",{name:request.name,closure:request.sourceClosure.slice(0,12)},environment));

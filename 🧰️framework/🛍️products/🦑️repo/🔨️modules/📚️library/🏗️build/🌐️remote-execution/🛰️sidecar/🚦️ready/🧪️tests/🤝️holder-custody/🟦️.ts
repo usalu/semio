@@ -6,6 +6,8 @@ import{spawn,type ChildProcess}from"node:child_process";
 import{machinePathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../../🌲️process-tree/🟦️.ts";
 import{READY_STAGES_V1 as STAGES,readyForegroundBusyOfStoreV1,readyRefusalV1,runReadyStageV1}from"../../🟦️.ts";
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
+import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 🤝️ A stage that waits behind a named holder of the dependency store, with real processes on a scratch state root: a live holder that renews its registry entry is no stall, a silent one is named, a dead one counts as reclaimed, and a background graph read of this machine gives way to the stage while a holder of anyone else never does. */
 const scratch:string[]=[],holders:ChildProcess[]=[];
@@ -15,7 +17,7 @@ afterAll(async()=>{
 });
 const temp=(label:string)=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),`${label[0]}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string,timeoutMilliseconds:number)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds});
 const HOLDER=`const fs=require("node:fs");const [folder,record,stale]=process.argv.slice(2);const startedAtMs=Math.round(performance.timeOrigin);const entry={version:1,pid:process.pid,startedAtMs,updatedAtMs:Date.now()-(stale==="stale"?1000000:0),command:"741d306890f3eaea75560cfde56699ec57f6b657c06db92f1e0d550e400c18ef show projects",directory:folder+"/l",holds:[{resource:"native-fixed-image:x",mode:"shared",sinceMs:Date.now(),task:1}],waits:[]};fs.mkdirSync(folder,{recursive:true});const file=folder+"/"+process.pid+"-"+startedAtMs+".json",save=()=>{fs.writeFileSync(file+".tmp",JSON.stringify(entry));fs.renameSync(file+".tmp",file);};save();if(record&&record!=="none"){fs.mkdirSync(require("node:path").dirname(record),{recursive:true});fs.writeFileSync(record,JSON.stringify({version:1,reason:"refresh",runner:process.pid,read:process.pid,startedMs:startedAtMs,beatMs:Date.now(),log:"x",status:null,endedMs:null}));}setInterval(()=>{if(stale!=="stale"){entry.updatedAtMs=Date.now();save();}},250);`;
 const holderStart=async(registry:string,record:string,stale=false):Promise<number>=>{
@@ -77,8 +79,8 @@ posix("an eligible holder can yield on the first recognized named wait",async()=
  expect(observed.yielded!-observed.wait!).toBeLessThan(1800);
 },60000);
 
-test("a ready.json of a busy loop holds the graph server of the machine back, a ready one, a missing one and a stale one do not",()=>{
- const store=temp("store"),file=join(store,"v1","origins","g1-m05","ready.json"),now=1794975700000;mkdirSync(dirname(file),{recursive:true});
+test("a ready.json of a busy loop holds the graph server of the machine back, a ready one, a missing one and a stale one do not",async()=>{
+ const store=temp("store"),file=join(store,"v1","origins","g1-m05","ready.json"),now=1794975700000;mkdirSync(dirname(file),{recursive:true});await storeGateV1.settle(store);
  const write=(row:object)=>writeFileSync(file,JSON.stringify(row));
  expect(readyForegroundBusyOfStoreV1(store,"g1-m05",now)).toBe(false);
  write({ready:false,state:"running",updatedMs:now-1000});expect(readyForegroundBusyOfStoreV1(store,"g1-m05",now)).toBe(true);expect(readyForegroundBusyOfStoreV1(store,"g1-m06",now)).toBe(false);expect(readyForegroundBusyOfStoreV1(undefined,"g1-m05",now)).toBe(false);

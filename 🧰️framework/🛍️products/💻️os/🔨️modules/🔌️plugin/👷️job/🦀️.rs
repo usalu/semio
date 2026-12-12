@@ -220,14 +220,12 @@ where
 /// the guest re-encodes it as `["setContributions",{"json":…}]` before
 /// `admit_command_json_with_proof` prices it against the addressed tool's `max_raw_wire_bytes`.
 ///
-/// 📐️ Measured 2026-09-16 over the built dev manifests (ticket
-/// 26/08/28/DEMONSTRATOR-END-TO-END-ALL-APPS): the demonstrator consumes `cad.computer` (4
-/// extensions), `process.machines` (4) and `sourcing.module` (3) — 29 909 bytes of pack JSON,
-/// 38 081 bytes once escaped into the command wire. This is that, rounded to 48 KiB so it stays
-/// under the 64 KiB contiguous guest-allocation ceiling with room for one more extension. An app
+/// 📐️ Measured 2026-12-07 over the built dev manifests: the localized (en/de) `process.machines` catalogs of the four
+/// process extensions are 270 588 bytes of descriptor JSON, about 330 000 bytes once the host scopes and escapes them
+/// into the command wire; 512 KiB leaves room for the `cad.computer` and `sourcing.module` entries beside them. An app
 /// that declares the app-wide default instead refuses the real pack with
 /// `typed command raw JSON exceeds its registered retained-page admission`.
-pub const CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES: usize = 49_152;
+pub const CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES: usize = 524_288;
 
 pub const TYPED_OPERATION_MAXIMUM_RETRIES: u8 = 2;
 

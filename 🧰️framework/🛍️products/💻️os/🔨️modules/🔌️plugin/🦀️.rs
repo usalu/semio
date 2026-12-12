@@ -125,7 +125,7 @@ pub mod app {
         WindowConfigNativePairReceiving,window_config_native_pair_demands,admit_window_config_native_pair,bounded_window_config_preparation_source_birth, bounded_window_config_preparation_factory, bounded_window_config_store_disposer,bounded_window_config_store_disposer_birth, bounded_window_config_store_owners, RejectedWindowConfigEmission, WindowConfigAuthorityIdentity, WindowConfigBorrow, WindowConfigMutation, WindowConfigOwner, WindowConfigOwnerRegistry, WindowConfigPack,
         WindowConfigPackLoad, WindowConfigPackLoadDiagnostic, WindowConfigPackLoadPhase, WindowConfigPackLoadProgress, WindowConfigPackLoadStep, WindowConfigApplyCursor, WindowConfigApplyEdit, WindowConfigApplyMutation, WindowConfigReplaceCursor, WindowConfigReplaceEdit, WindowConfigReplaceMutation, WindowConfigSnapshot,
     };
-    pub use super::window_transient::{owners_factory_birth_demands, transfer_owners_birth_demands, OriginalWindowTransientOwnerRegistration, TransientView, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot};
+    pub use super::window_transient::{EphemeralWrite, EPHEMERAL_WRITE_MAXIMUM, owners_factory_birth_demands, transfer_owners_birth_demands, OriginalWindowTransientOwnerRegistration, TransientView, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot};
     /// 🪪️ Declarative app manifest shared by plugin builders and surface registrations.
     pub use semio_framework::AppDefinition;
     pub use semio_ui_contract::BuiltNode;
@@ -318,10 +318,6 @@ pub use app::{
     publish_document_store_candidate_if_authoritative,
     register_artifact_inference_service,
 
-    canvas2d_surface_from_borrowed_pages,
-    canvas2d_borrowed_page_segment_limit,
-    ScenePageSegment,
-    ScenePageSource,
     prepare_scene_pages,
     scene_surface,
     scene_surface_from_pages,
@@ -559,6 +555,8 @@ pub use app::{
     WindowConfigSnapshot,
     WindowKindSpec,
     WindowKit,
+    EphemeralWrite,
+    EPHEMERAL_WRITE_MAXIMUM,
     WindowTransientMutation,
     WindowTransientOwner,
     WindowTransientOwnerBundle,
@@ -632,7 +630,7 @@ pub use semio_ui_declaration::ui::{
 /// from their owner `semio-ui-scene`.
 pub use semio_plugin_operation::ArtifactOperationProgress;
 pub use semio_ui_scene::{
-    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
+    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
 };
 

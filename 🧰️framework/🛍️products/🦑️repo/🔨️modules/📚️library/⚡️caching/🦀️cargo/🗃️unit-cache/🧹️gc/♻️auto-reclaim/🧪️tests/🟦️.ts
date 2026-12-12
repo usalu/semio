@@ -13,6 +13,7 @@ import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️stor
 import {createHonestMeasureV1} from "../../🏦️headroom/🟦️.ts";
 import {incrementalLockPathV1} from "../../🌱️incremental/🟦️.ts";
 import {nativeImageBackingFilenameV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const GIB=1024**3,rule={softAvailableBytes:12*GIB,targetAvailableBytes:20*GIB},hour=3_600_000;
@@ -37,7 +38,7 @@ test("the native flow fixture is closed under the native schema and the share fi
 test("the share rule of the ledger resolves to the vectors and an independent Python oracle for 30, 64 and 96 GiB partitions",()=>{
  const ajv=new Ajv({strict:true});ajv.addSchema(schema,"auto.json");
  const validate=ajv.compile({$ref:"auto.json#/definitions/Vectors"});expect(validate(fixture),JSON.stringify(validate.errors)).toBe(true);
- const run=Bun.spawnSync(["python3","-I","-c","import json,sys\nrows=json.load(sys.stdin)\nout=[]\nfor row in rows:\n v=row['volumeBytes'];s=row['share']\n def part(bp,fl):\n  x=v*bp//10000\n  return max(x,min(fl,x*3//2))\n out.append({'softAvailableBytes':part(s['softBasisPoints'],s['softFloorBytes']),'targetAvailableBytes':part(s['targetBasisPoints'],s['targetFloorBytes'])})\nprint(json.dumps(out))"],{stdin:new TextEncoder().encode(JSON.stringify(fixture.shares))});
+ const run=Bun.spawnSync([requireTestToolV1("python"),"-I","-c","import json,sys\nrows=json.load(sys.stdin)\nout=[]\nfor row in rows:\n v=row['volumeBytes'];s=row['share']\n def part(bp,fl):\n  x=v*bp//10000\n  return max(x,min(fl,x*3//2))\n out.append({'softAvailableBytes':part(s['softBasisPoints'],s['softFloorBytes']),'targetAvailableBytes':part(s['targetBasisPoints'],s['targetFloorBytes'])})\nprint(json.dumps(out))"],{stdin:new TextEncoder().encode(JSON.stringify(fixture.shares))});
  expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
  const oracle=JSON.parse(new TextDecoder().decode(run.stdout)) as {softAvailableBytes:number;targetAvailableBytes:number}[],declared=cacheLedgerV1().areas.find(row=>row.id==="cargo-store")!.reclaimShare!;
  fixture.shares.forEach((row,at)=>{

@@ -3,10 +3,6 @@ use super::super::*;
 use semio_framework_value_native_owned::{ORIGINAL_INVOCATION_WORK, native_decoding::NativeDecodeControl, native_decoding::NativeDecodeCloseControl, native_decoding::OriginalReceivingPrimary, native_decoding::NativeConstructionStepOutcome, native_decoding::NativeConstructionStepResult};
 
 const FOLD_BODY_WORK: u64 = 1 << 12;
-const FOLD_BATCH_MAXIMUM_ITEMS: usize = 1024;
-const FOLD_BATCH_ITEM_COPY_BYTES: usize = 4096;
-const FOLD_BATCH_ITEM_CAPACITY_BYTES: usize = 4096;
-const FOLD_BATCH_ITEM_RELEASE_BYTES: usize = 1024;
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, message) }
 
@@ -15,12 +11,6 @@ fn shared_bytes<T>() -> usize { std::alloc::Layout::new::<[usize; 2]>().extend(s
 impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
     /// ⛽️ Prices the original fold body and its receiving invocation's reply handoff.
     pub const ORIGINAL_STEP_WORK: u64 = FOLD_BODY_WORK + ORIGINAL_INVOCATION_WORK;
-
-    /// 📦️ The most retained items one original step is ever quoted, as declared by `📦️batch/batch.json`.
-    pub const ORIGINAL_MAXIMUM_BATCH_ITEMS: usize = FOLD_BATCH_MAXIMUM_ITEMS;
-
-    /// ⛽️ Prices `items` consecutive original actions: one full step plus one body page for every further item.
-    pub fn original_batched_step_work(items: usize) -> u64 { Self::ORIGINAL_STEP_WORK.saturating_add(FOLD_BODY_WORK.saturating_mul(items.clamp(1, FOLD_BATCH_MAXIMUM_ITEMS).saturating_sub(1) as u64)) }
 
     /// 📐️ Quotes the concrete future, fixed retirement directory and actual shared control headers.
     pub fn original_birth_demand<R, F>(_: &R) -> Result<RetirementDemand, ValueError>
@@ -55,20 +45,20 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
         Ok(())
     }
 
-    /// 🪜️ Runs one original transition; `items` requests a batch clamped to at least one and at most the declared maximum. A refused batch can be retried with fewer items; completed output remains resident through every refused receipt.
-    pub fn step_original(&mut self, native: &mut NativeDecodeControl<'_>, body: usize, items: usize) -> NativeConstructionStepOutcome<HistoryFoldJobStep<()>, OriginalReceivingPrimary> {
+    /// 🪜️ Runs one original transition; completed output remains resident through every refused receipt.
+    pub fn step_original(&mut self, native: &mut NativeDecodeControl<'_>, body: usize) -> NativeConstructionStepOutcome<HistoryFoldJobStep<()>, OriginalReceivingPrimary> {
         self.last_work=0;
         if let Err(error) = self.validate_original(native) { return NativeConstructionStepOutcome { work: 0, result: Some(Err(error.into())), receipt_refusal: None, progress: Default::default() }; }
         if self.original_output.is_some()&&!self.cancelling { return NativeConstructionStepOutcome { work: 0, result: Some(Ok(HistoryFoldJobStep::Ready { value: (), progress: Default::default() })), receipt_refusal: None, progress: Default::default() }; }
         let ready_copy = if self.control_closed && matches!(self.result, Some(Ok(_))) { 2 * size_of::<ControlledRetirement<T>>() } else { 0 };
-        let demand = match self.original_step_demand(body, items) {
+        let demand = match self.original_step_demand(body) {
             Ok(demand) => demand,
             Err(error) => return NativeConstructionStepOutcome { work: 0, result: Some(Err(error.into())), receipt_refusal: None, progress: Default::default() },
         };
         native.receive_construction_step_typed(demand, |native, grant| {
-            let step_grant = RetainedCloneGrant { maximum_items: items.clamp(1, FOLD_BATCH_MAXIMUM_ITEMS), maximum_copy_bytes: demand.copy_bytes - ready_copy, maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth };
+            let step_grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes - ready_copy, maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth };
             self.last_work = 0;
-            let result = match native.with_effect(step_grant, Self::original_batched_step_work(items) - ORIGINAL_INVOCATION_WORK, |_, effect| self.step_lent(effect, body, &mut || false)) {
+            let result = match native.with_effect(step_grant, FOLD_BODY_WORK, |_, effect| self.step_lent(effect, body, &mut || false)) {
                 Ok(Some(result)) => result,
                 Ok(None) => Ok(HistoryFoldJobStep::Pending { completed: self.completed(), released_bytes: 0, progress: Default::default() }),
                 Err(error) => Err(error),
@@ -97,21 +87,10 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
         })
     }
 
-    /// 📦️ Reserves bounded per-item credits in addition to the known next action.
-    fn original_batched_step_grant(&self,items:usize,body:usize)->Result<RetainedCloneGrant,ValueError>{
-        let items=items.clamp(1,FOLD_BATCH_MAXIMUM_ITEMS);
-        let mut grant=self.next_step_grant(items,body)?;
-        let extra=if !self.control_closed&&!self.future_finished&&self.future.is_some()&&!self.cancelling&&self.control.empty()&&!self.control.0.cancelled.load(Ordering::Acquire){items-1}else{0};
-        grant.maximum_copy_bytes=grant.maximum_copy_bytes.checked_add(extra.checked_mul(FOLD_BATCH_ITEM_COPY_BYTES).ok_or_else(||invalid("history batch copy overflow"))?).ok_or_else(||invalid("history batch copy overflow"))?;
-        grant.maximum_capacity_bytes=grant.maximum_capacity_bytes.checked_add(extra.checked_mul(FOLD_BATCH_ITEM_CAPACITY_BYTES).ok_or_else(||invalid("history batch capacity overflow"))?).ok_or_else(||invalid("history batch capacity overflow"))?;
-        grant.maximum_release_bytes=grant.maximum_release_bytes.checked_add(extra.checked_mul(FOLD_BATCH_ITEM_RELEASE_BYTES).ok_or_else(||invalid("history batch release overflow"))?).ok_or_else(||invalid("history batch release overflow"))?;
-        Ok(grant)
-    }
-
     /// 📏️ Borrows the next original coroutine action including its final retained output handoff.
-    pub fn original_step_demand(&self,body:usize,items:usize)->Result<RetirementDemand,ValueError>{
+    pub fn original_step_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
         let ready_copy=if self.control_closed&&matches!(self.result,Some(Ok(_))){2*size_of::<ControlledRetirement<T>>()}else{0};
-        self.original_batched_step_grant(items,body).and_then(|grant|Ok(RetirementDemand{copy_bytes:grant.maximum_copy_bytes.checked_add(ready_copy).ok_or_else(||invalid("original history output copy overflow"))?,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}))
+        self.next_step_grant(1,body).and_then(|grant|Ok(RetirementDemand{copy_bytes:grant.maximum_copy_bytes.checked_add(ready_copy).ok_or_else(||invalid("original history output copy overflow"))?,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}))
     }
 
     /// 🔢️ Retained items one original step must hold at once: every waiting coroutine frame when the coroutine is polled, one for each cleanup step.
@@ -248,7 +227,7 @@ mod rejection_laws {
      let available = boundary["available"].as_u64().unwrap();
      let (turn, performed) = receiving(&mut native, &mut physical, &mut Work(available), |native| {
       let before = native.actual_work();
-      let turn = job.step_original(native, 4096, 1);
+      let turn = job.step_original(native, 4096);
       (turn, native.actual_work() - before)
      });
      assert!(turn.receipt_refusal.is_none());
@@ -260,7 +239,7 @@ mod rejection_laws {
    if case["controlClosed"].as_bool().unwrap(){
     for _ in 0..100000{
      if job.original_rejection_ready()||job.original_output_ready(){break}
-     let(turn,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||receiving(&mut native,&mut physical,&mut Work(fuel),|native|job.step_original(native,4096,1)));assert_eq!((allocated,released),(turn.progress.retained_capacity_bytes,turn.progress.released_bytes));assert!(turn.receipt_refusal.is_none());assert!(turn.result.unwrap().is_ok());fuel=fuel.checked_sub(u64::try_from(turn.work).unwrap()).unwrap();
+     let(turn,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||receiving(&mut native,&mut physical,&mut Work(fuel),|native|job.step_original(native,4096)));assert_eq!((allocated,released),(turn.progress.retained_capacity_bytes,turn.progress.released_bytes));assert!(turn.receipt_refusal.is_none());assert!(turn.result.unwrap().is_ok());fuel=fuel.checked_sub(u64::try_from(turn.work).unwrap()).unwrap();
     }
     assert!(job.original_rejection_ready()||job.original_output_ready());
    }
@@ -278,56 +257,6 @@ mod rejection_laws {
    }
    for _ in 0..100000{if job.terminal_is_empty(){break}let turn=semio_framework_value_clone_source_testing::drive::drive(cleanup,1<<16,|effect|job.close_original(&mut native,4096,effect));let(step,work)=(turn.result.unwrap(),turn.work);cleanup_work=cleanup_work.checked_sub(u64::try_from(work).unwrap()).unwrap();debit(&mut cleanup,step.progress());}assert!(job.terminal_is_empty());
    let _=fuel;
-  }
- }
- #[test]
- fn insufficient_batch_stock_preserves_the_job_and_one_item_retry_advances(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("rejection.json")).unwrap();
-  let mut physical=Physical{left:policy(&law["stock"]),submitted:Default::default()};let mut cleanup=policy(&law["cleanup"]);let mut cleanup_work=law["cleanup"]["work"].as_u64().unwrap();
-  let mut runner=Some(|_control:HistoryFoldControl|std::future::pending::<Result<(),semio_framework_replication_error::ProtocolError>>());let mut job=None;let mut accept=|_|true;let mut native=NativeDecodeControl::new(physical.left.maximum_capacity_bytes,&mut accept);
-  let birth=receiving(&mut native,&mut physical,&mut Work(1<<20),|native|HistoryFoldJob::admit_original(&mut runner,&mut job,native));assert_eq!(birth.result.unwrap().unwrap(),true);
-  let job=job.as_mut().unwrap();let demand=job.original_step_demand(4096,1).unwrap();
-  physical.left=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
-  let before=physical.submitted;let denied=receiving(&mut native,&mut physical,&mut Work(1<<22),|native|job.step_original(native,4096,64));assert!(denied.result.is_none()&&denied.receipt_refusal.is_none());assert_eq!(denied.work,0);assert_eq!(physical.submitted,before);
-  let retry=receiving(&mut native,&mut physical,&mut Work(1<<22),|native|job.step_original(native,4096,1));assert!(retry.receipt_refusal.is_none());assert!(matches!(retry.result,Some(Ok(HistoryFoldJobStep::Pending{..}))));assert!(retry.work>0);
-  for _ in 0..100000{if job.terminal_is_empty(){break}let turn=semio_framework_value_clone_source_testing::drive::drive(cleanup,1<<16,|effect|job.close_original(&mut native,4096,effect));let(step,work)=(turn.result.unwrap(),turn.work);cleanup_work=cleanup_work.checked_sub(u64::try_from(work).unwrap()).unwrap();debit(&mut cleanup,step.progress());}assert!(job.terminal_is_empty());
- }
- /// 🚀️ Runs one tracked-local fold natively with `items` retained items per receiving step and returns its output with the turns it took.
- fn native_fold(items:usize,count:usize)->(Vec<String>,u64){
-  let law:serde_json::Value=serde_json::from_str(include_str!("rejection.json")).unwrap();
-  let mut stock=policy(&law["stock"]);stock.maximum_capacity_bytes*=16;let mut physical=Physical{left:stock,submitted:Default::default()};let mut cleanup=policy(&law["cleanup"]);let mut cleanup_work=law["cleanup"]["work"].as_u64().unwrap();
-  let sources=std::sync::Arc::new((0..count).map(|index|format!("edit-{index}")).collect::<Vec<String>>());let lent=sources.clone();
-  let mut runner=Some(move|control:HistoryFoldControl|async move{
-   let mut ids=control.vector::<String>(count).await?;
-   for source in lent.iter(){control.pulse().await?;let id=control.track(copy_history_text(source,&control).await?).unwrap_or_else(|_|unreachable!("strings are controlled")).await;control.push_vec(&mut ids,id.take()).await?;}
-   Ok::<Vec<String>,semio_framework_replication_error::ProtocolError>(ids.take())
-  });
-  let mut job=None;let mut accept=|_|true;let mut native=NativeDecodeControl::new(physical.left.maximum_capacity_bytes,&mut accept);
-  let turn=receiving(&mut native,&mut physical,&mut Work(1<<20),|native|HistoryFoldJob::admit_original(&mut runner,&mut job,native));assert_eq!(turn.result.unwrap().unwrap(),true);
-  let job=job.as_mut().unwrap();let (mut turns,mut output)=(0u64,None);
-  while !job.original_output_ready(){
-   assert!(job.original_step_items()<=items.max(1)&&turns<200000,"fold stalled");turns+=1;
-   let work=HistoryFoldJob::<Vec<String>>::original_batched_step_work(items);
-   let(turn,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||receiving(&mut native,&mut physical,&mut Work(work),|native|job.step_original(native,4096,items)));
-   assert_eq!((allocated,released),(turn.progress.retained_capacity_bytes,turn.progress.released_bytes),"turn {turns}: the receipt does not account every allocation of the step");
-   assert!(turn.receipt_refusal.is_none(),"turn {turns}: {:?}",turn.receipt_refusal);assert!(turn.result.unwrap().is_ok());
-  }
-  let turn=receiving(&mut native,&mut physical,&mut Work(1<<20),|native|job.take_original_output(&mut output,native));assert!(turn.receipt_refusal.is_none());assert!(turn.result.unwrap().unwrap());
-  for _ in 0..100000{if job.terminal_is_empty(){break}let turn=semio_framework_value_clone_source_testing::drive::drive(cleanup,1<<16,|effect|job.close_original(&mut native,4096,effect));let(step,work)=(turn.result.unwrap(),turn.work);cleanup_work=cleanup_work.checked_sub(u64::try_from(work).unwrap()).unwrap();debit(&mut cleanup,step.progress());}
-  assert!(job.terminal_is_empty());
-  (output.unwrap(),turns)
- }
- #[test]
- fn batched_original_steps_account_every_allocation_and_equal_the_one_item_fold(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("../../📦️batch/batch.json")).unwrap();
-  assert_eq!(law["maximumItems"].as_u64().unwrap() as usize,FOLD_BATCH_MAXIMUM_ITEMS);assert_eq!(law["itemCopyBytes"].as_u64().unwrap() as usize,FOLD_BATCH_ITEM_COPY_BYTES);assert_eq!(law["itemCapacityBytes"].as_u64().unwrap() as usize,FOLD_BATCH_ITEM_CAPACITY_BYTES);assert_eq!(law["itemReleaseBytes"].as_u64().unwrap() as usize,FOLD_BATCH_ITEM_RELEASE_BYTES);
-  for count in [0usize,1,3,12,48]{
-   let (reference,reference_turns)=native_fold(1,count);assert_eq!(reference.len(),count);
-   for items in [64usize,256,FOLD_BATCH_MAXIMUM_ITEMS]{
-    let (batched,turns)=native_fold(items,count);
-    assert_eq!(batched,reference,"count {count} items {items}");
-    assert!(turns<=reference_turns&&(count<12||turns*10<=reference_turns),"count {count} items {items}: {turns} turns against {reference_turns} one-item turns");
-   }
   }
  }
 }

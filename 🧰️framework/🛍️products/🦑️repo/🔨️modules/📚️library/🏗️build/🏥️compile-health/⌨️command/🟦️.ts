@@ -45,7 +45,7 @@ export async function runHealthCliV1(root:string,args:readonly string[],environm
  if(machine===undefined){for(const language of languages)write(healthTextV1(language,"machine.missing"));return 1;}
  if(flags.includes("--plan")){
   const graph=rustGraphV1(root),port=rustSourcePortV1(root,graph,readRustPolicyV1()),self=brokenSelfV1(machine.origin),peers=brokenPeersV1(machine.store,Date.now(),self),idle=peers.filter(peer=>peer.idle).map(peer=>peer.origin);
-  const plan=healthPlanV1(graph,crate=>port.text(crate)).filter(job=>family===undefined||job.family===family),revision=healthRevisionV1(healthLandingsOfV1(root,environment)()).id;
+  const plan=healthPlanV1(graph,crate=>port.text(crate)).filter(job=>family===undefined||job.family===family),revision=healthRevisionV1(healthLandingsOfV1(root,environment)(),Date.now()).id;
   for(const language of languages){write(healthTextV1(language,"plan.head",{revision,jobs:plan.length}));for(const job of plan)write(healthTextV1(language,"plan.line",{family:job.family,workspace:job.workspace,crates:job.crates.length,owner:brokenOwnerV1(job.id,idle)??machine.origin}));}
   return 0;
  }

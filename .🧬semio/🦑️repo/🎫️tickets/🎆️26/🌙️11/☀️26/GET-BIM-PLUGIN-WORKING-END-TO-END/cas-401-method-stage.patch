@@ -1,0 +1,112 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
+@@ -24,8 +24,8 @@
+  readonly code:number;
+  readonly missingOutput?:string|undefined;
+  readonly status?:number|undefined;
+- readonly refusal?:Readonly<{address:string;reason:string}>|undefined;
+- constructor(code:number,message:string,missingOutput?:string,status?:number,refusal?:Readonly<{address:string;reason:string}>){
++ readonly refusal?:Readonly<{address:string;reason:string;method?:"HEAD"|"GET"|"PUT"}>|undefined;
++ constructor(code:number,message:string,missingOutput?:string,status?:number,refusal?:Readonly<{address:string;reason:string;method?:"HEAD"|"GET"|"PUT"}>){
+   super(message);
+   this.code=code;
+   this.missingOutput=missingOutput;
+@@ -154,7 +154,7 @@
+  const refuse=(response:Response,what:string,reason="",complete=true,method:"HEAD"|"GET"|"PUT"="GET"):never=>{
+   const code=CONTENT_REFUSAL_CODES.get(response.status)??GRPC_CODES_V1.UNAVAILABLE;
+   const missingOutput=complete&&response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
+-  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${response.status===401?` (${method})`:reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason});
++  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${response.status===401?` (${method})`:reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason,...response.status===401&&what.startsWith("cas/")?{method}:{}});
+  };
+  const download=async(response:Response,what:string):Promise<Uint8Array|undefined>=>{
+   if(response.status===200)return new Uint8Array(await response.arrayBuffer());
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts
+@@ -194,9 +194,9 @@
+   const full=error instanceof RemoteExecutionContentErrorV1&&error.status===507;
+   const code=full?FLEET_STORE_FULL_REASON_V1:"unavailable",limit=full?policy.limits.maximumTailCharacters:200;
+   if(error instanceof RemoteExecutionContentErrorV1&&error.refusal&&error.status!==undefined){
+-   const {address,reason}=error.refusal,status=error.status;
++   const {address,reason,method}=error.refusal,status=error.status;
+    const text=(language:"en"|"de")=>{
+-    const summary=remoteOperationTextV1(language,"detail.content-http",{status,address});
++    const summary=status===401&&method!==undefined?remoteOperationTextV1(language,"detail.content-http-unauthorized",{status,address,method}):remoteOperationTextV1(language,"detail.content-http",{status,address});
+     return remoteOperationTextV1(language,"fault."+code,{detail:(reason?summary+": "+reason:summary).slice(0,limit)});
+    };
+    return {kind:"fault",fault:{code,en:text("en"),de:text("de")}};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json
+@@ -244,6 +244,7 @@
+       "fault.worker-checkout-unavailable": "no ready checkout candidate for {worker}",
+       "fault.worker-claimed": "{worker} is already claimed by this request group",
+       "detail.content-http": "The content store returned HTTP {status} for {address}",
++      "detail.content-http-unauthorized": "The content store returned HTTP {status} for {method} {address}",
+       "fault.unavailable": "no worker could take the operation: {detail}",
+       "line.accepted": "{operation} accepted by {worker}.",
+       "line.progress": "{operation} on {worker}: {done} of {total}{rate}{eta}",
+@@ -294,6 +295,7 @@
+       "fault.worker-checkout-unavailable": "Kein bereiter Checkout-Kandidat für {worker}",
+       "fault.worker-claimed": "{worker} ist in dieser Auftragsgruppe bereits reserviert",
+       "detail.content-http": "Der Inhaltsspeicher meldete HTTP {status} für {address}",
++      "detail.content-http-unauthorized": "Der Inhaltsspeicher meldete HTTP {status} für {method} {address}",
+       "fault.unavailable": "kein Worker konnte die Operation übernehmen: {detail}",
+       "line.accepted": "{operation} von {worker} angenommen.",
+       "line.progress": "{operation} auf {worker}: {done} von {total}{rate}{eta}",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/cas-recovery.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/cas-recovery.test.ts
+@@ -131,3 +131,16 @@
+  expect(result.fault.en).toContain(refusal.en);
+  expect(result.fault.de).toContain(refusal.de);
+ });
++
++
++test("CAS unauthorized faults preserve the HTTP method in both languages",async()=>{
++ const rows=await import("./content-http-method.json",{with:{type:"json"}});
++ for(const row of rows.default.cases){
++  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:Object.assign(async()=>new Response(null,{status:row.status}),{preconnect:fetch.preconnect})});
++  const run=()=>row.operation==="has"?content.has("",rows.default.address.slice(4)):row.operation==="read"?content.read("",{hash:rows.default.address.slice(4),size:1}):row.operation==="write"?content.write("",{hash:rows.default.address.slice(4),size:1},new Uint8Array([1])):content.readActionResult("",rows.default.address.slice(4));
++  const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",platform:"linux-x64",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>{await run();throw Error("Expected refusal");}}});
++  if(result.kind!=="fault")throw Error("Expected fault");
++  expect(new Ajv({strict:false}).compile(operationSchema.definitions.Fault)(result.fault)).toBe(true);
++  for(const text of [result.fault.en,result.fault.de])expect(text.includes(`${row.method} ${rows.default.address}`)).toBe(row.shown);
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/content-http-method.json
+@@ -0,0 +1,36 @@
++{
++  "version": 1,
++  "address": "cas/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++  "cases": [
++    {
++      "operation": "has",
++      "status": 401,
++      "method": "HEAD",
++      "shown": true
++    },
++    {
++      "operation": "read",
++      "status": 401,
++      "method": "GET",
++      "shown": true
++    },
++    {
++      "operation": "write",
++      "status": 401,
++      "method": "PUT",
++      "shown": true
++    },
++    {
++      "operation": "has",
++      "status": 503,
++      "method": "HEAD",
++      "shown": false
++    },
++    {
++      "operation": "action",
++      "status": 401,
++      "method": "GET",
++      "shown": false
++    }
++  ]
++}

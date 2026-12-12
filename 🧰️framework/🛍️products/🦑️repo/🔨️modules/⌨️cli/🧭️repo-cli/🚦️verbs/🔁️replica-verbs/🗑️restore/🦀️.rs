@@ -2,7 +2,7 @@
 //! @see ../../../../../🤝️shared-worktree/🔁️replica/↩️undo/🦀️.rs
 
 use super::{locate, notice_languages, parse, undo::store_of, Context, Voice};
-use semio_framework_replica_delete_breaker::ledger::{list_batches, read_decisions, trash_retention_ms};
+use semio_framework_replica_delete_breaker::ledger::{list_batches, trash_retention_ms};
 use semio_framework_replica_undo::{restore_deleted, RestoreRequest, Stage};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -30,21 +30,12 @@ pub fn run(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
     if path.is_some() && batch.is_some() { voice.say(context, "restore.target", &[])?; return Ok(1); }
     let worktree = locate(&context.root, parsed.values.get("--worktree").map_or(".", String::as_str));
     let store = store_of(context, &worktree, parsed.values.get("--store"))?;
-    if parsed.flags.contains("--audit") {
-        let rows = read_decisions(&worktree.join(".cache").join("f"), 200);
-        if parsed.flags.contains("--json") { (context.write)(&serde_json::Value::Array(rows.iter().map(|row| row.to_value()).collect()).to_string()); }
-        if rows.is_empty() { voice.say(context, "restore.audit.none", &[])?; }
-        for row in rows {
-            voice.say(context, "restore.audit.row", &[("time", iso(row.wall_ms)), ("kind", row.kind.clone()), ("count", row.count.to_string()), ("origin", row.origin.clone()), ("machine", row.machine.clone()), ("pid", row.pid.to_string()), ("reason", row.reason.clone()), ("paths", row.sample.join(", "))])?;
-        }
-        return Ok(0);
-    }
     if path.is_none() && batch.is_none() {
         let rows = list_batches(&store, now_ms().saturating_sub(trash_retention_ms()), None);
         if parsed.flags.contains("--json") { (context.write)(&serde_json::Value::Array(rows.iter().map(|row| row.to_value()).collect()).to_string()); }
         if rows.is_empty() { voice.say(context, "restore.none", &[("hours", (trash_retention_ms() / 3_600_000).to_string())])?; }
         for row in rows {
-            voice.say(context, "restore.row", &[("id", row.id.clone()), ("count", row.count.to_string()), ("origin", row.origin.clone()), ("machine", row.machine.clone()), ("pid", row.pid.to_string()), ("reason", row.reason.clone()), ("time", iso(row.wall_ms)), ("process", row.process.clone().unwrap_or_else(|| "@restore.unknown".to_owned())), ("intent", row.intent.clone().unwrap_or_else(|| "@restore.nointent".to_owned())), ("paths", row.sample.join(", "))])?;
+            voice.say(context, "restore.row", &[("id", row.id.clone()), ("count", row.count.to_string()), ("origin", row.origin.clone()), ("time", iso(row.wall_ms)), ("process", row.process.clone().unwrap_or_else(|| "@restore.unknown".to_owned())), ("intent", row.intent.clone().unwrap_or_else(|| "@restore.nointent".to_owned())), ("paths", row.sample.join(", "))])?;
         }
         return Ok(0);
     }

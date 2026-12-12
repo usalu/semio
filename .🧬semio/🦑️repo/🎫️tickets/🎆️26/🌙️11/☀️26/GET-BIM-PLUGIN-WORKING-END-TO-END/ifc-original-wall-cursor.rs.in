@@ -1,0 +1,73 @@
+
+#[derive(Default)]
+struct OriginalWallCursor {
+    bands: OriginalWallBands,
+    neighbourhood: OriginalWallNeighbourhood,
+    contacts: OriginalWallContacts,
+    trims: OriginalWallTrims,
+    along: OriginalWallAlongContacts,
+    shape: OriginalWallShape,
+    target: usize,
+    phase: u8,
+}
+
+impl OriginalWallCursor {
+    fn step(&mut self, read: &SnapshotRead<ModelSnapshot>, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<bool, InferenceWorkFailure> {
+        if cx.is_cancelled() { return Err(InferenceError::Cancelled.into()); }
+        let count = read.try_get().ok_or_else(|| ValueError::invariant("original wall read retired"))?.walls.len();
+        if self.target >= count { return Ok(true); }
+        let done = match self.phase {
+            0 => self.bands.step(read, revision, cx)?,
+            1 => self.neighbourhood.step(&self.bands, read, self.target, cx)?,
+            2 => self.contacts.step(&self.bands, &self.neighbourhood, read, cx)?,
+            3 => self.trims.step(&self.bands, &self.contacts, read, cx)?,
+            4 => self.along.step(&self.bands, &self.neighbourhood, read, cx)?,
+            5 => self.shape.step(&self.bands, &self.contacts, &self.trims, &self.along, read, self.target, cx)?,
+            6 => return Ok(true),
+            _ => return Err(ValueError::invariant("invalid original wall phase").into()),
+        };
+        if done { self.phase += 1; }
+        Ok(false)
+    }
+
+    fn get(&self, read: &SnapshotRead<ModelSnapshot>) -> Option<Option<WallShape>> {
+        if self.phase != 6 { return None; }
+        self.shape.get(read, self.target)
+    }
+
+    fn release_target(&mut self, cx: &mut StepContext<'_>) -> Result<bool, InferenceWorkFailure> {
+        if self.phase != 6 { return Err(ValueError::invariant("original wall shape not ready").into()); }
+        if !self.shape.terminal_is_empty() { self.shape.close_step(cx)?; return Ok(false); }
+        if !self.along.terminal_is_empty() { self.along.close_step(cx)?; return Ok(false); }
+        if !self.trims.terminal_is_empty() { self.trims.close_step(cx)?; return Ok(false); }
+        if !self.contacts.terminal_is_empty() { self.contacts.close_step(cx)?; return Ok(false); }
+        if !self.neighbourhood.terminal_is_empty() { self.neighbourhood.close_step(cx)?; return Ok(false); }
+        self.target = self.target.checked_add(1).ok_or_else(|| ValueError::invariant("original wall ordinal overflow"))?;
+        self.phase = 1;
+        Ok(true)
+    }
+
+    fn retirement_demands(&self, bytes: usize) -> Result<RetirementDemand, ValueError> {
+        if !self.shape.terminal_is_empty() { return self.shape.retirement_demands(bytes); }
+        if !self.along.terminal_is_empty() { return self.along.retirement_demands(bytes); }
+        if !self.trims.terminal_is_empty() { return self.trims.retirement_demands(bytes); }
+        if !self.contacts.terminal_is_empty() { return self.contacts.retirement_demands(bytes); }
+        if !self.neighbourhood.terminal_is_empty() { return self.neighbourhood.retirement_demands(bytes); }
+        if !self.bands.terminal_is_empty() { return self.bands.retirement_demands(bytes); }
+        Ok(Default::default())
+    }
+
+    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, InferenceWorkFailure> {
+        if !self.shape.terminal_is_empty() { self.shape.close_step(cx)?; return Ok(false); }
+        if !self.along.terminal_is_empty() { self.along.close_step(cx)?; return Ok(false); }
+        if !self.trims.terminal_is_empty() { self.trims.close_step(cx)?; return Ok(false); }
+        if !self.contacts.terminal_is_empty() { self.contacts.close_step(cx)?; return Ok(false); }
+        if !self.neighbourhood.terminal_is_empty() { self.neighbourhood.close_step(cx)?; return Ok(false); }
+        if !self.bands.terminal_is_empty() { self.bands.close_step(cx)?; return Ok(false); }
+        Ok(true)
+    }
+
+    fn terminal_is_empty(&self) -> bool {
+        self.shape.terminal_is_empty() && self.along.terminal_is_empty() && self.trims.terminal_is_empty() && self.contacts.terminal_is_empty() && self.neighbourhood.terminal_is_empty() && self.bands.terminal_is_empty()
+    }
+}

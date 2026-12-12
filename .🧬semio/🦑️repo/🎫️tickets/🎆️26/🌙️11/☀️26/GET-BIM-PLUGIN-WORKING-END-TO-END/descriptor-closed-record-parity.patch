@@ -1,0 +1,17 @@
+--- a/🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🦀️.rs
+@@ -24,2 +24,2 @@
+-#[serde(crate="semio_framework_value::serde",rename_all="camelCase")]
++#[serde(crate="semio_framework_value::serde",rename_all="camelCase",deny_unknown_fields)]
+ #[value(rename_all="camelCase",deny_unknown_fields,equality="::semio_framework_value_persistent")]
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -121,3 +121,3 @@
+-#[serde(rename_all = "camelCase")]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
+ #[value(rename_all = "camelCase", deny_unknown_fields)]
+ #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+@@ -134,2 +134,2 @@
+-#[serde(rename_all = "camelCase")]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
+ #[value(rename_all = "camelCase", deny_unknown_fields)]

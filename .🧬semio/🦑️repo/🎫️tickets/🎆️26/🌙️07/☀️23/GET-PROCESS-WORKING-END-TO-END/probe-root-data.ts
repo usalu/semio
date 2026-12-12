@@ -1,0 +1,2 @@
+import {repositoryCachePartitionRootDataV1,repositoryCachePartitionRelativePathV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
+const w=process.argv[2];for(const id of ["rust","tools","graph"] as const)console.log(id,repositoryCachePartitionRootDataV1(w,id),repositoryCachePartitionRelativePathV1(id));

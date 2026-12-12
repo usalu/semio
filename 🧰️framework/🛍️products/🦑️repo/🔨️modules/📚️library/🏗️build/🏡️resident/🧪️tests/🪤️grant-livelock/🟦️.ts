@@ -13,7 +13,7 @@ type Ask={megabytes:number;minimumMegabytes:number};
 const harness=(options:{capacity:(asked:number)=>number;peakMegabytes:number|((started:number)=>number);zeroGrowth?:boolean}) => {
  const workers:Fake[]=[],asks:Ask[]=[];let current:Fake|undefined;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},...options.zeroGrowth?{growth:{...HOST_POLICY_V1.sliceGrantGrowth,maximum:1,patientDenials:2,cooldownMilliseconds:20,waitMilliseconds:100}}:{},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},growth:{...HOST_POLICY_V1.sliceGrantGrowth,cooldownMilliseconds:20,waitMilliseconds:100,...options.zeroGrowth?{maximum:1,patientDenials:2}:{}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
   reserve:async({megabytes,minimumMegabytes}:Ask)=>{
    asks.push({megabytes,minimumMegabytes});

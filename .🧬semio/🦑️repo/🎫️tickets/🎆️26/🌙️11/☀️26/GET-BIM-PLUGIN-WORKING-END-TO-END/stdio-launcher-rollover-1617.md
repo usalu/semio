@@ -1,0 +1,9 @@
+# Stdio launcher rollover at 16:17 UTC
+
+The fourth readiness install published generation `90cd17443d0b` from source `0d119d14fe94` with the same executable SHA-256 `01a4f9a1ae46c44601cf01396a2615eaf59d4cfd84722f2df46dcedbaa3606c6` as its predecessor. The older watcher stopped before launching a route because its active pointer changed. Watcher `20261210T161223292Z-84187-v7667e` verified the new release and passed the storage gates but could not start while a fifth automatic install owned the Rust grant.
+
+The replay helper now permits an active-generation change only when the replacement independently passes the existing source, embedded registry, executable and dispatched nonce checks and has the exact previously verified executable SHA-256. It rechecks active pointer and file identity immediately before launching each route. The gate, continuation and new rollover vectors all passed in `20261210T161659300Z-86987-af4y1l` (7, 10 and 4 cases, respectively). The SQLite oracle independently evaluates the decisions. The new rollover path has no live route verdict.
+
+I stopped the older waiting process to reload the verified helper. The fourth install's retained source was removed by normal reclamation before its replacement watcher could reacquire proof. Attempt `20261210T161718595Z-87173-wv6eds` refused before any route. The fourth watcher had already verified source custody when it began and could have continued waiting, so rearming it after source retention expired delayed the replay. The next install's source must be held before restarting the watcher.
+
+The browser registry run meanwhile passed all six captured suites in `20261210T161425297Z-85435-26av5v`, after an ordinary full capture included the missing graph helper. The bounded partial-refresh code passed synthetic recovery tests but was unnecessary for this live base. Browser acceptance still requires its real publisher and endpoint.

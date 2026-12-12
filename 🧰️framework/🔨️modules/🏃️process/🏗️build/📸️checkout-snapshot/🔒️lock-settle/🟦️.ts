@@ -102,14 +102,14 @@ export function snapshotCargoResultV1(error:(Error&{code?:string|number|null;sig
  return {status:null,signal:error.signal??null,stdout,stderr};
 }
 
-const runCargo=(args:readonly string[],cwd:string,signal:AbortSignal,environment:NodeJS.ProcessEnv):Promise<CargoLockRunV1>=>new Promise((done,fail)=>{
- execFile("cargo",[...args],{cwd,env:environment,signal,maxBuffer:limits.maximumBytes,windowsHide:true},(error,stdout,stderr)=>{
+const runCargo=(args:readonly string[],cwd:string,signal:AbortSignal):Promise<CargoLockRunV1>=>new Promise((done,fail)=>{
+ execFile("cargo",[...args],{cwd,env:{...process.env,CARGO_NET_OFFLINE:"true"},signal,maxBuffer:limits.maximumBytes,windowsHide:true},(error,stdout,stderr)=>{
   try{done(snapshotCargoResultV1(error,stdout,stderr,signal));}catch(cause){fail(cause);}
  });
 });
 
 /** ♻️ Reconciles only the private staged lock using the caller's offline Cargo runner. */
-export const stagedCargoLockEnsurerV1=(run:(args:readonly string[],cwd:string,signal:AbortSignal)=>Promise<CargoLockRunV1>):SnapshotLockEnsureV1=>({manifest,signal,report,language})=>{
+export const stagedCargoLockEnsurerV1=(run:typeof runCargo):SnapshotLockEnsureV1=>({manifest,signal,report,language})=>{
   const port:CargoLockPortV1={
   async run(args){return run(args,dirname(manifest),signal);},
   async tryHold(){return{release:()=>undefined};},
@@ -118,15 +118,7 @@ export const stagedCargoLockEnsurerV1=(run:(args:readonly string[],cwd:string,si
  };
  return ensureCargoLockV1({workspaceRoot:dirname(manifest),manifest,receiptDirectory:null,language,offline:true,force:false},port);
 };
-/** 🔎️ Reports the Cargo home selected by the offline child when settlement fails. */
-export function snapshotCargoHomeDiagnosticV1(cwd:string,environment:Readonly<Record<string,string|undefined>>):string{
- return `Cargo lock settlement: CARGO_HOME=${JSON.stringify(environment.CARGO_HOME??null)}, cwd=${JSON.stringify(cwd)}, CARGO_NET_OFFLINE=${JSON.stringify(environment.CARGO_NET_OFFLINE??null)} / Cargo-Lock-Abgleich: dieselbe Umgebung.`;
-}
-export const ensureStagedCargoLockV1:SnapshotLockEnsureV1=async input=>{
- const environment={...process.env,CARGO_NET_OFFLINE:"true"};
- try{return await stagedCargoLockEnsurerV1((args,cwd,signal)=>runCargo(args,cwd,signal,environment))(input);}
- catch(error){if(!input.signal.aborted)input.report(snapshotCargoHomeDiagnosticV1(dirname(input.manifest),environment));throw error;}
-};
+export const ensureStagedCargoLockV1=stagedCargoLockEnsurerV1(runCargo);
 
 export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
 

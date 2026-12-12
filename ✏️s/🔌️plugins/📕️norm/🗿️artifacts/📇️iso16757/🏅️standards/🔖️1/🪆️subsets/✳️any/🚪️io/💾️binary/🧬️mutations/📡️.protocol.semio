@@ -69,7 +69,3 @@ record introduce-geometry-object tag=27
 field payload bytes
 record retire-geometry-object tag=28
 field payload bytes
-record change-manufacturer-id tag=30
-field payload bytes
-record set-product-type5-evidence tag=29
-field payload bytes

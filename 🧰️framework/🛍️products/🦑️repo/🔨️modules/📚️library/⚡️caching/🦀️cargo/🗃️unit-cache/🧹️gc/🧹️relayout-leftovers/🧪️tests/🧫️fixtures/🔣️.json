@@ -1,0 +1,11 @@
+{
+  "staleMilliseconds": 3600000,
+  "nowMs": 100000000,
+  "cases": [
+    {"name": "a leftover untouched for six hours goes", "leftovers": [{"path": "a", "lane": "p1", "touchedMs": 78400000, "held": false}], "expected": ["a"]},
+    {"name": "a leftover touched within the stale age stays", "leftovers": [{"path": "a", "lane": "p1", "touchedMs": 96400001, "held": false}], "expected": []},
+    {"name": "the stale age itself counts as stale", "leftovers": [{"path": "a", "lane": "p1", "touchedMs": 96400000, "held": false}], "expected": ["a"]},
+    {"name": "a held leftover stays however old", "leftovers": [{"path": "a", "lane": "p1", "touchedMs": 1, "held": true}], "expected": []},
+    {"name": "the oldest goes first, ties by path", "leftovers": [{"path": "c", "lane": "p3", "touchedMs": 5, "held": false}, {"path": "b", "lane": "p2", "touchedMs": 5, "held": false}, {"path": "a", "lane": "p1", "touchedMs": 9, "held": false}], "expected": ["b", "c", "a"]}
+  ]
+}

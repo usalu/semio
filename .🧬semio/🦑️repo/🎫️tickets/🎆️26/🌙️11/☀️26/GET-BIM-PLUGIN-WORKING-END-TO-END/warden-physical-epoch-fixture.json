@@ -1,0 +1,60 @@
+{
+  "initialEpoch": 4,
+  "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "id": "first",
+      "expected": 4,
+      "result": "migrated",
+      "next": 5
+    },
+    {
+      "id": "contender",
+      "expected": 4,
+      "result": "locked",
+      "next": null
+    },
+    {
+      "id": "stale-retry",
+      "expected": 4,
+      "result": "changed",
+      "next": null
+    },
+    {
+      "id": "second",
+      "expected": 5,
+      "result": "migrated",
+      "next": 6
+    },
+    {
+      "id": "second-contender",
+      "expected": 5,
+      "result": "locked",
+      "next": null
+    },
+    {
+      "id": "second-stale-retry",
+      "expected": 5,
+      "result": "changed",
+      "next": null
+    },
+    {
+      "id": "foreign-generation",
+      "expected": 6,
+      "result": "changed",
+      "next": null
+    },
+    {
+      "id": "live-owner",
+      "expected": 6,
+      "result": "live",
+      "next": null
+    },
+    {
+      "id": "missing-birth",
+      "expected": 6,
+      "result": "changed",
+      "next": null
+    }
+  ]
+}

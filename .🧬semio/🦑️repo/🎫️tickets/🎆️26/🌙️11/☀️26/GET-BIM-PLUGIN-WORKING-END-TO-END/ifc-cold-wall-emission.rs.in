@@ -1,0 +1,31 @@
+
+        if stage == "walls" && !snapshot.walls.is_empty() {
+            let stage = "bim-export-wall-volume";
+            cx.set_stage(stage);
+            if self.cold_wall_written {
+                if !OriginalWallNetVolume::close_slot(&mut self.cold_wall_volume, read, cx).map_err(original_failure)? { return Ok(ArtifactCommandWorkStep::Pending { stage, preview: ENCODE_PREVIEW }); }
+                self.cold_wall_written = false;
+                self.cold_wall_index += 1;
+                return Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW });
+            }
+            if self.cold_wall_index == snapshot.walls.len() {
+                writer.finish_flat_walls_issued(read).map_err(|error| failed(format, error))?;
+                return Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW });
+            }
+            let (_, wall) = snapshot.walls.get_index(self.cold_wall_index).ok_or_else(|| ValueError::invariant("original IFC wall ordinal missing"))?;
+            let shape = self.cold_wall_shapes.get(read, self.cold_wall_index).flatten().ok_or_else(|| ValueError::invariant("original IFC wall shape missing"))?;
+            let own = self.original_storeys.get(read, &wall.storey).ok_or_else(|| ValueError::invariant("original IFC wall storey missing"))?;
+            let target = match &wall.top { TopConstraint::Storey { storey, .. } => self.original_storeys.get(read, storey), _ => None };
+            let (base, top) = vertical_of(wall.base_offset, &wall.top, &own, target.as_ref());
+            let height = top - base;
+            let gross = shape.plan.ok_or_else(|| ValueError::invariant("original IFC wall plan missing"))?.area * height;
+            if self.cold_wall_volume.is_none() {
+                self.cold_wall_volume = OriginalWallNetVolume::new(read, revision, self.cold_wall_index, &self.cold_wall_shapes, gross, height, 0.0, cx).map_err(original_failure)?;
+                return Ok(if self.cold_wall_volume.is_some() { ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW } } else { ArtifactCommandWorkStep::Pending { stage, preview: ENCODE_PREVIEW } });
+            }
+            let before = cx.fuel_remaining();
+            if writer.step_flat_wall_issued(read, &self.cold_wall_shapes, self.cold_wall_volume.as_mut().expect("wall volume cursor"), &self.original_storeys, cx).map_err(original_failure)?.is_some() {
+                self.cold_wall_written = true;
+            }
+            return Ok(if before == cx.fuel_remaining() { ArtifactCommandWorkStep::Pending { stage, preview: ENCODE_PREVIEW } } else { ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW } });
+        }

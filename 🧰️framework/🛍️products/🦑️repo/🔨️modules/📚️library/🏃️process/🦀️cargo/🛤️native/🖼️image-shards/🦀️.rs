@@ -50,6 +50,27 @@ pub fn volume_scaled_bytes(node: &Value, total_bytes: Option<i64>) -> i64 {
 /// 🧱️ The free bytes the host keeps beside the images: the declared share of the volume, none while the volume is unknown.
 pub fn host_floor_bytes(rule: &Rule) -> i64 { rule.volume_bytes.map_or(0, |total| volume_scaled_bytes(&protocol()["volume"]["hostFloor"], Some(total))) }
 
+/// 💤️ The bytes the host keeps for swap beside the images: a multiple of its memory within the declared maximum, 0 while the memory is unknown.
+pub fn swap_reserve_bytes(ram_bytes: Option<i64>) -> i64 {
+    let node = &protocol()["volume"]["swapReserve"];
+    ram_bytes.filter(|ram| *ram > 0).map_or(0, |ram| number(node, "maximumBytes").min(ram * number(node, "ramMultipleBasisPoints") / 10000))
+}
+
+/// 🧮️ The bytes all images of a volume may allocate together: its share within the limits, less the swap reserve, never below the declared minimum; the maximum while the volume is unknown.
+pub fn image_budget_bytes(volume_bytes: Option<i64>, ram_bytes: Option<i64>) -> i64 {
+    let node = &protocol()["volume"]["imageBudget"];
+    let share = volume_scaled_bytes(node, volume_bytes);
+    if volume_bytes.filter(|total| *total > 0).is_none() { share } else { number(node, "minimumBytes").max(share - swap_reserve_bytes(ram_bytes)) }
+}
+
+/// 🪫️ The bytes all images may allocate right now: the budget lowered to what the volume still holds beside the allocated images, less the host floor and the swap reserve, never below the declared minimum.
+pub fn image_budget_now_bytes(volume_bytes: Option<i64>, ram_bytes: Option<i64>, allocated_bytes: i64, host_free_bytes: i64) -> i64 {
+    let budget = image_budget_bytes(volume_bytes, ram_bytes);
+    let Some(total) = volume_bytes.filter(|total| *total > 0) else { return budget };
+    let floor = volume_scaled_bytes(&protocol()["volume"]["hostFloor"], Some(total));
+    number(&protocol()["volume"]["imageBudget"], "minimumBytes").max(budget.min(allocated_bytes + host_free_bytes - floor - swap_reserve_bytes(ram_bytes)))
+}
+
 /// 🧭️ The most bytes one image of a rule may have: the platform maximum, the rule's own maximum and the share of its volume.
 pub fn rule_cap_bytes(platform: &str, rule: &Rule) -> i64 {
     let scaled = rule.volume_bytes.map_or(UNBOUNDED, |total| volume_scaled_bytes(&protocol()["volume"]["imageMaximum"], Some(total)));
@@ -774,12 +795,17 @@ impl<W: SnapshotWorld> CriticalPorts for SnapshotRecovery<W> {
 pub trait Execution { /// 🈵️ Whether the command found its image full.
     fn full(&self) -> bool; }
 
-/// 🔄️ Runs a command; while it reports a full image and retries remain, collects and runs it again. The command that is returned is the last one run; `still_full` is called when a retry failed the same way.
-pub fn retry_when_full<E: Execution>(mut run: impl FnMut() -> E, mut collect: impl FnMut(), mut still_full: impl FnMut(), retries: Option<i64>) -> E {
+/// 🔄️ Runs a command; while it reports a full image and retries remain, hands the failed run to `collect` and runs again. A `collect` that answers `Err` ends the retries and that run is the answer (the volumes are still short); otherwise the command returned is the last one run; `still_full` is called when a retry failed the same way.
+pub fn retry_when_full<E: Execution>(mut run: impl FnMut() -> E, mut collect: impl FnMut(E) -> Result<(), E>, mut still_full: impl FnMut(), retries: Option<i64>) -> E {
     let retries = retries.unwrap_or_else(|| number(recovery(), "outOfSpaceRetries"));
     let mut execution = run();
     let mut attempt = 0;
-    while execution.full() && attempt < retries { collect(); execution = run(); if execution.full() { still_full(); } attempt += 1; }
+    while execution.full() && attempt < retries {
+        if let Err(held) = collect(execution) { return held; }
+        execution = run();
+        if execution.full() { still_full(); }
+        attempt += 1;
+    }
     execution
 }
 
@@ -858,6 +884,9 @@ fn word(c: char) -> bool { c.is_ascii_alphanumeric() || c == '_' }
 pub fn io_disk_full(error: &std::io::Error) -> bool {
     error.raw_os_error().is_some_and(|code| if cfg!(windows) { matches!(code, 112 | 39) } else if cfg!(target_os = "macos") { matches!(code, 28 | 69) } else { matches!(code, 28 | 122) }) || disk_full_text(&error.to_string())
 }
+
+#[path = "🌱️lane-growth/🦀️.rs"]
+pub mod lane_growth;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

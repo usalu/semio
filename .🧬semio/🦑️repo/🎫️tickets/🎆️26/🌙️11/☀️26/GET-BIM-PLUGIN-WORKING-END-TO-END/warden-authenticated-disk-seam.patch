@@ -1,0 +1,79 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️handover/🧬️schema/disk-ready.json
+@@ -0,0 +1,55 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Bounded Warden Disk Handover Ready",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "nonce",
++    "generation",
++    "parentPid",
++    "parentStart",
++    "childPid",
++    "childStart",
++    "epoch",
++    "disk"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "nonce": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{32}$"
++    },
++    "generation": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{64}$"
++    },
++    "parentPid": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "parentStart": {
++      "type": "string",
++      "minLength": 1,
++      "maxLength": 128
++    },
++    "childPid": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "childStart": {
++      "type": "string",
++      "minLength": 1,
++      "maxLength": 128
++    },
++    "epoch": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "disk": {
++      "type": "object"
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️handover/💾️disk-ready/🟦️.ts
+@@ -0,0 +1,18 @@
++export type DiskReadyIdentityV1=Readonly<{nonce:string;generation:string;parentPid:number;parentStart:string;childPid:number;childStart:string;epoch:number;deadlineMs:number;maximumAgeMs:number}>;
++export type DiskReadyV1=Readonly<{version:1;nonce:string;generation:string;parentPid:number;parentStart:string;childPid:number;childStart:string;epoch:number;disk:Readonly<{pid:number;atMs:number;mode:string;enabled:boolean;volume?:unknown;images?:unknown}>}>;
++export type DiskTransferResultV1="rejected"|"activated"|"preserved"|"unknown";
++export type DiskTransferGuardV1=Readonly<{heldByPredecessor:(expected:DiskReadyIdentityV1)=>boolean;attestCandidate:(expected:DiskReadyIdentityV1)=>boolean;validateCoverage:(disk:DiskReadyV1["disk"])=>boolean;switchAndConfirm:(expected:DiskReadyIdentityV1,ready:DiskReadyV1)=>Promise<DiskTransferResultV1>}>;
++export type DiskTransferPortsV1=Readonly<{now:()=>number;validateEnvelope:(value:unknown)=>boolean;validateDisk:(value:unknown)=>boolean;withPhysicalGate:(work:(guard:DiskTransferGuardV1)=>Promise<DiskTransferResultV1>)=>Promise<DiskTransferResultV1>}>;
++
++/** 🛂️ Checks a bounded dry disk observation within the authority gate before switching. */
++export async function tryDiskHandoverV1(expected:DiskReadyIdentityV1,ready:unknown,ports:DiskTransferPortsV1):Promise<DiskTransferResultV1>{
++ try{
++  const proof=structuredClone(ready) as DiskReadyV1;expected=Object.freeze({...expected});
++  if(!ports.validateEnvelope(proof))return "rejected";
++  return await ports.withPhysicalGate(async guard=>{
++  const at=ports.now(),disk=proof.disk;
++  if(!guard.heldByPredecessor(expected))return "unknown";
++  if(!Number.isSafeInteger(at)||!Number.isSafeInteger(expected.deadlineMs)||!Number.isSafeInteger(expected.maximumAgeMs)||expected.maximumAgeMs<0||at>=expected.deadlineMs||proof.version!==1||proof.nonce!==expected.nonce||proof.generation!==expected.generation||proof.parentPid!==expected.parentPid||proof.parentStart!==expected.parentStart||proof.childPid!==expected.childPid||proof.childStart!==expected.childStart||proof.epoch!==expected.epoch||!ports.validateDisk(disk)||disk.pid!==expected.childPid||disk.mode!=="observe"||disk.enabled!==true||disk.volume===undefined||!Number.isSafeInteger(disk.atMs)||disk.atMs>at||at-disk.atMs>expected.maximumAgeMs||!guard.attestCandidate(expected)||!guard.validateCoverage(disk))return "preserved";
++  return await guard.switchAndConfirm(expected,proof);
++ });}catch{return "unknown";}
++}

@@ -1,0 +1,128 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+@@ -774,12 +774,17 @@
+ pub trait Execution { /// 🈵️ Whether the command found its image full.
+     fn full(&self) -> bool; }
+ 
+-/// 🔄️ Runs a command; while it reports a full image and retries remain, collects and runs it again. The command that is returned is the last one run; `still_full` is called when a retry failed the same way.
+-pub fn retry_when_full<E: Execution>(mut run: impl FnMut() -> E, mut collect: impl FnMut(), mut still_full: impl FnMut(), retries: Option<i64>) -> E {
++/// 🔄️ Runs a command, recovering each full result before retrying; refusal returns the owned result supplied by recovery and `still_full` reports only an actual retry that remains full.
++pub fn retry_when_full<E: Execution>(mut run: impl FnMut() -> E, mut recover: impl FnMut(E) -> Result<(), E>, mut still_full: impl FnMut(), retries: Option<i64>) -> E {
+     let retries = retries.unwrap_or_else(|| number(recovery(), "outOfSpaceRetries"));
+     let mut execution = run();
+     let mut attempt = 0;
+-    while execution.full() && attempt < retries { collect(); execution = run(); if execution.full() { still_full(); } attempt += 1; }
++    while execution.full() && attempt < retries {
++        if let Err(stopped) = recover(execution) { return stopped; }
++        execution = run();
++        if execution.full() { still_full(); }
++        attempt += 1;
++    }
+     execution
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
+@@ -14,6 +14,8 @@
+           "growthUnavailable": "[repo cargo] internal fault: the memory broker has no growth port ({reason}); a compiler unit above its grant could never grow it",
+           "swept": "[repo cargo] removed {count} session directories of ended builds",
+           "collected": "[repo cargo] released {lanes} idle lanes ({gib} GiB) under disk pressure",
++          "retryVolumeShort": "[repo cargo] not retrying: selected {kind} volume has {free} bytes free, below the {required} byte recovery floor; preserving the Cargo failure",
++          "retryVolumeUnknown": "[repo cargo] not retrying: selected {kind} volume cannot be measured; preserving the Cargo failure",
+           "fullRetry": "[repo cargo] the disk is full; collected and running Cargo again ({attempt})",
+           "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}"
+         },
+@@ -26,6 +28,8 @@
+           "growthUnavailable": "[repo cargo] interner Fehler: der Speicher-Broker hat keinen Wachstumsanschluss ({reason}); eine Compiler-Einheit über ihrer Zusage könnte sie nie vergrößern",
+           "swept": "[repo cargo] {count} Sitzungsverzeichnisse beendeter Builds entfernt",
+           "collected": "[repo cargo] {lanes} ruhende Spuren ({gib} GiB) unter Plattendruck freigegeben",
++          "retryVolumeShort": "[repo cargo] kein erneuter Versuch: das ausgewählte {kind}-Volume hat {free} Byte frei, unter der Wiederherstellungsgrenze von {required} Byte; der Cargo-Fehler bleibt erhalten",
++          "retryVolumeUnknown": "[repo cargo] kein erneuter Versuch: das ausgewählte {kind}-Volume kann nicht gemessen werden; der Cargo-Fehler bleibt erhalten",
+           "fullRetry": "[repo cargo] die Platte ist voll; aufgeräumt und Cargo läuft erneut ({attempt})",
+           "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}"
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
+@@ -240,6 +240,7 @@
+     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
+     if held.is_none() && (context.stop)() { return Run { code: 130, full: false }; }
+     let lane = held.as_ref().map(|held| held.id().to_owned());
++    let placed = held.as_ref().map(|held| held.placed());
+     let body = || -> Result<Run, ()> {
+         if context.compile { if let Err(code) = ensure_lock(context, store) { return Ok(Run { code, full: false }); } }
+         let tries = Cell::new(0);
+@@ -252,13 +253,30 @@
+             if let Some(notice) = notice { eprintln!("{notice}"); }
+             Run { code, full: code != 0 && seen.full }
+         };
+-        let result = shards::retry_when_full(run, || collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop), || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
++        let result = shards::retry_when_full(run, |failed| {
++            collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop);
++            if (context.stop)() { return Err(Run { code: 130, full: false }); }
++            if context.compile {
++                if let Some(placed) = placed.as_ref() {
++                    let required = shards::critical_host_free_bytes();
++                    for (kind, path) in [("target", &placed.target), ("build", &placed.build), ("temporary", &placed.temporaries)] {
++                        match lanes::volume_bytes(path) {
++                            Some((_, free)) if free >= required => {},
++                            Some((_, free)) => { eprintln!("{}", message("retryVolumeShort", &[("kind", kind.to_owned()), ("free", free.to_string()), ("required", required.to_string())])); return Err(failed); },
++                            None => { eprintln!("{}", message("retryVolumeUnknown", &[("kind", kind.to_owned())])); return Err(failed); },
++                        }
++                    }
++                }
++            }
++            if (context.stop)() { return Err(Run { code: 130, full: false }); }
++            Ok(())
++        }, || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
+         retire.set(shards::require_lane_growth(result.full, context.shared, context.fresh, context.shared, "capped", remaining).is_err());
+         if context.hold && !result.full { super::hold(result.code, lane.as_deref(), store, context.stop); }
+         Ok(result)
+     };
+     let Some(held) = held else { return body().unwrap_or(Run { code: 2, full: false }) };
+-    let placed = held.placed();
++    let placed = placed.as_ref().expect("held lane placement");
+     std::env::set_var("CARGO_TARGET_DIR", &placed.target);
+     std::env::set_var("CARGO_BUILD_BUILD_DIR", &placed.build);
+     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+@@ -343,8 +343,34 @@
+         let sequence: Vec<bool> = row["sequence"].as_array().unwrap().iter().map(|full| full.as_bool().unwrap()).collect();
+         let log = std::cell::RefCell::new(Vec::new());
+         let index = std::cell::Cell::new(0);
+-        retry_when_full(|| { let full = sequence[index.get().min(sequence.len() - 1)]; index.set(index.get() + 1); log.borrow_mut().push(format!("run:{full}")); Command(full) }, || log.borrow_mut().push("collect".into()), || log.borrow_mut().push("still".into()), row["retries"].as_i64());
++        retry_when_full(|| { let full = sequence[index.get().min(sequence.len() - 1)]; index.set(index.get() + 1); log.borrow_mut().push(format!("run:{full}")); Command(full) }, |_| { log.borrow_mut().push("collect".into()); Ok(()) }, || log.borrow_mut().push("still".into()), row["retries"].as_i64());
+         assert_eq!(json!(log.into_inner()), row["log"], "{}", row["name"]);
++    }
++}
++
++#[test]
++fn retry_recovery_keeps_or_replaces_the_owned_failure() {
++    struct Outcome { code: i64, full: bool }
++    impl Execution for Outcome { fn full(&self) -> bool { self.full } }
++    let vectors = read(native().join("🖼️image-shards/🧪️tests/🧫️fixtures/retry-permission.json"));
++    for row in vectors.as_array().unwrap() {
++        let sequence = row["sequence"].as_array().unwrap();
++        let recovery = row["recovery"].as_array().unwrap();
++        let runs = std::cell::Cell::new(0usize);
++        let collections = std::cell::Cell::new(0usize);
++        let notices = std::cell::Cell::new(0usize);
++        let result = retry_when_full(|| {
++            let index = runs.get(); runs.set(index + 1);
++            let item = &sequence[index.min(sequence.len() - 1)];
++            Outcome { code: item["code"].as_i64().unwrap(), full: item["full"].as_bool().unwrap() }
++        }, |failure| {
++            let index = collections.get(); collections.set(index + 1);
++            match recovery[index].as_str().unwrap() {
++                "retry" => Ok(()), "refuse" => Err(failure), "cancel" => Err(Outcome { code: 130, full: false }), _ => panic!("unknown recovery"),
++            }
++        }, || notices.set(notices.get() + 1), row["retries"].as_i64());
++        assert_eq!((result.code, result.full, runs.get(), collections.get(), notices.get()),
++            (row["expectedCode"].as_i64().unwrap(), row["expectedFull"].as_bool().unwrap(), row["runs"].as_u64().unwrap() as usize, row["collections"].as_u64().unwrap() as usize, row["notices"].as_u64().unwrap() as usize), "{}", row["name"]);
+     }
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/retry-permission.json
+@@ -0,0 +1 @@
++[{"name":"success","sequence":[{"code":0,"full":false}],"recovery":[],"retries":1,"expectedCode":0,"expectedFull":false,"runs":1,"collections":0,"notices":0},{"name":"refuse-preserves-original","sequence":[{"code":101,"full":true}],"recovery":["refuse"],"retries":1,"expectedCode":101,"expectedFull":true,"runs":1,"collections":1,"notices":0},{"name":"cancel-replaces-original","sequence":[{"code":101,"full":true}],"recovery":["cancel"],"retries":1,"expectedCode":130,"expectedFull":false,"runs":1,"collections":1,"notices":0},{"name":"recover","sequence":[{"code":101,"full":true},{"code":0,"full":false}],"recovery":["retry"],"retries":1,"expectedCode":0,"expectedFull":false,"runs":2,"collections":1,"notices":0},{"name":"still-full-preserves-last","sequence":[{"code":101,"full":true},{"code":102,"full":true}],"recovery":["retry","refuse"],"retries":2,"expectedCode":102,"expectedFull":true,"runs":2,"collections":2,"notices":1},{"name":"zero-budget","sequence":[{"code":101,"full":true}],"recovery":[],"retries":0,"expectedCode":101,"expectedFull":true,"runs":1,"collections":0,"notices":0}]

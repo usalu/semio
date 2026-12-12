@@ -2,6 +2,7 @@
 //! localizes every refusal, and a stepped run equals the unbounded one.
 
 use semio_s_artifact_procedural_3d_io_text::snapshot::catalogue::catalogue;
+use semio_s_artifact_procedural_3d_geometry_compute as compute;
 use semio_s_artifact_procedural_3d_geometry_compute::ReadyJob;
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
 use semio_s_artifact_procedural_3d_geometry_compute::WidgetStep;
@@ -24,10 +25,12 @@ fn fixture_clock()->Option<u64>{Some(1)}
 fn fixture_stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<28,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:256}}
 struct FixtureCaller{caller:Option<OriginalJobFixtureCaller>}
 impl Drop for FixtureCaller{fn drop(&mut self){if let Some(caller)=self.caller.take(){caller.retire(fixture_stock());}}}
-struct OracleValues{values:ManuallyDrop<Option<BTreeMap<String,Arc<WidgetEvaluation>>>>,caller:Rc<RefCell<FixtureCaller>>}
-impl std::ops::Deref for OracleValues{type Target=BTreeMap<String,Arc<WidgetEvaluation>>;fn deref(&self)->&Self::Target{self.values.as_ref().unwrap()}}
+struct OracleValues{values:ManuallyDrop<Option<BTreeMap<String,SharedEvaluation>>>,caller:Rc<RefCell<FixtureCaller>>}
+impl std::ops::Deref for OracleValues{type Target=BTreeMap<String,SharedEvaluation>;fn deref(&self)->&Self::Target{self.values.as_ref().unwrap()}}
 impl std::fmt::Debug for OracleValues{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{std::fmt::Debug::fmt(std::ops::Deref::deref(self),f)}}
-impl PartialEq<&BTreeMap<String,Arc<WidgetEvaluation>>> for OracleValues{fn eq(&self,other:&&BTreeMap<String,Arc<WidgetEvaluation>>)->bool{std::ops::Deref::deref(self)==*other}}
+impl PartialEq<&BTreeMap<String,SharedEvaluation>> for OracleValues{fn eq(&self,other:&&BTreeMap<String,SharedEvaluation>)->bool{std::ops::Deref::deref(self)==*other}}
+impl PartialEq<BTreeMap<String,SharedEvaluation>> for OracleValues{fn eq(&self,other:&BTreeMap<String,SharedEvaluation>)->bool{std::ops::Deref::deref(self)==other}}
+impl PartialEq<OracleValues> for OracleValues{fn eq(&self,other:&OracleValues)->bool{std::ops::Deref::deref(self)==std::ops::Deref::deref(other)}}
 impl PartialEq<&OracleValues> for OracleValues{fn eq(&self,other:&&OracleValues)->bool{std::ops::Deref::deref(self)==std::ops::Deref::deref(*other)}}
 impl Clone for OracleValues{fn clone(&self)->Self{Self{values:ManuallyDrop::new(Some(std::ops::Deref::deref(self).clone())),caller:Rc::clone(&self.caller)}}}
 impl Drop for OracleValues{fn drop(&mut self){let original=self.values.take().unwrap();let mut owner=ControlledRetirement::new(original).ok().unwrap();let mut source=self.caller.borrow_mut();let caller=source.caller.as_mut().unwrap();for _ in 0..100000{if owner.terminal_is_empty(){break}caller.turn(fixture_stock(),|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;Ok(())}).unwrap();}assert!(owner.terminal_is_empty());}}
@@ -44,7 +47,7 @@ impl EngineFixture{
  fn start(&mut self,digest:String,snapshot:Generation3dSnapshot,mode:CacheMode,cancellation:&str){self.close();let mut donor=Some(EngineAdmission::new(digest,snapshot,mode,cancellation.to_string()));let mut source=self.caller.borrow_mut();let caller=source.caller.as_mut().unwrap();for _ in 0..100000{if caller.turn(fixture_stock(),|cx|Ok(self.engine.start_original_step(&mut donor,cx))).unwrap().unwrap(){return}}panic!("original engine admission did not advance")}
  fn restart(&mut self,mode:CacheMode,cancellation:&str){let snapshot=self.engine.base().unwrap().clone();self.start("fixture restarted source".into(),snapshot,mode,cancellation)}
  fn step(&mut self,fuel:usize)->Result<EngineStep,protocol::InferenceWorkFailure>{let mut source=self.caller.borrow_mut();let caller=source.caller.as_mut().unwrap();let mut result=None;caller.turn(fixture_stock(),|cx|{cx.with_original_work_loan(fuel as u64,cx.deadline_us(),|cx|{let mut total=EngineStep::default();loop{match self.engine.step(cx){Ok(step)=>{total.done=step.done;total.fuel_used+=step.fuel_used;total.computed+=step.computed;total.hits+=step.hits;total.completed=step.completed;total.total=step.total;total.fraction=step.fraction;let stop=step.done||step.fuel_used==0||cx.should_yield();result=Some(Ok(total));if stop{break}},Err(original)=>{result=Some(Err(original));break}}}Ok(())})?;Ok(())})?;result.unwrap()}
- fn oracle_values(&self)->OracleValues{OracleValues{values:ManuallyDrop::new(Some(self.engine.evaluations().map(|(key,value)|(key.clone(),Arc::clone(value))).collect())),caller:Rc::clone(&self.caller)}}
+ fn oracle_values(&self)->OracleValues{OracleValues{values:ManuallyDrop::new(Some(self.engine.evaluations().map(|(key,value)|(key.clone(),value.clone())).collect())),caller:Rc::clone(&self.caller)}}
 }
 impl Drop for EngineFixture{fn drop(&mut self){self.close();}}
 
@@ -107,7 +110,7 @@ fn rerun(engine: &mut EngineFixture, read: Generation3dSnapshotRead, digest: &st
     engine.oracle_values()
 }
 
-fn number_of(values: &BTreeMap<String, Arc<WidgetEvaluation>>, widget: &str, port: &str) -> f64 {
+fn number_of(values: &BTreeMap<String, SharedEvaluation>, widget: &str, port: &str) -> f64 {
     match values[widget].outputs.get(port) {
         Some(GeometryValue::Number(value)) => *value,
         other => panic!("{widget}.{port} is {other:?}"),
@@ -464,8 +467,8 @@ fn inference_reads_the_explicit_admitted_catalogue() {
     let context = GeometryInput::new(&snapshot,&admitted,&semio_s_artifact_procedural_3d_io_geometry::NativeGeometryComputeContext);
     let custom = infer_geometry(&context);
     let builtin = infer_geometry(&geometry_input(&snapshot));
-    assert_eq!(custom["box"].quality.to_value().as_str(), fixture["quality"].as_str());
-    assert_eq!(builtin["box"].quality.to_value().as_str(), fixture["builtinQuality"].as_str());
+    assert_eq!(semio_framework_value::ToValue::to_value(&custom["box"].quality).as_str(), fixture["quality"].as_str());
+    assert_eq!(semio_framework_value::ToValue::to_value(&builtin["box"].quality).as_str(), fixture["builtinQuality"].as_str());
     let mut engine = EngineFixture::new(admitted, semio_s_artifact_procedural_3d_io_geometry::context(), 1 << 20);
     engine.start("custom-catalogue".into(), snapshot.into_inner(), CacheMode::Incremental, "custom-catalogue");
     while !engine.step(1).expect("typed catalogue engine").done {}

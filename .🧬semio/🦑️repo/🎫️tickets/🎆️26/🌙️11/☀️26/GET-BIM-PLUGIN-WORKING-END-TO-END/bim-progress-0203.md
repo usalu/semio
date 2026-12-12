@@ -1,0 +1,21 @@
+# Funded wall neighbourhoods and IFC artifact retirement
+
+## Current candidate
+
+The latest product descriptor is `🗑️generated/qb`, SHA-256 `202a2ee5e0936846c0976acd901af4d660d37df2baf33a476672bc5f1239680c`. It has 28 staged writes and two read-only pins, one for the shipped House and one for the inference-test House fixture. Its patch SHA-256 is `3f5fa206943d928aa58dc99cdb6d6d86fd16b782862bfdb924d57bbae24b46a3`. Both source branches were verified against the current preimages before their disjoint postimages were combined. The combined patch passed the authoritative reader, Rust grammar parsing of 26 changed Rust files and read-only apply-check (`20261211T020229288Z-59513-ly52ml`, `20261211T020229292Z-59514-junyn3`). The final descriptor's two distinct House pins passed its authoritative reader in `20261211T020301208Z-59964-ifyax7`. Neither the staged product patch nor its tests have been compiled or run.
+
+## Cold wall neighbours
+
+The live framework bulge kernel now provides a fixed two-hit iterator with no per-pair heap allocation. It preserves hit filtering, first-segment parameter ordering and equal-key ordering. The existing Vec API still collects it and now shares the same implementation. Nearest-intersection consumers no longer allocate intermediate candidates. The existing neutral fixture tests now exercise the iterator and order. The exact framework geometry and test sources passed Rust grammar validation in `20261211T020004444Z-57484-k3gkp1` and targeted Git whitespace checks in `20261211T020004437Z-57485-vrb34p`. The two live framework file SHA-256s are `b0149fbdb230671e7350685fee431c48ee1121b74cca9b2f63d4dd15e49eb1c5` and `3f0dc64f45fa089ee9fe634292f662283147c9ab339fbdf05d77237178b1992d`. These framework files sit outside the product patch's source-path policy and are a separate required source dependency.
+
+The staged `OriginalWallNeighbourhood` consumes the source-owned wall-band rows and their cached bounds. It selects direct and two-touch neighbours without building a retained pair matrix. It spends one funded source-key byte or contact pair per step and retires its two ordinal projections under the original caller. The authored test uses an actual issued inference-test House and compares all rows around an authored target with existing whole-storey touching and neighbourhood results, includes a via-wall witness and checks cancellation and retirement. The independently calculated SQLite relation agreed on 128 same-storey memberships across 27 straight walls from the shipped House, including indirect neighbours (`20261211T020047479Z-58147-mm9dop`). This confirms the relation for that geometric subset. It does not execute the Rust caller or cover the full arc and attachment path. The current single-wall scan is linear in retained rows and may rescan them for second-hop candidates. Funded node trimming, crossing overlap, attachments, finished layout and mounted consumption remain open.
+
+## Finished artifact custody
+
+The `q8` change holds the actual finished IFC artifact before fallible mounted BCF serialization or IFC output conversion and retires it between the writer and the storey/read owners. The omission scenario expects refusal and eventual close. It does not independently attribute artifact release and could pass the old route. The existing map retirement also does not isolate backing-node release in its receipts. The public artifact serializer still accepts an arbitrary model. See `ifc-artifact-retirement-stage-0201.md`.
+
+## Browser and capacity
+
+The pre-spawn ticket gate now checks the reviewed q0 source and the pinned House under the actual workspace-origin hold without requiring a compiler receipt first. The post-build gate checks the actual WASM and compiler input hashes. Thirty tests passed and the old 5f47 cut refused before the producer callback. The gate is not wired to the owned producer, has no corrected positive checkout and has not been updated to authenticate qb. See `browser-stage-producer-source-gate-0156.md`.
+
+A fresh Warden receipt showed pressurized host memory use with zero unrealized grants. It did not establish a safe independent process release or a verified remote build route. No corrected browser publication, native GUI or Stdio acceptance run completed.

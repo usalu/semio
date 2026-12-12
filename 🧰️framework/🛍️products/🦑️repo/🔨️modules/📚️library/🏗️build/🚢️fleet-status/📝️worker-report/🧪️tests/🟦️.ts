@@ -9,18 +9,6 @@ import {runFleetCliV1} from "../../⌨️command/🟦️.ts";
 const worker=process.env.SEMIO_TEST_FLEET_REPORT_WORKER;
 const facts=fixture as FleetFactsV1;
 
-test("the public origin command refuses local sections and returns only matching worker rows",async()=>{
- const output:string[]=[];
- const ports={now:()=>facts.atMs,readers:{workers:async()=>({workers:facts.workers}),memory:async()=>({memory:facts.memory})}};
- await expect(runFleetCliV1(facts.workspace,["status","--origin=g1-m02","--section=storage","--json","--language=en"],{},line=>output.push(line),ports)).rejects.toThrow("no origin-scoped observation");
- expect(output).toEqual([]);
- const exit=await runFleetCliV1(facts.workspace,["status","--origin=g1-m02","--section=workers","--json","--language=en"],{},line=>output.push(line),ports);
- expect(exit).toBe(0);
- const body=JSON.parse(output[0]!);
- expect(Object.keys(body.sections)).toEqual(["workers"]);
- expect(body.sections.workers.rows.map((row:{origin:string})=>row.origin)).toEqual(["g1-m02"]);
-});
-
 test.skipIf(!worker)("the native worker report preserves canonical detailed JSON, localized lines and verified boundaries",async()=>{
  const ajv=new Ajv({strict:false});
  const validate=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/NativeWorkerReportFrame"});

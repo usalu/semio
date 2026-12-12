@@ -26,3 +26,12 @@ mod table_column_model_tests;
 
 #[path = "../../../../../🧪️tests/📅️picker-models/🦀️.rs"]
 mod picker_model_tests;
+
+#[path = "🔬️flex-unit/🦀️.rs"]
+mod flex_unit_laws;
+
+#[path = "🔬️layout-unit/🦀️.rs"]
+mod layout_unit_laws;
+
+#[path = "🎨️chrome/🦀️.rs"]
+mod chrome_laws;

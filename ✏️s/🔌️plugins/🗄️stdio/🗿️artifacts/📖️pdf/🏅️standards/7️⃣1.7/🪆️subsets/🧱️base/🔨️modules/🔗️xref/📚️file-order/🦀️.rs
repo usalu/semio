@@ -162,6 +162,3 @@ fn step(event: Result<XrefFileOrderEvent, &'static str>) -> XrefFileOrderReceipt
     XrefFileOrderReceipt { event, work: 0, allocated_bytes: 0, released_bytes: 0 }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

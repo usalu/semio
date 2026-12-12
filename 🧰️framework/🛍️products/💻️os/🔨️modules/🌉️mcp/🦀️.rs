@@ -60,7 +60,7 @@ fn context_resolve_handler(catalog: &Catalog, counter: &std::sync::atomic::Atomi
 }
 
 /// 🎯️ The complete public gateway tool census in tools/list order.
-pub const GATEWAY_TOOL_NAMES: [&str; 29] = [
+pub const GATEWAY_TOOL_NAMES: [&str; 28] = [
     "capabilities_search",
     "capabilities_describe",
     "context_resolve",
@@ -86,7 +86,6 @@ pub const GATEWAY_TOOL_NAMES: [&str; 29] = [
     "inference_approve",
     "ui_focus",
     "ui_reveal",
-    "ui_dialog_open",
     "conversation_reply",
     "job_get",
     "job_cancel",

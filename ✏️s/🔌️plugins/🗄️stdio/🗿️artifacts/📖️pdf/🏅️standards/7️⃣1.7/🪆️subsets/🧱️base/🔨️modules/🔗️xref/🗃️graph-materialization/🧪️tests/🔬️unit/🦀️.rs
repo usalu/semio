@@ -1,4 +1,7 @@
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_s_artifact_stdio_pdf_lexer::CosGrant;
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfIndirectObject;
+use std::mem::size_of;
 use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{ObjRef,PdfObject};
 
 const ONE: CosGrant = CosGrant { work: 1, allocation_bytes: 256 * 1024, release_bytes: 256 * 1024 };

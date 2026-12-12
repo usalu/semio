@@ -1,0 +1,5 @@
+# Native installation verifier reversion
+
+The registered BIM guest could not load a missing `machine-state/🧬️schema/📍️install-layout.json`. The file was absent from live source and each of the retained 48b0, 5f47 and fcd cuts. The live installation verifier had reverted to computed schema reads and the nonexistent layout file. Both retained 48b0 and fcd hold the previously verified verifier SHA-256 `8459c2040bd367c0880df118e70aa5001fbb506ed9b771d8231aa264ef2464d5`; its static imports read the existing installation and generation schemas and its layout uses the installation protocol directly. The live-vs-held diff was confined to that reverted import and layout contract.
+
+With the live preimage hash checked, restored the exact fcd verifier bytes at `20261210T202351234Z-83078-0tm9zy`. The focused per-user discovery and cross-platform path cases passed 2 tests, 143 assertions, using the neutral schema and SQLite oracle (`20261210T202409557Z-83189-ru0xgf`). No replacement schema or fake fixture was introduced. The registered guest retry must still prove its own outcome.

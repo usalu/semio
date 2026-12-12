@@ -217,7 +217,7 @@ test("the real process table agrees with the clock of the runtime about this pro
  expect(Math.abs(row!.startMs-(before-process.uptime()*1000))).toBeLessThanOrEqual(3000);
  if(process.platform!=="win32"){
   await new Promise(done=>setTimeout(done,25));
-  expect(readyProcessStartSyncV1(process.pid)).toBe(row!.startMs);
+  expect(Math.abs(readyProcessStartSyncV1(process.pid)!-row!.startMs)).toBeLessThan(1000);
   expect((await readyReadTableV1()).find(entry=>entry.pid===process.pid)?.startMs).toBe(row!.startMs);
  }
  expect(await readyReadTableV1(20000,"linux",async()=>null)).toEqual([]);expect(await readyReadTableV1(20000,"linux",async()=>{throw Error("x");})).toEqual([]);

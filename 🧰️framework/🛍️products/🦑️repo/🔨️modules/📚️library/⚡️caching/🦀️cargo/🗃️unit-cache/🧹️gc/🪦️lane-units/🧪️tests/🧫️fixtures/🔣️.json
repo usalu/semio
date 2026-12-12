@@ -141,7 +141,7 @@
       "state": {
         "nowMs": 360000000,
         "capacityBytes": 100,
-        "usedBytes": 100,
+        "usedBytes": 75,
         "builds": [
           288000000,
           342000000,
@@ -189,7 +189,7 @@
       },
       "expected": {
         "kind": "plan",
-        "fillPercent": 100,
+        "fillPercent": 75,
         "builds": 4,
         "superseded": [
           "c",
@@ -285,6 +285,190 @@
         "superseded": [
           "b"
         ]
+      }
+    },
+    {
+      "name": "under pressure a unit nothing replaced is planned too, oldest first, and a unit within the grace stays",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 90,
+        "builds": [
+          352800000,
+          349200000,
+          345600000,
+          342000000
+        ],
+        "units": [
+          {
+            "path": "cur",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 356400000
+          },
+          {
+            "path": "lone-old",
+            "crate": "anyhow",
+            "kind": "lib-anyhow",
+            "lastUsedMs": 180000000
+          },
+          {
+            "path": "lone-older",
+            "crate": "tokio",
+            "kind": "lib-tokio",
+            "lastUsedMs": 72000000
+          },
+          {
+            "path": "fresh",
+            "crate": "quote",
+            "kind": "lib-quote",
+            "lastUsedMs": 359940000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "plan",
+        "fillPercent": 90,
+        "builds": 4,
+        "superseded": [
+          "lone-older",
+          "lone-old"
+        ],
+        "pressure": true
+      }
+    },
+    {
+      "name": "under pressure a single recorded build is evidence enough",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 85,
+        "builds": [
+          352800000
+        ],
+        "units": [
+          {
+            "path": "cur",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 356400000
+          },
+          {
+            "path": "lone-old",
+            "crate": "anyhow",
+            "kind": "lib-anyhow",
+            "lastUsedMs": 180000000
+          },
+          {
+            "path": "lone-older",
+            "crate": "tokio",
+            "kind": "lib-tokio",
+            "lastUsedMs": 72000000
+          },
+          {
+            "path": "fresh",
+            "crate": "quote",
+            "kind": "lib-quote",
+            "lastUsedMs": 359940000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "plan",
+        "fillPercent": 85,
+        "builds": 1,
+        "superseded": [
+          "lone-older",
+          "lone-old"
+        ],
+        "pressure": true
+      }
+    },
+    {
+      "name": "under pressure without any recorded build there is no evidence",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 99,
+        "builds": [],
+        "units": [
+          {
+            "path": "cur",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 356400000
+          },
+          {
+            "path": "lone-old",
+            "crate": "anyhow",
+            "kind": "lib-anyhow",
+            "lastUsedMs": 180000000
+          },
+          {
+            "path": "lone-older",
+            "crate": "tokio",
+            "kind": "lib-tokio",
+            "lastUsedMs": 72000000
+          },
+          {
+            "path": "fresh",
+            "crate": "quote",
+            "kind": "lib-quote",
+            "lastUsedMs": 359940000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "no-evidence",
+        "fillPercent": 99,
+        "builds": 0,
+        "superseded": []
+      }
+    },
+    {
+      "name": "one percent below the pressure threshold only superseded units are planned",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 84,
+        "builds": [
+          352800000,
+          349200000,
+          345600000,
+          342000000
+        ],
+        "units": [
+          {
+            "path": "cur",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 356400000
+          },
+          {
+            "path": "lone-old",
+            "crate": "anyhow",
+            "kind": "lib-anyhow",
+            "lastUsedMs": 180000000
+          },
+          {
+            "path": "lone-older",
+            "crate": "tokio",
+            "kind": "lib-tokio",
+            "lastUsedMs": 72000000
+          },
+          {
+            "path": "fresh",
+            "crate": "quote",
+            "kind": "lib-quote",
+            "lastUsedMs": 359940000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "clean",
+        "fillPercent": 84,
+        "builds": 4,
+        "superseded": []
       }
     }
   ],

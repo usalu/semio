@@ -3,11 +3,13 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createReadyStatusV1} from "../../🟦️.ts";
+import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 🚨️ Contract: a status the schema refuses is never dropped in silence: ready.json carries the last valid record with a bilingual refusal `status-invalid`, and the log says it once per distinct fault. */
-test("a status that fails its schema surfaces as a refusal on the last valid record and in the log",()=>{
+test("a status that fails its schema surfaces as a refusal on the last valid record and in the log",async()=>{
  const store=mkdtempSync(join(tmpdir(),"ready-status-invalid-")),lines:string[]=[];let clock=1_000_000;
  try{
+  await storeGateV1.settle(store);
   const status=createReadyStatusV1({store,origin:"g1-t1",now:()=>clock,report:line=>lines.push(line)}),file=join(store,"v1","origins","g1-t1","ready.json");
   status.update({state:"running",stage:"tools",tail:["good line"]});
   const first=JSON.parse(readFileSync(file,"utf8"));

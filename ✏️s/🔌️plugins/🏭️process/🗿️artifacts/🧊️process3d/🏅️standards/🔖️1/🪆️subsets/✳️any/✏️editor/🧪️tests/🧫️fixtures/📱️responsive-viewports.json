@@ -1,0 +1,33 @@
+{
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900, "device": "desktop", "dockAnchors": true, "tabDrag": true },
+    { "name": "portrait", "width": 390, "height": 844, "device": "mobile", "dockAnchors": false, "tabDrag": false },
+    { "name": "tablet", "width": 834, "height": 1112, "device": "tablet", "dockAnchors": true, "tabDrag": true }
+  ],
+  "boundaries": [
+    { "width": 0, "device": "mobile" },
+    { "width": 767, "device": "mobile" },
+    { "width": 768, "device": "tablet" },
+    { "width": 1023, "device": "tablet" },
+    { "width": 1024, "device": "desktop" },
+    { "width": 7680, "device": "desktop" }
+  ],
+  "nonFiniteWidthDevice": "desktop",
+  "pinned": [
+    { "measured": "mobile", "layout": "tablet", "device": "mobile" },
+    { "measured": "mobile", "layout": "desktop", "device": "mobile" },
+    { "measured": "desktop", "layout": "tablet", "device": "tablet" },
+    { "measured": "tablet", "layout": "desktop", "device": "desktop" },
+    { "measured": "desktop", "layout": null, "device": "desktop" },
+    { "measured": "tablet", "layout": null, "device": "tablet" }
+  ],
+  "availableHeight": [
+    { "innerHeight": 844, "visualHeight": 760, "height": 760 },
+    { "innerHeight": 844, "visualHeight": null, "height": 844 },
+    { "innerHeight": 844, "visualHeight": 0, "height": 844 },
+    { "innerHeight": 844.4, "visualHeight": null, "height": 844 },
+    { "innerHeight": 0, "visualHeight": null, "height": 0 },
+    { "innerHeight": -5, "visualHeight": null, "height": 0 }
+  ],
+  "layout": { "stacks": 1, "splits": 0, "windows": 1, "title": "Workpiece" }
+}

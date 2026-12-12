@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","items":{"type":"object","additionalProperties":false,"required":["hold","hostLevel","workLevel","pending","defer"],"properties":{"hold":{"type":"boolean"},"hostLevel":{"enum":["ok","soft","hard"]},"workLevel":{"enum":["soft","hard"]},"pending":{"type":"integer","minimum":0},"defer":{"type":"boolean"}}}}

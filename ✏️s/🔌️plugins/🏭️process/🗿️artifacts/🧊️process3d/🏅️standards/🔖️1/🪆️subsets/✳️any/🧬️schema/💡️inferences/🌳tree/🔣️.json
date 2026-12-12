@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/process/process3d/inference/tree.json",
+  "title": "ProcessTree",
+  "description": "🌳️ The derivation tree of a process3d document: every step consumes one piece and yields its output pieces, every output piece can be processed again.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["root", "leaves", "detached"],
+  "properties": {
+    "root": { "$ref": "#/$defs/PieceNode" },
+    "leaves": { "type": "array", "items": { "type": "string" }, "description": "Ids of every evaluated piece no evaluated step consumes, in tree order." },
+    "detached": { "type": "array", "items": { "$ref": "#/$defs/StepNode" }, "description": "Steps whose input piece the evaluation never produced, in document order." }
+  },
+  "$defs": {
+    "PieceState": { "type": "string", "enum": ["leaf", "consumed", "pending"] },
+    "StepState": { "type": "string", "enum": ["evaluated", "disabled", "pending", "missingInput", "failed"] },
+    "MeasureKind": { "type": "string", "enum": ["cut", "drill", "attach"] },
+    "BoundingBox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "max": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "PieceNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "producer", "index", "state", "volume", "bounds", "step"],
+      "properties": {
+        "id": { "type": "string", "description": "`stock.id` for the root, `{stepId}#{index}` for a step output." },
+        "producer": { "type": ["string", "null"], "description": "Id of the step that yielded this piece, null for the stock." },
+        "index": { "type": "integer", "minimum": 0 },
+        "state": { "$ref": "#/$defs/PieceState" },
+        "volume": { "type": "number", "minimum": 0 },
+        "bounds": { "$ref": "#/$defs/BoundingBox" },
+        "step": { "oneOf": [{ "$ref": "#/$defs/StepNode" }, { "type": "null" }], "description": "The step consuming this piece, if any." }
+      }
+    },
+    "AttachmentNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "step", "volume", "bounds"],
+      "properties": {
+        "id": { "type": "string", "description": "`{stepId}@component`." },
+        "step": { "type": "string" },
+        "volume": { "type": "number", "minimum": 0 },
+        "bounds": { "$ref": "#/$defs/BoundingBox" }
+      }
+    },
+    "StepNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind", "input", "enabled", "state", "attachment", "outputs"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "kind": { "$ref": "#/$defs/MeasureKind" },
+        "input": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "state": { "$ref": "#/$defs/StepState" },
+        "attachment": { "oneOf": [{ "$ref": "#/$defs/AttachmentNode" }, { "type": "null" }] },
+        "outputs": { "type": "array", "items": { "$ref": "#/$defs/PieceNode" } }
+      }
+    }
+  }
+}

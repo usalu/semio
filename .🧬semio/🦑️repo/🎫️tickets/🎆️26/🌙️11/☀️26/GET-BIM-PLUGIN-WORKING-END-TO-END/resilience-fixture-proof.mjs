@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const base='🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience';
+const require=createRequire(process.cwd()+'/'+base+'/🧪️tests/🟦️.ts');const Ajv=require('ajv');
+const schema=JSON.parse(readFileSync(base+'/🧬️schema/🔣️.json','utf8')),fixture=JSON.parse(readFileSync(base+'/🧪️tests/🧫️fixtures/🔣️.json','utf8'));
+schema.definitions.StoreDeadlinePolicy={const:{baseMs:10000,factor:2,maxMs:120000}};
+const f=schema.definitions.Fixture;f.required.push('storeDeadlines');f.properties.storeDeadlines={type:'array',items:{type:'object',additionalProperties:false,required:['name','overruns','deadlineMs'],properties:{name:{type:'string'},overruns:{type:'integer',minimum:0},deadlineMs:{type:'integer',minimum:0}}}};
+const validate=new Ajv({strict:true,allowUnionTypes:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:'#/definitions/Fixture'});
+assert.equal(validate(fixture),true,JSON.stringify(validate.errors));const broken=structuredClone(fixture);broken.storeDeadlines[0].extra=true;assert.equal(validate(broken),false);delete broken.storeDeadlines;assert.equal(validate(broken),false);
+const lost=readFileSync('.cache/f/lost/1796866611043-000000-g1-server/'+base+'/🟦️.ts','utf8'),start=lost.indexOf('/** ⏱️ The policy of the admission reads:'),end=lost.indexOf('/** 🏭️ Creates a store guard.',start);assert(start>=0&&end>start);
+const ts=lost.slice(start,end).replaceAll('export const ','const ').replaceAll('export function ','function ')+'\nreturn {storeDeadlineV1,createBoundedReadV1};';class StoreStalledV1 extends Error{};const impl=new Function('schema','StoreStalledV1',new Bun.Transpiler({loader:'ts'}).transformSync(ts))(schema,StoreStalledV1);
+for(const row of fixture.storeDeadlines)assert.equal(impl.storeDeadlineV1(row.overruns),row.deadlineMs);
+console.log(JSON.stringify({fixture:'actual',vectors:fixture.storeDeadlines.length,ajv:'pass',closed:'pass',implementation:'pass',maxRSS:process.resourceUsage().maxRSS}));

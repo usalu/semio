@@ -62,17 +62,19 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Fem2d
 impl store::ConfigRecord for Fem2dModelWindowConfig {}
 
 /// 📬️ The one field-set payload of the window-config mutation: the patch of exactly the fields it sets.
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[dsl(keyword = "update")]
+#[retained_clone(bitwise)]
 pub struct Fem2dModelWindowConfigUpdate {
     #[dsl(block)]
-    pub patch: Box<Fem2dModelWindowConfigPatch>,
+    pub patch: Fem2dModelWindowConfigPatch,
 }
 
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
+#[retained_clone(bitwise)]
 pub enum Fem2dModelWindowConfigMutation {
     #[dsl(key = "update")]
     Update(Fem2dModelWindowConfigUpdate),
@@ -151,7 +153,7 @@ fn diff(&self, base: &Fem2dModelWindowConfig) -> protocol::MutationOutcome<Self:
 fn inverse(&self, base: &Fem2dModelWindowConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
         let Self::Update(Fem2dModelWindowConfigUpdate { patch }) = self;
         let changed = patch.against(base);
-        Ok(if changed == Fem2dModelWindowConfigPatch::default() { Vec::new() } else { vec![Self::Update(Fem2dModelWindowConfigUpdate { patch: Box::new(protocol::ColdDiffAlgebra::inverse(&changed, base)) })] })
+        Ok(if changed == Fem2dModelWindowConfigPatch::default() { Vec::new() } else { vec![Self::Update(Fem2dModelWindowConfigUpdate { patch: protocol::ColdDiffAlgebra::inverse(&changed, base) })] })
     }
 }
 
@@ -226,7 +228,7 @@ pub fn addressed(view: &semio_plugin::ViewModel, config: Fem2dModelWindowConfig)
 
 /// 🎚️ The whole-record publication into one exact model-window partition.
 pub fn addressed_to(window_id: &str, config: Fem2dModelWindowConfig) -> semio_plugin::WindowConfigMutation {
-    semio_plugin::WindowConfigMutation::of::<Fem2dModelWindowConfigOwner>(window_id, Fem2dModelWindowConfigMutation::Update(Fem2dModelWindowConfigUpdate { patch: Box::new(Fem2dModelWindowConfigPatch::replacing(&config)) }))
+    semio_plugin::WindowConfigMutation::of::<Fem2dModelWindowConfigOwner>(window_id, Fem2dModelWindowConfigMutation::Update(Fem2dModelWindowConfigUpdate { patch: Fem2dModelWindowConfigPatch::replacing(&config) }))
 }
 
 #[cfg(test)]

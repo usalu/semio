@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "address": "cas/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "operation": "has",
+      "status": 401,
+      "method": "HEAD",
+      "shown": true
+    },
+    {
+      "operation": "read",
+      "status": 401,
+      "method": "GET",
+      "shown": true
+    },
+    {
+      "operation": "write",
+      "status": 401,
+      "method": "PUT",
+      "shown": true
+    },
+    {
+      "operation": "has",
+      "status": 503,
+      "method": "HEAD",
+      "shown": false
+    },
+    {
+      "operation": "action",
+      "status": 401,
+      "method": "GET",
+      "shown": false
+    }
+  ]
+}

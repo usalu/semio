@@ -17,7 +17,7 @@ pub(super) fn run(job:&str,parsed:request::RunArguments<'_>,language:&str,root:&
     let directory=host_capacity::directory(env)?;
     if !LedgerTransaction::recognizes(&directory).ok()? || !LedgerTransaction::parent_grant_held(&directory,&id) {return None;}
     scheduler::inherited_runner(env,job)?;
-    let gate=GatePolicy::from_document(super::checkout::served(root)?.as_ref().clone()).ok()?;
+    let gate=GatePolicy::from_document(super::checkout::of(root)?.as_ref().clone()).ok()?;
     let priority=std::env::var_os(Policy::priority_environment());
     let stop=version::observe_cancellation()?;
     let peak=|unit:&str|{

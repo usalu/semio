@@ -646,18 +646,6 @@
       "en": "[verify interface-owners] files={files} imports={imports} oracle={oracle}",
       "de": "[verify interface-owners] files={files} imports={imports} oracle={oracle}"
     },
-    "run.cargo-members-clean": {
-      "en": "[verify cargo-members] every Cargo workspace lists exactly the crates its declared roots contain.",
-      "de": "[verify cargo-members] Jeder Cargo-Workspace führt genau die Crates, die seine deklarierten Wurzeln enthalten."
-    },
-    "run.cargo-members-drift": {
-      "en": "Cargo workspace membership drifted: {count} finding(s); regenerate with `repo run @semio-tech/cargo-workspaces:members-write`",
-      "de": "Die Cargo-Workspace-Mitgliedschaft weicht ab: {count} Befund(e); neu erzeugen mit `repo run @semio-tech/cargo-workspaces:members-write`"
-    },
-    "run.expected-cargo-members": {
-      "en": "Expected verify cargo-members [--json]",
-      "de": "Erwartet: verify cargo-members [--json]"
-    },
     "run.expected-canonical-architecture": {
       "en": "Expected verify canonical-architecture",
       "de": "Erwartet: verify canonical-architecture"

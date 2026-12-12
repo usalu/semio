@@ -1899,7 +1899,6 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
- "semio-framework-io-base64",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-intrinsic",

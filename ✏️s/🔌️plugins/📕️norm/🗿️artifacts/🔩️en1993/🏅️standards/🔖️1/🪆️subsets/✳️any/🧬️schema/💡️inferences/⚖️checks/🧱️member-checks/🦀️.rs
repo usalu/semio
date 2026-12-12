@@ -2,9 +2,6 @@
 
 use super::*;
 
-#[path = "class4-basis.rs"]
-mod class4_basis;
-
 #[path = "🏷️section-class-checks/🦀️.rs"]
 mod section_class_checks;
 use section_class_checks::{check_section_class};
@@ -71,7 +68,6 @@ pub fn subject_is_empty(document: &En1993Snapshot) -> bool {
         && document.forming_gains.is_empty()
         && document.fastened_joints.is_empty()
         && document.material_ductility.is_empty()
-        && document.cases.is_empty()
 }
 
 fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, report: &mut CheckReport) {
@@ -92,7 +88,7 @@ fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, re
                 loc("Subject presence", "Gegenstand vorhanden"),
             )
             .annex(annex)
-            .not_applicable(loc("No members, special elements or design cases to check.", "Keine Bauteile, Sonderelemente oder Bemessungsfälle zu prüfen."))
+            .not_applicable(loc("No members or special elements to check.", "Keine Bauteile oder Sonderelemente zu prüfen."))
             .build(),
         );
         return;
@@ -171,26 +167,11 @@ fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, re
                 .build(),
             );
         }
-        let mut uls = CheckReport::default();
-        check_uls_actions(annex, &mut uls, params, member, section, material, &kind, class, a_res, w_y, w_z, iy, iz, curve_y, curve_z, lambda_y, lambda_z, chi_y, chi_z, n_b_rd_y, n_b_rd_z, n_b_rd, m_cr, lambda_lt, curve_lt, chi_lt, m_b_rd, &combinations);
-        for mut check in uls.checks {
-            if class4_basis::needs_effective_section(class, &check.id) && !matches!(check.status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable | semio_s_plugin_norm_compliance::CheckStatus::Info) {
-                check.status = semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis;
-                check.explanation = loc(
-                    &format!("Effective class 4 section properties and centroid shifts are not fully established; this estimated result is not a verified resistance. {}", check.explanation.en),
-                    &format!("Wirksame Querschnittswerte und Schwerpunktverschiebungen der Klasse 4 sind nicht vollständig bestimmt; dieses Schätzergebnis ist kein verifizierter Widerstand. {}", check.explanation.de),
-                );
-                check.remedies.clear();
-            }
-            report.push(check);
-        }
+        check_uls_actions(annex, report, params, member, section, material, &kind, class, a_res, w_y, w_z, iy, iz, curve_y, curve_z, lambda_y, lambda_z, chi_y, chi_z, n_b_rd_y, n_b_rd_z, n_b_rd, m_cr, lambda_lt, curve_lt, chi_lt, m_b_rd, &combinations);
         check_sls_deflection(annex, report, member, section, material, w_y, &combinations);
     }
 
     check_special_elements(document, annex, params, scope, report);
     vid_checks::check_vids(document, annex, params, scope, report);
-    for case in document.cases.iter().filter(|case| scope.admits("cases", &case.id)) {
-        report.extend(crate::case_catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), annex));
-    }
 }
 //#endregion 🔖️ComplianceHelpers

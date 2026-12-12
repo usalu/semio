@@ -121,16 +121,6 @@
       "fix": "Behebung: Trage den Eigentümer einmalig in ComputedImportSites (Authorizers-Schema) mit Stellenzahl und den ladbaren roots ein."
      }
     },
-    "entry-site": {
-     "en": {
-      "refusal": "Computed entry site not declared: {importer} ({detail}); a child started from it would run code the sealed snapshot does not hold",
-      "fix": "Fix: name the module with a literal path (new URL(\"./x.mjs\", import.meta.url) or join(import.meta.dir, \"x.mjs\")) so the capture follows it, or declare the owner once in ComputedEntrySites (authorizers schema) with its site count and what it covers."
-     },
-     "de": {
-      "refusal": "Berechnete Einstiegs-Stelle nicht deklariert: {importer} ({detail}); ein daraus gestartetes Kind würde Code ausführen, den der versiegelte Schnappschuss nicht enthält",
-      "fix": "Behebung: Benenne das Modul mit einem literalen Pfad (new URL(\"./x.mjs\", import.meta.url) oder join(import.meta.dir, \"x.mjs\")), damit die Erfassung ihm folgt, oder trage den Eigentümer einmalig in ComputedEntrySites (Authorizers-Schema) mit Stellenzahl und Zweck ein."
-     }
-    },
     "compiler-comment-unclosed": {
      "en": {
       "refusal": "Closed compiler comment required in a captured module",

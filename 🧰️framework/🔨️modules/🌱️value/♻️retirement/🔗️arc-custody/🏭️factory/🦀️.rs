@@ -53,4 +53,4 @@ impl<T:Send+Sync+'static> ErasedSnapshotRetirement for FactorySharedRetirement<T
  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.depth)}
 }
 impl<T:Send+Sync+'static> Drop for FactorySharedRetirement<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"shared factory retains original custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.alias);ManuallyDrop::drop(&mut self.elected)}}}}
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+

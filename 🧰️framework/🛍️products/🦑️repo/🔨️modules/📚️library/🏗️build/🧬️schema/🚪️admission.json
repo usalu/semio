@@ -84,6 +84,19 @@
         }
       }
     },
+    "ownerInputEffects": {
+      "description": "What the requested input sets of one owner add to the work of its target half: whether any input was requested, the requested names that can select a source contract or script provider group, the dependency inputs the request names (`^` groups and named project inputs) beyond those of the selected targets, and the declared compile entries of its named groups. Two requests with the same effects share one target half.",
+      "type": "object",
+      "required": ["requested", "names", "carets", "projects", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "requested": {"type": "boolean"},
+        "names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "carets": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "projects": {"type": "array", "uniqueItems": true, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string", "minLength": 1}}},
+        "entries": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
     "ownerFacts": {
       "type": "object",
       "required": [
@@ -145,6 +158,10 @@
         },
         "dependencyInputs": {
           "$ref": "#/$defs/ownerInputs"
+        },
+        "inputEffects": {
+          "description": "Only the facts of an input half carry the effects of the input sets it answers; the facts of an owner never do.",
+          "$ref": "#/$defs/ownerInputEffects"
         }
       }
     },

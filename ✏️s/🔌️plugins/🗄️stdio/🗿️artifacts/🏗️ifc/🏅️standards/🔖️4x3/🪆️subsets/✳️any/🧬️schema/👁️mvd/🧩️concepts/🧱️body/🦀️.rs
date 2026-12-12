@@ -1,6 +1,7 @@
 //! 🧱️ A heap-free family child borrows only its parent's authenticated source turn and original quote.
-use super::native::*;
-use super::concept_types::*;
+use semio_s_artifact_stdio_ifc4x3_mvd::{concept_types, native, population, preparation, source_index};
+use concept_types::*;
+use native::*;
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, retained_clone_grant_admits};
 use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 use semio_s_artifact_stdio_ifc4x3_schema::query::{IfcAttributeQueryWork, IfcAttributeQueryStatus, Ifc4x3AttributeMetadata};
@@ -14,7 +15,7 @@ pub use work::IfcBodyConceptWork;
 pub use domain::{IfcBodyConceptRequest, IfcBodyConceptReport};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BodyPolicy { Tessellation, SweptSolid, AdvancedSweptSolid, SurfaceModel, Clipping, Brep, AdvancedBrep }
+pub(crate) enum BodyPolicy { Tessellation, SweptSolid, AdvancedSweptSolid, SurfaceModel, Clipping, Brep, AdvancedBrep }
 semio_framework_value::artifact_retire_leaf!(BodyPolicy);
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 impl BodyPolicy {
@@ -54,9 +55,9 @@ impl BodyPolicy {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BodyFamilyResult { Pending, Resolved(bool), Unknown }
+pub(crate) enum BodyFamilyResult { Pending, Resolved(bool), Unknown }
 #[derive(Clone, Copy)]
-pub(super) struct BodyFamilyMembership {
+pub(crate) struct BodyFamilyMembership {
     policy: BodyPolicy,
     member: Membership,
     position: usize,

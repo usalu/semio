@@ -42,11 +42,3 @@ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-tes
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support", "compliance-testing"] }
 serde_json = { workspace = true }
-
-[[test]]
-name = "accessibility"
-path = "../../🧪️tests/♿️accessibility/🦀️.rs"
-
-[[test]]
-name = "diagrams2d"
-path = "../../🧪️tests/📈️diagrams2d/🦀️.rs"

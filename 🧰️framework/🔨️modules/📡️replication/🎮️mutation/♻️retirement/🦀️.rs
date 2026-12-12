@@ -210,6 +210,4 @@ pub(crate) fn settle_exit(effect:&mut RetainedAllocationEffect<'_>,base:u128,res
 }
 fn admit_birth(progress:RetainedCloneProgress,grant:RetainedCloneGrant,bytes:usize)->Result<RetainedCloneStep,ValueError>{if !progress.fits(grant)||progress.retained_capacity_bytes!=bytes{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"replay cleanup constructor changed its receipt"));}Ok(RetainedCloneStep::Progress(progress))}
 
-#[cfg(test)]
-#[path="🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+

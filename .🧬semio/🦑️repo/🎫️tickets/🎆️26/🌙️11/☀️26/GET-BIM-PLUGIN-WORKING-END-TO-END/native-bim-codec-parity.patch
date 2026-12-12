@@ -1,0 +1,107 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs
+@@ -5,6 +5,7 @@
+ 
+ #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToValue, FromValue)]
+ #[serde(deny_unknown_fields)]
++#[value(deny_unknown_fields)]
+ pub struct SnapshotLimits {
+     pub max_file_bytes: u64,
+     pub max_value_bytes: u64,
+@@ -50,6 +51,7 @@
+ /// 🎟️ Carries independent original native ownership axes across the component boundary.
+ #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToValue, FromValue)]
+ #[serde(deny_unknown_fields)]
++#[value(deny_unknown_fields)]
+ pub struct SnapshotGrant {
+     pub maximum_items: u64,
+     pub maximum_copy_bytes: u64,
+@@ -74,6 +76,7 @@
+ 
+ #[derive(Deserialize, Serialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
+ #[serde(deny_unknown_fields)]
++#[value(deny_unknown_fields)]
+ pub struct SnapshotInput {
+     pub dialect: String,
+     pub encoding: String,
+@@ -95,6 +98,7 @@
+ /// 🧭️ Native snapshot encoding has no owned text backing at the component handoff.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, ToValue, FromValue)]
+ #[serde(rename_all="lowercase")]
++#[value(rename_all="lowercase")]
+ pub enum SnapshotEncoding { Binary, Text }
+ impl SnapshotEncoding { pub fn as_str(self)->&'static str { match self {Self::Binary=>"binary",Self::Text=>"text"} } }
+ semio_framework_value::artifact_retire_leaf!(SnapshotEncoding);
+@@ -114,6 +118,7 @@
+ 
+ #[derive(Clone, Debug, Deserialize, Serialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
+ #[serde(deny_unknown_fields)]
++#[value(deny_unknown_fields)]
+ pub struct SnapshotRejection {
+     pub kind: semio_framework_value::ValueRefusalKind,
+     pub message: String,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/🦀️.rs
+@@ -3,13 +3,14 @@
+ use semio_framework_value_derive::{FromValue,ToValue};
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,semio_framework_value_derive::FromValue,semio_framework_value_derive::ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayRootPolicy{pub operation:u64,pub generation:u64,pub turn_fuel:u64,pub operation_fuel:u64,pub turn_execution_fuel:u64,pub operation_execution_fuel:u64,pub maximum_turn_microseconds:u64,pub maximum_lifetime_microseconds:u64,pub max_effects:u32,pub max_patch_bytes:u32,pub max_frames:u32}
+ impl GuestRelayRootPolicy{
+  pub fn validate(self)->Result<(),ValueError>{if self.operation==0||self.generation==0||self.turn_fuel==0||self.operation_fuel==0||self.turn_execution_fuel==0||self.operation_execution_fuel==0||self.maximum_turn_microseconds==0||self.maximum_lifetime_microseconds<self.maximum_turn_microseconds{return Err(refusal("original Host root policy requires explicit positive identity, fuel and callback duration"))}Ok(())}
+ }
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(deny_unknown_fields)]
++#[value(deny_unknown_fields)]
+ pub struct GuestRelayDriverPolicy{pub root:GuestRelayRootPolicy,pub admission:RetainedCloneGrant,pub drive:RetainedCloneGrant,pub wake:RetainedCloneGrant,pub operation:RetainedCloneGrant}
+ 
+ fn refusal(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs
+@@ -9,7 +9,7 @@
+ 
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayOperationCaps {
+  pub cleanup:GuestRelayOperationReserve,pub transit:GuestRelayOperationTransit,pub infrastructure:GuestRelayOperationInfrastructure,
+  pub turn_fuel:u64,pub operation_fuel:u64,pub turn_execution_fuel:u64,pub operation_execution_fuel:u64,pub maximum_turn_microseconds:u64,pub maximum_lifetime_microseconds:u64,
+@@ -18,7 +18,7 @@
+ }
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayOperationRequest {pub work_units:u64,pub maximum_elapsed_microseconds:u64,pub retained:RetainedCloneGrant}
+ impl GuestRelayOperationCaps {
+  /// 📤️ Projects a driver policy into explicit per-operation caps without treating a configured lifetime identity as request funding.
+@@ -60,7 +60,7 @@
+ 
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayOperationReserve {pub retained:RetainedCloneGrant,pub work_fuel:u64,pub execution_fuel:u64,pub maximum_microseconds:u64}
+ impl GuestRelayOperationReserve {
+  /// 🧾️ Cleanup is independently declared before any semantic work receives authority.
+@@ -68,7 +68,7 @@
+ }
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayOperationTransit{pub retained:RetainedCloneGrant,pub work_fuel:u64}
+ impl GuestRelayOperationTransit{
+  /// 🛣️ Keeps a separately declared host transport minimum beside guest and cleanup authority.
+@@ -76,7 +76,7 @@
+ }
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct GuestRelayOperationInfrastructure{pub retained:RetainedCloneGrant,pub work_fuel:u64,pub maximum_cleanup_microseconds:u64}
+ impl GuestRelayOperationInfrastructure{
+  /// 🏗️ Guest bootstrap and close receive explicit authority distinct from transport and client work.

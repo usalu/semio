@@ -1,0 +1,170 @@
+#[derive(Clone, Copy)]
+struct StripPlane {
+    normal: Vec2,
+    offset: f64,
+}
+
+impl StripPlane {
+    fn edge(self, a: Point, b: Point) -> [Option<Point>; 2] {
+        let side = |p: Point| self.normal.x * p.x + self.normal.y * p.y - self.offset;
+        let (sa, sb) = (side(a), side(b));
+        [(sa >= 0.0).then_some(a), ((sa >= 0.0) != (sb >= 0.0)).then(|| lerp(a,b,sa/(sa-sb)))]
+    }
+}
+
+struct ClippedStrip {
+    lower: StripPlane,
+    upper: StripPlane,
+    lower_first: Option<Point>,
+    lower_last: Option<Point>,
+    upper_first: Option<Point>,
+    upper_last: Option<Point>,
+    count: usize,
+    area: f64,
+    moment: [f64;2],
+}
+
+impl ClippedStrip {
+    fn new((normal,offset): (Vec2,f64), (upper,upper_offset): (Vec2,f64)) -> Self {
+        Self {
+            lower: StripPlane { normal, offset }, upper: StripPlane { normal: -upper, offset: -upper_offset },
+            lower_first: None, lower_last: None, upper_first: None, upper_last: None,
+            count: 0, area: -0.0, moment: [0.0;2],
+        }
+    }
+
+    fn edge(&mut self, a: Point, b: Point) {
+        for point in self.lower.edge(a,b).into_iter().flatten() {
+            if let Some(last) = self.lower_last.replace(point) {
+                self.upper_edge(last,point);
+            } else {
+                self.lower_first = Some(point);
+            }
+        }
+    }
+
+    fn upper_edge(&mut self, a: Point, b: Point) {
+        for point in self.upper.edge(a,b).into_iter().flatten() {
+            self.count += 1;
+            if let Some(last) = self.upper_last.replace(point) {
+                self.moment_edge(last,point);
+            } else {
+                self.upper_first = Some(point);
+            }
+        }
+    }
+
+    fn moment_edge(&mut self, a: Point, b: Point) {
+        let w = a.x * b.y - b.x * a.y;
+        self.area += 0.5 * w + 0.0;
+        self.moment[0] += (a.x + b.x) * w / 6.0;
+        self.moment[1] += (a.y + b.y) * w / 6.0;
+    }
+
+    fn finish(mut self) -> Option<(f64,Point)> {
+        if let (Some(last),Some(first)) = (self.lower_last,self.lower_first) { self.upper_edge(last,first); }
+        if self.count < 3 { return None; }
+        self.moment_edge(self.upper_last?,self.upper_first?);
+        if self.area.abs() < 1e-14 { return None; }
+        Some((self.area.abs(),Point::new(self.moment[0]/self.area,self.moment[1]/self.area)))
+    }
+}
+
+struct FootprintChords {
+    edges: [semio_framework_geometry::bulge::FlattenedBulge; 4],
+    count: usize,
+}
+
+impl FootprintChords {
+    fn new(plan: super::WallPlan) -> Self {
+        let edges = std::array::from_fn(|index| {
+            let (start,bulge) = plan.outline[index];
+            let end = plan.outline[(index+1)%4].0;
+            semio_framework_geometry::bulge::BulgeSeg::new(start,end,bulge).flattened(CHORD_TOLERANCE)
+        });
+        let count = edges.iter().map(|edge|edge.vertex_count()-1).sum();
+        Self { edges, count }
+    }
+
+    fn point(&self, mut index: usize) -> Point {
+        for edge in &self.edges {
+            let chords = edge.vertex_count()-1;
+            if index < chords { return edge.vertex(index).expect("footprint chord"); }
+            index -= chords;
+        }
+        unreachable!("footprint chord index is in range")
+    }
+}
+
+/// 🧮️ Integrates the clamped wall heights over the same clipped footprint strips as the warm layout.
+pub struct OriginalWallVolume<'a,'b,'c,'source> {
+    grid: &'a OriginalWallElevationGrid<'b,'c,'source>,
+    footprint: FootprintChords,
+    station: Station<'a>,
+    strip: Option<ClippedStrip>,
+    previous: usize,
+    chord: usize,
+    sample: Option<(f64,f64)>,
+    scan: usize,
+    volume: f64,
+}
+
+impl<'a,'b,'c,'source> OriginalWallVolume<'a,'b,'c,'source> {
+    /// 🎫️ Selects the issued grid's footprint and the station axis.
+    pub fn new(grid: &'a OriginalWallElevationGrid<'b,'c,'source>, axis: &'a Axis) -> Option<Self> {
+        Some(Self { grid, footprint: FootprintChords::new(grid.shape.plan?), station: Station { axis, length: grid.shape.length },
+            strip: None, previous: 0, chord: 0, sample: None, scan: 0, volume: 0.0 })
+    }
+
+    /// ⏱️ Examines one footprint chord or grid interval per funded advance.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<f64>,semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        if self.grid.source != Some(AttachmentSource::capture(cx)?) {
+            return Err(ValueError::invariant("original wall volume source changed").into());
+        }
+        let (count,_) = self.grid.result().ok_or_else(|| ValueError::invariant("original wall volume grid unavailable"))?;
+        if self.previous+1 >= count { return Ok(Some(self.volume)); }
+        if !cx.charge_work_unit() { return Ok(None); }
+        let point = |index| self.grid.station(index).expect("published wall volume station");
+        let (lo,hi) = (point(self.previous).s,point(self.previous+1).s);
+        if let Some((area,s)) = self.sample {
+            let height = if self.scan+1 < count {
+                let (a,b) = (point(self.scan),point(self.scan+1));
+                self.scan += 1;
+                (s >= a.s-1e-12 && s <= b.s+1e-12).then(|| strip_height(s,a.s,b.s,a.height(),b.height()))
+            } else {
+                Some(if s < point(0).s { point(0).height() } else { point(count-1).height() })
+            };
+            if let Some(height) = height {
+                self.volume += area * height;
+                self.sample = None;
+                self.previous += 1;
+            }
+        } else if let Some(strip) = self.strip.as_mut() {
+            let a = self.footprint.point(self.chord);
+            let b = self.footprint.point((self.chord+1)%self.footprint.count);
+            strip.edge(a,b);
+            self.chord += 1;
+            if self.chord == self.footprint.count {
+                if let Some((area,center)) = self.strip.take().and_then(ClippedStrip::finish) {
+                    self.sample = Some((area,self.station.of(center).clamp(lo,hi)));
+                    self.scan = 0;
+                } else {
+                    self.previous += 1;
+                }
+            }
+        } else if hi-lo > 1e-12 {
+            self.strip = Some(ClippedStrip::new(self.station.beyond(lo),self.station.beyond(hi)));
+            self.chord = 0;
+        } else {
+            self.previous += 1;
+        }
+        Ok(None)
+    }
+}
+
+fn strip_height(s: f64, left: f64, right: f64, a: f64, b: f64) -> f64 {
+    if right-left > 1e-12 { a + (b-a) * (s-left) / (right-left) } else { a }
+}
+

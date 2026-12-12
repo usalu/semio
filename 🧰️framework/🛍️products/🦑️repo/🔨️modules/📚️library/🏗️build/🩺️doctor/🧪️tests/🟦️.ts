@@ -7,6 +7,7 @@ import textsDocument from "../📖️texts/🔣️.json" with {type:"json"};
 import {DOCTOR_POLICY_V1,DOCTOR_RULES_V1,clipResourceV1,redactCommandV1,commandLabelV1,commandRelevantV1,doctorTextV1,fillDoctorV1,readDoctorPolicyV1,readDoctorRulesV1,requireDoctorFactsV1,resolveDoctorLanguagesV1,validateDoctorV1,type DoctorFactsV1} from "../🟦️.ts";
 import {parseElapsedSecondsV1,parsePosixProcessListingV1,parseWindowsProcessListingV1} from "../🔌️ports/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 type Case={name:string;ordered:boolean;facts:DoctorFactsV1;expect:{findings:[string,string,string][];waits:[string,number,number|null,string|null][];processes:[number,string,number|null][];verdict:string;counts:Record<string,number>;imageRepairs?:[string,string[]][]}};
 const cases=fixture.cases as unknown as Case[];

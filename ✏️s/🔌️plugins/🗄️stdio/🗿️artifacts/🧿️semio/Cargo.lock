@@ -7225,7 +7225,6 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -9059,7 +9058,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
- "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -12080,7 +12078,6 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-inferences-geometry-core",
  "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-projection-tests",
  "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
  "semio-s-artifact-stdio-gltf-inferences-roughness",
  "semio-s-artifact-stdio-gltf-inferences-symmetry",
@@ -18136,6 +18133,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
  "semio-s-artifact-stdio-step",
+ "semio-s-artifact-stdio-step-geometry",
  "semio-s-artifact-stdio-step-snapshot",
 ]
 
@@ -23236,6 +23234,31 @@ dependencies = [
  "semio-s-artifact-stdio-step-mutations",
  "semio-s-artifact-stdio-step-snapshot",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-step-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-dsl-record",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-spatial-kernel-semio-session",
 ]
 
 [[package]]

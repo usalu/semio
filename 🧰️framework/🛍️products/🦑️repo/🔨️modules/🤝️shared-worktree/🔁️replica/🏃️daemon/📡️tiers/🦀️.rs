@@ -17,7 +17,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, time::Instant};
 pub struct Seen { pub paths: Vec<String>, pub full: bool, pub notices: Vec<Value> }
 
 /// 📡️ The watcher and the two sweeps of one daemon.
-pub struct Tiers { watch: Option<Watch>, root: PathBuf, dirs: DirectoryTable, seeded: bool, sweep: Pass, file: Pass, scan: Scan, recent_next: u64, recent_cursor: usize, source: EventSource, seen_ms: Option<f64>, probing: bool, announced: bool, resubscribed_ms: f64 }
+pub struct Tiers { watch: Option<Watch>, root: PathBuf, dirs: DirectoryTable, seeded: bool, sweep: Pass, file: Pass, scan: Scan, recent_next: u64, recent_cursor: usize, source: EventSource, seen_ms: Option<f64>, probing: bool, announced: bool }
 
 /// 🧭️ A pass of the file tier: the known paths newest recorded time first, their times as the pass began, the position to go on from and when the pass began.
 #[derive(Default)]
@@ -62,7 +62,7 @@ impl Tiers {
         let layout = layout("replica", BTreeMap::from([(".git".to_owned(), vec!["refs".to_owned(), "objects".to_owned()])]));
         let watch = open(&root, &layout, pace("watchPollMilliseconds"));
         let notices = watch.fallback().map(|reason| notice("watch", "daemon.watch.fallback", &[("reason", reason.to_owned())])).into_iter().collect();
-        (Self { watch: Some(watch), root, dirs: DirectoryTable::new(), seeded: false, sweep: Pass::default(), file: Pass::default(), scan: Scan::default(), recent_next: 0, recent_cursor: 0, source: EventSource::start(wall()), seen_ms: None, probing: probing(&replica.settings.worktree), announced: false, resubscribed_ms: 0.0 }, notices)
+        (Self { watch: Some(watch), root, dirs: DirectoryTable::new(), seeded: false, sweep: Pass::default(), file: Pass::default(), scan: Scan::default(), recent_next: 0, recent_cursor: 0, source: EventSource::start(wall()), seen_ms: None, probing: probing(&replica.settings.worktree), announced: false }, notices)
     }
 
     /// 🏷️ The name of the watcher backend in use, `none` once it stopped.
@@ -224,17 +224,10 @@ impl Tiers {
         let (next, touch) = self.source.step(wall(), self.seen_ms, &EVENT_SOURCE_POLICY);
         self.source = next;
         if touch { let _ = fs::write(self.root.join(CANARY), wall().to_string()); }
-        let mut lines = Vec::new();
-        if self.source.state == SourceState::Dead && wall() - self.resubscribed_ms >= pace("resubscribeMilliseconds") as f64 {
-            self.resubscribed_ms = wall();
-            self.watch = None;
-            self.watch = Some(open(&self.root, &layout("replica", BTreeMap::from([(".git".to_owned(), vec!["refs".to_owned(), "objects".to_owned()])])), pace("watchPollMilliseconds")));
-            lines.push(notice("watch", "daemon.watch.resubscribed", &[("misses", self.source.misses.to_string())]));
-        }
         match (self.source.state == SourceState::Dead, self.announced) {
-            (true, false) => { self.announced = true; lines.push(notice("blocked", "daemon.event-source-dead", &[])); lines }
-            (false, true) => { self.announced = false; lines }
-            _ => lines,
+            (true, false) => { self.announced = true; vec![notice("blocked", "daemon.event-source-dead", &[])] }
+            (false, true) => { self.announced = false; Vec::new() }
+            _ => Vec::new(),
         }
     }
 

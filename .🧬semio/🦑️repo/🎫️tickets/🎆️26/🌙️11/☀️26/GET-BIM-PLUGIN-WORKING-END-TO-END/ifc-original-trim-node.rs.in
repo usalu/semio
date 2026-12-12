@@ -1,0 +1,114 @@
+type RingKey<K> = (f64, K, Tip);
+
+fn ring_order<K: Ord>(a: &RingKey<K>, b: &RingKey<K>) -> std::cmp::Ordering {
+    a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)).then_with(|| a.2.cmp(&b.2))
+}
+
+struct Ring<K> {
+    own: RingKey<K>,
+    first: RingKey<K>,
+    last: RingKey<K>,
+    before: Option<RingKey<K>>,
+    after: Option<RingKey<K>>,
+}
+
+impl<K: Ord + Copy> Ring<K> {
+    fn new(own: RingKey<K>) -> Self {
+        Self { own, first: own, last: own, before: None, after: None }
+    }
+
+    fn push(&mut self, entry: RingKey<K>) {
+        if ring_order(&entry, &self.first).is_lt() { self.first = entry; }
+        if ring_order(&entry, &self.last).is_gt() { self.last = entry; }
+        match ring_order(&entry, &self.own) {
+            std::cmp::Ordering::Less if self.before.is_none_or(|found| ring_order(&entry, &found).is_gt()) => self.before = Some(entry),
+            std::cmp::Ordering::Greater if self.after.is_none_or(|found| ring_order(&entry, &found).is_lt()) => self.after = Some(entry),
+            _ => {}
+        }
+    }
+
+    fn ends(&self) -> (RingKey<K>, RingKey<K>) {
+        (self.after.unwrap_or(self.first), self.before.unwrap_or(self.last))
+    }
+}
+
+#[cfg(test)]
+fn ring_neighbours<'a>(own: RingKey<&'a str>, members: impl Iterator<Item = RingKey<&'a str>>) -> (RingKey<&'a str>, RingKey<&'a str>) {
+    let mut ring = Ring::new(own);
+    for entry in members { ring.push(entry); }
+    ring.ends()
+}
+
+/// 🧮️ Accumulates one node member at a time in stable wall and endpoint order.
+pub(crate) struct NodeTrim<K> {
+    own: (K, Tip),
+    ring: Ring<K>,
+    through: (bool, K, Tip),
+    extend: Trim,
+    limit: f64,
+}
+
+impl<K: Ord + Copy> NodeTrim<K> {
+    pub(crate) fn new(key: K, band: &Band, tip: Tip) -> Self {
+        let preference = band.preference(tip);
+        let outward = band.outward(tip);
+        Self {
+            own: (key, tip),
+            ring: Ring::new((outward.y.atan2(outward.x), key, tip)),
+            through: (preference == Some(EndJoin::Butt), key, tip),
+            extend: band.square(tip),
+            limit: if preference == Some(EndJoin::Miter) { f64::INFINITY } else { MITER_LIMIT },
+        }
+    }
+
+    pub(crate) fn push(&mut self, me: &Band, key: K, member: &Band, tip: Tip) {
+        let preference = member.preference(tip);
+        let butts = preference == Some(EndJoin::Butt);
+        self.through = self.through.min((butts, key, tip));
+        if preference == Some(EndJoin::Miter) {
+            self.limit = f64::INFINITY;
+        }
+        if butts {
+            let square = me.square(self.own.1);
+            let node = me.tip(self.own.1);
+            let back = -me.outward(self.own.1);
+            for (side, base, current) in [(Side::Left, square.left, &mut self.extend.left), (Side::Right, square.right, &mut self.extend.right)] {
+                let Some(face) = me.face(side) else { continue };
+                for far in [Side::Left, Side::Right].into_iter().filter_map(|side| member.face(side)) {
+                    let Some(point) = nearest_intersection(&face, &far, Extent::Unbounded, node) else { continue };
+                    let reach = (point - base).dot(back);
+                    if (point - node).hypot() <= MITER_LIMIT * me.thickness() + JOIN_TOLERANCE
+                        && reach > JOIN_TOLERANCE && !reach.total_cmp(&(*current - base).dot(back)).is_lt()
+                    {
+                        *current = point;
+                    }
+                }
+            }
+        } else {
+            let outward = member.outward(tip);
+            self.ring.push((outward.y.atan2(outward.x), key, tip));
+        }
+    }
+
+    pub(crate) fn finish(&self, me: &Band, band: impl Fn(K) -> Option<Band>) -> Option<Trim> {
+        let tip = self.own.1;
+        let (_, through, end) = self.through;
+        if (through, end) != self.own && me.preference(tip) == Some(EndJoin::Butt) {
+            let through = band(through)?;
+            let tangent = through.axis.tangent_at(if end == Tip::Start { 0.0 } else { 1.0 });
+            return Some(butt_trim(me, &through, tip, through.tip(end), tangent));
+        }
+        let (ccw, cw) = self.ring.ends();
+        if (ccw.1, ccw.2) == self.own {
+            return Some(self.extend);
+        }
+        let node = me.tip(tip);
+        let ours_ccw = Side::counter_clockwise_of(tip);
+        let at_ccw = miter(me, ours_ccw, &band(ccw.1)?, Side::counter_clockwise_of(ccw.2).other(), node, self.limit);
+        let at_cw = miter(me, ours_ccw.other(), &band(cw.1)?, Side::counter_clockwise_of(cw.2), node, self.limit);
+        let (left, right) = if tip == Tip::Start { (at_ccw, at_cw) } else { (at_cw, at_ccw) };
+        let square = me.square(tip);
+        Some(Trim { left: left.unwrap_or(square.left), right: right.unwrap_or(square.right), cut: None })
+    }
+}
+

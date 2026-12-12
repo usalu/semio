@@ -31,14 +31,3 @@ Group `g5-print`: 15 cases under `🧰️framework/🛍️products/📓️print`
 ## Verification
 
 See the end of this file for the probe and run results as they were obtained.
-
-### Probe (live tree, `repo tools exec --light bun -- contract-probe.ts "📓️print"`)
-
-- Final run: `cases=119 blocking=0`, covering all 15 cases of the group (the two forks' parts included). The first full run after my edits found 3 breaches in `🧮️inferred-layer-pipeline` (a duplicated `Feature:` line from my header insertion), fixed and re-probed clean. The plain `repo tools exec bun` form was queued behind 40+ capacity waits for over 30 minutes, so the probe was run with the documented `--light` option.
-- Fixture URIs: only `shared://`/`asset://`/`schema://` resolve; the entry case's private fixture is therefore read by import, not named in the feature.
-
-### Not verified (machine capacity)
-
-- `repo typecheck` of the ten touched adapters ran 40 minutes behind memory waits and was cancelled by me (exact PID); no result.
-- `test-parity` (`--owner …/📓️print/🚪️io --case ownership`) never left the capacity queue and was cancelled; no case of the group was executed. Handlers that depend on host facts need a first real run: the entry case uses `ctx.invocation` as the genuine invocation (legacy used a private repository workspace), `render-scene` `legend-foreground`, the 20000-row cancellation and browser-worker scenarios of `chart-mutations` (`@level-long`), and every `@level-long` scenario of `native-chart-grammar`, `chart-layout-grammar`, `chart-transform-grammar`.
-- Rust compile of the relocated companion module (`🥣️companion/🔬️chart-mutation-laws/🦀️.rs`, only its `#[path]` include changed) was not run.

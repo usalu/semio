@@ -1,0 +1,411 @@
+{
+ "_comment": "Nine cargos of one build directory: a parent that holds the locks waits for the memory of its own growth, eight others book 2000 MB each at 300 MB observed and cannot run before the parent ends.",
+ "nowMs": 1000000000,
+ "totalMegabytes": 32768,
+ "availableMegabytes": 17000,
+ "growthMegabytes": 4974,
+ "cases": [
+  {
+   "name": "a growth stalled for 5 minutes is served from the observed memory of eight blocked holders",
+   "waitedSeconds": 300,
+   "growth": true,
+   "parent": {
+    "reserved": 1500,
+    "observed": 1500,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    }
+   ],
+   "expected": {
+    "verdict": "admit",
+    "lent": [
+     "holder0xxxx",
+     "holder1xxxx",
+     "holder2xxxx",
+     "holder3xxxx",
+     "holder4xxxx",
+     "holder5xxxx",
+     "holder6xxxx",
+     "holder7xxxx"
+    ]
+   }
+  },
+  {
+   "name": "a growth that waited 1 minute is not stalled yet and waits",
+   "waitedSeconds": 60,
+   "growth": true,
+   "parent": {
+    "reserved": 1500,
+    "observed": 1500,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    }
+   ],
+   "expected": {
+    "verdict": "wait",
+    "lent": []
+   }
+  },
+  {
+   "name": "holders that run a tree (1500 of 2000 MB) are not blocked: nothing is lent",
+   "waitedSeconds": 300,
+   "growth": true,
+   "parent": {
+    "reserved": 1500,
+    "observed": 1500,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    },
+    {
+     "reserved": 2000,
+     "observed": 1500,
+     "unitPeak": 1900,
+     "lowSeconds": null
+    }
+   ],
+   "expected": {
+    "verdict": "admit",
+    "lent": []
+   }
+  },
+  {
+   "name": "holders that are low for 1 minute only are not blocked yet",
+   "waitedSeconds": 300,
+   "growth": true,
+   "parent": {
+    "reserved": 1500,
+    "observed": 1500,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 60
+    }
+   ],
+   "expected": {
+    "verdict": "wait",
+    "lent": []
+   }
+  },
+  {
+   "name": "a plain request of the same size is not a growth and waits",
+   "waitedSeconds": 300,
+   "growth": false,
+   "parent": {
+    "reserved": 1500,
+    "observed": 1500,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    }
+   ],
+   "expected": {
+    "verdict": "wait",
+    "lent": []
+   }
+  },
+  {
+   "name": "the parent that holds the lock is never lent, even when it observes little",
+   "waitedSeconds": 300,
+   "growth": true,
+   "parent": {
+    "reserved": 1500,
+    "observed": 200,
+    "lowSeconds": 1800
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 1800
+    }
+   ],
+   "expected": {
+    "verdict": "admit",
+    "lent": [
+     "holder0xxxx",
+     "holder1xxxx",
+     "holder2xxxx",
+     "holder3xxxx",
+     "holder4xxxx",
+     "holder5xxxx",
+     "holder6xxxx",
+     "holder7xxxx"
+    ]
+   }
+  }
+ ]
+}

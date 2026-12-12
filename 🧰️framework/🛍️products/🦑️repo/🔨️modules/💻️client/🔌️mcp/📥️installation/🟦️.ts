@@ -45,7 +45,7 @@ export async function probeNativeRepoToolDispatchV1(program:string,root:string,e
  checkResourceLeaseControl(control);
  checkScriptInvocation(invocation);
  if(result.signal!==null)throw Error(`Repository tool dispatch stopped by ${result.signal} / Repo-Werkzeugaufruf durch ${result.signal} beendet`);
- if(result.status!==0){const cause=result.stderr.split(/\r?\n/u).find(line=>line.trim()!=="")?.trim().slice(0,240);throw Error(`Repository tool dispatch exited with ${result.status} / Repo-Werkzeugaufruf endete mit ${result.status}${cause===undefined?"":`: ${cause}`}`);}
+ if(result.status!==0)throw Error(`Repository tool dispatch exited with ${result.status} / Repo-Werkzeugaufruf endete mit ${result.status}`);
  if(result.stdout!==challenge)throw Error("Repository tool dispatch produced an incorrect response / Repo-Werkzeugaufruf hat eine falsche Antwort geliefert");
 }
 
@@ -78,17 +78,7 @@ export class InstallScript extends BundleScript {
   await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
   const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest);
   console.log(`[repo] Installed native repository command: ${plan.executable} dispatching to generation ${active.generation} (${active.frontend}) at ${active.path}`);
-  const [{requireGreenPublicationV1},{fleetFetchContextV1}]=await Promise.all([import("../🔨️build/🟢️green/🟦️.ts"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts")]);
-  await requireGreenPublicationV1({binary:source,context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
-  await startGraphServiceAfterInstallV1(run,environment,line=>console.log(line));
  }
-}
-
-/** 🏡️ Leaves the graph service of this host running once an install has landed, so the first `repo run` after it never pays a cold start (the service of a replaced generation stops itself when its implementation is replaced, and nothing else starts the next one). A failure never fails the install; it is said in both languages.
- * @see ../../../../📚️library/🏗️build/🏡️resident */
-export async function startGraphServiceAfterInstallV1(run:(program:string,args:string[],env:NodeJS.ProcessEnv)=>Promise<void>,environment:NodeJS.ProcessEnv,say:(line:string)=>void):Promise<boolean>{
- try{await run("repo",["service","host","start"],environment);say("[repo] The graph service of this host is running / Der Graphdienst dieses Rechners läuft");return true;}
- catch(error){const reason=String((error as Error)?.message??error).slice(0,200);say(`[repo] The graph service could not be started after the install (${reason}); the first repo run starts it / Der Graphdienst konnte nach der Installation nicht gestartet werden (${reason}); der erste repo-Aufruf startet ihn`);return false;}
 }
 
 /** 🔗️Invokes the native installer with the existing authenticated root invocation. */

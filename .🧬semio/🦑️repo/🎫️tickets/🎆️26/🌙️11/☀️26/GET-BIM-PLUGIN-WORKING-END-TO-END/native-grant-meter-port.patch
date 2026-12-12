@@ -1,0 +1,22 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/👁️meter/🦀️.rs
+@@ -0,0 +1,19 @@
++//! 🌳️ A complete process-tree observation for a single birth-checked owner.
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub struct TreeIdentity { pub pid: u64, pub start_ms: u64, pub boot_at_ms: u64 }
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub struct TreeObservation { pub before: TreeIdentity, pub after: TreeIdentity, pub complete: bool, pub megabytes: Option<u64> }
++
++/// 🛂️ Accepts only a complete measurement of the same original owner.
++pub fn observed_megabytes(expected: TreeIdentity, sample: TreeObservation, cancelled: bool) -> Option<u64> {
++    const MAX_SAFE: u64 = (1 << 53) - 1;
++    if cancelled || !sample.complete || expected.pid == 0 || expected.start_ms == 0 || expected.boot_at_ms == 0 || sample.before != expected || sample.after != expected { return None; }
++    sample.megabytes.filter(|value| *value <= MAX_SAFE)
++}
++
++/// 🌐️ A platform implementation must report incomplete or inaccessible trees as unavailable.
++pub trait OwnedTreeMeter {
++    fn observe(&self, owner: TreeIdentity, cancelled: &dyn Fn() -> bool) -> Option<TreeObservation>;
++}

@@ -1,0 +1,11 @@
+# Shared-source reversion at 19:22 UTC
+
+The live checkout changed a set of previously verified files between 19:22:22 and 19:22:32 UTC. The six sampler consumers again imported the retired `hostAvailableOrFreeBytesV1` export. The batch also affected the scoped relayout bootstrap, Cargo observer, shard retention guard, uploader working-directory fix, and six browser pins.
+
+Fresh before-state evidence is in managed runs `20261210T192417551Z-56656-hizqvx` and `20261210T192544493Z-57290-7y0gha`. The initial repair check deliberately refused to apply the earlier whole-file postimage of the walk farm because the newer file also contains unrelated child cleanup and environment-precedence changes. Scoped repair `20261210T192501703Z-56955-z0gcgt` restored the six sampler call sites and preserved those walk-farm changes. Five postimages match the earlier verified bytes. The walk-farm correction changes only the retired sampler reference and validates its newer exact postimage.
+
+Three first-party implementations were restored under exact before and after fingerprints from the already verified task snapshot `ca80c03d2bd5`: the Cargo-workspace observation gate, Rust home/shard retirement guard, and Cargo uploader host working-directory fix. The comparison found only the previously verified repair differences. This restoration exited successfully in `20261210T192631070Z-57729-virqcn`. The shard owner callback and browser/relayout pins were independently assigned for re-verification before any live action.
+
+A governed exact query `20261210T192633410Z-57756-cnwg3c` searched the six known caller paths and full stale hashes for 19:22–19:23 UTC in the newest six complete server and g1-m15 journal segments. It found zero exact matches. Those segment names did not advance since the previous audit, so the sampled publication may lack the event window. This does not identify a writer or establish that a daemon restart caused the batch.
+
+A durable correction needs the actual replica delivery receipt, origin identity, sequence and exact path digests for every applied batch. Sealed command owners should verify the captured provider and guard postimages before any expanded resource operation. [Previous progress and daemon receipts](bim-progress-1834.md) · [Retirement and relayout tracking](stdio-final-archive-storage-1908.md)

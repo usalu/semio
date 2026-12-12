@@ -49,8 +49,7 @@ pub use semio_os_store_composition::{ChildDispatch, ChildGenesis, CompositionCoo
 pub use semio_framework_composition_admission::{ChildRestoreProjection, ChildRestoreProjectionError};
 pub use semio_os_store_engine_core::lifted_store::{CommandReceipt, HistoryColumn};
 pub use semio_os_store_space_schema::space_history_mutations::{CommitSpaceCheckpoint, CreateSpaceAlternative, RemoveSpaceAlternative, RemoveSpaceCheckpoint, SetActiveSpaceAlternative, SpaceHistoryMutation, SwitchSpaceAlternative};
-pub use semio_os_store_codec_registry::{ComponentDocumentCodec, DialectMigration, DialectMigrationError, DialectMigrationRegistryError, document_codec, document_kind_codec, DocumentCodecRegistryError, DocumentKindCodec, migrate_document, preflight_dialect_migrations, preflight_document_codecs, register_component_document_codec, register_dialect_migrations, register_document_codec, same_dialect_migration, same_document_codec};
-pub use semio_os_store_text_io::ArtifactCodecApplyFuture;
+pub use semio_os_store_codec_registry::{ComponentDocumentCodec, DialectMigration, DialectMigrationError, DialectMigrationRegistryError, document_codec, document_kind_codec, DocumentCodecRegistryError, DocumentKindCodec, migrate_document, preflight_dialect_migrations, preflight_document_codecs, register_component_document_codec, register_dialect_migrations, register_document_codec};
 pub use semio_os_store_config::lifted_store::{ConfigRecord as _, create_config_envelope};
 pub use semio_os_store_config::retained_config_hydration::{ConfigStoreHydrationStep, RetainedConfigStoreHydration};
 pub use serde::{Deserialize, Serialize};

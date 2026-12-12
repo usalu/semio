@@ -121,7 +121,7 @@ async fn an_unaddressed_pointer_event_faults() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn canvas_pointer_move_requests_hover_and_pointer_up_refreshes_the_window() {
+async fn canvas_pointer_move_requests_hover_and_an_untracked_pointer_up_is_a_no_op() {
     let doc = demo();
     let history = HistoryView::empty();
     let view = ArtifactView::new(&*doc, &history);
@@ -135,11 +135,11 @@ async fn canvas_pointer_move_requests_hover_and_pointer_up_refreshes_the_window(
     assert!(args.get("targets").and_then(semio_framework_value::DslValue::as_str).is_some_and(|raw| raw == canonical("n2")));
 
     let released = canvas_pointer_up::handle_window(
-        &canvas_pointer_up::CanvasPointerUp { x, y, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, shift: false, ctrl: false, meta: false, alt: false, cancelled: false },
+        &canvas_pointer_up::CanvasPointerUp { x, y, width: CANVAS_WIDTH, height: CANVAS_HEIGHT, shift: false, ctrl: false, meta: false, alt: false, cancelled: false, path: Vec::new() },
         &view,
         &cfg,
         &addressed(model_window::WINDOW_KIND_ID),
     )
     .expect("release");
-    assert!(matches!(released.ui_scope, UiDirtyScope::Partial { .. }), "a release clears any in-flight marquee overlay");
+    assert!(released.effects.is_empty() && matches!(released.ui_scope, UiDirtyScope::None), "a release that tracks no gesture is a no-op: the press already selected");
 }

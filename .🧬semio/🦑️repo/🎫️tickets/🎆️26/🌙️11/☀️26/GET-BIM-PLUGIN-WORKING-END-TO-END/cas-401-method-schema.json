@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["operation","method","namespace","status"],"properties":{"operation":{"enum":["has","read","stream","write","readActionResult","writeActionResult"]},"method":{"enum":["HEAD","GET","PUT"]},"namespace":{"enum":["cas","ac"]},"status":{"type":"integer","minimum":400,"maximum":599}}}}

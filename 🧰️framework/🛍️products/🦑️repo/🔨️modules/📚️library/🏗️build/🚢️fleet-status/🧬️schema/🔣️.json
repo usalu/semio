@@ -95,24 +95,6 @@
       "exec.decline.no-idle-machine",
       "exec.decline.queue-timeout",
       "exec.decline.incomplete-inputs",
-      "exec.decline.no-endpoint",
-      "exec.decline.no-credential",
-      "exec.decline.inputs-too-large",
-      "exec.decline.unreadable-input",
-      "exec.decline.no-compatible-worker",
-      "exec.decline.toolchain-missing",
-      "exec.decline.path-dependent-output",
-      "exec.decline.remote-failed-local-redo",
-      "exec.decline.crate-type",
-      "exec.decline.source-kind",
-      "exec.decline.final-wait",
-      "exec.decline.beyond-host-local",
-      "exec.decline.deadline",
-      "exec.decline.silent",
-      "exec.decline.requeue",
-      "exec.decline.operation-lost",
-      "exec.decline.breaker-open",
-      "exec.decline.unreadable-result",
       "exec.decline.other",
       "cache.remote.ac.hit",
       "cache.remote.ac.miss",
@@ -124,16 +106,7 @@
       "cache.remote.nx.hit",
       "cache.remote.nx.miss",
       "cache.remote.nx.put",
-      "cache.remote.refused",
-      "cache.refused.unauthorized",
-      "cache.refused.forbidden",
-      "cache.refused.throttled",
-      "cache.refused.busy",
-      "cache.refused.full",
-      "cache.refused.gateway",
-      "cache.refused.timeout",
-      "cache.refused.unreachable",
-      "cache.refused.other"
+      "cache.remote.refused"
      ]
     },
     "digestCharacters": 12,
@@ -162,15 +135,6 @@
       "exec.refused",
       "warden.cancelled",
       "cache.remote.refused",
-      "cache.refused.unauthorized",
-      "cache.refused.forbidden",
-      "cache.refused.throttled",
-      "cache.refused.busy",
-      "cache.refused.full",
-      "cache.refused.gateway",
-      "cache.refused.timeout",
-      "cache.refused.unreachable",
-      "cache.refused.other",
       "exec.decline.infrastructure",
       "exec.decline.pin-failed",
       "exec.decline.not-portable",
@@ -948,8 +912,8 @@
      "de": "Worker: {ready} bereit, {working} arbeiten, {idle} untätig, {silent} still, {offline} offline, {absent} ohne Eintrag"
     },
     "workers.row": {
-     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}{fault}",
-     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}{fault}"
+     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}",
+     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}"
     },
     "workers.recent": {
      "en": ", last {hours} h in this stage: {parts} ({duration} run)",
@@ -1009,10 +973,6 @@
     "workers.refusal": {
      "en": ", {reason}",
      "de": ", {reason}"
-    },
-    "workers.fault": {
-     "en": ", first error: {fault}",
-     "de": ", erster Fehler: {fault}"
     },
     "workers.state.absent": {
      "en": "no record",
@@ -1169,7 +1129,6 @@
     "summary.lease": {"en": "  {resource}: {holders} holder(s), {waiters} waiting, longest {longest}", "de": "  {resource}: {holders} Halter, {waiters} wartend, längste {longest}"},
     "summary.keys": {"en": "  unit keys: {differing} of {units} compared unit(s) differ between {origins} origins, {dependent} on identical source", "de": "  Einheitenschlüssel: {differing} von {units} verglichenen Einheiten weichen zwischen {origins} Origins ab, {dependent} bei gleicher Quelle"},
     "summary.machine": {"en": "  {origin}: worker {worker}, pressure {pressure}{headroom}{why}{code}", "de": "  {origin}: Worker {worker}, Druck {pressure}{headroom}{why}{code}"},
-    "summary.fault": {"en": "first error: {fault}", "de": "erster Fehler: {fault}"},
     "summary.worker": {"en": "  {origin}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}{detail}", "de": "  {origin}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}{detail}"},
     "summary.tree": {"en": "tree {verdict}", "de": "Baum {verdict}"},
     "summary.collect": {"en": "last collection {age} ago freed {freed}", "de": "letzte Bereinigung vor {age} gab {freed} frei"},
@@ -4465,7 +4424,6 @@
          "liveness",
          "origin",
          "recordAgeSeconds",
-         "fault",
          "refusal",
          "stage",
          "stageCount",
@@ -4517,12 +4475,6 @@
           ]
          },
          "refusal": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "fault": {
           "type": [
            "string",
            "null"
@@ -5323,7 +5275,7 @@
   "WorkerRow": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal", "fault"],
+   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal"],
    "properties": {
     "origin": {"type": "string"},
     "platform": {"type": ["string", "null"]},
@@ -5336,7 +5288,6 @@
     "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
-    "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
     "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
@@ -5414,7 +5365,7 @@
   "WorkerReportRow": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal", "fault", "memory"],
+   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal", "memory"],
    "properties": {
     "origin": {"type": "string"},
     "platform": {"type": ["string", "null"]},
@@ -5427,7 +5378,6 @@
     "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
-    "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
     "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},

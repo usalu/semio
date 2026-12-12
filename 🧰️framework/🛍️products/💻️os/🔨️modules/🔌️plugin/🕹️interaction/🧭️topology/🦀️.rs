@@ -479,3 +479,11 @@ mod interaction_selection_laws;
 /// other framework-reserved branches — see `dispatch_interaction_action`'s own doc comment.
 #[doc(hidden)]
 pub const INTERACTION_ACTION_IDS: [&str; 6] = [INTERACTION_SELECT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, CLEAR_SELECTION_ACTION_ID, SELECT_ALL_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID];
+
+/// 🧮️ The decoded items one inline interaction verb may carry in its arguments.
+#[doc(hidden)]
+pub const INLINE_INTERACTION_MAX_DECODED_ITEMS: usize = 4_096;
+
+/// 📏️ The bytes of authored output one inline interaction verb may publish.
+#[doc(hidden)]
+pub const INLINE_INTERACTION_MAX_OUTPUT_BYTES: usize = 65_536;

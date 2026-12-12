@@ -1,0 +1,11 @@
+# Funded Storey Ordering Stage
+
+`ifc-bcf-storey-order-stage.py` stages a real ordinal comparator in `original-storeys/🦀️.rs`, retaining only inline state and comparing one UTF-8 byte per turn. It binds the admitted source, snapshot address, operation, generation, recipient, clock/deadline and ordinal pair, and refuses cancellation or identity changes. The implementation is uncompiled and has no callsite; do not apply it. Its intent is a reusable primitive for a yielded source-plan scan, not a finished source builder.
+
+Preimage SHA-256 `9930f61491b886d322e6f50e47365a5612e3455ec4091c23998ef736d0ed0f2b`, postimage `99aab20080358eb83ebb4d95d647d5d249c81bc5fdca559828c1362570001612`, patch `🗑️generated/ifc-bcf-storey-order-draft.patch` SHA-256 `62e9a4b9be69d816c4f2c251408a818163154dc286a485b07135953b38fb2443`. Pre/post parse succeeded in run `20261210T091755766Z-85360-i4f80c`, read-only apply check in `20261210T091755768Z-85361-jlsuhl`. Seven neutral positive, negative, duplicate-level and UTF-8 vector rows agree with the separate SQLite ordering oracle in `20261210T091635151Z-67074-7gwlfd`. This is a Python behavioral model, not an execution of the staged Rust. No actual budget-denial/cancel/foreign-owner Rust test has run.
+
+The comparison reflects the real authored `stacking`: building by UTF-8 order, positive levels ascending and negative levels descending, with IDs in the same corresponding directions. `RetainedOrderedMap::get_index` performs fixed page/index accesses.
+
+This remains insufficient for materialization. A budgeted selection cursor must drive comparisons and produce parent ordinals, then admit and retire stable names, typed `ModelNode` keys, nodes and edges. The planner currently borrows `&str` and `&ModelNode`; `PagedText` cannot satisfy the contiguous string loan. The owned-key/string producer must therefore establish actual bounded allocation/continuation and receipt, or the planner must gain a byte-addressable source port. A cold `plan::build`, ordinary `String::clone`, or calling the existing unbounded comparator would not prove this. Remaining 35 graph node kinds, complete source identity, paid session replacement, node computation, actual owner and Rust tests are still required. The earlier graph-source and mounted-export stages remain incomplete.
+
+No production source was changed and no heavy build ran.

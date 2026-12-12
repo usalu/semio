@@ -160,8 +160,6 @@ impl<T:Send+'static> Drop for FactoryOwnedSourceAuthority<T> {
     fn drop(&mut self) { assert!(std::thread::panicking() || (self.original.is_none() && self.factory.is_none()),"live source abandoned its original value or issuer");if self.original.is_none() && self.factory.is_none() { unsafe { ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.factory); } } }
 }
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+
 
 

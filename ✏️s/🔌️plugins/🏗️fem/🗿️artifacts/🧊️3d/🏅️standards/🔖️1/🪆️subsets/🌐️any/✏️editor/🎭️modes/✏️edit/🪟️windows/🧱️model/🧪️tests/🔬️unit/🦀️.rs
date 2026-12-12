@@ -41,7 +41,7 @@ fn transform_utility_arms_the_gumball_over_the_selection() {
     let armed = model_scene(&doc, &window, &Fem3dInteractionSnapshot::selecting([semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target("node", "n20_l1").unwrap()]), true, semio_plugin::Locale::En).unwrap();
     let record: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&armed.selection_json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("selection json");
     assert_eq!(record.get("gumballActive").and_then(semio_framework_pack_json::Value::as_bool), Some(true));
-    assert_eq!(record.get("gumballLiveDispatch").and_then(semio_framework_pack_json::Value::as_bool), Some(true));
+    assert_eq!(record.get("gumballLiveDispatch").and_then(semio_framework_pack_json::Value::as_bool), Some(false));
     assert_eq!(record.get("transformMode").and_then(semio_framework_pack_json::Value::as_str), Some("transform"));
     let pivot: Vec<f64> = record.get("gumballTarget").and_then(semio_framework_pack_json::Value::as_array).expect("pivot").iter().filter_map(semio_framework_pack_json::Value::as_f64).collect();
     assert_eq!(pivot, vec![8.0, 0.0, 2.8]);

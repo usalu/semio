@@ -3,7 +3,7 @@
   "emoji": "🪚️",
   "status": "open",
   "description": "Get process working end to end. Plugin build fails in process/plugin/rs/lib.rs around toggle_sun_round_trips_through_runtime_and_defaults_off (corrupted WindowMeasure match arm). Fix compile errors and verify process 3d app runs via framework OS playground (dev:process:3d).",
-  "summary": "Completed Process plugin end-to-end acceptance. Sealed Cut9 Firefox acceptance passed all 19 scenarios and three World chains with 1,305 steps and zero console errors. The installed Process and Robotic packages verified against their published identities. Native macOS passed 496 Process3D unit and integration cases and all 22 documentation targets. Both native descriptor freshness checks passed after regeneration, and the installed descriptor pairs match the verified bytes. Demonstrator used a separate held source snapshot, which prevented live API edits from mixing build inputs. Strict scoped TypeScript, all 11 authored tests, and all 34 route checks passed after repository graph issues prevented the standard entry points from completing. The ticket retains the source scope, evidence, and development speed recommendations. Released the owned source holds and removed generated output, including 52 tracked legacy test outputs.",
+  "summary": "Normal managed Process3D React prototype built on macOS and served Process plus all four machine extensions. All five component, browser, descriptor and activation receipts and 201 served files matched across three checks. Playwright on installed Chrome passed 229 steps in seven scenarios with zero browser errors, including real role cancellation, archive round trips, seven Robotic operations and a native trusted World timeline drop. Fixed relocated store receipts, descriptor origin recovery, Cargo snapshot inputs and intermediate path lengths, staged link exclusion and role handoff settlement. The ticket records verified source and artifact identities, scoped regression evidence and ranked development-speed changes. Linux and Windows fleet execution was unavailable.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2290"
   },
@@ -28,7 +28,7 @@
     {
       "kind": "ticket.close",
       "date": "2026-12-03 02:30:18",
-      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "author": "Ueli Saluz <ueli@semio-tech.com>",
       "system": "mac",
       "client": "claude-code",
       "checkpoint": "ee3a328d0bc5560752ef483d92e678b37c1338c7",
@@ -3327,11 +3327,321 @@
     {
       "kind": "ticket.reopen",
       "date": "2026-12-03 02:57:08",
-      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "author": "Ueli Saluz <ueli@semio-tech.com>",
       "system": "mac",
       "client": "codex",
       "checkpoint": "ee3a328d0bc5560752ef483d92e678b37c1338c7",
       "prompt": "Verify and complete the full authored Process feature surface on the current tree, including coverage and acceptance gaps beyond the prior release checkpoint."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-06 05:26:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Normal managed Process3D React prototype built on macOS and served Process plus all four machine extensions. All five component, browser, descriptor and activation receipts and 201 served files matched across three checks. Playwright on installed Chrome passed 229 steps in seven scenarios with zero browser errors, including real role cancellation, archive round trips, seven Robotic operations and a native trusted World timeline drop. Fixed relocated store receipts, descriptor origin recovery, Cargo snapshot inputs and intermediate path lengths, staged link exclusion and role handoff settlement. The ticket records verified source and artifact identities, scoped regression evidence and ranked development-speed changes. Linux and Windows fleet execution was unavailable.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/canonical-dev-cold-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/cargo-snapshot-inputs-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-input.cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-input.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-input.test.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-input.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-world-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/chrome-world.cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/dependency-binding-stage-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/describe-compiler-parallelism-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/describe-emitter-cache-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/descriptor-origin-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/fresh-process-closure-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-chrome-fresh-boot.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-compiler-path-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-concrete-role-cancel-load.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-concrete-role-during-load.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-concrete-role-law.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-dev-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-development-speed-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-e2e-coordination-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-e2e-result-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-progress-2026-12-06-0244.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-prototype-codegen-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/retained-browser-cache-move.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/run-fresh-process-chrome.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/run-process-candidate-cold.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/runtime-publication-audit-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/typescript-native-storage-2026-12-06.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/verify-fresh-process-closure.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/verify-fresh-process-publication.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/verify-process-chrome.ts"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🎚️rig.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🧭️projection.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/🎒️document/⏳️cursor/🧪️tests/🎒️document.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/🎒️document/⏳️cursor/🧪️tests/🎟️fixture.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/🎒️document/⏳️cursor/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/👁️observed-tree/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/dependency-binding-stage.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/dependency-binding-stage.test.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/scoped-hold.test.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/👁️existing/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📚️witness/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📸️observation/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🔌️operations/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📥️release/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🧪️tests/🧫️fixtures/🧬️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🧪️tests/🧫️fixtures/🪞️relocated.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏳️document-load-gate/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏳️document-load-gate/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/📋️project.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🥾️prerequisite/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🥾️prerequisite/🧪️tests/🧾️foreign/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧪️tests/🪞️receipt/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧪️tests/🪞️receipt/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🔣️cargo-inputs.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/☁️fleet-content/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/☁️fleet-content/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧬️schema/🔣️.json"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-06 16:33:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "summary": "Reopened (repo MCP disconnected; manual fallback) to complete the extension mechanism: localized, constraint-rich, preview-rich machine catalogs across concrete, metal, robotic and wood, plus end-to-end verification."
     }
   ]
 }

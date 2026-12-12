@@ -45,7 +45,7 @@ export interface CacheImagePortsV1{
 
 /** 🖼️ The free bytes the host volume must keep, derived from the volume itself (the larger of the machine budget's reserve and the volume-scaled host floor of the image shard protocol, so the collection starts at the same free space at which a lane image is refused), so a 256 GB worker is judged by its disk and never by a number made for a larger one. Pure.
  * @see ../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts */
-export const cacheImageReserveBytesV1=(totalBytes:number):number=>Math.max(machineHostReserveV1(machinePolicyV1(),totalBytes),nativeImageHostFloorBytesV1(totalBytes),Math.min(I.floorBytes,Math.floor(totalBytes*I.floorShareOfVolume)));
+export const cacheImageReserveBytesV1=(totalBytes:number):number=>Math.max(machineHostReserveV1(machinePolicyV1(),totalBytes),nativeImageHostFloorBytesV1(totalBytes));
 
 /** 🖼️ How many host bytes the host volume lacks to its reserve: nothing at or above it. Pure. */
 export const cacheImageMissingBytesV1=(volume:Readonly<{freeBytes:number;totalBytes:number}>):number=>Math.max(0,cacheImageReserveBytesV1(volume.totalBytes)-volume.freeBytes);
@@ -62,7 +62,6 @@ export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,i
  if(input.dryRun)return{bytes:oversize.reduce((sum,row)=>sum+row.bytes,0),items};
  const repo=ports.repo();
  if(repo===undefined)throw Error("no repo binary on this worker / kein repo-Programm auf diesem Worker");
- input.report(fleetCollectBothV1("item.cache-images-inventory",{images:items.map(row=>`${row.path} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-"}));
  const startedAt=Date.now(),done=await ports.start(repo,I.arguments,{...input.environment,SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:"en"},input.signal);
  input.report(done.tail);
  if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${done.tail.slice(-300)}`);

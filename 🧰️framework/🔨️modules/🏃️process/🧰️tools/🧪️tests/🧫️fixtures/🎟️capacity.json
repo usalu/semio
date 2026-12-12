@@ -209,39 +209,6 @@
       ],
       "operation": "cargo",
       "kind": "build"
-    },
-    {
-      "command": "cargo",
-      "arguments": [
-        "metadata",
-        "--format-version=1",
-        "--no-deps",
-        "--offline",
-        "--locked"
-      ],
-      "operation": "tool-query",
-      "kind": "script",
-      "lightExempt": true
-    },
-    {
-      "command": "cargo",
-      "arguments": [
-        "locate-project",
-        "--workspace"
-      ],
-      "operation": "tool-query",
-      "kind": "script",
-      "lightExempt": true
-    },
-    {
-      "command": "cargo",
-      "arguments": [
-        "pkgid",
-        "serde"
-      ],
-      "operation": "tool-query",
-      "kind": "script",
-      "lightExempt": true
     }
   ]
 }

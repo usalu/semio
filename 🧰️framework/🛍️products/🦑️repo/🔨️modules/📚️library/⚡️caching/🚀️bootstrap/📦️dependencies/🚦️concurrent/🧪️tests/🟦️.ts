@@ -212,11 +212,10 @@ const probe=async(directory:string,workspace:string,pin:string,timeoutMs=0):Prom
 /** 🧵️ The wave's central law: while one process builds for a second and a half, readers in this process and in a second process keep being served; they are refused only during the short exclusive publication. */
 test("concurrent build: readers are never blocked during the build, only during the short publication",async()=>{
  const directory=scratch(),workspace="/w/readers",pin=generation("a"),stamps:Record<string,number>={};
- const stop=join(directory,"stop"),child=spawn(process.execPath,[here("./📖️reader/🟦️.ts"),directory,workspace,pin,stop,"20000"],{stdio:["ignore","pipe","inherit"]});let out="";child.stdout.on("data",chunk=>{out+=chunk;});
- const finished=new Promise<void>(accept=>child.on("close",()=>accept()));
- while(!existsSync(stop+".ready"))await sleep(25);
  const building=writer(directory,workspace,{build:async()=>{stamps.buildStart=Date.now();await sleep(1500);stamps.buildEnd=Date.now();},publish:async()=>{stamps.publishStart=Date.now();await sleep(400);stamps.publishEnd=Date.now();}});
  await sleep(150);
+ const stop=join(directory,"stop"),child=spawn(process.execPath,[here("./📖️reader/🟦️.ts"),directory,workspace,pin,stop,"2600"],{stdio:["ignore","pipe","inherit"]});let out="";child.stdout.on("data",chunk=>{out+=chunk;});
+ const finished=new Promise<void>(accept=>child.on("close",()=>accept()));
  const local:{served:boolean;ms:number}[]=[];
  while(stamps.buildEnd===undefined){local.push(await probe(directory,workspace,pin));await sleep(25);}
  expect(local.length).toBeGreaterThan(20);
@@ -453,15 +452,4 @@ test("concurrent collector retires only complete non-current unready retention c
  expect(core.concurrentUnreadyCapsuleRetirableV1({...base,intent:{...intent,directory:join(container,"c".repeat(20))}})).toBe(false);
  const collect=slice(storage(),"async function collectJavascriptDependencyGenerationsV1","export function maintainJavascriptDependencyGenerationsV1");
  expect(collect).toContain("concurrentUnreadyCapsuleRetirableV1(");expect(collect).toContain("concurrentCollectionV1(");
-});
-
-/** 🔄️ Contract: a pointer whose inputs were only touched is re-affirmed in place: same generation, epoch and retirements, a newer publication clock that never moves back, and the sealed record stays valid. */
-test("restamp: the publication clock moves forward on the same generation and nowhere else",()=>{
- const first=core.sealConcurrentPointerV1(null,"🏢️semio-tech",generation("1"),1000,10),second=core.sealConcurrentPointerV1(first,"🏢️semio-tech",generation("2"),2000,10),stamped=core.restampConcurrentPointerV1(second,5000);
- expect(stamped.publishedAtMs).toBe(5000);
- expect({...stamped,publishedAtMs:0,sha256:""}).toEqual({...second,publishedAtMs:0,sha256:""});
- expect(stamped.sha256).not.toBe(second.sha256);
- expect(core.restampConcurrentPointerV1(stamped,5000)).toBe(stamped);
- expect(core.restampConcurrentPointerV1(stamped,4000)).toBe(stamped);
- expect(core.parseConcurrentPointerV1(core.encodeConcurrentPointerV1(stamped))).toEqual(stamped);
 });

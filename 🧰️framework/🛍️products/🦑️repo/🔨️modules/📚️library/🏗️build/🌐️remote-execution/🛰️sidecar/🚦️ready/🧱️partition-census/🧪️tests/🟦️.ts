@@ -6,6 +6,7 @@ import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"n
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{PARTITION_CENSUS_POLICY_V1 as policy,createPartitionCensusMirrorV1,partitionCensusV1}from"../🟦️.ts";
+import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const build=():string=>{
  const root=mkdtempSync(join(tmpdir(),"partition-census-")),put=(path:string,size:number)=>{mkdirSync(join(root,path,".."),{recursive:true});writeFileSync(join(root,path),Buffer.alloc(size,1));};
@@ -68,6 +69,7 @@ test("a holder is named down to the ticket folder, not only two levels below the
 test("the mirror publishes a valid record after the first delay, not again before the interval, and never without a store",async()=>{
  const root=build(),store=mkdtempSync(join(tmpdir(),"partition-store-"));
  try{
+  await storeGateV1.settle(store);
   let at=1_000_000;const mirror=createPartitionCensusMirrorV1({root,store,origin:"g1-test",now:()=>at}),file=join(store,"v1","origins","g1-test",policy.fileName);
   expect(await mirror.tick()).toBe(false);expect(existsSync(file)).toBe(false);
   at+=policy.firstDelayMilliseconds;

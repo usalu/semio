@@ -490,3 +490,73 @@ fn holder_lends_while_its_whole_tree_waits_and_resumes_when_a_process_runs_again
     child.wait().unwrap();
     assert!(receipt.retire(&policy).unwrap());
 }
+
+fn owned_sample(pid: u64) -> Option<HolderSample> {
+    let owner = semio_framework_process_identity::observe(pid)?;
+    Some(HolderSample { pid: owner.pid, start_ms: owner.start_ms, boot_at_ms: owner.boot_at_ms, now_ms: owner.now_ms, observed_megabytes: None })
+}
+
+static CPU_USED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+fn cpu_idle() -> Option<u64> { Some(1_000) }
+fn cpu_working() -> Option<u64> { Some(CPU_USED.fetch_add(10_000_000, std::sync::atomic::Ordering::SeqCst)) }
+fn no_children() -> Option<super::super::holder_lend::Children> { Some(Default::default()) }
+fn one_child() -> Option<super::super::holder_lend::Children> { Some([(u64::from(std::process::id()), vec![1])].into()) }
+
+fn idle_release(cpu: fn() -> Option<u64>, released: &std::sync::Arc<Mutex<Vec<Value>>>) -> IdleRelease {
+    let build: Value = serde_json::from_str(include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+    let policy = build["hostCapacity"].clone();
+    let idle = &policy["memory"]["idle"];
+    let seen = released.clone();
+    IdleRelease {
+        observed_basis_points: idle["observedBasisPoints"].as_u64().unwrap(), release_basis_points: idle["releaseBasisPoints"].as_u64().unwrap(),
+        busy_basis_points: idle["ownBusyBasisPoints"].as_u64().unwrap_or(1000),
+        reclaimable: std::sync::Arc::new(move |row, now| semio_framework_capacity_decision::reclaim(&policy, row, now, true) == Some("idle")),
+        released: std::sync::Arc::new(move |row, _| seen.lock().unwrap().push(row.clone())), cpu,
+    }
+}
+
+#[test]
+fn the_holder_releases_an_orphaned_empty_grant_at_its_heartbeat_exactly_when_the_ledger_would_reclaim_it() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/♻️reclaim/🔣️.json")).unwrap();
+    let scratch = Scratch::new("idle-release");
+    let owner = owned_sample(u64::from(std::process::id())).unwrap();
+    for (index, row) in fixture["cases"].as_array().unwrap().iter().enumerate().filter(|(_, row)| row["alive"] == true && row.get("lentAgeMilliseconds").is_none()) {
+        let table: fn() -> Option<super::super::holder_lend::Children> = if row["childlessAgeMilliseconds"].is_null() { one_child } else { no_children };
+        for (name, cpu, wanted) in [("idle", cpu_idle as fn() -> Option<u64>, row["expected"] == "idle"), ("working", cpu_working as fn() -> Option<u64>, false)] {
+            let root = scratch.0.join(format!("{index}-{name}"));
+            LedgerTransaction::initialize(&root).unwrap();
+            let operation = row.get("operation").and_then(Value::as_str).unwrap_or("command");
+            let reserved = fixture["reservedMegabytes"].as_u64().unwrap();
+            let grant = json!({"revision":1,"id":"held-1234","operation":operation,"priority":"batch","jobs":1,"cpu":1,"reservedMegabytes":reserved,
+                "retainReservation":true,"observedMegabytes":null,"pid":owner.pid,"startMs":owner.start_ms,"bootAtMs":owner.boot_at_ms,"admittedAtMs":owner.now_ms.saturating_sub(3_600_000)});
+            let at = owner.now_ms;
+            let waiter = json!({"pid":owner.pid,"startMs":owner.start_ms,"arrivedAtMs":owner.now_ms.saturating_sub(3_600_000),"request":{"id":"held-1234","operation":operation,"priority":"batch","minimumJobs":1,"preferredJobs":1,"cpuPerJob":1,
+                "fixedMegabytes":0,"perJobMegabytes":reserved,"minimumMegabytes":reserved,"retainReservation":true}});
+            let receipt = issue(&root, &serde_json::to_vec(&waiter).unwrap(), &serde_json::to_vec(&grant).unwrap());
+            let held = row["observedMegabytes"].as_u64().unwrap();
+            if let Some(age) = row["lowAgeMilliseconds"].as_u64() {
+                let mut stats = json!({"peakMegabytes":held,"observations":1,"deviationMegabytes":0,"lowSinceMs":at - age});
+                if let Some(age) = row["childlessAgeMilliseconds"].as_u64() { stats["childlessSinceMs"] = json!(at - age); }
+                fs::write(root.join("grants").join("held-1234.stats"), serde_json::to_vec(&stats).unwrap()).unwrap();
+            }
+            let released = std::sync::Arc::new(Mutex::new(Vec::new()));
+            let policy = timing().with_process_table(table).with_idle_release(idle_release(cpu, &released));
+            let sample = move |pid: u64| owned_sample(pid).map(|sample| HolderSample { observed_megabytes: Some(held), ..sample });
+            let stop = || None::<Stop>;
+            let runtime = receipt.runtime("plan", &policy, &sample, &stop, false);
+            let mut pulse = runtime.pulse.lock().unwrap();
+            let base = pulse.checked;
+            runtime.apply(&mut pulse, base + Duration::from_millis(30), true);
+            assert!(!pulse.released, "{} / {name}: the first heartbeat only marks the process time", row["name"]);
+            std::thread::sleep(Duration::from_millis(5));
+            runtime.apply(&mut pulse, base + Duration::from_millis(60), true);
+            assert_eq!(pulse.released, wanted, "{} / {name}", row["name"]);
+            assert_eq!(released.lock().unwrap().len(), usize::from(wanted), "{} / {name}", row["name"]);
+            let gone = LedgerTransaction::try_acquire(&root).unwrap().unwrap().read_grant("held-1234").unwrap().is_none();
+            assert_eq!(gone, wanted, "{} / {name}", row["name"]);
+            assert!(pulse.lost.is_none());
+            if wanted { assert!(runtime.apply(&mut pulse, base + Duration::from_millis(90), true).is_none()); }
+            drop(pulse);
+        }
+    }
+}

@@ -25,6 +25,8 @@ mod rust_probes;
 mod rust_closure;
 #[path="../🦀️crates/🦀️.rs"]
 mod crates;
+#[path="../🚧️boundary/🦀️.rs"]
+pub mod boundary;
 #[path="../../📜️change-journal/🦀️.rs"]
 mod change_journal;
 #[path="../👁️watch/🦀️.rs"]

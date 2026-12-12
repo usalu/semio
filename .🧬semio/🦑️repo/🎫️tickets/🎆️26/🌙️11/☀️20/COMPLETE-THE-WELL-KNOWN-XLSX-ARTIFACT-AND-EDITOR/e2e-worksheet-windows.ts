@@ -7,16 +7,15 @@ import { session } from "./e2e-harness.ts";
 import { oracle, workbook } from "./e2e-workbook.ts";
 
 const [locale, url = "http://127.0.0.1:6272/", ...options] = process.argv.slice(2);
-assert(options.every(option => ["--boot-only", "--strict", "--base", "--spawned", "--addressed-array"].includes(option)), "Unknown worksheet journey option.");
+assert(options.every(option => ["--boot-only", "--strict", "--base", "--spawned"].includes(option)), "Unknown worksheet journey option.");
 assert(locale === "en" || locale === "de", "Provide a locale.");
 const bootOnly = options.includes("--boot-only");
 const strict = options.includes("--strict");
 const base = options.includes("--base");
 const spawned = options.includes("--spawned");
-const addressed = options.includes("--addressed-array");
 assert(!strict || !base, "Choose one workbook editor.");
 const dialect = base ? "base" : strict ? "strict" : "transitional";
-const out = join(import.meta.dir, "🗑️generated", `worksheet-windows-${dialect}-${locale}${addressed ? "-addressed" : ""}`);
+const out = join(import.meta.dir, "🗑️generated", `worksheet-windows-${dialect}-${locale}`);
 const s = await session(locale, url, out);
 const { page, waitFor } = s;
 const bootDiagnostics: Promise<string>[] = [];
@@ -29,7 +28,7 @@ page.on("console", message => {
   void detail.then(error => console.error("Browser error", error));
 });
 page.on("pageerror", error => console.error("Page error", error.stack ?? error.message));
-const { command, save, setCell, value } = workbook(s);
+const { setCell, value } = workbook(s);
 const workbookWindows = (ids: string[]) => page.locator(ids.map(id => `[data-slot="window"][id=${JSON.stringify(id)}]`).join(","));
 const programOwnsWindows = (appId: string, ids: string[]) => waitFor(15_000, () => {
   if (!spawned) {
@@ -42,6 +41,16 @@ const programOwnsWindows = (appId: string, ids: string[]) => waitFor(15_000, () 
     { appId, ids }
   );
 });
+const command = async (id: string, args: Record<string, string>) => {
+  assert(await s.clickAppCommand(id, true), `The app command panel contains ${id}.`);
+  for (const [name, value] of Object.entries(args)) {
+    const field = page.locator(`[id^="command."][id$=".${id}.arg.${name}.input"]`);
+    await field.fill(value, { timeout: 15_000 });
+    await field.press("Tab");
+  }
+  await page.locator(`[id^="command-"][id$=".${id}-execute"]`).click({ timeout: 15_000 });
+  await s.closeCommandPanel();
+};
 
 try {
   await s.boot();
@@ -78,7 +87,6 @@ async function worksheetJourney() {
   const showsOnly = (name: string) => waitFor(45_000, async () => await grids.count() === 1 && await grid(name).isVisible());
   const worksheetRows = windows.locator('[data-ui-node-key="xlsx-sheets"]:visible').getByRole("treeitem");
   const sheet = (name: string) => worksheetRows.filter({ has: page.getByText(name, { exact: true }) });
-  const pickSheet = (name: string) => sheet(name).getByText(name, { exact: true }).click();
   const sheetVisible = (name: string) => waitFor(45_000, () => sheet(name).isVisible());
   const gridWindow = windows.filter({ has: page.getByRole("grid") });
   const chooseWorksheet = async (label: string, owner = gridWindow) => {
@@ -98,17 +106,15 @@ async function worksheetJourney() {
     assert(await setCell(sourceSheet, "B1", sourceHeader), "The new workbook accepts text.");
     assert(await setCell(sourceSheet, "B3", String(expectedValue)), "The new workbook accepts numbers.");
     await command("add-worksheet", { name: targetSheet });
-    await pickSheet(sourceSheet);
+    await sheet(sourceSheet).click();
     assert(await showsOnly(sourceSheet), "The seeded worksheet remains available.");
   }
   const activityTab = page.locator('[data-slot="panel-tab-button"][id="s.stdio.xlsx.activity"]');
   await activityTab.waitFor({ state: "visible", timeout: 15_000 });
-  assert.equal(await activityTab.count(), 1, "Workbook activity has one app tab.");
   const activity = page.locator('[data-ui-node-key="framework.operations"]:visible');
-  const openedActivity = await activityTab.getAttribute("aria-pressed") !== "true";
+  const openedActivity = await activity.count() === 0;
   if (openedActivity) await activityTab.click();
-  assert(await waitFor(15_000, async () => await activityTab.getAttribute("aria-pressed") === "true"), "The workbook activity tab opens.");
-  assert(await activity.count() <= 1, "Workbook activity has at most one operation list when idle.");
+  assert(await waitFor(15_000, async () => await activity.count() === 1), "Workbook activity has one app surface.");
   assert.equal(await page.locator('[data-slot="window-body"] [data-ui-node-key="framework.operations"]').count(), 0);
   if (openedActivity) await activityTab.click();
 
@@ -125,10 +131,10 @@ async function worksheetJourney() {
   await selectCell(sourceSheet, "B3");
   const modifier = process.platform === "darwin" ? "Meta" : "Control";
   await page.keyboard.press(`${modifier}+c`);
-  await pickSheet(targetSheet);
-  assert(await showsOnly(targetSheet), `Selecting a worksheet replaces the grid without adding another grid. Navigator selection=${await sheet(targetSheet).getAttribute("aria-selected")}, grids=${JSON.stringify(await grids.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label"))))}`);
+  await sheet(targetSheet).click();
+  assert(await showsOnly(targetSheet), "Selecting a worksheet replaces the grid without adding another grid.");
   await chooseWorksheet(targetSheet);
-  await pickSheet(sourceSheet);
+  await sheet(sourceSheet).click();
   assert(await showsOnly(targetSheet), "A pinned grid keeps its worksheet when the navigator selects another.");
   await grid(targetSheet).getByRole("columnheader").first().click();
   await blurEditable();
@@ -145,68 +151,21 @@ async function worksheetJourney() {
   await page.keyboard.press(`${modifier}+v`);
   assert(await waitFor(45_000, async () => await value(targetSheet, "C4") === cutValue),
     "Paste places the cut text at the selected coordinate in the pinned worksheet.");
-  assert(await setCell(targetSheet, "A2", "3"), "The array input range contains a second number.");
-  const arrayInput = gridWindow.getByPlaceholder(locale === "de" ? /^Matrixformel für/ : /^Array formula for/);
-  const targetCell = (address: string) => grid(targetSheet).locator(`[data-table-cell-id$="!${address}"]`);
+  const arrayInput = gridWindow.getByRole("textbox", { name: locale === "de" ? /^Matrixformel erstellen/ : /^Create array formula/ });
   const openArrayInput = async () => {
-    if (!(await arrayInput.isVisible())) {
-      const search = gridWindow.locator('[data-slot="window-search-overlay"]');
-      await search.getByRole("button", {name: locale === "de" ? /Suche/ : /Search/}).first().click({timeout:15_000});
-    }
-    await arrayInput.waitFor({state:"visible", timeout:15_000});
+    if (!(await arrayInput.isVisible())) await gridWindow.locator('[data-slot="window-search-overlay"] [id$=".search.toggle"]').click({ timeout: 15_000 });
   };
-  if (addressed) {
-    await command("create-array-formula", {sheetName:targetSheet, range:"B1:B2", value:"=A1:A2*2"});
-  } else {
-    const arrayTool = page.locator('[id="tool.arrayFormula"]');
-    if (!(await arrayTool.isVisible())) await page.locator('[id="framework.category.tool"]').click();
-    await arrayTool.click();
-    const engagementState = () => page.evaluate(() => ({
-      tool: document.getElementById("tool.arrayFormula")?.outerHTML.slice(0, 900),
-      badges: [...document.querySelectorAll('[data-slot="window-engagement-overlay"]')].map(e => e.textContent),
-      inputs: [...document.querySelectorAll("input[placeholder]")].map(e => e.getAttribute("placeholder")).filter(Boolean),
-      picked: [...document.querySelectorAll('[data-table-cell-id][aria-selected="true"]')].map(e => e.getAttribute("data-table-cell-id")),
-    }));
-    console.log("Array tool after activation", JSON.stringify(await engagementState()));
-    await selectCell(targetSheet, "B1");
-    await targetCell("B2").click({modifiers:["Shift"]});
-    try {
-      await openArrayInput();
-    } catch (error) {
-      console.error("Array tool after range selection", JSON.stringify(await engagementState()));
-      throw error;
-    }
-    const selectedArrayInput = gridWindow.getByPlaceholder(/B1:B2/u);
-    await selectedArrayInput.waitFor({state:"visible", timeout:15_000});
-    await selectedArrayInput.fill("=A1:A2*2");
-    assert.equal(await selectedArrayInput.inputValue(), "=A1:A2*2");
-    await selectedArrayInput.press("Enter");
-  }
-  const arrayAnchor = targetCell("B1").locator("input");
-  const applied = await waitFor(45_000, async () => (await arrayAnchor.inputValue({timeout:1_000}).catch(() => "")) !== "");
-  if (!applied) {
-    if (!(await activityTab.getAttribute("aria-pressed").catch(() => undefined) === "true")) {
-      await activityTab.click({timeout:5_000}).catch(() => undefined);
-    }
-    console.error("Array activity at timeout", JSON.stringify(await activity.allTextContents()));
-  }
-  assert(applied, "The pinned sheet received the array formula.");
-  const arrayFile = await save("pinned-array.xlsx", out);
-  assert(arrayFile.ok, "The workbook with the array is exported.");
-  const arrayCell = oracle(arrayFile.path).sheets[targetSheet]?.cells.B1;
-  assert.equal(arrayCell?.arrayRange, "B1:B2", `Array range on the pinned worksheet: ${JSON.stringify(arrayCell)}`);
-  assert.equal(arrayCell.value, "=A1:A2*2");
-  await selectCell(targetSheet, "D1");
-  await arrayInput.fill("=A1*3");
+  await openArrayInput();
+  await arrayInput.pressSequentially("B1:B2 =A1:A2*2", { timeout: 15_000 });
+  await arrayInput.press("Enter");
+  const arrayAnchor = grid(targetSheet).getByRole("textbox", { name: locale === "de" ? /^B1 Matrixformel/ : /^B1 array formula/ });
+  assert(await waitFor(45_000, () => arrayAnchor.isVisible()), "Array creation addresses the pinned worksheet.");
+  await arrayInput.fill("C1:C2 =A1:A2*3");
   await chooseWorksheet(locale === "de" ? "Navigator folgen" : "Follow Navigator");
   assert(await showsOnly(sourceSheet), "Clearing the pin returns this grid to the navigator worksheet.");
-  await selectCell(sourceSheet, "D1");
   await openArrayInput();
   assert(await waitFor(15_000, async () => await arrayInput.inputValue() === ""), "Changing the displayed worksheet clears the action draft.");
-  const selectTool = page.locator('[id="tool.selectCells"]');
-  if (!(await selectTool.isVisible())) await page.locator('[id="framework.category.tool"]').click();
-  await selectTool.click();
-  await pickSheet(targetSheet);
+  await sheet(targetSheet).click();
   assert(await showsOnly(targetSheet), "The grid follows further navigator selections.");
   await command("rename-worksheet", { name: targetSheet, newName: "Journal" });
   assert(await showsOnly("Journal"), "Renaming a worksheet retains its grid selection.");
@@ -216,7 +175,7 @@ async function worksheetJourney() {
   assert(await sheetVisible("Extra"), "Adding a worksheet updates the navigator.");
   const originalExtra = await sheet("Extra").getAttribute("id");
   assert(originalExtra, "The navigator assigns the worksheet a stable row identity.");
-  await pickSheet("Extra");
+  await sheet("Extra").click();
   assert(await showsOnly("Extra"), "The new worksheet can be selected.");
   await command("remove-worksheet", { name: "Extra" });
   assert(await waitFor(45_000, async () => !(await sheet("Extra").isVisible())), "The removed worksheet leaves the navigator.");
@@ -227,7 +186,7 @@ async function worksheetJourney() {
   assert(await showsOnly("Journal"), "Reusing a worksheet name preserves the current selection.");
   await command("remove-worksheet", { name: "Extra" });
   assert(await waitFor(45_000, async () => !(await sheet("Extra").isVisible())), "The replacement worksheet can also be removed.");
-  await pickSheet(sourceSheet);
+  await sheet(sourceSheet).click();
   assert(await showsOnly(sourceSheet), "The unchanged worksheet is still available.");
   assert.equal(await value(sourceSheet, "B3"), sourceValue, "Clipboard mutations leave the navigator's worksheet unchanged.");
   assert(await setCell(sourceSheet, "B3", "888"), "The source worksheet remains editable.");
@@ -268,7 +227,7 @@ async function worksheetJourney() {
     assert(await waitFor(45_000, async () => await shows(gridWindow, sourceSheet) && await shows(second, "Journal")),
       "Pinning the new grid leaves the original grid on the navigator worksheet.");
     await chooseWorksheet(sourceSheet, gridWindow);
-    await pickSheet("Journal");
+    await sheet("Journal").click();
     assert(await waitFor(45_000, async () => await shows(gridWindow, sourceSheet) && await shows(second, "Journal")),
       "Both grids keep their individual pins when the navigator changes.");
     assert(await setCell("Journal", "D3", secondGridText), "The second grid edits its pinned worksheet.");

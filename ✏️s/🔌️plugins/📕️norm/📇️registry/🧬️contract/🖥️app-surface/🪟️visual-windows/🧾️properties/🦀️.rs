@@ -16,6 +16,10 @@ pub use bulk_inspector::*;
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️admission/🦀️.rs"]
+mod admission_tests;
+
 //#region 🧾️Options
 /// 🧾️ Window-level inspector options: the unit system, the disclosure tier, whether clause rows open the clause panel, the outliner state fed by the host and the selected check whose parameters get a section.
 #[derive(Clone, Debug, PartialEq)]
@@ -157,14 +161,6 @@ fn field_row(context: &InspectorContext<'_, '_>, field: &FieldView, value: &DslV
     for control in field_controls(field, value, &row_id, controller_id, locale)? {
         item = item.try_child(control).map_err(|_| ui_error("ui.node.child"))?;
     }
-    let optional_measurement = (field.path.starts_with("zones[") && field.path.contains(".localThermalComfort."))
-        || (field.path.starts_with("ventSystems[") && (field.path.ends_with(".inspectionEvidence.supplyAirflowM3H")
-            || field.path.ends_with(".inspectionEvidence.extractAirflowM3H")));
-    if controller_id == "s.norm.din16798@1/*#editor" && optional_measurement && matches!(value, DslValue::Number(_)) && !field.read_only {
-        let args = action_args_map(vec![("path", ui_value_text(&field.path)?), ("value", UiValue::Null)])?;
-        let clear = tree_item_with_action(format!("{row_id}.clear"), norm_ui_label(chrome("Clear measurement", "Messwert löschen", locale))?, None, norm_action(controller_id, "setField", Some(args))?)?;
-        item = item.try_child(clear).map_err(|_| ui_error("ui.node.child"))?;
-    }
     if let Some(message) = if let DslValue::Number(number) = value { field.violation(number.as_f64(), locale) } else { None } {
         item = item.try_child(tree_item_desc(format!("{row_id}.violation"), norm_ui_label(message)?, None)?).map_err(|_| ui_error("ui.node.child"))?;
     }
@@ -197,18 +193,7 @@ fn field_row(context: &InspectorContext<'_, '_>, field: &FieldView, value: &DslV
 fn entries_section(context: &InspectorContext<'_, '_>, path: &str, label: String, entries: &[(String, DslValue)], default_open: bool, depth: usize) -> UiAssemblyResult<BuiltNode> {
     let locale = context.outliner.locale;
     let child_path_of = |key: &String| if path.is_empty() { key.clone() } else { format!("{path}.{key}") };
-    let inspection_missing = ("inspectionEvidence".to_string(), DslValue::Null);
-    let local_missing = ("localThermalComfort".to_string(), DslValue::Null);
-    let hourly_missing = ("hourlyComfort".to_string(), DslValue::Null);
-    let mut pairs: Vec<(&String, &DslValue)> = entries.iter().filter(|(key, _)| shown_in(resolve_field_meta(&child_path_of(key), context.meta_fn), entries, context.tier)).map(|(key, child)| (key, child)).collect();
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(']') && !path.contains("].") {
-        for entry in [&local_missing, &hourly_missing] {
-            if !entries.iter().any(|(key, _)| key == &entry.0) { pairs.push((&entry.0, &entry.1)); }
-        }
-    }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(']') && !path.contains("].") && !entries.iter().any(|(key, _)| key == &inspection_missing.0) {
-        pairs.push((&inspection_missing.0, &inspection_missing.1));
-    }
+    let pairs: Vec<(&String, &DslValue)> = entries.iter().filter(|(key, _)| shown_in(resolve_field_meta(&child_path_of(key), context.meta_fn), entries, context.tier)).map(|(key, child)| (key, child)).collect();
     tree_window_section_or_placeholder(
         context.outliner.windows,
         &inputs_section_id(path),
@@ -258,95 +243,7 @@ fn scalar_list(context: &InspectorContext<'_, '_>, path: &str, label: String, it
     tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, children)
 }
 
-/// 📥️ Adds a local, explicitly applied JSON draft for one zone's hourly evidence.
-pub fn with_hourly_comfort_draft(properties: BuiltNode, path: &str, locale: Locale, revision: semio_plugin::UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
-    use semio_plugin::app::{TextDraftView, TextWindowKit};
-    let (apply, discard, conflict, applying, cancel, failed, syntax, validation, path_label, line, column) = match locale {
-        Locale::En => ("Import hourly evidence", "Discard", "The document changed. Copy or discard the draft before importing.", "Importing…", "Cancel", "Import failed. The draft is retained.", "The JSON is invalid.", "The hourly record is invalid or does not contain 8,760 samples.", "Path", "Line", "Column"),
-        Locale::De => ("Stundennachweis importieren", "Verwerfen", "Das Dokument wurde geändert. Kopieren oder verwerfen Sie den Entwurf vor dem Import.", "Import läuft …", "Abbrechen", "Import fehlgeschlagen. Der Entwurf bleibt erhalten.", "Das JSON ist ungültig.", "Der Stundennachweis ist ungültig oder enthält nicht 8.760 Stundenwerte.", "Pfad", "Zeile", "Spalte"),
-    };
-    let args = action_args_map(vec![("path", ui_value_text(path)?)])?;
-    let editor = TextWindowKit::render_draft_named(&TextDraftView {
-        surface_id: format!("norm-hourly-evidence.{path}"), text: String::new(), language: Some("json".into()), action_id: "setField".into(),
-        argument: "valueJson".into(), arguments: Some(args), publication_revision: revision,
-        apply_label: apply.into(), discard_label: discard.into(), conflict_label: conflict.into(), applying_label: applying.into(), cancel_label: cancel.into(),
-        failed_label: failed.into(), syntax_error_label: syntax.into(), validation_error_label: validation.into(), path_label: path_label.into(), line_label: line.into(), column_label: column.into(),
-    }, locale, "Hourly comfort evidence JSON", "JSON für den Stundennachweis zum Raumklima")?;
-    ui::column().try_id("norm-hourly-evidence.layout").map_err(|_| ui_error("ui.node.id"))?.try_child(properties).map_err(|_| ui_error("ui.node.child"))?.try_child(editor).map_err(|_| ui_error("ui.node.child"))?.try_build().map_err(|_| ui_error("ui.node.build"))
-}
-
-fn hourly_comfort_summary(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue) -> UiAssemblyResult<BuiltNode> {
-    let locale = context.outliner.locale;
-    let count = value.get("samples").and_then(DslValue::as_array).map_or(0, |samples| samples.len());
-    let present = matches!(value, DslValue::Object(_));
-    let description = if present {
-        format!("{}: {count}. {}", chrome("Hourly samples", "Stundenwerte", locale), chrome("Paste a complete JSON record below to replace it.", "Zum Ersetzen unten einen vollständigen JSON-Datensatz einfügen.", locale))
-    } else {
-        chrome("No hourly evidence. Paste a JSON record containing 8,760 samples below.", "Kein Stundennachweis. Unten einen JSON-Datensatz mit 8.760 Stundenwerten einfügen.", locale)
-    };
-    let mut rows = UiFixedList::default();
-    rows.try_push(tree_item_desc(format!("norm-inputs.{path}.summary"), norm_ui_label(chrome("Hourly comfort evidence", "Stundennachweis zum Raumklima", locale))?, Some(description))?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    if present {
-        let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", UiValue::Null)])?;
-        rows.try_push(tree_item_with_action(format!("norm-inputs.{path}.clear"), norm_ui_label(chrome("Remove hourly evidence", "Stundennachweis entfernen", locale))?, None, norm_action(context.outliner.controller_id, "setField", Some(args))?)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    }
-    tree_group(format!("norm-inputs.{path}"), norm_ui_label(chrome("Hourly comfort", "Stündliches Raumklima", locale))?, true, rows)
-}
-
-fn local_thermal_comfort(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue, depth: usize) -> UiAssemblyResult<BuiltNode> {
-    let locale = context.outliner.locale;
-    let label = chrome("Local thermal comfort evidence", "Nachweis der lokalen thermischen Behaglichkeit", locale);
-    let mut rows = UiFixedList::default();
-    if let DslValue::Object(entries) = value {
-        rows.try_push(entries_section(context, path, label.clone(), entries, true, depth)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-        let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", UiValue::Null)])?;
-        rows.try_push(tree_item_with_action(format!("norm-inputs.{path}.remove"), norm_ui_label(chrome("Remove local comfort evidence", "Nachweis der lokalen Behaglichkeit entfernen", locale))?, None, norm_action(context.outliner.controller_id, "setField", Some(args))?)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    } else {
-        let initial = action_args_map(vec![
-            ("occupiedZoneBasis", ui_value_text("")?),
-            ("headAirTemperatureC", UiValue::Null), ("ankleAirTemperatureC", UiValue::Null), ("floorSurfaceTemperatureC", UiValue::Null),
-            ("warmCeilingAsymmetryK", UiValue::Null), ("coolWallAsymmetryK", UiValue::Null), ("coolCeilingAsymmetryK", UiValue::Null), ("warmWallAsymmetryK", UiValue::Null),
-        ])?;
-        let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", initial)])?;
-        rows.try_push(tree_item_with_action(format!("norm-inputs.{path}.add"), norm_ui_label(chrome("Add local comfort evidence", "Nachweis der lokalen Behaglichkeit hinzufügen", locale))?, None, norm_action(context.outliner.controller_id, "setField", Some(args))?)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    }
-    tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, rows)
-}
-
-fn inspection_evidence(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue, depth: usize) -> UiAssemblyResult<BuiltNode> {
-    let locale = context.outliner.locale;
-    let label = chrome("Inspection evidence", "Inspektionsnachweise", locale);
-    let mut rows = UiFixedList::default();
-    let (verb, en, de, next) = if let DslValue::Object(entries) = value {
-        rows.try_push(entries_section(context, path, label.clone(), entries, true, depth)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-        ("remove", "Remove inspection evidence", "Inspektionsnachweise entfernen", UiValue::Null)
-    } else {
-        let initial = action_args_map(vec![
-            ("originalDocuments", ui_value_text("unknown")?), ("subsequentAlterations", ui_value_text("unknown")?),
-            ("originalDocumentsBasis", ui_value_text("")?), ("subsequentAlterationsBasis", ui_value_text("")?),
-            ("designDocumentation", ui_value_text("")?), ("systemCharacteristics", ui_value_text("")?),
-            ("operationsAndMaintenance", ui_value_text("")?), ("visualSurvey", ui_value_text("")?),
-            ("inspectionReport", ui_value_text("")?), ("recommendations", ui_value_text("")?),
-            ("supplyAirflowM3H", UiValue::Null), ("supplyAirflowReference", ui_value_text("")?),
-            ("extractAirflowM3H", UiValue::Null), ("extractAirflowReference", ui_value_text("")?),
-        ])?;
-        ("add", "Add inspection evidence", "Inspektionsnachweise hinzufügen", initial)
-    };
-    let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", next)])?;
-    rows.try_push(tree_item_with_action(format!("norm-inputs.{path}.{verb}"), norm_ui_label(chrome(en, de, locale))?, None, norm_action(context.outliner.controller_id, "setField", Some(args))?)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, rows)
-}
-
 fn render_node(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue, depth: usize) -> UiAssemblyResult<BuiltNode> {
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(".inspectionEvidence") {
-        return inspection_evidence(context, path, value, depth);
-    }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".localThermalComfort") {
-        return local_thermal_comfort(context, path, value, depth);
-    }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".hourlyComfort") {
-        return hourly_comfort_summary(context, path, value);
-    }
     let locale = context.outliner.locale;
     if depth > 24 {
         return tree_item_desc(format!("norm-inputs.{path}"), norm_ui_label(path)?, Some("…".into()));

@@ -53,7 +53,7 @@ fn every_mutation_round_trips_through_both_op_codecs() {
     assert_eq!(mutations.len(), KINDS.len());
     for mutation in &mutations {
         let targets: &dyn store::ArtifactOperationTargets = mutation;
-        let authored = protocol::Mutation::<crate::schema::snapshot::Wfc2dSnapshot>::target(mutation);
+        let authored = protocol::Mutation::<crate::schema::snapshot::Wfc2dSnapshot>::conflict_target(mutation);
         assert_eq!(targets.len(), authored.len());
         for (index, text) in authored.iter().enumerate() {
             let mut bytes = vec![0; targets.segment_len(index).unwrap()];

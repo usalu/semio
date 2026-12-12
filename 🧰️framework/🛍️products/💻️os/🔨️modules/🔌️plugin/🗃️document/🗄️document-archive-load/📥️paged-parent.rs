@@ -6,14 +6,15 @@ use protocol::channel::archive_ingress::DocumentArchiveParentPages;
 
 pub struct PagedArchiveParent<P> {
     pub pages: Option<DocumentArchiveParentPages>,
+    pub require_current_document: bool,
     receiver: Option<Box<dyn PagedSnapshotReceiver<P>>>,
     digest: semio_framework_hash::Hasher,
     hashed: usize,
 }
 
 impl<P> PagedArchiveParent<P> {
-    pub fn new(pages: DocumentArchiveParentPages) -> Self {
-        Self { pages: Some(pages), receiver: None, digest: semio_framework_hash::Hasher::new(), hashed: 0 }
+    pub fn new(pages: DocumentArchiveParentPages, require_current_document: bool) -> Self {
+        Self { pages: Some(pages), require_current_document, receiver: None, digest: semio_framework_hash::Hasher::new(), hashed: 0 }
     }
 
     pub fn spr(&self) -> Option<&dyn protocol::RetainedWireByteSource> {

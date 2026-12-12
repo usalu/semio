@@ -1,0 +1,234 @@
+{
+  "frame": "The box spans [0, w] x [0, d] x [0, h]; each tool box spans [min, min + size]. 'shells' is 1 + the number of void shells the lump carries.",
+  "tolerance": {
+    "volume": 1e-06,
+    "centre": 1e-06
+  },
+  "cases": [
+    {
+      "name": "slab-through-cut",
+      "box": [
+        4,
+        4,
+        4
+      ],
+      "tools": [
+        {
+          "size": [
+            0.5,
+            6,
+            6
+          ],
+          "min": [
+            1.75,
+            -1,
+            -1
+          ]
+        }
+      ],
+      "lumps": [
+        {
+          "volume": 28.0,
+          "center": [
+            0.875,
+            2,
+            2
+          ],
+          "shells": 1
+        },
+        {
+          "volume": 28.0,
+          "center": [
+            3.125,
+            2,
+            2
+          ],
+          "shells": 1
+        }
+      ]
+    },
+    {
+      "name": "blind-pocket",
+      "box": [
+        4,
+        4,
+        4
+      ],
+      "tools": [
+        {
+          "size": [
+            1,
+            1,
+            2
+          ],
+          "min": [
+            1.5,
+            1.5,
+            2
+          ]
+        }
+      ],
+      "lumps": [
+        {
+          "volume": 62.0,
+          "center": [
+            2,
+            2,
+            1.967741935483871
+          ],
+          "shells": 1
+        }
+      ]
+    },
+    {
+      "name": "two-parallel-slabs",
+      "box": [
+        6,
+        4,
+        4
+      ],
+      "tools": [
+        {
+          "size": [
+            0.5,
+            6,
+            6
+          ],
+          "min": [
+            1.75,
+            -1,
+            -1
+          ]
+        },
+        {
+          "size": [
+            0.5,
+            6,
+            6
+          ],
+          "min": [
+            3.75,
+            -1,
+            -1
+          ]
+        }
+      ],
+      "lumps": [
+        {
+          "volume": 28.0,
+          "center": [
+            0.875,
+            2,
+            2
+          ],
+          "shells": 1
+        },
+        {
+          "volume": 24.0,
+          "center": [
+            3,
+            2,
+            2
+          ],
+          "shells": 1
+        },
+        {
+          "volume": 28.0,
+          "center": [
+            5.125,
+            2,
+            2
+          ],
+          "shells": 1
+        }
+      ]
+    },
+    {
+      "name": "enclosed-cavity",
+      "box": [
+        4,
+        4,
+        4
+      ],
+      "tools": [
+        {
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "min": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      ],
+      "lumps": [
+        {
+          "volume": 63.0,
+          "center": [
+            2,
+            2,
+            2
+          ],
+          "shells": 2
+        }
+      ]
+    },
+    {
+      "name": "cavity-then-slab-through-other-half",
+      "box": [
+        6,
+        4,
+        4
+      ],
+      "tools": [
+        {
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "min": [
+            0.5,
+            1.5,
+            1.5
+          ]
+        },
+        {
+          "size": [
+            0.5,
+            6,
+            6
+          ],
+          "min": [
+            3,
+            -1,
+            -1
+          ]
+        }
+      ],
+      "lumps": [
+        {
+          "volume": 47.0,
+          "center": [
+            1.5106382978723405,
+            2,
+            2
+          ],
+          "shells": 2
+        },
+        {
+          "volume": 40.0,
+          "center": [
+            4.75,
+            2,
+            2
+          ],
+          "shells": 1
+        }
+      ]
+    }
+  ]
+}

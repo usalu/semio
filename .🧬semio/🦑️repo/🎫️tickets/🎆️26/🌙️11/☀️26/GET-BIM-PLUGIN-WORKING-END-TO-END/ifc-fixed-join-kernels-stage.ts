@@ -1,0 +1,52 @@
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+const root=process.cwd(), gen=resolve(import.meta.dir,"🗑️generated");
+const [baseStage="qb",outStage="qd"]=process.argv.slice(2);
+if(!/^[a-z0-9]{2}$/.test(baseStage)||!/^[a-z0-9]{2}$/.test(outStage))throw Error("stage name changed");
+const from=join(gen,baseStage), out=join(gen,outStage);
+if(existsSync(out))throw Error("candidate already exists");
+const sha=(v:Uint8Array|string)=>createHash("sha256").update(v).digest("hex");
+type Row={path:string;pre:string;post:string};
+const desc=JSON.parse(readFileSync(join(from,"patch-stage.json"),"utf8"));
+const patch=readFileSync(join(from,"input.patch"),"utf8");
+if(sha(patch)!==desc.patchSha256)throw Error("upstream patch changed");
+const rows:Row[]=desc.files;
+const before=new Map<string,Uint8Array>(rows.map(row=>{
+ const data=readFileSync(resolve(root,row.path));
+ if(sha(data)!==row.pre)throw Error("preimage changed: "+row.path);
+ return [row.path,data];
+}));
+const {applyToolingPatchImagesV1}=await import(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts"));
+const upstream=applyToolingPatchImagesV1(before,patch);
+for(const row of rows)if(sha(upstream.get(row.path)!)!==row.post)throw Error("upstream image changed: "+row.path);
+const joins="✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️wall-layout/🔗️joins/🦀️.rs";
+const original=Buffer.from(before.get(joins)!).toString("utf8");
+let current=Buffer.from(upstream.get(joins)!).toString("utf8");
+function replaceBetween(s:string,start:string,stop:string,body:string,proof:string):string {
+ const a=s.indexOf(start),b=s.indexOf(stop,a+start.length);
+ if(a<0||b<=a||!s.slice(a,b).includes(proof))throw Error("join kernel anchor changed");
+ return s.slice(0,a)+body+s.slice(b);
+}
+current=replaceBetween(current,"fn node_trim(","fn butt_trim(","type RingKey<'a> = (f64, &'a str, Tip);\n\nfn ring_order(a: &RingKey<'_>, b: &RingKey<'_>) -> std::cmp::Ordering {\n    a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)).then_with(|| a.2.cmp(&b.2))\n}\n\nfn ring_neighbours<'a>(own: RingKey<'a>, members: impl Iterator<Item = RingKey<'a>>) -> (RingKey<'a>, RingKey<'a>) {\n    let (mut first, mut last) = (own, own);\n    let (mut before, mut after): (Option<RingKey<'a>>, Option<RingKey<'a>>) = (None, None);\n    for entry in members {\n        if ring_order(&entry, &first).is_lt() { first = entry; }\n        if ring_order(&entry, &last).is_gt() { last = entry; }\n        match ring_order(&entry, &own) {\n            std::cmp::Ordering::Less if before.as_ref().is_none_or(|found| ring_order(&entry, found).is_gt()) => before = Some(entry),\n            std::cmp::Ordering::Greater if after.as_ref().is_none_or(|found| ring_order(&entry, found).is_lt()) => after = Some(entry),\n            _ => {}\n        }\n    }\n    (after.unwrap_or(first), before.unwrap_or(last))\n}\n\nfn node_trim(bands: &BTreeMap<String, Band>, id: &str, tip: Tip, members: &[(String, Tip)], limit: f64) -> Trim {\n    let (me, node) = (&bands[id], bands[id].tip(tip));\n    let rank = |other: &str, end: Tip| {\n        let outward = bands[other].outward(end);\n        outward.y.atan2(outward.x)\n    };\n    let own = (rank(id, tip), id, tip);\n    let ring = members.iter().map(|(other, end)| (rank(other, *end), other.as_str(), *end));\n    let (ccw, cw) = ring_neighbours(own, ring);\n    let ours_ccw = Side::counter_clockwise_of(tip);\n    let at_ccw = miter(me, ours_ccw, &bands[ccw.1], Side::counter_clockwise_of(ccw.2).other(), node, limit);\n    let at_cw = miter(me, ours_ccw.other(), &bands[cw.1], Side::counter_clockwise_of(cw.2), node, limit);\n    let (left, right) = if tip == Tip::Start { (at_ccw, at_cw) } else { (at_cw, at_ccw) };\n    let square = me.square(tip);\n    Trim { left: left.unwrap_or(square.left), right: right.unwrap_or(square.right), cut: None }\n}\n\n","ring.sort_by");
+current=replaceBetween(current,"fn clip(","fn area_of(","/// 🔺️ Clips a triangle's area to another triangle with fixed buffers. A half-plane pass can output at most floor(3n/2) vertices, even when a boundary vertex is repeated. Three passes starting with three vertices therefore need at most nine.\nfn clipped_area(subject: &[Point; 3], triangle: &[Point; 3]) -> f64 {\n    let (mut current, mut next) = ([Point::ZERO; 9], [Point::ZERO; 9]);\n    current[..3].copy_from_slice(subject);\n    let mut count = 3;\n    for index in 0..3 {\n        let (from, to) = (triangle[index], triangle[(index + 1) % 3]);\n        let side = |point: Point| cross(to - from, point - from);\n        let mut length = 0;\n        for (position, point) in current[..count].iter().copied().enumerate() {\n            let previous = current[(position + count - 1) % count];\n            let (now_side, previous_side) = (side(point), side(previous));\n            let (inside_now, inside_before) = (now_side >= 0.0, previous_side >= 0.0);\n            if inside_now != inside_before {\n                let t = previous_side / (previous_side - now_side);\n                next[length] = Point::new(previous.x + (point.x - previous.x) * t, previous.y + (point.y - previous.y) * t);\n                length += 1;\n            }\n            if inside_now {\n                next[length] = point;\n                length += 1;\n            }\n        }\n        if length == 0 {\n            return 0.0;\n        }\n        std::mem::swap(&mut current, &mut next);\n        count = length;\n    }\n    area_of(&current[..count])\n}\n\nfn overlap_area(a: &Band, b: &Band) -> f64 {\n    let (first, second) = (triangles(a), triangles(b));\n    first.iter().flat_map(|subject| second.iter().map(move |clipper| (subject, clipper))).map(|(subject, clipper)| clipped_area(subject, clipper)).sum()\n}\n\n","area_of(&clip(subject.to_vec(), clipper))");
+current+="\n#[cfg(test)]\nmod fixed_join_tests {\n    use super::*;\n\n    #[test]\n    fn circular_neighbours_match_sorted_angles_at_wraps_and_ties() {\n        let members = [\n            (0.0, \"wall-b\", Tip::End), (-0.0, \"wall-a\", Tip::Start),\n            (0.0, \"wall-b\", Tip::Start), (3.0, \"wall-d\", Tip::Start),\n            (-3.0, \"wall-e\", Tip::End), (0.0, \"wall-c\", Tip::Start),\n        ];\n        for (index, own) in members.into_iter().enumerate() {\n            let adjacent = ring_neighbours(own, members.into_iter().enumerate().filter_map(|(i, row)| (i != index).then_some(row)));\n            let mut reference = members;\n            reference.sort_by(ring_order);\n            let at = reference.iter().position(|row| ring_order(row, &own).is_eq()).expect(\"same own tip\");\n            assert_eq!(ring_order(&adjacent.0, &reference[(at + 1) % reference.len()]), std::cmp::Ordering::Equal);\n            assert_eq!(ring_order(&adjacent.1, &reference[(at + reference.len() - 1) % reference.len()]), std::cmp::Ordering::Equal);\n        }\n    }\n\n    #[test]\n    fn fixed_triangle_clipping_preserves_intersection_area_at_boundaries() {\n        let subject = [Point::new(0.0, 0.0), Point::new(4.0, 0.0), Point::new(0.0, 4.0)];\n        let overlapping = [Point::new(2.0, 0.0), Point::new(4.0, 2.0), Point::new(2.0, 4.0)];\n        let tangent = [Point::new(4.0, 0.0), Point::new(6.0, 0.0), Point::new(4.0, 2.0)];\n        assert_eq!(clipped_area(&subject, &subject), 8.0);\n        assert_eq!(clipped_area(&subject, &overlapping), 1.0);\n        assert_eq!(clipped_area(&subject, &tangent), 0.0);\n    }\n}\n";
+const prefix="diff --git a/"+joins+" b/"+joins+"\n";
+const old=original.slice(0,-1).split("\n"),next=current.slice(0,-1).split("\n");
+if(!original.endsWith("\n")||!current.endsWith("\n"))throw Error("join file line ending changed");
+const header=prefix+["--- a/"+joins,"+++ b/"+joins,"@@ -1,"+old.length+" +1,"+next.length+" @@"].join("\n")+"\n";
+const entry=header+old.map(line=>"-"+line+"\n").join("")+next.map(line=>"+"+line+"\n").join("");
+const sections=patch.split(/(?=^diff --git )/mu);
+if(sections.filter(part=>part.startsWith(prefix)).length!==1)throw Error("upstream join section changed");
+const nextPatch=sections.map(part=>part.startsWith(prefix)?entry:part).join("");
+const checked=applyToolingPatchImagesV1(before,nextPatch);
+const files=rows.map(row=>{
+ const hash=sha(checked.get(row.path)!);
+ if(hash!==(row.path===joins?sha(current):row.post))throw Error("unrelated image changed: "+row.path);
+ return {...row,post:hash};
+});
+for(const input of desc.inputs??[])if(sha(readFileSync(resolve(root,input.path)))!==input.sha256)throw Error("input changed: "+input.path);
+mkdirSync(out);
+writeFileSync(join(out,"input.patch"),nextPatch);
+writeFileSync(join(out,"patch-stage.json"),JSON.stringify({...desc,patchSha256:sha(nextPatch),files},null,2)+"\n");
+console.log(JSON.stringify({files:files.length,patchSha256:sha(nextPatch),inputs:desc.inputs?.length??0}));

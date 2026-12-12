@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "mutation": "none",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "activated",
+      "owner": "candidate"
+    },
+    {
+      "id": "missing",
+      "mutation": "missing",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "rejected",
+      "owner": "predecessor"
+    },
+    {
+      "id": "stale",
+      "mutation": "stale",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "future",
+      "mutation": "future",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "foreign-pid",
+      "mutation": "pid",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "foreign-start",
+      "mutation": "start",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "foreign-digest",
+      "mutation": "digest",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "foreign-nonce",
+      "mutation": "nonce",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "foreign-epoch",
+      "mutation": "epoch",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "invalid-disk",
+      "mutation": "disk",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "lost-authority",
+      "mutation": "none",
+      "authority": false,
+      "attested": true,
+      "coverage": true,
+      "expected": "unknown",
+      "owner": "unknown"
+    },
+    {
+      "id": "failed-attestation",
+      "mutation": "none",
+      "authority": true,
+      "attested": false,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "unqualified-coverage",
+      "mutation": "none",
+      "authority": true,
+      "attested": true,
+      "coverage": false,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "rollback",
+      "mutation": "rollback",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "preserved",
+      "owner": "predecessor"
+    },
+    {
+      "id": "unknown",
+      "mutation": "unknown",
+      "authority": true,
+      "attested": true,
+      "coverage": true,
+      "expected": "unknown",
+      "owner": "unknown"
+    }
+  ]
+}

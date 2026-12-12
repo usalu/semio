@@ -1,6 +1,9 @@
 import itertools, json, sys
 
-VERDICTS = ["admitted", "empty", "persistent-state", "foreign-charge", "incomplete-charge", "unreadable"]
+VERDICTS = ["admitted", "lane-charges", "empty", "persistent-state", "foreign-charge", "incomplete-charge", "unreadable"]
+
+
+WHOLE = ("admitted", "lane-charges")
 
 
 def plan(record, due, verdict):
@@ -8,7 +11,7 @@ def plan(record, due, verdict):
         return "resume"
     if not due:
         return "skip"
-    return "reset" if verdict == "admitted" else "decline"
+    return "reset" if verdict in WHOLE else "decline"
 
 
 def explore():
@@ -19,9 +22,9 @@ def explore():
         step = plan(record, due, verdict)
         if record and step != "resume":
             violations.append(("record-not-resumed", record, due, verdict))
-        if step == "reset" and (verdict != "admitted" or record or not due):
+        if step == "reset" and (verdict not in WHOLE or record or not due):
             violations.append(("reset-without-admission", record, due, verdict))
-        if not record and step == "decline" and verdict == "admitted":
+        if not record and step == "decline" and verdict in WHOLE:
             violations.append(("declined-admitted", record, due, verdict))
         successors = [(record, True, verdict), (record, False, verdict)]
         if not record:

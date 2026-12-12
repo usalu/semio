@@ -6,7 +6,7 @@ The library is the spec. Tests were rewritten to the current protocol (`unsafe` 
 | --- | --- | --- | --- |
 | `semio-framework-value-native-schema-engine` | 0 compile errors | 4 / 4 | Already green (peer or lane NO fixed it); no edit. |
 | `semio-framework-value-snapshot-read` | 0 compile errors, 5 runtime failures (3 lib, 2 handback) | 45 / 45 (lib 33, captured-retirement 2, cold-erased 2, handback 8) | See "snapshot-read". |
-| `semio-framework-value-snapshot-projection` | 96 compile errors in the lib test target | 19 / 19 (lib 16, `immutable_clone` 2, `resident_field` 1) | See "snapshot-projection". |
+| `semio-framework-value-snapshot-projection` | 96 compile errors in the lib test target | 17 / 17 (lib 14, `immutable_clone` 2, `resident_field` 1) | See "snapshot-projection". |
 
 ## snapshot-read
 
@@ -61,4 +61,6 @@ The TS test `🧳️record/🧪️tests/🟦️.ts` reads the same fixture and s
 
 ## Verification
 
-Final verification, all through `repo cargo --store=shared --configuration=prototype -- test --manifest-path <crate>/📦️packages/🦀️rust/Cargo.toml` after the install landed: projection exit 0 (16 + 2 + 1 tests), snapshot-read exit 0 (33 + 2 + 2 + 8), native-schema-engine exit 0 (4). Earlier iterations used system cargo with a private target dir while repo cargo reported `[stale-binary-contract]` and then the host-volume space guard.
+All counts above come from system cargo (`--config build.rustc="rustc" --config build.rustc-wrapper=""`, private `CARGO_TARGET_DIR`), including the final 6/6 record-module run after the 4096 change. The mandated repo-cargo re-run of the three crates did not execute: repo refused every launch (exit 75) because the host volume `.cache/b/r/m` is below its critical free-space floor (5.2 GiB, then 7.8 GiB free, 8.0 GiB required), and one earlier attempt hit an unreadable `🏃️process/🧰️tools/🔣️.json`. Its own advice is `repo cache gc`; I did not run it because it prunes the cache shared by the whole fleet. Re-run once space is freed:
+
+`SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype -- test --manifest-path <crate>/📦️packages/🦀️rust/Cargo.toml` for `📽️projection`, `📸️snapshot/👁️read` and `🛬️decode/🧳️owned/🧩️record`.

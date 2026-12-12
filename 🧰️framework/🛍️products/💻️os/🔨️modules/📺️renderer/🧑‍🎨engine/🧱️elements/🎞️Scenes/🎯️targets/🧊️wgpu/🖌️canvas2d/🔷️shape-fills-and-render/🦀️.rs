@@ -208,7 +208,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
         return;
     }
-    let layers: Vec<CanvasLayer> = serde_json::from_str(&canvas.layers_json).unwrap_or_default();
+    let layers: Vec<CanvasLayer> = serde_json::from_str(&canvas.folded_layers_json()).unwrap_or_default();
     #[derive(serde::Deserialize)]
     struct RasterSource<'a>(#[serde(borrow)] std::borrow::Cow<'a, str>, #[serde(borrow)] std::borrow::Cow<'a, str>);
     let raster_sources: Vec<RasterSource<'_>> = canvas.raster_sources_json.as_deref()

@@ -1,0 +1,9 @@
+# Checked roof attachment surface generation
+
+The rf candidate exposes a checked producer for the same roof underside used by wall attachments. It checks interruption before geometry, at the existing skeleton events, between every candidate face-plane triangle and while collecting pitched face vertices. If a checkpoint denies work, the producer returns the caller's error without publishing the roof engine's flat cancellation fallback. The face fitter retains only its current indices and best plane and keeps the existing triple order. Slab and ceiling surface calls check before and after production. Their interior loops, roof overhang offset and roof skeleton setup still need bounded retained execution for a fully funded Original producer.
+
+The staged gable regression checks every checkpoint in a complete surface run and compares checked success with the ordinary surface. The independent GEOS check reads the pinned shipped House, verifies that roof rf-main's projected underside covers its four attached wall axes, and computes a 3.151167051 m rise above the eave in `20261211T031006950Z-19996-n5mzot`. That check has no Rust or mounted output. The new checked producer is available to callers but has yet to reach the mounted wall projection.
+
+Descriptor `f2026fc76f969c16e6348c83057400a4560da974a77e3bca42ad8a58f31002de` and patch `8dd0986871985ea6164515ca46abb6af43e987e972db4d43a3e415c4e1d3c892` passed the 33-write, two-pin stage reader `20261211T031006937Z-19997-y23wa9`, read-only apply `20261211T031006947Z-19999-agauq0`, and targeted syntax parsing `20261211T031006948Z-19998-3sorbw`. The Warden was in warning and Rust tests remain uncompiled and unrun.
+
+The prior 5f47 exact source custody is renewed in managed run `20261211T030724176Z-17708-xjlwd9` with holder PID 17715. The renewed hold is active through approximately 04:37 UTC, with no change to the historical artifact. No corrected producer publication or end-to-end acceptance ran.

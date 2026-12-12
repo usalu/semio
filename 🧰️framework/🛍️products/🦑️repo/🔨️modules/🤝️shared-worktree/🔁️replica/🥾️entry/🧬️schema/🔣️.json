@@ -3,15 +3,6 @@
   "$id": "https://semio.tech/framework/repo/shared-worktree/replica/entry/v1",
   "title": "Shared worktree service entry: the installed boot program, its manifest, its state file and the language-agnostic fixture",
   "definitions": {
-    "Log": {
-      "description": "The service log: every line carries its UTC time; the file the service manager writes is cut by copy and truncate above maximumBytes, keeping `keep` older copies, checked every intervalMilliseconds.",
-      "const": {
-        "maximumBytes": 16777216,
-        "keep": 3,
-        "intervalMilliseconds": 60000,
-        "files": {"darwin": ["Library", "Logs", "semio-fleet-replica.log"]}
-      }
-    },
     "Sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
@@ -123,7 +114,6 @@
           "enum": [
             "worktree",
             "snapshot",
-            "last-good",
             "store"
           ]
         },
@@ -187,7 +177,6 @@
           "enum": [
             "worktree",
             "snapshot",
-            "last-good",
             "store",
             null
           ]
@@ -219,21 +208,6 @@
             "integer",
             "null"
           ]
-        },
-        "finding": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": false,
-          "required": ["code", "digest", "reason", "en", "de"],
-          "properties": {
-            "code": { "enum": ["worktree-code-fallback", "swap-refused"] },
-            "digest": { "type": "string" },
-            "reason": { "type": "string" },
-            "en": { "type": "string" },
-            "de": { "type": "string" }
-          }
         }
       }
     },

@@ -77,7 +77,6 @@ pub fn format_summary(language: &str, summary: &Json, around: &Surroundings<'_>)
         for row in workers.at("rows").list() {
             let mut parts: Vec<String> = Vec::new();
             if !row.at("refusal").is_null() { parts.push(row.at("refusal").text().to_owned()); }
-            if !row.at("fault").is_null() { parts.push(say!(language, "summary.fault", fault = row.at("fault").text())); }
             if !row.at("tree").is_null() { parts.push(say!(language, "summary.tree", verdict = fill(language, &format!("workers.tree.verdict.{}", row.at("tree").text()), &[]))); }
             if !row.at("level").is_null() { parts.push(say!(language, "summary.level", level = fill(language, &format!("workers.level.{}", row.at("level").text()), &[]), available = row.at("availableMegabytes"), swap = row.at("swapUsedMegabytes").show_or("?"))); }
             if !row.at("failed").is_null() && row.at("failed").num() != 0.0 { parts.push(say!(language, "summary.failed", count = row.at("failed"))); }
@@ -424,7 +423,6 @@ fn worker_lines(language: &str, workers: &Json, lines: &mut Vec<String>) {
         lines.push(say!(language, "workers.row", memory = memory, origin = row.at("origin"), platform = row.at("platform").show_or("-"), state = fill(language, &format!("workers.state.{}", row.at("liveness").text()), &[]), stage = row.at("stage").show_or("-"), index = row.at("stageIndex"), count = row.at("stageCount"), attempts = row.at("attempts"),
             record = if row.at("recordAgeSeconds").is_null() { "-".to_owned() } else { duration(row.at("recordAgeSeconds")) }, machine = if row.at("heartbeatAgeSeconds").is_null() { "-".to_owned() } else { duration(row.at("heartbeatAgeSeconds")) },
             tree = tree_text, mapping = mapping_text, recent = recent_text, host = host_text, disk = disk_text, collect = collect_text,
-            refusal = if row.at("refusal").is_null() { String::new() } else { say!(language, "workers.refusal", reason = row.at("refusal").at(language)) },
-            fault = if row.at("fault").is_null() { String::new() } else { say!(language, "workers.fault", fault = row.at("fault").text()) }));
+            refusal = if row.at("refusal").is_null() { String::new() } else { say!(language, "workers.refusal", reason = row.at("refusal").at(language)) }));
     }
 }

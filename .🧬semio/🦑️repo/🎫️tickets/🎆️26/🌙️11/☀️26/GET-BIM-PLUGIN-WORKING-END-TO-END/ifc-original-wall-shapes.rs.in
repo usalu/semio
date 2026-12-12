@@ -1,0 +1,113 @@
+
+/// 🧱️ Retains every source wall shape while preparing one target and retiring its scratch at a time.
+#[derive(Default)]
+pub struct OriginalWallShapes {
+    bands: OriginalWallBands,
+    neighbourhood: OriginalWallNeighbourhood,
+    contacts: OriginalWallContacts,
+    trims: OriginalWallTrims,
+    along: OriginalWallAlongContacts,
+    shape: OriginalWallShape,
+    values: semio_os_kernel::InferenceValues<Option<WallShape>>,
+    pending: Option<Option<WallShape>>,
+    target: usize,
+    phase: u8,
+}
+
+impl OriginalWallShapes {
+    /// ⏱️ Advances one paid source, target, publication or scratch-retirement turn.
+    pub fn step(&mut self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, revision: [u8; 32], cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        if read.lease_identity().is_none() || !read.commit_authority_matches(cx.generation().0, revision) {
+            return Err(ValueError::invariant("original wall shapes require the issuing read and revision").into());
+        }
+        let count = read.try_get().ok_or_else(|| ValueError::invariant("original wall shapes read retired"))?.walls.len();
+        if let Some(source) = self.bands.source {
+            if read.lease_identity() != Some(source.lease) || source.revision != revision || source.generation != cx.generation()
+                || source.operation != cx.operation() || source.parent != cx.original_source_parent()?.source_identity()? {
+                return Err(ValueError::invariant("original wall shapes source changed").into());
+            }
+        }
+        if self.phase >= 3 && self.target == count { return Ok(true); }
+        let done = match self.phase {
+            0 => self.bands.step(read, revision, cx)?,
+            1 => self.values.admit_source_step(cx)?,
+            2 => self.values.initialize_step(count, cx)?,
+            3 => self.neighbourhood.step(&self.bands, read, self.target, cx)?,
+            4 => self.contacts.step(&self.bands, &self.neighbourhood, read, cx)?,
+            5 => self.trims.step(&self.bands, &self.contacts, read, cx)?,
+            6 => self.along.step(&self.bands, &self.neighbourhood, read, cx)?,
+            7 => self.shape.step(&self.bands, &self.contacts, &self.trims, &self.along, read, self.target, cx)?,
+            8 => {
+                let value = self.shape.get(read, self.target).ok_or_else(|| ValueError::invariant("original wall shape not published"))?;
+                if !cx.charge_retained_item(std::mem::size_of::<Option<Option<WallShape>>>(), 0, 0)? { return Ok(false); }
+                self.pending = Some(value);
+                true
+            }
+            9 => self.values.publish_step(self.target, &mut self.pending, cx)?,
+            10 => {
+                if !self.shape.terminal_is_empty() { self.shape.close_step(cx)?; return Ok(false); }
+                if !self.along.terminal_is_empty() { self.along.close_step(cx)?; return Ok(false); }
+                if !self.trims.terminal_is_empty() { self.trims.close_step(cx)?; return Ok(false); }
+                if !self.contacts.terminal_is_empty() { self.contacts.close_step(cx)?; return Ok(false); }
+                if !self.neighbourhood.terminal_is_empty() { self.neighbourhood.close_step(cx)?; return Ok(false); }
+                if !cx.charge_work_unit() { return Ok(false); }
+                self.target = self.target.checked_add(1).ok_or_else(|| ValueError::invariant("original wall ordinal overflow"))?;
+                self.phase = 3;
+                return Ok(false);
+            }
+            _ => return Err(ValueError::invariant("invalid original wall shapes phase").into()),
+        };
+        if done { self.phase += 1; }
+        Ok(false)
+    }
+
+    /// 📖️ Reads a published shape only through the issuing snapshot read.
+    pub fn get(&self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, ordinal: usize) -> Option<Option<WallShape>> {
+        let source = self.bands.source?;
+        if read.lease_identity() != Some(source.lease) || !read.commit_authority_matches(source.generation.0, source.revision) || read.try_get().is_none() { return None; }
+        self.values.get(ordinal).copied()
+    }
+
+    /// 📏️ Quotes the next owned donor, child, value page or source loan.
+    pub fn retirement_demands(&self, bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.pending.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Option<WallShape>>>(), depth: 1, ..Default::default() }); }
+        if !self.shape.terminal_is_empty() { return self.shape.retirement_demands(bytes); }
+        if !self.along.terminal_is_empty() { return self.along.retirement_demands(bytes); }
+        if !self.trims.terminal_is_empty() { return self.trims.retirement_demands(bytes); }
+        if !self.contacts.terminal_is_empty() { return self.contacts.retirement_demands(bytes); }
+        if !self.neighbourhood.terminal_is_empty() { return self.neighbourhood.retirement_demands(bytes); }
+        if !self.values.terminal_is_empty() { return self.values.retirement_demands(bytes); }
+        if !self.bands.terminal_is_empty() { return self.bands.retirement_demands(bytes); }
+        Ok(Default::default())
+    }
+
+    /// ♻️ Returns each scratch child and published row before the source loan.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if let Some(source) = self.bands.source {
+            if source.operation != cx.operation() || source.generation != cx.generation() || source.parent != cx.original_source_parent()?.source_identity()? {
+                return Err(ValueError::invariant("original wall shapes retirement caller changed").into());
+            }
+        }
+        if self.pending.is_some() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<Option<WallShape>>>(), 0, 0)? { return Ok(false); }
+            self.pending = None;
+            return Ok(false);
+        }
+        if !self.shape.terminal_is_empty() { self.shape.close_step(cx)?; return Ok(false); }
+        if !self.along.terminal_is_empty() { self.along.close_step(cx)?; return Ok(false); }
+        if !self.trims.terminal_is_empty() { self.trims.close_step(cx)?; return Ok(false); }
+        if !self.contacts.terminal_is_empty() { self.contacts.close_step(cx)?; return Ok(false); }
+        if !self.neighbourhood.terminal_is_empty() { self.neighbourhood.close_step(cx)?; return Ok(false); }
+        if !self.values.terminal_is_empty() { self.values.close_step(cx)?; return Ok(false); }
+        if !self.bands.terminal_is_empty() { self.bands.close_step(cx)?; return Ok(false); }
+        Ok(true)
+    }
+
+    /// 🧺️ Whether all retained rows, scratch and original loans have retired.
+    pub fn terminal_is_empty(&self) -> bool {
+        self.pending.is_none() && self.shape.terminal_is_empty() && self.along.terminal_is_empty() && self.trims.terminal_is_empty() && self.contacts.terminal_is_empty() && self.neighbourhood.terminal_is_empty() && self.values.terminal_is_empty() && self.bands.terminal_is_empty()
+    }
+}

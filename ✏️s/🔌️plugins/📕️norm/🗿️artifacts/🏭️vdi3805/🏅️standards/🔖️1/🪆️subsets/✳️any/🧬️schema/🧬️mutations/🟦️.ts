@@ -3,7 +3,6 @@
  * @see ./🔣️.json */
 import { normWireExternal, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 import { parseRemoveGeometryConnection, type RemoveGeometryConnection } from "./✂️remove-geometry-connection/🧬️schema/🟦️.ts";
-import { type ChangeProductRecords, parseChangeProductRecords } from "./🧾️change-product-records/🧬️schema/🟦️.ts";
 import { type ChangeProductConfiguration, parseChangeProductConfiguration } from "./🎛️change-product-configuration/🧬️schema/🟦️.ts";
 import { type ChangeManufacturerFile, parseChangeManufacturerFile } from "./🏭️change-manufacturer-file/🧬️schema/🟦️.ts";
 import { parseRenameProduct, type RenameProduct } from "./🏷️rename-product/🧬️schema/🟦️.ts";
@@ -34,7 +33,6 @@ export type Vdi3805Mutation =
   | { RemoveProduct: RemoveProduct }
   | { RenameProduct: RenameProduct }
   | { ChangeProductConfiguration: ChangeProductConfiguration }
-  | { ChangeProductRecords: ChangeProductRecords }
   | { AddGeometry: AddGeometry }
   | { RemoveGeometry: RemoveGeometry }
   | { ResizeGeometry: ResizeGeometry }
@@ -56,7 +54,6 @@ export const parseVdi3805Mutation: NormWireReader<Vdi3805Mutation> = normWireExt
   RemoveProduct: parseRemoveProduct,
   RenameProduct: parseRenameProduct,
   ChangeProductConfiguration: parseChangeProductConfiguration,
-  ChangeProductRecords: parseChangeProductRecords,
   AddGeometry: parseAddGeometry,
   RemoveGeometry: parseRemoveGeometry,
   ResizeGeometry: parseResizeGeometry,

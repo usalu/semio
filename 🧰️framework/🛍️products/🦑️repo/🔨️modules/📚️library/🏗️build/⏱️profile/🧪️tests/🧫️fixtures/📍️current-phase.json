@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "an inner phase that ended while the outer runs is done",
+   "ops": [
+    [
+     "start",
+     "scene.a-outer"
+    ],
+    [
+     "start",
+     "scene.a-inner"
+    ],
+    [
+     "end",
+     "scene.a-inner"
+    ]
+   ]
+  },
+  {
+   "name": "the outer ending later changes nothing",
+   "ops": [
+    [
+     "start",
+     "scene.b-outer"
+    ],
+    [
+     "start",
+     "scene.b-inner"
+    ],
+    [
+     "end",
+     "scene.b-inner"
+    ],
+    [
+     "end",
+     "scene.b-outer"
+    ]
+   ]
+  },
+  {
+   "name": "an outer that ends first leaves the inner running",
+   "ops": [
+    [
+     "start",
+     "scene.c-outer"
+    ],
+    [
+     "start",
+     "scene.c-inner"
+    ],
+    [
+     "end",
+     "scene.c-outer"
+    ]
+   ]
+  },
+  {
+   "name": "progress shows while running and never after the end",
+   "ops": [
+    [
+     "start",
+     "scene.d-one"
+    ],
+    [
+     "progress",
+     "3 of 4"
+    ],
+    [
+     "end",
+     "scene.d-one"
+    ]
+   ]
+  },
+  {
+   "name": "a marker is never done",
+   "ops": [
+    [
+     "start",
+     "scene.e-one"
+    ],
+    [
+     "end",
+     "scene.e-one"
+    ],
+    [
+     "mark",
+     "scene.e-mark"
+    ]
+   ]
+  },
+  {
+   "name": "a phase after a marker runs, ends and is done",
+   "ops": [
+    [
+     "mark",
+     "scene.f-mark"
+    ],
+    [
+     "start",
+     "scene.f-one"
+    ],
+    [
+     "progress",
+     "x"
+    ],
+    [
+     "end",
+     "scene.f-one"
+    ]
+   ]
+  },
+  {
+   "name": "the planning label of a long command: plan done, imports done, command still unprofiled",
+   "ops": [
+    [
+     "start",
+     "scene.g-command"
+    ],
+    [
+     "start",
+     "scene.g-plan"
+    ],
+    [
+     "end",
+     "scene.g-plan"
+    ],
+    [
+     "start",
+     "scene.g-imports"
+    ],
+    [
+     "end",
+     "scene.g-imports"
+    ]
+   ]
+  }
+ ]
+}

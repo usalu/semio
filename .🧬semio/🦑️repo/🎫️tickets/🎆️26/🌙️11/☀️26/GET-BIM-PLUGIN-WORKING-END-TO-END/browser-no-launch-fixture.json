@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "ready",
+      "free": 24000,
+      "hard": 14000,
+      "lookahead": 5000,
+      "headroom": 3500,
+      "reachable": 5000,
+      "waiters": 0,
+      "expected": true
+    },
+    {
+      "id": "disk",
+      "free": 18000,
+      "hard": 14000,
+      "lookahead": 5000,
+      "headroom": 3500,
+      "reachable": 5000,
+      "waiters": 0,
+      "expected": false
+    },
+    {
+      "id": "memory",
+      "free": 24000,
+      "hard": 14000,
+      "lookahead": 5000,
+      "headroom": 2047,
+      "reachable": 5000,
+      "waiters": 0,
+      "expected": false
+    },
+    {
+      "id": "reach",
+      "free": 24000,
+      "hard": 14000,
+      "lookahead": 5000,
+      "headroom": 3500,
+      "reachable": 2047,
+      "waiters": 0,
+      "expected": false
+    },
+    {
+      "id": "fairness",
+      "free": 24000,
+      "hard": 14000,
+      "lookahead": 5000,
+      "headroom": 3500,
+      "reachable": 5000,
+      "waiters": 1,
+      "expected": false
+    }
+  ],
+  "hostCases": [
+    {
+      "id": "accounted resident grants",
+      "pressure": "normal",
+      "swapOut": 0,
+      "hold": false,
+      "collection": "cooling",
+      "labels": [
+        "root:dev mcp stdio",
+        "repo-mcp:install"
+      ],
+      "expected": true
+    },
+    {
+      "id": "memory warning",
+      "pressure": "warn",
+      "swapOut": 0,
+      "hold": false,
+      "collection": "cooling",
+      "labels": [],
+      "expected": false
+    },
+    {
+      "id": "swap out",
+      "pressure": "normal",
+      "swapOut": 0.1,
+      "hold": false,
+      "collection": "cooling",
+      "labels": [],
+      "expected": false
+    },
+    {
+      "id": "warden hold",
+      "pressure": "normal",
+      "swapOut": 0,
+      "hold": true,
+      "collection": "cooling",
+      "labels": [],
+      "expected": false
+    },
+    {
+      "id": "active collection",
+      "pressure": "normal",
+      "swapOut": 0,
+      "hold": false,
+      "collection": "running",
+      "labels": [],
+      "expected": false
+    }
+  ]
+}

@@ -9,9 +9,9 @@ def verdict(db, allocations):
     db.execute("delete from alloc")
     for row in allocations:
         extra = set(row) - {"id", "owner", "kind", "bytes", "phase"}
-        db.execute("insert into alloc values(?,?,?,?,?)", (row["id"], row["kind"], row["phase"], 1 if extra else 0, row["bytes"]))
+        db.execute("insert into alloc values(?,?,?,?,?,?)", (row["id"], row["kind"], row["phase"], 1 if extra else 0, row["bytes"], row["owner"]))
     return db.execute(
-        "select case when count(*)=0 then 'empty' when sum(kind='persistent-state')>0 then 'persistent-state' when count(*)>1 then 'foreign-charge' "
+        "select case when count(*)=0 then 'empty' when sum(kind='persistent-state')>0 then 'persistent-state' when count(*)>1 then case when sum(phase='committed' and extra=0 and bytes>=1 and kind='compiler-workspace')=count(*) and count(distinct id)=count(*) and count(distinct owner)=count(*) then 'lane-charges' else 'foreign-charge' end "
         "when sum(phase='committed' and extra=0 and bytes>=1 and kind in ('compiler-workspace','compiler-state','artifact-publication','artifact-restore'))=1 then 'admitted' else 'incomplete-charge' end from alloc"
     ).fetchone()[0]
 
@@ -43,7 +43,7 @@ def binding(case):
 
 
 db = sqlite3.connect(":memory:")
-db.executescript("create table alloc(id text,kind text,phase text,extra integer,bytes integer);create table expected(path text primary key,stamp text);create table remaining(path text primary key,stamp text)")
+db.executescript("create table alloc(id text,kind text,phase text,extra integer,bytes integer,owner text);create table expected(path text primary key,stamp text);create table remaining(path text primary key,stamp text)")
 volume, journal = fixture["payloadRoots"]["volume"], fixture["payloadRoots"]["journal"]
 out = {
     "verdicts": [verdict(db, case["allocations"]) for case in fixture["verdicts"]],

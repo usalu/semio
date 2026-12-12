@@ -1,4 +1,4 @@
-//! 🎯 Binds `-p <package>` of a repository Cargo command to the manifest of the package, so a package of an isolated native workspace resolves and builds in the lane of that workspace.
+//! 🎯 Binds `-p <package>` of a repository Cargo command to the manifest of the package, so a package of an isolated native workspace or of a nested workspace the root excludes (`🧰️framework`, whose dev-dependencies the root workspace never resolves) resolves and builds in the lane of that workspace.
 //! @see 🧪️tests/🔣️.json
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -7,16 +7,61 @@ const INDEX: &str = "📋️build-owners.json";
 const MAXIMUM_INDEX_BYTES: u64 = 64 << 20;
 const MAXIMUM_MANIFEST_BYTES: u64 = 1 << 20;
 
-/// 🗂️ The manifest and declared workspace of each name, from the owner index: exactly one Cargo owner per name whose manifest is a file, else `None` for that name.
-fn locate(root: &Path, names: &[&str]) -> Vec<Option<(PathBuf, Option<String>)>> {
+type Located = Option<(PathBuf, Option<String>)>;
+
+/// 📋 The quoted entries of `key = [ ... ]` inside the `[workspace]` table of a manifest, wherever the list wraps.
+fn workspace_list(manifest: &str, key: &str) -> Vec<String> {
+    let mut entries = Vec::new();
+    let (mut inside, mut listing) = (false, false);
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') { (inside, listing) = (line == "[workspace]", false); continue; }
+        let opens = inside && !listing && line.strip_prefix(key).is_some_and(|rest| rest.trim_start().starts_with('='));
+        if opens || (inside && listing) {
+            let body = if opens { line.split_once('[').map_or("", |(_, rest)| rest) } else { line };
+            entries.extend(body.split(']').next().unwrap_or_default().split('"').skip(1).step_by(2).map(str::to_owned));
+            listing = !body.contains(']');
+        }
+    }
+    entries
+}
+
+/// 🧩 The manifest of each wanted name among the packages of the nested workspaces the root manifest declares in `[workspace] exclude` (entries without wildcards): the package of an excluded directory and the explicitly listed members of its `[workspace]`; `None` for a name no nested workspace declares or that two declare. The owner index lists only registered build owners, so the members of a nested workspace (`🧰️framework`) are found here.
+fn nested(root: &Path, names: &[&str]) -> Vec<Located> {
+    let mut found: Vec<Vec<PathBuf>> = vec![Vec::new(); names.len()];
+    let Ok(manifest) = fs::read_to_string(root.join("Cargo.toml")) else { return vec![None; names.len()] };
+    for entry in workspace_list(&manifest, "exclude").into_iter().filter(|entry| !entry.contains('*')) {
+        let directory = root.join(entry.trim_end_matches('/'));
+        let Ok(text) = fs::read_to_string(directory.join("Cargo.toml")) else { continue };
+        let members = workspace_list(&text, "members").into_iter().filter(|member| !member.contains('*')).map(|member| directory.join(member.trim_end_matches('/')));
+        for manifest in std::iter::once(directory.clone()).chain(members).map(|path| path.join("Cargo.toml")) {
+            let Ok(meta) = fs::metadata(&manifest) else { continue };
+            if !meta.is_file() || meta.len() > MAXIMUM_MANIFEST_BYTES { continue; }
+            let Some(name) = fs::read_to_string(&manifest).ok().and_then(|text| package_keys(&text).0) else { continue };
+            if let Some(at) = names.iter().position(|wanted| *wanted == name) { if !found[at].contains(&manifest) { found[at].push(manifest); } }
+        }
+    }
+    found.into_iter().map(|mut rows| {
+        if rows.len() != 1 { return None; }
+        let manifest = rows.remove(0);
+        let workspace = package_keys(&fs::read_to_string(&manifest).ok()?).1;
+        Some((manifest, workspace))
+    }).collect()
+}
+
+/// 🗂️ The manifest and declared workspace of each name, from the owner index: exactly one Cargo owner per name whose manifest is a file, else `None` for that name; with `declared`, a name without any Cargo owner row is looked up among the members of the nested workspaces of the root manifest.
+fn locate(root: &Path, names: &[&str], declared: bool) -> Vec<Located> {
     let index = root.join(INDEX);
     let Ok(meta) = fs::metadata(&index) else { return vec![None; names.len()] };
     if meta.len() > MAXIMUM_INDEX_BYTES { return vec![None; names.len()]; }
     let Ok(text) = fs::read_to_string(&index) else { return vec![None; names.len()] };
     let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else { return vec![None; names.len()] };
     let Some(owners) = value["owners"].as_array() else { return vec![None; names.len()] };
+    let cargo = |owner: &&serde_json::Value, wanted: &str| owner["name"].as_str() == Some(wanted) && owner["manifest"].as_str().is_some_and(|manifest| manifest.ends_with("Cargo.toml"));
+    let unlisted: Vec<&str> = if declared { names.iter().copied().filter(|wanted| !owners.iter().any(|owner| cargo(&owner, wanted))).collect() } else { Vec::new() };
+    let mut rows = if unlisted.is_empty() { Vec::new() } else { nested(root, &unlisted) }.into_iter();
     names.iter().map(|wanted| {
-        let mut named = owners.iter().filter(|owner| owner["name"].as_str() == Some(*wanted) && owner["manifest"].as_str().is_some_and(|manifest| manifest.ends_with("Cargo.toml")));
+        if unlisted.contains(wanted) { return rows.next().flatten(); }
+        let mut named = owners.iter().filter(|owner| cargo(owner, wanted));
         let (Some(owner), None) = (named.next(), named.next()) else { return None };
         let manifest = root.join(owner["manifest"].as_str()?);
         if fs::metadata(&manifest).map_or(true, |meta| !meta.is_file() || meta.len() > MAXIMUM_MANIFEST_BYTES) { return None; }
@@ -82,7 +127,7 @@ pub fn bind(root: &Path, cwd: &Path, words: &[String]) -> Vec<String> {
     let head = &words[..delimiter];
     if words.iter().any(|word| word == "--manifest-path" || word.starts_with("--manifest-path=")) || !cwd.starts_with(root) { return words.to_vec(); }
     let Some(names) = selectors(head).filter(|names| !names.is_empty()) else { return words.to_vec() };
-    let Some(rows) = locate(root, &names).into_iter().collect::<Option<Vec<_>>>() else { return words.to_vec() };
+    let Some(rows) = locate(root, &names, true).into_iter().collect::<Option<Vec<_>>>() else { return words.to_vec() };
     let owners: Vec<Option<PathBuf>> = rows.iter().map(|(manifest, declared)| owner(manifest, declared.as_deref())).collect();
     let Some(first) = owners[0].as_ref().filter(|first| owners.iter().all(|owner| owner.as_ref() == Some(*first))) else { return words.to_vec() };
     if normal(first) == normal(root) && root_workspace(root) { return words.to_vec(); }
@@ -91,10 +136,19 @@ pub fn bind(root: &Path, cwd: &Path, words: &[String]) -> Vec<String> {
     bound
 }
 
+/// 🗺️ The manifest of each named package, relative to the repository root with `/` separators: only the names that have exactly one Cargo owner are listed, Cargo itself reports the others.
+pub fn manifests(root: &Path, names: &[String]) -> Vec<String> {
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    locate(root, &names, true).into_iter().flatten().filter_map(|(manifest, _)| {
+        let inside = normal(&manifest).strip_prefix(normal(root)).ok()?.to_path_buf();
+        Some(inside.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/"))
+    }).collect()
+}
+
 /// 🏛️ The Cargo workspace manifest, relative to the repository root with `/` separators, that owns every package of `names`: the owner the profile policy is registered for; `None` when a package is unknown or the packages differ in owner.
 pub fn workspace_owner(root: &Path, names: &[String]) -> Option<String> {
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let rows = locate(root, &names).into_iter().collect::<Option<Vec<_>>>()?;
+    let rows = locate(root, &names, false).into_iter().collect::<Option<Vec<_>>>()?;
     let owners: Vec<PathBuf> = rows.iter().map(|(manifest, declared)| owner(manifest, declared.as_deref())).collect::<Option<_>>()?;
     let first = owners.first().filter(|first| owners.iter().all(|owner| normal(owner) == normal(first)))?;
     let inside = normal(first).strip_prefix(normal(root)).ok()?.join("Cargo.toml");

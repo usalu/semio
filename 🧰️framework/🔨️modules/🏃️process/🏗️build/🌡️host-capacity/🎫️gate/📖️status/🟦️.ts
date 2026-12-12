@@ -1,5 +1,5 @@
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
+import {processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
@@ -51,12 +51,6 @@ export function requesterOfV1(environment:Readonly<Record<string,string|undefine
  if(!match)return undefined;
  const requester={pid:Number(match[1]),startMs:Number(match[2])};
  return isHostCapacityV1("Requester",requester)?requester:undefined;
-}
-
-/** 🔗️ The environment of a request made by this process, with the requester bound to this process: a resident service inherits the requester of the command that spawned it, which is gone long before the service is, so a request that kept it was refused as abandoned while its real owner lived. A request made by a process names that process, which is alive for the whole wait. */
-export function ownedRequesterEnvironmentV1(environment:Readonly<NodeJS.ProcessEnv>):NodeJS.ProcessEnv{
- const own=ownProcessIdentityV1();
- return {...environment,[protocol.requesterEnvironment]:`${own.pid}:${own.startMs}`};
 }
 
 /** 🪪️ The `startMs` a record written on behalf of `pid` carries: its creation time, read from the process table for another process (throws when that process is gone). */
@@ -144,6 +138,22 @@ export function liftPreviousFormatGrantV1(value:unknown,format:number|undefined,
  return isHostCapacityV1("Grant",row)?row as HostGrantV1:undefined;
 }
 
+/** 🧹️ Removes the sidecar files (`.upgrade`, `.attached`, `.phases`, `.need`, `.preempt`, `.wait.<pid>`, `.format`, `.stats`) of grants whose row is gone and that were not written for `staleMilliseconds`: a run that died leaves them, no row will ever read them again, and the age bound spares the sidecars of a grant that is just being published (its format is written before its row). Returns the removed names.
+ * @see ../../🧪️tests/🧹️orphans/🟦️.ts */
+export function reapOrphanGrantFilesV1(directory:string,now:number,policy:HostCapacityPolicyV1,list:(path:string)=>string[]=readdirSync):readonly string[]{
+ const folder=join(directory,"grants"),removed:string[]=[];
+ let files:string[];try{files=list(folder);}catch{return removed;}
+ const rows=new Set(files.filter(file=>file.endsWith(".json")).map(file=>file.slice(0,-5)));
+ for(const file of files){
+  if(file.endsWith(".json"))continue;
+  const dot=file.indexOf(".");if(dot<1||rows.has(file.slice(0,dot)))continue;
+  const path=join(folder,file),observedAt=modified(path);
+  if(observedAt===0||now-observedAt<=policy.wait.staleMilliseconds||modified(path)!==observedAt)continue;
+  try{remove(path);removed.push(file);}catch{}
+ }
+ return removed;
+}
+
 /** 📋️ Reads the active ledger and charges a warden-adopted process through its exact explicit grant while that grant remains active. */
 export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=processStartMillisecondsV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
  const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now,undefined,reclaim);
@@ -167,6 +177,7 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
+ if(reclaim)reapOrphanGrantFilesV1(directory,now,policy);
  const owner=(grant:HostGrantV1)=>`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`;
  const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined).map(owner));
  return rows.filter(grant=>grant.operation!=="unadmitted-run"||grant.foreign!==undefined||!explicit.has(owner(grant)));

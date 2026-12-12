@@ -1,0 +1,37 @@
+{
+  "project": "Family House",
+  "minimumPaintOperations": 48,
+  "sheets": [
+    {
+      "id": "A-101",
+      "title": "Floor plans",
+      "views": [
+        "Plan Basement",
+        "Plan Ground Floor",
+        "Plan Upper Floor",
+        "Plan Attic",
+        "Living Room"
+      ]
+    },
+    {
+      "id": "A-201",
+      "title": "Sections",
+      "views": [
+        "Section A",
+        "Section B",
+        "Ground Floor +0.00",
+        "Upper Floor +2.80"
+      ]
+    },
+    {
+      "id": "A-301",
+      "title": "Elevations",
+      "views": [
+        "East 1:100",
+        "North 1:100",
+        "South 1:100",
+        "West 1:100"
+      ]
+    }
+  ]
+}

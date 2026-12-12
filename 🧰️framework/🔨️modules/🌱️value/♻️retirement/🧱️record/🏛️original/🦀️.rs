@@ -76,11 +76,27 @@ fn admit<O:OriginalRecordOwner>(original:&mut Option<O>,effect:&mut RetainedAllo
 
 impl<O:OriginalRecordOwner> OriginalRecordRetirement<O> where O::Record:OriginalRecordFields{
  fn step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetirementStep{
+  let origin=effect.grant();
+  let (mut total,mut work)=match self.step_once(body,effect){RetirementStep::Progress(progress,work)=>(progress,work),other=>return other};
+  for _ in 1..super::COLD_RUN_STEPS{
+   if self.original.is_none()||effect.remaining_work_units().map_or(true,|left|left==0){break}
+   let Ok(demand)=RetirementCursor::next_demand(&*self,body) else{break};
+   if !(demand.depth==1&&demand.copy_bytes==0&&demand.capacity_bytes==0){break}
+   let mut nested=effect.nested(super::grant_after(origin,total));
+   match self.step_once(body,&mut nested){
+    RetirementStep::Progress(progress,more)=>{total=total.saturating_add(progress);work+=more}
+    RetirementStep::Failure(error,more)=>return RetirementStep::Failure(error.with_retained_progress(total),work+more),
+    _=>break,
+   }
+  }
+  RetirementStep::Progress(total,work)
+ }
+ fn step_once(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetirementStep{
   let grant=effect.grant();
   let demand=match RetirementCursor::next_demand(self,body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};
   if !retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}
   let Some(original)=self.original.as_mut()else{return RetirementStep::Complete(0)};
-  if let Some(turn)=unsafe{O::Record::original_field_step(original,self.ordinal,effect)}{if matches!(&turn,RetirementStep::ChildProgress(..)){self.ordinal+=1}return turn}
+  if let Some(turn)=unsafe{O::Record::original_field_step(original,self.ordinal,effect)}{if matches!(&turn,RetirementStep::ChildProgress(..)|RetirementStep::Progress(..)){self.ordinal+=1}return turn}
   let work=match effect.performed(1){Ok(true)=>1,Ok(false)=>return RetirementStep::Failure(ValueError::literal(ValueRefusalKind::WorkLimit,"original header release exceeds its Work ceiling").into(),1),Err(error)=>return RetirementStep::Failure(error.into(),0)};
   let mut receipt=unsafe{original.release_original(grant)};if receipt.copied_items==0{return RetirementStep::Progress(receipt,1)}
   self.original=None;receipt.copied_bytes+=size_of::<Option<O>>();RetirementStep::Progress(receipt,work)
@@ -89,6 +105,7 @@ impl<O:OriginalRecordOwner> OriginalRecordRetirement<O> where O::Record:Original
 
 impl<O:OriginalRecordOwner> RetirementCursor for OriginalRecordRetirement<O> where O::Record:OriginalRecordFields{
  fn next_computational_work(&self,_:usize)->Result<u64,ValueError>{Ok(u64::from(self.original.is_some()))}
+ fn chain_work_ceiling(&self,_:usize)->Result<u64,ValueError>{Ok(if self.original.is_some(){super::COLD_RUN_STEPS}else{0})}
  fn next_demand(&self,_body:usize)->Result<RetirementDemand,ValueError>{let Some(original)=self.original.as_ref()else{return Ok(Default::default())};O::Record::original_field_demand(original,self.ordinal).unwrap_or_else(||Ok(RetirementDemand{copy_bytes:size_of::<Option<O>>(),release_bytes:O::original_bytes(),depth:1,..Default::default()}))}
  fn close_into<'reply>(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetirementStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'reply,RetirementStep,OriginalRetirementFailure>,ValueError>{
   if effect.invocation().is_none(){return Err(ValueError::invariant("original native field retirement requires its actual invocation"))}

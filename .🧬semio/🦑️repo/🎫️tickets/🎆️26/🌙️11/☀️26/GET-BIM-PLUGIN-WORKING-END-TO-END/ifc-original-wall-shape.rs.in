@@ -1,0 +1,161 @@
+/// 🧱️ The fixed wall plan, authored thickness and contact classification consumed by solid writers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WallShape {
+    pub thickness: f64,
+    pub length: f64,
+    pub offset_left: f64,
+    pub offset_right: f64,
+    pub plan: Option<WallPlan>,
+    pub has_joins: bool,
+}
+
+impl semio_framework_value::retirement::RetireOwned for WallShape {
+    type RetirementCursor = semio_framework_value::retirement::Leaf<Self>;
+    fn retirement_seed(self) -> Self::RetirementCursor { semio_framework_value::retirement::leaf(self) }
+    fn controlled_retirement_supported() -> bool { true }
+    fn retirement_element_copy_bytes() -> usize { std::mem::size_of::<Self>() }
+}
+
+/// 🧮️ Projects one wall's completed contact and plan owners to a fixed row under the same Original.
+#[derive(Default)]
+pub struct OriginalWallShape {
+    values: semio_os_kernel::InferenceValues<Option<WallShape>>,
+    source: Option<BandSource>,
+    target: usize,
+    scan: usize,
+    pending: Option<Option<WallShape>>,
+}
+
+impl OriginalWallShape {
+    /// ⏱️ Examines one along-wall pair or publishes the shape in a funded turn.
+    pub fn step(
+        &mut self,
+        bands: &OriginalWallBands,
+        contacts: &OriginalWallContacts,
+        trims: &OriginalWallTrims,
+        along: &OriginalWallAlongContacts,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        target: usize,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() {
+            return Err(semio_os_kernel::InferenceError::Cancelled.into());
+        }
+        let source = bands.source.ok_or_else(|| ValueError::invariant("original wall shape requires admitted bands"))?;
+        if read.lease_identity() != Some(source.lease)
+            || source.operation != cx.operation() || source.generation != cx.generation()
+            || source.parent != cx.original_source_parent()?.source_identity()?
+            || !read.commit_authority_matches(source.generation.0, source.revision)
+            || self.source.is_some_and(|owned| owned != source || target != self.target)
+        {
+            return Err(ValueError::invariant("original wall shape source changed").into());
+        }
+        let count = read.try_get().ok_or_else(|| ValueError::invariant("original wall shape read has retired"))?.walls.len();
+        if target >= count {
+            return Err(ValueError::invariant("original wall shape target is missing").into());
+        }
+        if bands.ordinal != count {
+            return Ok(false);
+        }
+        let band = bands.values.get(target).ok_or_else(|| ValueError::invariant("original wall shape band has retired"))?;
+        let prerequisites = if band.is_some() {
+            if contacts.source != Some(source) || trims.source != Some(source) || along.source != Some(source)
+                || contacts.target != target || trims.target != target || along.target != target
+            {
+                return Err(ValueError::invariant("original wall shape prerequisites changed").into());
+            }
+            if contacts.row != count || trims.endpoint != 2 || along.row != count { return Ok(false); }
+            let Some(plan) = trims.plan(read) else { return Ok(false); };
+            let first = contacts.contact(read, joins::Tip::Start).ok_or_else(|| ValueError::invariant("original wall start contact has retired"))?;
+            let last = contacts.contact(read, joins::Tip::End).ok_or_else(|| ValueError::invariant("original wall end contact has retired"))?;
+            if along.get(read, target).is_none() {
+                return Err(ValueError::invariant("original wall shape contact row has retired").into());
+            }
+            Some((plan, first != OriginalTipContact::Free || last != OriginalTipContact::Free))
+        } else {
+            None
+        };
+        if self.source.is_none() {
+            self.values.admit_source_step(cx)?;
+            if !self.values.terminal_is_empty() {
+                self.source = Some(source);
+                self.target = target;
+            }
+            return Ok(false);
+        }
+        if !self.values.admit_source_step(cx)? || !self.values.initialize_step(1, cx)? {
+            return Ok(false);
+        }
+        if self.values.get(0).is_some() { return Ok(true); }
+        if self.pending.is_some() { return self.values.publish_step(0, &mut self.pending, cx); }
+        if !cx.charge_work_unit() { return Ok(false); }
+        let (Some(band), Some((plan, mut has_joins))) = (band.as_ref(), prerequisites) else {
+            self.pending = Some(None);
+            return Ok(false);
+        };
+        if !has_joins && self.scan < count {
+            let pair = along.get(read, self.scan).ok_or_else(|| ValueError::invariant("original wall shape contact scan has retired"))?;
+            has_joins = pair.through[0].is_some() || pair.through[1].is_some() || pair.crossings[0].is_some();
+            self.scan += 1;
+            if !has_joins { return Ok(false); }
+        }
+        self.pending = Some(Some(WallShape {
+            thickness: band.thickness,
+            length: band.band.axis.length(),
+            offset_left: band.band.left,
+            offset_right: band.band.right,
+            plan,
+            has_joins,
+        }));
+        Ok(false)
+    }
+
+    /// 📐️ Reads the selected wall geometry under the issuing lease. A published empty row has no supported axis.
+    pub fn get(
+        &self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        target: usize,
+    ) -> Option<Option<WallShape>> {
+        let source = self.source?;
+        if target != self.target || read.lease_identity() != Some(source.lease)
+            || !read.commit_authority_matches(source.generation.0, source.revision) || read.try_get().is_none()
+        {
+            return None;
+        }
+        self.values.get(0).copied()
+    }
+
+    /// 📏️ Quotes the next owned shape, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.values.terminal_is_empty() { Ok(Default::default()) } else { self.values.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the owned shape and exact source loan.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if let Some(source) = self.source {
+            if source.operation != cx.operation() || source.generation != cx.generation()
+                || source.parent != cx.original_source_parent()?.source_identity()?
+            {
+                return Err(ValueError::invariant("original wall shape retirement caller changed").into());
+            }
+        }
+        if !self.values.terminal_is_empty() && !self.values.close_step(cx)? {
+            return Ok(false);
+        }
+        if self.source.is_some() {
+            if cx.retirement_should_yield() { return Ok(false); }
+            cx.consume_fuel(1);
+            self.source = None;
+            self.pending = None;
+        }
+        Ok(true)
+    }
+
+    /// 🪹️ Reports whether both the shape and its source-custody state have closed.
+    pub fn terminal_is_empty(&self) -> bool {
+        self.source.is_none() && self.values.terminal_is_empty()
+    }
+}
+

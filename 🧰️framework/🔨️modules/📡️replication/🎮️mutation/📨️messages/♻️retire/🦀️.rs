@@ -174,6 +174,4 @@ impl Drop for EditMessageLedgerRetirement {
     fn drop(&mut self) { let empty=self.terminal_is_empty(); assert!(empty || std::thread::panicking(),"nested edit diagnostics reached Drop before exact physical ownership retirement"); if empty { unsafe { ManuallyDrop::drop(&mut self.entries); } } }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

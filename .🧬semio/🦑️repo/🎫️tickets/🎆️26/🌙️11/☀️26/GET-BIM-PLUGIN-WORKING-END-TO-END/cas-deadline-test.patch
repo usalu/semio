@@ -1,0 +1,34 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🔁️content-retry/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🔁️content-retry/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 🔁️ Contract: a busy answer (503 with Retry-After) of the shared content store is retried within the offload policy instead of sending the unit to the local compiler; a capacity refusal (507) and the exhausted retries are not. */
+-import {expect,test} from "bun:test";
++import {expect,spyOn,test} from "bun:test";
+ import {RemoteExecutionContentErrorV1,httpRemoteExecutionContentV1,outageTolerantRemoteExecutionContentV1,retryRemoteExecutionContentOutageV1} from "../../🗄️content/🟦️.ts";
+ import {readRemoteExecutionPolicyV1} from "../../🟦️.ts";
+ import offload from "../../🚀️offload/🧬️schema/🔣️.json" with {type:"json"};
+@@ -147,6 +147,7 @@
+ 
+ test("completed requests release deadline links even when the worker keeps running",async()=>{
+  const worker=new AbortController();
++ const added=spyOn(worker.signal,"addEventListener"),removed=spyOn(worker.signal,"removeEventListener");
+  const transport=Object.assign(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+   expect(init?.signal?.aborted).toBe(false);
+   signals.push(init!.signal!);
+@@ -155,8 +156,14 @@
+  const signals:AbortSignal[]=[];
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+  for(let i=0;i<256;i++)expect(await content.has("",HASH,worker.signal)).toBe(true);
+- worker.abort();
+- expect(signals.filter(signal=>signal.aborted)).toHaveLength(0);
++ expect(added).toHaveBeenCalledTimes(256);
++ expect(removed).toHaveBeenCalledTimes(256);
++ expect(removed.mock.calls.map(call=>call[1])).toEqual(added.mock.calls.map(call=>call[1]));
++ expect(signals.every(signal=>signal.aborted&&signal.reason instanceof DOMException&&signal.reason.name==="AbortError"&&signal.reason.message==="The deadline was released.")).toBe(true);
++ const reasons=signals.map(signal=>signal.reason);
++ worker.abort(new Error("owner stopped"));
++ expect(signals.map(signal=>signal.reason)).toEqual(reasons);
++ added.mockRestore();removed.mockRestore();
+ });
+ 
+ test("stream custody ends on discard before the first read, or on owner cancellation during a read",async()=>{

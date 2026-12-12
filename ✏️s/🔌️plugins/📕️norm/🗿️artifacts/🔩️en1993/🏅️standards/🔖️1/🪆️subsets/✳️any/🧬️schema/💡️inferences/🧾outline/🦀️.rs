@@ -31,7 +31,6 @@ const SECTION_FIELDS: &[&str] = &[
     "frameNodes",
     "frameBars",
     "placements",
-    "cases",
 ];
 
 /// 🧾️ `En1993` document outline.
@@ -85,7 +84,6 @@ impl En1993Outline {
                 + snapshot.fastened_joints.len()
                 + snapshot.frame_actions.len()
                 + snapshot.placements.len()
-                + snapshot.cases.len()
         ) as u32;
         Self { section_outline, field_count, entry_count }
     }

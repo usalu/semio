@@ -77,6 +77,7 @@ pub struct SurfaceContexts {
     cached_source:std::mem::ManuallyDrop<Option<semio_framework_value::RetainedCloneSource<ViewModel>>>,
     cached_capture:Option<usize>,
     captured_slot:Option<usize>,
+    view_cache:Option<([u8;32],std::sync::Arc<ViewModel>)>,
 }
 
 /// 🗑️ A replaced, removed or refused host projection waits here until a funded turn retires it, because dropping it unretired would abandon its ordered-map roots.
@@ -91,18 +92,38 @@ impl semio_framework_value::retirement::RetireOwned for SurfaceContexts{
     type RetirementCursor=<SurfaceContextsOwned as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
     fn retirement_seed(self)->Self::RetirementCursor{
         assert!(self.cached_capture.is_none()&&self.cached_source.is_none()&&self.retirement.is_empty(),"surface registry retirement requires a released source and capture lease");
-        let Self{slots,view_state,displaced,retiring,..}=self;
+        let Self{slots,view_state,mut displaced,retiring,view_cache,..}=self;
+        displaced.extend(view_cache.and_then(|(_,view)|std::sync::Arc::try_unwrap(view).ok()).map(Displaced::View));
         semio_framework_value::retirement::RetireOwned::retirement_seed(SurfaceContextsOwned{slots,view_state,displaced,retiring})
     }
     fn controlled_retirement_supported()->bool{<SurfaceContextsOwned as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported()}
 }
 impl Default for SurfaceContexts {
     fn default() -> Self {
-        Self {slots: std::array::from_fn(|_| None),view_state: None,version:0,leases_exhausted:false,displaced:Vec::new(),retiring:None,retirement:Default::default(),closing_slot:0,cached_source:std::mem::ManuallyDrop::new(None),cached_capture:None,captured_slot:None}
+        Self {slots: std::array::from_fn(|_| None),view_state: None,version:0,leases_exhausted:false,displaced:Vec::new(),retiring:None,retirement:Default::default(),closing_slot:0,cached_source:std::mem::ManuallyDrop::new(None),cached_capture:None,captured_slot:None,view_cache:None}
     }
 }
 
 impl SurfaceContexts {
+    /// 🗑️ Sends a shared view to the funded displaced retirement when this is its last owner.
+    pub fn displace_arc(&mut self, view: std::sync::Arc<ViewModel>) {
+        self.displaced.extend(std::sync::Arc::try_unwrap(view).ok().map(Displaced::View));
+    }
+
+    /// 🗃️ Takes the decoded view of the previous identical command keyed by its byte digest; a view the caller refuses, or one cached under another digest, goes to the funded displaced retirement.
+    pub fn take_view_cache(&mut self, key: &[u8; 32], accept: impl FnOnce(&std::sync::Arc<ViewModel>) -> bool) -> Option<std::sync::Arc<ViewModel>> {
+        let (cached, view) = self.view_cache.take()?;
+        if &cached == key && accept(&view) { return Some(view) }
+        self.displaced.extend(std::sync::Arc::try_unwrap(view).ok().map(Displaced::View));
+        None
+    }
+
+    /// 🗃️ Parks the command's bound view under its digest for the next identical command, displacing the previous entry.
+    pub fn put_view_cache(&mut self, key: [u8; 32], view: std::sync::Arc<ViewModel>) {
+        let previous = self.view_cache.replace((key, view));
+        self.displaced.extend(previous.and_then(|(_, view)| std::sync::Arc::try_unwrap(view).ok()).map(Displaced::View));
+    }
+
     /// 🪟️ Binds one concrete surface to its OWN projection of the host view it was mounted with.
     ///
     /// 🎯️ ticket 26/09/02/PUZZLE-3D-END-TO-END wave B25: this used to store the raw view in ONE

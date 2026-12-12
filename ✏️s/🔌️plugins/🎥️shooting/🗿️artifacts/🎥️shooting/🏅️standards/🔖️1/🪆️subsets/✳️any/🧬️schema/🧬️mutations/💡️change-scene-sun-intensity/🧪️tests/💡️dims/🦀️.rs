@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("change-scene-sun-intensity diff applies")
@@ -63,7 +63,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "change-scene-sun-intensity/dims-scene-sun-to-half: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "change-scene-sun-intensity/dims-scene-sun-to-half: committed mutation JSON is not canonical");
 }
@@ -76,10 +76,10 @@ async fn declared_outcome_holds_and_a_negative_intensity_is_fatal() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "change-scene-sun-intensity/dims-scene-sun-to-half: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "change-scene-sun-intensity/dims-scene-sun-to-half: a real dim must raise no diagnostic");
 
-    let extinguished: ShootingMutation = serde_json::from_str(r#"{"mutation":"changeSceneSunIntensity","newIntensity":0.0}"#).expect("probe mutation decodes");
+    let extinguished: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"changeSceneSunIntensity","newIntensity":0.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     assert!(extinguished.diff(&before()).messages().is_empty(), "change-scene-sun-intensity/dims-scene-sun-to-half: zero is a legal intensity, the guard rejects only NEGATIVE values");
 
-    let negative: ShootingMutation = serde_json::from_str(r#"{"mutation":"changeSceneSunIntensity","newIntensity":-1.0}"#).expect("probe mutation decodes");
+    let negative: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"changeSceneSunIntensity","newIntensity":-1.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = negative.diff(&before());
     assert_eq!(rejected.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal), "change-scene-sun-intensity/dims-scene-sun-to-half: a negative intensity must be Fatal");
     assert_eq!(rejected.messages()[0].code.0, "mutation.invariant", "change-scene-sun-intensity/dims-scene-sun-to-half: the non-negativity guard's frozen code");

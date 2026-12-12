@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🪪️wire-entries/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🪪️wire-entries/🦀️.rs
+@@ -6,6 +6,7 @@
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+ #[derive(semio_framework_value::RetireOwned)]
++#[value(rename_all = "camelCase", deny_unknown_fields)]
+ pub struct AppDocumentIdentity {
+     pub app_instance_id: u32,
+     #[serde(with = "identity_revision")]
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
+@@ -5,7 +5,7 @@
+ /// ⎋️ Exact admitted-operation authority scoped to the actor and mounted window.
+ #[derive(Clone,Debug,PartialEq,Serialize,Deserialize,protocol::value::ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(crate="protocol::value",rename_all="camelCase")]
++#[value(crate="protocol::value",rename_all="camelCase",deny_unknown_fields)]
+ pub struct Paint2dSelectionCancellation {
+     #[serde(deserialize_with="read_cancellation_scope")]
+     pub actor:String,
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/limits.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/limits.rs
+@@ -14,6 +14,7 @@
+ }
+ #[derive(Clone,Copy,Default,Debug,PartialEq,Eq,Serialize,Deserialize,semio_framework_value::RetireOwned)]
+ #[serde(rename_all="camelCase")]
++#[value(rename_all="camelCase")]
+ pub struct StagedFormCensus {pub utf8_bytes:usize,pub nodes:usize,pub depth:usize}
+ #[derive(Clone,Copy,Default,semio_framework_value::RetireOwned)]
+ struct Frame {phase:u8,next:usize,selected:usize,offset:usize}

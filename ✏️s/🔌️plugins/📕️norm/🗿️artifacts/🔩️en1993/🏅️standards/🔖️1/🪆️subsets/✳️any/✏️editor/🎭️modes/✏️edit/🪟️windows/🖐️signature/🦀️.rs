@@ -145,6 +145,3 @@ pub fn missing(en: &str, de: &str, locale: Locale) -> UiAssemblyResult<BuiltNode
 }
 //#endregion 🔖️Window
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-pub(crate) mod tests;

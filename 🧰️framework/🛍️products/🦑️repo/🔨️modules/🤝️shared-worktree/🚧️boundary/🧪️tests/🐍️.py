@@ -43,7 +43,8 @@ def git_shared(path):
     if len(rest)==1 and name in ("HEAD","packed-refs"): return True
     if rest[0] not in ("refs","objects"): return False
     if rest[0]=="objects": return not name.startswith("tmp_") and "/".join(rest)!="objects/info/alternates"
-    return True
+    ref="/".join(rest)
+    return not any(ref==root or ref.startswith(root+"/") for root in ("refs/codex","refs/copilot"))
 
 LOCAL_NAMES={name.replace("\ufe0f","") for name in ("\U0001F5D1\ufe0fgenerated",)}
 LOCAL_ROOTS=(".cache/f",)

@@ -12,9 +12,9 @@ import {readRetirementV1,retiredPathV1,writeRetirementV1,type RetirementV1} from
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import stateSchema from "../💾️state/🧬️schema/🔣️.json" with {type:"json"};
 import {decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1} from "../💾️state/🟦️.ts";
-import {appendEventsV1,blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
+import {blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
 import {readLocalConflictsV1} from "../📣️conflicts/🟦️.ts";
-import {checkpointReplicaV1,closeReplicaV1,walkYieldV1,flushRefusalsV1,repairV1,holdInboundForPublishV1,inboundYieldsV1,publishLagV1,CompactTableV1,compactV1,followOnceV1,foldStoreV1,storeHeldFoldV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {checkpointReplicaV1,closeReplicaV1,walkYieldV1,flushRefusalsV1,repairV1,holdInboundForPublishV1,inboundYieldsV1,publishLagV1,CompactTableV1,compactV1,followOnceV1,foldStoreV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {WATCH_POLICY_V1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -800,7 +800,7 @@ test("a future-dated event is held, earlier events and other origins proceed, an
  expect(b.replica!.clock.ms).toBeLessThan(base+120_000);
  const lines=readFileSync(segment,"utf8").split("\n"),stop=lines.findIndex(line=>line.includes('"late.txt"')),before={segment:0,bytes:Buffer.byteLength(`${lines.slice(0,stop).join("\n")}\n`)};
  expect(b.replica!.cursors.a).toEqual(before);
- const folded=await foldStoreV1(store,storeHeldFoldV1(store),undefined,()=>{},()=>base);
+ const folded=await foldStoreV1(store,undefined,()=>{},()=>base);
  expect(folded.manifest.has("early.txt")).toBe(true);expect(folded.manifest.has("late.txt")).toBe(false);expect(folded.cursors.a).toEqual(before);
  wallB=base+30_000;
  await follow(b);await follow(b);
@@ -910,11 +910,11 @@ async function chaos(seed:number,stages:Stage[],options:{kill?:boolean}={}):Prom
  if(stages.length>1)expect(await relays()).toBe(0);
  for(const who of all){const result=await follow(who);expect({machine:who.name,applied:result.applied,queued:result.queued}).toEqual({machine:who.name,applied:0,queued:0});}
  for(const stage of stages){
-  const folded=(await foldStoreV1(stage.store,storeHeldFoldV1(stage.store))).manifest,tree=expectedTree(stage.store,folded);
+  const folded=(await foldStoreV1(stage.store)).manifest,tree=expectedTree(stage.store,folded);
   for(const who of stage.members)expect({machine:who.name,tree:shared(who)}).toEqual({machine:who.name,tree});
   expect(await verifyV1(stage.members[0]!.options)).toMatchObject({ok:true,drift:[]});
  }
- if(stages.length>1){const [first,...rest]=stages;for(const stage of rest)expect(expectedTree(stage.store,(await foldStoreV1(stage.store,storeHeldFoldV1(stage.store))).manifest)).toEqual(expectedTree(first!.store,(await foldStoreV1(first!.store,storeHeldFoldV1(first!.store))).manifest));}
+ if(stages.length>1){const [first,...rest]=stages;for(const stage of rest)expect(expectedTree(stage.store,(await foldStoreV1(stage.store)).manifest)).toEqual(expectedTree(first!.store,(await foldStoreV1(first!.store)).manifest));}
 }
 
 async function singleStage(names:readonly string[]):Promise<Stage>{
@@ -988,7 +988,7 @@ test("retire reads its origin as the first argument and refuses every other posi
  expect(()=>parseReplicaArgumentsV1(["status","g1-m03"])).toThrow("Unknown option for status");
 });
 
-test("a retired daemon reports one retired event, publishes nothing but keeps applying what the fleet publishes, and resumes publishing after the undo",async()=>{
+test("a retired daemon reports one retired event, publishes and applies nothing, and resumes after the undo",async()=>{
  const store=temp("store"),a=machine("a",store),b=machine("b",store);
  write(a,".gitignore",fixture.gitignore);write(a,"x.txt","one");await seedV1(a.options);await joinV1(b.options);
  await open(a);
@@ -1001,13 +1001,12 @@ test("a retired daemon reports one retired event, publishes nothing but keeps ap
   expect(b.events.filter(event=>event.event==="retired")).toHaveLength(1);
   expect(b.events.some(event=>event.event==="published")).toBe(false);
   expect(await readHeadV1(store,"b")).toBeUndefined();
-  await until(()=>read(b,"y.txt")==="from a");
-  expect(b.events.some(event=>event.event==="published")).toBe(false);
-  expect(await readHeadV1(store,"b")).toBeUndefined();
+  expect(read(b,"y.txt")).toBeUndefined();
   const report=await statusV1(b.options);
   expect(validator("Status")(report),JSON.stringify(validator("Status").errors?.[0])).toBe(true);
   expect(report.retired).toEqual({by:"a",reason:"left the fleet",wallMs:1_700_000_000_000});
   await writeRetirementV1(store,retirement("b",false,1000));
+  await until(()=>read(b,"y.txt")==="from a");
   await until(()=>existsSync(join(store,"v1","origins","b","head.json")));
   expect(b.events.filter(event=>event.event==="retired")).toHaveLength(1);
   expect(b.events.some(event=>event.event==="sync"&&event.reason==="on")).toBe(true);
@@ -1045,7 +1044,7 @@ test("a repair after a drift keeps a local deletion that is not published yet an
    const queued=await repairV1(b.replica!,undefined,vector.trigger as "drift"|"request");
    expect({vector:vector.name,queued}).toEqual({vector:vector.name,queued:vector.restored.length});
    await settle(machines);
-   const manifest=(await foldStoreV1(store,storeHeldFoldV1(store))).manifest;
+   const manifest=(await foldStoreV1(store)).manifest;
    for(const path of vector.applied){
     const present=!vector.disk.includes(path)?vector.restored.includes(path):true;
     expect({vector:vector.name,path,disk:existsSync(at(b,path)),manifest:manifest.get(path)?.operation}).toEqual({vector:vector.name,path,disk:present,manifest:present?"put":"delete"});
@@ -1115,7 +1114,7 @@ test("a file the fleet deleted that reappears untouched on a replica that missed
  await shut(a!);await shut(b!);
 });
 
-test("the closed kind field is published only when every live origin advertises protocol 2 (the fleet reads `reassert` from protocol 3): a reader without protocol.json keeps publishers on the shape it parses",async()=>{
+test("the closed kind field is published only when every live origin advertises protocol 2: a reader without protocol.json keeps publishers on the shape it parses",async()=>{
  const segmentsOf=(store:string,origin:string):string=>{const directory=join(store,"v1","origins",origin,"segments");return readdirSync(directory).map(name=>readFileSync(join(directory,name),"utf8")).join("");};
  const elder=(store:string,advertise:boolean):void=>{const directory=join(store,"v1","origins","elder");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),"{}");if(advertise)writeFileSync(join(directory,"protocol.json"),JSON.stringify({version:1,protocol:2}));};
  const held=temp("store");elder(held,false);
@@ -1123,7 +1122,7 @@ test("the closed kind field is published only when every live origin advertises 
  write(a!,"gate.txt","one\n");await publish(a!);rmSync(at(a!,"gate.txt"));await publish(a!);
  expect(segmentsOf(held,"a")).toContain("\"path\":\"gate.txt\"");
  expect(segmentsOf(held,"a")).not.toContain("\"kind\"");
- expect(JSON.parse(readFileSync(join(held,"v1","origins","a","protocol.json"),"utf8"))).toEqual({version:1,protocol:3});
+ expect(JSON.parse(readFileSync(join(held,"v1","origins","a","protocol.json"),"utf8"))).toEqual({version:1,protocol:2});
  await shut(a!);
  const ready=temp("store");elder(ready,true);
  const {machines:[b]}=await fleet(["b"],ready);
@@ -1131,146 +1130,6 @@ test("the closed kind field is published only when every live origin advertises 
  expect(segmentsOf(ready,"b")).toContain("\"kind\":\"file\"");
  await shut(b!);
  expect(await fleetProtocolV1(held,"a")).toBe(1);
- expect(await fleetProtocolV1(held,"a",Date.now()+8*24*3600*1000)).toBe(3);
+ expect(await fleetProtocolV1(held,"a",Date.now()+8*24*3600*1000)).toBe(2);
  expect(await fleetProtocolV1(ready,"b")).toBe(2);
-});
-
-test("a put whose path differs only by case from a live manifest path is refused with a typed finding and published once the twin is gone",async()=>{
- const {machines:[a]}=await fleet(["a"]);
- try{
-  const twin="Other/Case.txt",hlc=`${1_800_000_000_000}-000000-peer`;
-  a!.replica!.manifest.set(twin,{hlc,operation:"put",sha256:sha("x"),bytes:1,executable:false});
-  write(a!,"other/case.txt","y");
-  await publish(a!);
-  const refused=a!.events.filter(event=>event.event==="blocked"&&event.reason==="case-collision");
-  expect(refused.length).toBe(1);
-  expect(refused[0]!.path).toBe("other/case.txt");
-  expect(refused[0]!.message).toContain(twin);
-  expect(refused[0]!.message).toContain("Schreibweise");
-  expect(a!.replica!.manifest.get("other/case.txt")?.operation).not.toBe("put");
-  a!.replica!.manifest.set(twin,{hlc:`${1_800_000_000_001}-000000-peer`,operation:"delete"});
-  a!.replica!.settings.now=()=>Date.now()+60_000;
-  await publish(a!);
-  expect(a!.replica!.manifest.get("other/case.txt")?.operation).toBe("put");
- }finally{await shut(a!);}
-});
-
-test("a case rename on one machine keeps the content on every machine: the delete of the old spelling never removes the file of the new one",async()=>{
- const {machines:[a,b]}=await fleet(["a","b"]);
- try{
-  write(a!,"Cd/x.txt","same-bytes");
-  await settle([a!,b!]);
-  expect(read(b!,"Cd/x.txt")).toBe("same-bytes");
-  rmSync(at(b!,"Cd"),{recursive:true});
-  write(b!,"cd/x.txt","same-bytes");
-  await settle([a!,b!]);
-  await settle([a!,b!]);
-  expect(read(a!,"cd/x.txt")).toBe("same-bytes");
-  expect(read(b!,"cd/x.txt")).toBe("same-bytes");
-  expect(lostFiles(a!).length+lostFiles(b!).length).toBe(0);
-  const tracked=(who:Machine)=>[...(who.replica!.manifest as any).ids()].map((id:number)=>who.replica!.book.name(id)).filter((name:string)=>name.toLowerCase()==="cd/x.txt"&&who.replica!.manifest.get(name)?.operation==="put");
-  expect(tracked(a!).length).toBe(1);
- }finally{await shut(a!);await shut(b!);}
-});
-
-test("a stale copy of a content the head replaced between two looks is held although the ring never saw it",async()=>{
- const {store,machines:[a]}=await fleet(["a"]);
- try{
-  const path="rr/h.txt",hex=(letter:string)=>letter.repeat(64),now=Date.now();
-  const put=(step:number,letter:string,base:string|null):FleetEventV1=>({version:1,hlc:`${now+step}-000000-p`,operation:"put",path,sha256:hex(letter),bytes:1,executable:false,base:base===null?null:hex(base)} as FleetEventV1);
-  await appendEventsV1(store,"p",[put(1,"1",null),put(2,"2","1"),put(3,"3","2")]);
-  await follow(a!);
-  expect(a!.replica!.manifest.get(path)?.sha256).toBe(hex("3"));
-  await appendEventsV1(store,"p",[put(4,"2",null)]);
-  await follow(a!);
-  expect(a!.replica!.manifest.get(path)?.sha256).toBe(hex("3"));
-  expect(readFileSync(join(a!.options.worktree,".cache","f","held-stale.jsonl"),"utf8")).toContain(hex("2"));
- }finally{await shut(a!);}
-});
-
-test("a machine that holds spelling A follows the head that deletes A and holds the fold-equal spelling B: the directory is renamed with its subtree and A is never published again",async()=>{
- const {store,machines:[a]}=await fleet(["a"]);
- try{
-  write(a!,"Zz/f.txt","keep");write(a!,"Zz/sub/g.txt","deeper");
-  await settle([a!]);
-  write(a!,"Zz/build.log","local");
-  const now=Date.now(),put=(step:number,path:string,text:string):FleetEventV1=>({version:1,hlc:`${now+step}-000000-p`,operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,base:null} as FleetEventV1);
-  const gone=(step:number,path:string,text:string):FleetEventV1=>({version:1,hlc:`${now+step}-000000-p`,operation:"delete",path,base:sha(text)} as FleetEventV1);
-  await appendEventsV1(store,"p",[put(1,"zz/f.txt","keep"),gone(2,"Zz/f.txt","keep"),put(3,"zz/sub/g.txt","deeper"),gone(4,"Zz/sub/g.txt","deeper")]);
-  await follow(a!);await follow(a!);
-  expect(readdirSync(a!.options.worktree).filter(name=>name.toLowerCase()==="zz")).toEqual(["zz"]);
-  expect(read(a!,"zz/f.txt")).toBe("keep");
-  expect(read(a!,"zz/sub/g.txt")).toBe("deeper");
-  expect(read(a!,"zz/build.log")).toBe("local");
-  await publish(a!);await publish(a!);
-  expect(a!.replica!.manifest.get("Zz/f.txt")?.operation).toBe("delete");
-  expect(a!.replica!.manifest.get("zz/f.txt")?.operation).toBe("put");
- }finally{await shut(a!);}
-});
-
-test("an intent that covers spelling A renames the disk to the live fold-equal spelling B and publishes the delete of A",async()=>{
- const {store,machines:[a]}=await fleet(["a"]);
- try{
-  write(a!,"Ww/g.txt","keep");
-  await settle([a!]);
-  const now=Date.now();
-  await appendEventsV1(store,"p",[{version:1,hlc:`${now+1}-000000-p`,operation:"put",path:"ww/g.txt",sha256:sha("keep"),bytes:4,executable:false,base:null} as FleetEventV1]);
-  await follow(a!);
-  const {writeDeleteIntentV1}=await import("../🧯️delete-breaker/🗑️ledger/🟦️.ts");
-  await writeDeleteIntentV1(store,{version:1,id:"retire-ww",origin:"a",prefix:"Ww",maximum:5,wallMs:Date.now(),untilMs:Date.now()+600_000,reason:"retire the capital spelling"});
-  await publish(a!);await publish(a!);
-  expect(readdirSync(a!.options.worktree).filter(name=>name.toLowerCase()==="ww")).toEqual(["ww"]);
-  expect(read(a!,"ww/g.txt")).toBe("keep");
-  expect(a!.replica!.manifest.get("Ww/g.txt")?.operation).toBe("delete");
-  expect(a!.replica!.manifest.get("ww/g.txt")?.operation).toBe("put");
- }finally{await shut(a!);}
-});
-
-test("a stale copy of a content the own publishes replaced is held",async()=>{
- const {store,machines:[a]}=await fleet(["a"]);
- try{
-  write(a!,"rr/own.txt","one");await publish(a!);
-  write(a!,"rr/own.txt","two",true);await publish(a!);
-  write(a!,"rr/own.txt","three",true);await publish(a!);
-  expect(a!.replica!.manifest.get("rr/own.txt")?.sha256).toBe(sha("three"));
-  await appendEventsV1(store,"p",[{version:1,hlc:`${Date.now()+5}-000000-p`,operation:"put",path:"rr/own.txt",sha256:sha("one"),bytes:3,executable:false,base:null} as FleetEventV1]);
-  await follow(a!);
-  expect(a!.replica!.manifest.get("rr/own.txt")?.sha256).toBe(sha("three"));
- }finally{await shut(a!);}
-});
-
-test("a revert intent publishes the older disk content once over the head, without it the older copy is held",async()=>{
-  const {store,machines:[a,b]}=await fleet(["a","b"]);
- try{
-  write(a!,"rv/x.txt","one");await publish(a!);await follow(b!);
-  write(b!,"rv/x.txt","two",true);await publish(b!);await follow(a!);
-  expect(read(a!,"rv/x.txt")).toBe("two");
-  write(a!,"rv/x.txt","one",true);await publish(a!);await publish(a!);
-  expect(a!.replica!.manifest.get("rv/x.txt")?.sha256).toBe(sha("two"));
-  const {writeDeleteIntentV1}=await import("../🧯️delete-breaker/🗑️ledger/🟦️.ts");
-  await writeDeleteIntentV1(store,{version:1,id:"revert-rv-x",origin:"a",prefix:"rv/x.txt",maximum:1,wallMs:Date.now(),untilMs:Date.now()+600_000,reason:"restore the owner content",kind:"revert"});
-  await publish(a!);await publish(a!);
-  expect(a!.replica!.manifest.get("rv/x.txt")?.sha256).toBe(sha("one"));
-  expect(read(a!,"rv/x.txt")).toBe("one");
- }finally{await shut(a!);await shut(b!);}
-});
-
-test("a manifest-only spelling that no intent covers is never deleted, one under an intent is retired and the spelling on the disk stays",async()=>{
- const {store,machines:[a]}=await fleet(["a"]);
- try{
-  write(a!,"rr/y.txt","keep");
-  await settle([a!]);
-  const twin="Rr/Y.txt",put=(hlc:string)=>({hlc,operation:"put" as const,sha256:sha("old"),bytes:3,executable:false});
-  a!.replica!.manifest.set(twin,put(`${1_800_000_000_000}-000000-peer`));
-  a!.replica!.queue.addId(a!.replica!.book.find(twin)!);
-  await publish(a!);
-  expect(a!.replica!.manifest.get(twin)?.operation).toBe("put");
-  const {writeDeleteIntentV1}=await import("../🧯️delete-breaker/🗑️ledger/🟦️.ts");
-  await writeDeleteIntentV1(store,{version:1,id:"retire-rr",origin:"a",prefix:"Rr",maximum:5,wallMs:Date.now(),untilMs:Date.now()+600_000,reason:"retire the upper-case spelling"});
-  await publish(a!);
-  expect(a!.replica!.manifest.get(twin)?.operation).toBe("delete");
-  expect(a!.replica!.queue.has(twin)).toBe(false);
-  expect(read(a!,"rr/y.txt")).toBe("keep");
-  expect(a!.replica!.manifest.get("rr/y.txt")?.operation).toBe("put");
- }finally{await shut(a!);}
 });

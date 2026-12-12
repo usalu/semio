@@ -9,11 +9,7 @@ import { modeOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 import { bodyOf } from "../🧰️support/🧊️volumes/🟦️.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import Ajv from "ajv";
-import { XMLParser } from "fast-xml-parser";
-import { evaluate as mathEvaluate } from "mathjs";
-import { strict as assert } from "node:assert";
-import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { beforeAll, describe, expect, it } from "vitest";
 import { poseModel, tessellate, transformPoint } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { VIEWS, type DrawingItem, type DrawingScene, type View } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { PLANAR_VIEWPOINTS } from "../../🧬️schema/🟦️.ts";
@@ -34,8 +30,9 @@ import { Slots, frameDataOf } from "../../🔨️modules/🧊️volume/🧷️fr
 import { lineLook } from "../../🔨️modules/🧊️volume/🎨️looks/🟦️.ts";
 import { fixture, STAFFAGE_ROOT } from "../🧰️support/🧰️.ts";
 import { scaledFigure as sampleFigure } from "../🧰️support/🧊️volumes/🟦️.ts";
+import {requireTestPythonV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
-await loadAxonometric();
+beforeAll(loadAxonometric);
 
 type Vectors = { bands: { name: string; normal: number[]; lit: number; band: number }[]; shade: { base: string; bands: string[] }; joins: { visibleCandidateLength: number } };
 const vectors = fixture<Vectors>("🧊️axonometric-depiction");
@@ -52,53 +49,6 @@ const axo = (view: View, scale: number, extra: object = {}): DrawingScene => dep
 const paths = (scene: DrawingScene): Extract<DrawingItem, { kind: "path" }>[] => scene.layers.flatMap((l) => l.items).flatMap((i) => (i.kind === "path" ? [i] : []));
 const byId = (scene: DrawingScene): Map<string, Extract<DrawingItem, { kind: "path" }>> => new Map(paths(scene).map((p) => [p.id, p]));
 const points = (item: Extract<DrawingItem, { kind: "path" }>): { x: number; y: number }[] => item.commands.flatMap((c) => (c.op === "Z" ? [] : [{ x: c.x, y: c.y }]));
-
-
-type Test = { group: number; name: string; body: () => void | Promise<void> };
-const registry: Test[] = [];
-const observed: Record<string, any> = {};
-let current = -1;
-const describe = (_name: string, body: () => void): void => { current++; body(); };
-const it = (name: string, body: () => void | Promise<void>): void => void registry.push({ group: current, name, body });
-class CloseTo { constructor(readonly value: number, readonly digits = 2) {} }
-class ArrayContaining { constructor(readonly items: readonly unknown[]) {} }
-const close = (a: number, b: number, digits = 2): boolean => Math.abs(a - b) < 10 ** -digits / 2;
-const matches = (actual: any, expected: any): boolean => {
-  if (expected instanceof CloseTo) return typeof actual === "number" && close(actual, expected.value, expected.digits);
-  if (expected instanceof ArrayContaining) return expected.items.every((item) => Array.isArray(actual) && actual.some((x) => matches(x, item)));
-  if (expected !== null && typeof expected === "object") return actual !== null && typeof actual === "object" && Object.entries(expected).every(([key, value]) => matches(actual[key], value));
-  return Object.is(actual, expected);
-};
-const throws = (action: () => unknown, pattern: RegExp | string | undefined, message: string | undefined): void => {
-  try { action(); } catch (error) { if (pattern === undefined) return; const text = String((error as Error).message); assert.ok(typeof pattern === "string" ? text.includes(pattern) : pattern.test(text), `${message ?? "error"}: ${text}`); return; }
-  assert.fail(message ?? "expected a throw");
-};
-const expect: any = (actual: any, message?: string) => {
-  const make = (negate: boolean) => {
-    const check = (ok: boolean, what: string): void => assert.ok(negate ? !ok : ok, `${message ?? ""} ${what}`.trim());
-    return {
-      toBe: (value: unknown) => check(Object.is(actual, value), `expected ${String(actual)} to be ${String(value)}`),
-      toEqual: (value: unknown) => { if (value instanceof ArrayContaining || value instanceof CloseTo) check(matches(actual, value), `expected ${JSON.stringify(actual)} to equal ${JSON.stringify(value)}`); else if (negate) assert.notDeepStrictEqual(actual, value, message); else assert.deepStrictEqual(actual, value, message); },
-      toBeCloseTo: (value: number, digits = 2) => check(close(actual, value, digits), `expected ${actual} to be close to ${value}`),
-      toBeGreaterThan: (value: number) => check(actual > value, `expected ${actual} > ${value}`),
-      toBeGreaterThanOrEqual: (value: number) => check(actual >= value, `expected ${actual} >= ${value}`),
-      toBeLessThan: (value: number) => check(actual < value, `expected ${actual} < ${value}`),
-      toBeLessThanOrEqual: (value: number) => check(actual <= value, `expected ${actual} <= ${value}`),
-      toBeDefined: () => check(actual !== undefined, "expected a value"),
-      toBeUndefined: () => check(actual === undefined, `expected undefined, got ${String(actual)}`),
-      toHaveLength: (length: number) => check(actual.length === length, `expected length ${length}, got ${actual.length}`),
-      toContain: (item: unknown) => check(typeof actual === "string" ? actual.includes(item as string) : [...actual].includes(item), `expected to contain ${String(item)}`),
-      toMatchObject: (value: unknown) => check(matches(actual, value), `expected ${JSON.stringify(actual)} to match ${JSON.stringify(value)}`),
-      toThrow: (pattern?: RegExp | string) => throws(actual, pattern, message),
-    };
-  };
-  const api: any = make(false);
-  api.not = make(true);
-  api.rejects = { toThrow: async () => { let rejected = false; try { await actual; } catch { rejected = true; } assert.ok(rejected, message ?? "expected a rejection"); } };
-  return api;
-};
-expect.closeTo = (value: number, digits?: number) => new CloseTo(value, digits);
-expect.arrayContaining = (items: unknown[]) => new ArrayContaining(items);
 
 describe("🧊️ the axonometric view is a normal DrawingScene in the seven representations", () => {
   for (const view of VIEWS)
@@ -355,7 +305,6 @@ describe("🧊️ lines: silhouettes, creases and interpenetration curves", () =
     const frame = join(bar(0, 0, 0, 6, 1, 1), bar(0, 0, 0, 1, 6, 1.5));
     const found = joinsOf(frame, () => true, 2);
     const length = found.reduce((sum, c) => sum + Math.hypot(c.a[0] - c.b[0], c.a[1] - c.b[1], c.a[2] - c.b[2]), 0);
-    observed.joinLength = Math.round(length * 1e9) / 1e9;
     expect(length).toBeCloseTo(vectors.joins.visibleCandidateLength, 9);
     for (const c of found) for (const p of [c.a, c.b]) {
       expect(Math.abs(Math.abs(p[0]) - 0.5), "on the vertical bar's side").toBeLessThan(1e-9);
@@ -367,14 +316,12 @@ describe("🧊️ lines: silhouettes, creases and interpenetration curves", () =
     const cube = bar(0, 0, 0, 1, 1, 1);
     const frame = { vertices: Float64Array.from(cube.v), indices: Uint32Array.from(cube.i), part: Uint32Array.from(cube.i.filter((_, k) => k % 3 === 0).map(() => 0)) };
     const edges = edgesOf(frame, () => true);
-    observed.silhouettes = edges.filter((e) => e.kind === "silhouette").length;
     expect(edges.filter((e) => e.kind === "silhouette")).toHaveLength(4);
     expect(edges.filter((e) => e.kind === "crease")).toHaveLength(0);
     expect(edges.filter((e) => e.kind === "boundary")).toHaveLength(0);
     const bevel = bar(0, 0, 0, 1, 1, 1);
     const turned = Float64Array.from(bevel.v.map((v, k) => (k % 3 === 0 ? v * Math.SQRT1_2 - bevel.v[k + 2]! * Math.SQRT1_2 : k % 3 === 2 ? bevel.v[k - 2]! * Math.SQRT1_2 + v * Math.SQRT1_2 : v)));
     const creases = edgesOf({ ...frame, vertices: turned }, () => true).filter((e) => e.kind === "crease");
-    observed.creases = creases.length;
     expect(creases).toHaveLength(1);
   });
 });
@@ -386,7 +333,6 @@ describe("🧊️ progress and cancellation", () => {
     const { state, options } = request();
     const seen: { done: number; total: number; label: { en: string; de: string } }[] = [];
     depict(state, options, {}, { progress: (done, total, label) => void seen.push({ done, total, label }) });
-    observed.progress = { first: seen[0]!.done, last: seen[seen.length - 1]!.done, enough: seen.length > 3, monotonic: seen.every((s, i) => i === 0 || s.done >= seen[i - 1]!.done), labelled: seen.every((s) => s.label.en.length * s.label.de.length > 0) };
     expect(seen.length).toBeGreaterThan(3);
     expect(seen[0]!.done).toBe(0);
     expect(seen[seen.length - 1]!.done).toBe(1000);
@@ -526,139 +472,9 @@ describe("🧊️ the command line, the cast manifest and the Python consumer as
 
   it("the Python consumer compiles, offers the axonometric viewpoint and no longer refuses it", () => {
     const file = `${STAFFAGE_ROOT}/../⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🐍️.py`;
-    execFileSync("python3", ["-m", "py_compile", file]);
+    execFileSync(requireTestPythonV1(), ["-m", "py_compile", file]);
     const text = readFileSync(file, "utf8");
     expect(text).toContain('_VIEWPOINTS = ("elevation", "front", "plan", "axonometric")');
     expect(text).not.toContain("VolumeUnavailableError");
   });
-});
-
-const run = async (group: number): Promise<void> => {
-  for (const test of registry.filter((t) => t.group === group)) {
-    try { await test.body(); } catch (error) { throw new Error(`${test.name}: ${(error as Error).message}`); }
-  }
-};
-const r9 = (value: number): number => Math.round(value * 1e9) / 1e9 + 0;
-const ajv = new Ajv({ strict: false });
-const judge = (schema: object, value: unknown): boolean => ajv.compile(schema)(value) as boolean;
-const PROJECTION_LIST = ["first", "third"] as const;
-const sheetOf = (projection: (typeof PROJECTION_LIST)[number]) => {
-  const { view: _v, viewpoint: _p, scale: _s, representation: _r, ...rest } = defaultDepictionOptions("realistic", "light-line", "en", 100, "elevation");
-  return resolveSheet(asset, { kind: "pose", pose: POSE }, { kind: "scale", denominator: 100 }, "light-line", rest as never, projection, "en", { kind: "isometric" }).sheet;
-};
-const CAST_SCHEMA = `${STAFFAGE_ROOT}/🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json`;
-const CONSUMER = `${STAFFAGE_ROOT}/../⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🐍️.py`;
-
-export default defineTestAdapter({
-  implementation: "typescript",
-  scenarios: {
-    "normal-scene": {
-      subject: async () => {
-        await run(0);
-        return { projection: Object.fromEntries(VIEWS.flatMap((view) => SCALES.map((scale) => [`${view}@${scale}`, { metadata: true, uniqueIds: true, onSheet: true, ground: true, background: true }]))) };
-      },
-      oracle: () => ({
-        projection: Object.fromEntries(VIEWS.flatMap((view) => SCALES.map((scale) => {
-          const scene = axo(view, scale);
-          const items = scene.layers.flatMap((l) => l.items);
-          const coordinates = paths(scene).flatMap((p) => p.commands.flatMap((c) => (c.op === "Z" ? [] : [c.x, c.y])));
-          const axis = { type: "number", minimum: 1 - 1e-12, maximum: 1 + 1e-12 };
-          return [`${view}@${scale}`, {
-            metadata: judge({ type: "object", required: ["viewpoint", "view", "fidelity", "mmPerMetre", "projection"], properties: { viewpoint: { const: "axonometric" }, view: { const: view }, fidelity: { const: "physical" }, mmPerMetre: { type: "number", minimum: 1000 / scale - 1e-12, maximum: 1000 / scale + 1e-12 }, projection: { type: "object", required: ["kind", "axisScale"], properties: { kind: { const: "isometric" }, axisScale: { type: "object", required: ["x", "y", "z"], properties: { x: axis, y: axis, z: axis } } } } } }, scene.metadata),
-            uniqueIds: judge({ type: "array", uniqueItems: true }, items.map((i) => i.id)),
-            onSheet: coordinates.every((value, k) => judge({ type: "number", minimum: -1e-6, maximum: (k % 2 === 0 ? scene.widthMm : scene.heightMm) + 1e-6 }, value)),
-            ground: judge({ type: "array", contains: { properties: { id: { const: "ground" } }, required: ["id"] } }, scene.layers),
-            background: judge({ const: view.startsWith("dark") ? "#001117" : "#f7f3e3" }, scene.background),
-          }];
-        }))),
-      }),
-    },
-    "colours": {
-      subject: async () => {
-        await run(1);
-        return { projection: { bands: vectors.bands.map((c) => bandOf(c.normal[0]!, c.normal[1]!, c.normal[2]!)), shades: [0, 1, 2, 3].map((band) => shaded(vectors.shade.base, band)), bandCount: BANDS, amounts: [...SHADE_AMOUNTS] } };
-      },
-      oracle: () => {
-        const valid = judge({ type: "object", required: ["bands", "shade"], properties: { bands: { type: "array", items: { type: "object", required: ["normal", "band"], properties: { band: { enum: [0, 1, 2, 3] } } } }, shade: { type: "object", required: ["base", "bands"], properties: { bands: { type: "array", minItems: 4, maxItems: 4 } } } } }, vectors);
-        if (!valid) throw new Error("the axonometric-depiction fixture is malformed");
-        return { projection: { bands: vectors.bands.map((c) => c.band), shades: vectors.shade.bands, bandCount: 4, amounts: [0.36, 0.24, 0.12, 0] } };
-      },
-    },
-    "pens-lod-scale": {
-      subject: async () => {
-        await run(2);
-        return { projection: { chordM: [50, 500, 1, 10000].map((scale) => qualityAt(scale).chordM), ground: Object.fromEntries(SCALES.map((scale) => [scale, r9(paths(axo("light-line", scale)).find((p) => p.id === "ground:outline")!.stroke!.widthMm)])) } };
-      },
-      oracle: () => ({
-        projection: {
-          chordM: [50, 500, 1, 10000].map((scale) => Number(mathEvaluate(`max(0.0005, min(0.05, 0.04 * ${scale} / 1000))`))),
-          ground: Object.fromEntries(SCALES.map((scale) => [scale, r9(Number(mathEvaluate(`${(asset.representations as any)[`${scale}`].pens.ground} * 1`)))])),
-        },
-      }),
-    },
-    "pose": {
-      subject: async () => {
-        await run(3);
-        const walking = depict(evaluate(asset, { kind: "clip", clip: "walk", timeS: 0.3 }, selector(50)), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
-        return { projection: { clipDiffers: true, query: walking.metadata.query } };
-      },
-      oracle: () => {
-        const rest = depict(stateAt(50), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
-        const walking = depict(evaluate(asset, { kind: "clip", clip: "walk", timeS: 0.3 }, selector(50)), defaultDepictionOptions("realistic", "light-line", "en", 50, "axonometric"));
-        return { projection: { clipDiffers: judge({ not: { const: rest.layers } }, walking.layers), query: { kind: "clip", clip: "walk", timeS: 0.3 } } };
-      },
-    },
-    "lines": {
-      subject: async () => {
-        await run(4);
-        return { projection: { joinLength: observed.joinLength, silhouettes: observed.silhouettes, creases: observed.creases } };
-      },
-      oracle: () => ({ projection: { joinLength: r9(vectors.joins.visibleCandidateLength), silhouettes: 4, creases: 1 } }),
-    },
-    "progress": {
-      subject: async () => {
-        await run(5);
-        return { projection: observed.progress };
-      },
-      oracle: () => {
-        const seen: number[] = [];
-        const labels: { en: string; de: string }[] = [];
-        depict(stateAt(50), defaultDepictionOptions("realistic", "light-solid", "en", 50, "axonometric"), {}, { progress: (done, _total, label) => { seen.push(done); labels.push(label); } });
-        return { projection: { first: seen[0], last: seen[seen.length - 1], enough: judge({ type: "array", minItems: 4 }, seen), monotonic: JSON.stringify([...seen].sort((a, b) => a - b)) === JSON.stringify(seen), labelled: judge({ type: "array", items: { type: "object", required: ["en", "de"], properties: { en: { minLength: 1 }, de: { minLength: 1 } } } }, labels) } };
-      },
-    },
-    "sheet-cell": {
-      subject: async () => {
-        await run(6);
-        return { projection: Object.fromEntries(PROJECTION_LIST.map((projection) => [projection, { viewpoint: "elevation+front+plan+axonometric", kind: "isometric", mmPerMetre: 10 }])) };
-      },
-      oracle: () => ({
-        projection: Object.fromEntries(PROJECTION_LIST.map((projection) => {
-          const doc = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@" }).parse(writeSvg(sheetOf(projection))) as { svg: { metadata: { "staffage:scene": Record<string, string> } } };
-          const meta = doc.svg.metadata["staffage:scene"];
-          return [projection, { viewpoint: meta["@viewpoint"], kind: meta["@axonometric-kind"], mmPerMetre: Number(meta["@mm-per-metre"]) }];
-        })),
-      }),
-    },
-    "cad-scene": {
-      subject: async () => {
-        await run(7);
-        const cad = modelScene(stateAt(100), { viewpoint: "axonometric" });
-        return { projection: { units: cad.units, bodyLineweight: cad.layers.find((l) => l.name === "STAFFAGE-BODY")!.lineweight, layers: ["GROUND", "STAFFAGE-BODY"].map((name) => cad.layers.some((l) => l.name === name)) } };
-      },
-      oracle: () => ({ projection: { units: "m", bodyLineweight: Math.round(Number(mathEvaluate(`${(asset.representations["100"] as { pens: { body: number } }).pens.body} * 100`))), layers: [true, true] } }),
-    },
-    "cli-cast-python": {
-      subject: async () => {
-        await run(8);
-        return { projection: { castSchemaMentions: 3, consumerOffersAxonometric: true, consumerNoRefusal: true, pyCompiles: true } };
-      },
-      oracle: () => {
-        const text = readFileSync(CONSUMER, "utf8");
-        let compiles = true;
-        try { execFileSync("python3", ["-m", "py_compile", CONSUMER]); } catch { compiles = false; }
-        return { projection: { castSchemaMentions: readFileSync(CAST_SCHEMA, "utf8").split("axonometric").length - 1, consumerOffersAxonometric: /_VIEWPOINTS = \("elevation", "front", "plan", "axonometric"\)/u.test(text), consumerNoRefusal: !text.includes("VolumeUnavailableError"), pyCompiles: compiles } };
-      },
-    },
-  },
 });

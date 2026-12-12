@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "no-record",
+      "record": "absent",
+      "exit": "absent",
+      "expected": false
+    },
+    {
+      "id": "watchdog-ended",
+      "record": "present",
+      "exit": "terminal",
+      "expected": false
+    },
+    {
+      "id": "no-receipt",
+      "record": "present",
+      "exit": "absent",
+      "expected": true
+    },
+    {
+      "id": "other-attempt",
+      "record": "wrong-name",
+      "exit": "terminal",
+      "expected": true
+    },
+    {
+      "id": "out-of-directory",
+      "record": "outside",
+      "exit": "terminal",
+      "expected": true
+    },
+    {
+      "id": "earlier-exit",
+      "record": "present",
+      "exit": "early",
+      "expected": true
+    },
+    {
+      "id": "future-exit",
+      "record": "present",
+      "exit": "future",
+      "expected": true
+    },
+    {
+      "id": "unreadable-receipt",
+      "record": "present",
+      "exit": "invalid",
+      "expected": true
+    }
+  ]
+}

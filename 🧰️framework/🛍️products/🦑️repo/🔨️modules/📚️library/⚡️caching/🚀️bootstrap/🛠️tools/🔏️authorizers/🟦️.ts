@@ -1,14 +1,13 @@
 const viaV1=new Map<string,string>(),viaChainV1=(via:ReadonlyMap<string,string>,from:string):string=>{const out=[from];for(let at=via.get(from);at!==undefined&&out.length<14;at=via.get(at))out.push(at);return out.join(" <- ");};
 import{nxAuthorizerWorkspaceCandidateV1,nxAuthorizerWorkspaceIndexV1,nxAuthorizerWorkspaceManifestsV1,resolveNxAuthorizerWorkspaceV1,type NxAuthorizerResolutionV1}from"./📦️workspace/🟦️.ts";
 import authorizerSchema from "./🧬️schema/🔣️.json" with { type: "json" };
-import kernelSchema from "../../../../🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json" with { type: "json" };
-import {closureEntrySitesV1,closureLiteralSitesV1,closureRefusalV1,closurePackageNameV1,closureSpecifierKindV1,closureTargetSchemesV1,closureAbsentVersionV1} from "./🧭️sites/🟦️.ts";
+import {closureLiteralSitesV1,closurePackageNameV1,closureSpecifierKindV1,closureTargetSchemesV1,closureAbsentVersionV1} from "./🧭️sites/🟦️.ts";
 import{constants}from"node:fs";
 import{currentNxAuthorizerReadSessionV1,nxAuthorizerKindOfV1}from"./🔒️read-session/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,open,opendir,readFile,realpath} from "node:fs/promises";
 import{nxAuthorizerMemoDirectoriesV1,nxAuthorizerMemoImplementationV1,readNxAuthorizerMemoV1,replayNxAuthorizerMemoPartialV1,replayNxAuthorizerMemoV1,writeNxAuthorizerMemoV1,type NxAuthorizerObservationV1}from"./🧊️memo/🟦️.ts";
-import {dirname,extname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
+import {dirname,extname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import { runtimeResolveV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 import {refuseBootstrapV1} from "../../📖️texts/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
@@ -41,10 +40,6 @@ export function nxAuthorizerCapturedByteLengthV1(source:NxAuthorizerSourcesV1,pa
 export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite"]);
 const runtimeDataCompanionPathsV1=new Set(authorizerSchema.$defs.RuntimeDataCompanions.const.flatMap(row=>row.paths));
 const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalledPackagesV1]),maximumSourceFiles=authorizerSchema.properties.sources.maxItems,computedRoots=new Map<string,readonly string[]>(authorizerSchema.$defs.ComputedImportSites.const.filter(row=>row.roots.length).map(row=>[row.owner,Object.freeze([...row.roots])] as const)),runtimeDataCompanions=new Map<string,readonly string[]>([...new Set([...authorizerSchema.$defs.RuntimeDataCompanions.const.map(row=>row.owner),...computedRoots.keys()])].map(owner=>[owner,Object.freeze([...authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===owner).flatMap(row=>row.paths),...(computedRoots.get(owner)??[])])] as const));
-const sealedEntries = new Set([
-  posix.join(graphMaterials.workspaceLibraryPath, "🏗️build/🏛️sealed/🚪️entry/🟦️.ts"),
-  ...Object.values(kernelSchema.properties.kernels.const).map(path => posix.join(graphMaterials.workspaceLibraryPath, "🏗️build/⌨️command", path)),
-]);
 const hash=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const sourceText=(bytes:Uint8Array)=>Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength).toString("utf8");
@@ -57,22 +52,9 @@ export function nxAuthorizerGraphCompanionsV1(bytes:Uint8Array):Readonly<{author
  if(roster===null||typeof roster!=="object")throw Error("Graph roster object required");const row=roster as Record<string,unknown>;if(typeof row.workspaceLibraryPath!=="string"||typeof row.graphAuthority!=="string")throw Error("Graph roster library and authority required");
  return Object.freeze({authority:row.workspaceLibraryPath+"/"+row.graphAuthority,companions:Object.freeze([...names(row.graphSelf),...names(row.graphAdditional)].map(name=>row.workspaceLibraryPath+"/"+name))});
 }
-/** 🚪️ Refuses captured files that name a process or thread entry by a computed path (`new URL(x, import.meta.url)`, `join(import.meta.dir, x)`) unless `ComputedEntrySites` declares the owner with exactly that many sites: the capture follows every literal entry site, so a computed one is the only way a child could run code the sealed snapshot does not hold. The refusal names every file in English and German and never skips one.
- * @see ./🧭️sites/🟦️.ts `closureEntrySitesV1` */
-export function requireNxAuthorizerEntrySitesDeclaredV1(files:ReadonlyMap<string,Uint8Array>,environment:Readonly<Record<string,string|undefined>>=process.env):void{
- const declared=new Map<string,number>(authorizerSchema.$defs.ComputedEntrySites.const.map(row=>[row.owner,row.count] as const)),found:string[]=[];
- for(const[path,bytes]of files){
-  if(!/\.[cm]?[jt]sx?$/u.test(path)||/\.d\.[cm]?ts$/u.test(path))continue;
-  const computed=closureEntrySitesV1(path,sourceText(bytes)).filter(site=>site.specifier===null);
-  if(computed.length>0&&declared.get(path)!==computed.length)found.push(path+":"+computed[0]!.line+" ("+computed.length+" site"+(computed.length===1?"":"s")+", "+(declared.get(path)??0)+" declared)");
- }
- if(found.length>0)throw closureRefusalV1("entry-site",{importer:found.slice(0,8).join(", ")+(found.length>8?" and "+(found.length-8)+" more":""),detail:String(found.length)+" file(s)"},environment);
-}
 /** 🔎️ Reads the literal sites a capture follows: scanner imports and relative createRequire calls, plus, when third-party packages are derived, every literal require, resolve and package site. */
 function scannedImportRowsV1(path:string,source:string,installed:boolean):readonly {path:string;lenient:boolean;dynamic:boolean}[]{
- const rows=closureLiteralSitesV1(path,source).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>({path:row.specifier,lenient:row.lenient,dynamic:row.kind==="dynamic"})),named=new Set(rows.map(row=>row.path));
- for(const site of closureEntrySitesV1(path,source))if(site.specifier!==null&&!named.has(site.specifier)&&!sealedEntries.has(posix.join(posix.dirname(path),site.specifier))){named.add(site.specifier);rows.push({path:site.specifier,lenient:true,dynamic:true});}
- return rows;
+ return closureLiteralSitesV1(path,source).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>({path:row.specifier,lenient:row.lenient,dynamic:row.kind==="dynamic"}));
 }
 function sourcePath(root:string,path:string):string{
  if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Closed authorizer relative source path required: "+JSON.stringify(String(path).slice(0,256)));
@@ -386,15 +368,3 @@ export async function nxAuthorizerSourcesMovedV1(root:string,original:NxAuthoriz
 }
 /** ✅️ Re-enumerates the actual runtime closure before publishing compiled authorizers. */
 export async function nxAuthorizerSourcesHoldV1(root:string,original:NxAuthorizerSourcesV1,signal:AbortSignal):Promise<boolean>{return await nxAuthorizerSourcesMovedV1(root,original,signal)===undefined;}
-
-const ENTRY_DISPATCH_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️entry/🟦️.ts",ROLE_SITE_V1=/export const ([A-Z][A-Z0-9_]*_ROLE_V1)\s*=\s*"(--semio-role=[a-z-]+)"/gu;
-/** 🚪️ Refuses a capture whose closure declares a worker role (an exported `*_ROLE_V1` constant `--semio-role=…`) that the captured command entry does not dispatch: a snapshot could then start a worker of that role that only runs the verb kernel, so the parent would wait for an answer that never comes. A capture without the command entry declares no entry sites and passes.
- * @see ../../../../🏗️build/⌨️command/📥️entry/🟦️.ts the dispatch, ./🧪️tests/🚪️entry-sites/🟦️.ts */
-export function requireNxAuthorizerEntrySitesDeclaredV1(bytes:ReadonlyMap<string,Uint8Array>,environment:Readonly<Record<string,string|undefined>>=process.env):void{
- const entry=bytes.get(ENTRY_DISPATCH_V1);if(entry===undefined)return;
- const dispatch=new TextDecoder().decode(entry),missing:string[]=[];
- for(const[path,value] of bytes){if(!/\.(m?[jt]s)$/u.test(path)||path===ENTRY_DISPATCH_V1)continue;for(const[,name,role] of new TextDecoder().decode(value).matchAll(ROLE_SITE_V1))if(!dispatch.includes(name!))missing.push(`${role} (${path})`);}
- if(!missing.length)return;
- const english=`The captured build implementation declares worker roles its command entry does not dispatch: ${missing.join(", ")}. Dispatch each role in ${ENTRY_DISPATCH_V1}.`,german=`Die erfasste Build-Implementierung deklariert Arbeiterrollen, die ihr Befehlseinstieg nicht verteilt: ${missing.join(", ")}. Jede Rolle in ${ENTRY_DISPATCH_V1} verteilen.`;
- throw Error(environment.SEMIO_LANGUAGE==="de"?`${german}\n${english}`:`${english}\n${german}`);
-}

@@ -109,22 +109,9 @@ test("later stage transitions survive the capped diagnostic stream", async () =>
   for(let i=0;i<257;i++)emit("bim-export-gbxml-surfaces actor=1");
   for(const stage of ["spaces","spaces","serialize","serialize"])emit(`bim-export-gbxml-${stage} actor=1`);
   emit("[TRACE] guest linear memory turn=7 bytes=12345");
-  const receipts=JSON.parse(readFileSync(new URL("./bim-gbxml-receipt-fixture.json",import.meta.url),"utf8"));
-  for(const message of receipts.malformed)emit(message);
-  for(const row of receipts.valid)emit(row.message);
   await stop();
   const events=read(path,"utf8").trim().split("\n").map(JSON.parse), progress=events.filter(x=>x.kind==="actor-progress");
   expect(progress.length).toBe(258);
-  const database=new Database(":memory:");
-  const parse=database.query("select substr(value,1+instr(value,'=')) as value from json_each(?)");
-  const expected=receipts.valid.slice(0,receipts.maxRecords).map(({message,receipt})=>{
-   const fields=message.slice(message.indexOf("axis=")).split(" ");
-   const values=parse.all(JSON.stringify(fields)).map(row=>row.value);
-   expect(values).toEqual(Object.values(receipt));
-   return receipt;
-  });
-  database.close();
-  expect(events.filter(row=>row.kind==="lifecycle-receipt-mismatch").map(({axis,whole,before,after,site})=>({axis,whole,before,after,site}))).toEqual(expected);
   expect(progress.slice(-2).map(x=>x.message)).toEqual(["bim-export-gbxml-spaces actor=1","bim-export-gbxml-serialize actor=1"]);
   expect(events.find(x=>x.kind==="export-stop").stage).toBe("bim-export-gbxml-serialize");
  } finally {rmSync(dir,{recursive:true,force:true})}

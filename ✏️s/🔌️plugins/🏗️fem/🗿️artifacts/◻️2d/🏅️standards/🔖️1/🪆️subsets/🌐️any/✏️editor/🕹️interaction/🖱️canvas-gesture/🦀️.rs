@@ -43,6 +43,8 @@ pub const FEM2D_UTILITY_PAN: &str = "transformMove";
 pub const FEM2D_UTILITY_TRANSFORM: &str = "transform";
 
 pub const FEM2D_MARQUEE_THRESHOLD_PX: f64 = 4.0;
+/// 📏️ Points of a drag path one release may carry (the shell decimates a lasso to this).
+pub const FEM2D_RELEASE_PATH_MAX: usize = 512;
 const SELECTION_DRAG_DIRECTION_THRESHOLD_PX: f64 = 4.0;
 //#endregion 🔖️Constants
 
@@ -114,13 +116,18 @@ const FEM2D_MARQUEE_STROKE: [f64; 4] = [0.22, 0.74, 0.97, 0.9];
 const FEM2D_MARQUEE_FILL: [f64; 4] = [0.22, 0.74, 0.97, 0.12];
 
 pub fn fem2d_canvas_meta_utility_layer(utility: &str) -> semio_framework_pack_json::Value {
-    semio_framework_pack_json::json!({
+    let mut layer = semio_framework_pack_json::json!({
         "id": "meta:utility",
         "role": "meta",
         "utility": utility,
         "leftDragPans": utility == FEM2D_UTILITY_SELECT_DIRECT,
+        "releaseAfterMove": utility == FEM2D_UTILITY_SELECT_DIRECT,
         "rightDragPans": true,
-    })
+    });
+    if let (Some(object), Some(method)) = (layer.as_object_mut(), fem2d_selection_method_for_utility(utility)) {
+        object.insert("localDrag", semio_framework_pack_json::json!(method));
+    }
+    layer
 }
 
 pub fn fem2d_gesture_window_id_for_render(view: &ViewModel, window_kind_id: &str) -> Option<String> {
@@ -326,6 +333,11 @@ pub fn fem2d_marquee_overlay_layers(gesture: &Fem2dCanvasGesture) -> Vec<semio_f
 //#endregion 🔖️MarqueeGeometry
 
 //#region 🔖️PointerHandlers
+/// 🪶️ An emission that asks for no refresh: `Emit::default()` carries the `Full` scope, which would absorb the narrower scope an applied interaction verb declares for itself.
+fn no_refresh() -> Emit<Fem2dMutation, NoConfigMutation> {
+    Emit { ui_scope: UiDirtyScope::None, ..Default::default() }
+}
+
 pub fn pointer_down(
     doc: &Fem2dSnapshot,
     camera: &Viewport2d,
@@ -339,12 +351,12 @@ pub fn pointer_down(
     merge: &str,
 ) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     if button != 0 {
-        return Ok(Emit::default());
+        return Ok(no_refresh());
     }
     let window_id = fem2d_addressed_window_id(view, "fem2d.canvas-pointer-down")?;
     let utility = fem2d_active_utility(view);
     if utility == FEM2D_UTILITY_PAN || utility == FEM2D_UTILITY_TRANSFORM {
-        return Ok(Emit::default());
+        return Ok(no_refresh());
     }
     if let Some(method) = fem2d_selection_method_for_utility(utility) {
         let layer = canvas_to_layer(camera, x, y, width, height);
@@ -356,7 +368,7 @@ pub fn pointer_down(
     }
     let hit = fem2d_hit_test(doc, camera, x, y, width, height).map_err(|_| Fault::from("fem2d.interaction.identity"))?;
     let targets: Vec<Fem2dPick> = hit.into_iter().collect();
-    Ok(Emit { effects: vec![interaction_select_effect(&targets, merge, "pick")], ..Default::default() })
+    Ok(Emit { effects: vec![interaction_select_effect(&targets, merge, "pick")], ui_scope: UiDirtyScope::None, ..Default::default() })
 }
 
 /// 🧵️ One batched move (design L4): `samples` are canvas pixels, oldest first, never empty.
@@ -365,7 +377,7 @@ pub fn pointer_down(
 /// nothing is tracking only the last sample is hover hit-tested — intermediate hovers are moot.
 pub fn pointer_move(doc: &Fem2dSnapshot, camera: &Viewport2d, view: &ViewModel, body: &str, samples: &[(f64, f64)], width: f64, height: f64) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let window_id = fem2d_addressed_window_id(view, "fem2d.canvas-pointer-move")?;
-    let Some(&(x, y)) = samples.last() else { return Ok(Emit::default()) };
+    let Some(&(x, y)) = samples.last() else { return Ok(no_refresh()) };
     let tracking = GESTURES.with(|store| {
         let mut store = store.borrow_mut();
         let Some(gesture) = store.get_mut(&window_id).filter(|gesture| gesture.tracking) else { return false };
@@ -376,11 +388,12 @@ pub fn pointer_move(doc: &Fem2dSnapshot, camera: &Viewport2d, view: &ViewModel, 
         return Ok(Emit { ui_scope: partial_window_refresh(body), ..Default::default() });
     }
     let targets: Vec<Fem2dPick> = fem2d_hit_test(doc, camera, x, y, width, height).map_err(|_| Fault::from("fem2d.interaction.identity"))?.into_iter().collect();
-    Ok(Emit { effects: vec![super::interaction_hover_effect(&targets)], ..Default::default() })
+    Ok(Emit { effects: vec![super::interaction_hover_effect(&targets)], ui_scope: UiDirtyScope::None, ..Default::default() })
 }
 
-/// 🖱️ Closes the gesture. `cancelled` (pointer left the canvas / capture lost — design §2 D) drops
-/// any in-flight marquee/lasso and emits ONLY the window refresh: no `interactionSelect`, no pick.
+/// 🖱️ Closes the gesture. A release that tracks no gesture (the press of a plain pick already selected) is a no-op:
+/// no effect, no refresh. `cancelled` (pointer left the canvas / capture lost — design §2 D) drops any in-flight
+/// marquee/lasso and emits ONLY the window refresh: no `interactionSelect`, no pick.
 pub fn pointer_up(
     doc: &Fem2dSnapshot,
     camera: &Viewport2d,
@@ -395,25 +408,34 @@ pub fn pointer_up(
 ) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let window_id = fem2d_addressed_window_id(view, "fem2d.canvas-pointer-up")?;
     let mut gesture = take_gesture(&window_id);
-    if cancelled || !gesture.tracking {
+    if !gesture.tracking {
+        return Ok(no_refresh());
+    }
+    if cancelled {
         return Ok(Emit { ui_scope: partial_window_refresh(body), ..Default::default() });
     }
     append_gesture_samples(&mut gesture, &[(x, y)], camera, width, height);
+    finish_gesture(doc, camera, gesture, x, y, width, height, merge, partial_window_refresh(body))
+}
+
+/// 📦️ Completes a drag the shell kept to itself: the host previews a marquee or lasso locally and sends no press and no move, so the one release carries the whole `path` (canvas pixels, press first). The command is self-contained: it reads no gesture the guest tracked, and asks for no refresh of its own (the applied selection declares its scope; the host clears its own preview). A one-point path is a click and picks.
+pub fn pointer_release(doc: &Fem2dSnapshot, camera: &Viewport2d, view: &ViewModel, path: &[(f64, f64)], x: f64, y: f64, width: f64, height: f64, merge: &str) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
+    fem2d_addressed_window_id(view, "fem2d.canvas-pointer-up")?;
+    let Some(method) = fem2d_selection_method_for_utility(fem2d_active_utility(view)) else { return Ok(no_refresh()) };
+    let mut gesture = Fem2dCanvasGesture { tracking: true, active: false, method: method.to_string(), canvas_points: Vec::new(), layer_points: Vec::new() };
+    append_gesture_samples(&mut gesture, &path[..path.len().min(FEM2D_RELEASE_PATH_MAX)], camera, width, height);
+    append_gesture_samples(&mut gesture, &[(x, y)], camera, width, height);
+    finish_gesture(doc, camera, gesture, x, y, width, height, merge, UiDirtyScope::None)
+}
+
+fn finish_gesture(doc: &Fem2dSnapshot, camera: &Viewport2d, gesture: Fem2dCanvasGesture, x: f64, y: f64, width: f64, height: f64, merge: &str, ui_scope: UiDirtyScope) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     if gesture.active {
         let targets = fem2d_marquee_hits(doc, camera, &gesture.method, &gesture.canvas_points, width, height).map_err(|_| Fault::from("fem2d.interaction.identity"))?;
-        return Ok(Emit {
-            effects: vec![interaction_select_effect(&targets, merge, &gesture.method)],
-            ui_scope: partial_window_refresh(body),
-            ..Default::default()
-        });
+        return Ok(Emit { effects: vec![interaction_select_effect(&targets, merge, &gesture.method)], ui_scope, ..Default::default() });
     }
     let hit = fem2d_hit_test(doc, camera, x, y, width, height).map_err(|_| Fault::from("fem2d.interaction.identity"))?;
     let targets: Vec<Fem2dPick> = hit.into_iter().collect();
-    Ok(Emit {
-        effects: vec![interaction_select_effect(&targets, merge, "pick")],
-        ui_scope: partial_window_refresh(body),
-        ..Default::default()
-    })
+    Ok(Emit { effects: vec![interaction_select_effect(&targets, merge, "pick")], ui_scope, ..Default::default() })
 }
 //#endregion 🔖️PointerHandlers
 

@@ -664,6 +664,7 @@
           "verdict": {
             "enum": [
               "admitted",
+              "lane-charges",
               "empty",
               "persistent-state",
               "foreign-charge",

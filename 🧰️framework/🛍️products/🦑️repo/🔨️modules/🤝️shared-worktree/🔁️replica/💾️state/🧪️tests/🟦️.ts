@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {KilledV1,StateCorruptV1,appendWalV1,decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "../🟦️.ts";
-import {checkpointReplicaV1,openReplicaV1,recallV1,rememberV1,type ReplicaV1} from "../../🟦️.ts";
+import {checkpointReplicaV1,closeReplicaV1,openReplicaV1,persist,recallV1,rememberV1,type ReplicaEventV1,type ReplicaV1} from "../../🟦️.ts";
 
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),python=testPythonV1(),scratch:string[]=[];
 const oracle=join(import.meta.dirname,"🐍️.py"),fixturePath=join(import.meta.dirname,"🧫️fixtures","🔣️.json");
@@ -126,7 +126,7 @@ test("a checkpoint is closed: any truncation and any flipped byte is detected, n
  writeFileSync(file,good);
  expect(await readCheckpointV1(file,wanted)).toEqual(header);
  expect(await readCheckpointV1(join(directory,"missing.ckp"),wanted)).toBeUndefined();
-});
+},120_000);
 
 test("a kill at any byte of a checkpoint write leaves the previous checkpoint intact and loadable",async()=>{
  const directory=temp("kill"),file=join(directory,"state.ckp"),temporary=join(directory,"tmp");
@@ -139,6 +139,28 @@ test("a kill at any byte of a checkpoint write leaves the previous checkpoint in
  }
  expect(await writeCheckpointV1(file,temporary,next,{killAt:size})).toBe(size);
  expect((await readCheckpointV1(file,wanted))?.generation).toBe(2);
+});
+
+test("a part that changes while the checkpoint is written still yields a file that verifies (the live columns of the daemon change between chunks)",async()=>{
+ const directory=temp("live"),file=join(directory,"state.ckp"),live=new Uint8Array(8<<20).fill(7),ticks={count:0};
+ const timer=setInterval(()=>{live[live.length-1-ticks.count%4096]=ticks.count++%251;},0);
+ try{await writeCheckpointV1(file,join(directory,"tmp"),{generation:1,paths:0,files:0,queue:0,parts:[{name:"memo:live",bytes:[live]}]},{chunkBytes:1<<16});}finally{clearInterval(timer);}
+ expect(ticks.count).toBeGreaterThan(0);
+ const header=await readCheckpointV1(file,()=>undefined);
+ expect(header?.generation).toBe(1);
+},120_000);
+
+test("a promoted checkpoint keeps the previous good one, and a corrupt newest checkpoint is told from the previous by its checksum",async()=>{
+ const directory=temp("keep"),file=join(directory,"state.ckp"),previous=join(directory,"state.ckp.prev"),temporary=join(directory,"tmp");
+ await writeCheckpointV1(file,temporary,parts(1),{keep:previous});
+ expect(existsSync(previous)).toBe(false);
+ await writeCheckpointV1(file,temporary,parts(2),{keep:previous});
+ expect((await readCheckpointV1(previous,wanted))?.generation).toBe(1);
+ expect((await readCheckpointV1(file,wanted))?.generation).toBe(2);
+ expect(existsSync(temporary)).toBe(false);
+ const bytes=readFileSync(file);bytes[bytes.length-3]=bytes[bytes.length-3]!^0xff;writeFileSync(file,bytes);
+ await expect(readCheckpointV1(file,wanted)).rejects.toBeInstanceOf(StateCorruptV1);
+ expect((await readCheckpointV1(previous,wanted))?.generation).toBe(1);
 });
 
 const record=(index:number):WalRecordV1=>index%4===0?{kind:"memo",name:`m${index}`,value:Uint8Array.of(index,index+1)}:index%4===1?{kind:"files",path:`p/${index}`,entry:{hlc:hlcOf(index),operation:"put",sha256:hex(index),bytes:index,executable:index%8===1,mtimeMs:index+0.25,seenMs:index+1}}:index%4===2?{kind:"queue",path:`q/${index}`,entry:{hlc:hlcOf(index),operation:"link",target:`t✓${index}`}}:{kind:"files",path:`p/${index}`,entry:null};
@@ -219,6 +241,59 @@ test("a replica checkpoint of 272 000 entries loads in well under a second witho
  process.stdout.write(`[state] write ${written.toFixed(0)} ms, loads ${times.map(time=>time.toFixed(0)).join("/")} ms, file ${(statSync(join(worktree,".cache","f","state.ckp")).size/1048576).toFixed(1)} MiB\n`);
  expect(Math.min(...times)).toBeLessThan(900);
 },120000);
+
+async function durableWorld(){
+ const worktree=temp("tree"),storeRoot=temp("store"),events:ReplicaEventV1[]=[],cache=join(worktree,".cache","f");
+ const open=():Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot,originId:"a1",groupId:"g1",lock:false,persistMilliseconds:0},event=>events.push(event));
+ const add=(replica:ReplicaV1,from:number,to:number):void=>{for(const {path,entry} of rows(to).slice(from)){replica.files.set(path,entry);replica.folds.add(replica.book.find(path)!);replica.changed.add(replica.book.find(path)!*2);}};
+ return {worktree,cache,events,open,add};
+}
+
+test("a corrupt newest checkpoint resumes from the previous one with its log tail and never rebuilds the state",async()=>{
+ const {cache,events,open,add}=await durableWorld();
+ let replica=await open();
+ add(replica,0,200);rememberV1(replica,"first",Buffer.from("1"));await checkpointReplicaV1(replica);
+ add(replica,200,300);rememberV1(replica,"tail",Buffer.from("2"));await persist(replica,true);
+ await checkpointReplicaV1(replica);
+ add(replica,300,340);rememberV1(replica,"after",Buffer.from("3"));await persist(replica,true);
+ const expected=projectionOf(replica).files.length;
+ await closeReplicaV1(replica);
+ expect(existsSync(join(cache,"state.ckp.prev"))).toBe(true);
+ const newest=readFileSync(join(cache,"state.ckp"));newest[newest.length-5]=newest[newest.length-5]!^0xa5;writeFileSync(join(cache,"state.ckp"),newest);
+ events.length=0;
+ replica=await open();
+ try{
+  expect(events.some(event=>event.event==="state-rebuilt")).toBe(false);
+  expect(events.some(event=>event.event==="repaired"&&event.reason==="state-previous-checkpoint")).toBe(true);
+  expect(projectionOf(replica).files.length).toBe(expected);
+  expect(Buffer.from(recallV1(replica,"tail")!).toString()).toBe("2");
+  expect(Buffer.from(recallV1(replica,"after")!).toString()).toBe("3");
+  expect(existsSync(join(cache,"state.ckp.corrupt"))).toBe(true);
+  expect((await readCheckpointV1(join(cache,"state.ckp"),()=>undefined))?.generation).toBeGreaterThan(0);
+  expect((await readCheckpointV1(join(cache,"state.ckp.prev"),()=>undefined))?.generation).toBe((await readCheckpointV1(join(cache,"state.ckp"),()=>undefined))?.generation);
+ }finally{await closeReplicaV1(replica);}
+ events.length=0;
+ const third=await open();
+ try{expect(events.some(event=>event.event==="state-rebuilt"||event.event==="repaired")).toBe(false);expect(projectionOf(third).files.length).toBe(expected);}finally{await closeReplicaV1(third);}
+},120_000);
+
+test("a lost newest checkpoint (a crash between the two renames) resumes from the previous one; both corrupt rebuilds",async()=>{
+ const {cache,events,open,add}=await durableWorld();
+ let replica=await open();
+ add(replica,0,120);await checkpointReplicaV1(replica);
+ add(replica,120,160);await checkpointReplicaV1(replica);
+ const expected=projectionOf(replica).files.length;
+ await closeReplicaV1(replica);
+ const {renameSync}=await import("node:fs");
+ renameSync(join(cache,"state.ckp"),join(cache,"gone.ckp"));
+ events.length=0;
+ replica=await open();
+ try{expect(events.some(event=>event.event==="state-rebuilt")).toBe(false);expect(projectionOf(replica).files.length).toBeGreaterThan(100);expect(projectionOf(replica).files.length).toBeLessThanOrEqual(expected);}finally{await closeReplicaV1(replica);}
+ for(const name of ["state.ckp","state.ckp.prev"]){const bytes=readFileSync(join(cache,name));bytes[bytes.length-9]=bytes[bytes.length-9]!^0x11;writeFileSync(join(cache,name),bytes);}
+ events.length=0;
+ replica=await open();
+ try{expect(events.some(event=>event.event==="state-rebuilt"&&event.reason==="corrupt")).toBe(true);}finally{await closeReplicaV1(replica);}
+},120_000);
 
 function python3Wal(data:Buffer):{generation:number|null;verdict:string;good:number;records:unknown[]}{
  const file=join(temp("walfile"),"x.wal");

@@ -163,7 +163,7 @@ test("candidates that disagree on a shared file are still refused with the entry
  let moved=false;
  const stage=async(path:string)=>{const result=await resolveSealedImplementationV1(w.root,sealedEntryOfV1(w.root,path),{capture:fixtureCaptureV1(w.root,path),loader:fixtureLoaderV1,policy:testPolicyV1,stage:true});if(path===fixtureEntryV1&&!moved){moved=true;setFixtureTreeV1(w.root,"C");}return result;};
  const before=w.digest();
- expect(await promoteVerifiedV1({...w.base,...unrepairedV1,kernels:["tool/kernel.ts"],stage,argv:["repo","test-file","a.test.ts"],run:async()=>{throw Error("must not run");}})).toBe(1);
+ expect(await promoteVerifiedV1({...w.base,kernels:["tool/kernel.ts"],stage,argv:["repo","test-file","a.test.ts"],run:async()=>{throw Error("must not run");}})).toBe(1);
  expect(w.digest()).toBe(before);
  const last=records(w.entry.directory,"verifications.jsonl").at(-1);
  expect(last).toMatchObject({verdict:"rollback",reason:"tests-not-run",notRun:{stage:"candidate-group",kind:"trees-incoherent"}});
@@ -182,7 +182,7 @@ test("a file added to a shared directory while the entries are staged does not s
  await resolveSealedImplementationV1(loose.root,sealedEntryOfV1(loose.root,"tool/kernel.ts"),{capture:fixtureCaptureV1(loose.root,"tool/kernel.ts"),loader:fixtureLoaderV1,policy:testPolicyV1});
  let added=false;
  const stage=async(path:string)=>{const result=await resolveSealedImplementationV1(loose.root,sealedEntryOfV1(loose.root,path),{capture:fixtureCaptureV1(loose.root,path),loader:fixtureLoaderV1,policy:testPolicyV1,stage:true});if(path===fixtureEntryV1&&!added){added=true;writeFileSync(join(loose.root,"tool/🧬️schema/two.json"),"{}");}return result;};
- expect(await promoteVerifiedV1({...loose.base,...unrepairedV1,kernels:["tool/kernel.ts"],stage,argv:["repo","test-file","a.test.ts"],run:async()=>0}),"without a generation the same change is refused").toBe(1);
+ expect(await promoteVerifiedV1({...loose.base,kernels:["tool/kernel.ts"],stage,argv:["repo","test-file","a.test.ts"],run:async()=>0}),"without a generation the same change is refused").toBe(1);
  expect(records(loose.entry.directory,"verifications.jsonl").at(-1).notRun).toMatchObject({kind:"trees-incoherent",line:expect.stringContaining("🧬️schema")});
 });
 
@@ -230,8 +230,6 @@ test("without a capture time to compare the commit still refuses with the typed 
  expect(sealedMovedActionV1({currentDigest:"p",stagedDigest:"c",treesEqual:false,candidateAtMs:1,currentAtMs:2}),"nor an older one").toBe("adopt");
 });
 
-/** 🧱️ The invariant laws stage one entry after the other and allow no restage, so the group the candidates form is the one the tree moved under; the repair of a moved tree has its own laws. */
-const unrepairedV1={parallel:1,policy:{...testPolicyV1,promotion:{...testPolicyV1.promotion,verify:{...testPolicyV1.promotion.verify,restageAttempts:0}}}};
 const overBudgetV1={...testPolicyV1,maximumBytes:1};
 const stageOverBudgetV1=async(policy=overBudgetV1)=>{
  const w=await world("A"),entry=sealedEntryOfV1(w.root,fixtureEntryV1,policy),first=w.digest();

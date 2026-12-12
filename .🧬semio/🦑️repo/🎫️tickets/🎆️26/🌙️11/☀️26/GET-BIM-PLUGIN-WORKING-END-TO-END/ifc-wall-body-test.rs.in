@@ -1,0 +1,31 @@
+
+#[test]
+fn issued_plan_and_inferred_wall_bodies_emit_identical_events() {
+    use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::{Ifc, Schema};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_wall_geometry::standards::v1::subsets::any::io::export::ifc::context::StoreyRef;
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallShape;
+    use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::{wall_body, WallBody};
+    use semio_s_artifact_stdio_contract::part21::Part21Header;
+    let model = house();
+    let inference = ModelInference::infer(&model).expect("House inference");
+    let wall = &model.walls["w-free"];
+    let layout = &inference.wall_layout["w-free"];
+    assert!(layout.joins.is_empty() && layout.top_profile.is_empty() && layout.base_profile.is_empty());
+    let shape = WallShape { thickness: layout.thickness, length: layout.length, offset_left: layout.offset_left, offset_right: layout.offset_right, plan: None, has_joins: false };
+    let storey = StoreyRef { ifc: 0, placement: 0, elevation: 0.0 };
+    for schema in [Schema::Ifc2x3, Schema::Ifc4] {
+        let mut warm = Ifc::in_schema(schema, "", "", 0.0);
+        let mut planned = Ifc::in_schema(schema, "", "", 0.0);
+        let a = wall_body(&mut warm, wall, storey, WallBody::Inferred(layout)).expect("warm wall body");
+        let b = wall_body(&mut planned, wall, storey, WallBody::Plan { shape: &shape, base_z: layout.base_z, height: layout.height }).expect("planned wall body");
+        assert_eq!(a, b);
+        assert_eq!(warm.finish(Part21Header::iso_10303_21_minimum()), planned.finish(Part21Header::iso_10303_21_minimum()));
+        let mut attached = wall.clone();
+        attached.base_slab = Some("not-in-model".into());
+        let mut refused = Ifc::in_schema(schema, "", "", 0.0);
+        assert!(wall_body(&mut refused, &attached, storey, WallBody::Plan { shape: &shape, base_z: layout.base_z, height: layout.height }).is_err());
+        let untouched = Ifc::in_schema(schema, "", "", 0.0);
+        assert_eq!(refused.finish(Part21Header::iso_10303_21_minimum()), untouched.finish(Part21Header::iso_10303_21_minimum()));
+    }
+}

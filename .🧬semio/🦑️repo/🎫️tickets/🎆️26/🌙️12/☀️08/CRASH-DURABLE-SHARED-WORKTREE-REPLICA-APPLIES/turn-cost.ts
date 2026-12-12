@@ -1,0 +1,12 @@
+import {applyOrderV1,loadLocal,localPathsV1,tablesV1,compactTablesV1,bookLiveV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts";
+const t=(label:string,f:()=>unknown)=>{const s=performance.now();const r=f();console.log(label,Math.round(performance.now()-s),"ms");return r;};
+const tables=tablesV1();t("loadLocal",()=>{});const s0=performance.now();await loadLocal(localPathsV1("C:/semio"),tables,"read");console.log("loadLocal",Math.round(performance.now()-s0),"ms");
+const {queue,book,manifest,files}=tables;
+const items=t("queue.snapshot",()=>queue.snapshot()) as Int32Array;
+console.log("items",items.length,"heapMB",Math.round(process.memoryUsage().heapUsed/1048576));
+t("book.name x all",()=>{let n=0;for(const id of items)n+=book.name(id).length;return n;});
+const e1=new TextEncoder().encode(".git/objects/"),e2=new TextEncoder().encode(".git/");t("applyOrderV1",()=>applyOrderV1(items,id=>book.name(id),manifest.ms,4000,id=>book.hasPrefix(id,e1)?3:book.hasPrefix(id,e2)?2:undefined));
+t("files.ids+name",()=>{let n=0;for(const id of files.ids())if(files.operationAt(id)!=="delete")n+=book.name(id).length;return n;});
+t("bookLiveV1",()=>bookLiveV1(tables));
+t("compactTablesV1",()=>compactTablesV1(tables,{deadShare:0.2,minimumPaths:65536} as never));
+console.log("heapMB",Math.round(process.memoryUsage().heapUsed/1048576),"rssMB",Math.round(process.memoryUsage().rss/1048576));

@@ -4,6 +4,19 @@ use super::*;
 
 pub const BOUNDED_FIRST_STEP_FACTORY: &str = "BoundedFirstStepCommandJobFactory";
 
+/// 🎯️ The immutable roots one `ToolExecutionShape::BoundedOneShot` reducer pass reads: the command, the document, config and history roots, the interaction state, and the window config partition and view roster the dispatch captured for the command's own window.
+pub struct ArtifactBoundedOneShotInputs<'a, A: ArtifactApp> {
+    pub command: &'a A::Command,
+    pub snapshot: &'a A::Snapshot,
+    pub config: &'a A::Config,
+    pub history: &'a HistoryView,
+    pub interaction: &'a protocol::InteractionState,
+    pub hover: &'a InteractionHoverState,
+    pub view: Option<&'a ViewModel>,
+    pub window_config: Option<&'a WindowConfigSnapshot>,
+    pub operation: &'a semio_plugin_decl_views::AppOperationContext,
+}
+
 /// 📜️ One owner-local bounded reducer proof. The constructor derives the concrete Rust
 /// owner witness; copied controller, schema, file, or tool strings cannot grant authority.
 #[derive(Clone,Copy)]
@@ -143,15 +156,16 @@ impl<'a, A: ArtifactApp> ArtifactToolFactoryRegistry<'a, A> {
         }
         let owner = ToolOwnerWitness::of::<A>();
         let schema_id = factory.payload_schema_id().to_string();
-        let contract = factory.execution_contract();
         let factory_type_id = std::any::TypeId::of::<F>();
         let factory_type_name = std::any::type_name::<F>();
         let keys = factory.keys().to_vec();
+        let mut factory_contracts = keys.iter().map(|key| (key.tool_id.clone(), factory.execution_contract_of(key))).collect::<BTreeMap<_, _>>();
         self.bus.register_once(factory).map_err(|error| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.owner-registration"), error.to_string()))?;
         for key in keys {
             if self.registrations.contains_key(&key.tool_id) {
                 return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.owner-duplicate"), format!("duplicate app-owned tool {}", key.tool_id)));
             }
+            let contract = factory_contracts.remove(&key.tool_id).expect("contract of every validated key");
             let publication_lanes = publication.get(key.tool_id.as_str()).copied().expect("validated exact tool publication contract");
             self.registrations.insert(
                 key.tool_id.clone(),

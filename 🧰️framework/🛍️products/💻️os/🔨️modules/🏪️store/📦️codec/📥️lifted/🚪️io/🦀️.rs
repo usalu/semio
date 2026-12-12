@@ -142,8 +142,9 @@ impl std::fmt::Display for IoRegistryRegistrationError {
 
 impl std::error::Error for IoRegistryRegistrationError {}
 
+/// 🪪 A composer is identified by the dialect it writes and the dialects it reads, never by function address.
 pub fn same_composer_entry(left: &ComposerEntry, right: &ComposerEntry) -> bool {
-    left.writes == right.writes && left.reads == right.reads && std::ptr::fn_addr_eq(left.compose, right.compose)
+    left.writes == right.writes && left.reads == right.reads
 }
 
 pub fn composer_entries_by_key<'entry>(entries: impl IntoIterator<Item = &'entry ComposerEntry>) -> Result<BTreeMap<IoKey, &'entry ComposerEntry>, IoRegistryRegistrationError> {
@@ -245,12 +246,9 @@ impl std::error::Error for SubsetValidatorRegistryError {}
 
 //#region 🔖️ErasedRegistry
 //#region 🔖️SubsetValidator
+/// 🪪 A subset validator is identified by its dialect and its snapshot capability, never by function address.
 pub fn same_subset_validator_entry(left: &SubsetValidatorEntry, right: &SubsetValidatorEntry) -> bool {
-    left.dialect == right.dialect && std::ptr::fn_addr_eq(left.validate, right.validate) && match (left.validate_snapshot, right.validate_snapshot) {
-        (Some(left), Some(right)) => std::ptr::fn_addr_eq(left, right),
-        (None, None) => true,
-        _ => false,
-    }
+    left.dialect == right.dialect && left.validate_snapshot.is_some() == right.validate_snapshot.is_some()
 }
 //#endregion 🔖️SubsetValidator
 //#endregion 🔖️ErasedRegistry

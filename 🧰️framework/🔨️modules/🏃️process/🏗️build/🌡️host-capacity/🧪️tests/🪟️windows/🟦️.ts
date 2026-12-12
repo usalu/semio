@@ -5,11 +5,11 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,requireHostCapacityV1,withHostCapacityV1,type HostSampleV1} from "../../🟦️.ts";
 import type {WindowsMemoryPortV1,WindowsMemoryUnknownV1} from "../../🪟️native-memory/🟦️.ts";
 import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
-import {cgroupV1CpuFilesV1,observeTreeMegabytesV1,parseProcessTableV1,readHostCoresV1,readHostCountersV1,reduceHostSampleV1,treeMegabytesV1} from "../../📡️sampling/🟦️.ts";
+import {cgroupV1CpuFilesV1,observeTreeMegabytesV1,parseProcessTableV1,readHostCoresV1,readHostCountersV1,reduceHostSampleV1,resetHostBlindNoticesV1,treeMegabytesV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -21,10 +21,10 @@ const portOf=(text:string):WindowsMemoryPortV1=>({memory:()=>blind,processes:()=
 
 test("the Windows process table is parsed through the shared parser and equals the independent Python tree sum", async () => {
  const rows=parseProcessTableV1(fixture.processTable);expect(rows.length).toBe(5);
- const python=testPythonV1();
+ const python=requireTestToolV1("python");
  for(const [pid,megabytes] of Object.entries(fixture.trees)){
   expect(treeMegabytesV1(rows,Number(pid)),pid).toBe(megabytes);
-  if(python)expect(JSON.parse(spawnSync(python,["-I",join(here,"🧫️fixtures","🐍️tree.py"),fixture.processTable,pid],{encoding:"utf8"}).stdout),"oracle "+pid).toBe(megabytes);
+  expect(JSON.parse(spawnSync(python,["-I",join(here,"🧫️fixtures","🐍️tree.py"),fixture.processTable,pid],{encoding:"utf8"}).stdout),"oracle "+pid).toBe(megabytes);
   expect(await observeTreeMegabytesV1(Number(pid),undefined,"win32",undefined,()=>{throw Error("no notice expected");},"resident",portOf(fixture.processTable))).toBe(megabytes);
  }
 });

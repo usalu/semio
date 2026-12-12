@@ -29,7 +29,7 @@ pub fn snapshot_name(target: &str) -> String { format!("{}{target}{}", layout("s
 pub fn directory(entry: &Path) -> PathBuf { entry.join(layout("directory")) }
 
 /// 🦀️ The path of the installed binary.
-pub fn binary(entry: &Path) -> PathBuf { directory(entry).join(layout(if cfg!(windows) { "binaryWindows" } else { "binary" })) }
+pub fn binary(entry: &Path) -> PathBuf { directory(entry).join(binary_name()) }
 
 fn digest_file(entry: &Path) -> PathBuf { directory(entry).join(layout("digest")) }
 
@@ -118,6 +118,22 @@ pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Res
     let output = spec["output"].as_str().unwrap_or_default().split('/').fold(worktree.to_owned(), |base, part| base.join(part));
     output.is_file().then_some(output).ok_or_else(|| "the build produced no binary".to_owned())
 }
+
+fn binary_name() -> String { layout(if cfg!(windows) { "binaryWindows" } else { "binary" }) }
+
+/// 🎚️ A number of the publication policy of the schema (`upgradeAfterMilliseconds`, `upgradeEveryMilliseconds`, …).
+pub fn policy(key: &str) -> u64 { policy_number(key) }
+
+fn policy_number(key: &str) -> u64 { ROOT["definitions"]["Publication"]["const"][key].as_u64().expect("native publication policy") }
+
+fn policy_text(key: &str) -> String { ROOT["definitions"]["Publication"]["const"][key].as_str().expect("native publication policy").to_owned() }
+
+/// 🔏️ The digest of the sources the running binary was built from (`native_digest` of the cut it was compiled in), `None` for a build that did not embed one (every build but the release build of an install).
+pub fn embedded_digest() -> Option<String> { Some(include_str!(concat!(env!("OUT_DIR"), "/native-digest.txt"))).filter(|text| is_digest(text)).map(str::to_owned) }
+
+#[path = "📤️publication/🦀️.rs"]
+mod publication;
+pub use publication::{bootstrap_entry, installed, publish, publish_bootstrap, records, source_digests, upgrade, upgrade_from_store, Installed, Record, Upgrade};
 
 /// 🔏️ The sha256 of a file, for the digest of a binary beside its seal.
 pub fn file_digest(path: &Path) -> io::Result<String> { Ok(sha256_hex(&fs::read(path)?)) }

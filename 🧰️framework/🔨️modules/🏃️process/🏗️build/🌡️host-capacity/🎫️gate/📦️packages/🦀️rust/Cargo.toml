@@ -22,3 +22,6 @@ semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesy
 semio-framework-physical-lock = { path = "../../../../../🔒️leases/📁️physical/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../🔖️identity/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-capacity-decision = { path = "../../../📏️decision/📦️packages/🦀️rust" }

@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:cargo:lane-placement:v1",
+  "title": "Lane Placement",
+  "description": "Where a Cargo lane lives: every new lane is born in its own shard image (sized from the host free space less the host keep, never in the home image: a refused birth waits instead), an interrupted move of a lane into its image (the aside directory) is completed or restored when the lane is next taken, an idle lane of the home image is relocated into its own image when quiet and the host has room, and the disk ledger keys a command to the image of the lane it will use. A command that waits on the home image for room its own lane occupies relocates that lane first (the lane it is about to take is never excluded because it is queued), and the reclaim of the home image relocates other idle lanes, queued ones included, when that is the only way to its watermark.",
+  "definitions": {
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "minimumBirthBytes",
+        "birthWaitMilliseconds",
+        "relocation",
+        "projection",
+        "images",
+        "messages",
+        "fit"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "minimumBirthBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "birthWaitMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "relocation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idleMilliseconds",
+            "minimumLaneBytes",
+            "hostMarginBasisPoints",
+            "maximumPerPass"
+          ],
+          "properties": {
+            "idleMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimumLaneBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "hostMarginBasisPoints": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maximumPerPass": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "projection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "headroomBasisPoints"
+          ],
+          "properties": {
+            "headroomBasisPoints": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "home",
+            "host",
+            "separator"
+          ],
+          "properties": {
+            "home": {
+              "type": "string",
+              "minLength": 1
+            },
+            "host": {
+              "type": "string",
+              "minLength": 1
+            },
+            "separator": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "messages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "birthWaiting",
+            "relocated",
+            "completed",
+            "restored",
+            "oversize"
+          ],
+          "properties": {
+            "birthWaiting": {
+              "$ref": "#/definitions/Text"
+            },
+            "relocated": {
+              "$ref": "#/definitions/Text"
+            },
+            "completed": {
+              "$ref": "#/definitions/Text"
+            },
+            "restored": {
+              "$ref": "#/definitions/Text"
+            },
+            "oversize": {
+              "$ref": "#/definitions/Text"
+            }
+          }
+        },
+        "fit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "containerOverheadBytes"
+          ],
+          "properties": {
+            "containerOverheadBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Bytes of a lane image the APFS container keeps for itself (measured 3.4 GiB on a 32 GiB shard); a lane can never hold more than its image minus this."
+            }
+          }
+        }
+      }
+    },
+    "Cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacity",
+        "verdict",
+        "aside",
+        "pick",
+        "image",
+        "home",
+        "projected",
+        "hostAhead",
+        "fit"
+      ],
+      "properties": {
+        "capacity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "verdict": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "aside": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "pick": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "image": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "home": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "projected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "hostAhead": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        },
+        "fit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "input",
+              "expected"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

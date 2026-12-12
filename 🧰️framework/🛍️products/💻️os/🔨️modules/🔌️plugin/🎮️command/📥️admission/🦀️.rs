@@ -238,6 +238,22 @@ impl AdmittedToolCommand {
     }
 }
 
+/// 🎯️ The finished reducer pass of a `BoundedOneShot` command waits here, with the declaration it ran under, while the pending command retires its source owners; the mount then publishes it as a direct emission.
+#[doc(hidden)]
+pub struct PendingBoundedEmission<A: ArtifactApp> {
+    pub emit: semio_plugin_decl_emission::ArtifactMutationOutcome<A::Mutation, A::ConfigMutation, A::DraftMutation, semio_plugin_decl_app::ArtifactCompletionFault>,
+    pub verb: String,
+    pub operation: semio_framework_job::Operation,
+    pub canonical_revision: [u8; 32],
+    pub contract: semio_framework::ToolExecutionContract,
+    pub lanes: &'static [semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane],
+    pub generations: [u64; 5],
+    pub ordinary_serial: bool,
+    pub window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
+    pub identity: Option<semio_framework_value::native_encoding::NativeEncodeContinuation>,
+    pub refusal: Option<semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault>,
+}
+
 #[doc(hidden)]
 pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub command: ManuallyDrop<Option<Box<A::Command>>>,
@@ -270,6 +286,8 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub children_retirement:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
     /// 🛑️ A user cancel that arrived before the pending command owned its cancellation lease; the lease is cancelled the moment it is issued.
     pub cancel_requested:bool,
+    /// 🎯️ The finished one-shot reducer pass, present only for a `BoundedOneShot` command after its reducer ran.
+    pub bounded:ManuallyDrop<Option<Box<PendingBoundedEmission<A>>>>,
 }
 
 impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
@@ -369,7 +387,7 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
 impl<A: ArtifactApp> Drop for PendingLatestWinsCommand<A> {
     fn drop(&mut self) {
         if !std::thread::panicking() {
-            assert!(std::thread::panicking() || self.command_owners_are_empty()&&self.metadata_is_empty(), "latest-wins admission must transfer or cursor-retire its exact command/key/raw owners");
+            assert!(std::thread::panicking() || self.command_owners_are_empty()&&self.metadata_is_empty()&&self.bounded.is_none(), "latest-wins admission must transfer or cursor-retire its exact command/key/raw owners");
         }
     }
 }

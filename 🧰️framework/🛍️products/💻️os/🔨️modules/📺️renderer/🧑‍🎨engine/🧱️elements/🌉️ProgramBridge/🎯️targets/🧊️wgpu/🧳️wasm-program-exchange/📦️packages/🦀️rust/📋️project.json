@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/os-renderer-wgpu-program-exchange-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

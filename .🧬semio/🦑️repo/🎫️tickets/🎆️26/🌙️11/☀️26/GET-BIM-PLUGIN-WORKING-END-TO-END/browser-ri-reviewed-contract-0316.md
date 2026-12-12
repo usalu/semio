@@ -1,0 +1,5 @@
+# Reviewed ri browser source contract
+
+ri descriptor SHA-256 `98d350a83f11f8f54a136a1221664986fed5d9339d280af29340b4022223e0af`, patch SHA-256 `cdf828632f45cbe8712f3d4d37928b69576ff56b133a84cdb7be58da0fe6570b`. Relative to rf it adds three model-graph runtime source paths and changes wall IFC runtime and test postimages. The contract binds all 36 staged files, including 24 runtime compiler inputs, preserving both House pins and prior geometry/OS inputs. It additionally requires the live OS inference driver and InferredField trait as unique compiler runtime inputs and holds two associated inference unit-test files as source-only inputs. Historical contracts remain unchanged.
+
+All 36 live preimages and both House pins matched `20261211T031448857Z-24309-nysgxe`; nine geometry/OS external inputs matched `20261211T031602325Z-25562-u9z7z3`. The test failed before registration (`20261211T031526058Z-24922-jv605w`); stage, successor and acceptance suites then passed 31 tests and 151 expectations (`20261211T031556073Z-25432-cwd327`). This does not establish a held ri cut, new compiler receipt, publication or browser acceptance. No build was started.

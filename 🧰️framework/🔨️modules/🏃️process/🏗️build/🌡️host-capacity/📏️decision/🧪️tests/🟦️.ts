@@ -74,7 +74,7 @@ test("a session over its budget uses memory no competing session can use, and st
   const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
   const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
   const waiters=scenario.requests.map((row,at)=>({pid:at+30,arrivedAtMs:now-((row as {age?:number}).age??2),session:(row as {session?:string}).session,request:{...{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1},...row} as unknown as HostRequestV1} as HostWaiterV1));
-  return Object.fromEntries(evaluateHostCapacityV1({...policy,lightLane:undefined,memory:{...policy.memory,sessionCapBasisPoints:4000}} as typeof policy,host,ledger,waiters,now).decisions.map(row=>[row.id,row.verdict+":"+row.reason]));
+  return Object.fromEntries(evaluateHostCapacityV1({...policy,memory:{...policy.memory,sessionCapBasisPoints:4000}} as typeof policy,host,ledger,waiters,now).decisions.map(row=>[row.id,row.verdict+":"+row.reason]));
  };
  expect(decide("a session-limited request is admitted when the competing session's").older,"nothing the other session asked fits the free memory: the budget leaves none idle").toMatch(/^admit/u);
  expect(decide("an older session-limited request leaves usable memory").smaller,"a competitor that fits is served first").toMatch(/^admit/u);

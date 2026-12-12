@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("rename-shot diff applies")
@@ -63,7 +63,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "rename-shot/relabels-shot-close-to-detail: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "rename-shot/relabels-shot-close-to-detail: committed mutation JSON is not canonical");
 }

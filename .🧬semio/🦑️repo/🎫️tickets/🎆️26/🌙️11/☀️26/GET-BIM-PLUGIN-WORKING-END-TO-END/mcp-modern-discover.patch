@@ -1,0 +1,43 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧭️protocol/🎯️mcp-server/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧭️protocol/🎯️mcp-server/🦀️.rs
+@@ -222,10 +222,12 @@
+         self.negotiated_version = Some(negotiated.clone());
+         DispatchOutcome::Result(serde_json::json!({
+             "resultType": "complete",
+-            "protocolVersion": negotiated,
++            "supportedVersions": [SUPPORTED_PROTOCOL_VERSIONS[0]],
+             "capabilities": server_capabilities(),
+-            "serverInfo": { "name": self.server_name, "version": self.server_version },
++            "_meta": { "io.modelcontextprotocol/serverInfo": { "name": self.server_name, "version": self.server_version } },
+             "instructions": SERVER_INSTRUCTIONS,
++            "ttlMs": 0,
++            "cacheScope": "private",
+         }))
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧭️protocol/🧪️tests/🔬️quick/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧭️protocol/🧪️tests/🔬️quick/🦀️.rs
+@@ -121,8 +121,12 @@
+     let response = server.dispatch(&request(Some(1), METHOD_SERVER_DISCOVER, Some(modern_meta("2025-11-25")))).unwrap();
+     let JsonRpcOutcome::Result { result } = response.outcome else { panic!("expected a result") };
+     assert_eq!(result["resultType"], "complete");
+-    assert_eq!(result["protocolVersion"], "2025-11-25");
+-    assert_eq!(result["serverInfo"]["name"], "semio");
++    assert_eq!(result["supportedVersions"], serde_json::json!([SUPPORTED_PROTOCOL_VERSIONS[0]]));
++    assert_eq!(result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "semio");
++    assert_eq!(result["ttlMs"], 0);
++    assert_eq!(result["cacheScope"], "private");
++    assert!(result.get("protocolVersion").is_none());
++    assert!(result.get("serverInfo").is_none());
+     assert!(result["capabilities"]["tools"]["listChanged"].as_bool().unwrap());
+ }
+ 
+@@ -131,7 +135,7 @@
+     let mut server = McpServer::with_defaults();
+     let response = server.dispatch(&request(Some(1), METHOD_SERVER_DISCOVER, None)).unwrap();
+     let JsonRpcOutcome::Result { result } = response.outcome else { panic!("expected a result") };
+-    assert_eq!(result["protocolVersion"], SUPPORTED_PROTOCOL_VERSIONS[0]);
++    assert_eq!(result["supportedVersions"], serde_json::json!([SUPPORTED_PROTOCOL_VERSIONS[0]]));
+ }
+ 
+ //#endregion 🔖️ServerDiscover

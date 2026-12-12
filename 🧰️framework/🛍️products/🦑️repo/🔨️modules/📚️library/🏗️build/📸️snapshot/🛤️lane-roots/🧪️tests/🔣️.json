@@ -1,0 +1,8 @@
+{
+  "lanes": ["main", "repo", "repo-2", ".hidden", "repo.lock", "plain-file"],
+  "files": ["plain-file"],
+  "locks": ["repo.lock"],
+  "live": "checkout",
+  "current": "repo-2",
+  "texts": ["{lane}/pkg/a/source.ts", "{other}/pkg/b/manifest.json", "/elsewhere/pkg/c.ts"]
+}

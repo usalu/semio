@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "type": "array",
+      "items": [
+        {
+          "const": "test"
+        },
+        {
+          "const": "--manifest-path"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!-)(?!/)(?!.*[\\\\:])(?!.*//)(?!.*(?:^|/)\\.{1,2}/)(?:[^/]+/)*Cargo\\.toml$"
+        },
+        {
+          "const": "-p"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^-]"
+        },
+        {
+          "const": "--lib"
+        },
+        {
+          "const": "--message-format=json-render-diagnostics"
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 7,
+      "maxItems": 7
+    },
+    {
+      "type": "array",
+      "items": [
+        {
+          "const": "test"
+        },
+        {
+          "const": "--manifest-path"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!-)(?!/)(?!.*[\\\\:])(?!.*//)(?!.*(?:^|/)\\.{1,2}/)(?:[^/]+/)*Cargo\\.toml$"
+        },
+        {
+          "const": "-p"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^-]"
+        },
+        {
+          "const": "--test"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^-]"
+        },
+        {
+          "const": "--message-format=json-render-diagnostics"
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 8,
+      "maxItems": 8
+    }
+  ]
+}

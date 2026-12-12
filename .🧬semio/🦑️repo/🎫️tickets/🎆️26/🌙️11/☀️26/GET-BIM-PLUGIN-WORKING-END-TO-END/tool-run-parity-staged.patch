@@ -1,0 +1,10 @@
+--- a/🧰️framework/🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🦀️.rs
+@@ -9,6 +9,7 @@
+ /// 📨️ Replacement and ordered publication ranges have distinct closed ownership contracts.
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,RetireOwned,serde::Serialize,serde::Deserialize)]
+ #[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase",deny_unknown_fields)]
++#[value(tag="kind",rename_all="camelCase",rename_all_fields="camelCase",deny_unknown_fields)]
+ pub enum ToolRunPayloadUpdate{
+  Replace,
+  Range{publication:u64,total_bytes:u64,offset:u64,chunk_bytes:u32,#[serde(rename="final")]final_chunk:bool},

@@ -4,10 +4,7 @@ import {expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
-import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {VERDICT_REUSE_FILE_SYSTEM_V1,VERDICT_REUSE_POLICY_V1,importClosureOfFileV1} from "../../../../🔁️verdict-reuse/🟦️.ts";
-import {landBareResolverV1} from "../../../../🚉️land/🧭️resolver/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {snapshotCargoSelectionV1,snapshotEditHealthScopeV1,snapshotUsedOfOperationV1} from "../🟦️.ts";
@@ -37,53 +34,4 @@ test("the edit health proof of a cargo command is unchanged by the shared select
   expect(scope).toEqual({version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories:["✏️s/a","✏️s/b"],above:false},rust:{files:[],directories:["✏️s/a","✏️s/b"]}}});
   expect(snapshotEditHealthScopeV1({root,cwd:join(root,"✏️s"),operation:["cargo","check"]})).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("a named-tests edit-health scope stays exact for a resolved closure and widens to the owning member directories, never the whole repo, for an unresolved, dynamic or unreadable one",()=>{
- const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-test-scope-")));
- try{
-  const files:Record<string,string>={
-   "pkg/a/lib.ts":"export const a=1;\n","pkg/a/🧪️tests/exact.ts":'import {a} from "../lib.ts";\nimport {b} from "../../b/other.ts";\nexport const x=a+b;\n',
-   "pkg/a/🧪️tests/missing.ts":'import {a} from "../lib.ts";\nimport {b} from "../../b/other.ts";\nimport "./absent.ts";\nexport const x=a+b;\n',
-   "pkg/a/🧪️tests/dynamic.ts":'import {a} from "../lib.ts";\nimport {b} from "../../b/other.ts";\nexport const load=(name:string)=>import(name);\nexport const x=a+b;\n',
-   "pkg/b/other.ts":"export const b=1;\n",
-  };
-  for(const [path,text] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}
-  const scopeOf=(test:string)=>snapshotEditHealthScopeV1({root,cwd:root,operation:["test-file",`pkg/a/🧪️tests/${test}.ts`]});
-  const exact=scopeOf("exact");
-  expect(exact?.proof).toBe("named-tests");
-  expect(exact?.lanes.typescript?.directories).toEqual(["pkg/a"]);
-  for(const name of["missing","dynamic"]){
-   const widened=scopeOf(name);
-   expect(widened?.proof,name).toBe("named-tests-widened");
-   expect(widened?.lanes.typescript?.directories,name).toEqual(["pkg/a","pkg/b"]);
-   expect(widened?.lanes.typescript?.files,name).toContain("pkg/a/lib.ts");
-  }
- }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("the used sources of a test file include the Vitest configs that may own it with their imports and project files",()=>{
- const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-vitest-used-")));
- try{
-  const project="p/📦️packages/🟦️typescript";
-  for(const [path,text] of Object.entries({[project+"/📋️project.json"]:JSON.stringify({metadata:{semio:{vitestConfigs:["{projectRoot}/config.ts"]}}}),[project+"/config.ts"]:'import "./dep.ts";',[project+"/dep.ts"]:"export {};","p/t/x.ts":'import {test} from "vitest";test("x",()=>{});'})){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}
-  const used=snapshotUsedOfOperationV1({root,cwd:root,operation:["test-file"],arguments:["p/t/x.ts"]});
-  for(const path of ["p/t/x.ts",project+"/📋️project.json",project+"/config.ts",project+"/dep.ts"])expect(used).toContain(path);
- }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("the snapshot used module closure pulls no test runner and resolves without node_modules escapes",()=>{
- const module=resolve(here,"..","🟦️.ts"),root=resolve(here,"../../../../../../../../../..");
- const closure=importClosureOfFileV1(module,root,{...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([root])},{...VERDICT_REUSE_POLICY_V1,maximumClosureFiles:Number.MAX_SAFE_INTEGER});
- expect(closure.files.some(file=>file.includes("/node_modules/"))).toBe(false);
- expect(closure.externals.filter(name=>/^vitest(\/|$)/u.test(name))).toEqual([]);
- const runner=/(?:from\s*|import\s*\(\s*|require\s*\(\s*)["']vitest(?:\/[^"']*)?["']/u;
- expect(closure.files.filter(file=>runner.test(readFileSync(file,"utf8")))).toEqual([]);
-});
-
-test("the artifact package provider closure, the launcher readiness workspace root, pulls no test runner",()=>{
- const root=resolve(here,"../../../../../../../../../.."),module=resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts");
- const closure=importClosureOfFileV1(module,root,{...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([root])},{...VERDICT_REUSE_POLICY_V1,maximumClosureFiles:Number.MAX_SAFE_INTEGER});
- expect(closure.files.some(file=>file.includes("/node_modules/"))).toBe(false);
- expect(closure.externals.filter(name=>/^vitest(\/|$)/u.test(name))).toEqual([]);
 });

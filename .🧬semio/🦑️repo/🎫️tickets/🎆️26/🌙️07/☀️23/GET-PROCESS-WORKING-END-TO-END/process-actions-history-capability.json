@@ -1,0 +1,123 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "HE0 demo loaded: 4 steps, 0.1740 m3, History panel read",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');h.ok(Math.abs(s.vol-0.174)<1e-3,'initial '+h.json(s));\nconst R=(re)=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>re.test(e.id||''));\nwindow.R2=()=>R(/framework\\.history\\.alternative\\./).find(e=>/Main line/.test(e.innerText)&&!/Current/.test(e.innerText));\nwindow.__he={\n lab:(e)=>e.innerText.split('\\n')[0].trim(),\n cmdRows:()=>R(/history\\/(framework\\.history\\.commands␟)?framework\\.history\\.entry\\.\\d+$/),\n cmds(){return this.cmdRows().map(this.lab)},\n steps(){return this.cmdRows().filter(e=>/^Create step/.test(this.lab(e)))},\n muts:()=>R(/history\\/framework\\.history\\.mutation\\./),\n alts:()=>R(/history\\/(framework\\.history\\.alternatives␟)?framework\\.history\\.alternative\\./).map(e=>e.innerText.replace(/\\n/g,' | ')),\n band:()=>document.querySelector('[data-semio-time-travel]'),\n stage(){const b=this.band();return b?b.getAttribute('data-semio-time-travel'):null},\n status:()=>{const e=document.querySelector('[id$=\"framework.history.timeTravel.status\"]');return e?e.innerText.trim():null},\n ctl:(id)=>document.getElementById(id),\n dis:(id)=>{const b=document.getElementById(id);return !b||b.getAttribute('aria-disabled')==='true'||b.disabled},\n async press(id,ms=60000){await h.until(()=>!this.dis(id),ms,'enabled control '+id);document.getElementById(id).click();await h.wait(600)},\n async stageIs(s,ms=120000){return h.until(()=>this.stage()===s,ms,'stage '+s+' now '+this.stage())},\n async noBand(ms=60000){return h.until(()=>this.band()===null,ms,'band gone '+this.stage())},\n act(row,label){const b=[...row.querySelectorAll('button,[role=button]')].find(x=>(x.getAttribute('aria-label')||x.innerText||'').trim()===label);if(!b)throw new Error('ASSERT no row action '+label+' in '+row.innerText.replace(/\\n/g,'|'));return b},\n async collapseAll(){for(const r of this.cmdRows()){if(r.getAttribute('aria-expanded')==='true'){r.querySelector('button').click();await h.wait(400)}}},\n async openStep(which){await this.collapseAll();const s=this.steps();h.ok(s.length>=1,'step rows '+this.cmds());const r=which==='newest'?s[0]:s[s.length-1];if(r.getAttribute('aria-expanded')==='false'){r.querySelector('button').click()}const m=await h.until(()=>this.muts()[0],20000,'mutation row');return m},\n async beginEdit(which){const m=await this.openStep(which);const b=this.act(m,'Edit');h.ok(b.getAttribute('aria-disabled')!=='true'&&!b.disabled,'Edit refused '+m.innerText);b.click();await this.stageIs('editing',90000);await h.until(()=>document.querySelector('[id$=\"framework.history.editor.target\"]'),30000,'editor target');await h.wait(800)},\n inp:(re)=>[...document.querySelectorAll('input')].find(e=>re.test(e.id||'')),\n type(el,v){const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;el.focus();s.call(el,String(v));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()},\n async rename(v){const t=await h.until(()=>this.inp(/editor\\.input\\.step\\.label$/),20000,'label input');h.setInput(t,v);await h.wait(2500)},\n async widen(w){const t=await h.until(()=>this.inp(/editor\\.input\\.step\\.measure$/),20000,'measure input');const cur=t.value;h.ok(/\"width\":[0-9.]+/.test(cur),'measure json '+cur);h.setInput(t,cur.replace(/\"width\":[0-9.]+/,'\"width\":'+w));await h.wait(2500)},\n dbtn:(d,l)=>[...d.querySelectorAll('button')].find(b=>b.innerText.trim().split('\\n')[0].trim()===l),\n async st(){await h.until(()=>h.steps(),90000,'steps visible');return h.steps()},\n async labels(){await h.panel('Artifact');await h.wait(800);const all=h.rowLabels();const i=all.indexOf('STEPS')+1;const j=all.findIndex((x,k)=>k>=i&&x===x.toUpperCase());const l=all.slice(i,j<0?undefined:j);await h.panel('History');return l},\n dlg:()=>document.querySelector('[role=dialog]'),\n dumpAlts(){return h.json(this.alts())},\n async vol(pred,ms=120000,what='volume'){return h.until(()=>{const s=h.steps();return s&&pred(s)?s:null},ms,what)}\n};await h.panel('History');await h.until(()=>document.querySelector('[id$=\"framework.history.filter.control\"]'),30000,'filter control');for(const l of ['Undo','Redo','Commit Checkpoint','Create Alternative','Check In'])h.ok(h.find(l),'History panel lacks '+l);h.ok(!window.__he.band(),'band present at start');return h.json([s,window.__he.cmds()])})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');const d=await window.__m.doc();h.ok(d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "W.050 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "W.05La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "W.05La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/m-W05L-0.01x0.01x0.01.step"
+   ]
+  }
+ },
+ {
+  "name": "W.05Lb imported STEP stock 0.01x0.01x0.01 m has 0 steps and volume 1e-06 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0000000000000002e-06)<=Math.max(0.01*1.0000000000000002e-06,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0000000000000002e-06)<=Math.max(0.01*1.0000000000000002e-06,0)),'timeout waiting for imported volume 1.0000000000000002e-06: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:1.0000000000000002e-06,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "W.04I install Table Saw through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Table Saw\",\"WOOD\");const inst=window.__m.installed();h.ok(inst.includes(\"Table Saw\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "W.05I install Band Saw through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Band Saw\",\"WOOD\");const inst=window.__m.installed();h.ok(inst.includes(\"Band Saw\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "W.05a arm Band Saw — Curve Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Band Saw\",\"Curve Cut\",\"WOOD\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "W.05b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "W.05b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "W.05c Band Saw — Curve Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Band Saw\",cap:\"Curve Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "HC1 inspect the placed Curve Cut and remember the stable step and stock",
+  "js": "(async()=>{const h=window.__h;\nwindow.__capBefore=await h.stepsNow(s=>s.n===1&&Number.isFinite(s.vol)&&s.vol>0,45000,'one finite Curve Cut result');\nawait h.panel('Artifact');await h.until(()=>h.find('Curve Cut'),30000,'Curve Cut step');await h.click('Curve Cut');\nawait h.panel('Inspection');\nconst fields=await h.until(()=>{\n  const text=document.body.innerText.split('Inspection').pop();\n  const step=text.match(/(?:^|\\n)ID:\\s*([^\\s]+)/)?.[1];\n  return step&&/Machine:?\\s*Band Saw\\b/.test(text)&&/Capability:?\\s*Curve Cut\\b/.test(text)?{step,text}:null;\n},30000,'Curve Cut belongs to the installed Band Saw');\nwindow.__capStepId=fields.step;\nreturn h.json({step:fields.step,machine:'Band Saw',capability:'Curve Cut',before:window.__capBefore});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "HC2a open Workshop before selecting installed capability",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');return 'Workshop'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "HC2b select the Table Saw Rip Cut row in Workshop",
+  "js": "(async()=>'Table Saw Rip Cut selected')()",
+  "pointer": "(async()=>{const h=window.__h;const identity='capability:8:tableSawrip';const row=await h.until(()=>[...document.querySelectorAll('[data-slot=tree-item-row]')].find(node=>node.id.endsWith(identity)&&/\\bRip Cut\\b/.test(node.innerText)),30000,'installed Table Saw Rip Cut row');row.scrollIntoView({block:'center'});const r=row.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()",
+  "timeoutMs": 65000,
+  "settleMs": 300
+ },
+ {
+  "name": "HC3 use the selected capability to retarget the original Create step pair",
+  "js": "(async()=>{const h=window.__h;\nconst he=window.__he;\nawait h.panel('History');await he.beginEdit('newest');\nconst use=await h.until(()=>document.querySelector('button[id$=\".origin.capabilityId.useSelection\"]'),30000,'capability Use selection control');\nh.ok(!use.disabled&&use.getAttribute('aria-disabled')!=='true','installed capability selection was refused');\nuse.click();\nawait h.until(()=>{const accept=document.querySelector('[id$=\"framework.history.editor.accept\"]');return accept&&!accept.disabled&&accept.getAttribute('aria-disabled')!=='true'},30000,'paired capability edit makes draft acceptable');\nawait he.press('ui.timeTravel.accept');await he.stageIs('reviewing');\nawait h.until(()=>/Ready to finalize/.test(he.status()||''),60000,'paired provenance replays');\nreturn h.json({stage:he.stage(),status:he.status()});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 240000
+ },
+ {
+  "name": "HC4 commit and verify the same step, same volume, and Table Saw Rip Cut provenance",
+  "js": "(async()=>{const h=window.__h;\nconst he=window.__he;\nawait he.press('shell.time-travel.finalize');await he.stageIs('choosing',30000);\nconst dialog=await h.until(()=>he.dlg(),20000,'finalize dialog');\nhe.type(dialog.querySelector('input#name'),'Capability provenance retarget');await h.wait(500);\nconst create=he.dbtn(dialog,'New alternative');h.ok(create&&!create.disabled,'cannot commit capability alternative');\ncreate.click();await he.noBand(180000);\nconst after=await h.stepsNow(s=>s.n===1&&Number.isFinite(s.vol)&&!s.preview,60000,'same stock volume after commit');\nconst before=window.__capBefore;\nh.ok(Math.abs(after.vol-before.vol)<=1e-6*Math.max(1e-9,Math.abs(before.vol)),'provenance changed stock volume '+h.json({before,after}));\nawait h.panel('Artifact');await h.until(()=>h.find('Curve Cut'),30000,'same Curve Cut step');await h.click('Curve Cut');\nawait h.panel('Inspection');\nconst fields=await h.until(()=>{\n  const text=document.body.innerText.split('Inspection').pop();\n  const step=text.match(/(?:^|\\n)ID:\\s*([^\\s]+)/)?.[1];\n  return step===window.__capStepId&&/Machine:?\\s*Table Saw\\b/.test(text)&&/Capability:?\\s*Rip Cut\\b/.test(text)?text:null;\n},45000,'same step now has Table Saw Rip Cut provenance');\nreturn h.json({step:window.__capStepId,machine:'Table Saw',capability:'Rip Cut',before,after,inspection:fields});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 340000
+ }
+]

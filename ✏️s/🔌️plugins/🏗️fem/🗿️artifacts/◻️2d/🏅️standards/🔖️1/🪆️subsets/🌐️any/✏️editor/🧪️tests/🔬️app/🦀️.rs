@@ -11,16 +11,12 @@ pub mod context;
 mod add_nodal_load;
 #[path = "../../🎮️commands/⚪️add-node/🧪️tests/🔬️unit/🦀️.rs"]
 mod add_node;
-#[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
-mod artifact_panel;
 #[path = "../../🧪️tests/🔬️unit/🦀️.rs"]
 mod editor_unit;
 #[path = "../🔬️media-ports/🦀️.rs"]
 mod media_ports;
 #[path = "../../🎮️commands/🧭️gumball/🧪️tests/🔬️unit/🦀️.rs"]
 mod gumball;
-#[path = "../../📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs"]
-mod inspection_panel;
 #[path = "../../🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs"]
 mod model_window;
 #[path = "../../🎮️commands/🩹️patch-combination/🧪️tests/🔬️unit/🦀️.rs"]

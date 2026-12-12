@@ -1,0 +1,42 @@
+[
+  {
+    "name": "covered release build",
+    "diskEligible": true,
+    "memoryEligible": true,
+    "normalPressure": true,
+    "installerIdle": true,
+    "expected": true
+  },
+  {
+    "name": "physical or image headroom short",
+    "diskEligible": false,
+    "memoryEligible": true,
+    "normalPressure": true,
+    "installerIdle": true,
+    "expected": false
+  },
+  {
+    "name": "compute reservation unavailable",
+    "diskEligible": true,
+    "memoryEligible": false,
+    "normalPressure": true,
+    "installerIdle": true,
+    "expected": false
+  },
+  {
+    "name": "memory pressure or swap-out",
+    "diskEligible": true,
+    "memoryEligible": true,
+    "normalPressure": false,
+    "installerIdle": true,
+    "expected": false
+  },
+  {
+    "name": "another repo release owner is present",
+    "diskEligible": true,
+    "memoryEligible": true,
+    "normalPressure": true,
+    "installerIdle": false,
+    "expected": false
+  }
+]

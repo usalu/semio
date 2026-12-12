@@ -1,0 +1,4 @@
+import {readFileSync,writeFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+const root=process.cwd(),directory=resolve(".cache/b/p/m/browser/prototype/component-models/cb01fa1cc0f731e4abd5c3c3/3569a7ad3d165f43043cd64e"),owner=await import(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts")),begin=performance.now(),receipt=JSON.parse(readFileSync(join(directory,"🧾️receipt.json"),"utf8"));
+const verdict=owner.readComponentSourceVerdictV1(directory,root),out={version:1,directory,sourceTreeDigest:receipt.sourceTreeDigest,verdict,elapsedMilliseconds:Math.round(performance.now()-begin),peakRssBytes:process.resourceUsage().maxRSS*1024};writeFileSync(join(import.meta.dir,"🗑️generated/bim-retained-source-verdict.json"),JSON.stringify(out,null,2)+"\n");console.log(JSON.stringify(out));

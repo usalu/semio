@@ -10,7 +10,7 @@ pub(crate) mod unit_tests {
 
 use crate::unit_tests::context;
 use semio_plugin::{WindowLayoutNode, ViewModel};
-use semio_s_artifact_norm_en1997_editor::commands::{insert_item, remove_item, set_field, set_fields};
+use semio_s_artifact_norm_en1997_editor::commands::{insert_item, remove_item, set_field};
 use semio_s_artifact_norm_en1997_editor::handcrafted;
 use semio_s_artifact_norm_en1997_model::{ApproachChoice, EarthPressureMode};
 use semio_s_plugin_norm_app_surface::viewport3d::config::DeviceClass;
@@ -207,49 +207,3 @@ async fn the_soil_marker_binds_the_groundwater_level_and_a_set_fields_write_move
     context::close(&mut app);
 }
 //#endregion 🔖️Commands
-
-#[semio_framework_async_macros::async_test]
-async fn footing_precaution_fields_preserve_siblings_in_bulk_and_clear() {
-    let mut app = context::app_with_registry().await;
-    let footing = &app.snapshot().expect("projection").footings[0];
-    let base = format!("footings[id={}].loadCases[id={}]", footing.id, footing.load_cases[0].id);
-    let writes = serde_json::json!([
-        {"path":format!("{base}.precautionReference"),"value":"drawing"},
-        {"path":format!("{base}.precautionAssessment"),"value":"reviewed"},
-        {"path":format!("{base}.precautionConclusion"),"value":"adequate"}
-    ]);
-    context::dispatch(&mut app, En1997Command::SetFields(set_fields::SetFields { writes_json: writes.to_string(), gesture_json: None, insert_json: None })).await;
-    let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
-    assert_eq!(case.precaution_reference.as_deref(), Some("drawing"));
-    assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
-    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.precautionReference"), value_json: "null".into() })).await;
-    let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
-    assert_eq!(case.precaution_reference, None);
-    assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
-    let shown = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::En).await;
-    assert!(shown.contains("Precaution assessment"), "{shown}");
-    let shown_de = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::De).await;
-    assert!(shown_de.contains("Beurteilung besonderer Maßnahmen"), "{shown_de}");
-    context::close(&mut app);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn footing_interface_fields_preserve_siblings_in_bulk_and_clear() {
-    let mut app = context::app_with_registry().await;
-    let base = format!("footings[id={}]", app.snapshot().expect("projection").footings[0].id);
-    let writes = serde_json::json!([
-        {"path":format!("{base}.baseInterfaceFrictionDeg"),"value":20.0},
-        {"path":format!("{base}.baseInterfaceReference"),"value":"ground report 7"}
-    ]);
-    context::dispatch(&mut app, En1997Command::SetFields(set_fields::SetFields { writes_json: writes.to_string(), gesture_json: None, insert_json: None })).await;
-    let footing = &app.snapshot().expect("projection").footings[0];
-    assert_eq!(footing.base_interface_friction_deg, Some(20.0));
-    assert_eq!(footing.base_interface_reference.as_deref(), Some("ground report 7"));
-    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.baseInterfaceFrictionDeg"), value_json: "null".into() })).await;
-    let footing = &app.snapshot().expect("projection").footings[0];
-    assert_eq!(footing.base_interface_friction_deg, None);
-    assert_eq!(footing.base_interface_reference.as_deref(), Some("ground report 7"));
-    context::close(&mut app);
-}

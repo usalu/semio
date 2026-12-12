@@ -1,6 +1,6 @@
 //! 🧮️ VDI 3805 projections of the handcrafted windows: pure functions of the manufacturer catalogue that fix what each window lists; the windows only draw them and the language-agnostic fixture states the numbers.
 
-use semio_s_artifact_norm_vdi3805_model::{CatalogueProduct, CharacteristicCurve, Domain, SchemaStatus, SheetAttributes, SheetEntry, Vdi3805Snapshot, PART_37_DRAFT, SHEET_ENTRIES};
+use semio_s_artifact_norm_vdi3805_model::{CatalogueProduct, CharacteristicCurve, Domain, SchemaStatus, SheetAttributes, SheetEntry, Vdi3805Snapshot, SHEET_ENTRIES};
 use semio_s_plugin_norm_app_surface::handcrafted_panels::number_text;
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 use semio_ui_locale::Locale;
@@ -23,8 +23,7 @@ pub struct SheetRow {
     pub title: String,
     pub status: &'static str,
     pub domains: String,
-    pub edition: Option<String>,
-    pub related_draft: Option<String>,
+    pub edition: String,
     pub products: usize,
     pub first_product: Option<String>,
 }
@@ -79,13 +78,7 @@ pub fn sheet_rows(document: &Vdi3805Snapshot, locale: Locale) -> Vec<SheetRow> {
                 title: sheet_title(entry, locale),
                 status: status_term(entry.status, locale),
                 domains: entry.domains.iter().map(|domain| domain_term(*domain, locale)).collect::<Vec<_>>().join(", "),
-                edition: entry.current_edition.map(|edition| format!("{}-{:02}", edition.year, edition.month)),
-                related_draft: (entry.id == PART_37_DRAFT.id).then(|| {
-                    let title = pick(locale, PART_37_DRAFT.title_en, PART_37_DRAFT.title_de);
-                    PART_37_DRAFT.current_edition.map_or_else(|| title.to_owned(), |edition| {
-                        format!("{}-{:02} · {title}", edition.year, edition.month)
-                    })
-                }),
+                edition: format!("{}-{:02}", entry.current_edition.year, entry.current_edition.month),
                 products: held.len(),
                 first_product: held.first().map(|product| product.id.clone()),
             }

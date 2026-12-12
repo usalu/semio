@@ -61,7 +61,7 @@ fn a_pinned_slot_paints_without_a_solve() {
 #[test]
 fn render_produces_a_surface_for_every_example() {
     for document in crate::examples::documents() {
-        render(&document, &Wfc2dTransient::default(), None, 0.0, 0.0, 1.0).expect("the preview window renders");
+        render(&document, &Wfc2dTransient::default(), None, 0.0, 0.0, 1.0, semio_ui_locale::Locale::En).expect("the preview window renders");
     }
 }
 

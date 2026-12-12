@@ -46,7 +46,6 @@ use semio_s_artifact_norm_vdi3805_mut_products::rename_product;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_curve_points;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_geometry_parameters;
 use semio_s_artifact_norm_vdi3805_mut_products::change_product_configuration;
-use semio_s_artifact_norm_vdi3805_mut_products::change_product_records;
 use semio_s_artifact_norm_vdi3805_mut_geometry::resize_geometry;
 /// 🧬️ Every variant wraps exactly one `protocol::MutationKind<Vdi3805Snapshot, Vdi3805Mutation>`
 /// payload struct declared in the corresponding triad leaf's `🦠️mutation/🦀️.rs`.
@@ -70,7 +69,6 @@ pub enum Vdi3805Mutation {
     RemoveProduct(remove_product::RemoveProduct),
     RenameProduct(rename_product::RenameProduct),
     ChangeProductConfiguration(change_product_configuration::ChangeProductConfiguration),
-    ChangeProductRecords(change_product_records::ChangeProductRecords),
     AddGeometry(add_geometry::AddGeometry),
     RemoveGeometry(remove_geometry::RemoveGeometry),
     ResizeGeometry(resize_geometry::ResizeGeometry),
@@ -98,7 +96,6 @@ pub const KINDS: &[&str] = &[
     "remove-product",
     "rename-product",
     "change-product-configuration",
-    "change-product-records",
     "add-geometry",
     "remove-geometry",
     "resize-geometry",

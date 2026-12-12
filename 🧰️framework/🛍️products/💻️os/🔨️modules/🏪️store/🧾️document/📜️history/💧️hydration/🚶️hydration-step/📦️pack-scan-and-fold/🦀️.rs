@@ -28,12 +28,8 @@ where
 
     /// 🧬 Decodes the scanned pack record.
     pub(super) fn step_decode_pack(&mut self, cx: &mut StepContext<'_>) -> PersistedDocumentHydrationStep<P, M> {
-        let Some(pack) = self.pack.as_ref() else { return self.reject(MemberOpenDiagnostic::Decode); };
-        let decoded = match pack.contiguous() {
-            Some(bytes) => P::decode_pack(bytes),
-            None => P::decode_pack_from_source(pack, &Default::default()),
-        };
-        let initial = match decoded {
+        let Some(pack) = self.pack.as_ref().and_then(|pack| pack.contiguous()) else { return self.reject(MemberOpenDiagnostic::Decode); };
+        let initial = match P::decode_pack(pack) {
             Ok(initial) => initial,
             Err(_) => return self.reject(MemberOpenDiagnostic::Decode),
         };
@@ -121,7 +117,7 @@ where
         let envelope_copy = 2 * std::mem::size_of::<ArtifactEnvelope<P, M>>();
         if self.envelope.is_some() {
             let need = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: envelope_copy, maximum_depth: 1, ..Default::default() };
-            if let FoldQuoteVerdict::Unfundable(axis) = turn_quote_verdict(cx, need, envelope_copy as u64 + 1, 1, 1) {
+            if let FoldQuoteVerdict::Unfundable(axis) = turn_quote_verdict(cx, need, envelope_copy as u64 + 1, 1) {
                 *self.original_failure = Some(axis.error().into());
                 return self.reject(MemberOpenDiagnostic::Capacity);
             }

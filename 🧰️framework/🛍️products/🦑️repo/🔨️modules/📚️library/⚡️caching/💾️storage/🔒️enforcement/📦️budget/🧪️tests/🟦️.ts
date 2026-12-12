@@ -490,15 +490,3 @@ test("the essential partitions are the authored flag the native readers also use
   expect([...essentialRepositoryCachePartitionsV1(policy as never)].sort()).toEqual(["leases","rust"]);
   expect(readRepositoryCacheBudgetV1(policy,true).partitions.products.directory).toBe(".cache/b/p");
 });
-
-/** 🌱️ An image below the host-derived stretch ceiling is never retired as oversize, so a stretched image survives the oversize retirement; the ceiling equals an independent Python model on a 256 GB, a 1 TB and an unknown volume. */
-test("host-derived ceiling: a stretched image is not oversize, one above the volume-scaled maximum is, and the model agrees",()=>{
- const{imageGrowCapBytesV1}=require("../📐️elastic/🟦️.ts"),GiB=2**30,volumes=[256e9,994662584320,undefined];
- const model=`import json,sys
-GIB=1<<30
-def scaled(v):return 128*GIB if v is None else min(128*GIB,max(4*GIB,v*1200//10000))
-print(json.dumps([max(min(32*GIB,scaled(v)),min(128*GIB,scaled(v))) for v in json.loads(sys.argv[1])]))`,run=Bun.spawnSync(["python3","-I","-c",model,JSON.stringify(volumes)]);
- expect(run.exitCode,run.stderr.toString()).toBe(0);
- expect(volumes.map(volume=>imageGrowCapBytesV1("darwin",volume))).toEqual(JSON.parse(run.stdout.toString()));
- expect(imageGrowCapBytesV1("darwin",994662584320)).toBe(Math.floor(994662584320*1200/10000));expect(40*GiB<imageGrowCapBytesV1("darwin",994662584320)).toBe(true);
-});

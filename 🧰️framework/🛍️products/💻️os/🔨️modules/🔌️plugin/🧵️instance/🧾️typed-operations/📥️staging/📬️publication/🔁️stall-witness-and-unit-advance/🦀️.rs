@@ -27,6 +27,32 @@ pub(crate) fn mounted_typed_interaction_writes_are_next<A: ArtifactApp>(mounted:
         && ephemeral.transient.is_empty()
 }
 
+/// 🪶️ Whether this operation's next publication unit is its [`EphemeralWrite`] lane: every durable lane, effect, event, task and ephemeral store lane of its emit is already drained (the stepwise publication order puts the write after them and before the ui page), the [`InteractionWrite`] lane went first, and at least one write is left. Sync and allocation-free like its interaction twin.
+/// 🚫️async: E1 pure field census over an already-mounted publication owner — see R9.
+pub(crate) fn mounted_typed_ephemeral_writes_are_next<A: ArtifactApp>(mounted: &MountedTypedCommandFullOperation<A>) -> bool {
+    let Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) = mounted.publication.as_ref() else {
+        return false;
+    };
+    !emit.ephemeral_writes.is_empty()
+        && emit.interaction_writes.is_empty()
+        && mounted.pending_artifact_publication.is_none()
+        && mounted.pending_child_publication.is_none()
+        && mounted.owned_child_group.is_none()
+        && !emit.has_artifact_mutations()
+        && emit.config_mutations.is_empty()
+        && emit.window_config_mutations.is_empty()
+        && emit.draft_mutations.is_empty()
+        && emit.child_emits.is_empty()
+        && emit.owned_child_emits.is_empty()
+        && emit.extension_invocations.is_empty()
+        && emit.effects.is_empty()
+        && emit.events.is_empty()
+        && emit.tasks.is_empty()
+        && ephemeral.presence.is_empty()
+        && ephemeral.transient.is_empty()
+        && ephemeral.window_transient.is_empty()
+}
+
 /// 🩺️ Captures the selected operation's publication stage, ownership flags and store progress.
 fn publication_witness<A: ArtifactApp>(operation: &MountedTypedCommandFullOperation<A>) -> (MountedTypedCommandFullOperationStage, u8, u64) {
     let flags = u8::from(operation.session.is_some())
@@ -186,7 +212,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🪟️ Continues the window-config authority refresh of a published receipt; once it is complete the extensions are told
     /// before the retained receipt's result page is queued.
     pub(crate) fn advance_mounted_window_config_refresh(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, retained: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        cx.set_stage("window-config.refresh");
         let op=mounted.operation.operation.0;
         let advanced = {
             let Some(((advanced, work), _)) = cx.with_original_effect(retained, |_, effect| { let advanced = self.stores.advance_window_config_refresh(mounted, effect); (advanced, effect.performed_work()) })? else { note_publication_wait(op,"the window config refresh was not admitted (items, copy bytes, fuel)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(()) };

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "classes",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "classes": {
+      "const": [
+        "pending",
+        "plan",
+        "values",
+        "track",
+        "access"
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "held",
+          "actions",
+          "remaining"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "held": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "plan",
+                "values",
+                "track",
+                "access"
+              ]
+            }
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^(cancel|(?:deny|close):(?:pending|plan|values|track|access))$"
+            }
+          },
+          "remaining": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "plan",
+                "values",
+                "track",
+                "access"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

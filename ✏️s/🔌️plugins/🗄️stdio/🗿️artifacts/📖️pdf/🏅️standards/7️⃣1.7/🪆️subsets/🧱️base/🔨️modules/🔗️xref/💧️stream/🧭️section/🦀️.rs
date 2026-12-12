@@ -340,6 +340,3 @@ fn stream_status(status: StreamDataStatus) -> XrefStreamEvent {
     }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

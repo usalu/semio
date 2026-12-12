@@ -1,8 +1,8 @@
 {
-  "version": 2,
-  "note": "The fuel and wall ceilings of one pure `codec` call by who runs it. The wall is a duration issued when the call starts (`now + deadlineMicroseconds + deadlineMicrosecondsPerInputByte * input bytes`), never an absolute reading of the process clock, so the age of the process cannot expire it and a larger document is granted proportionally more. `hub` is the shape the hub's trusted catalog arms for a guest running at compiled speed: 4e9 fuel is the runaway bound. `interpreted` is the headless gateway, whose guest runs on the owned interpreter at about 40 M fuel per second: a cold first call instantiates the whole component and walks a document of any size, so its fuel is unbounded (the caller's cancellation and this wall are the bound) and its fixed wall is the document-load wall of a plugin artifact channel, which still leaves the MCP client's 240 s per-call budget room to answer a typed budget fault.",
+  "version": 1,
+  "note": "The wall and fuel ceilings of one pure `codec` call by who runs it. `hub` is the shape the hub's trusted catalog arms for a guest running at compiled speed: the wall bounds a gap between fuel observations and 4e9 fuel is the runaway bound. `interpreted` is the headless gateway, whose guest runs on the owned interpreter at about 40 M fuel per second: a cold first call instantiates the whole component and walks a document of any size, so its fuel is unbounded (the caller's cancellation and this wall are the bound) and its wall is the document-load wall of a plugin artifact channel, which still leaves the MCP client's 240 s per-call budget room to answer a typed budget fault.",
   "classes": {
-    "hub": { "fuel": 4000000000, "deadlineMicroseconds": 30000000, "deadlineMicrosecondsPerInputByte": 0 },
-    "interpreted": { "fuel": null, "deadlineMicroseconds": 150000000, "deadlineMicrosecondsPerInputByte": 100 }
+    "hub": { "fuel": 4000000000, "deadlineMicroseconds": 30000000 },
+    "interpreted": { "fuel": null, "deadlineMicroseconds": 150000000 }
   }
 }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scope": "host-physical-volume",
+  "keyPrefix": "cargo-volume-",
+  "keyEncoding": "device-u64-hex16",
+  "lock": "ledger-exclusive-key",
+  "demand": "live-broker-waiter",
+  "spaceCheck": "inside-ledger-transaction",
+  "parent": "fenced-matching-key",
+  "priorOwner": "drain-before-enable",
+  "unmeasurable": "refuse",
+  "failure": "no-grant"
+}

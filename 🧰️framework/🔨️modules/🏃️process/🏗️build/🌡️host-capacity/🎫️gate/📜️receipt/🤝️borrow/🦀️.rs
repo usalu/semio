@@ -139,7 +139,7 @@ impl BorrowedAdmission {
         { return Err(invalid()); }
         let revision = field(&row, "revision")?;
         if revision < minimum_revision { return Err(invalid()); }
-        Ok(Some(Checked { reservation:reservation(&row,id)?,preempted:marker.is_some_and(|marker| matches_marker(&marker,&row)),revision,reading:None }))
+        Ok(Some(Checked { reservation:reservation(&row,id)?,preempted:marker.is_some_and(|marker| matches_marker(&marker,&row)),revision,reading:None,released:false }))
     }
 
     pub fn run(&self,command:Command,policy:&MonitorPolicy,ancestor:&Ancestor<'_>,stop:&Cancellation<'_>,start:&dyn Fn()->io::Result<()>)->Result<i32,BorrowError>{
@@ -160,7 +160,7 @@ impl BorrowedAdmission {
         let now=Instant::now();
         let revision=field(&self.admitted,"revision").map_err(BorrowError::Custody)?;
         let runtime=BorrowRuntime{held:self,policy,ancestor,stop,
-            pulse:Mutex::new(Pulse{next:now,checked:now,heartbeat:now,revision,preempted:false,lost:None,readings:None})};
+            pulse:Mutex::new(Pulse{next:now,checked:now,heartbeat:now,revision,preempted:false,lost:None,readings:None,released:false})};
         let launch=child::Launch{minimum:self.minimum,nominal:self.nominal.as_ref(),parallel:self.parallel};
         let outcome=body(&runtime,launch);
         if let Some(error)=runtime.pulse.into_inner().expect("borrowed capacity pulse").lost{return Err(BorrowError::Custody(error));}

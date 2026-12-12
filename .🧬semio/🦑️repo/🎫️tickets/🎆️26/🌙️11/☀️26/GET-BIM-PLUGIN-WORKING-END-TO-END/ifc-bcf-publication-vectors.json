@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "complete",
+      "cancelBefore": null,
+      "failureAt": null,
+      "published": true,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive",
+        "verify",
+        "publish"
+      ]
+    },
+    {
+      "id": "cancel-before-inference",
+      "cancelBefore": "inference",
+      "failureAt": null,
+      "published": false,
+      "completed": []
+    },
+    {
+      "id": "cancel-before-ifc",
+      "cancelBefore": "ifc",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference"
+      ]
+    },
+    {
+      "id": "cancel-before-bcf",
+      "cancelBefore": "bcf",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc"
+      ]
+    },
+    {
+      "id": "cancel-before-receipt",
+      "cancelBefore": "receipt",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf"
+      ]
+    },
+    {
+      "id": "cancel-before-archive",
+      "cancelBefore": "archive",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt"
+      ]
+    },
+    {
+      "id": "cancel-before-verify",
+      "cancelBefore": "verify",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive"
+      ]
+    },
+    {
+      "id": "cancel-before-publish",
+      "cancelBefore": "publish",
+      "failureAt": null,
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive",
+        "verify"
+      ]
+    },
+    {
+      "id": "fail-at-inference",
+      "cancelBefore": null,
+      "failureAt": "inference",
+      "published": false,
+      "completed": []
+    },
+    {
+      "id": "fail-at-ifc",
+      "cancelBefore": null,
+      "failureAt": "ifc",
+      "published": false,
+      "completed": [
+        "inference"
+      ]
+    },
+    {
+      "id": "fail-at-bcf",
+      "cancelBefore": null,
+      "failureAt": "bcf",
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc"
+      ]
+    },
+    {
+      "id": "fail-at-receipt",
+      "cancelBefore": null,
+      "failureAt": "receipt",
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf"
+      ]
+    },
+    {
+      "id": "fail-at-archive",
+      "cancelBefore": null,
+      "failureAt": "archive",
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt"
+      ]
+    },
+    {
+      "id": "fail-at-verify",
+      "cancelBefore": null,
+      "failureAt": "verify",
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive"
+      ]
+    },
+    {
+      "id": "fail-at-publish",
+      "cancelBefore": null,
+      "failureAt": "publish",
+      "published": false,
+      "completed": [
+        "inference",
+        "ifc",
+        "bcf",
+        "receipt",
+        "archive",
+        "verify"
+      ]
+    }
+  ]
+}

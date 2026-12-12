@@ -41,6 +41,36 @@ fn idle_reservations(policy:&Value,ledger:&[Value],waiters:&[Value],now:Number)-
     (!taken.is_empty()).then(||adjust(ledger,&taken))
 }
 
+/// ⛓️ The parents whose growth waited `wait.deadlockMilliseconds` for memory, with the ids of those growth waiters.
+/// @see ../🟦️.ts (`stalledHostGrowthsV1`)
+pub(crate) fn stalled_growths<'a>(policy:&Value,ledger:&'a [Value],waiters:&'a [Value],now:Number)->Vec<(&'a str,&'a str)>{
+    let Some(limit)=policy["wait"].optional("deadlockMilliseconds")else{return Vec::new();};
+    waiters.iter().filter_map(|waiter|{
+        let request=&waiter["request"];
+        let parent=request.text("label").strip_prefix("unit-growth:")?;
+        (ledger.iter().any(|grant|grant.text("id")==parent&&!grant.has("lentSinceMs"))&&now-waiter.number("arrivedAtMs")>=limit).then(||(parent,request.text("id")))
+    }).collect()
+}
+
+/// ⛓️ A grant that holds under the idle release share of its reservation since `wait.deadlockMilliseconds` and is a plain run: what a build blocked on the lock of another run looks like to the ledger.
+/// @see ../🟦️.ts (`blockedHostGrantV1`)
+pub(crate) fn blocked(policy:&Value,grant:&Value,now:Number)->bool{
+    let Some(idle)=policy["memory"].get("idle")else{return false;};
+    let Some(limit)=policy["wait"].optional("deadlockMilliseconds")else{return false;};
+    let Some((low,used))=grant.optional("lowSinceMs").zip(grant.optional("observedMegabytes"))else{return false;};
+    now-low>=limit&&used*10_000.<reserved(grant)*idle.optional("releaseBasisPoints").unwrap_or_else(||idle.number("observedBasisPoints"))
+        &&!grant.has("lentSinceMs")&&!grant.yes("quiet")&&!grant.has("holder")&&grant.text("operation")!="graph-plan"&&grant.text("label")!="graph-farm"&&!grant.text("label").starts_with("unit-growth:")
+}
+
+/// ⛓️ Books every blocked grant outside the family of a stalled growth at what it holds: the break of a wait-for cycle.
+/// @see ../🟦️.ts (`lendIdleToStalledGrowthV1`)
+fn growth_loan(policy:&Value,ledger:&[Value],stalled:&[(&str,&str)],now:Number)->Option<Vec<Value>>{
+    if stalled.is_empty(){return None;}
+    let parents:HashSet<_>=stalled.iter().map(|(parent,_)|*parent).collect();
+    let taken:HashMap<_,_>=ledger.iter().filter(|grant|!parents.contains(grant.text("id"))&&blocked(policy,grant,now)&&observed(grant).ceil()<reserved(grant)).map(|grant|(grant.text("id"),reserved(grant)-observed(grant).ceil())).collect();
+    (!taken.is_empty()).then(||adjust(ledger,&taken))
+}
+
 fn adjust(ledger:&[Value],taken:&HashMap<&str,Number>)->Vec<Value>{
     ledger.iter().cloned().map(|mut grant|{
         if let Some(taken)=taken.get(grant.text("id")){grant["reservedMegabytes"]=json!((reserved(&grant)-taken).max(0.));}
@@ -137,8 +167,10 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
 
 pub(super) fn evaluate(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
     let plain=parent_view(policy,host,ledger,waiters,now,cancelled)?;
-    let Some(loaned)=idle_reservations(policy,ledger,waiters,now)else{return Some(plain);};
-    let asking:HashSet<_>=waiters.iter().filter(|waiter|interactive(waiter)).map(|row|row["request"].text("id")).collect();
+    let stalled=stalled_growths(policy,ledger,waiters,now);
+    let lent=idle_reservations(policy,ledger,waiters,now);
+    let Some(loaned)=growth_loan(policy,lent.as_deref().unwrap_or(ledger),&stalled,now).or(lent)else{return Some(plain);};
+    let asking:HashSet<_>=waiters.iter().filter(|waiter|interactive(waiter)).map(|row|row["request"].text("id")).chain(stalled.iter().map(|(_,id)|*id)).collect();
     let plain_rows=plain["decisions"].as_array()?;
     if !plain_rows.iter().any(|row|asking.contains(row.text("id"))&&row.text("verdict")=="wait"){return Some(plain);}
     let mut after=parent_view(policy,host,&loaned,waiters,now,cancelled)?;

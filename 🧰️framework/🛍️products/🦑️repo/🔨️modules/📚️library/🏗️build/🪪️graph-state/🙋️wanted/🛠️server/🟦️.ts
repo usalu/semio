@@ -9,12 +9,12 @@ import{publishOwnerCostsV1}from"../💰️cost/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import parserSchema from"../../../🚀️bootstrap/📦️parsers/🧬️schema/🔣️.json"with{type:"json"};
 import{platformClassV1}from"../../🌍️platform-class/🟦️.ts";
-import{nextRefreshBackoffV1,readSizeMegabytesV1,type ReadFailureCauseV1,type RefreshBackoffV1}from"../⏱️backoff/🟦️.ts";
+import{nextRefreshBackoffV1,readSizeMegabytesV1,readSizingPolicyV1,type ReadFailureCauseV1,type RefreshBackoffV1}from"../⏱️backoff/🟦️.ts";
 
 /** 🛠️ The numbers of the serving machine: round length, how long the worktree must be quiet before a background refresh (with a maximum age that overrides it), the stall limit and the maximum of one graph read, the pauses of a background refresh, the free memory a refresh needs, the smaller free memory a requested read needs (the read runs in waves that give way, so a 16 GB machine serves) and the physical memory a machine must have to serve at all (15000 MB: the 16 GB machines the fleet consists of). See `../🧬️schema/🔣️.json`. */
 export const wantedServerPolicyV1=Object.freeze({...schema.definitions.Server.const});
 export type WantedServerPolicyV1=typeof wantedServerPolicyV1;
-export type WantedInferV1=Readonly<{ok:boolean;status:number;seconds:number;generation:number|null;detail:string;cause?:ReadFailureCauseV1;peakMegabytes?:number}>;
+export type WantedInferV1=Readonly<{ok:boolean;status:number;seconds:number;generation:number|null;detail:string;cause?:ReadFailureCauseV1;peakMegabytes?:number;grantableMegabytes?:number}>;
 
 /** 🩺️ The verdict over one background graph read: it goes on while it makes progress and ends only when it does not. */
 export type GraphReadWatchV1=Readonly<{feed(text:string):void;verdict(at?:number):"go"|"stalled"|"too-long";generation():number|null;observation():ReadWatchObservationV1;progressAt():number;silentMilliseconds():number;counters():Readonly<Record<string,readonly number[]>>}>;
@@ -191,7 +191,7 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
  type Held={request:WantedRequestV1;list:readonly string[];told:boolean;toldAt:number;toldProgressAt:number;heldAt:number;claimedAt:number};
  type Running={reason:"request"|"refresh";startedAt:number;controller:AbortController;finished:boolean;done:Promise<void>};
  const held=new Map<string,Held>(),told=new Set<string>();
- let backoff:RefreshBackoffV1|undefined,peak=0,deferredKey="";
+ let backoff:RefreshBackoffV1|undefined,peak=0,deferredKey="",reach:number|undefined;
  const persisted=input.state?.load();
  if(persisted!==undefined&&persisted.owner===input.owner&&persisted.platform===input.platform){
   for(const row of persisted.held)if(row.request.expiresMs>now())held.set(row.request.requester,{request:row.request,list:row.list,told:row.told,toldAt:row.toldAt,toldProgressAt:-Infinity,heldAt:row.heldAt,claimedAt:-Infinity});
@@ -225,15 +225,17 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
   if(adopted===undefined)clearSteeringV1(input.steerDirectory);priorityKey="";progressAt=now();dirtyCount=-1;
   const controller=new AbortController(),forward=()=>controller.abort(input.signal.reason);input.signal.addEventListener("abort",forward,{once:true});
   const state:Running={reason,startedAt:now(),controller,finished:false,done:Promise.resolve()};
-  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort(),readSizeMegabytesV1(peak))).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
+  let asked:number|undefined;
+  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort(),asked=readSizeMegabytesV1(peak,undefined,reach))).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
    input.signal.removeEventListener("abort",forward);state.finished=true;
    if(input.signal.aborted)return;
    if(!result.ok){
     holdUntil=now()+server.refreshQuietMilliseconds;failed(result);
+    if(result.grantableMegabytes!==undefined&&asked!==undefined&&Math.max(readSizingPolicyV1.minimumMegabytes,Math.floor(result.grantableMegabytes/readSizingPolicyV1.roundMegabytes)*readSizingPolicyV1.roundMegabytes)<asked){reach=Math.min(reach??Infinity,result.grantableMegabytes);holdUntil=now();deferredKey="";input.say(wantedTextV1("grantable",language,{asked,grantable:result.grantableMegabytes,sized:readSizeMegabytesV1(peak,undefined,reach)??"-"}));tell();return;}
     if(result.peakMegabytes!==undefined&&result.peakMegabytes>0&&(result.cause==="memory-kill"||result.cause==="killed"))peak=Math.ceil(result.peakMegabytes);
     if(reason==="refresh"){
      refreshedAt=now();backoff=nextRefreshBackoffV1(backoff,{cause:result.cause??"failed",atMs:now()});
-     input.say(wantedTextV1("backedOff",language,{reason,cause:backoff.reason,status:result.status,peak,failures:backoff.failures,minutes:Math.ceil((backoff.untilMs-now())/60000),sized:readSizeMegabytesV1(peak)??"-"}));
+     input.say(wantedTextV1("backedOff",language,{reason,cause:backoff.reason,status:result.status,peak,failures:backoff.failures,minutes:Math.ceil((backoff.untilMs-now())/60000),sized:readSizeMegabytesV1(peak,undefined,reach)??"-"}));
     }
     tell();return;
    }
@@ -312,11 +314,11 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
     }
    }
    if(running===undefined&&!input.signal.aborted&&now()>=holdUntil){
-    const room=await input.headroom();
+    const room=await input.headroom();reach=room.reachMegabytes??reach;
     if(held.size>0&&room.pressure==="normal"&&room.freeMegabytes>=server.requestHeadroomMegabytes)start("request");
     else if(held.size===0&&input.work?.restartPending()!==true&&room.pressure==="normal"&&room.freeMegabytes>=server.refreshHeadroomMegabytes){
      const age=now()-refreshedAt,quiet=await input.quietMilliseconds();
-     const sized=readSizeMegabytesV1(peak);
+     const sized=readSizeMegabytesV1(peak,undefined,reach);
      if(now()>=(backoff?.untilMs??0)&&(age>=server.refreshIntervalMilliseconds||(age>=server.refreshQuietMilliseconds&&quiet>=server.refreshQuietMilliseconds))&&!input.signal.aborted&&await input.refreshDeferred?.()!==true){
       if(sized!==undefined&&room.freeMegabytes<sized){if(deferredKey!==String(sized)){deferredKey=String(sized);input.say(wantedTextV1("sizeDeferred",language,{free:room.freeMegabytes,sized}));}}
       else

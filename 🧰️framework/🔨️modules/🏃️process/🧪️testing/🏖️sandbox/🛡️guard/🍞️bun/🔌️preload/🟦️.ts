@@ -5,6 +5,10 @@ import { join } from "node:path";
 import { decideListenV1, decideSpawnV1, decideWriteV1, guardContextFromEnvironmentV1, guardOpenWritesV1, guardWriteTargetsV1, type GuardViolationV1 } from "../../🟦️.ts";
 import { readTestSandboxProtocolV1 } from "../../../📐️layout/🟦️.ts";
 import "../../../../🟨️bun/🪦️orphans/📜️script.ts";
+import { afterEach, beforeEach, expect } from "bun:test";
+import { installTestProgressV1, TEST_PROGRESS_VARIABLE_V1 } from "../../../../🟨️bun/🧵️progress/🟦️.ts";
+
+installTestProgressV1(process.env[TEST_PROGRESS_VARIABLE_V1], { beforeEach, afterEach, current: () => expect.getState().currentTestName });
 
 const declared = readTestSandboxProtocolV1(), context = guardContextFromEnvironmentV1();
 

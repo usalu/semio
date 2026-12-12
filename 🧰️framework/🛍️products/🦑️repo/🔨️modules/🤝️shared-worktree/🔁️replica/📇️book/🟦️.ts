@@ -11,12 +11,12 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 export type ReplicaStateEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs:number;seenMs?:number}>;
 
 /** 🗄️ The local state files below `<worktree>/.cache/f/`. */
-export type LocalPathsV1=Readonly<{directory:string;machine:string;checkpoint:string;wal:string;takeoverState:string;takeoverLog:string;cursor:string;clock:string;lost:string;tmp:string;lock:string;sync:string;gitignore:string;hints:string}>;
+export type LocalPathsV1=Readonly<{directory:string;machine:string;checkpoint:string;checkpointPrevious:string;checkpointCorrupt:string;wal:string;walPrevious:string;takeoverState:string;takeoverLog:string;cursor:string;clock:string;lost:string;tmp:string;lock:string;sync:string;gitignore:string;hints:string}>;
 
 /** 🗄️ Resolves the machine-local state files of a worktree. */
 export function localPathsV1(worktree:string):LocalPathsV1{
  const directory=join(worktree,".cache","f");
- return {directory,machine:join(directory,"machine.json"),checkpoint:join(directory,"state.ckp"),wal:join(directory,"state.wal"),takeoverState:join(directory,"state.json"),takeoverLog:join(directory,"state.log"),cursor:join(directory,"cursor.json"),clock:join(directory,"clock.json"),lost:join(directory,"lost"),tmp:join(directory,"tmp"),lock:join(directory,"daemon.lock"),sync:join(directory,"sync.json"),gitignore:join(worktree,".gitignore"),hints:join(directory,"hints")};
+ return {directory,machine:join(directory,"machine.json"),checkpoint:join(directory,"state.ckp"),checkpointPrevious:join(directory,"state.ckp.prev"),checkpointCorrupt:join(directory,"state.ckp.corrupt"),wal:join(directory,"state.wal"),walPrevious:join(directory,"state.wal.prev"),takeoverState:join(directory,"state.json"),takeoverLog:join(directory,"state.log"),cursor:join(directory,"cursor.json"),clock:join(directory,"clock.json"),lost:join(directory,"lost"),tmp:join(directory,"tmp"),lock:join(directory,"daemon.lock"),sync:join(directory,"sync.json"),gitignore:join(worktree,".gitignore"),hints:join(directory,"hints")};
 }
 
 export const racyMilliseconds=2000;
@@ -90,6 +90,13 @@ export class ReplicaBookV1{
   let hash=2166136261;
   for(let index=0;index<length;index++){hash^=this.scratch[index]!;hash=Math.imul(hash,16777619);}
   return hash>>>0;
+ }
+ /** 🔤️ Whether the path with `id` starts with the bytes of `prefix`, read straight from the page (no string is built). */
+ hasPrefix(id:number,prefix:Uint8Array):boolean{
+  if(this.lengths[id]!<prefix.length)return false;
+  const start=this.starts[id]!,page=this.pages[Math.floor(start/pageBytes)]!,from=start%pageBytes;
+  for(let index=0;index<prefix.length;index++)if(page[from+index]!==prefix[index])return false;
+  return true;
  }
  private matches(id:number,length:number):boolean{
   if(this.lengths[id]!==length)return false;

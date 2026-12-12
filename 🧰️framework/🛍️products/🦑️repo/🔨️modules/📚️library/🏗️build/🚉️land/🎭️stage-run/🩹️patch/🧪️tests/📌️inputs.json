@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "one",
+      "files": [
+        "✏️s/a.rs"
+      ],
+      "inputs": [
+        "✏️s/house.json"
+      ],
+      "valid": true
+    },
+    {
+      "id": "duplicate",
+      "files": [
+        "✏️s/a.rs"
+      ],
+      "inputs": [
+        "✏️s/house.json",
+        "✏️s/house.json"
+      ],
+      "valid": false
+    },
+    {
+      "id": "overlap",
+      "files": [
+        "✏️s/a.rs"
+      ],
+      "inputs": [
+        "✏️s/a.rs"
+      ],
+      "valid": false
+    }
+  ]
+}

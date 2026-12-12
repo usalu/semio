@@ -1,0 +1,25 @@
+{
+  "workshop": null,
+  "stockId": null,
+  "stockLabel": null,
+  "stockPose": null,
+  "stockPayload": null,
+  "stockSolid": null,
+  "stepPayloads": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "step-3",
+        "patch": {
+          "label": null,
+          "input": "step-2#0",
+          "enabled": null,
+          "measure": null,
+          "origin": null
+        }
+      }
+    ]
+  }
+}

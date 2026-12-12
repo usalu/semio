@@ -4,12 +4,12 @@
  */
 
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
-import { type SceneLaneRef, sceneFromLanes } from "@semio-tech/framework";
+import { type SceneLaneRef } from "@semio-tech/framework";
 import { decodeScenePackValue } from "@semio-tech/framework/packs";
 import { UiDocumentStore, useUiDocumentRevision } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type ComponentSceneHostProps, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
 import { type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
-import { renderComponentSceneHost, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
+import { renderComponentSceneHost, surfaceKindSceneFromLanes, surfaceKindSceneLanes } from "../🔌️surface-bridge/🟦️.tsx";
 import { surfaceLaneTexts } from "../🚚️surface-scene-lanes/🟦️.ts";
 import { useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
@@ -19,6 +19,20 @@ import { surfaceContentLayout } from "./content-layout";
 import { sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
+const carrierRecordSerials = new WeakMap<object, number>();
+let carrierRecordSerial = 0;
+
+/** 🔢️ A serial per distinct record object: the store copies a record on every patch op, so the serial moves exactly when a carrier leaf was patched, even to a text of the same length. */
+function carrierSerial(record: object): number {
+  let serial = carrierRecordSerials.get(record);
+  if (serial === undefined) {
+    carrierRecordSerial += 1;
+    serial = carrierRecordSerial;
+    carrierRecordSerials.set(record, serial);
+  }
+  return serial;
+}
+
 /** 🚚️ A surface whose scene declares out-of-doc payload lanes (`world-3d`, `canvas-2d`, `board-2d`). Its `doc.bytes` carry only
  * the spine; the lanes are retained text-leaf subtrees hanging off this very node, so this view — and
  * only this view — subscribes to the whole document's revision: a lane leaf changing does NOT change
@@ -31,7 +45,7 @@ function surfaceCarrierEpoch(store: UiDocumentStore, record: UiNodeRecord): stri
     const id = stack.pop()!;
     const child = state.nodes.get(id);
     if (!child) continue;
-    parts.push(`${id}:${String(child.key)}:${child.component.type === "text" && typeof child.component.value === "string" ? child.component.value.length : 0}`);
+    parts.push(`${id}:${String(child.key)}:${carrierSerial(child)}`);
     for (const nested of child.children ?? []) stack.push(nested);
   }
   return parts.join("|");
@@ -87,9 +101,9 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
       const declared = Array.isArray(spine.lanes) ? (spine.lanes as readonly SceneLaneRef[]) : [];
       const resolved = new Map(surfaceLaneTexts(record, store.getState(), declared, lanes));
       for (const [key, text] of texts) resolved.set(key, text);
-      return sceneFromLanes(spine, resolved, lanes);
+      return surfaceKindSceneFromLanes(component.kind, spine, resolved);
     },
-    [record, store, revision, carrierEpoch, lanes, texts],
+    [record, store, revision, carrierEpoch, lanes, texts, component.kind],
   );
   const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
   if (progress) return <progress className="absolute inset-x-0 bottom-0 w-full" aria-label={label} value={progress.received} max={progress.total} />;

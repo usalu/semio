@@ -125,46 +125,6 @@ mod tessellation_normal_work;
 
 //#endregion Tests
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/🎟️reservation/🦀️.rs"]
-mod tessellation_reservation_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/🎨️metadata/🦀️.rs"]
-mod tessellation_metadata_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/📤️corner/🦀️.rs"]
-mod tessellation_corner_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/📤️edge/🦀️.rs"]
-mod tessellation_edge_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/📤️triangle/🦀️.rs"]
-mod tessellation_triangle_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/🎨️projection/🦀️.rs"]
-mod tessellation_projection_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/🧭️face/🦀️.rs"]
-mod tessellation_face_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/⏱️normal/🦀️.rs"]
-mod tessellation_normal_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/⏱️polygons/🦀️.rs"]
-mod tessellation_polygon_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/🎨️channels/🦀️.rs"]
-mod tessellation_channel_tests;
-
 /// 🧭 A budgeted modeling result; completed geometry is transferred exactly once.
 #[derive(Debug)]
 pub enum MeshModelingStep {
@@ -176,6 +136,3 @@ pub enum MeshModelingStep {
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod codec_tests;
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️tessellation/📦️ownership/🦀️.rs"]
-mod ownership_tests;

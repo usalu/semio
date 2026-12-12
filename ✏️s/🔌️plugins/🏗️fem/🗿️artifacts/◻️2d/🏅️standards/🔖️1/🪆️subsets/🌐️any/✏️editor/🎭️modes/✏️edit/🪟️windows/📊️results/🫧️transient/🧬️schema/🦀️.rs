@@ -6,7 +6,7 @@
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
+#[cfg_attr(test, serde(rename_all = "camelCase", deny_unknown_fields))]
 pub struct FemPlaybackClock {
     pub phase: f64,
     pub reverse: bool,

@@ -701,7 +701,5 @@ pub fn elevate_degree(knots: &KnotVector, controls: &[Vec<f64>], t: usize) -> (K
 // #endregion 🔖️Elevate
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 // #endregion 🔖️Tests

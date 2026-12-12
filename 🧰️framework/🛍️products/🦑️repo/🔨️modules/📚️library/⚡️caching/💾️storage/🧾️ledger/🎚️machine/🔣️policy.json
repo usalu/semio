@@ -61,10 +61,18 @@
     {
       "id": "diagnostics",
       "partition": "diagnostics",
-      "weightBasisPoints": 95,
+      "weightBasisPoints": 48,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
       "purpose": { "en": "Test evidence, run logs and sandboxes.", "de": "Testnachweise, Laufprotokolle und Sandboxes." }
+    },
+    {
+      "id": "state",
+      "partition": "state",
+      "weightBasisPoints": 47,
+      "floorBytes": 268435456,
+      "headroomBasisPoints": 1500,
+      "purpose": { "en": "Persistent state that must outlive a cache reset: journals and durable stores.", "de": "Persistenter Zustand, der ein Zurücksetzen der Caches überleben muss: Journale und dauerhafte Speicher." }
     },
     {
       "id": "nx",

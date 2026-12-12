@@ -8,6 +8,7 @@ import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from 
 import {CargoSourceAttemptV1,CargoSourceWitnessV1} from "../../🧾️receipt/📎️source-witness/🟦️.ts";
 import {cargoDepInfoChecksumsV1,cargoProvenancePhysicalControlV1} from "../../🧾️receipt/🟦️.ts";
 import type {AdmittedCargoSourceRosterV1} from "../🎟️admission/🟦️.ts";
+import {rustSourceFileCeilingV1} from "../🟦️.ts";
 import type {CargoAdmittedSourceV1,CargoSourceDriftV1} from "../👁️drift/🟦️.ts";
 import schema from "../../../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
 
@@ -82,7 +83,7 @@ export class RetainedCargoSourcesV1{
     const witness=new CargoSourceWitnessV1(options.workspace,options.directory,options.storage,options.control,options.maximumBytes??Math.floor(options.storage.allocation.bytes/4)),admitted=new Map<string,string>();
     try{
       const physical=cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:()=>checkResourceLeaseControl(options.control)});
-      await captureAdmittedCargoSourcesV1(witness,roster.inputs,admitted,{...physical,maxBytes:options.maxSourceBytes},options.control);
+      await captureAdmittedCargoSourcesV1(witness,roster.inputs,admitted,{...physical,maxBytes:rustSourceFileCeilingV1(options.maxSourceBytes)},options.control);
     }catch(error){
       await witness.close();
       throw error;

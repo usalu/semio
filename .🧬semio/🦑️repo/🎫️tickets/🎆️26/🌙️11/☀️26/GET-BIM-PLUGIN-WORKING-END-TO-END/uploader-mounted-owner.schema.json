@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["fault","allowed"],"properties":{"fault":{"enum":["none","lease-missing","lease-unmounted","rust-unmounted","rust-inventory-missing","rust-inventory-duplicate","backing-changed","lease-busy","lease-changed"]},"allowed":{"type":"boolean"}}}

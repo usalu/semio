@@ -1,0 +1,65 @@
+[
+  {
+    "name": "missing-bim",
+    "source": "missing",
+    "target": "empty",
+    "required": false,
+    "accepted": true
+  },
+  {
+    "name": "empty-bim",
+    "source": "empty",
+    "target": "empty",
+    "required": false,
+    "accepted": true
+  },
+  {
+    "name": "matching",
+    "source": "file",
+    "target": "same",
+    "required": false,
+    "accepted": true
+  },
+  {
+    "name": "changed",
+    "source": "file",
+    "target": "changed",
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "missing-install",
+    "source": "file",
+    "target": "empty",
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "unexpected-install",
+    "source": "missing",
+    "target": "same",
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "missing-sourcing",
+    "source": "missing",
+    "target": "empty",
+    "required": true,
+    "accepted": false
+  },
+  {
+    "name": "empty-sourcing",
+    "source": "empty",
+    "target": "empty",
+    "required": true,
+    "accepted": false
+  },
+  {
+    "name": "matching-sourcing",
+    "source": "file",
+    "target": "same",
+    "required": true,
+    "accepted": true
+  }
+]

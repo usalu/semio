@@ -110,25 +110,6 @@ export function resolveRemoteCacheV1(environment:Readonly<Record<string,string|u
 const copies=new Map<string,{at:number;copy:FleetCacheLocalCopyV1|undefined}>();
 const facted=(root:string):FleetCacheLocalCopyV1|undefined=>{const known=copies.get(root),now=Date.now();if(known!==undefined&&now-known.at<5000)return known.copy;const copy=readLocalFleetCacheFactsV1(root);copies.set(root,{at:now,copy});return copy;};
 
-/** 🔁️ How long a refused request waits before its one retry against the same endpoint: a restarting or briefly busy cache server answers again within this time, and the request counts as refused only if the second answer refuses too. */
-export const REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1=250;
-const RETRYABLE_STATUSES_V1:ReadonlySet<number>=new Set([429,502,503,504]);
-const replayable=(input:RequestInfo|URL,init?:RequestInit):boolean=>(typeof input==="string"||input instanceof URL)&&(init?.body===undefined||init.body===null||typeof init.body==="string"||init.body instanceof Uint8Array||init.body instanceof ArrayBuffer);
-async function retryRefusedOnceV1(send:typeof fetch,input:RequestInfo|URL,init?:RequestInit):Promise<Response>{
- if(!replayable(input,init)||init?.signal?.aborted===true)return send(input,init);
- let first:Response;
- try{first=await send(input,init);}catch(error){
-  const name=(error as {name?:string}|null)?.name;
-  if(name==="AbortError"||name==="TimeoutError"||init?.signal?.aborted)throw error;
-  await new Promise(resolve=>setTimeout(resolve,REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1));
-  return send(input,init);
- }
- if(!RETRYABLE_STATUSES_V1.has(first.status))return first;
- await first.body?.cancel().catch(()=>{});
- await new Promise(resolve=>setTimeout(resolve,REMOTE_CACHE_RETRY_DELAY_MILLISECONDS_V1));
- return send(input,init);
-}
-
 /** 🪝️ The `fetch` every client of the remote cache uses: it adds what the resolved credential needs. An operator token of the environment becomes a bearer header. Otherwise, for an origin that the fleet facts of this machine name (the cache endpoints and the scheduler), every request is signed with the machine's role key (`cache-read` for reads, `cache-write` for writes, `submit` or `worker` as `roleOf` says), so no secret is ever sent; any other URL is requested as it is. */
 export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
  const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??fetch,tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
@@ -144,9 +125,9 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
   return base(input,init);
  }) as typeof fetch;
  return ((input:RequestInfo|URL,init?:RequestInit)=>{
-  const pending=retryRefusedOnceV1(send,input,init);
+  const pending=send(input,init);
   if(root===undefined)return pending;
-  const target=typeof input==="string"||input instanceof URL?String(input):input.url,method=init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET";return pending.then(response=>{countRemoteCacheClientV1(root,target,method,response.status);return response;},error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError")countRemoteCacheClientV1(root,target,method,0,name);throw error;});
+  const target=typeof input==="string"||input instanceof URL?String(input):input.url,method=init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET";return pending.then(response=>{countRemoteCacheClientV1(root,target,method,response.status);return response;},error=>{if((error as {name?:string}|null)?.name!=="AbortError")countRemoteCacheClientV1(root,target,method,0);throw error;});
  }) as typeof fetch;
 }
 const sealedFetchers=new Map<string,typeof fetch>();

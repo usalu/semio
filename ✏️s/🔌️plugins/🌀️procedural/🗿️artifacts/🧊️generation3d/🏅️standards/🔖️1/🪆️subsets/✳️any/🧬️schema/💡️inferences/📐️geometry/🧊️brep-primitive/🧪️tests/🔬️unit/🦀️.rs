@@ -21,7 +21,7 @@ fn the_seed_table_lists_catalogue_kinds_of_this_category_only() {
 fn a_box_is_deterministic_value_for_value_and_survives_a_json_round_trip() {
     let kind = support::kind_of(catalogue(), "brep.primitive.box");
     let build = || {
-        let values = [("width", 2.0), ("depth", 3.0), ("height", 4.0)].into_iter().map(|(port, value)| (port.to_string(), GeometryValue::Number(value))).collect();
+        let values = [("width", 2.0), ("depth", 3.0), ("height", 4.0)].into_iter().map(|(port, value)| (port.to_string(), GeometryValue::Number(value)));
         support::drive(box_(kind, WidgetInputs::new_cold("w", kind, values)), usize::MAX)
     };
     let (first, second) = (build(), build());

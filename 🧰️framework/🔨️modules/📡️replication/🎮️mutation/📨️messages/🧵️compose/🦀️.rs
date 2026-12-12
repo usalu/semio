@@ -335,6 +335,4 @@ impl Drop for ArtifactMessageComposeCursor {
     fn drop(&mut self) { let empty = self.terminal_is_empty(); assert!(empty || std::thread::panicking(), "borrowed diagnostic cursor dropped before exact ownership closure"); if empty { unsafe { ManuallyDrop::drop(&mut self.output); } } }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

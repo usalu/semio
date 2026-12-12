@@ -1,0 +1,130 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -1518,6 +1518,7 @@
+           "const": "fixed-retained",
+           "description": "Native witness of a fixed, non-lending scope: the physical writer issued this grant as the retained booking of exactly one rebuild scope (`rebuildScope` is the grant itself). Only the native scope owner writes it."
+         },
++        "observationUncertain": {"type":"boolean","description":"The physical owner could not establish a current complete observation; the full reservation remains charged."},
+         "revision": {
+           "type": "integer",
+           "minimum": 1,
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
+@@ -351,9 +351,13 @@
+                 Action::Keep => {}
+             }
+             if beat {
+-                if let Some(megabytes) = observation.observed_megabytes {
+-                    next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
+-                } else if attached { next["observedMegabytes"] = Value::Null; }
++                if let Some(megabytes) = observation.observed_megabytes.filter(|_| !overlapping) {
++                    next["observedMegabytes"] = megabytes.into();
++                    next.as_object_mut().expect("grant row").remove("observationUncertain");
++                } else {
++                    next["observedMegabytes"] = Value::Null;
++                    next["observationUncertain"] = true.into();
++                }
+             }
+             self.anchor.verify()?;
+             if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+@@ -69,6 +69,8 @@
+ 
+ /** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
+ function withGrantStatsV1(directory:string,grant:HostGrantV1):HostGrantV1{
++ if(grant.revision!==undefined)return grant.observedMegabytes===null?{...grant,observationUncertain:true}:grant;
++ if(grant.observationUncertain===true)return grant;
+  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
+  if(!isHostCapacityV1("GrantStats",stats))return grant;
+  const {observedTree,...facts}=stats as HostGrantStatsV1;
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -154,6 +154,8 @@
+         };
+         if format==Some(integer(protocol(),"grantFormat"))&&shape(&SCHEMA,"Grant",&row){
+             if recent&&text(&row,"id")==id&&same_owner(&row,starts){
++                if row.get("revision").is_some() && row["observedMegabytes"].is_null() { row["observationUncertain"] = true.into(); }
++                if row.get("revision").is_none() && row["observationUncertain"] != true {
+                 if let Some(stats)=snapshot::document(&directory_grants.join(format!("{id}.stats"))).filter(|value|shape(&SCHEMA,"GrantStats",value)){
+                     let mut fields=stats.as_object()?.clone();
+                     if let Some(tree)=fields.remove("observedTree") {
+@@ -163,6 +165,7 @@
+                         }
+                     }
+                     row.as_object_mut()?.extend(fields);
++                }
+                 }
+                 grants.push(row);
+             }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -91,7 +91,7 @@
+   if(!name.endsWith(".json"))continue;
+   const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown;priority?:unknown}|undefined;
+   if(value!==undefined&&value!==null&&typeof value.id==="string"&&Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.reservedMegabytes==="number"&&value.reservedMegabytes>=0){
+-   const stats=readJson(join(folder,`${value.id}.stats`)),row=value as unknown as HostGrantV1,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
++   const stats=readJson(join(folder,`${value.id}.stats`)),original=value as unknown as HostGrantV1,row=original.revision!==undefined&&original.observedMegabytes===null?{...original,observationUncertain:true}:original,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,row.revision===undefined&&row.observationUncertain!==true&&isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
+    found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   }
+  }}catch{}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -46,7 +46,7 @@
+ export const GRAPH_PLAN_RETAIN_BOUND_MILLISECONDS_V1=protocol.graphPlanRetainBoundMilliseconds;
+ export const GRAPH_PLAN_RETAIN_UNREALIZED_BASIS_POINTS_V1=protocol.graphPlanRetainUnrealizedBasisPoints;
+ 
+-export type HostGrantV1=Readonly<{exclusiveKey?:string;foreign?:HostForeignGrantV1;id:string;operation:string;jobs:number;cpu:number;reservedMegabytes:number;admittedAtMs:number;observedMegabytes:number|null;observedTree?:ObservedTreeV1;pid:number;startMs:number;bootAtMs:number;session?:string;checkout?:string;lentSinceMs?:number;resumedAtMs?:number;handover?:HostHandoverV1;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;priority?:"batch"|"interactive";arrivedAtMs?:number;upgradedAtMs?:number;grownAtMs?:number;wantedMegabytes?:number;admission?:HostAdmissionV1;expectedMilliseconds?:number;label?:string;holder?:string;nestedIn?:string;rebuildScope?:string;rebuildScopeMode?:"fixed-retained";revision?:number;plan?:HostPlanV1;processAttachmentMode?:"tree-with-attachments";attachments?:readonly Readonly<{pid:number;startMs:number;bootAtMs:number}>[];rebuildBookedAtMs?:number;phase?:"assembly"|"plan"|"rebuild"|"execution";curveMegabytes?:number;unitPeakMegabytes?:number;peakMegabytes?:number;observations?:number;deviationMegabytes?:number;riseMegabytes?:number;lowSinceMs?:number;childlessSinceMs?:number}>;
++export type HostGrantV1=Readonly<{exclusiveKey?:string;foreign?:HostForeignGrantV1;id:string;operation:string;jobs:number;cpu:number;reservedMegabytes:number;admittedAtMs:number;observedMegabytes:number|null;observedTree?:ObservedTreeV1;pid:number;startMs:number;bootAtMs:number;session?:string;checkout?:string;lentSinceMs?:number;resumedAtMs?:number;handover?:HostHandoverV1;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;priority?:"batch"|"interactive";arrivedAtMs?:number;upgradedAtMs?:number;grownAtMs?:number;wantedMegabytes?:number;admission?:HostAdmissionV1;expectedMilliseconds?:number;label?:string;holder?:string;nestedIn?:string;rebuildScope?:string;rebuildScopeMode?:"fixed-retained";revision?:number;observationUncertain?:boolean;plan?:HostPlanV1;processAttachmentMode?:"tree-with-attachments";attachments?:readonly Readonly<{pid:number;startMs:number;bootAtMs:number}>[];rebuildBookedAtMs?:number;phase?:"assembly"|"plan"|"rebuild"|"execution";curveMegabytes?:number;unitPeakMegabytes?:number;peakMegabytes?:number;observations?:number;deviationMegabytes?:number;riseMegabytes?:number;lowSinceMs?:number;childlessSinceMs?:number}>;
+ /** 📈️ `peakMegabytes`, `observations`, `deviationMegabytes`, `riseMegabytes`, `lowSinceMs` and `childlessSinceMs` are not part of the row on disk: the reader merges them from the sidecar `<id>.stats` (schema `GrantStats`). */
+ export type HostGrantStatsV1=Pick<HostGrantV1,"peakMegabytes"|"observations"|"deviationMegabytes"|"riseMegabytes"|"lowSinceMs"|"childlessSinceMs"|"observedTree">;
+ /** 🤝️ The offer a process makes while its grant waits for the command that replaces it: a one-time token and the identity (id and start time) of the offering process, so only its own replacement can take the grant over. */
+@@ -340,7 +340,8 @@
+ /** 🪶️ What a ramping grant is still charged for memory it does not hold: its reservation, except that a farm child (a grant that names a holder or carries the label `graph-farm`, whose memory sits inside the tree of the read and so inside what the host already reports used) is charged `childStartMegabytes` per job from its first second, or what it measurably holds when that is more, never more than it reserved, so an idle or booting child holds only its resident memory; and that a grant which held its ramp slot `rampIdleAfterMilliseconds` while using less than `rampIdleObservedBasisPoints` of it is idle, not growing, and keeps only the larger of `rampIdleKeepMegabytes` and `rampIdleKeepBasisPoints` of what it really holds (never more than it reserved): a reservation is what a job needs, so the unused rest of a worst-case estimate is released to the others; without those two numbers the whole reservation stays charged. A grant that has run `settledAfterMilliseconds` since it was admitted or resumed and has been measured is settled: its estimate is a guess and its measurement is a fact, so it is charged `settledKeepBasisPoints` of what it holds (never under `rampIdleKeepMegabytes`, never more than it reserved), re-read at every heartbeat, so growth is followed within one beat and the unused rest of a worst-case estimate (a read of an eight-hour refresh booked 14.3 GB for 4.3 GB held) is spare for the farm and the pools at once. A grant whose measurements are known (a measured peak, `elastic.minimumObservations` heartbeats, `elastic.warmupMilliseconds` of age) is also reclaimed after its peak, whatever share of its reservation it holds and long before it settles: its charge converges within `elastic.convergeMilliseconds` to what it holds plus its growth margin ({@link hostElasticMarginMegabytesV1}), so a long-running run that booked four jobs and holds a quarter of that goes back to the queue while a job that still rises keeps twice its steepest rise. A pure function of its arguments.
+  * @see ../🧪️tests/🟦️.ts
+  * @see ../📏️decision/💳️charge/🧪️tests/curve-keep.py */
+-export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes">,nowMs:number):number{
++export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes"|"observationUncertain">,nowMs:number):number{
++ if(grant.observationUncertain===true)return grant.reservedMegabytes;
+  const idle=idleHostMegabytesV1(policy,grant,nowMs);
+  return Math.max(idle===undefined?keptBeforeIdleV1(policy,grant,nowMs):Math.min(idle,keptBeforeIdleV1(policy,grant,nowMs)),unitPeakHostMegabytesV1(policy,grant));
+ }
+@@ -422,7 +423,8 @@
+ }
+ 
+ /** 🧾️ The memory the ledger charges a grant that retains its reservation, the one figure every reader of the ledger uses: the smaller of its settled charge ({@link settledRetainedHostMegabytesV1}) and its elastic charge ({@link elasticHostMegabytesV1}), its whole reservation while neither applies or a funded custody boundary is active. The decision books it, hold-and-wait releases it when the grant is preempted, and the warden (`readHostWardenGrantsV1`) tolerates exactly it, so no reader holds a grant to more or less than another. */
+-export function chargedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostElasticGrantV1&Pick<HostGrantV1,"label"|"quiet"|"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"holder"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"rebuildScopeMode"|"lowSinceMs"|"childlessSinceMs"|"retainReservation"|"unitPeakMegabytes">,nowMs:number):number{
++export function chargedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostElasticGrantV1&Pick<HostGrantV1,"label"|"quiet"|"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"holder"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"rebuildScopeMode"|"lowSinceMs"|"childlessSinceMs"|"retainReservation"|"unitPeakMegabytes"|"observationUncertain">,nowMs:number):number{
++ if(grant.observationUncertain===true)return grant.reservedMegabytes;
+  if(grant.rebuildBookedAtMs!==undefined||grant.rebuildScopeMode==="fixed-retained")return grant.reservedMegabytes;
+  const unobserved=unobservedHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes;
+  const floor=unitPeakHostMegabytesV1(policy,grant);
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
+@@ -73,6 +73,7 @@
+ }
+ 
+ pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
++    if grant.yes("observationUncertain"){return reserved(grant);}
+     kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
+ }
+ 
+@@ -117,6 +118,7 @@
+ }
+ 
+ pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
++    if grant.yes("observationUncertain"){return reserved(grant);}
+     if fixed_scope(grant){return reserved(grant);}
+     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
+         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
+@@ -357,7 +357,7 @@
+         }.map_err(Error::Request)?;
+         let wire_plan=plan.wire().map_err(Error::Request)?;
+         let mut row = json!({"revision":1,"id":self.prepared.request.id,"operation":self.prepared.request.operation,
+-            "jobs":jobs,"cpu":plan.cpu,"reservedMegabytes":memory,"admittedAtMs":current,"observedMegabytes":null,
++            "jobs":jobs,"cpu":plan.cpu,"reservedMegabytes":memory,"admittedAtMs":current,"observedMegabytes":null,"observationUncertain":true,
+             "pid":holder.pid,"startMs":holder.start_ms,"bootAtMs":holder.boot_at_ms,
+             "priority":self.waiter["request"]["priority"],"arrivedAtMs":self.arrived_at,"plan":serde_json::from_str::<Value>(&wire_plan).map_err(io::Error::other)?});
+         for name in ["rampMilliseconds","rampSlot","curveMegabytes","unitPeakMegabytes","expectedMilliseconds","label"] {

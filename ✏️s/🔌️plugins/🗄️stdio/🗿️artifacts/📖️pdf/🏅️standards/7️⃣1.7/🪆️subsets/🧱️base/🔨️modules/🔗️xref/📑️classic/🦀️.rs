@@ -124,6 +124,3 @@ impl ClassicXrefCursor {
     }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

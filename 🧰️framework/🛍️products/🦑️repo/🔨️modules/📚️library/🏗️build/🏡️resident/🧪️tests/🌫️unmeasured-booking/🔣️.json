@@ -1,6 +1,0 @@
-{"description":"🌫️ Vectors of the unmeasured slice booking: the guess, capped at the share of the free memory above the reserve.","cases":[
- {"name":"no reading books the guess","input":{"unmeasuredMegabytes":2048,"reserveMegabytes":1000,"shareBasisPoints":7500},"megabytes":2048},
- {"name":"a roomy host books the guess","input":{"unmeasuredMegabytes":2048,"availableMegabytes":9000,"reserveMegabytes":1000,"shareBasisPoints":7500},"megabytes":2048},
- {"name":"a busy host books its share","input":{"unmeasuredMegabytes":2048,"availableMegabytes":3000,"reserveMegabytes":1000,"shareBasisPoints":7500},"megabytes":1500},
- {"name":"nothing above the reserve books nothing","input":{"unmeasuredMegabytes":2048,"availableMegabytes":800,"reserveMegabytes":1000,"shareBasisPoints":7500},"megabytes":0}
-]}

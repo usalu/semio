@@ -24,10 +24,7 @@ export type CodeSnapshotV1=Readonly<{digest:string;createdMs:number;directory:st
 export type HealthFindingV1=Readonly<{version:1;kind:string;origin:string;reason:string;count:number;sinceMs:number;sample:readonly string[];en:string;de:string}>;
 
 /** 🩹️ What the daemon shows about itself without asking the store: the store state, the refused new code, the recurring failures per kind and the findings that wait for the operator. */
-/** 🧭️ The daemon is inside a long turn (first walk, sweep): the heartbeat on its own timer refreshes `wallMs` and says in which `phase` it is and since when, so a reader sees a living daemon that is verifying, not a dead one. */
-export type HealthSweepV1=Readonly<{state:"verifying";phase:string;sinceMs:number}>;
-
-export type HealthV1=Readonly<{version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[];sweep?:HealthSweepV1}>;
+export type HealthV1=Readonly<{version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[]}>;
 
 /** 🔤️ The native runtime error codes treated as sharing failures by target mutations. */
 export type TargetSharingCodeV1=keyof typeof targetSharingKindsV1;
@@ -274,37 +271,9 @@ export type StoreGuardOptionsV1=Readonly<{probe:()=>Promise<boolean>;deadlineMs:
 export type StoreTurnV1<T>=Readonly<{status:"done";value:T}>|Readonly<{status:"stalled"|"busy"}>;
 
 /** 🚧️ A deadline guard around a store that may hang: a blocked filesystem call cannot be cancelled in Node or Bun (it holds a worker thread until the kernel returns), so the guard never waits for one. `reachable` probes the store with at most one outstanding probe and answers `false` once a probe is older than the deadline; `turn` runs a body of store work with an abort signal and abandons it (aborting the signal, so no new call starts once the blocked one returns) as soon as a probe has been outstanding for the deadline and the work has not called `beat` within the deadline either (an upload that moves bytes, flushes or verifies is alive, whatever a probe on the same saturated mount says; a multi-gigabyte pack was abandoned and restarted from zero in a loop before); `call` runs one store call under the deadline. While the state is not `ok` no turn and no call starts, so at most the already blocked calls plus one probe are outstanding. When a probe answers again and the abandoned work has returned the state is `ok` again without a restart. */
-export type StoreGuardV1={state():StoreStateV1;since():number;beat():void;reachable():Promise<boolean>;turn<T>(work:(signal:AbortSignal)=>Promise<T>,outer?:AbortSignal):Promise<StoreTurnV1<T>>;call<T>(work:()=>Promise<T>):Promise<T>;outstanding():number;latchedSince():number|undefined};
+export type StoreGuardV1={state():StoreStateV1;since():number;beat():void;reachable():Promise<boolean>;turn<T>(work:(signal:AbortSignal)=>Promise<T>,outer?:AbortSignal):Promise<StoreTurnV1<T>>;call<T>(work:()=>Promise<T>):Promise<T>;outstanding():number};
 
 const leakedCallsMaximumV1=4,leakedForgetDeadlinesV1=30;
-
-/** ⏱️ The policy of the admission reads: base deadline, growth factor and cap.
- * @see ./🧬️schema/🔣️.json */
-export const STORE_DEADLINE_POLICY_V1=schema.definitions.StoreDeadlinePolicy.const;
-
-/** ⏱️ The deadline of the next bounded admission read after `overruns` consecutive overruns: `baseMs * factor^overruns`, at most `maxMs`; a completed operation resets the count, so a mount that answers slower than the base deadline is waited for instead of refused for ever.
- * @see ./🧬️schema/🔣️.json */
-export function storeDeadlineV1(overruns:number,policy:typeof STORE_DEADLINE_POLICY_V1=STORE_DEADLINE_POLICY_V1):number{
- return Math.min(policy.maxMs,policy.baseMs*policy.factor**Math.min(overruns,32));
-}
-
-/** ⏱️ A bounded store read with a deadline that grows per overrun: `run` fails with `StoreStalledV1` when the work outlasts `deadline(overruns)` and counts the overrun, `reset` ends the streak once a whole operation (an admission, a drift check) completed, so the reads inside one operation share the grown deadline.
- * @see ./🧬️schema/🔣️.json */
-export function createBoundedReadV1(options:Readonly<{deadline?:number;usable:(deadlineMs:number)=>Promise<boolean>;policy?:typeof STORE_DEADLINE_POLICY_V1}>):Readonly<{run<T>(work:()=>Promise<T>):Promise<T>;reset():void;overruns():number}>{
- let overruns=0;
- return {
-  overruns:()=>overruns,
-  reset:()=>{overruns=0;},
-  async run<T>(work:()=>Promise<T>):Promise<T>{
-   const deadline=options.deadline??storeDeadlineV1(overruns,options.policy);
-   if(!await options.usable(deadline))throw new StoreStalledV1();
-   let timer:ReturnType<typeof setTimeout>|undefined;
-   try{return await Promise.race([work(),new Promise<never>((_,fail)=>{timer=setTimeout(()=>{fail(new StoreStalledV1());},deadline);timer.unref?.();})]);}
-   catch(error){if(error instanceof StoreStalledV1)overruns++;throw error;}
-   finally{clearTimeout(timer);}
-  }
- };
-}
 
 /** 🏭️ Creates a store guard. A call or probe that never returns holds a worker thread for ever: it is abandoned and forgotten at once, so it cannot hold the guard (`turn` and `call` are free again as soon as the store answers a probe, five deadlines after the abandonment), but at most four such leaked threads are tolerated, each for thirty deadlines (a thread that is still hung after that is forgotten, so a hard mount that never returns cannot refuse every later call for ever), because the thread pool must keep threads for the calls that work; a probe that has not answered after three deadlines is orphaned the same way and a new one is started, so a store that hangs one call does not stay stalled for ever. */
 export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
@@ -334,7 +303,6 @@ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
   since:()=>since,
   beat:()=>{beatMs=options.now();},
   outstanding:()=>(turning?1:0)+(calling?1:0)+(probing===undefined?0:1),
-  latchedSince:()=>{if(state!=="ok")return since;return leakedCount()<leakedCallsMaximumV1?undefined:[...leaks.values()].sort((left,right)=>left-right)[leakedCallsMaximumV1-1];},
   async reachable(){
    startProbe();
    const current=probing;
@@ -478,12 +446,6 @@ export async function rotateLogV1(file:string,options:Readonly<{maxBytes:number;
  const temporary=`${file}.${tokenOf()}.tmp`;
  await writeFile(temporary,tail);await rename(temporary,`${file}.1`);await truncate(file,0);
  return true;
-}
-
-/** 💓️ The heartbeat of its own timer: the record to write while a long turn runs (the last health with `wallMs` renewed and `sweep` saying `verifying` since the first pulse), or `undefined` while the last record is younger than `minimumMilliseconds`. */
-export function healthPulseV1(last:HealthV1,wallMs:number,phase:string,minimumMilliseconds:number):HealthV1|undefined{
- if(wallMs-last.wallMs<minimumMilliseconds)return undefined;
- return {...last,wallMs,sweep:{state:"verifying",phase,sinceMs:last.sweep?.sinceMs??last.wallMs}};
 }
 
 /** 📍️ The path of the health file the daemon keeps for `status`. */
@@ -728,21 +690,6 @@ export async function listStoreCodeForUpgradeV1(store:string):Promise<CodeSnapsh
 /** ⏲️ Maximum interval between retries of an otherwise eligible snapshot publication. */
 export const CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1=schema.definitions.CodeSnapshotPublicationPolicy.const.retryMaximumMilliseconds;
 
-/** 🕰️ How old the newest snapshot of the store may be before a running daemon publishes its own. */
-export const CODE_SNAPSHOT_STALE_MILLISECONDS_V1=schema.definitions.CodeSnapshotPublicationPolicy.const.staleMilliseconds;
-
-/** 🔁️ The restart rhythm of a daemon on a live shared tree: stable time before the self-check, and the longest wait on a tree that never rests. */
-export const CODE_RESTART_POLICY_V1=schema.definitions.CodeRestartPolicy.const;
-
-/** 🥇️ When a daemon first looks at sharing its code: after the publication delay, but never later than two minutes after boot, so the staleness rule can act on a fresh daemon. */
-export function codeSharingFirstAtV1(bootMs:number,publishAfterMs:number):number{return bootMs+Math.min(publishAfterMs,120_000);}
-
-/** 🕰️ Whether the newest valid snapshot of the store is at least `staleMs` old (or there is none). */
-export async function codeSnapshotStaleV1(store:string,wallMs:number,staleMs:number=CODE_SNAPSHOT_STALE_MILLISECONDS_V1):Promise<boolean>{
- const newest=(await listStoreCodeV1(store))[0];
- return newest===undefined||wallMs-newest.createdMs>=staleMs;
-}
-
 /** 📶️ How a long store walk over a snapshot reports that it still moves (`beat`, once per file, so a store guard turn does not abandon a slow but working upload) and is stopped (`signal`, checked before each file, so an abandoned publication ends at the next file instead of running beside its retry). */
 export type CodeStoreProgressV1=Readonly<{signal?:AbortSignal;beat?:()=>void}>;
 
@@ -774,11 +721,6 @@ export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:
   await pinEventVersionV1(options.store,options.digest).catch(()=>{});
   return {published:true,reason:null};
  }catch(error){await rm(temporary,{recursive:true,force:true}).catch(()=>{});return {published:false,reason:aborted()?"aborted":(error instanceof Error?error.message:String(error)).slice(0,256)};}
-}
-
-/** 🧘️ Whether the daemon has been quiet long enough to share its code: no failure younger than `quietMs`, except the chronic per-path holds (`blocked`, `blocked-*`, `publish-held`) that a busy group server records on every turn and that say nothing about the code, so a server under load still shares its sealed code and the fleet can adopt it. */
-export function codeSharingQuietV1(failures:readonly Readonly<{kind:string;lastMs:number}>[],wallMs:number,quietMs:number):boolean{
- return failures.every(item=>item.kind==="blocked"||item.kind.startsWith("blocked-")||item.kind==="publish-held"||wallMs-item.lastMs>=quietMs);
 }
 
 /** ✂️ Keeps the newest `keep` code snapshots of a store and every digest in `protect` (the digests that a live origin attests), removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */

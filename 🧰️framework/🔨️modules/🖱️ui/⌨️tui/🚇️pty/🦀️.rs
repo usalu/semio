@@ -54,7 +54,19 @@ pub fn spawn_detached(cmd: &str, args: &[&str], remove_env: &[&str], cwd: &Path)
     unsafe {
         command.pre_exec(|| if libc::setsid() < 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
     }
-    command.spawn().map(|child| child.id()).map_err(|error| err(error.to_string()))
+    let (send, receive) = std::sync::mpsc::sync_channel::<std::process::Child>(1);
+    std::thread::Builder::new().name("detached child reaper".into()).spawn(move || {
+        if let Ok(mut child) = receive.recv() { let _ = child.wait(); }
+    }).map_err(|error| err(error.to_string()))?;
+    let child = command.spawn().map_err(|error| err(error.to_string()))?;
+    let id = child.id();
+    if let Err(failure) = send.send(child) {
+        let mut child = failure.0;
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(err("detached child reaper stopped"));
+    }
+    Ok(id)
 }
 
 /// 🪪 The numeric identity of the user this process runs as; it scopes per-user runtime directories.
@@ -485,3 +497,33 @@ mod windows_impl;
 
 #[cfg(windows)]
 pub use windows_impl::{interrupts, resolve_program, spawn_detached, Notifier, Pty};
+
+#[cfg(all(test, unix, not(target_arch = "wasm32")))]
+mod detached_reaping_tests {
+    use super::*;
+    use std::time::{Duration,Instant};
+
+    #[test]
+    fn detached_exited_children_are_reaped() {
+        let rows=include_str!("../🧪️tests/🧟️detached-reaping/🔣️.csv").lines().skip(1);
+        let executable=std::env::current_exe().unwrap();
+        for row in rows {
+            let (children,expected)=row.split_once(',').unwrap();
+            let children:u64=children.parse().unwrap();
+            let expected:u64=expected.parse().unwrap();
+            let mut ids=Vec::new();
+            for _ in 0..children {ids.push(spawn_detached(executable.to_str().unwrap(),&["--list"],&[],Path::new(".")).unwrap());}
+            let deadline=Instant::now()+Duration::from_secs(5);
+            loop {
+                let remaining=ids.iter().filter(|id|unsafe{libc::kill(**id as libc::pid_t,0)}==0).count();
+                if remaining==0 {break;}
+                if Instant::now()>=deadline {
+                    for id in &ids {unsafe{libc::waitpid(*id as libc::pid_t,std::ptr::null_mut(),libc::WNOHANG)};}
+                    panic!("{} detached children remain",remaining);
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert_eq!(ids.len() as u64,expected);
+        }
+    }
+}

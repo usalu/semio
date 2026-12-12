@@ -105,7 +105,6 @@
         "reservedMegabytes",
         "observedMegabytes",
         "ageSeconds",
-        "reclaimable",
         "kind",
         "idleMilliseconds",
         "chargedMegabytes"
@@ -134,10 +133,6 @@
         },
         "ageSeconds": {
           "type": "integer"
-        },
-        "reclaimable": {
-          "type": "boolean",
-          "description": "The ledger may take the grant back: it is orphaned and holds next to nothing, so its holder releases it at its next heartbeat."
         },
         "kind": {
           "enum": [

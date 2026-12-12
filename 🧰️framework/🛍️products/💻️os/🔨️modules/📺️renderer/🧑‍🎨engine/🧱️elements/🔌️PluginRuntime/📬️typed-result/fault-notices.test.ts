@@ -2,9 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { Buffer } from "node:buffer";
 import { SemioFaultError, type FaultNoticeDefinition } from "@semio-tech/framework";
 import { syncShellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { dispatchFaultNoticeV1, settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json";
-import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, publishOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
+import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
 import Ajv2020 from "ajv";
 import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
@@ -121,6 +121,29 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
     const router = new TypedOperationRouter(() => {}, () => {}, () => true, (receiver, operation, error) => { settled.push({ receiver, operation, code: error.fault.code }); return true; });
     expect(consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(row.page), 0)] as never, router.open("drain", false))).toEqual([]);
     expect(settled).toEqual([{ receiver: fixture.receiver, operation: BigInt(fixture.operation), code: row.page.code }]);
+  });
+
+  test("a refusal page that arrives inside the call that owns its operation reaches that call tagged as a typed-operation fault, and the dispatch tells it with the settled words", () => {
+    const refusal = { origin: "app", code: "fem3d.reference.node-unknown", severity: "error", message: "'ghost' is not in this document", scope: {}, retryable: false };
+    const call = new TypedOperationRouter(() => {}, () => {}, () => true).open("dispatch");
+    let thrown: unknown;
+    try { consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(refusal), 0)] as never, call); } catch (error) { thrown = error; }
+    expect(thrown).toBeInstanceOf(SemioFaultError);
+    expect(isTypedOperationFault(thrown)).toBe(true);
+    expect(isTypedOperationFault(new SemioFaultError({ ...refusal, origin: "app" } as never))).toBe(false);
+    const undeclared = { faultNotices: [] as readonly FaultNoticeDefinition[] };
+    try {
+      for (const locale of ["en", "de"] as const) {
+        syncShellLabelLocale(locale);
+        expect(dispatchFaultNoticeV1(refusal, undeclared, "native", false), "a refusal thrown before any operation keeps the generic refusal").toBeNull();
+        const told = dispatchFaultNoticeV1(refusal, undeclared, "native", true);
+        expect(told?.text, locale).toContain("fem3d.reference.node-unknown");
+        expect(told?.text, locale).toContain("'ghost'");
+        expect(told).toEqual(settledFaultNoticeV1(refusal as never, undeclared, "native"));
+      }
+    } finally {
+      syncShellLabelLocale("en");
+    }
   });
 
   test("a successful operation raises and publishes nothing", () => {

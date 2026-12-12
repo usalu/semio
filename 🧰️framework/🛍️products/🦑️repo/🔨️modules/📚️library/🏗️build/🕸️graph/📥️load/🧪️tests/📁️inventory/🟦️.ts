@@ -33,7 +33,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
  };
  const owner={name:"fixture owner"},invocation={control:{signal:signals.signal}},ports={
   selected:!whole,scope:whole?undefined:"s",options:{selection:whole?{kind:"all"}:{kind:"owners",projects:["owner"],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
-  producer:{readBuildOwnerRegistrySourceV1:()=>"{}",discoverBuildOwnerAdmissionFactsV1:async()=>({})},
+  producer:{readBuildOwnerRegistrySourceV1:()=>"{}",mergeOwnerAdmissionFactsV1:(base:unknown)=>base,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async()=>({})},
   readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,readAdmissionMemoV1:async()=>{sample("memo-read");return{admission,observations:[1,2],owners:[],close:async()=>{}};},
   selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>undefined},ownersOfAdmissionMemoV1:()=>[],
   observation:{captureObservedSourceInputsV1:async(read:()=>Promise<unknown>)=>({value:await read(),observations:[3]}),settleObservedComputationV1:async(run:()=>Promise<unknown>)=>{sample("scoped-discovery");return run();}},
@@ -90,7 +90,7 @@ for(const vector of owners)test("active admission lookup "+vector.mode,async()=>
  const read=()=>(buildSliceReportV1({reason:"interval"}).sources as {inventory?:Report}).inventory;
  const ports={
   selected:true,scope,options:{selection:{kind:"owners",projects:[owner],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation:{control:{signal:signal.signal}},phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>scope,registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
-  producer:{readBuildOwnerRegistrySourceV1:()=>"{}",discoverBuildOwnerAdmissionFactsV1:async(_owner:unknown,_targets:unknown,_registry:unknown,context:{onOwnerDiscoveryPhase:(operation:string)=>void})=>{sample("discovery",vector.discoveryAt,vector.discoverySampleAt);
+  producer:{readBuildOwnerRegistrySourceV1:()=>"{}",mergeOwnerAdmissionFactsV1:(base:unknown)=>base,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async(_owner:unknown,_targets:unknown,_registry:unknown,context:{onOwnerDiscoveryPhase:(operation:string)=>void})=>{sample("discovery",vector.discoveryAt,vector.discoverySampleAt);
    const moved=sliceReadMovedAtV1(),prior=read()?.active;
    for(const operation of vector.operations??[]){
     context.onOwnerDiscoveryPhase(operation);

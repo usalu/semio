@@ -35,13 +35,14 @@ export const bytesOfV1=(array:ArrayBufferView):Uint8Array=>new Uint8Array(array.
 
 type Sink=Readonly<{write:(bytes:Uint8Array)=>Promise<void>;written:()=>number}>;
 
-function sinkOf(handle:FileHandle,start:number,killAt:number|undefined,chunk:number):Sink{
+function sinkOf(handle:FileHandle,start:number,killAt:number|undefined,chunk:number,hash?:ReturnType<typeof createHash>):Sink{
  let position=start,total=0;
  return {
   written:()=>total,
   write:async bytes=>{
    for(let from=0;from<bytes.length;from+=chunk){
-    let view=bytes.subarray(from,Math.min(bytes.length,from+chunk));
+    let view:Uint8Array=hash===undefined?bytes.subarray(from,Math.min(bytes.length,from+chunk)):Uint8Array.from(bytes.subarray(from,Math.min(bytes.length,from+chunk)));
+    hash?.update(view);
     const cut=killAt!==undefined&&total+view.length>killAt;
     if(cut)view=view.subarray(0,Math.max(0,killAt-total));
     if(view.length>0){let done=0;while(done<view.length){const {bytesWritten}=await handle.write(view,done,view.length-done,position+done);done+=bytesWritten;}}
@@ -61,8 +62,8 @@ function headerOf(checkpoint:CheckpointV1,payloadBytes:number,sha256:Uint8Array)
  return header;
 }
 
-/** 🖋️ Writes a checkpoint to `temporary` and renames it onto `file`: directory and parts are streamed in chunks (the event loop runs between chunks, nothing is copied), the checksum of the payload is taken on the way, the header with the checksum is written last, the file is fsynced before the rename. `killAt` cuts the write after that many bytes. Returns the file size. */
-export async function writeCheckpointV1(file:string,temporary:string,checkpoint:CheckpointV1,options:Readonly<{killAt?:number;chunkBytes?:number}>={}):Promise<number>{
+/** 🖋️ Writes a checkpoint to `temporary` and renames it onto `file`: directory and parts are streamed in chunks (the event loop runs between chunks, nothing is copied), the checksum of the payload is taken on the way, the header with the checksum is written last, the file is fsynced before the rename. `killAt` cuts the write after that many bytes. Returns the file size.  With `keep`, the checkpoint that `file` holds is renamed to `keep` just before the new one is promoted, so a good previous checkpoint survives a later torn or corrupt one. Every chunk is copied before it is hashed and written, so a part that changes while the checkpoint is written (the live columns of the daemon) still yields a file that verifies.*/
+export async function writeCheckpointV1(file:string,temporary:string,checkpoint:CheckpointV1,options:Readonly<{killAt?:number;chunkBytes?:number;keep?:string}>={}):Promise<number>{
  const directory=new Uint8Array(checkpoint.parts.length*directoryEntryBytesV1),view=new DataView(directory.buffer),chunk=options.chunkBytes??chunkBytesV1;
  let payload=directory.length;
  checkpoint.parts.forEach((part,index)=>{
@@ -75,16 +76,14 @@ export async function writeCheckpointV1(file:string,temporary:string,checkpoint:
  const handle=await open(temporary,"w"),hash=createHash("sha256");
  try{
   try{
-   const sink=sinkOf(handle,checkpointHeaderBytesV1,options.killAt,chunk);
-   hash.update(directory);await sink.write(directory);
-   for(const part of checkpoint.parts)for(const bytes of part.bytes){
-    for(let from=0;from<bytes.length;from+=chunk)hash.update(bytes.subarray(from,Math.min(bytes.length,from+chunk)));
-    await sink.write(bytes);
-   }
+   const sink=sinkOf(handle,checkpointHeaderBytesV1,options.killAt,chunk,hash);
+   await sink.write(directory);
+   for(const part of checkpoint.parts)for(const bytes of part.bytes)await sink.write(bytes);
    const head=headerOf(checkpoint,payload,hash.digest()),front=sinkOf(handle,0,options.killAt===undefined?undefined:Math.max(0,options.killAt-sink.written()),head.length);
    await front.write(head);
    await handle.sync();
   }finally{await handle.close();}
+  if(options.keep!==undefined)await rename(file,options.keep).catch(error=>{if((error as {code?:string}).code!=="ENOENT")throw error;});
   await rename(temporary,file);
  }catch(error){if(!(error instanceof KilledV1))await rm(temporary,{force:true});throw error;}
  return checkpointHeaderBytesV1+payload;
@@ -290,4 +289,10 @@ export async function appendWalV1(file:string,generation:number,fresh:boolean,pa
 /** 🧲️ Reads a whole delta log; `undefined` when it does not exist. */
 export async function readWalV1(file:string):Promise<Readonly<{data:Uint8Array;scan:WalScanV1}>|undefined>{
  try{const data=await readFile(file);return {data,scan:scanWalV1(data)};}catch(error){if((error as {code?:string}).code==="ENOENT")return undefined;throw error;}
+}
+
+/** 🧷️ Makes the renames inside `directory` durable (fsync of the directory; a no-op where the platform cannot open a directory). */
+export async function syncDirectoryV1(directory:string):Promise<void>{
+ let handle:FileHandle|undefined;
+ try{handle=await open(directory,"r");await handle.sync();}catch{return;}finally{await handle?.close();}
 }

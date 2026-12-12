@@ -142,7 +142,7 @@ fn the_verdict_of_the_fleet_is_read_as_the_fields_of_a_diverged_row() {
 
 #[test]
 fn the_record_is_stated_in_the_store_and_the_worktree_and_read_back() {
-    let base = std::env::temp_dir().join(format!("converge-{}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+    let base = std::env::temp_dir().join(format!("converge-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
     let (store, tree) = (base.join("store"), base.join("tree"));
     fs::create_dir_all(&store).unwrap();
     fs::create_dir_all(&tree).unwrap();
@@ -157,7 +157,7 @@ fn the_record_is_stated_in_the_store_and_the_worktree_and_read_back() {
 
 #[test]
 fn private_exclude_rules_are_moved_into_lost_and_replaced_by_a_comment() {
-    let tree = std::env::temp_dir().join(format!("converge-exclude-{}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+    let tree = std::env::temp_dir().join(format!("converge-exclude-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
     let file = tree.join(".git").join("info").join("exclude");
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(&file, "# comment\n\n*.log\n  node_modules/  \n").unwrap();

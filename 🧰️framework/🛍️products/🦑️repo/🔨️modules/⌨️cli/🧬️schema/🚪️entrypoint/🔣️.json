@@ -54,8 +54,7 @@
         "remote-execution",
         "doctor",
         "session",
-        "claim",
-        "serve"
+        "claim"
       ]
     },
     "dashboardArguments": {

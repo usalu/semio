@@ -18,8 +18,18 @@ import { TreeSection } from "../🌱️section/🟦️.tsx";
 import type { TreeFilesProps } from "../🧩️props/🟦️.ts";
 
 /** 🌿️ Hoisted data-tree item row (stable component type across Tree re-renders). */
-const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { readonly item: TreeDataItem; readonly section: TreeDataSection; readonly path: readonly string[]; readonly isLastItem: boolean; readonly windowRowIndex?: number; readonly windowRowTotal?: number; readonly windowRowExtent?: TreeWindowRowExtent }): React.ReactElement {
-  const { item, section, path, isLastItem, windowRowIndex, windowRowTotal, windowRowExtent } = props;
+/** 🪢️ The section an item row sits in, read at event time: a row that bails out keeps no stale section, and a changed section never re-renders unchanged rows. */
+type TreeSectionRef = { readonly current: TreeDataSection };
+
+type TreeDataItemViewProps = { readonly item: TreeDataItem; readonly sectionRef: TreeSectionRef; readonly path: readonly string[]; readonly isLastItem: boolean; readonly windowRowIndex?: number; readonly windowRowTotal?: number; readonly windowRowExtent?: TreeWindowRowExtent };
+
+function sameTreeDataItemViewProps(left: TreeDataItemViewProps, right: TreeDataItemViewProps): boolean {
+  return left.item === right.item && left.sectionRef === right.sectionRef && left.isLastItem === right.isLastItem && left.windowRowIndex === right.windowRowIndex && left.windowRowTotal === right.windowRowTotal && left.windowRowExtent === right.windowRowExtent && left.path.length === right.path.length && left.path.every((segment, index) => segment === right.path[index]);
+}
+
+const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { readonly item: TreeDataItem; readonly sectionRef: TreeSectionRef; readonly path: readonly string[]; readonly isLastItem: boolean; readonly windowRowIndex?: number; readonly windowRowTotal?: number; readonly windowRowExtent?: TreeWindowRowExtent }): React.ReactElement {
+  const { item, sectionRef, path, isLastItem, windowRowIndex, windowRowTotal, windowRowExtent } = props;
+  const section = sectionRef.current;
   const { direction = "down" } = reactHostPort.useContext(TreeContext);
   const { itemItemsById, loadingById, dragAndDropController, loadItemItems, handleSelectItem, handleDoubleClickItem, handleDragStart, handleDragEnd, handleDragOverItem, handleDropOnItem, buildPalettePointerProps, draggedIds } =
     useTreeDataRendering();
@@ -98,12 +108,12 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       layoutKind={propertyLayout ? "property" : undefined}
       activatable={Boolean(item.onClick)}
       headerControl={hasControl && hasNestedTreeItems ? item.control : undefined}
-      onClick={(event) => handleSelectItem(event, item, section, [...path])}
-      onDoubleClick={(event) => handleDoubleClickItem(event, item, section, [...path])}
-      onDragStart={(event) => handleDragStart(event, item, section)}
-      onDragEnd={(event) => handleDragEnd(event, item, section)}
+      onClick={(event) => handleSelectItem(event, item, sectionRef.current, [...path])}
+      onDoubleClick={(event) => handleDoubleClickItem(event, item, sectionRef.current, [...path])}
+      onDragStart={(event) => handleDragStart(event, item, sectionRef.current)}
+      onDragEnd={(event) => handleDragEnd(event, item, sectionRef.current)}
       onDragOver={(event) => handleDragOverItem(event, item)}
-      onDrop={(event) => handleDropOnItem(event, item, section)}
+      onDrop={(event) => handleDropOnItem(event, item, sectionRef.current)}
       onPointerEnter={item.onPointerEnter}
       onPointerLeave={item.onPointerLeave}
       branchCount={branchCount}
@@ -118,7 +128,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       {renderTreeWindowSpacer(direction === "up" ? spacerRows.trailing : spacerRows.leading, direction === "up" ? "trailing" : "leading", childWindow?.rowExtent)}
       {item.content}
       {childItems.map((childItem, index) => (
-        <TreeDataItemView key={childItem.id} item={childItem} section={section} path={[...path, childItem.id]} isLastItem={(direction === "up" ? index === 0 : index === childItems.length - 1) && spacerRows.trailing === 0} windowRowIndex={treeWindowRowIndexOf(childWindow, mountedRows, contentRows + index, direction)} windowRowTotal={childWindow?.total} windowRowExtent={childWindow?.rowExtent} />
+        <TreeDataItemView key={childItem.id} item={childItem} sectionRef={sectionRef} path={[...path, childItem.id]} isLastItem={(direction === "up" ? index === 0 : index === childItems.length - 1) && spacerRows.trailing === 0} windowRowIndex={treeWindowRowIndexOf(childWindow, mountedRows, contentRows + index, direction)} windowRowTotal={childWindow?.total} windowRowExtent={childWindow?.rowExtent} />
       ))}
       {renderTreeWindowSpacer(direction === "up" ? spacerRows.leading : spacerRows.trailing, direction === "up" ? "leading" : "trailing", childWindow?.rowExtent)}
       {!isLoading && childItems.length === 0 && item.emptyState && (
@@ -128,11 +138,13 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       )}
     </TreeItem>
   );
-});
+}, sameTreeDataItemViewProps);
 
 /** 📑️ Hoisted data-tree section row (stable component type across Tree re-renders). */
 export const TreeDataSectionView = reactHostPort.memo(function TreeDataSectionView(props: { readonly section: TreeDataSection; readonly isLastSection: boolean }): React.ReactElement {
   const { section, isLastSection } = props;
+  const sectionRef = reactHostPort.useRef(section);
+  sectionRef.current = section;
   const { direction = "down" } = reactHostPort.useContext(TreeContext);
   const {
     sectionItemsById,
@@ -209,7 +221,7 @@ export const TreeDataSectionView = reactHostPort.memo(function TreeDataSectionVi
     >
       {renderTreeWindowSpacer(direction === "up" ? spacerRows.trailing : spacerRows.leading, direction === "up" ? "trailing" : "leading", childWindow?.rowExtent)}
       {items.map((item, index) => (
-        <TreeDataItemView key={item.id} item={item} section={section} path={[section.id, item.id]} isLastItem={(direction === "up" ? index === 0 : index === items.length - 1) && spacerRows.trailing === 0} windowRowIndex={treeWindowRowIndexOf(childWindow, items.length, index, direction)} windowRowTotal={childWindow?.total} windowRowExtent={childWindow?.rowExtent} />
+        <TreeDataItemView key={item.id} item={item} sectionRef={sectionRef} path={[section.id, item.id]} isLastItem={(direction === "up" ? index === 0 : index === items.length - 1) && spacerRows.trailing === 0} windowRowIndex={treeWindowRowIndexOf(childWindow, items.length, index, direction)} windowRowTotal={childWindow?.total} windowRowExtent={childWindow?.rowExtent} />
       ))}
       {renderTreeWindowSpacer(direction === "up" ? spacerRows.leading : spacerRows.trailing, direction === "up" ? "leading" : "trailing", childWindow?.rowExtent)}
       {!isLoading && items.length === 0 && section.emptyState && <HelperRow>{section.emptyState}</HelperRow>}

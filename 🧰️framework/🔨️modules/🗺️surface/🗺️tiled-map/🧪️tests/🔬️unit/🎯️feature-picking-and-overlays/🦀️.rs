@@ -100,9 +100,16 @@ fn pointer_up_emits_camera_after_middle_button_pan() {
 
 #[test]
 fn overlay_layers_paint_behind_their_toggles() {
+    canvas::testkit::install_repository_assets();
     let mut host = overlay_host();
     host.fit_world_camera();
     host.sync_map_json(ZURICH_PIN_AND_PATH).expect("descriptor");
+    let zurich = super::projection::lonlat_to_world(8.54, 47.37);
+    let mut zoom = host.camera.zoom;
+    while super::viewport_lon_span_degrees(&host.camera, &host.viewport) > 2.0 && zoom < super::MAP_CAMERA_ZOOM_MAX {
+        zoom *= 2.0;
+        host.set_camera(zurich.x, zurich.y, zoom);
+    }
     let all = host.build_vector_scene().path_count();
     assert!(all > 0);
     host.set_layer_visibility_from_json(r#"{"pinLabels":false}"#).expect("captions off");

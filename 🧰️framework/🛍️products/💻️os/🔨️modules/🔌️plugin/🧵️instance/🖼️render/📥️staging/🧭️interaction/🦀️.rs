@@ -12,7 +12,6 @@ use semio_plugin_decl_views::{ArtifactView, ConfigView, InteractionHoverState};
 use std::collections::{BTreeMap, HashSet};
 use semio_plugin_decl_views::child_view::ChildContentView;
 use semio_framework_value::DslValue;
-use semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit;
 use std::future::Future;
 use semio_plugin_instance_extension::InstanceExtension;
 use semio_plugin_decl_views::HoverSurface;
@@ -367,38 +366,29 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C: the state transition itself lives in
     /// [`Self::apply_interaction_verb`], shared with the in-reactor fold of a GUEST-emitted verb
     /// ([`Self::fold_inline_interaction_verbs`]); this wrapper is the HOST-dispatched half, which
-    /// alone owns a reserved-commit permit and shapes the result as its own `InvocationResult`.
-    pub async fn dispatch_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
-        self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
-        let applied = self.apply_interaction_verb(action, args, meta, Some(permit), identity).await?;
+    /// alone shapes the result as its own `InvocationResult`, answered by the dispatch turn itself: no job, no permit, no commit queue.
+    pub async fn dispatch_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
+        let applied = self.apply_interaction_verb(action, args, meta, true, identity).await?;
         let mut result = ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), applied.scope).await;
         result.output = applied.leftover;
         Ok(result)
     }
 
     /// 🕹️ ONE interaction verb applied to this instance's session interaction state — the body
-    /// `dispatch_interaction_action` (host-dispatched, `permit: Some`) and the guest-emitted fold
-    /// (`fold_inline_interaction_verbs`, `permit: None`) share, so the six match arms exist once.
+    /// `dispatch_interaction_action` (`host: true`, answered by the dispatch turn itself) and the guest-emitted fold
+    /// (`fold_inline_interaction_verbs`, `host: false`) share, so the six match arms exist once.
     ///
-    /// 🔏️ The reserved-commit permit is a HOST-dispatch concern: it is the cancellation lease and
-    /// revision witness of the reserved `FrameworkInteraction*Job` that admitted the host's
-    /// verb, and `validate_framework_reserved_commit` refuses a commit against a document
-    /// revision that moved while that job was queued. An inline verb has no such job: it runs
-    /// inside an ALREADY-ADMITTED app command on the same instance, in the same turn, after that
-    /// command's own store lanes landed, and it touches only the session interaction snapshot
-    /// (`interaction_store` / `interaction_hover` / the leftover overlay — never the document, so
-    /// there is no revision to go stale against). Skipping the permit there is therefore sound
-    /// and the two `if let Some(permit)` checks below are exactly the host path's own two.
-    async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: Option<&FrameworkReservedCommitPermit>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
+    /// 🔏️ Neither path holds a job, lease or revision witness: the verb touches only the session interaction snapshot (`interaction_store` / `interaction_hover` / the leftover overlay, never the document) and nothing suspends between admission and apply, so no revision can move and no cancel can land. The host path alone checks that the dispatching window declares a selection and resets the pruned selection.
+    async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, host: bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
         self.refresh_cache().await?;
-        if permit.is_some() {
+        if host {
             if let Some(fault) = window_without_selection_fault(|kind| self.tools.registry.window_has_selection(kind), meta.view_state.as_deref(), action) {
                 return Err(fault);
             }
         }
         let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
-        if permit.is_some() && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
+        if host && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
             self.interaction.interaction_pruned_selection = None;
         }
         let mut retire_leftover_domains: Vec<String> = Vec::new();
@@ -557,15 +547,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let selection_cleared = !retire_leftover_domains.is_empty();
         let leftover = leftover_interaction_view_from(&state, &self.interaction.interaction_hover, meta.view_state.as_deref().and_then(|view| view.window_id.as_deref()), selection_cleared);
         self.interaction.interaction_leftover_selection = Some(state.clone());
-        if let Some(permit) = permit {
-            self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
-        }
         self.revalidate_and_persist_interaction_state(state, InteractionRevalidateOrigin::Pick, identity).await?;
-        if let Some(permit) = permit {
-            if permit.lease.is_cancelled().await {
-                return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancelled"), format!("framework route '{action}' was cancelled before interaction publication")));
-            }
-        }
         self.tools.record_command(&mut *self.history, action, ActionKind::Interaction, None, None, Vec::new(), None);
         let declared: Vec<&str> = touched.iter().map(String::as_str).collect();
         let scope = A::interaction_scope(verb, &declared).or_else(|| self.tools.registry.interaction_declared_refresh_scope(verb, &declared)).unwrap_or(UiDirtyScope::Full);
@@ -592,7 +574,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub async fn fold_inline_interaction_verbs(&mut self, carrier: &str, folded: Vec<(String, Option<DslValue>)>, meta: &ActionMeta, scope: UiDirtyScope, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> InlineInteractionFold {
         let mut fold = InlineInteractionFold { scope, leftover: None, diagnostics: Vec::new() };
         for (action, args) in folded {
-            match self.apply_interaction_verb(&action, args.as_ref(), meta, None, identity).await {
+            match self.apply_interaction_verb(&action, args.as_ref(), meta, false, identity).await {
                 Ok(applied) => {
                     fold.scope = fold.scope.merged_with(applied.scope);
                     fold.leftover = Some(applied.leftover);

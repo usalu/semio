@@ -1,0 +1,10 @@
+[
+  {"type":"PresentedMediaRect","fields":["x","y","width","height"],"object":{"x":1,"y":2,"width":3,"height":4},"allowed":true},
+  {"type":"PresentedMediaRect","fields":["x","y","width","height"],"object":{"x":1,"y":2,"width":3,"height":4,"extra":0},"allowed":false},
+  {"type":"PresentedMediaSlot","fields":["token","windowId","nodeId","nodeKey","rect","clip","paintOrder","occluded","pluginId","controllerId","appInstanceId","parentDocumentId","props"],"object":{"token":"a","windowId":"w","nodeId":"n","nodeKey":"k","rect":{},"clip":{},"paintOrder":0,"occluded":false,"pluginId":"p","controllerId":"c","appInstanceId":1,"parentDocumentId":"d","props":{}},"allowed":true},
+  {"type":"PresentedMediaSlot","fields":["token","windowId","nodeId","nodeKey","rect","clip","paintOrder","occluded","pluginId","controllerId","appInstanceId","parentDocumentId","props"],"object":{"extra":0},"allowed":false},
+  {"type":"OriginalJobSource","fields":["job","kind","input","checkpoint"],"object":{"job":1,"kind":"k","input":null,"checkpoint":null},"allowed":true},
+  {"type":"OriginalJobSource","fields":["job","kind","input","checkpoint"],"object":{"job":1,"kind":"k","extra":0},"allowed":false},
+  {"type":"OriginalJobBudget","fields":["input","retainedPolicy","fuel","deadlineUs","cancelled"],"object":{"input":{},"retainedPolicy":{},"fuel":1,"deadlineUs":2,"cancelled":false},"allowed":true},
+  {"type":"OriginalJobBudget","fields":["input","retainedPolicy","fuel","deadlineUs","cancelled"],"object":{"extra":0},"allowed":false}
+]

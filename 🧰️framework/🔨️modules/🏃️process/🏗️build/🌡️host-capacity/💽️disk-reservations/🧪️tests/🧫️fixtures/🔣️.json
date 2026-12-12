@@ -1,0 +1,867 @@
+{
+ "projection": [
+  {
+   "name": "no history keeps the package-size estimate",
+   "input": {
+    "expectedBytes": 4294967296
+   },
+   "expected": 4294967296
+  },
+  {
+   "name": "the median of the key history raises the projection by the percent",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [
+     8589934592,
+     21474836480,
+     10737418240
+    ]
+   },
+   "expected": 12348030976
+  },
+  {
+   "name": "one outlier sample never sets the projection",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [
+     6442450944,
+     57982058496,
+     6442450944,
+     7516192768,
+     6442450944
+    ]
+   },
+   "expected": 7408818586
+  },
+  {
+   "name": "small learned growth stays small: the projection is marginal",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [
+     1073741824
+    ]
+   },
+   "expected": 1234803098
+  },
+  {
+   "name": "the image share caps the projection",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [
+     42949672960
+    ],
+    "imageCapacityBytes": 42949672960
+   },
+   "expected": 30064771072
+  },
+  {
+   "name": "the key history wins over its sibling",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [
+     1073741824
+    ],
+    "siblingHistoryBytes": [
+     32212254720
+    ]
+   },
+   "expected": 1234803098
+  },
+  {
+   "name": "a target without history falls back to its package sibling",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [],
+    "siblingHistoryBytes": [
+     6442450944,
+     7516192768,
+     7516192768
+    ]
+   },
+   "expected": 8643621684
+  },
+  {
+   "name": "a package without any sibling never falls back to image usage",
+   "input": {
+    "expectedBytes": 4294967296,
+    "keyHistoryBytes": [],
+    "siblingHistoryBytes": [],
+    "imageCapacityBytes": 42949672960
+   },
+   "expected": 4294967296
+  }
+ ],
+ "ahead": [
+  {
+   "name": "alone: nothing ahead",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 5,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "a",
+     "atMs": 5,
+     "image": "rust"
+    },
+    "usedNowBytes": 21474836480,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 0,
+    "rows": 0
+   }
+  },
+  {
+   "name": "an earlier queued row counts fully",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 2,
+     "image": "rust"
+    },
+    "usedNowBytes": 21474836480,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 10737418240,
+    "rows": 1
+   }
+  },
+  {
+   "name": "growth since the earlier row queued is credited to it",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 2,
+     "image": "rust"
+    },
+    "usedNowBytes": 27917287424,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 4294967296,
+    "rows": 1
+   }
+  },
+  {
+   "name": "more growth than projected leaves nothing",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 2,
+     "image": "rust"
+    },
+    "usedNowBytes": 37580963840,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 0,
+    "rows": 1
+   }
+  },
+  {
+   "name": "the earlier row never sees the later one",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "a",
+     "atMs": 1,
+     "image": "rust"
+    },
+    "usedNowBytes": 21474836480,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 0,
+    "rows": 0
+   }
+  },
+  {
+   "name": "same time: the smaller id is ahead",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 3,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 6442450944,
+      "usedAtAdmissionBytes": 10737418240
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 3,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 7516192768,
+      "usedAtAdmissionBytes": 10737418240
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 3,
+     "image": "rust"
+    },
+    "usedNowBytes": 10737418240,
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 6442450944,
+    "rows": 1
+   }
+  },
+  {
+   "name": "another image and dead rows do not count",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "products",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "c",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 9663676416,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 2,
+     "image": "rust"
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [
+     "c"
+    ]
+   },
+   "expected": {
+    "aheadBytes": 0,
+    "rows": 0
+   }
+  },
+  {
+   "name": "an unknown image use credits no growth",
+   "input": {
+    "rows": [
+     {
+      "id": "a",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "b",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 10737418240,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "b",
+     "atMs": 2,
+     "image": "rust"
+    },
+    "dead": []
+   },
+   "expected": {
+    "aheadBytes": 10737418240,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: a smaller command that fits runs ahead of a larger queued one that cannot start",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 5368709120,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 0,
+    "rows": 0
+   }
+  },
+  {
+   "name": "backfill: a larger queued command that waited the aging bound is never passed",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 5368709120,
+     "hardBytes": 536870912,
+     "nowMs": 300001
+    }
+   },
+   "expected": {
+    "aheadBytes": 8589934592,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: a command that already started is never passed",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480,
+      "startedMs": 5
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 5368709120,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 8589934592,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: only a larger command is passed",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 3221225472,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 5368709120,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 3221225472,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: nothing is passed when the smaller command would not fit either",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 3221225472,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 8589934592,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: a larger command that can start now is not passed",
+   "input": {
+    "rows": [
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 4294967296,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 2,
+     "image": "rust",
+     "projectedBytes": 4294967296
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 10737418240,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 8589934592,
+    "rows": 1
+   }
+  },
+  {
+   "name": "backfill: a started command ahead still counts while the blocked larger one is passed",
+   "input": {
+    "rows": [
+     {
+      "id": "run",
+      "pid": 1,
+      "atMs": 1,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 2147483648,
+      "usedAtAdmissionBytes": 21474836480,
+      "startedMs": 5
+     },
+     {
+      "id": "head",
+      "pid": 1,
+      "atMs": 2,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 8589934592,
+      "usedAtAdmissionBytes": 21474836480
+     },
+     {
+      "id": "self",
+      "pid": 1,
+      "atMs": 3,
+      "operation": "cargo",
+      "image": "rust",
+      "projectedBytes": 3221225472,
+      "usedAtAdmissionBytes": 21474836480
+     }
+    ],
+    "self": {
+     "id": "self",
+     "atMs": 3,
+     "image": "rust",
+     "projectedBytes": 3221225472
+    },
+    "usedNowBytes": 21474836480,
+    "dead": [],
+    "backfill": {
+     "freeBytes": 6442450944,
+     "hardBytes": 536870912,
+     "nowMs": 2000
+    }
+   },
+   "expected": {
+    "aheadBytes": 2147483648,
+    "rows": 1
+   }
+  }
+ ],
+ "target": [
+  {
+   "name": "a cargo test of one package in release; test filters after the second boundary do not count",
+   "input": {
+    "operation": "cargo",
+    "args": [
+     "cargo",
+     "--",
+     "test",
+     "-p",
+     "semio_process3d",
+     "--release",
+     "--",
+     "some_filter"
+    ],
+    "workspace": "/w"
+   },
+   "expected": "cargo|/w|test|profile=release|-p=semio_process3d|"
+  },
+  {
+   "name": "the order and spelling of the selection do not change the key",
+   "input": {
+    "operation": "cargo",
+    "args": [
+     "cargo",
+     "--",
+     "test",
+     "--package=b",
+     "-p",
+     "a",
+     "--lib",
+     "--lib"
+    ],
+    "workspace": "/w"
+   },
+   "expected": "cargo|/w|test|profile=dev|--lib,--package=b,-p=a|"
+  },
+  {
+   "name": "a named profile and a workspace build",
+   "input": {
+    "operation": "cargo",
+    "args": [
+     "cargo",
+     "--",
+     "build",
+     "--workspace",
+     "--profile=bench",
+     "--color",
+     "never"
+    ],
+    "workspace": "/w"
+   },
+   "expected": "cargo|/w|build|profile=bench|--workspace|"
+  },
+  {
+   "name": "another operation is keyed by its targets",
+   "input": {
+    "operation": "run",
+    "args": [
+     "run",
+     "wasm"
+    ],
+    "targets": [
+     "web:wasm",
+     "web:wasm"
+    ],
+    "workspace": "/w"
+   },
+   "expected": "run|/w|wasm|profile=dev||web:wasm"
+  }
+ ],
+ "share": [
+  {
+   "name": "three commands share ten bytes",
+   "input": {
+    "deltaBytes": 10,
+    "runningRows": 3
+   },
+   "expected": 4
+  },
+  {
+   "name": "a shrinking image takes its share off again",
+   "input": {
+    "deltaBytes": -5,
+    "runningRows": 2
+   },
+   "expected": -3
+  },
+  {
+   "name": "no change credits nothing",
+   "input": {
+    "deltaBytes": 0,
+    "runningRows": 2
+   },
+   "expected": 0
+  },
+  {
+   "name": "nothing registered still counts the asker",
+   "input": {
+    "deltaBytes": 9,
+    "runningRows": 0
+   },
+   "expected": 9
+  }
+ ],
+ "grown": [
+  {
+   "name": "below the projection it stays",
+   "input": {
+    "projectedBytes": 4294967296,
+    "ownBytes": 3221225472
+   },
+   "expected": 4294967296
+  },
+  {
+   "name": "reaching the projection raises it by the percent",
+   "input": {
+    "projectedBytes": 4294967296,
+    "ownBytes": 4294967296
+   },
+   "expected": 4939212391
+  },
+  {
+   "name": "far above the projection it follows the growth",
+   "input": {
+    "projectedBytes": 4294967296,
+    "ownBytes": 21474836480
+   },
+   "expected": 24696061952
+  },
+  {
+   "name": "never above the image",
+   "input": {
+    "projectedBytes": 4294967296,
+    "ownBytes": 32212254720,
+    "imageCapacityBytes": 34359738368
+   },
+   "expected": 34359738368
+  }
+ ],
+ "packageKey": [
+  {
+   "name": "a target names its package",
+   "input": {
+    "key": "cargo|/w|test|profile=dev|--test=a,-p=pkg|"
+   },
+   "expected": "cargo|/w|test|profile=dev|-p=pkg|"
+  },
+  {
+   "name": "features and flags drop",
+   "input": {
+    "key": "cargo|/w|test|profile=release|--features=f,--lib,-p=pkg|"
+   },
+   "expected": "cargo|/w|test|profile=release|-p=pkg|"
+  },
+  {
+   "name": "another target of the package shares it",
+   "input": {
+    "key": "cargo|/w|test|profile=dev|--test=b,-p=pkg|"
+   },
+   "expected": "cargo|/w|test|profile=dev|-p=pkg|"
+  },
+  {
+   "name": "a workspace-wide key has no sibling",
+   "input": {
+    "key": "cargo|/w|test|profile=dev|--workspace|"
+   },
+   "expected": null
+  },
+  {
+   "name": "another subcommand is no sibling",
+   "input": {
+    "key": "cargo|/w|build|profile=dev|-p=pkg|"
+   },
+   "expected": "cargo|/w|build|profile=dev|-p=pkg|"
+  }
+ ]
+}

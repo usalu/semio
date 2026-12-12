@@ -47,7 +47,7 @@ print(json.dumps(sorted(found.items())))
 `,root,JSON.stringify(rule),JSON.stringify(corpus.find)],{encoding:"utf8"});
   expect(reference.status,reference.stderr).toBe(0);
   expect([...found.entries()].sort()).toEqual(JSON.parse(reference.stdout));
-  expect([...found.entries()].sort()).toEqual(corpus.roots);
+  expect([...found.entries()].sort()).toEqual(corpus.roots.map((row:string[]):[string,string]=>{const [name,scope]=row;if(name===undefined||scope===undefined)throw Error("A root pair is required");return[name,scope];}));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("a plan needs the root and the owners of its projects, and falls back to every owner when it cannot tell",async()=>{

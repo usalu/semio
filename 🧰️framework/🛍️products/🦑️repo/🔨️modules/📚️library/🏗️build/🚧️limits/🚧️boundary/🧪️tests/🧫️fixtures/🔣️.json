@@ -1,0 +1,713 @@
+{
+ "version": 1,
+ "words": [
+  {
+   "name": "plain check",
+   "args": [
+    "check"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "short package flag",
+   "args": [
+    "check",
+    "-p",
+    "a"
+   ],
+   "packages": [
+    "a"
+   ],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "joined short package flag",
+   "args": [
+    "check",
+    "-pa",
+    "-p",
+    "b"
+   ],
+   "packages": [
+    "a",
+    "b"
+   ],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "long package flags",
+   "args": [
+    "build",
+    "--package",
+    "a",
+    "--package=b"
+   ],
+   "packages": [
+    "a",
+    "b"
+   ],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "words after the delimiter belong to the program",
+   "args": [
+    "test",
+    "-p",
+    "a",
+    "--",
+    "-p",
+    "b",
+    "--tests"
+   ],
+   "packages": [
+    "a"
+   ],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "lib-test",
+    "test"
+   ]
+  },
+  {
+   "name": "tests flag",
+   "args": [
+    "check",
+    "--tests"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "lib-test",
+    "test"
+   ]
+  },
+  {
+   "name": "test verb",
+   "args": [
+    "test"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "lib-test",
+    "test"
+   ]
+  },
+  {
+   "name": "all targets",
+   "args": [
+    "check",
+    "--all-targets"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "lib-test",
+    "test",
+    "example",
+    "bench"
+   ]
+  },
+  {
+   "name": "lint implies all targets",
+   "args": [
+    "lint",
+    "-p",
+    "a"
+   ],
+   "packages": [
+    "a"
+   ],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "lib-test",
+    "test",
+    "example",
+    "bench"
+   ]
+  },
+  {
+   "name": "clippy without flags",
+   "args": [
+    "clippy"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "examples flag",
+   "args": [
+    "run",
+    "--examples"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "example"
+   ]
+  },
+  {
+   "name": "bench verb",
+   "args": [
+    "bench"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "bench"
+   ]
+  },
+  {
+   "name": "benches flag",
+   "args": [
+    "check",
+    "--benches"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build",
+    "bench"
+   ]
+  },
+  {
+   "name": "doc compiles the library",
+   "args": [
+    "doc"
+   ],
+   "packages": [],
+   "kinds": [
+    "lib",
+    "bin",
+    "build"
+   ]
+  },
+  {
+   "name": "metadata compiles nothing",
+   "args": [
+    "metadata",
+    "--format-version",
+    "1"
+   ],
+   "packages": [],
+   "kinds": null
+  },
+  {
+   "name": "fmt compiles nothing",
+   "args": [
+    "fmt",
+    "-p",
+    "a"
+   ],
+   "packages": [
+    "a"
+   ],
+   "kinds": null
+  },
+  {
+   "name": "no words",
+   "args": [],
+   "packages": [],
+   "kinds": null
+  }
+ ],
+ "shapes": [
+  {
+   "name": "a library of one file",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 14,
+    "lines": 2,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": []
+  },
+  {
+   "name": "a module tree with a path mount and a nested module",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "mod a;\n#[path = \"p/q.rs\"]\nmod q;\n",
+    "c/src/a.rs": "mod b;\n",
+    "c/src/a/b.rs": "pub fn b() {}\n",
+    "c/src/p/q.rs": "pub fn q() {}\n"
+   },
+   "args": [
+    "check",
+    "-p",
+    "shape"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 4,
+    "bytes": 68,
+    "lines": 10,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": []
+  },
+  {
+   "name": "an empty library counts one file and no lines",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": ""
+   },
+   "args": [
+    "build"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 0,
+    "lines": 0,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": []
+  },
+  {
+   "name": "check leaves the test harnesses out",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 37,
+    "lines": 3,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": [
+    "files"
+   ]
+  },
+  {
+   "name": "check --tests counts the library test harness and the tests",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "check",
+    "--tests"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 2,
+    "bytes": 947,
+    "lines": 45,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "files"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "test counts the test harnesses and not the examples",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "test",
+    "-p",
+    "shape"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 2,
+    "bytes": 947,
+    "lines": 45,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "files"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "clippy --all-targets counts everything",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "clippy",
+    "--all-targets"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 2,
+    "bytes": 947,
+    "lines": 45,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "files"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "lint is clippy over all targets",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "lint"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 2,
+    "bytes": 947,
+    "lines": 45,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "files"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "build with --examples counts the examples",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "build",
+    "--examples"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 66,
+    "lines": 4,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": [
+    "files"
+   ]
+  },
+  {
+   "name": "bench counts the benches",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n#[cfg(test)]\nmod unit;\n",
+    "c/src/unit.rs": "pub const u0: u8 = 1;\npub const u1: u8 = 1;\npub const u2: u8 = 1;\npub const u3: u8 = 1;\npub const u4: u8 = 1;\npub const u5: u8 = 1;\npub const u6: u8 = 1;\npub const u7: u8 = 1;\npub const u8: u8 = 1;\npub const u9: u8 = 1;\npub const u10: u8 = 1;\npub const u11: u8 = 1;\npub const u12: u8 = 1;\npub const u13: u8 = 1;\npub const u14: u8 = 1;\npub const u15: u8 = 1;\npub const u16: u8 = 1;\npub const u17: u8 = 1;\npub const u18: u8 = 1;\npub const u19: u8 = 1;\npub const u20: u8 = 1;\npub const u21: u8 = 1;\npub const u22: u8 = 1;\npub const u23: u8 = 1;\npub const u24: u8 = 1;\npub const u25: u8 = 1;\npub const u26: u8 = 1;\npub const u27: u8 = 1;\npub const u28: u8 = 1;\npub const u29: u8 = 1;\npub const u30: u8 = 1;\npub const u31: u8 = 1;\npub const u32: u8 = 1;\npub const u33: u8 = 1;\npub const u34: u8 = 1;\npub const u35: u8 = 1;\npub const u36: u8 = 1;\npub const u37: u8 = 1;\npub const u38: u8 = 1;\npub const u39: u8 = 1;\n",
+    "c/tests/found.rs": "pub const f0: u8 = 1;\npub const f1: u8 = 1;\npub const f2: u8 = 1;\npub const f3: u8 = 1;\npub const f4: u8 = 1;\npub const f5: u8 = 1;\npub const f6: u8 = 1;\npub const f7: u8 = 1;\npub const f8: u8 = 1;\npub const f9: u8 = 1;\n",
+    "c/tests/dir/main.rs": "mod helper;\n",
+    "c/tests/dir/helper.rs": "pub const h0: u8 = 1;\npub const h1: u8 = 1;\npub const h2: u8 = 1;\npub const h3: u8 = 1;\npub const h4: u8 = 1;\n",
+    "c/examples/e.rs": "pub const e0: u8 = 1;\npub const e1: u8 = 1;\npub const e2: u8 = 1;\n",
+    "c/benches/b.rs": "pub const b0: u8 = 1;\npub const b1: u8 = 1;\npub const b2: u8 = 1;\npub const b3: u8 = 1;\n"
+   },
+   "args": [
+    "bench"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 88,
+    "lines": 5,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": [
+    "files"
+   ]
+  },
+  {
+   "name": "embedded data counts toward neither files nor bytes",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub const D: &str = include_str!(\"data.txt\");\n",
+    "c/src/data.txt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 2,
+    "maxSourceBytes": 100,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 46,
+    "lines": 2,
+    "embeddedFiles": 1,
+    "embeddedBytes": 5000
+   },
+   "over": [],
+   "warnings": []
+  },
+  {
+   "name": "embedded data over the closure ceiling is refused apart from the boundary",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub const A: &str = include_str!(\"a.txt\");\npub const B: &str = include_str!(\"b.txt\");\n",
+    "c/src/a.txt": "a",
+    "c/src/b.txt": "b"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 86,
+    "lines": 3,
+    "embeddedFiles": 2,
+    "embeddedBytes": 2
+   },
+   "over": [
+    "embedded"
+   ],
+   "warnings": [],
+   "embeddedCeiling": {
+    "files": 1,
+    "bytes": 16777216
+   }
+  },
+  {
+   "name": "a crate tightens its own boundary",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[package.metadata.semio.rust-source-boundary]\nmaxSourceBytes = 262144\nmaxSourceFiles = 32\nmaxActiveLines = 10\n",
+    "c/src/lib.rs": "pub const x0: u8 = 1;\npub const x1: u8 = 1;\npub const x2: u8 = 1;\npub const x3: u8 = 1;\npub const x4: u8 = 1;\npub const x5: u8 = 1;\npub const x6: u8 = 1;\npub const x7: u8 = 1;\npub const x8: u8 = 1;\npub const x9: u8 = 1;\npub const x10: u8 = 1;\npub const x11: u8 = 1;\npub const x12: u8 = 1;\npub const x13: u8 = 1;\npub const x14: u8 = 1;\npub const x15: u8 = 1;\npub const x16: u8 = 1;\npub const x17: u8 = 1;\npub const x18: u8 = 1;\npub const x19: u8 = 1;\n"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 450,
+    "lines": 21,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "lines"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "a count above ninety percent of its limit warns",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/src/lib.rs": "pub const x0: u8 = 1;\npub const x1: u8 = 1;\npub const x2: u8 = 1;\npub const x3: u8 = 1;\npub const x4: u8 = 1;\npub const x5: u8 = 1;\npub const x6: u8 = 1;\npub const x7: u8 = 1;\npub const x8: u8 = 1;\npub const x9: u8 = 1;\npub const x10: u8 = 1;\npub const x11: u8 = 1;\npub const x12: u8 = 1;\npub const x13: u8 = 1;\npub const x14: u8 = 1;\npub const x15: u8 = 1;\npub const x16: u8 = 1;\npub const x17: u8 = 1;\npub const x18: u8 = 1;\npub const x19: u8 = 1;\npub const x20: u8 = 1;\npub const x21: u8 = 1;\npub const x22: u8 = 1;\npub const x23: u8 = 1;\npub const x24: u8 = 1;\npub const x25: u8 = 1;\npub const x26: u8 = 1;\npub const x27: u8 = 1;\npub const x28: u8 = 1;\npub const x29: u8 = 1;\npub const x30: u8 = 1;\npub const x31: u8 = 1;\npub const x32: u8 = 1;\npub const x33: u8 = 1;\npub const x34: u8 = 1;\npub const x35: u8 = 1;\npub const x36: u8 = 1;\npub const x37: u8 = 1;\npub const x38: u8 = 1;\npub const x39: u8 = 1;\npub const x40: u8 = 1;\npub const x41: u8 = 1;\npub const x42: u8 = 1;\npub const x43: u8 = 1;\npub const x44: u8 = 1;\npub const x45: u8 = 1;\npub const x46: u8 = 1;\npub const x47: u8 = 1;\npub const x48: u8 = 1;\npub const x49: u8 = 1;\npub const x50: u8 = 1;\npub const x51: u8 = 1;\npub const x52: u8 = 1;\npub const x53: u8 = 1;\npub const x54: u8 = 1;\npub const x55: u8 = 1;\npub const x56: u8 = 1;\npub const x57: u8 = 1;\npub const x58: u8 = 1;\npub const x59: u8 = 1;\npub const x60: u8 = 1;\npub const x61: u8 = 1;\npub const x62: u8 = 1;\npub const x63: u8 = 1;\npub const x64: u8 = 1;\npub const x65: u8 = 1;\npub const x66: u8 = 1;\npub const x67: u8 = 1;\npub const x68: u8 = 1;\npub const x69: u8 = 1;\npub const x70: u8 = 1;\npub const x71: u8 = 1;\npub const x72: u8 = 1;\npub const x73: u8 = 1;\npub const x74: u8 = 1;\npub const x75: u8 = 1;\npub const x76: u8 = 1;\npub const x77: u8 = 1;\npub const x78: u8 = 1;\npub const x79: u8 = 1;\npub const x80: u8 = 1;\npub const x81: u8 = 1;\npub const x82: u8 = 1;\npub const x83: u8 = 1;\npub const x84: u8 = 1;\npub const x85: u8 = 1;\npub const x86: u8 = 1;\npub const x87: u8 = 1;\npub const x88: u8 = 1;\npub const x89: u8 = 1;\npub const x90: u8 = 1;\n"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 100
+   },
+   "counts": {
+    "files": 1,
+    "bytes": 2083,
+    "lines": 92,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [],
+   "warnings": [
+    "lines"
+   ]
+  },
+  {
+   "name": "a declared test target is measured",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[[test]]\nname = \"declared\"\npath = \"checks/declared.rs\"\n",
+    "c/src/lib.rs": "pub fn a() {}\n",
+    "c/checks/declared.rs": "mod z;\n",
+    "c/checks/z.rs": "pub const z0: u8 = 1;\npub const z1: u8 = 1;\npub const z2: u8 = 1;\npub const z3: u8 = 1;\npub const z4: u8 = 1;\npub const z5: u8 = 1;\npub const z6: u8 = 1;\npub const z7: u8 = 1;\npub const z8: u8 = 1;\npub const z9: u8 = 1;\npub const z10: u8 = 1;\npub const z11: u8 = 1;\npub const z12: u8 = 1;\npub const z13: u8 = 1;\npub const z14: u8 = 1;\npub const z15: u8 = 1;\npub const z16: u8 = 1;\npub const z17: u8 = 1;\npub const z18: u8 = 1;\npub const z19: u8 = 1;\npub const z20: u8 = 1;\npub const z21: u8 = 1;\npub const z22: u8 = 1;\npub const z23: u8 = 1;\npub const z24: u8 = 1;\npub const z25: u8 = 1;\npub const z26: u8 = 1;\npub const z27: u8 = 1;\npub const z28: u8 = 1;\npub const z29: u8 = 1;\n"
+   },
+   "args": [
+    "test"
+   ],
+   "limits": {
+    "maxSourceFiles": 1,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": {
+    "files": 2,
+    "bytes": 687,
+    "lines": 33,
+    "embeddedFiles": 0,
+    "embeddedBytes": 0
+   },
+   "over": [
+    "files"
+   ],
+   "warnings": []
+  },
+  {
+   "name": "a crate without any entry is not measured",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"shape\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "c/readme.md": "nothing\n"
+   },
+   "args": [
+    "check"
+   ],
+   "limits": {
+    "maxSourceFiles": 32,
+    "maxSourceBytes": 262144,
+    "maxActiveLines": 4000
+   },
+   "counts": null,
+   "over": [],
+   "warnings": []
+  }
+ ]
+}

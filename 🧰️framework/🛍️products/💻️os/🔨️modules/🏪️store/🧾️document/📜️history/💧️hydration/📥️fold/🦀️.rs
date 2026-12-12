@@ -32,10 +32,10 @@ pub enum FoldQuoteVerdict { Funded, Wait, Unfundable(FoldQuoteAxis) }
 
 /// 🧮️ Judges one quote against the remaining grant and the turn ceiling; a quote above the ceiling is terminal, never a wait.
 ///
-/// `need` is absolute (headroom included); `step_items` is how many retained items the step requires at once and `quoted_items` how many the quote grants it.
-pub fn fold_quote_verdict(need: RetainedCloneGrant, fuel_need: u64, step_items: usize, quoted_items: usize, remaining: RetainedCloneGrant, fuel: u64, ceiling: RetainedCloneGrant, ceiling_fuel: u64) -> FoldQuoteVerdict {
+/// `need` is absolute (headroom included); `step_items` is how many retained items the step requires at once.
+pub fn fold_quote_verdict(need: RetainedCloneGrant, fuel_need: u64, step_items: usize, remaining: RetainedCloneGrant, fuel: u64, ceiling: RetainedCloneGrant, ceiling_fuel: u64) -> FoldQuoteVerdict {
     use FoldQuoteAxis::*;
-    let unfundable = if step_items > quoted_items { Some(ItemsPerStep) }
+    let unfundable = if step_items > 1 { Some(ItemsPerStep) }
         else if need.maximum_items > ceiling.maximum_items { Some(Items) }
         else if need.maximum_copy_bytes > ceiling.maximum_copy_bytes { Some(Copy) }
         else if need.maximum_capacity_bytes > ceiling.maximum_capacity_bytes { Some(Capacity) }
@@ -52,30 +52,30 @@ pub fn fold_quote_verdict(need: RetainedCloneGrant, fuel_need: u64, step_items: 
 }
 
 /// 🧮️ Judges a quote against this step context's remaining grant and the grant its turn was issued.
-pub fn turn_quote_verdict(cx: &StepContext<'_>, need: RetainedCloneGrant, fuel_need: u64, step_items: usize, quoted_items: usize) -> FoldQuoteVerdict {
+pub fn turn_quote_verdict(cx: &StepContext<'_>, need: RetainedCloneGrant, fuel_need: u64, step_items: usize) -> FoldQuoteVerdict {
     let (remaining, fuel) = (cx.retained_grant(), cx.fuel_remaining());
     let (issued, issued_fuel) = cx.original_turn_ceiling();
     let (ceiling, ceiling_fuel) = if issued.maximum_depth == 0 { (remaining, fuel) } else { (issued, issued_fuel) };
-    match fold_quote_verdict(need, fuel_need, step_items, quoted_items, remaining, fuel, ceiling, ceiling_fuel) {
+    match fold_quote_verdict(need, fuel_need, step_items, remaining, fuel, ceiling, ceiling_fuel) {
         FoldQuoteVerdict::Funded if cx.should_yield() => FoldQuoteVerdict::Wait,
         verdict => verdict,
     }
 }
 
 /// 🛃️ Funds one concrete fold action plus its original Source receipt before the native body runs; `Ok(None)` waits for the next turn, an unfundable quote is a typed refusal.
-fn fold_receiving_quote(cx: &StepContext<'_>, demand: RetirementDemand, work: u64, step_items: usize, items: usize) -> Result<Option<(RetainedCloneGrant, u64)>, ValueError> {
+fn fold_receiving_quote(cx: &StepContext<'_>, demand: RetirementDemand, work: u64, step_items: usize) -> Result<Option<(RetainedCloneGrant, u64)>, ValueError> {
     let overflow = || ValueError::literal(ValueRefusalKind::OwnershipLimit, "history fold quote overflows");
-    let (headroom_items, copy, scope_work) = semio_framework_job::original_receiving_scope_headroom();
+    let (items, copy, scope_work) = semio_framework_job::original_receiving_scope_headroom();
     let need = RetainedCloneGrant {
-        maximum_items: headroom_items.checked_add(items).ok_or_else(overflow)?,
+        maximum_items: items.checked_add(1).ok_or_else(overflow)?,
         maximum_copy_bytes: demand.copy_bytes.checked_add(copy).ok_or_else(overflow)?,
         maximum_capacity_bytes: demand.capacity_bytes,
         maximum_release_bytes: demand.release_bytes,
         maximum_depth: demand.depth,
     };
-    match turn_quote_verdict(cx, need, work.checked_add(scope_work).ok_or_else(overflow)?, step_items, items) {
+    match turn_quote_verdict(cx, need, work.checked_add(scope_work).ok_or_else(overflow)?, step_items) {
         FoldQuoteVerdict::Funded => Ok(Some((RetainedCloneGrant {
-            maximum_items: items,
+            maximum_items: 1,
             maximum_copy_bytes: demand.copy_bytes,
             maximum_capacity_bytes: demand.capacity_bytes,
             maximum_release_bytes: demand.release_bytes,
@@ -88,52 +88,31 @@ fn fold_receiving_quote(cx: &StepContext<'_>, demand: RetirementDemand, work: u6
 
 type FoldJob = semio_os_spr::HistoryFoldJob<'static, semio_os_spr::history::RetainedHistoryFold>;
 
-/// 📐️ Fits the next fold page and its concrete Source controls in this maintenance slice; every further retained item the turn's grant funds, up to the declared maximum, rides in the same receiving step.
-fn fold_step_quote(cx: &StepContext<'_>, job: &FoldJob) -> Result<Option<(usize, usize, RetainedCloneGrant, u64)>, ValueError> {
+/// 📐️ Fits the next fold page and its concrete Source controls in this maintenance slice.
+fn fold_step_quote(cx: &StepContext<'_>, job: &FoldJob) -> Result<Option<(usize, RetainedCloneGrant, u64)>, ValueError> {
     let (_, headroom, _) = semio_framework_job::original_receiving_scope_headroom();
     let available = cx.retained_grant().maximum_copy_bytes.saturating_sub(headroom);
     let mut body = usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX).min(4096).min(available);
-    if job.original_rejection_ready() {
-        return Ok(fold_receiving_quote(cx, FoldJob::original_rejection_demand(), 1, 1, 1)?.map(|(grant, work)| (body, 1, grant, work)));
-    }
-    if job.original_output_ready() {
-        return Ok(fold_receiving_quote(cx, FoldJob::original_output_demand(), 1, 1, 1)?.map(|(grant, work)| (body, 1, grant, work)));
-    }
-    if body == 0 {
+    let mut step_items = 1;
+    let (demand, work) = if job.original_rejection_ready() {
+        (FoldJob::original_rejection_demand(), 1)
+    } else if job.original_output_ready() {
+        (FoldJob::original_output_demand(), 1)
+    } else if body == 0 {
         return Ok(None);
-    }
-    let step_items = job.original_step_items();
-    let (headroom_items, _, _) = semio_framework_job::original_receiving_scope_headroom();
-    let mut items = FoldJob::ORIGINAL_MAXIMUM_BATCH_ITEMS.min(cx.retained_grant().maximum_items.saturating_sub(headroom_items)).max(step_items);
-    while items > step_items.max(1) {
-        let funded = job.original_step_demand(body, items).ok().and_then(|demand| fold_receiving_quote(cx, demand, FoldJob::original_batched_step_work(items), step_items, items).ok().flatten());
-        if let Some((grant, work)) = funded { return Ok(Some((body, items, grant, work))); }
-        items = (items / 2).max(step_items.max(1));
-    }
-    let demand = job.original_step_demand(body, items)?;
-    let reduced = body.saturating_sub(demand.copy_bytes.saturating_sub(available));
-    let demand = if reduced == 0 || reduced == body {
-        demand
     } else {
-        body = reduced;
-        job.original_step_demand(body, items)?
+        let demand = job.original_step_demand(body)?;
+        let reduced = body.saturating_sub(demand.copy_bytes.saturating_sub(available));
+        let demand = if reduced == 0 || reduced == body {
+            demand
+        } else {
+            body = reduced;
+            job.original_step_demand(body)?
+        };
+        step_items = job.original_step_items();
+        (demand, FoldJob::ORIGINAL_STEP_WORK)
     };
-    Ok(fold_receiving_quote(cx, demand, FoldJob::original_batched_step_work(items), step_items, items)?.map(|(grant, work)| (body, items, grant, work)))
-}
-
-/// 🕰️ Names what a waiting quote saw: the remaining grant and fuel, the yield flag and the layer holding each axis.
-fn context_trace(cx:&StepContext<'_>)->String{
-    format!("remaining={:?} fuel={} yield={} {}",cx.retained_grant(),cx.fuel_remaining(),cx.should_yield(),cx.retained_axes_text())
-}
-
-/// 🕰️ Names what a waiting fold step quote saw plus the demand of a full page and the scope headroom.
-fn wait_trace(cx:&StepContext<'_>,job:&FoldJob)->String{
-    format!("{} page_demand={:?} step_items={} headroom={:?}",context_trace(cx),job.original_step_demand(4096,1),job.original_step_items(),semio_framework_job::original_receiving_scope_headroom())
-}
-
-/// 🕰️ Names a native fold turn that opened no scope or ran no step: the silent gate it noted, the quote and the context.
-fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
-    format!("native fold turn made no step: scope_admitted={admitted} ran={ran} quote={quote:?} {} {}",StepContext::silent_gate_text(),context_trace(cx))
+    Ok(fold_receiving_quote(cx, demand, work, step_items)?.map(|(grant, work)| (body, grant, work)))
 }
 
 impl<P,M> RetainedPersistedDocumentHydration<P,M>
@@ -167,19 +146,17 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
    Ok(demand)=>demand,
    Err(error)=>{*failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
   };
-   let quote=match fold_receiving_quote(cx,demand,1,1,1){
+   let quote=match fold_receiving_quote(cx,demand,1,1){
     Ok(Some(quote))=>quote,
-    Ok(None)=>{self.last_wait=format!("fold birth quote waits demand={demand:?} {}",context_trace(cx));return PersistedDocumentHydrationStep::Pending(self.progress())},
+    Ok(None)=>return PersistedDocumentHydrationStep::Pending(self.progress()),
     Err(error)=>{*failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
    };
-  let mut scope=None;let mut ran=false;StepContext::clear_silent_gate();
-  let result=cx.with_native_receiving_exact(&mut scope,quote,|native,_|{let turn=semio_os_spr::HistoryFoldJob::admit_original(&mut runner,output,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);Ok(())});
-  if !(matches!(result,Ok(true))&&ran){self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,quote)}
+  let mut scope=None;let result=cx.with_native_receiving_quoted(&mut scope,quote,|native,_|{let turn=semio_os_spr::HistoryFoldJob::admit_original(&mut runner,output,native);Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);Ok(())});
   if !self.settle_original_receiving_scope(cx,scope,result){return self.reject(MemberOpenDiagnostic::Replay)}
   }
   if self.fold_job.is_some(){
    let bytes=std::mem::size_of::<Phase>();let grant=cx.retained_grant();
-   if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||cx.fuel_remaining()==0{self.last_wait=format!("fold phase flip waits bytes={bytes} {}",context_trace(cx));return PersistedDocumentHydrationStep::Pending(self.progress())}
+   if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||cx.fuel_remaining()==0{return PersistedDocumentHydrationStep::Pending(self.progress())}
    self.phase=Phase::Fold;let receipt=cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()});cx.consume_fuel(1);
    if let Err(error)=receipt{*self.original_context_failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
   }
@@ -189,9 +166,9 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
   if self.fold_output.value.is_some(){
    let bytes=std::mem::size_of::<semio_os_spr::history::RetainedHistoryFold>()+std::mem::size_of_val(&self.fold_job)+std::mem::size_of_val(&self.fold_output)+std::mem::size_of_val(&self.fold)+std::mem::size_of_val(&self.normalized_transitions)+std::mem::size_of_val(&self.replay_ids)+std::mem::size_of_val(&self.normalized_conflicts)+std::mem::size_of::<u64>()+std::mem::size_of::<Phase>();
    let need=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};
-   match turn_quote_verdict(cx,need,1,1,1){
+   match turn_quote_verdict(cx,need,1,1){
     FoldQuoteVerdict::Funded=>{},
-    FoldQuoteVerdict::Wait=>{self.last_wait=format!("fold output handoff quote waits need={need:?} {}",context_trace(cx));return PersistedDocumentHydrationStep::Pending(self.progress())},
+    FoldQuoteVerdict::Wait=>return PersistedDocumentHydrationStep::Pending(self.progress()),
     FoldQuoteVerdict::Unfundable(axis)=>{*self.original_failure=Some(axis.error().into());return self.reject(MemberOpenDiagnostic::Replay)}
    }
    if !self.fold_job.as_ref().is_some_and(ErasedSnapshotRetirement::terminal_is_empty){return self.reject(MemberOpenDiagnostic::Replay)}
@@ -201,18 +178,16 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
    return PersistedDocumentHydrationStep::Pending(self.progress());
   }
   let job=self.fold_job.as_mut().expect("original fold job remains retained");let output=&mut*self.fold_output.value;let protocol=&mut*self.fold_protocol.value;let failure=&mut*self.original_failure;
-  let (body,items,grant,work)=match fold_step_quote(cx,job){
+  let (body,grant,work)=match fold_step_quote(cx,job){
    Ok(Some(quote))=>quote,
-   Ok(None)=>{self.last_wait=wait_trace(cx,job);return PersistedDocumentHydrationStep::Pending(self.progress())},
+   Ok(None)=>return PersistedDocumentHydrationStep::Pending(self.progress()),
    Err(error)=>{*failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
   };
-  let mut scope=None;let mut ran=false;StepContext::clear_silent_gate();
-  let result=cx.with_native_receiving_exact(&mut scope,(grant,work),|native,_|{
-   if job.original_rejection_ready(){let turn=job.take_original_rejection(protocol,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}
-   else if job.original_output_ready(){let turn=job.take_original_output(output,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}
-   else{let turn=job.step_original(native,body,items);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}Ok(())
+  let mut scope=None;let result=cx.with_native_receiving_quoted(&mut scope,(grant,work),|native,_|{
+   if job.original_rejection_ready(){let turn=job.take_original_rejection(protocol,native);Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}
+   else if job.original_output_ready(){let turn=job.take_original_output(output,native);Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}
+   else{let turn=job.step_original(native,body);Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}Ok(())
   });
-  if matches!(result,Ok(true))&&ran{self.last_wait.clear()}else{self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,(grant,work))}
   if !self.settle_original_receiving_scope(cx,scope,result)||self.fold_protocol.value.is_some(){return self.reject(MemberOpenDiagnostic::Replay)}
   PersistedDocumentHydrationStep::Pending(self.progress())
  }

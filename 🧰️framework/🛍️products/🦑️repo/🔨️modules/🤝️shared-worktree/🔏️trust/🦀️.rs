@@ -4,10 +4,10 @@
 use serde_json::{json, Value};
 
 /// 🕰️ The times of the rule in milliseconds.
-pub struct Policy { pub health_maximum_age: u64, pub verified_maximum_age: u64, pub drift_grace: u64, pub wait_bound: u64 }
+pub struct Policy { pub health_maximum_age: u64, pub verified_maximum_age: u64, pub drift_grace: u64 }
 
 /// 🕰️ The standard policy: health fresh for 30 s, a verification believed for 10 min, a drift younger than 30 s is no drift.
-pub const POLICY: Policy = Policy { health_maximum_age: 30_000, verified_maximum_age: 600_000, drift_grace: 30_000, wait_bound: 300_000 };
+pub const POLICY: Policy = Policy { health_maximum_age: 30_000, verified_maximum_age: 600_000, drift_grace: 30_000 };
 
 /// 🔏️ The tier a reader gives the manifest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +20,7 @@ impl Tier {
 
 /// 🏷️ Whether a failure can make the manifest wrong for the scope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Class { Manifest, Neutral, Wait }
+pub enum Class { Manifest, Neutral }
 
 /// 🔏️ The statement of the daemon about its manifest.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,20 +37,13 @@ impl Trust {
 }
 
 const TICKETS: &str = ".🧬semio/🦑️repo/🎫️tickets/";
-const NEUTRAL: [&str; 12] = ["attest", "skipped", "watch", "seal", "entry-boot", "skew", "scan", "compaction", "unsupported", "publish-held", "stale-put-held", "stale-base-write"];
+const NEUTRAL: [&str; 9] = ["attest", "skipped", "watch", "seal", "entry-boot", "skew", "scan", "compaction", "unsupported"];
 
 /// 🎯️ Whether a path belongs to the scope `shared-source`: everything but the git directory, the machine cache, the ticket tree and AppleDouble litter.
 pub fn source_path(path: &str) -> bool {
     let name = path.split(':').next().unwrap_or("");
     let base = &name[name.rfind('/').map_or(0, |at| at + 1)..];
     !(name == ".git" || name.starts_with(".git/") || name.starts_with(".cache/") || name.starts_with(TICKETS) || base.starts_with("._"))
-}
-
-/// 🧭️ What a path a sweep found different or missing means (twin of `driftVerdictV1`): `live`, `outside-scope`, `case-pair` or `drift`; only `drift` loses trust.
-pub fn drift_verdict(path: &str, age_ms: Option<u64>, hot: bool, case_twin: bool) -> &'static str {
-    if hot || age_ms.is_some_and(|age| age < POLICY.drift_grace) { return "live"; }
-    if !source_path(path) { return "outside-scope"; }
-    if case_twin { "case-pair" } else { "drift" }
 }
 
 fn origin_name(text: &str) -> bool {
@@ -64,10 +57,8 @@ pub fn classify_failure(key: &str) -> Class {
     let source = |path: &str| if source_path(path) { Class::Manifest } else { Class::Neutral };
     if head.starts_with("git-broken-") || NEUTRAL.contains(&head) { return Class::Neutral; }
     match head {
-        "blocked" if rest == "publish-lag" || rest.ends_with(":store-ahead") => Class::Wait,
         "blocked" if rest.starts_with("journal:") => Class::Manifest,
         "blocked" if rest.starts_with("objects:") => Class::Neutral,
-        "refused" if rest.ends_with(":ignored") => Class::Neutral,
         "blocked" | "blocked-long" | "blob-wanted" | "entry-guard" | "refused" | "unstable" => source(rest),
         "error" if rest.starts_with("git:") => Class::Neutral,
         "error" if rest.starts_with("clash:") => Class::Manifest,
@@ -98,9 +89,9 @@ impl Part {
 }
 
 /// 🏭️ The tracker of the daemon: loses trust on a failure that can make the manifest wrong, records the sweeps that found the manifest equal to the tree.
-pub struct Tracker { waits: std::collections::HashMap<String, u64>, lost: Option<(u64, String)>, file: Option<u64>, directory: Option<u64>, walk: Option<u64> }
+pub struct Tracker { lost: Option<(u64, String)>, file: Option<u64>, directory: Option<u64>, walk: Option<u64> }
 
-impl Default for Tracker { fn default() -> Self { Self { waits: Default::default(), lost: None, file: None, directory: None, walk: None } } }
+impl Default for Tracker { fn default() -> Self { Self { lost: None, file: None, directory: None, walk: None } } }
 
 fn kind_of(key: &str) -> String {
     let head = key.split(':').next().unwrap_or("").to_lowercase();
@@ -114,19 +105,7 @@ impl Tracker {
     /// 🏭️ A tracker that trusts nothing yet.
     pub fn new() -> Self { Self::default() }
     /// 📉️ Notes a failure; trust is lost when it can make the manifest wrong. Returns whether it did.
-    pub fn failure(&mut self, key: &str, now: u64) -> bool {
-        match classify_failure(key) {
-            Class::Neutral => false,
-            Class::Wait => {
-                let first = *self.waits.entry(key.to_owned()).or_insert(now);
-                if now.saturating_sub(first) < POLICY.wait_bound { return false; }
-                self.lost = Some((now, "blocked-long".to_owned())); true
-            }
-            Class::Manifest => { self.lost = Some((now, kind_of(key))); true }
-        }
-    }
-    /// ✅️ A wait that ended: its bound starts again the next time it is noted.
-    pub fn resolved(&mut self, key: &str) { self.waits.remove(key); }
+    pub fn failure(&mut self, key: &str, now: u64) -> bool { if classify_failure(key) != Class::Manifest { return false; } self.lost = Some((now, kind_of(key))); true }
     /// 📉️ Loses trust for a drift the sweeps found.
     pub fn lost(&mut self, kind: &str, now: u64) { self.lost = Some((now, kind.to_owned())); }
     /// ✅️ Records a sweep that began at `started` and found the manifest equal to the tree.

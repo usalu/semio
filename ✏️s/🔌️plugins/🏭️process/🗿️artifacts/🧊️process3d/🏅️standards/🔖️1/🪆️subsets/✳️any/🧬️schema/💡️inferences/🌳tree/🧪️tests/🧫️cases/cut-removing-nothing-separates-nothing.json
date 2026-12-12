@@ -1,0 +1,104 @@
+{
+  "name": "cut-removing-nothing-separates-nothing",
+  "description": "A cut whose tool misses the stock yields exactly one output with the stock's volume.",
+  "scene": {
+    "stock": {
+      "id": "stock",
+      "label": "Stock",
+      "solid": {
+        "kind": "box",
+        "width": 2,
+        "depth": 2,
+        "height": 2
+      },
+      "pose": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "angle": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "cut",
+        "label": "cut",
+        "input": "stock",
+        "enabled": true,
+        "measure": {
+          "measure": "cut",
+          "tool": {
+            "kind": "box",
+            "width": 1,
+            "depth": 1,
+            "height": 1
+          },
+          "pose": {
+            "position": [
+              10,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      }
+    ]
+  },
+  "cursor": null,
+  "expected": {
+    "root": {
+      "id": "stock",
+      "producer": null,
+      "index": 0,
+      "state": "consumed",
+      "volume": 8.0,
+      "step": {
+        "id": "cut",
+        "kind": "cut",
+        "input": "stock",
+        "enabled": true,
+        "state": "evaluated",
+        "attachment": null,
+        "outputs": [
+          {
+            "id": "cut#0",
+            "producer": "cut",
+            "index": 0,
+            "state": "leaf",
+            "volume": 8.0,
+            "step": null,
+            "bounds": {
+              "min": [
+                -1,
+                -1,
+                -1
+              ],
+              "max": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "leaves": [
+      "cut#0"
+    ],
+    "detached": []
+  },
+  "volumeTolerance": 1e-06
+}

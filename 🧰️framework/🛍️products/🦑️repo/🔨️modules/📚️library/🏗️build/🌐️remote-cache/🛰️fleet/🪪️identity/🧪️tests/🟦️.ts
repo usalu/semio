@@ -194,5 +194,5 @@ test("a document signed with a key registered after the last read of a long-live
  const fresh=signFleetDocumentV1(a,"submit","doc","two")!;
  expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature),"inside the TTL of the cached view").toBe(true);
  expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","one",old.signature),"the superseded key stays refused").toBe(false);
- expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature.replace(/.$/u,"A")),"a forged signature stays refused").toBe(false);
+ expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature.replace(/^./u,first=>first==="A"?"B":"A")),"a forged signature stays refused").toBe(false);
 });

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "artifactKind": "s.stdio.ifc-bcf",
+  "standard": "1",
+  "subset": "*",
+  "carrier": "application/zip",
+  "members": [
+    "model.ifc",
+    "issues.bcfzip",
+    "receipt.json"
+  ]
+}

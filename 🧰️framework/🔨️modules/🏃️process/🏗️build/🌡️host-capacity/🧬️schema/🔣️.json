@@ -548,6 +548,7 @@
                 "childlessAfterMilliseconds": {"type": "integer", "minimum": 1000},
                 "observedBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
                 "releaseBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "Hysteresis of the idle clock: once a grant started its clock below `observedBasisPoints`, it keeps it while its tree holds less than this share of the reservation. Absent: `observedBasisPoints`."},
+                "ownBusyBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1000, "description": "The share of one core the holder's own process must use between two heartbeats to count as working: a holder that works never has its orphaned empty grant released, whatever its tree holds. Absent: 1000 (10 percent)."},
                 "keepMegabytes": {"type": "integer", "minimum": 0},
                 "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000},
                 "serviceKeepMegabytes": {"type": "integer", "minimum": 0, "description": "The `keepMegabytes` of a resident interactive service (a stdio server): it holds little while nobody talks to it, so an idle one is charged its observed resident set plus `keepBasisPoints` headroom, never under this floor, instead of the floor of a build parent. Absent: the service keeps the `keepMegabytes` of every grant."}
@@ -1728,7 +1729,8 @@
         "session-cap",
         "run-slots",
         "warden-held",
-        "light-lane"
+        "light-lane",
+        "lane-loan"
       ]
     },
     "WaitProgress": {
@@ -1987,6 +1989,7 @@
         "grantQuiet",
         "grantIdle",
         "grantOrphaned",
+        "deadlockCycle",
         "grantReclaimable",
         "grantReleased",
         "waiterUpgrade",
@@ -2107,7 +2110,9 @@
             "starved",
             "session-cap",
             "run-slots",
-            "warden-held"
+            "warden-held",
+            "light-lane",
+            "lane-loan"
           ],
           "properties": {
             "memory": {
@@ -2144,6 +2149,12 @@
               "type": "string"
             },
             "warden-held": {
+              "type": "string"
+            },
+            "light-lane": {
+              "type": "string"
+            },
+            "lane-loan": {
               "type": "string"
             },
             "ramp": {
@@ -2184,6 +2195,9 @@
             "recordTooLarge",
             "grantIdentifierRequired",
             "queueFull",
+            "queueSessionFull",
+            "abandoned",
+            "inheritedIdentifier",
             "notAdmittedAtOnce",
             "definitionRequired",
             "floorOrder",
@@ -2216,6 +2230,15 @@
               "type": "string"
             },
             "queueFull": {
+              "type": "string"
+            },
+            "queueSessionFull": {
+              "type": "string"
+            },
+            "abandoned": {
+              "type": "string"
+            },
+            "inheritedIdentifier": {
               "type": "string"
             },
             "notAdmittedAtOnce": {
@@ -2368,6 +2391,9 @@
         "grantOrphaned": {
           "type": "string"
         },
+        "deadlockCycle": {
+          "type": "string"
+        },
         "grantReclaimable": {
           "type": "string"
         },
@@ -2516,6 +2542,7 @@
             "run-slots": "this host already runs as many runs at once as its memory carries",
             "warden-held": "the memory warden holds subjects suspended; nothing new starts until it lets them go",
             "light-lane": "the reserved memory for small requests is available",
+            "lane-loan": "the idle lane for small requests is lent to the head of the line until the borrower ends",
             "ramp": "too many learned reservations are still growing to their peak",
             "occupied": "another reservation holds this resource",
             "quiet-limit": "enough quiet reservations are already held",
@@ -2579,6 +2606,7 @@
           "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed} MB observed, pid {pid}, since {seconds}s",
           "grantIdle": "[capacity]   idle {id} {operation}: {reserved} MB reserved but only {observed} MB observed for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
           "grantOrphaned": "[capacity]   orphaned {id} {operation}: {reserved} MB reserved but only {observed} MB observed and no job or compiler under it for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
+          "deadlockCycle": "[capacity]   deadlock: growth {waiter} of {parent} waited {seconds}s for {need} MB while {blocked} grant(s) wait on the locks of {parent} and are charged {charged} MB for the {observed} MB they hold (blocked: {ids}); the ledger books them at what they hold so the growth can run",
           "grantReclaimable": "[capacity]   reclaimable {id} {operation}: {reserved} MB reserved, {observed} MB observed and no job or compiler under it for {idle}s; its holder (pid {pid}) releases it at its next heartbeat",
           "grantReleased": "[capacity] released the {operation} grant {id}: {reserved} MB were reserved but only {observed} MB held and no job or compiler ran under it for {idle} s; the work that still runs here is no longer booked, so start it again to book capacity",
           "waiterUpgrade": "[capacity]   growing {id} {operation}: wants {jobs} job(s), {need} MB, since {seconds}s, pid {pid}",
@@ -2650,6 +2678,7 @@
             "run-slots": "dieser Rechner führt schon so viele Läufe gleichzeitig aus, wie sein Speicher trägt",
             "warden-held": "der Speicherwächter hält Prozesse angehalten; bis er sie freigibt, startet nichts Neues",
             "light-lane": "der für kleine Anfragen reservierte Speicher ist verfügbar",
+            "lane-loan": "die freie Spur für kleine Anfragen ist dem Kopf der Warteschlange geliehen, bis der Entleiher endet",
             "ramp": "zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an",
             "occupied": "eine andere Reservierung hält diese Ressource",
             "quiet-limit": "es werden schon genug ruhige Reservierungen gehalten",
@@ -2713,6 +2742,7 @@
           "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed} MB beobachtet, pid {pid}, seit {seconds} s",
           "grantIdle": "[capacity]   untätig {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
           "grantOrphaned": "[capacity]   verwaist {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet und kein Job und kein Compiler darunter, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
+          "deadlockCycle": "[capacity]   Verklemmung: Wachstum {waiter} von {parent} wartet seit {seconds} s auf {need} MB, während {blocked} Grant(s) auf die Sperren von {parent} warten und {charged} MB für die {observed} MB angerechnet bekommen, die sie halten (blockiert: {ids}); das Konto bucht sie mit dem, was sie halten, damit das Wachstum laufen kann",
           "grantReclaimable": "[capacity]   rückholbar {id} {operation}: {reserved} MB reserviert, {observed} MB beobachtet und seit {idle} s kein Job und kein Compiler darunter; der Halter (pid {pid}) gibt sie bei seinem nächsten Herzschlag frei",
           "grantReleased": "[capacity] die Zusage {operation} {id} wurde freigegeben: {reserved} MB waren reserviert, aber nur {observed} MB belegt und seit {idle} s lief kein Job und kein Compiler darunter; was hier noch läuft, ist nicht mehr eingeplant, daher die Arbeit erneut starten, um Kapazität zu buchen",
           "waiterUpgrade": "[capacity]   wächst {id} {operation}: möchte {jobs} Job(s), {need} MB, seit {seconds} s, pid {pid}",

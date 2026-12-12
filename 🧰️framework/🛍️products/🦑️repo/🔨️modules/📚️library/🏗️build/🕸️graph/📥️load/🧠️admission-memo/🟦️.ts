@@ -8,7 +8,7 @@ import{decodeSharedListsV1}from"../🫙️shared-lists/🟦️.ts";
 import{createPathRowDecoderV1,createPathTableBuilderV1}from"../📍️path-table/🟦️.ts";
 
 /** 🧠️ What a selected read remembers on the machine: the closed owner admission of one scope, every observation it was derived from and the admission facts of each owner with the rows (indexes into `observations`) that owner was observed through, under the admission format that derived them. @see ../🟦️.ts */
-export type AdmissionMemoV1={version:2;format:string;scope:string;partial?:true;admission:BuildOwnerAdmissionV1;observations:readonly unknown[];owners:readonly {suffix:string;facts:unknown;rows:readonly number[];factsText?():string|undefined}[]};
+export type AdmissionMemoV1={version:2;format:string;scope:string;admission:BuildOwnerAdmissionV1;observations:readonly unknown[];owners:readonly {suffix:string;facts:unknown;rows:readonly number[];factsText?():string|undefined}[]};
 
 /** 📦️ The admission facts of one owner as the process remembers them. */
 export type OwnerFactsEntryV1={suffix:string;facts:unknown;rows:readonly unknown[]};
@@ -52,7 +52,7 @@ export async function readAdmissionMemoV1(path:string,scope:string,accept:(value
     if("element" in event){decoder??=createPathRowDecoderV1(header.inventory);if(decoder===undefined)break;const row=decoder(event.element) as {kind?:unknown;path?:unknown;fact?:unknown}|undefined;if(typeof row?.kind!=="string"||typeof row.path!=="string")break;addObservation(digest,row);observations.push(row.kind,row.path,row.fact);}
     else if("end" in event){
      const owners=(async function*(){try{for(;;){const more=await events.next();if(more.done)return;const row=more.value;if(row.key!=="owners")continue;if("element" in row)yield row.element;else if("end" in row)return;}}finally{await close();}})();
-     return{version:2,format:header.format as string,scope,...header.partial===true?{partial:true as const}:{},admission:header.admission as BuildOwnerAdmissionV1,observations:observations.finish(),owners,observedDigest:digest.digest("hex"),storedAt,close};
+     return{version:2,format:header.format as string,scope,admission:header.admission as BuildOwnerAdmissionV1,observations:observations.finish(),owners,observedDigest:digest.digest("hex"),storedAt,close};
     }else break;
    }else if("value" in event)header[event.key]=event.value;
   }
@@ -73,16 +73,6 @@ export function packAdmissionMemoV1(input:{format:string;scope:string;admission:
  });
  return {version:2,format:input.format,scope:input.scope,admission:input.admission,observations,owners};
 }
-
-/** 🧩️ The memo of a read that did not finish: the closed admission is empty and `partial` says so, so the scope itself never answers from it, but every owner whose facts the read did observe stays on the machine and seeds the next read of this or of any other scope of the same format (each seeded entry revalidates its own rows). Observations are facts about files, whatever the outcome of the target that asked.
- * @see ../🌱️sibling-seed/🟦️.ts */
-export function packPartialAdmissionMemoV1(input:{format:string;scope:string;owners:readonly (OwnerFactsEntryV1&{ids?:Uint32Array|undefined;factsText?():string|undefined})[];store?:PackedRowStoreV1}):AdmissionMemoV1{
- const memo=packAdmissionMemoV1({...input,admission:readBuildOwnerAdmissionV1({owners:[],files:[],targets:{},catalogProviders:[],inputs:{}}),observations:[]});
- return {version:memo.version,format:memo.format,scope:memo.scope,partial:true,admission:memo.admission,observations:memo.observations,owners:memo.owners};
-}
-
-/** 💬️ The typed English and German reason a partial memo was published. */
-export const partialAdmissionMemoTextV1=(owners:number):{en:string;de:string}=>({en:`The read did not finish; the facts of ${owners} projects stay on this machine and seed the next read.`,de:`Das Lesen wurde nicht abgeschlossen; die Fakten von ${owners} Projekten bleiben auf diesem Rechner und starten das nächste Lesen.`});
 
 /** 📤️ Resolves the rows of owners missing from the current admission cache, one at a time as the memo yields them. Malformed owner entries are skipped. */
 export async function* ownersOfAdmissionMemoV1(memo:{observations:readonly unknown[]|PackedRowListV1;owners:AsyncIterable<unknown>|Iterable<unknown>},known?:ReadonlySet<string>):AsyncGenerator<OwnerFactsEntryV1>{

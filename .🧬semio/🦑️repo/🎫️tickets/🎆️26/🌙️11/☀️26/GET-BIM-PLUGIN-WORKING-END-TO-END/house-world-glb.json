@@ -1,0 +1,33 @@
+{
+  "storeys": [
+    "st-basement",
+    "st-ground",
+    "st-upper",
+    "st-attic"
+  ],
+  "boundsMetres": {
+    "min": [
+      5.5,
+      539.21,
+      -17.5
+    ],
+    "max": [
+      16.93494,
+      554.59917,
+      -3.2
+    ],
+    "tolerance": 0.02
+  },
+  "volumesCubicMetres": [
+    {
+      "id": "w-b-south",
+      "value": 9.324,
+      "tolerance": 0.003
+    },
+    {
+      "id": "sr-main",
+      "value": 0.348941,
+      "tolerance": 0.003
+    }
+  ]
+}

@@ -276,7 +276,7 @@ pub fn pointer_button_into(
     }
     let view = view_of(inner, camera);
     let (local_x, local_y) = local(inner, x, y);
-    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(canvas.layers_json.as_str())) else { return Ok(None) };
+    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(&canvas.folded_layers_json())) else { return Ok(None) };
     let Some(kind) = handle_at(&meta, &view, local_x, local_y) else { return Ok(None) };
     if GUMBALL.with(|cell| cell.borrow().is_some()) {
         cancel_into(None, "captureLost", input)?;
@@ -385,7 +385,7 @@ pub fn paint(scene: &UiComponentSceneNode, inner: Rect, camera: (f64, f64, f64),
     if !armed(scene) || inner.w <= 0.0 || inner.h <= 0.0 {
         return;
     }
-    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(canvas.layers_json.as_str())) else { return };
+    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(&canvas.folded_layers_json())) else { return };
     let view = view_of(inner, camera);
     let (px, py) = pivot_screen(meta.pivot_layer, &view);
     let (cx, cy) = (inner.x + px as f32, inner.y + py as f32);

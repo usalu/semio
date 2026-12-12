@@ -29,5 +29,5 @@ test("a graph read whose service was replaced is source-transient in both langua
  expect(readySourceTransientV1(["The repo graph service is slow"],root)).toBe(false);
  const stages=[{name:"workspace",digest:"2".repeat(64)}],now=1e12,input={stages,done:{workspace:"1".repeat(64)},doneMs:{workspace:now-1000},now,marker:true,repo:true,readyMs:now-5000};
  expect(readyRefreshV1({...input,failure:{code:"interrupted"}})).toEqual(["workspace"]);
- expect(readyRefreshV1({...input,failure:{code:"stage-failed"}})).toBeNull();
+ expect(readyRefreshV1({...input,failure:{code:"tooling-compiler"}})).toBeNull();
 });

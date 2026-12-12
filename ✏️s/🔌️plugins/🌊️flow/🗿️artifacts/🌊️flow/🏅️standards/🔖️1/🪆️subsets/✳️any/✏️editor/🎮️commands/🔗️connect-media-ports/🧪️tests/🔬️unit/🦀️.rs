@@ -19,12 +19,14 @@ use crate::editor::flow::commands::connect_media_ports::*;
 
 macro_rules! drain_children {
     ($emit:expr, $steps:expr, $body:expr) => {{
+        let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
         let mut empty = false;
         for _ in 0..$steps {
             let Some(demand) = $emit.child_close_demands($body).expect("quoted child close demand") else { empty = true; break; };
             let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max($body), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-            if $emit.close_child_one(grant).expect("granted child close").is_none() { empty = true; break; }
+            if caller.with_effect(grant, |effect| $emit.close_child_original(effect)).expect("child close turn funds its quote").expect("granted child close").is_none() { empty = true; break; }
         }
+        caller.finish();
         empty
     }};
 }
@@ -45,16 +47,18 @@ fn connection_keeps_the_original_typed_owner_until_publication() {
             let mut emit = result.expect("a valid changed connection retains its source");
             assert_eq!(emit.child_preparations.len(), fixture["acceptedGroups"].as_u64().unwrap() as usize);
             let mut ready = false;
+            let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
             for _ in 0..fixture["closeSteps"].as_u64().unwrap() {
                 let body = fixture["closeGrant"].as_u64().unwrap() as usize;
                 let demand = emit.child_preparation_demands(body).expect("quoted child preparation demand");
                 let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(body), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-                match emit.prepare_child_one(grant).unwrap() {
+                match caller.with_effect(grant, |effect| emit.prepare_child_one(effect)).expect("child preparation turn funds its quote").unwrap() {
                     ChildEmitPreparationStep::Pending(_) => {},
                     ChildEmitPreparationStep::Ready(_) => { ready = true; break; },
                     ChildEmitPreparationStep::Refused(fault, _) => panic!("connection source refused: {fault:?}"),
                 }
             }
+            caller.finish();
             assert!(ready);
             assert_eq!(emit.child_emits.len(), fixture["acceptedGroups"].as_u64().unwrap() as usize);
             assert_eq!(emit.child_emits[0].child_id, composed.content.child_id);

@@ -1,6 +1,6 @@
 /** 🔎️ Declares the one owner-discovery member its component entry shares with the typed inference API. */
 export const component: "owner-discovery";
-export { discoverBuildOwnerAdmissionFactsV1 } from "../🟨️.d.mts";
+export { discoverBuildOwnerAdmissionFactsV1, discoverBuildOwnerAdmissionFactsUnsplitV1, mergeOwnerAdmissionFactsV1, EMPTY_OWNER_INPUT_EFFECTS_V1 } from "../🟨️.d.mts";
 
 /** 🏷️ The name under which what an owner admission read of the generator contracts travels as `global` rows. */
 export const ADMISSION_GENERATOR_CONTRACTS_FACT_V1: "owner-admission-generator-contracts";

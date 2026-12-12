@@ -40,8 +40,7 @@ const farmFailure=(code,message)=>Object.assign(new Error(message),{code});
  * @param {{root:string;size:number;module?:string;moduleName?:string;launch?:{command:string;arguments:readonly string[];environment:Readonly<Record<string,string>>;implementation:string;text:()=>string}|null;spawn?:typeof nodeSpawn;policy?:typeof WALK_FARM_V1;lease?:{release():void};speed?:number;environment?:Record<string,string>}} options
  */
 export function createWalkFarmV1({root,size,module,moduleName,launch,spawn=nodeSpawn,policy=WALK_FARM_V1,lease,speed=localMachineSpeedFactorV1(),environment}){
- if(launch!=null&&module!==undefined&&moduleName===undefined)throw new Error("A captured walk farm requires a registered deriver name");
- const captured=launch==null?undefined:capturedWalkFarmLaunchV1(launch,{root,...moduleName===undefined?{}:{moduleName}});
+ const captured=launch==null||module!==undefined&&moduleName===undefined?undefined:capturedWalkFarmLaunchV1(launch,{root,...moduleName===undefined?{}:{moduleName}});
  const command=captured===undefined?[process.execPath,CHILD,root,...module===undefined?[]:[module]]:[captured.command,...captured.arguments],marker=policy.marker;
  const children=new Set(),snapshotProcesses=new Set(),queue=[],stats={started:0,answered:0,failed:0,recycled:0,bytes:0,byPid:new Map()};
  let closed=false,sequence=0,failedStarts=0;

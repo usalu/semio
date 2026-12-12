@@ -1,0 +1,9 @@
+# Funded BIM wall crossing overlap
+
+The qy candidate connects the sampled bands, resumable ear cursor and funded scratch rows. A crossing pair samples signed ring orientation incrementally, seeds paged scratch rows, advances the same triangle selection as the warm route, then clips one triangle pair per work unit in the same nested order. Up to three scratch edits remain pending when an award is denied. Both temporary source loans retire before the funded pair row is published. Along-wall cancellation can still close either temporary before it closes the outer contact owner.
+
+The staged House fixture checks the cold crossing area bit-for-bit against the existing warm result and asserts 0.09 square metres. Independent GEOS polygons yield 0.090000000000 in `20261211T025445963Z-5800-9jy3nl`. The current Rust regression covers the straight House crossing. Curved-crossing runtime parity and cancellation during partially filled triangulation still require execution and dedicated fixture coverage.
+
+Descriptor `8d2844eb57b7dd65e027a8f0893da0e1e69d0d73432dc2073b658f8a20096c73` and patch `44cc3b85613b5ae25f69a3f96c8ecf1eddefd15ccc34cbfc9f903dd42ad63127` verified through the repository reader `20261211T025445971Z-5801-k6s6ux`. Read-only apply-check passed `20261211T025445954Z-5799-dgsy5n`; the IFC and wall Rust source parsed in `20261211T025445966Z-5798-iram7l`. The candidate includes zx, the registered IFC/BCF producer that derives inference from its captured source. The OS funded scratch and geometry inputs are live local dependencies of qy.
+
+At the start of this pass the Warden was in warning with 3464 MiB available and 2257 MiB below the target. No Rust compiler, mounted IFC, fresh IFC/BCF pair, Stdio, browser acceptance or native GUI test ran. Whole-wall assembly and use by the mounted writer still remain.

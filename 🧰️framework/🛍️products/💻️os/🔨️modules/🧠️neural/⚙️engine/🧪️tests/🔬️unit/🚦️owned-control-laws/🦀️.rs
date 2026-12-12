@@ -14,12 +14,12 @@ fn dictionary_writer_source_retirement_uses_the_existing_exact_domain_authority(
     use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::RetainedCloneGrant};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🧫️fixtures/🚦️owned-controls.json")).unwrap();let text=fixture["dictionaryText"].as_str().unwrap();let law=&fixture["writerSourceRetirement"];let units=law["maximumUnits"].as_u64().unwrap()as usize;let bytes=law["grantBytes"].as_u64().unwrap()as usize;
     let oracle:serde_json::Value=serde_json::from_str(text).unwrap();let source:Dictionary=semio_framework_pack_json::from_json_str(text,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&source)).unwrap(),oracle);
-    let mut retained=ControlledRetirement::new(source).map_err(|(error,_)|error).unwrap();let mut released=0;let mut turns=0;
+    let mut retained=ControlledRetirement::new(source).map_err(|(error,_)|error).unwrap();let mut released=0;let mut turns=0;let mut bank=semio_framework_value_testing_admission::stocked_bank();
     while !retained.terminal_is_empty() {
         turns+=1;assert!(turns<10000);
         let grant=RetainedCloneGrant {maximum_items:units,maximum_copy_bytes:bytes,maximum_capacity_bytes:retained.next_capacity_byte_demand(bytes).unwrap(),maximum_release_bytes:retained.next_release_byte_demand().unwrap(),maximum_depth:retained.next_depth_demand().unwrap()};
-        assert_eq!(retained.step(RetainedCloneGrant {maximum_items:0,..grant}).unwrap().progress().copied_items,0);
-        let progress=retained.step(grant).unwrap().progress();assert!(progress.copied_items<=units);assert!(progress.copied_bytes<=bytes);assert!(progress.released_bytes<=grant.maximum_release_bytes);released+=progress.released_bytes;
+        assert_eq!(semio_framework_value_testing_admission::controlled_step(&mut bank,&mut retained,RetainedCloneGrant {maximum_items:0,..grant}).result.unwrap().progress().copied_items,0);
+        let progress=semio_framework_value_testing_admission::controlled_step(&mut bank,&mut retained,grant).result.unwrap().progress();assert!(progress.copied_items<=units);assert!(progress.copied_bytes<=bytes);assert!(progress.released_bytes<=grant.maximum_release_bytes);released+=progress.released_bytes;
     }
     assert!(released>0);
 }
@@ -28,10 +28,13 @@ fn original_writer_grant(writer:&semio_framework_pack_json::JsonWriteCursor<Dict
 
 fn close_original_writer(writer:semio_framework_pack_json::JsonWriteCursor<Dictionary>) {
     let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new(writer).map_err(|(error,_)|error).unwrap();
+    let mut bank=semio_framework_value_testing_admission::stocked_bank();
     for _ in 0..250000 {
         if owner.terminal_is_empty(){return;}
         let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:3,maximum_capacity_bytes:owner.next_capacity_byte_demand(3).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-        let (step,born,freed)=semio_os_kernel_neural_engine_model::testkit::observe_ownership(||owner.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(born,freed));
+        let body=grant.maximum_copy_bytes;let mut measured=None;
+        let (poll,_)=semio_framework_value_testing_admission::bank_run(&mut bank,grant,1<<20,|effect|{let (poll,born,freed)=semio_os_kernel_neural_engine_model::testkit::observe_ownership(||owner.step(body,effect));measured=Some((born,freed));poll});
+        let semio_framework_value::RetainedWorkPoll::Complete(turn)=poll else{panic!("funded original writer close stayed pending")};let step=turn.result.unwrap();let (born,freed)=measured.unwrap();assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(born,freed));
     }
     panic!("original writer allocations did not close");
 }

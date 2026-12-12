@@ -63,6 +63,21 @@ test("a lane prunes only the superseded units of an idle lane above the fill thr
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
+test("under pressure a lane near its image capacity drops everything no build uses, oldest first, until it is below the target, and reports the reclaim",async()=>{
+ const {base,root,id,paths,unit}=lane(),now=Date.now(),messages:Array<[string,Record<string,string|number>]>=[];
+ try{
+  for(const ago of[2,3])recordLaneBuildV1(root,id,now-ago*hour);
+  const current=unit("serde","aaaa","lib-serde",hour,now),lone=unit("anyhow","dddd","lib-anyhow",50*hour,now),older=unit("tokio","ffff","lib-tokio",60*hour,now),oldest=unit("syn","gggg","lib-syn",70*hour,now);
+  let used=92;const volume=()=>({capacityBytes:100,usedBytes:used});
+  const planned=await pruneLaneUnitsV1(root,id,{dryRun:true,nowMs:now,volume});expect(planned).toMatchObject({kind:"planned",units:3,kept:1});expect(validate("LaneUnitsPrune")(planned)).toBe(true);
+  const result=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:()=>({release:()=>{used-=12;}}),report:(kind,parameters)=>{messages.push([kind,parameters]);}});
+  expect(result).toMatchObject({kind:"pruned",units:2,kept:2});expect(existsSync(oldest)||existsSync(older)).toBe(false);expect([lone,current].every(existsSync)).toBe(true);
+  expect(messages).toEqual([["laneUnitsReclaimed",expect.objectContaining({lane:id,units:2,fillPercent:92,targetPercent:68,builds:2})]]);
+  expect(policy.pressureFillPercent).toBeGreaterThan(policy.fillPercent);expect(policy.pressureTargetPercent).toBeLessThan(policy.pressureFillPercent);
+  expect(schema.definitions.Messages.const).toHaveProperty("laneUnitsReclaimed");expect(paths.base.length).toBeGreaterThan(0);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
 test("a unit a build touched since it was measured stays, a lane a build holds and a lane with too few recorded builds are left alone",async()=>{
  const {base,root,id,paths,unit}=lane(),now=Date.now(),volume=()=>full;
  try{

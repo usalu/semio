@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("create-shot diff applies")
@@ -66,7 +66,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "create-shot/appends-shot-macro: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "create-shot/appends-shot-macro: committed mutation JSON is not canonical");
 }
@@ -88,7 +88,7 @@ async fn declared_outcome_holds_and_duplicate_shot_id_is_fatal() {
 }
 
 /// 🔺️ The sparse delta this mutation produces is exactly the committed diff — it proves `create-shot` ships the whole shot record in `shots.added` — and that the record's
-/// absent `background`/`cameraId` are OMITTED by serde rather than serialized as null.
+/// absent `background`/`cameraId` are OMITTED by the canonical JSON encoder rather than serialized as null.
 #[semio_framework_async_macros::async_test]
 async fn produces_committed_diff() {
     let outcome = mutation().diff(&before());

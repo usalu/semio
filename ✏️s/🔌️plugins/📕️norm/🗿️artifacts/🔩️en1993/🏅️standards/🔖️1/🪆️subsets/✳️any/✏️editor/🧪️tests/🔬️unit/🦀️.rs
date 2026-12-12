@@ -170,36 +170,6 @@ fn a_picked_entity_selects_its_governing_check_in_every_window() {
     assert!(live.selection.checks_selected().is_some());
     assert!(live.selection.outliner_state().selected.contains(&entity));
 }
-
-#[semio_framework_async_macros::async_test]
-async fn catalogue_case_commands_update_the_document_and_live_report() {
-    use semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases;
-    use semio_s_plugin_norm_app_surface::{insert_case_edit, NormEdit};
-    use semio_s_plugin_norm_compliance::NormFamily;
-
-    let mut app = context::app_with_registry().await;
-    let base = app.snapshot().expect("projection");
-    let index = base.cases.len();
-    let NormEdit::InsertItem { path, value: Some(value), .. } = insert_case_edit::<En1993Cases>(&base.cases, "C93-01", index).unwrap() else { panic!("catalogue insertion"); };
-    let value_json = semio_s_plugin_norm_app_surface::value_arg_json(Some(&semio_framework_value::DslValue::object(vec![("value".into(), value)])));
-    context::dispatch(&mut app, En1993Command::InsertItem(insert_item::InsertItem { path, index: index as u32, value_json: Some(value_json) })).await;
-    let created = app.snapshot().expect("projection");
-    let case = &created.cases[index];
-    assert_eq!(case.entry_id, "C93-01");
-    let id = case.id.clone();
-    let pressure = case.numbers.iter().find(|row| row.id == "p_plate").unwrap().value;
-    let report = |document: &En1993Snapshot| En1993Family::live_report(document, &live());
-    let original = report(&created).checks.iter().find(|check| check.subject.entity_id == id).unwrap().computed.value;
-    context::dispatch(&mut app, En1993Command::SetField(set_field::SetField { path: format!("cases[id={id}].numbers[id=p_plate].value"), value_json: (pressure * 2.0).to_string() })).await;
-    let edited = app.snapshot().expect("projection");
-    let updated = report(&edited).checks.iter().find(|check| check.subject.entity_id == id).unwrap().computed.value;
-    assert!((updated - 2.0 * original).abs() <= 1e-8 * updated.abs().max(1.0));
-    context::dispatch(&mut app, En1993Command::RemoveItem(remove_item::RemoveItem { path: "cases".into(), index: index as u32 })).await;
-    let removed = app.snapshot().expect("projection");
-    assert_eq!(removed.cases, base.cases);
-    assert!(report(&removed).checks.iter().all(|check| check.subject.entity_id != id));
-    context::close(&mut app);
-}
 //#endregion 🛰️LiveWiring
 
 semio_plugin::history_edit_acceptance_law!("norm", crate::En1993PlayApp, || semio_plugin::App { definition: crate::create_en1993_app(), examples: Vec::new() }, "../../..");

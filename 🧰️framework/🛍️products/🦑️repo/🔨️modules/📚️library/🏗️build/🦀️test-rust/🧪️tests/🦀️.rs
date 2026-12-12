@@ -57,12 +57,6 @@ fn standalone_verdicts_require_the_requested_harness() {
                     "ok"
                 };
                 assert_eq!(observed, expected, "{}", row["id"]);
-                if let Some(rows) = row.get("unmatched") {
-                    let index = row["parts"].as_array().unwrap().iter().position(|other| other == part).unwrap();
-                    let mut want: Vec<_> = strings(&rows[index]).collect();
-                    want.sort_unstable();
-                    assert_eq!(evidence.unmatched(), want, "{}", row["id"]);
-                }
             }
         }
     }
@@ -101,55 +95,4 @@ fn merge_material_matches_the_environment_vectors() {
         let shared = material("left").zip(material("right")).is_some_and(|(left, right)| left == right);
         assert_eq!(shared, row["share"], "{}", row["name"]);
     }
-}
-
-fn rows(corpus: &Value, key: &str) -> Vec<Value> {
-    corpus[key].as_array().unwrap().clone()
-}
-
-#[test]
-fn resolutions_match_the_shared_vectors() {
-    let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    for row in rows(&corpus, "resolutions") {
-        let workspace: Vec<Package> = row["packages"].as_array().unwrap().iter().map(|package| Package {
-            name: package["package"].as_str().unwrap().to_owned(),
-            lib: package["lib"].as_str().unwrap().to_owned(),
-            tests: strings(&package["tests"]).map(str::to_owned).collect(),
-            directory: package["directory"].as_str().map(str::to_owned),
-        }).collect();
-        let lines: Vec<String> = strings(&row["listing"]).map(str::to_owned).collect();
-        let answer = resolve(row["query"].as_str().unwrap(), &listing(&lines, &workspace), &workspace);
-        match (&answer, row.get("expected"), row.get("error")) {
-            (Ok(paths), Some(expected), _) => assert_eq!(&json!(paths), expected, "{}", row["id"]),
-            (Err(refusal), _, Some(error)) => assert_eq!(&json!(refusal.key()), error, "{}", row["id"]),
-            _ => panic!("{} {answer:?}", row["id"]),
-        }
-    }
-}
-
-#[test]
-fn declarations_and_file_workspaces_match_the_shared_vectors() {
-    let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    let reader = |manifests: &Value| {
-        let manifests = manifests.clone();
-        move |directory: &str| manifests[directory].as_str().map(str::to_owned)
-    };
-    for row in rows(&corpus, "declarations") {
-        let found: Vec<Value> = declared_crates(row["root"].as_str().unwrap(), &reader(&row["manifests"])).into_iter().map(|(name, workspace)| json!({"name": name, "workspace": workspace})).collect();
-        assert_eq!(json!(found), row["expected"], "{}", row["id"]);
-    }
-    for row in rows(&corpus, "fileWorkspaces") {
-        let read = reader(&row["manifests"]);
-        let declared = declared_crates(&read("").unwrap_or_default(), &read);
-        assert_eq!(json!(file_workspace(row["file"].as_str().unwrap(), &read, &declared)), row["expected"], "{}", row["id"]);
-    }
-}
-
-#[test]
-fn the_listing_run_builds_only_the_owners_of_files() {
-    let workspace = vec![Package { name: "semio-kernel".into(), lib: "semio_kernel".into(), tests: vec![], directory: Some("/w/kernel".into()) }];
-    let mut expected = CARGO.prefix.clone();
-    expected.extend(["test", "-p", "semio-kernel", "--tests", "--no-fail-fast", "--", "--list"].map(str::to_owned));
-    assert_eq!(list_arguments(&["/w/kernel/src/pump.rs"], &workspace), expected);
-    assert!(list_arguments(&["splits_at_limit"], &workspace).contains(&"--workspace".to_owned()));
 }

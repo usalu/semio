@@ -1,0 +1,6 @@
+[
+ {"name":"complete identity","source":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","binary":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","observation":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","valid":true},
+ {"name":"different compiler","source":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","binary":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","observation":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","valid":true},
+ {"name":"missing source","source":"","binary":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","observation":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","valid":false},
+ {"name":"upper case digest","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","binary":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","observation":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","valid":false}
+]

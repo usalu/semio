@@ -63,7 +63,9 @@ fn a_request_that_waits_for_memory_no_release_can_give_is_refused_once_waiting_c
     let started = Instant::now();
     let mut sample = || Some(Sample { host: host(&gate, &fixture, row["roomMegabytes"].as_u64().unwrap(), clock()), swapped_out_megabytes: None });
     let result = wait_owned(&root.0, &prepared, &gate, Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &clock, warden: &|| Ok(None), cancelled: &|| false, progress: &mut |_| {}, deadline: Some(started + Duration::from_secs(10)) });
-    let Err(Error::Refused(text)) = result else { panic!("an unreachable request must be refused, not wait: {:?}", result.map(|_| ())) };
+    let Err(Error::Unreachable { text, requested_megabytes, grantable_megabytes }) = result else { panic!("an unreachable request must be refused, not wait: {:?}", result.map(|_| ())) };
+    assert_eq!(requested_megabytes, 2112, "the typed refusal carries the least need");
+    assert!(grantable_megabytes < requested_megabytes, "the typed refusal carries what the host could grant");
     assert!(started.elapsed() >= Duration::from_millis(150), "the refusal waits the authored unreachable time");
     let (english, german) = text.split_once(" / ").unwrap();
     assert!(english.contains("even if every run of ours ended") && english.contains("cargo needs at least 2112 MB"), "{english}");

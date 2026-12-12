@@ -1,0 +1,79 @@
+
+#[test]
+fn planned_wall_product_matches_warm_events_and_quantities() {
+    use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_wall_geometry::standards::v1::subsets::any::io::export::ifc::context::{Export, StoreyRef};
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallShape;
+    use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::{wall, wall_from_plan};
+    use semio_s_artifact_stdio_contract::part21::Part21Header;
+    let model = house();
+    let inferred = ModelInference::infer(&model).expect("House inference");
+    let id = "w-free";
+    let row = &model.walls[id];
+    let layout = &inferred.wall_layout[id];
+    let quantity = inferred.quantities.elements.get(id).expect("warm wall quantity");
+    assert!(layout.joins.is_empty() && layout.top_profile.is_empty() && layout.base_profile.is_empty());
+    let shape = WallShape { thickness: layout.thickness, length: layout.length, offset_left: layout.offset_left, offset_right: layout.offset_right, plan: None, has_joins: false };
+    let storey = StoreyRef { ifc: 0, placement: 0, elevation: 0.0 };
+    for schema in [Schema::Ifc2x3, Schema::Ifc4] {
+        let mut warm = Export::new(schema, &model, &inferred);
+        let mut cold = Export::new(schema, &model, &inferred);
+        warm.storeys.insert(row.storey.clone(), storey);
+        cold.storeys.insert(row.storey.clone(), storey);
+        assert_eq!(wall(&mut warm, id, row), Some(wall_from_plan(&mut cold, id, row, &shape, layout.base_z, layout.height, quantity).expect("planned wall")));
+        assert_eq!(warm.links.elements, cold.links.elements);
+        assert_eq!(warm.links.contained, cold.links.contained);
+        assert_eq!(warm.links.typed, cold.links.typed);
+        assert_eq!(warm.links.materials, cold.links.materials);
+        assert_eq!(format!("{:?}", warm.links.quantities), format!("{:?}", cold.links.quantities));
+        assert_eq!(warm.ifc.finish(Part21Header::iso_10303_21_minimum()), cold.ifc.finish(Part21Header::iso_10303_21_minimum()));
+        let mut attached = row.clone();
+        attached.base_slab = Some("not-in-model".into());
+        let mut refused = Export::new(schema, &model, &inferred);
+        refused.storeys.insert(row.storey.clone(), storey);
+        assert!(wall_from_plan(&mut refused, id, &attached, &shape, layout.base_z, layout.height, quantity).is_err());
+        assert!(refused.links.elements.is_empty() && refused.links.quantities.is_empty());
+        let untouched = Export::new(schema, &model, &inferred);
+        assert_eq!(refused.ifc.finish(Part21Header::iso_10303_21_minimum()), untouched.ifc.finish(Part21Header::iso_10303_21_minimum()));
+    }
+}
+
+#[test]
+fn planned_house_wall_products_match_warm_curved_and_joined_events() {
+    use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_wall_geometry::standards::v1::subsets::any::io::export::ifc::context::{Export, StoreyRef};
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::{joins, storey_bands, WallPlan, WallShape};
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, TopConstraint};
+    use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::{wall, wall_from_plan};
+    use semio_s_artifact_stdio_contract::part21::Part21Header;
+    let model = house();
+    let inferred = ModelInference::infer(&model).expect("House inference");
+    let mut saw_joined = false;
+    let mut saw_curved = false;
+    for (id, row) in &model.walls {
+        let Some(layout) = inferred.wall_layout.get(id) else { continue };
+        let Some(quantity) = inferred.quantities.elements.get(id) else { continue };
+        if row.base_slab.is_some() || matches!(row.top, TopConstraint::Roof { .. } | TopConstraint::Slab { .. } | TopConstraint::Ceiling { .. }) || !layout.top_profile.is_empty() || !layout.base_profile.is_empty() { continue; }
+        let bands = storey_bands(&model, &row.storey);
+        let Some(band) = bands.get(id) else { continue };
+        let joined = joins::join(&bands, id).expect("House wall join");
+        let outline = joins::footprint(band, joined.start, joined.end).expect("House wall footprint");
+        let shape = WallShape { thickness: layout.thickness, length: layout.length, offset_left: layout.offset_left, offset_right: layout.offset_right, plan: Some(WallPlan { left: outline.left, right: outline.right, outline: outline.outline, area: layout.footprint_area }), has_joins: !layout.joins.is_empty() };
+        saw_joined |= shape.has_joins;
+        saw_curved |= matches!(row.axis, Axis::Arc { .. });
+        for schema in [Schema::Ifc2x3, Schema::Ifc4] {
+            let storey = StoreyRef { ifc: 0, placement: 0, elevation: 0.0 };
+            let mut warm = Export::new(schema, &model, &inferred);
+            let mut cold = Export::new(schema, &model, &inferred);
+            warm.storeys.insert(row.storey.clone(), storey);
+            cold.storeys.insert(row.storey.clone(), storey);
+            assert_eq!(wall(&mut warm, id, row), Some(wall_from_plan(&mut cold, id, row, &shape, layout.base_z, layout.height, quantity).expect("planned wall")), "wall {id}");
+            assert_eq!(format!("{:?}", warm.links.quantities), format!("{:?}", cold.links.quantities), "wall {id}");
+            assert_eq!(warm.links.elements, cold.links.elements, "wall {id}");
+            assert_eq!(warm.ifc.finish(Part21Header::iso_10303_21_minimum()), cold.ifc.finish(Part21Header::iso_10303_21_minimum()), "wall {id}");
+        }
+    }
+    assert!(saw_joined && saw_curved, "the fixture must cover joined and curved walls");
+}

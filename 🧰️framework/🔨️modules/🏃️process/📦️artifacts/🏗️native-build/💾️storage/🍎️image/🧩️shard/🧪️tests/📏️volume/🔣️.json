@@ -1,13 +1,112 @@
 {
  "$comment": "Volumes of the fleet (bytes as the filesystem reports them) and the free bytes the host has on each; every expected value is the answer of the independent Python oracle in the test, not of the TypeScript code.",
- "rule": {"enabled": true, "headroomPercent": 25, "roots": [{"prefix": "u/l", "pattern": "^[a-z0-9]{1,12}$", "needBytes": 8589934592}]},
+ "rule": {
+  "enabled": true,
+  "headroomPercent": 25,
+  "roots": [
+   {
+    "prefix": "u/l",
+    "pattern": "^[a-z0-9]{1,12}$",
+    "needBytes": 8589934592
+   }
+  ]
+ },
  "cases": [
-  {"name": "g1-m03 256 GB mac mini", "volumeBytes": 245107195904, "hostFreeBytes": 21666357248},
-  {"name": "g1-m03 after the images shrank", "volumeBytes": 245107195904, "hostFreeBytes": 96636764160},
-  {"name": "512 GB", "volumeBytes": 494384795648, "hostFreeBytes": 60129542144},
-  {"name": "512 GB with room", "volumeBytes": 494384795648, "hostFreeBytes": 200000000000},
-  {"name": "1 TB", "volumeBytes": 999653638144, "hostFreeBytes": 30000000000},
-  {"name": "1 TB with room", "volumeBytes": 999653638144, "hostFreeBytes": 500000000000},
-  {"name": "a tiny 64 GB volume", "volumeBytes": 64000000000, "hostFreeBytes": 30000000000}
+  {
+   "name": "g1-m03 256 GB mac mini",
+   "volumeBytes": 245107195904,
+   "hostFreeBytes": 21666357248
+  },
+  {
+   "name": "g1-m03 after the images shrank",
+   "volumeBytes": 245107195904,
+   "hostFreeBytes": 96636764160
+  },
+  {
+   "name": "512 GB",
+   "volumeBytes": 494384795648,
+   "hostFreeBytes": 60129542144
+  },
+  {
+   "name": "512 GB with room",
+   "volumeBytes": 494384795648,
+   "hostFreeBytes": 200000000000
+  },
+  {
+   "name": "1 TB",
+   "volumeBytes": 999653638144,
+   "hostFreeBytes": 30000000000
+  },
+  {
+   "name": "1 TB with room",
+   "volumeBytes": 999653638144,
+   "hostFreeBytes": 500000000000
+  },
+  {
+   "name": "a tiny 64 GB volume",
+   "volumeBytes": 64000000000,
+   "hostFreeBytes": 30000000000
+  }
+ ],
+ "swap": [
+  {
+   "name": "g1-m16 16 GB RAM, 245 GiB volume, images 100 GiB, disk full",
+   "volumeBytes": 245107195904,
+   "ramBytes": 17179869184,
+   "allocatedBytes": 107374182400,
+   "hostFreeBytes": 536870912,
+   "expected": {
+    "swapBytes": 34359738368,
+    "budgetBytes": 75938499788,
+    "nowBytes": 49040595354
+   }
+  },
+  {
+   "name": "g1-m16 with room",
+   "volumeBytes": 245107195904,
+   "ramBytes": 17179869184,
+   "allocatedBytes": 42949672960,
+   "hostFreeBytes": 161061273600,
+   "expected": {
+    "swapBytes": 34359738368,
+    "budgetBytes": 75938499788,
+    "nowBytes": 75938499788
+   }
+  },
+  {
+   "name": "512 GB 32 GB RAM",
+   "volumeBytes": 494384795648,
+   "ramBytes": 34359738368,
+   "allocatedBytes": 64424509440,
+   "hostFreeBytes": 200000000000,
+   "expected": {
+    "swapBytes": 68719476736,
+    "budgetBytes": 137438953472,
+    "nowBytes": 137438953472
+   }
+  },
+  {
+   "name": "memory not known",
+   "volumeBytes": 245107195904,
+   "allocatedBytes": 107374182400,
+   "hostFreeBytes": 536870912,
+   "expected": {
+    "swapBytes": 0,
+    "budgetBytes": 110298238156,
+    "nowBytes": 83400333722
+   }
+  },
+  {
+   "name": "huge memory is bounded by the maximum",
+   "volumeBytes": 999653638144,
+   "ramBytes": 549755813888,
+   "allocatedBytes": 0,
+   "hostFreeBytes": 966367641600,
+   "expected": {
+    "swapBytes": 68719476736,
+    "budgetBytes": 137438953472,
+    "nowBytes": 137438953472
+   }
+  }
  ]
 }

@@ -53,8 +53,4 @@ pub const FLEX_NODE_CREDITS: usize = 4_096;
 
 /// 🔲️ Track credits of one grid sizing step: the explicit columns (at most [`ui_contract::UI_GRID_TRACKS`]) plus every implicit or explicit row a full node table can fill.
 pub const FLEX_TRACK_CREDITS: usize = FLEX_NODE_CREDITS + ui_contract::UI_GRID_TRACKS;
-
-#[cfg(test)]
-#[path = "../../../🧪️tests/🔬️targets-wgpu-flex-unit/🦀️.rs"]
-mod tests;
 // #endregion flex

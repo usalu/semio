@@ -1,0 +1,359 @@
+//! 📐️ Icon render request model: the authored request fields, the camera pose, the environment and the preview/export world scene both hosts build from them.
+
+use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
+use serde::Deserialize;
+use serde_json::json;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IconRenderCameraFields {
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    #[serde(default = "icon_render_default_zoom")]
+    pub zoom: f64,
+    #[serde(default)]
+    pub fov: Option<f64>,
+    #[serde(default)]
+    pub up: Option<[f64; 3]>,
+    #[serde(default)]
+    pub projection: IconRenderProjection,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum IconRenderProjection {
+    #[default]
+    Perspective,
+    Orthographic,
+}
+
+#[derive(Deserialize)]
+pub struct IconRenderFitFields {
+    pub enabled: bool,
+    #[serde(default)]
+    pub padding: Option<f64>,
+}
+
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct IconRenderLightsFields {
+    #[serde(default)]
+    pub ambient_intensity: f64,
+    #[serde(default)]
+    pub ambient_color: Option<String>,
+    #[serde(default)]
+    pub sun_azimuth: f64,
+    #[serde(default)]
+    pub sun_elevation: f64,
+    #[serde(default)]
+    pub sun_intensity: f64,
+    #[serde(default)]
+    pub sun_color: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IconRenderMaterialFields {
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub metalness: Option<f64>,
+    #[serde(default)]
+    pub roughness: Option<f64>,
+    #[serde(default)]
+    pub emissive: Option<String>,
+    #[serde(default)]
+    pub emissive_intensity: Option<f64>,
+    #[serde(default)]
+    pub stroke: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct IconRenderDrawingFields {
+    pub background: bool,
+    pub fill: bool,
+    pub fill_color: Option<String>,
+    pub fill_opacity: f32,
+    pub visible_lines: bool,
+    pub hidden_lines: bool,
+    pub visible_color: Option<String>,
+    pub hidden_color: Option<String>,
+    pub visible_width: f32,
+    pub hidden_width: f32,
+    pub line_easing: f32,
+    pub merge_lines: bool,
+}
+
+impl Default for IconRenderDrawingFields {
+    fn default() -> Self {
+        Self {
+            background: true,
+            fill: true,
+            fill_color: None,
+            fill_opacity: 1.0,
+            visible_lines: true,
+            hidden_lines: false,
+            visible_color: None,
+            hidden_color: None,
+            visible_width: 1.0,
+            hidden_width: 1.0,
+            line_easing: 0.0,
+            merge_lines: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum IconRenderFormat {
+    #[serde(rename = "svg")]
+    Svg,
+    #[serde(rename = "png")]
+    Png,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IconRenderRequestFields {
+    pub asset_url: String,
+    #[serde(default)]
+    pub transform: Option<IconRenderTransformFields>,
+    pub format: IconRenderFormat,
+    pub camera: IconRenderCameraFields,
+    #[serde(default)]
+    pub fit: Option<IconRenderFitFields>,
+    #[serde(default)]
+    pub lights: Option<IconRenderLightsFields>,
+    pub width: f64,
+    pub height: f64,
+    #[serde(default)]
+    pub shape: Option<String>,
+    #[serde(default)]
+    pub background: Option<String>,
+    #[serde(default)]
+    pub shadow_enabled: Option<bool>,
+    #[serde(default)]
+    pub drawing: Option<IconRenderDrawingFields>,
+    #[serde(default)]
+    pub material: Option<IconRenderMaterialFields>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+pub struct IconRenderTransformFields {
+    pub position: [f32; 3],
+    pub rotation: [f32; 4],
+    pub scale: [f32; 3],
+}
+
+impl Default for IconRenderTransformFields {
+    fn default() -> Self { Self { position: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] } }
+}
+
+pub fn icon_render_model(request: &IconRenderRequestFields) -> ui_scene::math::Mat4 {
+    let transform = request.transform.unwrap_or_default();
+    ui_scene::math::Instance3d::model_from_trs(transform.position, transform.rotation, transform.scale)
+}
+
+pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f32; 3], [f32; 3])) -> ([f32; 3], [f32; 3]) {
+    use ui_scene::math::Mat4Math;
+    let model = icon_render_model(request);
+    let mut minimum = [f32::INFINITY; 3];
+    let mut maximum = [f32::NEG_INFINITY; 3];
+    for corner in 0..8 {
+        let point = [0, 1, 2].map(|axis| if corner & (1 << axis) == 0 { bounds.0[axis] } else { bounds.1[axis] });
+        let point = model.transform_point_m(ui_scene::math::Vec3 { x: point[0], y: point[1], z: point[2] });
+        for (axis, value) in [point.x, point.y, point.z].into_iter().enumerate() {
+            minimum[axis] = minimum[axis].min(value);
+            maximum[axis] = maximum[axis].max(value);
+        }
+    }
+    (minimum, maximum)
+}
+
+pub fn icon_render_default_zoom() -> f64 {
+    1.0
+}
+
+pub struct IconRenderCameraPose {
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    pub up: [f64; 3],
+    pub zoom: f64,
+    pub fov: f64,
+    pub parallel: bool,
+}
+
+impl IconRenderCameraPose {
+    pub fn effective_fov(&self) -> f64 {
+        (2.0 * ((self.fov.to_radians() * 0.5).tan() / self.zoom).atan()).to_degrees()
+    }
+}
+
+pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds: Option<([f32; 3], [f32; 3])>) -> IconRenderCameraPose {
+    let camera = &request.camera;
+    let up = camera.up.unwrap_or([0.0, 0.0, 1.0]);
+    let up_length = up.iter().map(|value| value.powi(2)).sum::<f64>().sqrt();
+    let up = if up_length > 0.0 { up.map(|value| value / up_length) } else { [0.0, 1.0, 0.0] };
+    let direction = [0, 1, 2].map(|axis| camera.position[axis] - camera.target[axis]);
+    let length = direction.iter().map(|value| value.powi(2)).sum::<f64>().sqrt();
+    let unit_direction = if length > 0.0 { direction.map(|value| value / length) } else { [0.0; 3] };
+    let right_squared: f64 = (0..3).map(|axis| {
+        let next = (axis + 1) % 3;
+        let last = (axis + 2) % 3;
+        (up[next] * unit_direction[last] - up[last] * unit_direction[next]).powi(2)
+    }).sum();
+    let up = if right_squared > 1e-8 { up } else if up[2].abs() > 0.5 { [0.0, 1.0, 0.0] } else { [0.0, 0.0, 1.0] };
+    let mut pose = IconRenderCameraPose {
+        position: camera.position,
+        target: camera.target,
+        up,
+        zoom: camera.zoom,
+        fov: camera.fov.unwrap_or(50.0),
+        parallel: camera.projection == IconRenderProjection::Orthographic,
+    };
+    let Some((fit, subject_bounds)) = request.fit.as_ref().filter(|fit| fit.enabled).zip(subject_bounds) else { return pose };
+    let (minimum, maximum) = icon_render_subject_bounds(request, subject_bounds);
+    let radius = (0..3).map(|axis| (f64::from(maximum[axis]) - f64::from(minimum[axis])).powi(2)).sum::<f64>().sqrt() * 0.5;
+    if !radius.is_finite() || radius <= 0.0 {
+        return pose;
+    }
+    let padding = fit.padding.unwrap_or(1.25).max(1.0);
+    let direction = if length > 1e-6 {
+        unit_direction
+    } else {
+        [1.0, -1.0, 0.85].map(|value| value / (2.0 + 0.85_f64.powi(2)).sqrt())
+    };
+    let distance = if pose.parallel {
+        pose.zoom = (request.width.min(request.height) * 0.5 / (radius * padding).max(0.5)).max(1e-3);
+        length.max(radius + 0.1)
+    } else {
+        let vertical = pose.effective_fov().to_radians() * 0.5;
+        let horizontal = (vertical.tan() * (request.width / request.height)).atan();
+        (radius.max(1e-4) / vertical.min(horizontal).sin() * padding).max(radius + 0.1)
+    };
+    pose.target = [0, 1, 2].map(|axis| (f64::from(minimum[axis]) + f64::from(maximum[axis])) * 0.5);
+    pose.position = [0, 1, 2].map(|axis| pose.target[axis] + direction[axis] * distance);
+    pose
+}
+
+pub fn icon_render_camera_json(request: &IconRenderRequestFields, subject_bounds: Option<([f32; 3], [f32; 3])>, preview_scale: f64) -> String {
+    let pose = icon_render_camera_pose(request, subject_bounds);
+    let effective_fov = if pose.parallel { pose.fov } else { pose.effective_fov() };
+    let mode = if pose.parallel { json!({ "kind": "orthographic" }) } else { json!({ "kind": "threePoint", "fov": effective_fov }) };
+    json!({
+        "position": pose.position,
+        "target": pose.target,
+        "up": pose.up,
+        "fov": effective_fov,
+        "zoom": if pose.parallel { pose.zoom * preview_scale } else { 1.0 },
+        "projection": { "mode": mode, "orientation": { "type": "free" } },
+        "projectionFrame": "preserveCamera",
+    })
+    .to_string()
+}
+
+pub fn icon_render_environment_json(request: &IconRenderRequestFields) -> String {
+    let lights = request.lights.clone().unwrap_or_default();
+    let mut value = json!({
+        "ambient": { "intensity": lights.ambient_intensity, "color": lights.ambient_color },
+        "sun": {
+            "enabled": true,
+            "azimuth": lights.sun_azimuth,
+            "elevation": lights.sun_elevation,
+            "intensity": lights.sun_intensity,
+            "color": lights.sun_color,
+        },
+        "shadow": { "enabled": request.shadow_enabled.unwrap_or(false) },
+    });
+    if let Some(object) = value.as_object_mut() {
+        let material = request.material.as_ref();
+        object.insert(
+            "material".into(),
+            json!({
+                "color": material.map(|material| material.color.as_deref().unwrap_or("#9aa0ab")),
+                "metalness": material.and_then(|material| material.metalness),
+                "roughness": material.and_then(|material| material.roughness),
+                "emissive": material.and_then(|material| material.emissive.as_deref()),
+                "emissiveIntensity": material.and_then(|material| material.emissive_intensity),
+                "stroke": material.and_then(|material| material.stroke.as_deref()).unwrap_or("#000000"),
+            }),
+        );
+        if let Some(background) = &request.background {
+            object.insert("background".into(), json!(background));
+        }
+    }
+    value.to_string()
+}
+
+pub fn icon_render_shadow_profile(request: &IconRenderRequestFields) -> infinite_world::world::World3dShadowProfile {
+    if matches!(request.format, IconRenderFormat::Svg) {
+        infinite_world::world::World3dShadowProfile::IconSvg
+    } else if request.material.is_some() {
+        infinite_world::world::World3dShadowProfile::IconPng
+    } else {
+        infinite_world::world::World3dShadowProfile::Unshadowed
+    }
+}
+
+/// 🎬️ Shared preview and export scene construction at the requested camera scale.
+pub fn icon_render_world_scene(request: &IconRenderRequestFields, asset_url: &str, mesh_id: &str, subject_bounds: Option<([f32; 3], [f32; 3])>, preview_scale: f64) -> semio_ui_declaration::ui::World3dScene {
+    let transform = request.transform.unwrap_or_default();
+    let instances_json = json!([{
+        "id": "icon-render-subject",
+        "meshId": mesh_id,
+        "position": transform.position,
+        "rotation": transform.rotation,
+        "scale": transform.scale,
+    }])
+    .to_string();
+    let mut synthetic_world = semio_plugin::world3d_scene(
+        icon_render_camera_json(request, subject_bounds, preview_scale),
+        semio_plugin::world3d_meshes_json_from_urls(std::slice::from_ref(&asset_url.to_string())),
+        instances_json,
+        semio_plugin::default_world3d_selection(),
+        &semio_plugin::WorldSunConfig::default(),
+    );
+    synthetic_world.environment_json = Some(icon_render_environment_json(request));
+    synthetic_world.presentation_json = Some(json!({ "showGrid": false, "showGizmo": false, "interactive": false, "viewportMask": if request.shape.as_deref() == Some("ellipse") { "ellipse" } else { "rectangle" }, "clear": "transparent", "sourceAspect": request.width.max(1.0) / request.height.max(1.0) }).to_string());
+
+    synthetic_world
+}
+
+/// 📤️ Wraps the shared Icon request scene in the exact component envelope consumed by World3d.
+pub fn icon_render_world_component_scene(
+    request: &IconRenderRequestFields,
+    asset_url: &str,
+    mesh_id: &str,
+    subject_bounds: Option<([f32; 3], [f32; 3])>,
+    preview_scale: f64,
+    host_id: String,
+    surface_id: String,
+    controller_id: String,
+) -> UiComponentSceneNode {
+    UiComponentSceneNode {
+        presence: UiPresence::default(),
+        host_id,
+        surface_id,
+        controller_id,
+        component_kind: SurfaceKind::World3d,
+        pane_id: None,
+        binding_id: None,
+        canvas_2d: None,
+        world_3d: Some(icon_render_world_scene(request, asset_url, mesh_id, subject_bounds, preview_scale)),
+        node_graph: None,
+        text_editor: None,
+        table: None,
+        paint_2d: None,
+        virtual_file_system: None,
+        tiled_map: None,
+        board2d: None,
+        icon_render: None,
+        ink_canvas: None,
+        graph_timeline: None,
+        diff_view: None,
+        event_feed: None,
+        block_list: None,
+        menu: None,
+    }
+}

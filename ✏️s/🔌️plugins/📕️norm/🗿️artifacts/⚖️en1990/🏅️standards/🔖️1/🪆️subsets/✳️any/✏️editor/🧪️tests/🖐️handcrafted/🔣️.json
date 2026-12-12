@@ -4,7 +4,6 @@
     { "id": "reliability", "windows": ["reliability", "properties", "diagrams", "checks", "viewport", "outliner"], "signature": ["reliability"] },
     { "id": "fatigue", "windows": ["fatigue", "properties", "outliner", "diagrams", "viewport", "checks"], "signature": ["fatigue"] }
   ],
-  "matrixBudget": { "maximumNodes": 128, "additionalVariables": 8, "example": "high-consequence-office", "actions": ["Q-office", "Q-partition", "Q-snow"] },
   "signatureBodies": {
     "actions": "norm.en1990.play.actions",
     "combination-matrix": "norm.en1990.play.combination-matrix",

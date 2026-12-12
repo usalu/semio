@@ -6,7 +6,7 @@ use std::mem::size_of;
 #[cfg(test)]
 #[path = "🧪️.rs"]
 mod tests;
-pub(super) trait IfcSourceIds {
+pub trait IfcSourceIds {
     fn source_len(&self) -> usize;
     fn source_id(&self, row: usize) -> Result<u64, ValueError>;
 }
@@ -34,12 +34,12 @@ struct State {
 }
 semio_framework_value::artifact_retire_leaf!(Row, State);
 #[derive(Default, semio_framework_value::RetireOwned)]
-pub(super) struct IfcSourceIndex {
+pub struct IfcSourceIndex {
     rows: Vec<Row>,
     state: State,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum IdMatch {
+pub enum IdMatch {
     Missing,
     Unique(usize),
     Ambiguous,
@@ -48,10 +48,10 @@ fn invalid(message: &'static str) -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, message)
 }
 impl IfcSourceIndex {
-    pub(super) fn demands<S: IfcSourceIds>(&self, snapshot: &S) -> Result<RetirementDemand, ValueError> {
+    pub fn demands<S: IfcSourceIds>(&self, snapshot: &S) -> Result<RetirementDemand, ValueError> {
         self.demands_len(snapshot.source_len())
     }
-    pub(super) fn demands_len(&self, length: usize) -> Result<RetirementDemand, ValueError> {
+    pub fn demands_len(&self, length: usize) -> Result<RetirementDemand, ValueError> {
         let grow = self.state.binding.is_some() && self.state.phase == 0 && self.rows.len() < length && self.rows.len() == self.rows.capacity();
         let capacity = if grow { self.rows.capacity().checked_mul(2).unwrap_or(usize::MAX).max(8).min(length) } else { 0 };
         let bytes = capacity.checked_mul(size_of::<Row>()).ok_or_else(|| invalid("IFC source index capacity overflow"))?;
@@ -63,7 +63,7 @@ impl IfcSourceIndex {
             ..Default::default()
         })
     }
-    pub(super) fn advance<S: IfcSourceIds>(&mut self, snapshot: &S, revision: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn advance<S: IfcSourceIds>(&mut self, snapshot: &S, revision: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() {
             return Err(ValueError::literal(ValueRefusalKind::Canceled, "IFC original source index cancelled").into());
         }
@@ -137,13 +137,13 @@ impl IfcSourceIndex {
         cx.consume_fuel(1);
         Ok(self.state.done)
     }
-    pub(super) fn identity<S: IfcSourceIds>(&self, snapshot: &S, revision: u64) -> Result<(usize, usize), ValueError> {
+    pub fn identity<S: IfcSourceIds>(&self, snapshot: &S, revision: u64) -> Result<(usize, usize), ValueError> {
         if !self.state.done || self.state.binding != Some((snapshot as *const S as usize, revision)) {
             return Err(invalid("IFC source index has no completed original source"));
         }
         Ok((self.rows.as_ptr() as usize, self.rows.len()))
     }
-    pub(super) fn find(&self, id: u64) -> IdMatch {
+    pub fn find(&self, id: u64) -> IdMatch {
         let Ok(index) = self.rows.binary_search_by_key(&id, |row| row.id) else {
             return IdMatch::Missing;
         };

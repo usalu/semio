@@ -1,0 +1,97 @@
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct FlatCutSource {
+    lease: (usize, u16, u64),
+    operation: semio_framework_job::OperationId,
+    generation: semio_framework_job::Generation,
+    parent: usize,
+    revision: [u8; 32],
+}
+
+fn flat_cut_source(
+    read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+    revision: [u8; 32],
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> Result<FlatCutSource, semio_os_kernel::InferenceWorkFailure> {
+    use semio_framework_value::ValueError;
+    if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+    let generation = cx.generation();
+    if !read.commit_authority_matches(generation.0, revision) {
+        return Err(ValueError::invariant("original flat cut revision changed").into());
+    }
+    Ok(FlatCutSource {
+        lease: read.lease_identity().ok_or_else(|| ValueError::invariant("original flat cut requires an issued read"))?,
+        operation: cx.operation(), generation, parent: cx.original_source_parent()?.source_identity()?, revision,
+    })
+}
+
+/// ✂️ Checks a cut and its siblings against the original flat wall under an issued source.
+pub struct OriginalFlatOpeningCut {
+    source: FlatCutSource,
+    opening: usize,
+    next_sibling: usize,
+    cut: Option<OpeningCut>,
+}
+
+impl OriginalFlatOpeningCut {
+    /// 📥️ Receives the issued opening, its exact host shape and the resolved flat host height.
+    pub fn new(
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        revision: [u8; 32],
+        opening_ordinal: usize,
+        host_ordinal: usize,
+        shapes: &OriginalWallShapes,
+        height: f64,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<Self>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        let source = flat_cut_source(read, revision, cx)?;
+        let snapshot = read.try_get().ok_or_else(|| ValueError::invariant("original flat cut read retired"))?;
+        let (_, opening) = snapshot.openings.get_index(opening_ordinal).ok_or_else(|| ValueError::invariant("original flat cut opening missing"))?;
+        let (host_id, wall) = snapshot.walls.get_index(host_ordinal).ok_or_else(|| ValueError::invariant("original flat cut host missing"))?;
+        if host_id != &opening.host || wall.base_slab.is_some()
+            || matches!(wall.top, TopConstraint::Roof { .. } | TopConstraint::Slab { .. } | TopConstraint::Ceiling { .. })
+        {
+            return Err(ValueError::invariant("original cut requires its exact flat wall").into());
+        }
+        let shape = shapes.get(read, host_ordinal).ok_or_else(|| ValueError::invariant("original flat cut shape not published"))?;
+        if !cx.charge_retained_item(Self::retirement_demand().copy_bytes, 0, 0)? { return Ok(None); }
+        let cut = shape.and_then(|shape| {
+            let frame = cut_rect(snapshot, opening);
+            if !frame.size.type_found || frame.size.width <= LENGTH_EPS || frame.size.height <= LENGTH_EPS || shape.length <= LENGTH_EPS {
+                return None;
+            }
+            let trim = shape_face_ends(&shape, &wall.axis).map_or((0.0, shape.length), |ends| ends.full_thickness());
+            wall_cut_checks(&frame.cut, shape.length, height, trim).into_iter().all(|failed| !failed).then_some(frame.cut)
+        });
+        Ok(Some(Self { source, opening: opening_ordinal, next_sibling: 0, cut }))
+    }
+
+    /// ⏱️ Examines one sibling or returns a completed valid cut or omission.
+    pub fn step_for(
+        &mut self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        opening_ordinal: usize,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<Option<OpeningCut>>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if opening_ordinal != self.opening || flat_cut_source(read, self.source.revision, cx)? != self.source {
+            return Err(ValueError::invariant("original flat cut source changed").into());
+        }
+        let Some(cut) = self.cut else { return Ok(Some(None)); };
+        let snapshot = read.try_get().ok_or_else(|| ValueError::invariant("original flat cut read retired"))?;
+        let (_, opening) = snapshot.openings.get_index(opening_ordinal).ok_or_else(|| ValueError::invariant("original flat cut opening missing"))?;
+        let Some((_, sibling)) = snapshot.openings.get_index(self.next_sibling) else { return Ok(Some(Some(cut))); };
+        if !cx.charge_work_unit() { return Ok(None); }
+        if self.next_sibling != opening_ordinal && sibling.host == opening.host && intersects(&cut, &cut_of(snapshot, sibling)) {
+            self.cut = None;
+        }
+        self.next_sibling += 1;
+        Ok(None)
+    }
+
+    /// ♻️ Quotes removal of the fixed opening cursor before releasing the source.
+    pub fn retirement_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Self>>(), depth: 1, ..Default::default() }
+    }
+}

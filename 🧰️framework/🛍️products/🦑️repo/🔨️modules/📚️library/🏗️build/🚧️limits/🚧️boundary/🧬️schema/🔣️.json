@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/limits/boundary/v1",
+  "title": "Source boundary of the repository Cargo verbs: the policy that the native and the TypeScript early check share, and the fixture of crate shapes with the counts both must report",
+  "definitions": {
+    "Enforcement": {
+      "description": "refuse: a crate over its boundary stops the Cargo command before the compiler is dispatched. report: the same measurement is printed as a loud warning naming the crate and its counts and the command continues. The coordinator flips report to refuse once every crate fits.",
+      "enum": ["refuse", "report"]
+    },
+    "Kind": {"enum": ["lib", "bin", "build", "lib-test", "test", "example", "bench"]},
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "enforcement", "warnBasisPoints", "embedded", "verbs", "testVerbs", "allTargetsVerbs", "benchVerbs"],
+      "properties": {
+        "version": {"const": 1},
+        "enforcement": {"$ref": "#/definitions/Enforcement"},
+        "warnBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "embedded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["files", "bytes"],
+          "properties": {"files": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 1}}
+        },
+        "verbs": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "testVerbs": {"type": "array", "items": {"type": "string"}},
+        "allTargetsVerbs": {"type": "array", "items": {"type": "string"}},
+        "benchVerbs": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "Counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "bytes", "lines", "embeddedFiles", "embeddedBytes"],
+      "properties": {
+        "files": {"type": "integer", "minimum": 0},
+        "bytes": {"type": "integer", "minimum": 0},
+        "lines": {"type": "integer", "minimum": 0},
+        "embeddedFiles": {"type": "integer", "minimum": 0},
+        "embeddedBytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxSourceFiles", "maxSourceBytes", "maxActiveLines"],
+      "properties": {
+        "maxSourceFiles": {"type": "integer", "minimum": 1},
+        "maxSourceBytes": {"type": "integer", "minimum": 1},
+        "maxActiveLines": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Words": {
+      "description": "A row of the word vector: Cargo words and the packages and entry kinds the early check derives from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "args", "packages", "kinds"],
+      "properties": {
+        "name": {"type": "string"},
+        "args": {"type": "array", "items": {"type": "string"}},
+        "packages": {"type": "array", "items": {"type": "string"}},
+        "kinds": {"description": "null: a command that compiles nothing, passed untouched", "oneOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/definitions/Kind"}}]}
+      }
+    },
+    "Shape": {
+      "description": "One crate shape: its files, the Cargo words, the repository and crate limits, the counts of the closure and the verdict.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "files", "args", "limits", "counts", "over", "warnings"],
+      "properties": {
+        "name": {"type": "string"},
+        "files": {"type": "object", "additionalProperties": {"type": "string"}},
+        "args": {"type": "array", "items": {"type": "string"}},
+        "limits": {"$ref": "#/definitions/Limits"},
+        "counts": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Counts"}]},
+        "embeddedCeiling": {"description": "the embedded-data ceiling of the shape; the policy ceiling when absent", "type": "object", "additionalProperties": false, "required": ["files", "bytes"], "properties": {"files": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 1}}},
+        "over": {"type": "array", "items": {"enum": ["files", "bytes", "lines", "embedded"]}},
+        "warnings": {"type": "array", "items": {"enum": ["files", "bytes", "lines"]}}
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "words", "shapes"],
+      "properties": {
+        "version": {"const": 1},
+        "words": {"type": "array", "items": {"$ref": "#/definitions/Words"}},
+        "shapes": {"type": "array", "items": {"$ref": "#/definitions/Shape"}}
+      }
+    }
+  }
+}

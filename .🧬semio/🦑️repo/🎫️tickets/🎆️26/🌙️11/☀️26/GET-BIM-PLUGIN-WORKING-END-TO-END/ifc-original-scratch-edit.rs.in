@@ -1,0 +1,37 @@
+    /// 🛠️ Replaces up to two already published scratch rows under the original source award.
+    pub fn replace_copy_rows_step(&mut self, edits: &[(usize,V)], cx: &mut StepContext<'_>) -> Result<bool,InferenceWorkFailure>
+    where V: Copy {
+        self.validate(cx)?;
+        if self.closing || self.source.is_none() || !self.rows_ready()
+            || edits.is_empty() || edits.len()>2 || (edits.len()==2 && edits[0].0==edits[1].0)
+        {
+            return Err(changed().into());
+        }
+        let mut paths=[0;2];
+        let mut work=1u64;
+        for ((source,_),path) in edits.iter().zip(&mut paths) {
+            *path=self.rows.get_source_work_demand(*source).map_err(ValueError::from)?;
+            work=work.checked_add(path.checked_mul(2).ok_or_else(changed)?).ok_or_else(changed)?;
+        }
+        let bytes=edits.len().checked_mul(size_of::<V>()).ok_or_else(changed)?;
+        let grant=cx.retained_grant();
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining()<work
+            || grant.maximum_items<edits.len() || grant.maximum_copy_bytes<bytes || grant.maximum_depth<2
+        {
+            return Ok(false);
+        }
+        cx.consume_fuel(work);
+        for ((source,_),path) in edits.iter().zip(paths) {
+            let row=self.rows.get_source_step(*source,path).result.map_err(ValueError::from)?.ok_or_else(changed)?;
+            if row.0.is_none() || row.1.is_some() {
+                return Err(changed().into());
+            }
+        }
+        cx.consume_retained(RetainedCloneProgress{copied_items:edits.len(),copied_bytes:bytes,..Default::default()})?;
+        for ((source,value),path) in edits.iter().zip(paths) {
+            let row=self.rows.get_mut_source_step(*source,path).result.expect("validated scratch row path").expect("funded scratch row path");
+            row.0=Some(*value);
+        }
+        Ok(true)
+    }
+

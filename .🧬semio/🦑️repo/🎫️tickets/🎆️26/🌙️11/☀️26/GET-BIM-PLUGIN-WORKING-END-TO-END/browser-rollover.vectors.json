@@ -1,0 +1,82 @@
+[
+  {
+    "name": "verified expired owner released before any browser launch",
+    "state": "failed",
+    "exitCode": 1,
+    "alive": false,
+    "lock": false,
+    "timeout": true,
+    "launched": false,
+    "expected": "resume"
+  },
+  {
+    "name": "old managed owner still running",
+    "state": "running",
+    "exitCode": null,
+    "alive": true,
+    "lock": true,
+    "timeout": false,
+    "launched": false,
+    "expected": "wait"
+  },
+  {
+    "name": "old process still live after registry change",
+    "state": "failed",
+    "exitCode": 1,
+    "alive": true,
+    "lock": false,
+    "timeout": true,
+    "launched": false,
+    "expected": "wait"
+  },
+  {
+    "name": "lock persists after owner terminal",
+    "state": "failed",
+    "exitCode": 1,
+    "alive": false,
+    "lock": true,
+    "timeout": true,
+    "launched": false,
+    "expected": "refuse"
+  },
+  {
+    "name": "old owner ended normally",
+    "state": "finished",
+    "exitCode": 0,
+    "alive": false,
+    "lock": false,
+    "timeout": false,
+    "launched": false,
+    "expected": "refuse"
+  },
+  {
+    "name": "old owner failed for another reason",
+    "state": "failed",
+    "exitCode": 1,
+    "alive": false,
+    "lock": false,
+    "timeout": false,
+    "launched": false,
+    "expected": "refuse"
+  },
+  {
+    "name": "old owner already began a phase",
+    "state": "failed",
+    "exitCode": 1,
+    "alive": false,
+    "lock": false,
+    "timeout": true,
+    "launched": true,
+    "expected": "refuse"
+  },
+  {
+    "name": "timeout text accompanies wrong exit status",
+    "state": "failed",
+    "exitCode": 143,
+    "alive": false,
+    "lock": false,
+    "timeout": true,
+    "launched": false,
+    "expected": "refuse"
+  }
+]

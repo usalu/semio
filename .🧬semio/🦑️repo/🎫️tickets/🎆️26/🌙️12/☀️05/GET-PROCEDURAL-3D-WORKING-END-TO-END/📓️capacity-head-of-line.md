@@ -75,3 +75,24 @@ Efficiency issue for the capacity estimator: `cargo check` of one small crate re
 ## Rust and parity (pending)
 
 The batched run (`-p semio-framework-capacity-ledger -p semio-framework-host-capacity-tests`) was still queued at position 2 of the scheduler. The `host-capacity-evaluator` bin and `SEMIO_NATIVE_CAPACITY_EVALUATOR` parity run follow once it is admitted.
+
+## Growth starved a patient head (2026-12-11)
+
+### Root cause
+
+A 3000 MB `command` (pid 3226) waited 3429 s first in the queue while pid 2653 (a cargo build) was granted fresh `cargo-growth` requests of 38 to 900 MB every few seconds. In `decideHostCapacityV1` growth (label `unit-growth:<live grant>`) was exempt from every rule that protects the head: it is sorted ahead of all waiters and the line check that holds newer requests behind a patient head carried `!isGrowth(waiter)`, so neither the reservation of a patient head nor the EASY rule (fits beside the head now, or fits beside it once everything running ended, newer grants counted) ever applied to growth. Every growth grant is also a new grant that must drain before the head can start, so a stream of them kept the spare memory at 0.8 to 1.7 GB for ever.
+
+### Rule
+
+Growth goes first only while no head is patient (`line` exists only once a head waited `wait.headOfLineMilliseconds`, or has priority `top`). From then on growth is a plain candidate of the line check: it runs only if it fits the room beside the head's need now (observed room; growth never needed the budget), or after the far-head reservation end if it fits beside the head's least need once everything running ended with the grants admitted since the head arrived counted (so a growth stream is bounded by the reservation: the cumulative growth plus the head must fit the drained room), or through the EASY shadow (`lineEasy`, ends before the head could start). The `!isGrowth(waiter)` exemption of the line check is removed; nothing else changes, so the sort order, the hold-and-wait preemption (`wait.deadlockMilliseconds`) and the barrier code stay as they were. Because a held growth never blocks a running grant from finishing, the head starts as soon as the grants drain.
+
+### Files
+
+- `📏️decision/🟦️.ts` (line check: removed `!isGrowth(waiter)`, the budget half of the beside-the-head test is skipped for growth as in `fits`)
+- `📏️decision/🎫️queue/🦀️.rs` (same two edits: `!waiter.growth` removed, `waiter.growth||` in the budget half)
+- New `🧪️tests/🌊️growth-starvation/🟦️.test.ts` and shared vector `🔣️.json` (shipped policy; 16 GB host; four cases: growth first before patience, growth held beside a patient head that it would starve, head plus growth admitted once the grants drained, head plus growth when everything fits; SQLite sum check of what is booked against the headroom; the 16 GB host reaches the 1.7 GB spare through `availableMegabytes` 4800 and three stream grants admitted after the head arrived)
+- `📏️decision/🧪️tests/native-cases.json`: scenario "a patient head reserves its memory..." for the native parity test (skipped without `SEMIO_NATIVE_CAPACITY_EVALUATOR`)
+
+### Notes
+
+The fixture shows the bound: a 38 MB growth still passes while the drained room beside the head has 226 MB left; once the stream used that, even 300 MB growth is held. The native evaluator binary was not rebuilt; rebuild it and run the native parity test.

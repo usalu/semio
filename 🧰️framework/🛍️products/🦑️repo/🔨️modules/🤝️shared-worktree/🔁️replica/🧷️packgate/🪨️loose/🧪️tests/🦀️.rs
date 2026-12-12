@@ -36,6 +36,11 @@ fn every_shared_vector_gives_the_same_object_id_budget_witness_and_verdict() {
         let facts = LooseWitnessFacts { pack_put: fact("packPut"), idx_put: fact("idxPut"), keep_put: fact("keepPut"), pack_live: fact("packLive"), idx_live: fact("idxLive"), pack_complete: fact("packComplete"), retire_authorised: fact("retireAuthorised") };
         assert_eq!(loose_witness(&facts), row["witness"].as_bool().unwrap(), "{}", row["id"]);
     }
+    for row in cases["localWitnesses"].as_array().unwrap() {
+        let fact = |name: &str| row["facts"][name].as_bool().unwrap();
+        let facts = LocalWitnessFacts { pack_on_disk: fact("packOnDisk"), idx_on_disk: fact("idxOnDisk"), keep_on_disk: fact("keepOnDisk"), fleet_holds: fact("fleetHolds"), retire_authorised: fact("retireAuthorised") };
+        assert_eq!(local_witness(&facts), row["witness"].as_bool().unwrap(), "{}", row["id"]);
+    }
     for row in cases["verdicts"].as_array().unwrap() {
         let facts = &row["facts"];
         let verdict = loose_verdict(facts["path"].as_str().unwrap(), facts["witnessed"].as_bool().unwrap(), facts["ageMilliseconds"].as_i64().unwrap(), facts["queued"].as_bool().unwrap(), &policy);

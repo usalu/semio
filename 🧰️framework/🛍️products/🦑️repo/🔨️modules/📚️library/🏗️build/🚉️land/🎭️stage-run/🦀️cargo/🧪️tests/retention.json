@@ -1,0 +1,8 @@
+{
+  "reference": "Run 20261207T020634075Z-1-abc123: output and log are kept on this machine in /m/.cache/f/runs/20261207T020634075Z-1-abc123",
+  "referencePath": "/m/.cache/f/runs/20261207T020634075Z-1-abc123",
+  "error": "error[E0432]: unresolved import",
+  "noiseCount": 2000,
+  "largeRepeats": 110000,
+  "metadataRepeats": 5242881
+}

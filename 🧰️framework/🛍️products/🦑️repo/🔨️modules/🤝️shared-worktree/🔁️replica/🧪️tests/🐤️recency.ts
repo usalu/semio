@@ -3,8 +3,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,watch,writeFileSync
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {readAttestationV1} from "../../🩺️attest/🟦️.ts";
-import {readEventsV1} from "../../📒️journal/🟦️.ts";
-import {beginDirectoryScanV1,beginFileScanV1,closeReplicaV1,keepDirectoryScanV1,keepFileScanV1,BULK_OBJECTS_PER_ROUND_V1,observeBacklogV1,openReplicaV1,publishOnceV1,runV1,seedV1,setFile,walkLocalV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
+import {beginDirectoryScanV1,beginFileScanV1,closeReplicaV1,keepDirectoryScanV1,keepFileScanV1,BULK_OBJECTS_PER_ROUND_V1,observeBacklogV1,openReplicaV1,publishOnceV1,runV1,seedV1,walkLocalV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
 
 setDefaultTimeout(120_000);
 const scratch:string[]=[];
@@ -12,8 +11,6 @@ const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`recency
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const until=async(condition:()=>boolean|Promise<boolean>,milliseconds=30000):Promise<void>=>{const end=Date.now()+milliseconds;while(!await condition()){if(Date.now()>end)throw Error("Timed out");await Bun.sleep(20);}};
 const put=(root:string,path:string,text:string,ageSeconds=0):void=>{const file=join(root,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);const when=Date.now()/1000-ageSeconds;utimesSync(file,when,when);};
-/** 🕰️ An injected clock that runs 50 times faster than the wall: the canary state machine decides on this time, so a slow host (load 60) delays a tick, never the verdict. */
-const fastClock=():(()=>number)=>{const start=Date.now();return ()=>start+(Date.now()-start)*50;};
 const git={present:true,head:"refs/heads/main",commit:"a".repeat(40),indexTree:"c".repeat(40)};
 const options=(store:string,worktree:string,more:Partial<ReplicaOptionsV1>={}):ReplicaOptionsV1=>({worktree,storeRoot:store,originId:"t1",groupId:"g1",pollMilliseconds:10,scanSeconds:3600,walkSeconds:3600,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:100,restartStableMilliseconds:100,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,viewMilliseconds:300,watch:false,hotMilliseconds:3_600_000,sweepMilliseconds:3_600_000,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),...more});
 
@@ -36,7 +33,7 @@ test("with no file event at all, an edit of a cold file in a directory that was 
 test("a daemon without a working event source attests the typed state `dead` after its canary probes stayed unanswered, and a probe that is answered attests `live`",async()=>{
  const store=temp("store"),worktree=temp("tree"),controller=new AbortController();
  put(worktree,"a.txt","alpha\n");mkdirSync(join(worktree,".git","objects"),{recursive:true});
- const settings=options(store,worktree,{eventSource:{graceMs:150,liveEveryMs:400,provingEveryMs:200,deadMisses:2},now:fastClock()});
+ const settings=options(store,worktree,{eventSource:{graceMs:150,liveEveryMs:400,provingEveryMs:200,deadMisses:2}});
  await seedV1(settings);
  const done=runV1(settings,controller.signal);
  try{
@@ -171,29 +168,6 @@ test("a flood of loose git objects never queues a user edit behind it: the edit 
  }finally{await closeReplicaV1(replica);}
 });
 
-test("a loose git object the fleet register already holds with the same bytes is never published twice: a drained file that comes back, or a freshened mtime, adds no journal event",async()=>{
- const store=temp("store"),worktree=temp("tree");
- put(worktree,"seed.txt","seed\n");
- const settings=options(store,worktree),path=`.git/objects/ab/${"c".repeat(38)}`;
- await seedV1(settings);
- const replica=await openReplicaV1(settings);
- const count=async():Promise<number>=>(await readEventsV1(store,"t1",undefined)).events.filter(event=>event.path===path).length;
- try{
-  put(worktree,path,"object body\n");
-  expect((await publishOnceV1(replica,undefined,[path])).published).toBe(1);
-  expect(await count()).toBe(1);
-  const held=replica.manifest.get(path)!;
-  setFile(replica,path,{hlc:held.hlc,operation:"delete",mtimeMs:0});
-  put(worktree,path,"object body\n",120);
-  const again=await publishOnceV1(replica,undefined,[path]);
-  expect(again.published).toBe(0);
-  expect(await count()).toBe(1);
-  expect(replica.files.get(path)?.operation).toBe("put");
-  put(worktree,path,"object body, changed\n");
-  expect((await publishOnceV1(replica,undefined,[path])).published).toBe(1);
- }finally{await closeReplicaV1(replica);}
-});
-
 test("a daemon whose file event stream died (fseventsd restarted) subscribes again by itself without a restart: the dead canary closes the old watches and opens new ones, and says so",async()=>{
  const store=temp("store"),worktree=temp("tree"),controller=new AbortController(),events:ReplicaEventV1[]=[];
  put(worktree,"a.txt","alpha\n");mkdirSync(join(worktree,".git","objects"),{recursive:true});
@@ -208,28 +182,6 @@ test("a daemon whose file event stream died (fseventsd restarted) subscribes aga
   await until(()=>events.some(event=>event.event==="resubscribed"),60000);
   expect(events.find(event=>event.event==="resubscribed")?.reason).toBe("event-source-dead");
   expect(opened).toBeGreaterThan(first);
- }finally{controller.abort();await done.catch(()=>{});}
-});
-
-test("a daemon that sees a new generation of the event daemon (fseventsd restarted: new pid or start time) subscribes again at once, before any canary probe is missed, and the same generation read again changes nothing",async()=>{
- const store=temp("store"),worktree=temp("tree"),controller=new AbortController(),events:ReplicaEventV1[]=[];
- put(worktree,"a.txt","alpha\n");mkdirSync(join(worktree,".git","objects"),{recursive:true});
- let opened=0,reads=0;
- const counting=((...args:unknown[])=>{opened++;const index=args.findIndex(item=>typeof item==="function");args[index]=()=>{};return (watch as (...rest:unknown[])=>ReturnType<typeof watch>)(...args);}) as typeof watch;
- const old="92133 Mon Dec  7 08:12:44 2026     /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd\n",fresh="71404 Wed Dec  9 22:36:01 2026     /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd\n";
- const eventDaemon=async():Promise<string>=>{reads++;return reads<=1?old:fresh;};
- const settings=options(store,worktree,{eventSource:{graceMs:600_000,liveEveryMs:600_000,provingEveryMs:600_000,deadMisses:100},watch:true,watchImpl:counting,eventDaemon});
- await seedV1(settings);
- const done=runV1(settings,controller.signal,event=>{events.push(event);});
- try{
-  await until(()=>opened>0&&reads>=1,30000);
-  const first=opened;
-  expect(events.some(event=>event.event==="resubscribed"),"the baseline read is no restart").toBe(false);
-  await until(()=>events.some(event=>event.event==="resubscribed"),60000);
-  expect(events.filter(event=>event.event==="resubscribed").map(event=>event.reason)).toEqual(["event-daemon-restarted"]);
-  expect(opened).toBeGreaterThan(first);
-  await until(()=>reads>=3,60000);
-  expect(events.filter(event=>event.event==="resubscribed").length,"the same generation again is no restart").toBe(1);
  }finally{controller.abort();await done.catch(()=>{});}
 });
 

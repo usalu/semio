@@ -9,7 +9,6 @@ import fixture from "./🔣️.json" with {type:"json"};
 import{existsSync as existsRootV1}from"node:fs";import{dirname as dirnameRootV1,join as joinRootV1}from"node:path";
 const repositoryRootV1=(()=>{let directory=import.meta.dir;while(!existsRootV1(joinRootV1(directory,"MODULE.bazel"))&&dirnameRootV1(directory)!==directory)directory=dirnameRootV1(directory);return directory;})();
 
-/** 🚦️ The law measures the door itself: the run record of a wrapping `repo` run (`SEMIO_RUN_DIRECTORY`) loads the run-record, machine-state, process identity and disk closure at exit and is not part of the startup of the command, so the child never inherits it. */
 const scratch=mkdtempSync(join(tmpdir(),"startup-law-"));
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
 const trampoline=["/🏛️sealed/🟦️.ts","/🏛️sealed/🚦️trampoline/🟦️.ts","/🚪️door/🏃️main/🟦️.ts"],entry=resolve(import.meta.dir,"../🏃️direct/📜️driver.ts"),doorCore=resolve(import.meta.dir,"../../🟦️.ts"),groups=fixture.groups;
@@ -23,7 +22,7 @@ const reached=(loaded:readonly string[],selected:readonly string[]):Record<strin
 
 const load=async(row:{id:string;kind:string;args?:readonly string[];module?:string;emptyWorkspace?:boolean;settleMs?:number}):Promise<string[]>=>{
  const workspace=row.emptyWorkspace?join(scratch,row.id+"-workspace"):undefined;if(workspace){mkdirSync(workspace,{recursive:true});writeFileSync(join(workspace,"📋️project.json"),"{}");writeFileSync(join(workspace,"package.json"),JSON.stringify({name:"empty",workspaces:[]}));}
- const out=join(scratch,`${row.id}.json`),arguments_=row.kind==="door"?[entry,...row.args!]:[driver,resolve(import.meta.dir,row.module!)],child=Bun.spawn([process.execPath,"--config="+bare,"--preload",plugin,...arguments_],{...(workspace?{cwd:workspace}:{}),stdout:"ignore",stderr:"pipe",env:{...Object.fromEntries(Object.entries(process.env).filter(([name])=>name!=="SEMIO_RUN_DIRECTORY")),SEMIO_LANGUAGE:"en",LOADED_MODULES_OUT:out}}),status=row.settleMs===undefined?await child.exited:await Promise.race([child.exited,Bun.sleep(row.settleMs).then(()=>{child.kill();return 0;})]);
+ const out=join(scratch,`${row.id}.json`),arguments_=row.kind==="door"?[entry,...row.args!]:[driver,resolve(import.meta.dir,row.module!)],child=Bun.spawn([process.execPath,"--config="+bare,"--preload",plugin,...arguments_],{...(workspace?{cwd:workspace}:{}),stdout:"ignore",stderr:"pipe",env:{...process.env,SEMIO_LANGUAGE:"en",LOADED_MODULES_OUT:out}}),status=row.settleMs===undefined?await child.exited:await Promise.race([child.exited,Bun.sleep(row.settleMs).then(()=>{child.kill();return 0;})]);
  if(status!==0&&status!==2)throw Error(`${row.id}: exit ${status}: ${(await new Response(child.stderr).text()).slice(0,400)}`);
  return JSON.parse(readFileSync(out,"utf8")) as string[];
 };

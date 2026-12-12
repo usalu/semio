@@ -84,7 +84,7 @@ function writePack(executable:string,worktree:string,stage:string,signal:AbortSi
 
 /** 🧺️ The loose objects of `worktree` that no pack of `.git/objects/pack` holds (every fan-out directory, SHA-1 ids only) and the modification time of the oldest of them. */
 export async function unpackedLooseV1(worktree:string,signal?:AbortSignal):Promise<Readonly<{ids:readonly string[];oldestMs:number}>>{
- const directory=join(worktree,".git","objects","pack"),tables=[];
+ const directory=join(worktree,".git","objects","pack"),tables:NonNullable<Awaited<ReturnType<typeof readPackNamesV1>>>[]=[];
  for(const name of await readdir(directory).catch(()=>[] as string[])){
   signal?.throwIfAborted();
   if(!/^pack-[0-9a-f]{40}\.idx$/u.test(name))continue;

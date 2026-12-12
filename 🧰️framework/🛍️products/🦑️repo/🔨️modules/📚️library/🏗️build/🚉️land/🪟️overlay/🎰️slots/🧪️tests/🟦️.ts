@@ -5,12 +5,13 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {landOverlayMarkerV1} from "../../🟦️.ts";
 import {landAwaitOverlaySlotV1,landOverlaySlotNamesV1,landOverlaySlotSizeV1,landPickOverlaySlotV1,landQueueLiveV1,landTakeOverlaySlotV1,landTryOverlaySlotV1,readLandOverlaySlotPolicyV1} from "../🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const scratch=(body:(directory:string)=>void)=>()=>{const directory=mkdtempSync(join(tmpdir(),"land-slots-"));try{body(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const limits=readLandOverlaySlotPolicyV1(),big={totalMegabytes:1e9,freeDiskMegabytes:1e12,reserveDiskMegabytes:0};
 
 test("the slot a run takes equals the independent python brute force over all 64 free, busy, warm and cold combinations",()=>{
- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️slot-pick.py")],{encoding:"utf8"}),cases=JSON.parse(run.stdout) as {states:{name:string;busy:boolean;warm:boolean}[];pick:string|null}[];
+ const run=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️slot-pick.py")],{encoding:"utf8"}),cases=JSON.parse(run.stdout) as {states:{name:string;busy:boolean;warm:boolean}[];pick:string|null}[];
  expect(cases.length).toBe(64);
  for(const row of cases)expect(landPickOverlaySlotV1(row.states)??null).toBe(row.pick);
 });

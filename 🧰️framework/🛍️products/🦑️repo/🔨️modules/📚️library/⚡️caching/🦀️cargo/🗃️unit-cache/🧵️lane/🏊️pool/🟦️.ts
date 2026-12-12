@@ -4,15 +4,13 @@ import {join} from "node:path";
 import {claimHeldV1,claimHolderV1,sleepV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {retainRemovedLaneV1} from "../📤️retention/🟦️.ts";
-import {nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeImageCommitmentRequestCostBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 import {ensureLaneImageV1,laneImagePathV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1} from "./🧩️image/🟦️.ts";
 import {NATIVE_IMAGE_RELIEF_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
 import {crateKeyV1,enterLaneV1,laneRecoveryClaimNameV1,laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
 import { refuseCachingV1, sayCachingV1 } from "../../../../📖️texts/🟦️.ts";
-import {nativeImageDrainSpillsV1,readNativeImageDrainV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🟦️.ts";
-import {planHomeLanesV1} from "./🏠️home-lanes/🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🏊️ One lane as the pool sees it: whether a live process holds it, when it was last used, the crate set it was last built for (`""` when unknown), who it belongs to (`owner`, session and agent, absent when unattributed) and its recorded size without its Cargo incremental sessions (`null` until the collector measured it): the sessions are bounded by the collector's own incremental share, so a lane that keeps a crate's incremental state warm is not evicted for holding it. */
@@ -253,7 +251,7 @@ export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"
 /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
  * A reused lane with insufficient writable space is excluded for this acquisition. Its image still counts against the pool bounds.
  * @see ../../🧹️gc/🟦️.ts */
-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;ports?:LaneImagePortsV1;world?:LaneImageWorldV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
+export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
  const availableBytes=options.availableBytes??((id:string)=>{
@@ -262,7 +260,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
  });
  let firstFull:Error|undefined;
  mkdirSync(join(root,layout.lanes),{recursive:true});
- const lanePorts=options.ports??await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(place,key));
+ const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(place,key));
  if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
  if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,now());}catch{}
  if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,now());await retireClampedLaneImagesV1(root,lanePorts,now());}catch{}
@@ -276,12 +274,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   try{if(reapOrphanLanesV1(root,now(),options.report).removed.length>0&&lanePorts!==undefined)await retireIdleLaneImagesV1(root,lanePorts,now());}catch{}
   if(lanePorts!==undefined)try{await evictIdleLanesForSpaceV1(root,{gateBytes:NATIVE_IMAGE_RELIEF_V1.criticalHostFreeBytes,hostFreeBytes:lanePorts.hostFreeBytes,retire:()=>retireIdleLaneImagesV1(root,lanePorts,now()),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);}catch(error){options.signal?.throwIfAborted();}
   const pool=readPoolV1(root,now());
-  if(lanePorts!==undefined)try{
-   const shards=new Set([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(lanePorts.directory)).values()].map(record=>record.path)),homeRows=pool.filter(lane=>!shards.has(laneImagePathV1(lane.id))).map(lane=>({id:lane.id,bytes:lane.bytes??0,peakBytes:Math.max(lane.bytes??0,lanePorts.rule.roots[0]?.needBytes??0),idle:!lane.claimed&&lane.held!==true&&lane.product!==true,lastUsedMs:lane.lastUsedMs})),home=statfsSync(nativeImageShardHomeLayoutV1(lanePorts.directory).mountPoint),plan=planHomeLanesV1({homeFreeBytes:Number(home.bavail)*home.bsize,needBytes:lanePorts.rule.roots[0]?.needBytes??1,lanes:homeRows});
-   for(const victim of plan.evict)removeIdleLaneV1(root,victim,now(),options.report);
-   if(plan.kind==="shard"||nativeImageDrainSpillsV1(readNativeImageDrainV1(lanePorts.directory)))for(const lane of homeRows)if(lane.idle&&!plan.evict.includes(lane.id))unavailable.add(lane.id);
-  }catch{}
-  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour}},bounds,unavailable);
+  const lanes=[...boundedPoolV1(pool),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour}},bounds,unavailable);
   if(choice.kind==="busy"){
    if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
    if(choice.id!==undefined){
@@ -296,8 +289,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   let entered:ReturnType<typeof enterLaneV1>;
   try{
    if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),...place===undefined?{}:{workspace:place},crateKey:key}}});
-   const image=await ensureLaneImageV1(root,id,lanePorts,options.world,request.minimumFreeBytes);
-   if(image.kind==="home"&&lanePorts!==undefined&&nativeImageDrainSpillsV1(readNativeImageDrainV1(lanePorts.directory))){claim.release();unavailable.add(id);return undefined;}
+   const image=await ensureLaneImageV1(root,id,lanePorts,undefined,request.minimumFreeBytes);
    if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")sayCachingV1("cargo.lane-image-of-lane",{id:String(id),kind:String(image.kind),value:String(image.detail===undefined?"":" ("+image.detail+")")});
    await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);
    if(request.minimumFreeBytes!==undefined){

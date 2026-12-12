@@ -3,7 +3,7 @@ use crate::{ColdRetire,Dictionary,Tree};
 use semio_framework_pack_json::{ArtifactCanonicalJsonNode as Node,ArtifactCanonicalJsonText as Text,ArtifactCanonicalJsonTree as CanonicalTree,JsonMemberPolicy};
 use semio_framework_value::{DslValue,FromValue,ToValue};
 
-fn text(value:Text<'_>)->String {match value {Text::Contiguous(text)=>text.to_owned(),Text::Native(_)=>panic!("neural owners project contiguous keys only")}}
+fn text(value:Text<'_>)->String {match value {Text::Contiguous(text)=>text.to_owned(),Text::Native(_)|Text::Octets(_)=>panic!("neural owners project contiguous keys only")}}
 fn walk(node:&dyn CanonicalTree)->serde_json::Value {
     match node.canonical_tree_node().unwrap() {
         Node::Null=>serde_json::Value::Null,

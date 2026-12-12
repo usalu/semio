@@ -68,11 +68,6 @@ fn sync_on(worktree: &Path) -> bool {
     fs::read_to_string(worktree.join(".cache").join("f").join("sync.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["enabled"].as_bool()).unwrap_or(true)
 }
 
-/// 🚷️ Whether the store holds a valid retirement record of this origin that is in force (`retired: true`): a retired daemon parks its sync like the TypeScript daemon and starts only the sidecars that run while retired.
-fn retired_now(store: &Path, origin: &str) -> bool {
-    semio_framework_attest::record::read_retirement(store, origin).is_some_and(|record| record["retired"].as_bool() == Some(true))
-}
-
 fn reachable(store: &Path) -> bool {
     let (send, receive) = std::sync::mpsc::channel();
     let root = store.to_owned();
@@ -172,13 +167,6 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
         println!("{line}");
         std::process::exit(75);
     }); }
-    { let (phase, finished, local) = (phase.clone(), finished.clone(), local.clone()); std::thread::spawn(move || while !finished.load(Ordering::Relaxed) {
-        let minimum = pace("healthMilliseconds") / 3;
-        std::thread::sleep(Duration::from_millis(minimum.max(1000)));
-        if finished.load(Ordering::Relaxed) { break; }
-        let Some(last) = semio_framework_replica_lock::health::read(&local).filter(|record| record["pid"] == std::process::id()) else { continue };
-        if let Some(next) = semio_framework_replica_lock::health::pulse(&last, wall_ms(), phase.label(), minimum.max(1000)) { let _ = semio_framework_replica_lock::health::write(&local, &next); }
-    }); }
     let code = fleet.code();
     let mut supervision = supervise::Supervision::open(config, &worktree, &store, &machine.origin, &machine.group, &code, std::sync::Arc::new(report::code_digest), wall_ms());
     let mut tree = epoch::Epoch::open(&worktree, &machine.origin);
@@ -195,29 +183,13 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
     outcome.map(|()| if supervision.restarting() || fleet.restarting() { Exit::Restart } else { Exit::Stopped })
 }
 
-/// 🛬️ One follow turn of the daemon: applies the queue in slices of `followSliceMilliseconds` while the disk allows it; a retired origin runs only this turn, so its tree keeps up with the fleet while it publishes nothing. Returns whether the tree changed.
-fn follow_slice(replica: &mut Replica, disk: &mut DiskGuard, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
-    let (sliced, mut changed) = (Instant::now(), false);
-    while now >= *due {
-        *due = now + pace("pollMilliseconds");
-        let incoming: f64 = replica.queue.iter().filter_map(|path| match &replica.manifest.get(path)?.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum();
-        if !replica.queue.is_empty() && disk.check(incoming).short { failures.note("disk-short", now); break; }
-        let queued = replica.queue.len();
-        let followed = replica.follow_once()?;
-        if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
-        if followed.applied == 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(pace("followSliceMilliseconds")) || cancelled() { break; }
-    }
-    Ok(changed)
-}
-
-struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64 }
+struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64 }
 
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
-    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0 };
+    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0 };
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
-    let mut retired = false;
     let (mut touched, mut hot): (Vec<String>, BTreeMap<String, u64>) = (Vec::new(), BTreeMap::new());
     let mut walk_deferrals = 0u32;
     let mut noted = 0u64;
@@ -236,15 +208,8 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if let Some(pulse) = pulse { pulse.turn(now); }
         if now >= clock.probe { clock.probe = now + pace("storeProbeMilliseconds"); let up = reachable(&replica.settings.store); if up != store_ok { store_ok = up; store_since = now; let store = replica.settings.store.to_string_lossy().into_owned(); emit(if up { notice("store-reachable", "daemon.store.up", &[("store", store)]) } else { notice("store-unreachable", "daemon.store.down", &[("store", store)]) }); } }
         if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
-        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; retired = store_ok && retired_now(&replica.settings.store, &origin); }
-        let working = store_ok && synced && !retired;
+        let working = store_ok && synced;
         let mut busy = false;
-        if store_ok && synced && retired {
-            match follow_slice(replica, &mut disk, &mut failures, tree, &mut clock.follow, now, cancelled, &mut *emit) {
-                Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
-                Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
-            }
-        }
         if working {
             let step = (|| -> Result<(), EngineError> {
                 let queued = touched.len();
@@ -318,7 +283,16 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     busy = true;
                 }
                 laps.mark("walk");
-                if follow_slice(replica, &mut disk, &mut failures, tree, &mut clock.follow, now, cancelled, &mut *emit)? { dirty = true; busy = true; }
+                let sliced = Instant::now();
+                while now >= clock.follow {
+                    clock.follow = now + pace("pollMilliseconds");
+                    let incoming: f64 = replica.queue.iter().filter_map(|path| match &replica.manifest.get(path)?.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum();
+                    if !replica.queue.is_empty() && disk.check(incoming).short { failures.note("disk-short", now); break; }
+                    let queued = replica.queue.len();
+                    let followed = replica.follow_once()?;
+                    if followed.applied + followed.dropped + followed.kept > 0 { dirty = true; busy = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
+                    if followed.applied == 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(pace("followSliceMilliseconds")) || cancelled() { break; }
+                }
                 laps.mark("follow");
                 git.publish(replica, now, &mut *emit, cancelled);
                 git.apply(replica, &mut *emit, cancelled);
@@ -336,7 +310,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 let now = wall_ms();
         laps.mark("step");
         if fleet.booted() { supervision.attester_ready(); }
-        supervision.tick(now, store_ok, retired || !synced, busy, &mut *emit);
+        supervision.tick(now, store_ok && synced, busy, &mut *emit);
         laps.mark("supervise");
         tree.flush(now);
         laps.mark("epoch");

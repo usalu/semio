@@ -1,0 +1,46 @@
+[
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-relayout-rust"
+    ],
+    "expected": true
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-relayout-rust",
+      "--output=stream"
+    ],
+    "expected": true
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-relayout-rust",
+      "--path=/tmp"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-relayout-rust:release"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-relayout-graph"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "exec",
+      "repo-cache-reset:cache-relayout-rust"
+    ],
+    "expected": false
+  }
+]

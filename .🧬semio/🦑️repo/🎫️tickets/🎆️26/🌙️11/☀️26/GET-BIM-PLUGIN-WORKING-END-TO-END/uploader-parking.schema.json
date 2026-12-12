@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["name","writer","streams","pins","mapping","queue","park"],"properties":{"name":{"type":"string"},"writer":{"type":"boolean"},"streams":{"type":"integer","minimum":0},"pins":{"enum":["complete","partial","failed"]},"mapping":{"enum":["same","changed"]},"queue":{"enum":["complete","partial"]},"park":{"type":"boolean"}}}

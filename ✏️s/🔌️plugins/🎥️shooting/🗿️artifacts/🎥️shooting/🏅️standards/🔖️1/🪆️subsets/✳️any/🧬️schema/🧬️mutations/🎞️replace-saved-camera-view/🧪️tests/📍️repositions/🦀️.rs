@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("replace-saved-camera-view diff applies")
@@ -65,7 +65,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "replace-saved-camera-view/repositions-cam-close-view: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "replace-saved-camera-view/repositions-cam-close-view: committed mutation JSON is not canonical");
 }
@@ -82,7 +82,7 @@ async fn declared_outcome_holds_and_an_identical_pose_is_a_no_op() {
     assert_eq!(again.worst_level(), Some(semio_framework_diagnostic::Severity::Warning), "replace-saved-camera-view/repositions-cam-close-view: an identical pose is a Warning, never a rejection");
     assert_eq!(again.messages()[0].code.0, "mutation.no-op", "replace-saved-camera-view/repositions-cam-close-view: the pose-equality guard's frozen code");
 
-    let ghost: ShootingMutation = serde_json::from_str(r#"{"mutation":"replaceSavedCameraView","id":"cam-ghost","newCamera":{"position":[1.0,-1.0,0.75],"target":[0.0,0.0,1.0],"zoom":4.0,"fov":20.0}}"#).expect("probe mutation decodes");
+    let ghost: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"replaceSavedCameraView","id":"cam-ghost","newCamera":{"position":[1.0,-1.0,0.75],"target":[0.0,0.0,1.0],"zoom":4.0,"fov":20.0}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = ghost.diff(&before());
     assert_eq!(rejected.messages()[0].code.0, "mutation.target-missing", "replace-saved-camera-view/repositions-cam-close-view: an unknown camera id is target-missing, not a no-op");
 }

@@ -1,7 +1,7 @@
 //! 🧪️ Raster preview uses the same SVG layers, dimensions, and independent pixel probes as export.
 
 use super::{preview_extent, rasterize};
-use crate::icon_render::icon_export::{IconSvgExport, svg::tests::{asset, fixture, request}};
+use crate::{svg::tests::{asset, fixture, request}, IconSvgExport};
 use semio_framework_async::CancelToken;
 
 #[test]

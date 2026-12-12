@@ -1,0 +1,16 @@
+import {test,expect} from "bun:test";
+import {plugin} from "bun";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {readFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+import {createHash} from "node:crypto";
+const dir=import.meta.dir,witness=JSON.parse(readFileSync(join(dir,"cas-401-method-witness.json"),"utf8")),target=resolve(witness.path),staged=process.env.CAS_STAGED==="1",digest=(x:string)=>createHash("sha256").update(x).digest("hex"),vectors=JSON.parse(readFileSync(join(dir,"cas-401-method-vectors.json"),"utf8")),schema=JSON.parse(readFileSync(join(dir,"cas-401-method-schema.json"),"utf8"));
+if(staged){const before=readFileSync(target,"utf8"),patch=readFileSync(join(dir,"cas-401-method.patch"),"utf8");if(digest(before)!==witness.before||digest(patch)!==witness.patchSha256)throw Error("patch source changed");const old=before.split(/(?<=\n)/u),lines=patch.split(/(?<=\n)/u),out:string[]=[];let i=2,pos=0;while(i<lines.length&&lines[i]){const m=lines[i]!.match(/^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/u);if(!m)throw Error("invalid patch hunk");const at=Number(m[1])-1;out.push(...old.slice(pos,at));pos=at;i++;while(i<lines.length&&[" ","+","-"].includes(lines[i]![0]!)){const op=lines[i]![0],value=lines[i]!.slice(1);if(op!=="+"){if(old[pos]!==value)throw Error("patch preimage changed");pos++;}if(op!=="-")out.push(value);i++;}}out.push(...old.slice(pos));const after=out.join("");if(digest(after)!==witness.after)throw Error("patch postimage changed");plugin({name:"isolated-cas-diagnostic",setup(build){build.onLoad({filter:/remote-execution\/🗄️content\/🟦️\.ts$/u},args=>({contents:args.path===target?after:readFileSync(args.path,"utf8"),loader:"ts"}));}});}
+const {httpRemoteExecutionContentV1}=await import(target);
+test("schema-first CAS diagnostic vectors",()=>expect(new Ajv({strict:true}).validate(schema,vectors)).toBe(true));
+for(const row of vectors)test(`${row.operation} ${row.status} uses bounded diagnostic`,async()=>{
+ const calls:string[]=[],secret="DO_NOT_DISCLOSE_credential_or_endpoint",db=new Database(":memory:"),hash="a".repeat(64),transport:typeof fetch=async (_input,init)=>{calls.push(init?.method??"GET");return new Response(secret,{status:row.status});},client=httpRemoteExecutionContentV1({endpoint:"https://private.invalid",fetch:transport,retries:0});let error:any;
+ try{if(row.operation==="has")await client.has("main",hash);else if(row.operation==="read")await client.read("main",{hash,size:1});else if(row.operation==="stream")await client.stream("main",{hash,size:1});else if(row.operation==="write")await client.write("main",{hash,size:1},new Uint8Array([1]));else if(row.operation==="readActionResult")await client.readActionResult("main",hash);else await client.writeActionResult("main",hash,new Uint8Array([1]));}catch(e){error=e;}
+ const result=db.query("select 'Content store answered ' || ?1 || ' for ' || ?2 || '/' || ?3 || case when ?1=401 then ' (' || ?4 || ')' when ?1=400 then ': ' || ?5 else '' end as message").get(row.status,row.namespace,hash,row.method,secret) as {message:string};db.close();expect(calls).toEqual([row.method]);expect(error.status).toBe(row.status);expect(error.message).toBe(result.message);if(row.status===401){expect(error.message).not.toContain(secret);expect(error.message).not.toContain("private.invalid");}
+});

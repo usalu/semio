@@ -240,6 +240,13 @@ export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly strin
  return best;
 }
 
+/** 🎯️ The peak a Cargo selection is priced at: the dependency-closure peak hint, never more than the peak the exact selection class (`cargo:<subcommand>:<package>`, or `workspace`) measured over its own runs plus the estimate margin (`measuredHostPeakV1`), because a run of the class has peaked at no more than that whatever unit of its closure was the largest; the closure hint alone while the class is unmeasured, undefined when neither exists. A run that outgrows the grant it was priced for still re-quotes through the broker growth path, which also records the larger hint.
+ * @see ../📐️estimates/🟦️.ts (`measuredHostPeakV1`)
+ * @see ./🦀️.rs (`selection_peak_hint`) */
+export function cargoSelectionPeakHintV1(hintMegabytes:number|undefined,measuredMegabytes:number|undefined):number|undefined{
+ return hintMegabytes===undefined||measuredMegabytes===undefined?hintMegabytes:Math.min(hintMegabytes,measuredMegabytes);
+}
+
 /** 🧱️ The one floor of a Cargo orchestration grant: the memory the orchestrating process of the invocation class needs (`cargoOrchestrationMegabytesV1` of the unit count the class last planned). Every side that sizes, books, advises or checks a grant reads this and nothing else, so a caller can never hold a number the check does not know.
  * @see ./🧪️tests/🎻️orchestration/🟦️.ts */
 export function cargoGrantFloorV1(fixedMegabytes:number,directory:string,lineage:readonly string[]):number{

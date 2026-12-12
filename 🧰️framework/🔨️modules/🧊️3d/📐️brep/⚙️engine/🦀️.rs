@@ -122,9 +122,7 @@ pub use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExpo
 #[path="♻️retention/🦀️.rs"]
 mod retention;
 pub use retention::BrepRetentionJob;
-#[cfg(test)]
-#[path="🧪️tests/♻️retention/🦀️.rs"]
-mod retention_tests;
+
 
 // #endregion 🔖️Types
 
@@ -145,9 +143,7 @@ pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperation
 mod analysis_session;
 // #endregion 🔖️AnalysisSession
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 
 //#region 🧪️TestSupport
 #[cfg(test)]

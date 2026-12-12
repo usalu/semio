@@ -23,28 +23,11 @@ fn walk(directory: &Path, prefix: &str, into: &mut Vec<String>) -> io::Result<()
     Ok(())
 }
 
-/// 📍️ The path of the module below a worktree: the topology names the scripts of its sidecars relative to the worktree.
-pub const MODULE_WORKTREE_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
-
-/// 🧷️ The scripts of the sidecars that run from the code the daemon runs (`root: "code"` in `🗺️topology/🔣️.json` of `root`) and lie in the module, as `/` paths relative to `root`.
-pub fn code_sidecar_scripts(root: &Path) -> io::Result<Vec<String>> {
-    let text = match fs::read_to_string(root.join("🗺️topology").join("🔣️.json")) { Ok(text) => text, Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()), Err(error) => return Err(error) };
-    let topology: serde_json::Value = serde_json::from_str(&text).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    let prefix = format!("{MODULE_WORKTREE_PATH}/");
-    Ok(topology["sidecars"]["children"].as_array().into_iter().flatten()
-        .filter(|child| child["root"].as_str() == Some("code"))
-        .filter_map(|child| child["script"].as_str()?.strip_prefix(prefix.as_str()).map(str::to_owned))
-        .filter(|path| path.split('/').fold(root.to_owned(), |base, part| base.join(part)).is_file())
-        .collect())
-}
-
-/// 🧬️ The source files of the module: every `🟦️.ts` and `📜️script.ts` below `root`, tests excluded, and the scripts of its code sidecars, as sorted `/` paths relative to `root`.
+/// 🧬️ The source files of the module: every `🟦️.ts` and `📜️script.ts` below `root`, tests excluded, as sorted `/` paths relative to `root`.
 pub fn module_sources(root: &Path) -> io::Result<Vec<String>> {
     let mut found = Vec::new();
     walk(root, "", &mut found)?;
-    found.extend(code_sidecar_scripts(root)?);
     found.sort_by(|left, right| left.as_bytes().cmp(right.as_bytes()));
-    found.dedup();
     Ok(found)
 }
 

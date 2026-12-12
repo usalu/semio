@@ -289,6 +289,168 @@
     }
    ],
    "unjoined": true
+  },
+  {
+   "name": "a blind put of the head's own content on a queued path is held and dropped once the head applies: nothing is published",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "refresh",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "v2\n"
+     }
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "x.txt": "v2\n"
+     }
+    }
+   ],
+   "unjoined": true
+  },
+  {
+   "name": "a blind put of new content on a queued path is held until the head applies, then publishes with the head as its base",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v1\n",
+     "mtime": 1700000001
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "v2\n",
+     "mtime": 1700000002
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "x.txt",
+     "text": "other\n",
+     "mtime": 1700000003
+    },
+    {
+     "do": "refresh",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 0
+     }
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {
+      "published": 1
+     }
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "x.txt": "other\n"
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "other\n"
+     }
+    }
+   ],
+   "unjoined": true
   }
  ]
 }

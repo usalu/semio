@@ -1,5 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
-import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
 import {createHash} from "node:crypto";
 import {spawn,spawnSync} from "node:child_process";
@@ -25,7 +25,7 @@ import {provisionPristineNxV1} from "../🧶️nx/🧰️scratch/🟦️.ts";
 import {bazelRemoteCacheToolV1} from "../../🔧️tools/🏗️bazel/🌐️remote-cache/🟦️.ts";
 import {nxRemoteCacheToolV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🌐️remote-cache/🟦️.ts";
 
-const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),python=testPythonV1(),scratch:string[]=[];
+const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),python=requireTestToolV1("python"),scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-${label}-`));scratch.push(path);return path;};
 const digest=(value:string)=>createHash("sha256").update(value).digest("hex");
 
@@ -71,7 +71,6 @@ test("every schema pattern accepts and refuses the fixture strings like Python's
   for(const value of row.accepted)expect(()=>requireRemoteCacheShapeV1(row.definition as keyof typeof schema.definitions,value,"x"),row.definition).not.toThrow();
   for(const value of row.refused)expect(()=>requireRemoteCacheShapeV1(row.definition as keyof typeof schema.definitions,value,"x"),row.definition).toThrow();
  }
- if(!python)throw Error("Independent Python oracle required");
  const result=Bun.spawnSync([python,"-I","-c","import json,re,sys\nrows=json.loads(sys.stdin.read())\nprint(json.dumps([[re.fullmatch(r['pattern'],v) is not None for v in r['accepted']+r['refused']] for r in rows]))"],{stdin:new TextEncoder().encode(JSON.stringify(rows)),stdout:"pipe",stderr:"pipe"});
  expect(result.exitCode,result.stderr.toString()).toBe(0);
  const expected=rows.map(row=>[...row.accepted.map(()=>true),...row.refused.map(()=>false)]),actual=JSON.parse(result.stdout.toString()) as boolean[][];
@@ -96,7 +95,7 @@ test.skipIf(process.platform==="win32")("the generated credential helper answers
  expect(helper.content).not.toContain("tok-123");
  const result=spawnSync(helper.path,["get"],{input:JSON.stringify({uri:"https://cache.example.test:8443/team-a/ac/x"}),env:{PATH:process.env.PATH,CI_CACHE_TOKEN:"tok-123"},encoding:"utf8"});
  expect(result.status).toBe(0);expect(JSON.parse(result.stdout)).toEqual({headers:{Authorization:["Bearer tok-123"]}});
- if(python){const parsed=Bun.spawnSync([python,"-I","-c","import json,sys\nprint(json.dumps(json.loads(sys.stdin.read())))"],{stdin:new TextEncoder().encode(result.stdout),stdout:"pipe"});expect(JSON.parse(parsed.stdout.toString())).toEqual({headers:{Authorization:["Bearer tok-123"]}});}
+ {const parsed=Bun.spawnSync([python,"-I","-c","import json,sys\nprint(json.dumps(json.loads(sys.stdin.read())))"],{stdin:new TextEncoder().encode(result.stdout),stdout:"pipe"});expect(JSON.parse(parsed.stdout.toString())).toEqual({headers:{Authorization:["Bearer tok-123"]}});}
 });
 
 test("Nx renders the neutral contract into exactly the fixture environment and reports what it cannot honour",()=>{
@@ -138,7 +137,7 @@ test("the wire fixture has the expected content digests",()=>{
 });
 
 for(const scenario of wire.scenarios as unknown as Scenario[])test("wire: "+scenario.name,async()=>{
- for(const who of python?["typescript","python"]:["typescript"]){
+ for(const who of ["typescript","python"]){
   const server=await serve({tokens:scenario.server.tokens,...(scenario.server.maximumBytes?{maximumBytes:scenario.server.maximumBytes}:{}),...(scenario.server.maximumEntryBytes?{maximumEntryBytes:scenario.server.maximumEntryBytes}:{}),...(scenario.server.readOnly?{readOnly:true}:{}),...(scenario.server.validation?{validation:scenario.server.validation}:{})});
   try{
    const rows=who==="typescript"?await typescriptClient(server.url,scenario):await pythonClient(server.url,scenario);
@@ -214,7 +213,7 @@ test("concurrent writers never exceed the bound, never expose a partial value an
 test("a multi-megabyte blob streams through with a verified digest equal to Node's and Python's",async()=>{
  const server=await serve({maximumEntryBytes:2**24}),bytes=new Uint8Array(6*1024*1024).map((_,index)=>(index*31+7)&255),expected=createHash("sha256").update(bytes).digest("hex");
  try{
-  if(python){const result=Bun.spawnSync([python,"-I","-c","import hashlib,sys\nprint(hashlib.sha256(bytes(((i*31+7)&255) for i in range(256))*(6*1024*4)).hexdigest())"],{stdout:"pipe"});expect(result.stdout.toString().trim()).toBe(expected);}
+  {const result=Bun.spawnSync([python,"-I","-c","import hashlib,sys\nprint(hashlib.sha256(bytes(((i*31+7)&255) for i in range(256))*(6*1024*4)).hexdigest())"],{stdout:"pipe"});expect(result.stdout.toString().trim()).toBe(expected);}
   expect((await fetch(`${server.url}/cas/${expected}`,{method:"PUT",body:bytes})).status).toBe(200);
   const back=new Uint8Array(await (await fetch(`${server.url}/cas/${expected}`)).arrayBuffer());expect(createHash("sha256").update(back).digest("hex")).toBe(expected);expect(back.byteLength).toBe(bytes.byteLength);
   const flipped=bytes.slice();flipped[100]^=1;expect((await fetch(`${server.url}/cas/${expected.replace(/^./u,"f")}`,{method:"PUT",body:flipped})).status).toBe(400);

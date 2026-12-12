@@ -25,7 +25,7 @@ const cleanEnvironment=(extra:Record<string,string>={}):Record<string,string>=>{
 type Mode="ok"|"throws"|"hold"|"block"|"stall"|"late"|"busy"|"hang"|"wait";
 const command=(label:string,mode:Mode):string=>`export async function runReplicaCommandV1(args:string[],context:{environment:Record<string,string|undefined>;write:(line:string)=>void;signal:AbortSignal}){
  if(args[0]!=="run"){context.write(JSON.stringify({ran:${JSON.stringify(label)},args,watch:context.environment.SEMIO_FLEET_CODE_WATCH??null}));return {exitCode:0};}
- ${mode==="throws"?"throw new TypeError(\"tables.dirs.adopt is not a function\");":mode==="busy"?"return {exitCode:75};":mode==="hang"||mode==="wait"?`${mode==="wait"?"context.write(JSON.stringify({version:1,event:\"blocked\",reason:\"worktree-access-denied\"}));":""}await new Promise<void>(done=>{if(context.signal.aborted)done();context.signal.addEventListener(\"abort\",()=>done(),{once:true});});return {exitCode:0};`:`context.write(JSON.stringify({version:1,event:"started"}));
+ ${mode==="throws"?"throw new TypeError(\"tables.dirs.adopt is not a function\");":mode==="busy"?"return {exitCode:74};":mode==="hang"||mode==="wait"?`${mode==="wait"?"context.write(JSON.stringify({version:1,event:\"blocked\",reason:\"worktree-access-denied\"}));":""}await new Promise<void>(done=>{if(context.signal.aborted)done();context.signal.addEventListener(\"abort\",()=>done(),{once:true});});return {exitCode:0};`:`context.write(JSON.stringify({version:1,event:"started"}));
  context.write(JSON.stringify({ran:${JSON.stringify(label)},args,watch:context.environment.SEMIO_FLEET_CODE_WATCH??null,fallback:context.environment.SEMIO_FLEET_CODE_FALLBACK??null,restart:(globalThis as unknown as Record<symbol,unknown>)[Symbol.for(\"semio.fleet.blockedRestart\")]??null}));
  ${mode==="hold"?"await new Promise<void>(done=>{if(context.signal.aborted)done();context.signal.addEventListener(\"abort\",()=>done(),{once:true});});":""}
  ${mode==="block"?"await new Promise<void>(done=>setTimeout(done,300));(globalThis as unknown as Record<symbol,((name:string)=>void)|undefined>)[Symbol.for(\"semio.fleet.activity\")]?.(\"publish\");const end=Date.now()+Number(context.environment.BLOCK_FOR??\"8000\");while(Date.now()<end){}":""}
@@ -172,7 +172,7 @@ test("a daemon that finds its lock held or its origin taken is not a code fault:
  await seal(where,"snapshot","ok",1000);
  put(where.module,"🔁️replica/⌨️command/🟦️.ts",command("worktree","busy"));
  const run=await stage(where,["run"]);
- expect(run.code).toBe(75);expect(run.lines.filter(line=>"ran" in line)).toEqual([]);
+ expect(run.code).toBe(74);expect(run.lines.filter(line=>"ran" in line)).toEqual([]);
  expect((await readRunHistoryV1(where.repo)).refused).toEqual([]);
 });
 
@@ -474,6 +474,7 @@ test("status reports a daemon with a blocked event loop as running and busy, and
   const busy=await statusV1(options);
   expect(busy.daemon).toEqual({running:true,pid:holder.pid,busySeconds:95});expect(busy.code).toEqual({source:"worktree",phase:"run"});
   await expect(openReplicaV1(options)).rejects.toBeInstanceOf(ReplicaBusyV1);
+  expect((await runReplicaCommandV1(["run","--worktree",worktree,"--store",store,"--language","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:()=>{}})).exitCode).toBe(74);
   const lines:string[]=[];
   await runReplicaCommandV1(["status","--worktree",worktree,"--store",store,"--language","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
   expect(lines.join("\n")).toContain("Daemon: running");expect(lines.join("\n")).toContain("busy, the event loop has not answered for 95 s");

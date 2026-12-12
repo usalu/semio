@@ -9,10 +9,10 @@ describe("demo-session", () => {
     expect(text.length).toBeGreaterThan(64);
     expect(text.startsWith("semio norm.vdi3805.cmd v1\n")).toBe(true);
     expect(text).toContain("\nsteps=[\n");
-    expect(text).toContain("\nexampleId=blatt-3\n");
+    expect(text).toContain("\nexampleId=demo\n");
     const lines = text.split("\n");
     const steps = lines.slice(lines.indexOf("steps=[") + 1, lines.indexOf("]")).map((line) => line.trim());
-    expect(steps[0]).toBe("setActiveExample exampleId=blatt-3");
+    expect(steps[0]).toBe("setActiveExample exampleId=demo");
     expect(steps[1].split(" ")[0]).toBe("evaluateUnits");
   });
 });

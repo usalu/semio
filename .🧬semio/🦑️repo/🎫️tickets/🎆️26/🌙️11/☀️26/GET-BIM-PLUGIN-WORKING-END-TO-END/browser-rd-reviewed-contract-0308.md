@@ -1,0 +1,5 @@
+# Reviewed rd browser source contract
+
+rd descriptor SHA-256 `5925b259fd7e1de368bfeb3fb62a185a149be1ba725886e87cbb32daef1b5272`, patch SHA-256 `4082637a81d18843cefc04195646b3e653ce7195f7891e992ce8a4f6399cb8be`. Relative to rb the editor export runtime changes and four paths are added: original-storeys and attachment runtimes and their respective model-graph and attachment tests. The contract binds all 32 staged paths, including 20 runtime compiler inputs, preserving both House pins and five geometry/OS external inputs. Previous contracts remain unchanged.
+
+All 32 live preimages and both House pins matched `20261211T030722464Z-17667-vhbx7w`; the five external geometry/OS hashes matched `20261211T030815160Z-18516-nxqfss`. Before registration the test failed (`20261211T030734316Z-17873-jvjoqd`); the focused stage, successor and acceptance suites then passed 31 tests and 136 expectations (`20261211T030752879Z-18166-8d7kjq`). This does not establish a held rd cut, new compiler receipt, publication or browser acceptance. No build was started.

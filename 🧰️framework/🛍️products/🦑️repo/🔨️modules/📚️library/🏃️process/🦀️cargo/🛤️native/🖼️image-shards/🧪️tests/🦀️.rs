@@ -344,7 +344,7 @@ fn a_full_command_is_collected_and_run_again_exactly_as_the_launcher_does() {
         let sequence: Vec<bool> = row["sequence"].as_array().unwrap().iter().map(|full| full.as_bool().unwrap()).collect();
         let log = std::cell::RefCell::new(Vec::new());
         let index = std::cell::Cell::new(0);
-        retry_when_full(|| { let full = sequence[index.get().min(sequence.len() - 1)]; index.set(index.get() + 1); log.borrow_mut().push(format!("run:{full}")); Command(full) }, || log.borrow_mut().push("collect".into()), || log.borrow_mut().push("still".into()), row["retries"].as_i64());
+        retry_when_full(|| { let full = sequence[index.get().min(sequence.len() - 1)]; index.set(index.get() + 1); log.borrow_mut().push(format!("run:{full}")); Command(full) }, |_| { log.borrow_mut().push("collect".into()); Ok(()) }, || log.borrow_mut().push("still".into()), row["retries"].as_i64());
         assert_eq!(json!(log.into_inner()), row["log"], "{}", row["name"]);
     }
 }
@@ -449,4 +449,66 @@ fn a_lifecycle_command_fills_the_placeholders_of_the_schema() {
     assert_eq!(lifecycle_command("darwin", "attach", &[("mountPoint", "/m".into()), ("image", "/i".into())]).unwrap().0, "/usr/sbin/diskutil");
     assert!(lifecycle_command("linux", "create", &[]).is_none() && lifecycle_command("win32", "detach", &[]).is_none() && lifecycle_command("plan9", "detach", &[]).is_none());
     assert!(supported("darwin") && !supported("linux") && !supported("win32") && cap_bytes("plan9", None) == 0 && cap_bytes("win32", None) == 68719476736 && cap_bytes("darwin", Some(8 << 30)) == 8 << 30);
+}
+
+#[test]
+fn swap_reserve_and_image_budget_equal_the_fixture_of_the_independent_oracle() {
+    let fixture = read(image().join("🧩️shard/🧪️tests/📏️volume/🔣️.json"));
+    for row in fixture["swap"].as_array().unwrap() {
+        let (volume, ram) = (row["volumeBytes"].as_i64(), row["ramBytes"].as_i64());
+        let want = &row["expected"];
+        assert_eq!(swap_reserve_bytes(ram), want["swapBytes"].as_i64().unwrap(), "{}", row["name"]);
+        assert_eq!(image_budget_bytes(volume, ram), want["budgetBytes"].as_i64().unwrap(), "{}", row["name"]);
+        assert_eq!(image_budget_now_bytes(volume, ram, row["allocatedBytes"].as_i64().unwrap(), row["hostFreeBytes"].as_i64().unwrap()), want["nowBytes"].as_i64().unwrap(), "{}", row["name"]);
+    }
+}
+
+struct FakeWorld { commands: Vec<String>, holders: Vec<Vec<String>>, mounted: bool, volumes: BTreeMap<String, (i64, i64)>, slept: u64 }
+
+impl lane_growth::World for FakeWorld {
+    fn run(&mut self, program: &str, arguments: &[String]) -> Result<(), String> { self.commands.push(format!("{} {}", program.rsplit('/').next().unwrap(), arguments.first().cloned().unwrap_or_default())); Ok(()) }
+    fn holders(&mut self, _mount: &Path) -> Vec<String> { if self.holders.len() > 1 { self.holders.remove(0) } else { self.holders[0].clone() } }
+    fn mounted(&mut self, _path: &Path) -> bool { self.mounted }
+    fn measure(&mut self, path: &Path) -> Option<(i64, i64)> { self.volumes.get(if path.to_string_lossy().ends_with("p000001") { "p000001" } else { "" }).copied() }
+    fn sleep(&mut self, milliseconds: u64) { self.slept += milliseconds; }
+    fn cancelled(&mut self) -> bool { false }
+}
+
+fn lane_partition(name: &str, capacity: i64) -> (PathBuf, PathBuf) {
+    let directory = scratch(name);
+    let root = directory.join("m").join("u");
+    std::fs::create_dir_all(root.join("l")).unwrap();
+    append_event(&directory, &Event::Born { id: "p000001".into(), key: "p000001".into(), root: 0, path: "u/l/p000001".into(), capacity_bytes: capacity, at_ms: 1 }).unwrap();
+    (directory, root)
+}
+
+#[test]
+fn a_full_lane_image_grows_in_place_when_nothing_holds_it_and_says_who_holds_it_otherwise() {
+    const GIB: i64 = 1 << 30;
+    let volumes = |free: i64| BTreeMap::from([("p000001".to_owned(), (16 * GIB, free)), (String::new(), (900 * GIB, 400 * GIB))]);
+    let (directory, root) = lane_partition("lane-growth", 16 * GIB);
+    let mut busy = FakeWorld { commands: Vec::new(), holders: vec![vec!["zsh pid 7".into()]], mounted: true, volumes: volumes(GIB), slept: 0 };
+    let outcome = lane_growth::ensure_lane_image(&root, "p000001", "darwin", 3000, &mut busy);
+    assert_eq!(outcome, lane_growth::Outcome::Waiting { reason: "busy (zsh pid 7)".into() });
+    assert_eq!((busy.slept, busy.commands.len()), (3000, 0));
+    let mut quiet = FakeWorld { commands: Vec::new(), holders: vec![vec!["zsh pid 7".into()], Vec::new()], mounted: true, volumes: volumes(GIB), slept: 0 };
+    let outcome = lane_growth::ensure_lane_image(&root, "p000001", "darwin", 3000, &mut quiet);
+    assert!(matches!(outcome, lane_growth::Outcome::Grown { from_bytes, to_bytes } if from_bytes == 16 * GIB && to_bytes == 30 * GIB), "{outcome:?}");
+    assert_eq!(quiet.commands, ["hdiutil detach", "hdiutil resize", "diskutil image"]);
+    assert_eq!(fold(&read_ledger(&directory).unwrap()).unwrap()["p000001"].capacity_bytes, 30 * GIB);
+    let mut room = FakeWorld { commands: Vec::new(), holders: vec![Vec::new()], mounted: true, volumes: volumes(14 * GIB), slept: 0 };
+    assert_eq!(lane_growth::ensure_lane_image(&root, "p000001", "darwin", 0, &mut room), lane_growth::Outcome::Existing);
+    assert_eq!(lane_growth::parse_holders("p9\ncsleep\np3\nczsh\np9\ncsleep\n"), ["zsh pid 3", "sleep pid 9"]);
+    let _ = std::fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn a_lane_at_the_platform_cap_is_reported_and_a_lane_in_the_home_image_is_left_alone() {
+    const GIB: i64 = 1 << 30;
+    let (directory, root) = lane_partition("lane-cap", 32 * GIB);
+    let mut world = FakeWorld { commands: Vec::new(), holders: vec![Vec::new()], mounted: true, volumes: BTreeMap::from([("p000001".to_owned(), (32 * GIB, GIB)), (String::new(), (900 * GIB, 400 * GIB))]), slept: 0 };
+    assert_eq!(lane_growth::ensure_lane_image(&root, "p000001", "darwin", 0, &mut world), lane_growth::Outcome::Waiting { reason: "at-cap".into() });
+    assert_eq!(lane_growth::ensure_lane_image(&root, "pother01", "darwin", 0, &mut world), lane_growth::Outcome::Home);
+    assert!(world.commands.is_empty());
+    let _ = std::fs::remove_dir_all(&directory);
 }

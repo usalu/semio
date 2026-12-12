@@ -1,0 +1,7 @@
+{
+  "component": "semio-hub-process-component",
+  "target": "wasm32-wasip2",
+  "productionPackage": "semio-s-artifact-stdio-gltf-inferences-inferences",
+  "testPackage": "semio-s-artifact-stdio-gltf-inferences-projection-tests",
+  "testTarget": "semio_gltf_projection_tests"
+}

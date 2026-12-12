@@ -262,12 +262,14 @@ export type WorldPointCloudLayerRecord = {
 type WorldEngagementPreviewPoint = {
   readonly kind: "point";
   readonly role?: string;
+  readonly state?: "ok" | "warning" | "blocked";
   readonly position: readonly [number, number, number];
 };
 
 type WorldEngagementPreviewSegment = {
   readonly kind: "segment";
   readonly role?: string;
+  readonly state?: "ok" | "warning" | "blocked";
   readonly from: readonly [number, number, number];
   readonly to: readonly [number, number, number];
 };
@@ -275,6 +277,7 @@ type WorldEngagementPreviewSegment = {
 type WorldEngagementPreviewBox = {
   readonly kind: "box-preview";
   readonly role?: string;
+  readonly state?: "ok" | "warning" | "blocked";
   readonly cornerA?: readonly [number, number, number];
   readonly cornerB?: readonly [number, number, number];
   readonly height?: number;
@@ -284,6 +287,7 @@ type WorldEngagementPreviewBox = {
 type WorldEngagementPreviewLinearHandle = {
   readonly kind: "linear-handle";
   readonly role?: string;
+  readonly state?: "ok" | "warning" | "blocked";
   readonly axis: readonly [number, number, number];
   readonly origin: readonly [number, number, number];
 };

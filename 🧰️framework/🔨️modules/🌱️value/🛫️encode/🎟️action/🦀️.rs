@@ -18,6 +18,8 @@ impl NativeEncodeControl<'_>{
  }
  /// 🔭️ Reports committed concrete encoder effects, including effects before a refusal.
  pub fn actual_work(&self)->u128{self.action.actual()}
+ /// 🔓️ Reports whether a reserved or committed work action is still open.
+ pub fn has_live_work(&self)->bool{self.action.has_live_actions()}
  /// 👁️ Reports whether the caller lent its original work recipient.
  pub fn has_work_recipient(&self)->bool{self.action.recipient.is_some()}
  /// 🪪️ Names the original work source for recovery.

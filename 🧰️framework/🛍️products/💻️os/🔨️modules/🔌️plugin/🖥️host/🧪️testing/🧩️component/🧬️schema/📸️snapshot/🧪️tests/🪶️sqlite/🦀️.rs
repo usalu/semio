@@ -15,7 +15,7 @@ fn codec()->store::serialization::ArtifactSqliteSnapshotCodec{
  store::bare_artifact_codec::<Snapshot,Mutation>(KIND).snapshot_sqlite.expect("the actual published Count owner must opt its bare native codec into semantic SQLite")
 }
 fn original_native_grant()->semio_framework_value::RetainedCloneGrant{
- semio_framework_value::RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32_768,maximum_capacity_bytes:262_144,maximum_release_bytes:1_048_576,maximum_depth:4_096}
+ let request:semio_plugin::sqlite_wire::SnapshotInput=serde_json::from_str(include_str!("../../../../../../../🧪️tests/🧫️fixtures/🪶️sqlite/🔣️.json")).unwrap();request.native.native().unwrap()
 }
 fn export_native(codec:&store::serialization::ArtifactSqliteSnapshotCodec,schema:&str,dialect:&semio_framework_artifact_reference::ArtifactDialect,payload:&store::io::IoPayload,sql:&mut SqliteSnapshotControl<'_>)->semio_framework::io_schema::IoResult<SqliteDatabase>{
  let grant=original_native_grant();let mut observe=|_|true;let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(grant.maximum_capacity_bytes,&mut observe);let mut owner=store::io::control::NativeSnapshotDecodeOwner::new(&mut native,grant);let mut out=None;let turn=(codec.export)(schema,dialect,payload,&mut out,sql,&mut owner);published(turn.result,out)
@@ -125,7 +125,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
  let coordinate=dialect().to_coordinate();
  assert_eq!(plugin_runtime::plugin_snapshot_sqlite_schema(&coordinate).unwrap(),SQL);
  let neutral:SnapshotInput=serde_json::from_str(include_str!("../../../../../../../🧪️tests/🧫️fixtures/🪶️sqlite/🔣️.json")).unwrap();
- let grant=original_native_grant();let limits=neutral.limits.native().unwrap();
+ let grant=neutral.native.native().unwrap();let limits=neutral.limits.native().unwrap();
  for count in counts(){let source=Snapshot{count};for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
   let mut receive=|_|true;let mut publish=|_|true;let mut progress=|_|true;
   let mut decoder=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(grant.maximum_capacity_bytes,&mut receive);

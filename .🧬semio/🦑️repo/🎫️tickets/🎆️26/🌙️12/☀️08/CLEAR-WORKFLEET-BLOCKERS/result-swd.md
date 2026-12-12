@@ -1,0 +1,24 @@
+# Lane SWD result (12/11 evening): who republishes old file copies, and the fix
+
+## Writers (journal evidence, `/Users/Shared/semio-store/v1/origins/*/segments`, times UTC = CET-1)
+- 15:01:59 CET batch (decision `🟦️.ts`, maintenance-ladder `🦀️.rs`, ...): the files were applied on g1-server at 14:01:59Z from puts of **g1-m02** published 13:45-14:10Z (ladder 13:49:40Z `67ab1f5f` base null, decision `edb4ce3e` 13:49:37Z base null). m02 had been retired since 12/10 with a frozen tree (retired daemons skipped apply before REP) and the coordinator lifted its retirement at about 14:50 CET; m02 then published its whole stale tree: 174 puts in 25 min, all `base: null`; 59 carry an older content of their path (Cargo.lock family etc.), 26 are unique content (older WIP edits of the lane authors from 12/10, which lack the fleet's later hunks, hence "HEAD hunks dropped"), 40 identical, 49 new. The apply on the server lagged 12 min (apply queue), which is why the file stamp (14:02Z) is later than the put.
+- 16:20-16:23 CET pixels batch: **g1-m05** (Windows, Rust engine, inbound queue 504k paths, state of 13875 files) published 1823 puts 15:15-15:25Z, again all `base: null` (a whole-tree rescan of a freshly re-materialised tree: 1807 identical, 11 older contents of their path (the eight pixels files, presentation README, base64, viewport-and-settings), 5 unique). Same shape from 14:50Z on (500-1000 blind puts per 5 min). Audit script: scratchpad `audit.py` (journal head just before each put vs its content).
+- Not an archivist commit, not a codemod, not an agent buffer: the events are ordinary `put` rows of those two origins. No origin is publishing older contents now: audit of 16:00-18:00Z for m02/m03/m08/m10/m14/m15/m16/m18 = 0 older, m05 = 0 older (13 unique, 1241 identical). Nothing retired in this lane.
+
+## Mechanism (why every existing guard let them through)
+1. Blind puts: both writers had no local state for the paths (`current` undefined), so the put has no base; the stale-base, jump and older-copy rules need a base or a tracked file.
+2. Sender guard for untracked queued paths (`queuedUntrackedOlderV1` TS / `ring_holds` Rust) judged only by the recent-hash ring (12 contents per path, 100000 paths in memory, 20000 persisted, empty after a restart; the server daemon restarted at 14:02Z into generation 7b45...). Paths untouched since 12/10-12/11 05:17Z (pixels, ladder) had no ring, so "not an older content" and publish. The mtime rule (`queuedHoldsV1`, `is_older_copy`) is blind to a freshly written tree (m05) or lifts at the 30-day horizon.
+3. Receiver ring (`holdStalePuts`) is the same lossy ring: base null + older content holds only when the ring knows it; after the 14:02Z restart it did not (last hold row 14:31Z was a path with a fresh ring).
+4. Operations: `sw-retire undo` lifted m02's retirement while its inbound queue was still hundreds of thousands of paths deep.
+
+## Fix (twins, no shim)
+- Sender, TS `🔁️replica/🟦️.ts` and Rust `⚙️engine/🦀️.rs`: an untracked file of a queued path whose head is a different live put now also waits when its content is a blob another machine already published (`byOthers`: the blob existed in the store and is not one this replica staged; TS `publishedByOthersV1` twin of `Replica::published_by_others`, `Prepared.byOthers` from `storeBlobV1().created`). Content is evidence, independent of ring size, restarts and file stamps. New content on such a path is still a concurrent edit and publishes (documented contract kept).
+- Operator guard: `sw-retire.ts <origin> undo` refuses unless the origin attests publishCode 2 and an inbound queue of at most 200 paths (`force` as third argument overrides).
+- Tests: TS `🧪️tests/🚧️queued-publish.ts` +2 (foreign content with no ring history holds in every turn; new content publishes), 3/3 pass. Rust `an_untracked_file_of_a_queued_path_with_content_another_machine_published_waits_and_new_work_publishes` passes; whole engine lib 54/55, the only failure is the known `a_corrupt_newest_checkpoint_resumes_from_the_previous_one...` (EGS).
+
+## Not done / limits
+- Unique-content blind puts from a stale tree (m02's WIP edits) are indistinguishable from a concurrent edit at the sender; they are real last-writer-wins conflicts. The remaining lever is operational (keep agents off, and retirements un-lifted on, workers with a deep inbound queue; the new undo guard) or a hold of every blind put of a queued path until its apply (changes the documented concurrent-edit contract, needs a decision).
+- Receiver ring size/persistence not changed (a second-line defence); the sender evidence above is the primary guard.
+- Python oracle/tiers vectors unchanged (no new pure verdict); the TS fence for a lagging worker (`catchUpV1` truncated -> open) is unchanged.
+
+INSTALL REQUEST (SWD): TS replica daemon restart (replica `🟦️.ts`) and the native replica daemon/engine install (`⚙️engine/🦀️.rs`).

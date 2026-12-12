@@ -16,6 +16,13 @@ export const TreeContext = reactHostPort.createContext<{ level: number; isLastAt
   direction: "down",
 });
 
+/** 🌲️ The context of a tree level one deeper than the surrounding one. Its value is memoized on the surrounding level and `isLast`, so re-rendering a row or section never hands a fresh context to the rows below it. */
+export function TreeNestedProvider({ isLast, children }: { readonly isLast: boolean; readonly children: React.ReactNode }): React.ReactElement {
+  const { level, isLastAtLevel, showLines, isTree, indentMultiplier, direction = "down" } = reactHostPort.useContext(TreeContext);
+  const value = reactHostPort.useMemo(() => ({ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLast], showLines, isTree, indentMultiplier, direction }), [level, isLastAtLevel, isLast, showLines, isTree, indentMultiplier, direction]);
+  return <TreeContext.Provider value={value}>{children}</TreeContext.Provider>;
+}
+
 export const TreeRowAlignmentContext = reactHostPort.createContext(false);
 
 // True when children are rendered inside the value column of a Label property row.

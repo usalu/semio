@@ -3,13 +3,18 @@ schema=flow.host_snapshot
 camera {
   x=0 y=0 zoom=1
 }
-layout={ }
-synapses [id:TEXT link:WIRE] {
-  s1 slider@number->add@a
-  s2 add@sum->preview
-}
 widgets {
-  input-slider id=slider label=Number value=3 min=0 max=10 step=0.1
-  neuron id=add neuron-kind=math.add preview=true input-ports=[ ] output-ports=[ ]
-  output-preview id=preview expanded=[ ]
+  inputSlider id=slider label=Number value=3 min=0 max=10 step=0.1
+  neuron id=add neuron-kind=math.add preview=true params={
+  }
+  input-ports=[ ] output-ports=[ ]
+  outputPreview id=preview preview={
+  }
+  expanded=[ ]
+}
+layout={
+}
+synapses [id:TEXT from:TEXT to:TEXT from-port:TEXT to-port:TEXT] {
+  s1 slider add number a
+  s2 add preview sum ""
 }

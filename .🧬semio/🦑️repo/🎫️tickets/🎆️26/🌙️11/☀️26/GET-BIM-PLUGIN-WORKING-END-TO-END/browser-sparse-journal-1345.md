@@ -1,0 +1,7 @@
+# Browser Sparse Journal Door Probe
+
+The live `snapshotDoorRequestV1` was called with the same two test paths, workspace working directory and both plausible typed launcher prefixes in `20261210T134453658Z-56067-nm6igw`. Both variants selected 3,911 paths, including the actual changed producer and its admission import, and selected the two expected member directories. This is a current-tree reproduction of the request, not the original pinned call's captured arguments or source image.
+
+The ticket-local `browser-sparse-journal.test.ts` and neutral JSON fixture create only a small disposable tree under ticket `🗑️generated`. The real snapshot API first captures that tree. It then changes a producer to import a new nested admission file outside the selected test member and supplies no journal events. The real door computes extras and the real acquire advances through the journal route. Run `20261210T134549501Z-57991-5piuu5` passed eight assertions, including an independent SQLite comparison of the two resulting file contents. The disposable tree was removed. This test ran through `repo tools exec --light bun -- test`; it did not request a full `repo test-file` snapshot.
+
+The direct current door and journal advance therefore preserve this synthetic nested static import. That result does not reconstruct the failed run's historical door module, arguments, or source cut; the original omission remains unresolved. No snapshot production source was changed and no workspace-wide snapshot was created.

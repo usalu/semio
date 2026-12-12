@@ -36,6 +36,56 @@ function truth(sentence: Sentence, world: readonly House[], body: (house: House)
   return sentence.negated ? !value : value;
 }
 
+type Element = Readonly<{ F: boolean; G: boolean }>;
+type Situation = Readonly<{ P: boolean; Q: boolean; R: boolean; M: readonly Element[] }>;
+
+/** ⚖️ Evaluates a law side of not, and, or, implies, iff, all(…) and some(…) over P, Q, R and the predicates F, G of the elements of M. */
+export function evaluateLawV1(law: string, situation: Situation): boolean {
+  const tokens = law.match(/\(|\)|[A-Za-z]+/g) ?? [];
+  let index = 0;
+  let element: Element | undefined;
+  const quantified = (every: boolean): boolean => {
+    if (tokens[index++] !== "(") throw Error("Expected ( in " + law);
+    const start = index, outer = element;
+    let value = every;
+    for (const candidate of situation.M) { element = candidate; index = start; const holds = biconditional(); value = every ? value && holds : value || holds; }
+    element = undefined; index = start; skip(); element = outer;
+    if (tokens[index++] !== ")") throw Error("Expected ) in " + law);
+    return value;
+  };
+  const skip = (): void => { let depth = 0; while (index < tokens.length && !(depth === 0 && tokens[index] === ")")) { if (tokens[index] === "(") depth++; if (tokens[index] === ")") depth--; index++; } };
+  const atom = (): boolean => {
+    const token = tokens[index++];
+    if (token === "not") return !atom();
+    if (token === "(") { const value = biconditional(); index++; return value; }
+    if (token === "all") return quantified(true);
+    if (token === "some") return quantified(false);
+    if (token === "P" || token === "Q" || token === "R") return situation[token];
+    if (token === "F" || token === "G") { if (!element) throw Error("Predicate outside quantifier in " + law); return element[token]; }
+    throw Error("Unexpected token " + token);
+  };
+  const conjunction = (): boolean => { let value = atom(); while (tokens[index] === "and") { index++; value = atom() && value; } return value; };
+  const disjunction = (): boolean => { let value = conjunction(); while (tokens[index] === "or") { index++; value = conjunction() || value; } return value; };
+  const implication = (): boolean => { const value = disjunction(); if (tokens[index] !== "implies") return value; index++; return !value || implication(); };
+  const biconditional = (): boolean => { let value = implication(); while (tokens[index] === "iff") { index++; value = implication() === value; } return value; };
+  const value = biconditional();
+  if (index !== tokens.length) throw Error("Trailing tokens in " + law);
+  return value;
+}
+
+function situations(): Situation[] {
+  const elements: Element[] = [0, 1, 2, 3].map(bits => ({ F: !!(bits & 2), G: !!(bits & 1) }));
+  const sets = (size: number): Element[][] => size === 0 ? [[]] : sets(size - 1).flatMap(set => elements.map(item => [...set, item]));
+  return [0, 1, 2, 3].flatMap(sets).flatMap(M => Array.from({ length: 8 }, (_, bits) => ({ P: !!(bits & 4), Q: !!(bits & 2), R: !!(bits & 1), M })));
+}
+
+function referenceLaw(law: string, situation: Situation): boolean {
+  const expanded = law.replace(/(all|some)\(([^()]*)\)/g, (_, kind: string, body: string) => situation.M.length === 0 ? (kind === "all" ? "true" : "false") : "(" + situation.M.map((_, i) => "(" + body.replace(/\b([FG])\b/g, "$1" + i) + ")").join(kind === "all" ? " and " : " or ") + ")");
+  const scope: Record<string, boolean> = { P: situation.P, Q: situation.Q, R: situation.R };
+  situation.M.forEach((item, i) => { scope["F" + i] = item.F; scope["G" + i] = item.G; });
+  return Boolean(evaluate(expanded.replace(/\bimplies\b/g, "<=").replace(/\biff\b/g, "=="), scope));
+}
+
 /** 🤖️ Checks the logic digression against an own evaluator and mathjs and the bilingual structure of the LLM finger exercise. */
 export function verifyLlmAssignmentContentV1(): void {
   if (!new Ajv().compile(schema)(cases)) throw Error("Invalid LLM exercise cases");
@@ -53,7 +103,14 @@ export function verifyLlmAssignmentContentV1(): void {
     const group = equalsConjecture ? "conjecture" : equalsNegation ? "negation" : "neither";
     if (group !== sentence.group) throw Error(sentence.id + ": expected " + sentence.group + ", evaluated " + group);
   }
+  const allSituations = situations();
+  for (const law of cases.laws) for (const situation of allSituations) {
+    const left = evaluateLawV1(law.left, situation), right = evaluateLawV1(law.right, situation);
+    if (left !== referenceLaw(law.left, situation) || right !== referenceLaw(law.right, situation)) throw Error(law.id + ": own evaluator disagrees with mathjs");
+    if (left !== right) throw Error(law.id + ": sides differ");
+  }
   const logic = readFileSync(new URL("../logic.tex", import.meta.url), "utf8");
+  for (const law of cases.laws) if (!logic.includes("\\LlmDefine{" + law.id + "}")) throw Error("logic.tex: missing law " + law.id);
   for (const locale of cases.locales as ("en" | "de")[]) {
     const text = readFileSync(new URL("../" + locale + ".content.tex", import.meta.url), "utf8");
     const entry = readFileSync(new URL("../" + locale + ".tex", import.meta.url), "utf8");
@@ -61,11 +118,12 @@ export function verifyLlmAssignmentContentV1(): void {
     if (!entry.includes("language=" + locale)) throw Error(locale + ": explicit language required");
     for (const sentence of cases.sentences) {
       if (!logic.includes("\\LlmDefine{" + sentence.id + "}")) throw Error("logic.tex: missing formula " + sentence.id);
-      if (!new RegExp("\\\\Llm(?:Show|ShowBoxed|Sentence\\{[^}]*\\}\\{[^}]*\\})\\{" + sentence.id + "\\}").test(text)) throw Error(locale + ": formula " + sentence.id + " not displayed");
+      if (!new RegExp("\\\\Llm(?:Show|ShowBoxed|Sentence|SentenceBoxed)\\{" + sentence.id + "\\}").test(text)) throw Error(locale + ": formula " + sentence.id + " not displayed");
     }
+    for (const law of cases.laws) if (!new RegExp("\\\\LlmLaw\\{[^}]+\\}\\{" + law.id + "\\}").test(text)) throw Error(locale + ": law " + law.id + " not displayed");
     for (const page of cases.pages[locale]) if (!text.includes("\\LlmPromptPage{" + page + "}")) throw Error(locale + ": missing prompt page " + page);
     for (const token of cases.required[locale]) if (!text.includes(token)) throw Error(locale + ": missing " + token);
-    for (const token of cases.forbidden[locale]) if (text.includes(token)) throw Error(locale + ": forbidden form of address " + token);
+    for (const token of cases.forbidden[locale]) if (text.includes(token)) throw Error(locale + ": forbidden " + token);
   }
   const model = readFileSync(new URL("../model.tex", import.meta.url), "utf8");
   const cover = model.slice(model.indexOf("\\newcommand{\\LlmCoverAxonometry}"));

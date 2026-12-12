@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "match",
+    "accepted": true
+  },
+  {
+    "mode": "wrong-cut",
+    "accepted": false
+  },
+  {
+    "mode": "wrong-source",
+    "accepted": false
+  },
+  {
+    "mode": "missing-input",
+    "accepted": false
+  },
+  {
+    "mode": "wrong-component",
+    "accepted": false
+  },
+  {
+    "mode": "wrong-origin",
+    "accepted": false
+  },
+  {
+    "mode": "wrong-root",
+    "accepted": false
+  },
+  {
+    "mode": "cancelled",
+    "accepted": false
+  }
+]

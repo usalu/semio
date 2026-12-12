@@ -3,9 +3,10 @@ use semio_framework_test_fixtures::fixture_path;
 
 #[test]
 fn inspector_registered_analysis_actions_bind_current_source_and_refuse_stale_outputs(){
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
  let _serial=semio_s_artifact_procedural_3d_testkit::test_serial::lock();let descriptor:serde_json::Value=serde_json::from_str(std::fs::read_to_string(fixture_path!("../../../../../../../../../../../🌊️flow/🧩️extensions/📐️brep/🧩️component/🔣️.json")).expect("flow extension descriptor").as_str()).unwrap();semio_os_flow::install_flow_extension_manifest("brep",descriptor["manifest"]["topicContributions"][0]["payload"]["manifestJson"].as_str().unwrap()).unwrap();
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();let law=&fixture["analysisActions"];let infos=semio_os_flow::flow_neuron_kind_info_map();
- for row in law["cases"].as_array().unwrap(){let kind=row["sourceKind"].as_str().unwrap_or(law["sourceKind"].as_str().unwrap());let channel=row["sourcePort"].as_str().unwrap_or(law["sourcePort"].as_str().unwrap());let port=infos.get(kind).unwrap().outputs.iter().find(|port|port.name==channel).unwrap();let schema=port.value_types.first().unwrap();let value=semio_framework_pack_json::parse(&(if schema=="mesh"{serde_json::json!({"$schema":schema,"data":"a".repeat(64)})}else{serde_json::json!({"$schema":schema,"handle":"a".repeat(64)})}).to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+ for row in law["cases"].as_array().unwrap(){let kind=row["sourceKind"].as_str().unwrap_or(law["sourceKind"].as_str().unwrap());let channel=row["sourcePort"].as_str().unwrap_or(law["sourcePort"].as_str().unwrap());let port=infos.get().get(kind).unwrap().outputs.iter().find(|port|port.name==channel).unwrap();let schema=port.value_types.first().unwrap();let value=semio_framework_pack_json::parse(&(if schema=="mesh"{serde_json::json!({"$schema":schema,"data":"a".repeat(64)})}else{serde_json::json!({"$schema":schema,"handle":"a".repeat(64)})}).to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
   for(locale,labels)in[("en",&Generation3dLabels::NATIVE_EN),("de",&Generation3dLabels::NATIVE_DE)]{let built=analysis_actions("output","Shape","shape",port,&value,Some("ok"),law["sourceRevision"].as_str(),labels).unwrap().unwrap();let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();let tree:serde_json::Value=serde_json::from_str(&text).unwrap();let key=format!("output.analysis.{}",row["operation"].as_str().unwrap());let button=inspector_node(&tree,&key).unwrap();assert!(button.to_string().contains(row[locale].as_str().unwrap()));let binding=&button["bindings"][0];assert_eq!(binding["action"]["name"],law["action"]);for(key,value)in[("kind",law["kind"].as_str().unwrap()),("sourceWidget","shape"),("sourcePort",channel),("targetPort",row["targetPort"].as_str().unwrap()),("sourceRevision",law["sourceRevision"].as_str().unwrap()),("neuronKind",row["operation"].as_str().unwrap())]{assert_eq!(binding["args"][key],value);}}
   for status in law["refusedStatuses"].as_array().unwrap(){assert!(analysis_actions("output","Shape","shape",port,&value,status.as_str(),law["sourceRevision"].as_str(),&Generation3dLabels::NATIVE_EN).unwrap().is_none());}assert!(analysis_actions("output","Shape","shape",port,&value,Some("ok"),None,&Generation3dLabels::NATIVE_EN).unwrap().is_none());
  }
@@ -13,6 +14,7 @@ fn inspector_registered_analysis_actions_bind_current_source_and_refuse_stale_ou
 
 #[test]
 fn inspector_selected_slider_has_localized_commit_control() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["selectionPublication"];
     let host = FlowHostSnapshot { widgets: vec![Widget::InputSlider { id: case["widgetId"].as_str().unwrap().into(), label: String::new(), value: case["value"].as_f64().unwrap(), min: 0.0, max: 10.0, step: 0.1 }], synapses: Vec::new(), ..Default::default() };
@@ -40,6 +42,7 @@ fn inspector_selected_slider_has_localized_commit_control() {
 
 #[test]
 fn inspector_mesh_source_projects_structured_fields_and_retained_actions() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let source: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../../🎮️commands/🎚️set-widget-input/🧪️tests/🧫️fixtures/🔣️.json")).expect("set-widget-input fixture")).unwrap();
     for (locale, labels) in [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)] {
@@ -81,6 +84,7 @@ fn inspector_mesh_source_projects_structured_fields_and_retained_actions() {
 
 #[test]
 fn inspector_mesh_source_window_reaches_late_vertices() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_plugin::{TreeWindowRequest, TreeWindows, ViewModel};
     use semio_ui_locale::{Locale, Terminology};
     let key = "procedural-play-inspector.mesh.0";
@@ -105,6 +109,7 @@ fn inspector_node<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serd
 
 #[test]
 fn inspector_language_neutral_ports_project_editable_and_connected_controls() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_framework_value::FromValue as _;
     use semio_os_flow::{FlowExtensionSpec, FlowHost};
     use semio_os_flow::neural::{Cardinality, ChannelSpec, OperatorInfo};
@@ -203,6 +208,7 @@ fn inspector_language_neutral_ports_project_editable_and_connected_controls() {
 
 #[test]
 fn inspector_boolean_controls_and_literal_text_have_distinct_accessible_controls() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let boolean = editable_input("boolean", "Enabled", "shape", "enabled", None, "true", None).unwrap();
     let text = editable_input("text", "Text", "note", "text", None, "true", Some(InputKind::LongText)).unwrap();
     let boolean = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(boolean)).unwrap();
@@ -215,6 +221,7 @@ fn inspector_boolean_controls_and_literal_text_have_distinct_accessible_controls
 
 #[test]
 fn inspector_collection_window_reaches_late_items_and_preserves_fixed_cardinality() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_s_artifact_procedural_3d_mut_widgets::change_widget_input::WidgetInputValue;
     use semio_plugin::{TreeWindowRequest, TreeWindows, ViewModel};
     use semio_ui_locale::{Locale, Terminology};
@@ -222,7 +229,7 @@ fn inspector_collection_window_reaches_late_items_and_preserves_fixed_cardinalit
     let items = (0..1024).map(|index| WidgetInputValue::Number(index as f64)).collect::<Vec<_>>();
     for (locale, labels) in [(Locale::En, &Generation3dLabels::NATIVE_EN), (Locale::De, &Generation3dLabels::NATIVE_DE)] {
         let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: GENERATION_3D_PLAY_BODY_INSPECTION.into(), node_key: key.into(), open: Some(true), offset: 1000, rows: 2 }], ..ViewModel::new(locale, Terminology::Native) };
-        let tree = collection_input(&TreeWindows::for_body(&view, GENERATION_3D_PLAY_BODY_INSPECTION), semio_ui_locale::Locale::En, key, labels.input_name_rows.as_str(), "shape", "rows", &items, &semio_os_flow::neural::Cardinality::from_symbol("1024").unwrap(), labels).unwrap();
+        let tree = collection_input(&TreeWindows::for_body(&view, GENERATION_3D_PLAY_BODY_INSPECTION), semio_ui_locale::Locale::En, key, labels.input_name_rows.as_str(), "shape", "rows", &items, &semio_os_flow::neural::Cardinality::from_symbol("1024").unwrap(), labels, false).unwrap();
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
         let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
         assert!(inspector_node(&tree, &format!("{key}.add")).is_none());
@@ -242,6 +249,7 @@ fn inspector_collection_window_reaches_late_items_and_preserves_fixed_cardinalit
 
 #[test]
 fn inspector_widget_metadata_controls_bind_explicit_localized_facets() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     for entry in fixture["widgets"].as_array().unwrap() {
         let widget: Widget = semio_framework_pack_json::from_json_str(&entry["widget"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -282,6 +290,7 @@ fn inspector_widget_metadata_controls_bind_explicit_localized_facets() {
 
 #[test]
 fn inspector_connected_export_shows_localized_losses_and_pending_refusal() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     for entry in fixture["exportStatuses"].as_array().unwrap() {
         let format = entry["format"].as_str().unwrap();
@@ -303,6 +312,7 @@ fn inspector_connected_export_shows_localized_losses_and_pending_refusal() {
 
 #[test]
 fn inspector_mesh_assets_are_localized_bounded_canonical_controls() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let source: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../../🎮️commands/🎚️set-widget-input/🧪️tests/🧫️fixtures/🔣️.json")).expect("set-widget-input fixture")).unwrap();
     for (locale, labels) in [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)] {
@@ -336,6 +346,7 @@ fn inspector_mesh_assets_are_localized_bounded_canonical_controls() {
 
 #[test]
 fn inspector_selected_analysis_projects_declared_outputs_without_recomputation() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_os_flow::neural::{ChannelSpec, OperatorInfo};
     fn install(registry: &mut semio_os_flow::neural::Registry) {
         registry.register_operator(OperatorInfo { id: "inspector-analysis-law".into(), extension: "inspector-analysis-law".into(), name: "Analysis".into(), outputs: [("area", "number"), ("center", "point"), ("topology", "list"), ("report", "text")].map(|(name, schema)| ChannelSpec::named(name, name, name, name).with_value_types(&[schema])).to_vec(), ..Default::default() }, Vec::new(), &[]);
@@ -357,6 +368,7 @@ fn inspector_selected_analysis_projects_declared_outputs_without_recomputation()
 
 #[test]
 fn inspector_multi_selection_exposes_each_absolute_edit_target() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["multiSelection"];
     let selected: Vec<String> = serde_json::from_value(case["selected"].clone()).unwrap();
@@ -384,6 +396,7 @@ fn inspector_multi_selection_exposes_each_absolute_edit_target() {
 
 #[test]
 fn inspector_geometry_output_reflects_exact_topology_identity_in_both_languages() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["geometryReflection"];
     let value = semio_framework_pack_json::parse(&case["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -397,6 +410,7 @@ fn inspector_geometry_output_reflects_exact_topology_identity_in_both_languages(
 
 #[test]
 fn inspector_connected_source_navigation_retains_exact_framework_target() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     let case = &fixture["sourceNavigation"];
     for (language, labels) in [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)] {
@@ -416,6 +430,7 @@ fn inspector_connected_source_navigation_retains_exact_framework_target() {
 
 #[test]
 fn texture_choice_reaches_every_registered_texture() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_plugin::{TreeWindowRequest, TreeWindows, ViewModel};
     use semio_ui_locale::{Locale, Terminology};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
@@ -436,6 +451,7 @@ fn texture_choice_reaches_every_registered_texture() {
 
 #[test]
 fn inspected_channels_share_the_graph_hover_binding() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🖱️channel-hover.json")).unwrap();
     let labels = &Generation3dLabels::NATIVE_EN;
     let windows = semio_plugin::TreeWindows::unhosted();
@@ -498,6 +514,7 @@ fn inspected_channels_share_the_graph_hover_binding() {
 
 #[test]
 fn each_selected_export_uses_its_own_geometry() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️export-selection.json")).unwrap();
     let snapshot = FlowHostSnapshot { widgets: vec![Widget::OutputAction { id: "other".into(), action: "noop".into() }, Widget::OutputExport { id: "missing".into(), format: "stl".into() }, Widget::OutputExport { id: "ready".into(), format: "stl".into() }], ..Default::default() };
     for case in fixture["cases"].as_array().unwrap() {

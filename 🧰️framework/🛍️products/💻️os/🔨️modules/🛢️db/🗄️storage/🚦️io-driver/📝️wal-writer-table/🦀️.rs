@@ -6,7 +6,7 @@ use super::*;
 /// two, a remote one hands its unlock to the driver runtime after one and finishes on the release controller.
 const WAL_WRITER_RECLAIM_STEPS: usize = 4;
 
-struct WalWriterEntry<G> {
+pub struct WalWriterEntry<G> {
     pub document: DbIoText,
     pub generation: u64,
     active_operation: Option<u64>,

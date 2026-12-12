@@ -4,6 +4,8 @@ import {spawn} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,existsSync,rmSync,chmodSync,openSync,closeSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join,dirname,resolve} from "node:path";
+import {privateRepositoryWorkspaceV1} from "../../../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
+await privateRepositoryWorkspaceV1();
 const readyPath=resolve(import.meta.dir,"../../../🟦️.ts");
 const {READY_POLICY_V1:P,createReadyPortsV1,runReadyStageV1,readyPlatformV1}=await import(readyPath);
 const {READY_TREE_POLICY_V1:T}=await import(resolve(dirname(readyPath),"🌲️process-tree","🟦️.ts"));

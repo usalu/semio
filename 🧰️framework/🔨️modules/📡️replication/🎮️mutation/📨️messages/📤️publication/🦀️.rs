@@ -42,7 +42,7 @@ impl MutationMessagePublication {
         let Some(cursor)=self.selection[self.selection_index].as_ref() else{return Ok(RetirementDemand{copy_bytes:2*size_of::<FinalMessageSelection>()+size_of::<Option<usize>>(),depth:1,..Default::default()});};
         if cursor.is_finished(){return Ok(RetirementDemand{copy_bytes:2*size_of::<Vec<MutationMessage>>()+size_of::<FinalMessageSelection>()+size_of::<usize>(),depth:1,..Default::default()});}
         let source=if self.selection_index==0{self.original.retained_message_rows()}else{&self.copied};
-        Ok(RetirementDemand{copy_bytes:cursor.next_copy_byte_demand(source),capacity_bytes:cursor.next_capacity_byte_demand(),release_bytes:cursor.next_release_byte_demand(source)?,depth:2})
+        Ok(RetirementDemand{copy_bytes:cursor.next_copy_byte_demand(source),capacity_bytes:cursor.next_capacity_byte_demand(),release_bytes:cursor.next_release_byte_demand(source)?,depth:cursor.next_step_depth_demand(source)?})
     }
     pub fn select(&mut self,edit_id_bytes:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
         let grant=effect.grant();
@@ -281,9 +281,7 @@ impl Drop for MutationMessagePublicationBatch {
     fn drop(&mut self) { assert!(self.terminal_is_empty() || std::thread::panicking(), "diagnostic batch requires exact terminal closure"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.items); } } }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+
 
 #[path = "🪢️join/🦀️.rs"]
 mod join;

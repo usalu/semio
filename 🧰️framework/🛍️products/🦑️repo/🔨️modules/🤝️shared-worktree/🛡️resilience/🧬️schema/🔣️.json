@@ -4,19 +4,8 @@
  "title": "Shared worktree resilience: sealed code snapshots, the self-check report, the health file and the language-agnostic fixture",
  "definitions": {
   "CodeSnapshotPublicationPolicy": {
-   "description": "When an eligible publication is refused, wait before trying again and keep the same locally authenticated release identity. `staleMilliseconds`: a daemon that has run long enough to hold a sealed copy of its code publishes it when no snapshot of the store is younger than this, even if its code keeps changing and it is never quiet for the publication delay, so the fleet always finds code that is at most this old.",
-   "const": {
-    "retryMaximumMilliseconds": 30000,
-    "staleMilliseconds": 1800000
-   }
-  },
-  "CodeRestartPolicy": {
-   "description": "When a daemon of a live shared tree moves onto changed code: the digest of the code on disk must stay the same for `stableMilliseconds` before the self-check starts, and a tree that never rests is followed after `deferLimitMilliseconds` at the latest, so a stream of edits by many lanes does not restart the daemon on every edit; a reload that is due while a sweep runs waits for the sweep to end, at most `sweepDeferLimitMilliseconds`, so the first full sweep can complete and verify. Directed restarts and boot-program installs are not reloads and stay immediate.",
-   "const": {
-    "stableMilliseconds": 600000,
-    "deferLimitMilliseconds": 7200000,
-    "sweepDeferLimitMilliseconds": 3600000
-   }
+   "description": "When an eligible publication is refused, wait before trying again and keep the same locally authenticated release identity.",
+   "const": {"retryMaximumMilliseconds": 30000}
   },
   "Sha256": {
    "type": "string",
@@ -289,31 +278,6 @@
      "items": {
       "$ref": "#/definitions/Finding"
      }
-    },
-    "sweep": {
-     "$ref": "#/definitions/Sweep"
-    }
-   }
-  },
-  "Sweep": {
-   "description": "EN: the daemon is inside a long turn (the first full walk, a sweep) and the heartbeat of its own timer refreshes the health record meanwhile: state verifying, the activity phase and since when. A reader treats such a record as a living daemon that is not yet verified. DE: Der Daemon steckt in einem langen Durchgang (erster voller Lauf, Sweep) und der Herzschlag seines eigenen Timers erneuert den Gesundheitssatz: Zustand verifying, die Tätigkeit und seit wann. Ein Leser behandelt ihn als lebenden, noch nicht verifizierten Daemon.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "phase",
-    "sinceMs",
-    "state"
-   ],
-   "properties": {
-    "state": {
-     "const": "verifying"
-    },
-    "phase": {
-     "type": "string",
-     "pattern": "^[a-z][a-z0-9:-]{0,59}$"
-    },
-    "sinceMs": {
-     "$ref": "#/definitions/Count"
     }
    }
   },
@@ -673,19 +637,17 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "blocked",
     "closure",
-    "healthPulse",
-    "intakeProgress",
     "jitter",
-    "materialisationProgress",
     "prune",
-    "publicationProgress",
     "rotate",
     "store",
-    "storeDeadlines",
     "texts",
-    "version"
+    "version",
+    "blocked",
+    "intakeProgress",
+    "materialisationProgress",
+    "publicationProgress"
    ],
    "properties": {
     "version": {
@@ -749,18 +711,6 @@
      "type": "array",
      "items": {
       "$ref": "#/definitions/PublicationProgressCase"
-     }
-    },
-    "storeDeadlines": {
-     "type": "array",
-     "items": {
-      "$ref": "#/definitions/StoreDeadlineCase"
-     }
-    },
-    "healthPulse": {
-     "type": "array",
-     "items": {
-      "$ref": "#/definitions/HealthPulseCase"
      }
     }
    }
@@ -934,41 +884,19 @@
      "description": "The last memory sample the main thread declared (see `memoryV1`): the footprint of the daemon process (the resident set where the footprint cannot be read), its JavaScript heap with the typed arrays, its resident set and the budget in megabytes that `MemoryBudget` of the replica schema allows it. Absent until the daemon has sampled once.",
      "type": "object",
      "additionalProperties": false,
-     "required": [
-      "footprintMegabytes",
-      "heapMegabytes",
-      "residentMegabytes",
-      "budgetMegabytes"
-     ],
+     "required": ["footprintMegabytes", "heapMegabytes", "residentMegabytes", "budgetMegabytes"],
      "properties": {
-      "footprintMegabytes": {
-       "$ref": "#/definitions/Count"
-      },
-      "heapMegabytes": {
-       "$ref": "#/definitions/Count"
-      },
-      "residentMegabytes": {
-       "$ref": "#/definitions/Count"
-      },
-      "budgetMegabytes": {
-       "$ref": "#/definitions/Count"
-      }
+      "footprintMegabytes": {"$ref": "#/definitions/Count"},
+      "heapMegabytes": {"$ref": "#/definitions/Count"},
+      "residentMegabytes": {"$ref": "#/definitions/Count"},
+      "budgetMegabytes": {"$ref": "#/definitions/Count"}
      }
     }
    }
   },
   "Stall": {
    "description": "The progress watchdog of the boot stage. A daemon in the run phase that completes no turn of its loop for `stallMilliseconds` (environment `SEMIO_FLEET_BOOT_STALL_MS`) is ended, even when its watchdog beat is fresh and its event loop answers: first the evidence is written to `.cache/f/diagnostics/stalled-<time>-<pid>/` (the declared activity, the threads of the process per platform, the last 200 log lines), then the process is killed so that the boot stage starts it again, and the next daemon reports the failure kinds `stalled-restart` and `stalled-restart-in-<activity>`. En: no turn completed for N seconds. De: seit N Sekunden keine Runde abgeschlossen.",
-   "const": {
-    "stallMilliseconds": 300000,
-    "evidenceDirectory": "diagnostics",
-    "logLines": 200,
-    "dumps": {
-     "darwin": "sample",
-     "linux": "proc-task",
-     "win32": "powershell-threads"
-    }
-   }
+   "const": {"stallMilliseconds": 300000, "evidenceDirectory": "diagnostics", "logLines": 200, "dumps": {"darwin": "sample", "linux": "proc-task", "win32": "powershell-threads"}}
   },
   "BlockedRestart": {
    "description": "loop-blocked-restart.json: written by the boot stage just before it ends a daemon whose event loop stayed blocked or whose last owned watchdog beat expired in the run phase, even when later reads return no beat or one from another process: how often this happened on the machine, the process, the lag, what the main thread declared it was doing, and the file with a stack sample of the process taken before it ended (null where the platform has no sampler).",
@@ -1177,7 +1105,6 @@
     "objects-missing-timeout",
     "pack-incomplete",
     "pack-unpublished",
-    "case-collision",
     "disk-short",
     "publish-lag",
     "other"
@@ -1258,91 +1185,28 @@
    "description": "A code snapshot publication of `files` files into a store that already holds the intact snapshot (`present`) or not, whose abort signal fires after `abortAfter` progress beats (null: never): the outcome, the beats seen and the `.tmp-` directories left behind.",
    "type": "object",
    "additionalProperties": false,
-   "required": [
-    "name",
-    "files",
-    "present",
-    "abortAfter",
-    "published",
-    "reason",
-    "beats",
-    "leftovers"
-   ],
+   "required": ["name", "files", "present", "abortAfter", "published", "reason", "beats", "leftovers"],
    "properties": {
-    "name": {
-     "type": "string"
-    },
-    "files": {
-     "type": "integer",
-     "minimum": 1
-    },
-    "present": {
-     "type": "boolean"
-    },
-    "abortAfter": {
-     "type": [
-      "integer",
-      "null"
-     ],
-     "minimum": 1
-    },
-    "published": {
-     "type": "boolean"
-    },
-    "reason": {
-     "enum": [
-      null,
-      "present",
-      "aborted"
-     ]
-    },
-    "beats": {
-     "type": "integer",
-     "minimum": 0
-    },
-    "leftovers": {
-     "const": 0
-    }
+    "name": {"type": "string"},
+    "files": {"type": "integer", "minimum": 1},
+    "present": {"type": "boolean"},
+    "abortAfter": {"type": ["integer", "null"], "minimum": 1},
+    "published": {"type": "boolean"},
+    "reason": {"enum": [null, "present", "aborted"]},
+    "beats": {"type": "integer", "minimum": 0},
+    "leftovers": {"const": 0}
    }
   },
   "MaterialisationProgressCase": {
    "type": "object",
    "additionalProperties": false,
-   "required": [
-    "name",
-    "deadlineMs",
-    "completionMs",
-    "stallMs",
-    "status"
-   ],
+   "required": ["name", "deadlineMs", "completionMs", "stallMs", "status"],
    "properties": {
-    "name": {
-     "type": "string"
-    },
-    "deadlineMs": {
-     "type": "integer",
-     "minimum": 1
-    },
-    "completionMs": {
-     "type": "array",
-     "items": {
-      "type": "integer",
-      "minimum": 1
-     }
-    },
-    "stallMs": {
-     "type": [
-      "integer",
-      "null"
-     ],
-     "minimum": 1
-    },
-    "status": {
-     "enum": [
-      "done",
-      "stalled"
-     ]
-    }
+    "name": {"type": "string"},
+    "deadlineMs": {"type": "integer", "minimum": 1},
+    "completionMs": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "stallMs": {"type": ["integer", "null"], "minimum": 1},
+    "status": {"enum": ["done", "stalled"]}
    }
   },
   "ApplyProgressCase": {
@@ -1362,77 +1226,6 @@
      "type": "integer",
      "minimum": 0,
      "maximum": 4
-    }
-   }
-  },
-  "StoreDeadlinePolicy": {
-   "description": "EN: the deadline of one bounded store read of the code admission (attestations, refusals, snapshots over a network mount). A read that overruns it is not repeated at the same deadline: each consecutive overrun doubles the next deadline up to `maxMs`, the first completed read resets it, so an admission that needs 25 s on a loaded mount finishes on the third attempt instead of timing out for ever. DE: Die Frist eines begrenzten Store-Lesevorgangs der Code-Zulassung. Ein Lesevorgang, der sie überschreitet, wird nicht mit derselben Frist wiederholt: jede Überschreitung in Folge verdoppelt die nächste Frist bis `maxMs`, der erste abgeschlossene Lesevorgang setzt sie zurück.",
-   "const": {
-    "baseMs": 10000,
-    "factor": 2,
-    "maxMs": 120000
-   }
-  },
-  "StoreDeadlineCase": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "deadlineMs",
-    "name",
-    "overruns"
-   ],
-   "properties": {
-    "name": {
-     "type": "string"
-    },
-    "overruns": {
-     "type": "integer",
-     "minimum": 0
-    },
-    "deadlineMs": {
-     "type": "integer",
-     "minimum": 1
-    }
-   }
-  },
-  "HealthPulseCase": {
-   "description": "EN: One vector of the heartbeat rule: the last health record (only wallMs and an earlier sweep matter), the wall clock, the activity phase and the minimum age; want is the renewed record fields, or null while the last record is younger than the minimum. DE: Ein Vektor der Herzschlagregel: letzter Gesundheitssatz (nur wallMs und ein früherer sweep zählen), Wanduhr, Tätigkeit und Mindestalter; want sind die erneuerten Felder oder null, solange der letzte Satz jünger als das Minimum ist.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "last",
-    "minimum",
-    "name",
-    "phase",
-    "wallMs",
-    "want"
-   ],
-   "properties": {
-    "name": {
-     "type": "string",
-     "minLength": 1
-    },
-    "last": {
-     "type": "object"
-    },
-    "wallMs": {
-     "$ref": "#/definitions/Count"
-    },
-    "phase": {
-     "type": "string"
-    },
-    "minimum": {
-     "$ref": "#/definitions/Count"
-    },
-    "want": {
-     "anyOf": [
-      {
-       "type": "null"
-      },
-      {
-       "type": "object"
-      }
-     ]
     }
    }
   }

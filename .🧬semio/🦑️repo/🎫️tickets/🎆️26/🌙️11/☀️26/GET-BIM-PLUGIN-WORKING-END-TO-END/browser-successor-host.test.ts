@@ -1,0 +1,18 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+import ts from "typescript";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import rows from "./browser-successor-host-vectors.json" with {type:"json"};
+import schema from "./browser-successor-host-vectors.schema.json" with {type:"json"};
+test("file-backed successor host is retained only for an admitted matching contract",async()=>{
+ expect(new Ajv({strict:true}).compile(schema)(rows)).toBe(true);
+ const file=readFileSync(new URL("./browser-successor-host-launch.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("host.ts",file,ts.ScriptTarget.Latest,true),nodes=tree.statements.filter(n=>!ts.isImportDeclaration(n)&&!ts.isTypeAliasDeclaration(n)&&!ts.isInterfaceDeclaration(n)),code=ts.transpileModule(nodes.map(n=>n.getText(tree).replace(/^export /u,"")).join("\n")+";return {withRetainedBrowserHostLaunchV1,requireRetainedBrowserHostLaunchV1};",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ try{for(const row of rows){const source={},invocation={},control={signal:new AbortController().signal},hostContract={schema:"x",digest:"a".repeat(64)},cut={sourceRoot:"/cut"},events:string[]=[];let token:any;
+ const ports={resolve,join,process,sourceSnapshotFileVariableV1:"SEMIO_CAPTURED_SOURCE_FILE",buildSourceClosureStreamLoaderV1:"loader",requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{if(row.mode==="scope")throw Error("scope");},readOwnedBuildInvocationV1:()=>({codeRoot:"/host"}),requireRetainedBrowserSourceV1:()=>cut,captureCompilerBuildSourceInventoryV1:async(_w:any,entry:any)=>({root:row.mode==="root"?"/other":"/host",entry,files:row.mode==="missing"?[]:[{path:"contract/a",sha256:"b".repeat(64)}]}),isHostGuestContractPathV1:()=>true,fileDigest:async()=>row.mode==="image"?"c".repeat(64):"b".repeat(64),hostGuestContractIdentityV1:async(root:string)=>({...hostContract,digest:root==="/host"&&row.mode==="host"||root==="/cut"&&row.mode==="cut"?"c".repeat(64):hostContract.digest}),withRetainedBrowserModelV1:async(_w:any,_i:any,_s:any,_v:any,_c:any,body:any)=>body({},control),requireRetainedBrowserModelV1:()=>({model:{root:"/model",recheck:async()=>events.push("model-check")}}),readHostGuestContractIdentityV1:async()=>({...hostContract,digest:row.mode==="model"?"c".repeat(64):hostContract.digest}),nativeSourceMaterializerV1:()=>row.mode==="tool"?undefined:"/tool",withNativeSourceSnapshotV1:async(_e:any,_v:any,_i:any,_c:any,body:any)=>{if(row.mode==="unavailable")return false;events.push("snapshot-open");try{await body({file:"/snapshot",sha256:"d".repeat(64),bytes:10});return true;}finally{events.push("snapshot-close");}},capturedLoaderArgumentsV1:()=>["/loader","d".repeat(64)],capturedCommandLineFitsV1:()=>true},api=new Function(...Object.keys(ports),code)(...Object.values(ports));let ok=true;
+ try{await api.withRetainedBrowserHostLaunchV1("/repo",[],invocation,control,source,[{pluginId:"bim",cratePath:"hub/bim"}],{},async(value:any)=>{token=value;const launch=api.requireRetainedBrowserHostLaunchV1(value,invocation,control);expect(launch.environment.SEMIO_CAPTURED_SOURCE_FILE).toBe("/snapshot");expect(events).toContain("snapshot-open");});}catch{ok=false;}
+ expect(ok,row.mode).toBe(row.ok);expect(ok).toBe(Boolean((db.query("select ?1 = 'ok' as ok").get(row.mode) as any).ok));if(token)expect(()=>api.requireRetainedBrowserHostLaunchV1(token,invocation,control)).toThrow();if(row.ok)expect(events).toEqual(["model-check","snapshot-open","snapshot-close"]);
+ }}finally{db.close();}
+});
+

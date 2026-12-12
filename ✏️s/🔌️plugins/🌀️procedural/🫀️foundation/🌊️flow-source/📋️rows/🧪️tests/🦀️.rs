@@ -16,16 +16,16 @@ fn scratch_rows_preserve_owned_order_with_exact_receipts_and_cancellation(){
   for turn in 0..10000{
    if cancel==Some(turn){break}
    let d=work.next_demands(&rows,4096).unwrap();let g=grant(d);
-   for denied in denied(d,g){let(step,born,released)=observed(||work.advance(&mut rows,denied));assert_eq!(step.work,0);assert!(!step.result.unwrap());assert_eq!((born,released),(0,0));assert_eq!(work.next_demands(&rows,4096).unwrap(),d)}
-   let(step,born,released)=observed(||work.advance(&mut rows,g));account(work.step_progress(),g,born,released);if step.result.unwrap(){ready=true;break}
+   for denied in denied(d,g){let(step,born,released)=super::retained_scratch_testing::observed_effect(denied,|effect|work.advance(&mut rows,effect));assert_eq!(step.work,0);assert!(!step.result.unwrap());assert_eq!((born,released),(0,0));assert_eq!(work.next_demands(&rows,4096).unwrap(),d)}
+   let(step,born,released)=super::retained_scratch_testing::observed_effect(g,|effect|work.advance(&mut rows,effect));account(work.step_progress(),g,born,released);if step.result.unwrap(){ready=true;break}
   }
   if cancel.is_none(){assert!(ready);assert_eq!(serde_json::to_value(&rows).unwrap(),case["expected"])}
   work.begin_close();
   for _ in 0..10000{if work.terminal_is_empty(){break}let d=work.next_close_demands(4096).unwrap();let g=grant(d);
-   for denied in denied(d,g){let(step,born,released)=observed(||work.close_step(denied));assert_eq!(step.work,0);assert_eq!(step.result.unwrap().progress(),Default::default());assert_eq!((born,released),(0,0));assert_eq!(work.next_close_demands(4096).unwrap(),d)}
-   let(step,born,released)=observed(||work.close_step(g));account(step.result.unwrap().progress(),g,born,released)
+   for denied in denied(d,g){let((work_units,step),born,released)=super::retained_scratch_testing::observed_effect(denied,|effect|super::retained_scratch_testing::settled(work.close_step(denied.maximum_copy_bytes,effect)));assert_eq!(work_units,0);assert_eq!(step.progress(),Default::default());assert_eq!((born,released),(0,0));assert_eq!(work.next_close_demands(4096).unwrap(),d)}
+   let((_,step),born,released)=super::retained_scratch_testing::observed_effect(g,|effect|super::retained_scratch_testing::settled(work.close_step(g.maximum_copy_bytes,effect)));account(step.progress(),g,born,released)
   }assert!(work.terminal_is_empty());
   let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::new(rows).unwrap_or_else(|_|panic!("scratch strings have native vector retirement"));
-  for _ in 0..10000{if close.terminal_is_empty(){break}let g=grant(close.selected_demand(4096).unwrap());let(step,born,released)=observed(||close.step(g));account(step.unwrap().progress(),g,born,released)}assert!(close.terminal_is_empty());
+  for _ in 0..10000{if close.terminal_is_empty(){break}let g=grant(close.selected_demand(4096).unwrap());let((_,step),born,released)=super::retained_scratch_testing::observed_effect(g,|effect|super::retained_scratch_testing::settled(close.step(g.maximum_copy_bytes,effect)));account(step.progress(),g,born,released)}assert!(close.terminal_is_empty());
  }}
 }

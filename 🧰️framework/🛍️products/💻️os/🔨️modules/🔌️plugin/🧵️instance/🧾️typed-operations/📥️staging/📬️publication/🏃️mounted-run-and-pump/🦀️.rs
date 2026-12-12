@@ -200,8 +200,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         run: impl AsyncFnOnce(&mut MountedTypedCommandFullOperation<A>, &mut EntityIdentityAuthority<'_>) -> Result<T, Fault>,
     ) -> Result<T, Fault> {
         if let Some(identity) = borrowed {
-            return semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| run(mounted, scoped).await)
-                .await.map_err(|error| error.into_fault())?;
+            return run(mounted, identity).await;
         }
         let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| plugin_sdk_fault("mounted publication lacks its original cancellation lease"))?;
         let token = lease.token.clone();
@@ -309,6 +308,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             } else if !acknowledged_page && !custody && !cancelled && mounted_typed_interaction_writes_are_next::<A>(mounted) {
                 record_typed_operation_unit(TypedOperationUnitKind::Store);
                 self.publish_mounted_typed_interaction_unit(mounted, identity.as_deref_mut(), cx).await?;
+            } else if !acknowledged_page && !custody && !cancelled && mounted_typed_ephemeral_writes_are_next::<A>(mounted) {
+                record_typed_operation_unit(TypedOperationUnitKind::Ephemeral);
+                self.publish_mounted_typed_ephemeral_unit(mounted, cx)?;
             } else if !acknowledged_page && !custody && !cancelled && self.tools.mounted_typed_inline_interaction_verbs_are_next(mounted) {
                 record_typed_operation_unit(TypedOperationUnitKind::Store);
                 Self::with_mounted_publication_authoring(mounted, identity.as_deref_mut(), cx, async |mounted, identity| {
@@ -369,6 +371,44 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
         }
         Ok(attempted)
+    }
+
+    /// 🪶️ Publishes this operation's whole [`EphemeralWrite`] lane as ONE unit: the latest write per window address replaces its transient root in place against the live generation, and the consumed writes move into the page custody's `ephemeral_close` owner for paid retirement.
+    ///
+    /// 🧭️ Laws, each pinned by `ephemeral_write_laws`: bounded work (at most [`EPHEMERAL_WRITE_MAXIMUM`] writes, one fuel, one retained item, no publication owner, no store phase machine); ordering (reached only after every durable lane, effect, event and task drained, see `mounted_typed_ephemeral_writes_are_next`, and before the ui page and the completion witness); cancellation (the pump never enters this unit for a cancelled operation, so a cancelled write is retired unapplied); latest wins (an earlier write to the same window address is superseded inside the unit, a later operation simply replaces the root again); no persistence (no result page, no journal row, no history lane, no checkpoint).
+    fn publish_mounted_typed_ephemeral_unit(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), Fault> {
+        if !mounted.publication_lanes.contains(&ArtifactToolPublicationLane::EphemeralWrite) {
+            return Err(plugin_sdk_fault("typed-operation emitted an ephemeral write absent from its exact factory publication contract"));
+        }
+        let Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) = mounted.publication.as_mut() else {
+            return Err(plugin_sdk_fault("typed-operation ephemeral publication lost its emit owner"));
+        };
+        if emit.ephemeral_writes.len() > semio_plugin_window_transient::window_transient::EPHEMERAL_WRITE_MAXIMUM {
+            return Err(plugin_sdk_fault("typed-operation emitted more ephemeral writes than the single unit's bound"));
+        }
+        let d = semio_framework_value::RetirementDemand { copy_bytes: 2 * std::mem::size_of_val(&emit.ephemeral_writes) + 2 * std::mem::size_of_val(&mounted.page_publication.ephemeral_close), depth: 1, ..Default::default() };
+        if !cx.retained_work_can_enter(d) { return Ok(()) }
+        let Some(authority) = mounted.window_transient_authority.as_mut() else {
+            return Err(plugin_sdk_fault("typed-operation ephemeral write requires one exact captured ViewModel window authority"));
+        };
+        if emit.ephemeral_writes.iter().any(|write| write.window_id() != authority.window_id || write.window_kind_id() != authority.window_kind_id) {
+            return Err(plugin_sdk_fault("typed-operation ephemeral write does not address the operation's exact captured window authority"));
+        }
+        let writes = std::mem::take(&mut emit.ephemeral_writes);
+        for (index, write) in writes.iter().enumerate() {
+            if EphemeralWrite::is_superseded(&writes, index) { continue }
+            match self.stores.window_transient_store.write_latest(authority, write) {
+                Ok(receipt) => authority.generation = receipt.generation_after,
+                Err(fault) => {
+                    emit.ephemeral_writes = writes;
+                    return Err(fault);
+                }
+            }
+        }
+        mounted.page_publication.ephemeral_close = Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(writes));
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: d.copy_bytes, ..Default::default() }).map_err(plugin_retirement_fault)?;
+        cx.consume_fuel(1);
+        Ok(())
     }
 
     /// 🕹️ Publishes this operation's whole [`InteractionWrite`] lane as ONE unit through the same

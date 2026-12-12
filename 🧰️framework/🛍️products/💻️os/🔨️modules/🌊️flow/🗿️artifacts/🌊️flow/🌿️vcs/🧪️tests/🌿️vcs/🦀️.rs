@@ -392,10 +392,10 @@ fn flow_opens_as_an_owned_member_through_its_own_pack_codec() {
     let mut cursor = semio_framework_value::retirement::controlled::ControlledRetirement::new(decoded).map_err(|(error,_)|error).expect("the member opener's snapshot is controllable");
     let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4_096, maximum_capacity_bytes: 0, maximum_release_bytes: 4_096, maximum_depth: 4_096 };
     let granted = |cursor: &mut semio_framework_value::retirement::controlled::ControlledRetirement<FlowHostSnapshot>, grant: semio_framework_value::retained_clone::RetainedCloneGrant| semio_framework_value_clone_source_testing::drive::drive(grant, 1 << 20, |effect| cursor.step(grant.maximum_copy_bytes, effect)).result.map_err(|failure| failure.into_value_error());
-    assert_eq!(granted(&mut cursor, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..grant }).expect("zero items refuse").progress(), Default::default(), "zero items refuse before moving any owner");
     for turn in 0..1_000_000 {
         if cursor.terminal_is_empty() { break; }
-        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4_096, maximum_capacity_bytes: cursor.next_capacity_byte_demand(4_096).expect("exact Flow frontier demand"), maximum_release_bytes: cursor.next_release_byte_demand().expect("exact Flow frontier release demand"), maximum_depth: cursor.next_depth_demand().expect("exact Flow frontier depth demand") };
+        let demand = cursor.next_demand(4_096).expect("exact Flow frontier demand at the stepped body");
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4_096, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
         assert_eq!(granted(&mut cursor, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..grant }).expect("zero items refuse").progress(), Default::default(), "zero items refuse before moving any owner");
         assert!(granted(&mut cursor, grant).is_ok(), "the member opener's owner cursor accepts its exact quote");
         assert!(turn < 999_999, "the member opener's owner cursor never reached terminal-empty");

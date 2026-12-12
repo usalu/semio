@@ -174,5 +174,8 @@ impl protocol::OpBinary for XlsxEditorCommand {
 semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin"]);
 //#endregion 🔖️OpBinaryCodec
 
+#[path = "🔖️revision/🦀️.rs"]
+pub mod array_anchor_revision;
+
 #[path = "📨️wire/🦀️.rs"]
 pub mod array_creation_wire;

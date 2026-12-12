@@ -3,7 +3,7 @@
 
 use super::{check, event::{Cursor, Event, Head}, hlc, policy, store, Cancelled, Error};
 use serde_json::Value;
-use std::{collections::{HashMap, HashSet}, fs, io::{self, Read, Seek, SeekFrom}, path::{Path, PathBuf}, sync::Mutex, thread, time::{Duration, Instant, UNIX_EPOCH}};
+use std::{collections::HashMap, fs, io::{self, Read, Seek, SeekFrom}, path::{Path, PathBuf}, sync::Mutex, thread, time::{Duration, Instant, UNIX_EPOCH}};
 
 fn replaced(error: &io::Error) -> bool { matches!(error.raw_os_error(), Some(code) if code == if cfg!(target_os = "linux") { 116 } else { 70 } || code == 9) }
 
@@ -108,51 +108,6 @@ fn read_range(file: &Path, from: u64, to: u64) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
-static KEPT: Mutex<Option<HashSet<String>>> = Mutex::new(None);
-
-static KEPT_DIRECTORY: Mutex<Option<(PathBuf, Instant)>> = Mutex::new(None);
-
-fn registered(digest: &str) -> bool { KEPT.lock().is_ok_and(|kept| kept.as_ref().is_some_and(|kept| kept.contains(digest))) }
-
-/// 📌️ Whether the exact bytes of a corrupt line are kept in a quarantine file; a line that is not registered makes the reader look at the quarantine directory again (at most once a second, only after `load_kept_corrupt_lines` named it). The twin of `isKeptCorruptLineV1`.
-fn is_kept(line: &[u8]) -> bool {
-    let digest = semio_framework_hash::sha256_hex(line);
-    if registered(&digest) { return true; }
-    let directory = KEPT_DIRECTORY.lock().ok().and_then(|mut known| match known.as_mut() {
-        Some((directory, at)) if at.elapsed() >= Duration::from_secs(1) => { *at = Instant::now(); Some(directory.clone()) }
-        _ => None,
-    });
-    directory.is_some_and(|directory| { load_kept_corrupt_lines(&directory); registered(&digest) })
-}
-
-/// 📌️ Registers one corrupt line whose exact bytes are kept in a quarantine file: every read of this process skips a line with these bytes and still returns the complete events inside it (`salvage_corrupt_line`). Returns the sha256 of the line. The twin of the TypeScript `keepCorruptLineV1`.
-pub fn keep_corrupt_line(line: &[u8]) -> String {
-    let digest = semio_framework_hash::sha256_hex(line);
-    if let Ok(mut kept) = KEPT.lock() { kept.get_or_insert_with(HashSet::new).insert(digest.clone()); }
-    digest
-}
-
-/// 📌️ Registers every line of the quarantine files `<directory>/*.corrupt.jsonl`; returns how many lines. A missing directory registers nothing. The twin of `loadKeptCorruptLinesV1`.
-pub fn load_kept_corrupt_lines(directory: &Path) -> usize {
-    if let Ok(mut known) = KEPT_DIRECTORY.lock() { *known = Some((directory.to_owned(), Instant::now())); }
-    let Ok(entries) = fs::read_dir(directory) else { return 0 };
-    let mut count = 0;
-    for entry in entries.filter_map(Result::ok).filter(|entry| entry.file_name().to_string_lossy().ends_with(".corrupt.jsonl")) {
-        let Ok(data) = fs::read(entry.path()) else { continue };
-        for line in data.split(|byte| *byte == b'\n').filter(|line| !line.is_empty()) { keep_corrupt_line(line); count += 1; }
-    }
-    count
-}
-
-/// 🧩️ The complete events inside one corrupt line: a torn append that a later append continued leaves `{"version":1,..."base":nul{"version":1,...}` on one line; the pieces that start at a `{"version":` and parse as closed events are real events that must not be lost with the torn head. The twin of `salvageCorruptLineV1`.
-pub fn salvage_corrupt_line(line: &str) -> Vec<Event> {
-    let starts: Vec<usize> = line.match_indices("{\"version\":").map(|(at, _)| at).collect();
-    starts.iter().enumerate().filter_map(|(index, begin)| {
-        let piece = &line[*begin..starts.get(index + 1).copied().unwrap_or(line.len())];
-        serde_json::from_str::<Value>(piece).ok().and_then(|value| Event::from_value(&value).ok())
-    }).collect()
-}
-
 /// 📖️ The events behind a cursor and the cursor just behind each of them.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Spans { pub events: Vec<Event>, pub ends: Vec<Cursor>, pub cursor: Cursor }
@@ -179,15 +134,6 @@ pub fn read_event_spans(store_root: &Path, origin: &str, after: Option<Cursor>, 
                 let value = serde_json::from_str::<Value>(&line);
                 match value.as_ref().map_err(|error| Error::Refused("event", error.to_string())).and_then(Event::from_value) {
                     Ok(event) => events.push(event),
-                    Err(_) if is_kept(&data[local..newline]) => {
-                        let found = salvage_corrupt_line(&line);
-                        let (at, end) = (Cursor { segment, bytes: from + local as u64 }, Cursor { segment, bytes: from + newline as u64 + 1 });
-                        let count = found.len();
-                        for (index, event) in found.into_iter().enumerate() { events.push(event); ends.push(if index + 1 == count { end } else { at }); }
-                        local = newline + 1;
-                        if count > 0 && max_events.is_some_and(|limit| events.len() >= limit) { return Ok(Spans { events, ends, cursor: end }); }
-                        continue;
-                    }
                     Err(error) => {
                         let newer = value.ok().is_some_and(|value| value.is_object() && value.get("version").is_some_and(|version| version.is_number()));
                         return Err(Error::Corrupt { origin: origin.to_owned(), segment: store::segment_name(segment), byte: from + local as u64, reason: error.message(super::Language::En), newer });

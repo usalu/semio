@@ -57,7 +57,7 @@ pub fn plan_only(identity: &Identity, sample: usize, cancelled: &dyn Fn() -> boo
 
 pub fn adopt_in(context: &mut Context<'_>, voice: &Voice, identity: &Identity, force: bool, sample: usize) -> Result<Result<(Value, Value, usize), Refused>, String> {
     let cancelled = context.cancelled;
-    let resumed = std::fs::read_to_string(identity.worktree.join(".cache").join("f").join("adopt.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|marker| marker["step"] != "reported");
+    let resumed = identity.worktree.join(".cache").join("f").join("adopt.json").exists();
     if !resumed && state_exists(&identity.worktree) { return Ok(Err(Refused::Joined)); }
     let _ = voice;
     let outcome = locked(context, identity, |replica| {

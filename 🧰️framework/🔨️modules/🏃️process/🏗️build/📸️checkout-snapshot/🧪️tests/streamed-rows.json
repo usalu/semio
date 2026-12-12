@@ -1,16 +1,16 @@
 {
- "digest": "7e8d8c0318ef4987876a082052f38e36da1e46faba42c04ebd0b7fb45de347b4",
- "chunkBytes": 65536,
- "paddingRows": 385,
- "paddingPathWidth": 100,
- "lastPaddingPathWidth": 12,
- "utf8Path": "日本/データ.txt",
- "files": 387,
- "encodingRows": 8192,
- "malformed": [
-  "duplicate",
-  "unterminated",
-  "invalid-utf8",
-  "bom"
- ]
+  "chunkBytes": 65536,
+  "paddingRows": 654,
+  "paddingPathWidth": 30,
+  "lastPaddingPathWidth": 62,
+  "utf8Path": "🧬-key",
+  "digest": "3333333333333333333333333333333333333333333333333333333333333333",
+  "files": 656,
+  "encodingRows": 8193,
+  "malformed": [
+    "duplicate",
+    "unterminated",
+    "invalid-utf8",
+    "bom"
+  ]
 }

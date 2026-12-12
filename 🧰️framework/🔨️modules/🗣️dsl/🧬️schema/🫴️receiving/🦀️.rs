@@ -2,8 +2,8 @@
 use crate::{FieldValue,RecordValue};
 pub use semio_framework_io_control::{NativeSnapshotDecodeOwner,NativeSnapshotFailure,NativeSnapshotEffectProgress,NativeSnapshotDecodeEffectQuote,NativeSnapshotDecodeWorkQuote,NativeSnapshotEncodeWorkQuote};
 use semio_framework_value::{DslValue,FromValue,RetainedCloneGrant,RetainedCloneProgress,RetainedWorkOutcome,ValueError,ValueRefusalKind,retirement::RetireOwned};
-#[path="📥️owned/🦀️.rs"]
-pub mod owned;
+use semio_framework_value::paged::PagedUtf8;
+pub use semio_framework_dsl_record_receiving_owned as owned;
 pub use owned::{DslOwnedReceivingField,DslOwnedReceivingRecord,DslOwnedReceivingVariants,OwnedFieldReceiving,OwnedSlot};
 
 /// 🌱️ Requires caller-owned destination custody and the actual producer work outcome.
@@ -144,3 +144,29 @@ impl<T:DslReceivingField> DslReceivingField for Box<T>{
 struct BoxFrame<T:RetireOwned>{child:Option<T>,output:Option<Box<T>>}
 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+impl<const N:usize>DslReceivingField for PagedUtf8<N>{
+ fn receive_value(value:&FieldValue,output:&mut Option<Self>,owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<(),NativeSnapshotFailure>{
+  let FieldValue::Text(text)=value else{return RetainedWorkOutcome{result:Err(owned::invalid().into()),work:0}};
+  owner.receive::<PagedUtf8<N>,PagedUtf8<N>,NativeSnapshotFailure>(output,&mut |slot,result,marker,failure,native,body|receiving_turn(|meter|{
+   *slot=Some(PagedUtf8::default());body.admit_frontier(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:text.len(),maximum_capacity_bytes:text.len(),maximum_depth:1,..Default::default()})?;
+   native.checkpoint()?;meter.performed();let mut offset=0;while offset<text.len(){let end=chunk_end(text,offset);slot.as_mut().ok_or_else(owned::invariant)?.try_push_str_controlled(&text[offset..end],native)?;offset=end}
+   let quote=NativeSnapshotDecodeEffectQuote::decode(body,native,RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()})?;meter.take(quote.run(marker,failure,&mut |performed,physical|{*result=slot.take();*performed=true;*physical=RetainedCloneProgress{copied_items:1,..Default::default()};Ok(())}))?;Ok(())
+  }))
+ }
+}
+/// ✂️ The next chunk never splits a character and never exceeds the paged chunk size.
+fn chunk_end(text:&str,offset:usize)->usize{let mut end=(offset+semio_framework_value::paged::PAGED_UTF8_CHUNK_BYTES).min(text.len());while !text.is_char_boundary(end){end-=1}end}
+
+/// 🧬️ One declaration gives a tuple newtype over a first-party scalar both receiving families; see [`OwnedScalar`].
+#[macro_export]
+macro_rules! dsl_scalar_newtype_receiving{
+ ($name:ty,$inner:ty)=>{
+  impl $crate::receiving::owned::scalar_sealed::Sealed for $name{}
+  impl $crate::receiving::owned::OwnedScalar for $name{
+   fn creation_bytes()->usize{<$inner as $crate::receiving::owned::OwnedScalar>::creation_bytes()}
+   fn take_source(source:&mut Option<$crate::FieldValue>)->Result<Self,$crate::receiving::owned::ValueError>{<$inner as $crate::receiving::owned::OwnedScalar>::take_source(source).map(Self)}
+  }
+  impl $crate::receiving::owned::DslOwnedReceivingField for $name{type Cursor=$crate::receiving::owned::ScalarReceiving<Self>;fn receiving_cursor()->Self::Cursor{::core::default::Default::default()}}
+  impl $crate::DslReceivingField for $name{fn receive_value(value:&$crate::FieldValue,output:&mut Option<Self>,owner:&mut $crate::receiving::NativeSnapshotDecodeOwner<'_,'_>)->$crate::receiving::owned::RetainedWorkOutcome<(),$crate::receiving::NativeSnapshotFailure>{$crate::receiving::receive_wrapped::<$inner,Self>(value,output,owner,|_|Ok(()),Self)}}
+ };
+}

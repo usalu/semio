@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("rotate-assets diff applies")
@@ -67,7 +67,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "rotate-assets/spins-asset-hero-about-z: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "rotate-assets/spins-asset-hero-about-z: committed mutation JSON is not canonical");
 }
@@ -80,7 +80,7 @@ async fn declared_outcome_holds_and_a_zero_length_axis_is_the_identity() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "rotate-assets/spins-asset-hero-about-z: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "rotate-assets/spins-asset-hero-about-z: a resolvable finite rotation must raise no diagnostic");
 
-    let degenerate: ShootingMutation = serde_json::from_str(r#"{"mutation":"rotateAssets","assetIds":["asset-hero"],"ax":0.0,"ay":0.0,"az":0.0,"angle":1.5}"#).expect("probe mutation decodes");
+    let degenerate: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"rotateAssets","assetIds":["asset-hero"],"ax":0.0,"ay":0.0,"az":0.0,"angle":1.5}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let identity = apply(&before(), &degenerate);
     assert_eq!(identity, before(), "rotate-assets/spins-asset-hero-about-z: a zero-length axis composes the identity quaternion, leaving the orientation as it was");
     assert!(degenerate.diff(&before()).messages().is_empty(), "rotate-assets/spins-asset-hero-about-z: the degenerate axis is a silent fallback, not a diagnostic");

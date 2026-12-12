@@ -1,0 +1,9 @@
+# Funded wall attachment profile rows
+
+The rj candidate takes the attachment span stream through counting and publication under an Original source loan. It uses the same duplicate and collinear predicates as the warm profile, preserves the leading and trailing hold heights, and retains only a fixed pending batch and funded profile rows. The caller supplies and retains the actual surface and axis authority for both passes. A cancelled or partially closed profile exposes no point result. The work uses a second scan to bound the output extent before allocating rows, so total scanning cost remains a concern for dense surfaces.
+
+The extended fixture compares the complete funded profile and its coverage to the warm helper and exercises cancellation before publication with paid closure. Independently, GEOS simplified the hole-and-lift reference to the same four expected breakpoints in `20261211T031806271Z-27221-n2m8xn`. This was a reference check, not execution of the Rust owner or a roof/IFC fixture.
+
+Descriptor `51f8964518a65224d51fe6b2530b624ba3b281084181273c1523cc5115ddcd5f` and patch `2c84ebcafa75a575c4985ac3e562525d6586132038408c584637de4badf01217` passed the 36-write, two-pin stage reader `20261211T031806294Z-27222-42y3ia`, read-only apply `20261211T031806279Z-27224-z4oz70`, and targeted syntax parsing `20261211T031806287Z-27223-3mg6s9`. The browser source gate verified the prior ri and its nine external source pins with 31 focused tests.
+
+The mounted writer still needs to consume completed profiles, resolve authored offsets and clamping, and carry quantities, placement and attachment ownership into output. Its current walls stage emits the entire family before its opening pass. No Rust runtime, fresh pair, mounted IFC, browser, native GUI or Stdio acceptance ran. Local admission remained in warning.

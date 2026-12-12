@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "mode",
+      "ok"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "ok",
+          "proof",
+          "request",
+          "root",
+          "scope",
+          "dependency"
+        ]
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

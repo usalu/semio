@@ -1,0 +1,9 @@
+[
+  {"method":"attachedDevice","phase":"inventory","cleanup":false},
+  {"method":"detach","phase":"detach","cleanup":false},
+  {"method":"attach","phase":"attach","cleanup":false},
+  {"method":"trim","phase":"trim","cleanup":false},
+  {"method":"attachedDevice","phase":"inventory","cleanup":true},
+  {"method":"detach","phase":"detach","cleanup":true},
+  {"method":"attach","phase":"attach","cleanup":true}
+]

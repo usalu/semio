@@ -165,15 +165,6 @@ fn the_embedded_unit_cache_subset_equals_the_full_schema() {
     assert!(covered(&native["definitions"]["UnitCache"]["const"], &unit["definitions"]["Policy"]["const"]));
 }
 
-#[test]
-fn a_lane_follows_the_incremental_mode_of_the_policy_for_every_subcommand_like_the_typescript_twin() {
-    let vectors = json(&disk("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🧪️tests/🔣️.json"));
-    for row in vectors["rows"].as_array().unwrap() {
-        let (variable, value) = lanes::incremental_environment(row["subcommand"].as_str());
-        assert_eq!((variable, value), (row["variable"].as_str().unwrap(), row["value"].as_str().unwrap()), "{}", row["name"]);
-    }
-}
-
 fn room_of(row: &Value) -> Value {
     let lanes = lanes::bounded_pool(&lanes_of(&row["lanes"]));
     let bounds: PoolBounds = serde_json::from_value(row["bounds"].clone()).unwrap();

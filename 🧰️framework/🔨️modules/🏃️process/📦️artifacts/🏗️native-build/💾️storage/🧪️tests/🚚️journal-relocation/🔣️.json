@@ -1,0 +1,13 @@
+{
+  "capacityBytes": 1073741824,
+  "rootA": "/machine-a/state/b/n/m",
+  "rootB": "/machine-b/elsewhere/deeper/b/n/m",
+  "events": [
+    {"type": "reserved", "allocation": {"id": "409b022635334095fee860899563bf62", "owner": "repository:nx-namespace", "kind": "compiler-state", "bytes": 67239936, "phase": "reserved", "child": {"directory": "{root}/bfd9100b4ca1a8c12f7ef2cbc7e14de565cba53c/native", "filesystemBytes": 66060288, "maximumPhysicalBytes": 67108864, "policySha256": "c07a5c3c5bdf1fc49339d3e845f4cad2b8ca8d85b2242a5b04cdaeb63df13b86", "version": 1, "allocation": "409b022635334095fee860899563bf62", "parentIdentity": "[16777229,1548344,1609605120,16777277]"}}},
+    {"type": "namespace-created", "id": "409b022635334095fee860899563bf62", "namespace": {"directory": "{root}/bfd9100b4ca1a8c12f7ef2cbc7e14de565cba53c", "bytes": 65536, "parent": {"dev": "16777277", "ino": "2", "mode": 16832}, "entry": {"dev": "16777277", "ino": "27", "mode": 16832}}}
+  ],
+  "refused": [
+    "/absolute/outside/b/n/m/x/native",
+    "../escape/native"
+  ]
+}

@@ -1,15 +1,15 @@
-import {lstat} from "node:fs/promises";
-import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,looseWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseDrainBudgetV1,type LooseDrainPolicyV1,type LooseDrainV1,type LooseWitnessCacheV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+import {lstat,readdir} from "node:fs/promises";
+import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,localWitnessV1,looseWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseDrainBudgetV1,type LooseDrainPolicyV1,type LooseDrainV1,type LooseWitnessCacheV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {packDirectoryV1,packPartsV1,readPackAuthorisationV1} from "../🧷️packgate/🟦️.ts";
 import {parseHlcV1} from "../../📒️journal/🟦️.ts";
-import {absolute,setFile,type ReplicaV1} from "../🟦️.ts";
+import {absolute,dequeueIdV1,setFile,type ReplicaV1} from "../🟦️.ts";
 
 /** 🪨️ The drain of one replica: the witness and its table cache, the token bucket, the fan-out cursor, when the next step and the next witness read are due, and how many loose objects it drained (unlinked) or absorbed (never written, or found missing and held by a witness). */
-type DrainState={cache:LooseWitnessCacheV1;witness?:LooseWitnessV1;witnessAt:number;loading?:Promise<LooseWitnessV1>;budget?:LooseDrainBudgetV1;cursor:number;stepAt:number;drained:number;absorbed:number};
+type DrainState={cache:LooseWitnessCacheV1;localCache:LooseWitnessCacheV1;witness?:LooseWitnessV1;witnessAt:number;loading?:Promise<LooseWitnessV1>;budget?:LooseDrainBudgetV1;cursor:number;stepAt:number;drained:number;absorbed:number};
 const drains=new WeakMap<ReplicaV1,DrainState>();
 const stateOf=(replica:ReplicaV1):DrainState=>{
  let held=drains.get(replica);
- if(held===undefined){held={cache:createLooseWitnessCacheV1(),witnessAt:-Infinity,cursor:0,stepAt:-Infinity,drained:0,absorbed:0};drains.set(replica,held);}
+ if(held===undefined){held={cache:createLooseWitnessCacheV1(),localCache:createLooseWitnessCacheV1(),witnessAt:-Infinity,cursor:0,stepAt:-Infinity,drained:0,absorbed:0};drains.set(replica,held);}
  return held;
 };
 
@@ -34,6 +34,21 @@ export async function looseWitnessStemsV1(replica:ReplicaV1):Promise<string[]>{
   if(looseWitnessV1({packPut:put(pack),idxPut:put(idx),keepPut:put(keep),packLive:live(pack),idxLive:live(idx),packComplete:put(pack)&&size===manifest.bytes[pack],retireAuthorised:retire.has(parts.stem)}))stems.push(parts.stem);
  }
  return stems.sort();
+}
+
+/** 🧾️ The stems of kept packs that only this machine holds (`localWitnessV1`): `.pack`, `.idx` and `.keep` on disk, none of `.pack` or `.idx` a put of the fleet register, not authorised to retire. They absorb queued loose objects and never drain them. */
+export async function localWitnessStemsV1(replica:ReplicaV1):Promise<string[]>{
+ const {manifest,book,settings}=replica,retire=readPackAuthorisationV1(settings.worktree).retire,stems=new Set<string>();
+ const names=await readdir(absolute(settings.worktree,packDirectoryV1.slice(0,-1))).catch(()=>[] as string[]);
+ for(const name of names){const parts=packPartsV1(`${packDirectoryV1}${name}`);if(parts!==undefined&&parts.extension==="idx"&&parts.stem!=="multi-pack-index")stems.add(parts.stem);}
+ const held=(path:string):boolean=>{const id=book.find(path);return id!==undefined&&manifest.operationAt(id)==="put";};
+ const onDisk=(path:string):Promise<boolean>=>lstat(absolute(settings.worktree,path)).then(info=>info.isFile(),()=>false);
+ const local:string[]=[];
+ for(const stem of [...stems].sort()){
+  const path=(extension:string):string=>`${packDirectoryV1}${stem}.${extension}`;
+  if(localWitnessV1({packOnDisk:await onDisk(path("pack")),idxOnDisk:await onDisk(path("idx")),keepOnDisk:await onDisk(path("keep")),fleetHolds:held(path("pack"))||held(path("idx")),retireAuthorised:retire.has(stem)}))local.push(stem);
+ }
+ return local;
 }
 
 /** 🔎️ The witness of `replica` at `now`: read again once `witnessMilliseconds` passed since the last read (one read at a time). */
@@ -65,6 +80,26 @@ export async function absorbLooseV1(replica:ReplicaV1,path:string,signal?:AbortS
  if(oid===undefined||!(await looseWitnessOfV1(replica,replica.settings.now(),signal)).holds(oid))return false;
  if(absorb(replica,path))stateOf(replica).absorbed++;
  return true;
+}
+
+/** 🧺️ Decides every queued loose object that a witness pack of this machine holds, within `budgetMilliseconds`: each one that is not on disk is absorbed (its applied row becomes a deletion at the register's version) and leaves the incoming queue, so a backlog of replicated loose objects costs state rows and no store read or write. A loose object that exists on disk stays queued for the apply. The count of the objects taken out of the queue; `0` when no witness pack exists. */
+export async function absorbQueuedLooseV1(replica:ReplicaV1,budgetMilliseconds:number,signal?:AbortSignal):Promise<number>{
+ if(replica.queue.size===0)return 0;
+ const witness=await looseWitnessOfV1(replica,replica.settings.now(),signal),state=stateOf(replica);
+ const local=await loadLooseWitnessV1(replica.settings.worktree,await localWitnessStemsV1(replica),state.localCache,signal);
+ if(witness.stems.length===0&&local.stems.length===0)return 0;
+ const started=performance.now();
+ let taken=0;
+ for(const id of replica.queue.snapshot()){
+  signal?.throwIfAborted();
+  if(performance.now()-started>=budgetMilliseconds)break;
+  const path=replica.book.name(id),oid=looseObjectIdV1(path);
+  if(oid===undefined||!(witness.holds(oid)||local.holds(oid))||replica.manifest.operationAt(id)!=="put")continue;
+  if(await lstat(absolute(replica.settings.worktree,path)).then(()=>true,()=>false))continue;
+  if(absorb(replica,path))state.absorbed++;
+  dequeueIdV1(replica,id);taken++;
+ }
+ return taken;
 }
 
 /** 🪨️ One paced drain step of `replica`, due every `stepMilliseconds`: refills the bucket, unlinks at most the granted number of witnessed, idle, old loose objects (`drainLooseObjectsV1`), spends only what it unlinked and absorbs every drained row; says `progress` of stage `loose-drain` when it drained something. `undefined` when the step is not due or no witness pack exists. */

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "axis-rotated",
+    "start": [
+      0,
+      0
+    ],
+    "end": [
+      4,
+      0
+    ],
+    "offset": 0.5,
+    "rotation": 1.5707963267948966,
+    "origin": [
+      10,
+      20,
+      3
+    ],
+    "base": 1,
+    "top": 4
+  },
+  {
+    "id": "reverse-negative",
+    "start": [
+      3,
+      4
+    ],
+    "end": [
+      -1,
+      4
+    ],
+    "offset": -0.25,
+    "rotation": -0.7,
+    "origin": [
+      -3,
+      7,
+      -2
+    ],
+    "base": -1,
+    "top": 2
+  },
+  {
+    "id": "diagonal",
+    "start": [
+      1,
+      -2
+    ],
+    "end": [
+      4,
+      2
+    ],
+    "offset": 0.2,
+    "rotation": 0.37,
+    "origin": [
+      2,
+      -5,
+      1
+    ],
+    "base": 0,
+    "top": 2.5
+  },
+  {
+    "id": "zero-offset",
+    "start": [
+      -1,
+      1
+    ],
+    "end": [
+      2,
+      5
+    ],
+    "offset": 0,
+    "rotation": 0,
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "base": 2,
+    "top": 5
+  }
+]

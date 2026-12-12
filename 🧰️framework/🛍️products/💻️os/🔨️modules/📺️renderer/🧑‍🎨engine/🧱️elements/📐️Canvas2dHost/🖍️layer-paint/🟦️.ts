@@ -2,6 +2,7 @@
 import { type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
 import { currentStylingAppearanceName, STYLING_BOARD_PALETTES, STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
 import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
+import type { Canvas2dGumballGhostShape } from "../🧭️gumball/🟦️.tsx";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -12,6 +13,12 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly utility?: string;
   readonly leftDragPans?: boolean;
   readonly rightDragPans?: boolean;
+  /** 🤫️ The utility completes its work on the press: its release matters only after the pointer travelled past the click threshold, so a plain click sends the press alone. */
+  readonly releaseAfterMove?: boolean;
+  /** 🧲️ The utility's left drag is previewed by the host alone (its shape): no press and no move reach the app, the one release carries the whole path. */
+  readonly localDrag?: "rectangle" | "lasso";
+  /** 🎯️ The utility selects what a press or a drag covers: the host marks the covered layers pending in the frame of the release, until the app's own selection overlay arrives. */
+  readonly localSelect?: boolean;
   readonly name?: string;
   readonly color?: string;
   readonly selected?: boolean;
@@ -167,3 +174,49 @@ export function drawInfiniteCanvasGrid(ctx: CanvasRenderingContext2D, camera: Ca
 }
 //#endregion JsonLayersCanvasSession
 //#endregion 🔖️Canvas2dHost
+
+/** 👻️ Paints the gumball gesture feedback in host screen pixels (the caller resets the transform to `dpr`): dashed or solid segments, rings and dots in the warning colour. */
+export function drawGumballGhost(ctx: CanvasRenderingContext2D, shapes: readonly Canvas2dGumballGhostShape[], stroke: string): void {
+  ctx.save();
+  ctx.strokeStyle = stroke;
+  ctx.fillStyle = stroke;
+  ctx.globalAlpha = 0.9;
+  for (const shape of shapes) {
+    ctx.beginPath();
+    if (shape.kind === "dot") {
+      ctx.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    ctx.setLineDash(shape.dash ? [3, 3] : []);
+    ctx.lineWidth = shape.kind === "line" && !shape.dash ? 2 : 1.5;
+    if (shape.kind === "line") {
+      ctx.moveTo(shape.x1, shape.y1);
+      ctx.lineTo(shape.x2, shape.y2);
+    } else ctx.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 🧲️ Paints the drag feedback the host keeps to itself (a marquee rectangle or a lasso polygon) in host screen pixels (the caller resets the transform to `dpr`). */
+export function drawLocalDrag(ctx: CanvasRenderingContext2D, shape: "rectangle" | "lasso", points: readonly (readonly [number, number])[], stroke: string, fill: string): void {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first === undefined || last === undefined || points.length < 2) return;
+  ctx.save();
+  ctx.beginPath();
+  if (shape === "lasso") {
+    ctx.moveTo(first[0], first[1]);
+    for (let index = 1; index < points.length; index += 1) ctx.lineTo(points[index]![0], points[index]![1]);
+    ctx.closePath();
+  } else ctx.rect(Math.min(first[0], last[0]), Math.min(first[1], last[1]), Math.abs(last[0] - first[0]), Math.abs(last[1] - first[1]));
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = "round";
+  ctx.setLineDash([]);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

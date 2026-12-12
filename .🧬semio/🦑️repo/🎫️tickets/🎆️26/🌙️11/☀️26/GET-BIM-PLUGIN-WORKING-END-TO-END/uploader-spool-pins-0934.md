@@ -1,0 +1,11 @@
+# Uploader spool retention and bounded Rust recovery errors
+
+The current uploader now pins the locally stored outputs, stdout and stderr of queued build-script runs. It also checks the spool for pin refresh while the remote client is down, using the existing pin-refresh interval and without starting network requests. Previously such run jobs always returned an empty digest set, and the offline wait skipped all spool scans and renewals.
+
+- An isolated local CAS and upload server showed the build-script regression in `20261210T093226383Z-74748-ze0fjg`. The available server scenario passed after including the build-run output and stream digests.
+- The same neutral fixture with the remote-down circuit breaker proved a second failure in `20261210T093344308Z-92169-gecjoe`. Run `20261210T093356418Z-94248-dsjvbb` passed both scenarios, verified no remote requests while down, and checked that normal completion or orderly fixture stop released its pin.
+- The existing ordinary-unit CAS pressure test passed in `20261210T093251623Z-80342-b0s1pe`.
+
+The isolated exclusive Rust-wait regression had a stale extracted dependency list. Printing the bounded failure notice exposed a missing real command-port helper. Adding that dependency exposed a second issue: an expected native command refusal could close the caller's Original admission before the reclaim operation classified the failure. The native command now runs in a contained, requested control under the same Original, returns its real error to reclaim classification, and still settles command custody before cleanup. Run `20261210T093105406Z-57697-ovpydy` passed the real fair-writer fixture with 308 assertions, covering successful admission, backing substitution, cancellation, native command faults and cleanup. The fixture did not mount or detach the live Rust volume.
+
+The mounted uploader owner candidate passed nine synthetic scenarios with the real shared-reader implementation. The live handoff still needs official physical receipt and kernel inventory bindings, prepared complete CAS pins, and a finite reader turn that settles every stream before the writer may proceed. The new production pin coverage is not a complete parked-turn proof, and source changes do not replace the live uploader.

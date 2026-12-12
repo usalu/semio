@@ -1,0 +1,28 @@
+[
+  {
+    "mode": "ok",
+    "ok": true,
+    "completion": true
+  },
+  {
+    "mode": "transpile",
+    "ok": false,
+    "completion": false
+  },
+  {
+    "mode": "publish",
+    "ok": false,
+    "completion": false
+  },
+  {
+    "mode": "completion",
+    "ok": false,
+    "completion": false
+  },
+  {
+    "mode": "foreign",
+    "ok": false,
+    "completion": false
+  }
+]
+

@@ -16,7 +16,7 @@ pub(crate) struct HistoryReplayReservationConstructionHandbackRejection {
     pub generation: u64,
 }
 
-struct HistoryReplayReservationConstructionSlot {
+pub(super) struct HistoryReplayReservationConstructionSlot {
     pub generation: u64,
     occupied: bool,
     checked_out: bool,
@@ -30,7 +30,7 @@ impl Default for HistoryReplayReservationConstructionSlot {
     }
 }
 
-struct HistoryReplayReservationConstructionRegistry {
+pub(super) struct HistoryReplayReservationConstructionRegistry {
     pub slots: [HistoryReplayReservationConstructionSlot; HISTORY_REPLAY_CONSTRUCTION_SLOTS],
     pub(super) next_generation: u64,
 }

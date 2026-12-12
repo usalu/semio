@@ -15,7 +15,6 @@ use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{xlsx_append_recalculated_caches, xlsx_apply_array_creation, xlsx_with_recalculated_caches};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::set_cell;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::update_array_formula::UpdateArrayFormula;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{PreparedWorksheet, prepare_selected_worksheet, project_worksheet_index};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
@@ -60,11 +59,8 @@ pub const XLSX_CONTROLLER_ID: &str = "s.stdio.xlsx@ecma-376/*#editor";
 pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
 //#endregion 🔖️Dialect
 
-pub use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision;
+pub use semio_s_artifact_stdio_xlsx_base_commands::array_anchor_revision;
 use semio_s_artifact_stdio_xlsx_base_commands::array_creation_wire;
-
-#[path = "../🧬️schema/💡️inferences/🔢️number-format/🦀️.rs"]
-pub mod number_format;
 
 #[path = "array-command-job.rs"]
 pub mod array_command_job;
@@ -160,24 +156,6 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], 
         XlsxCellValue::Formula { expr, .. } => format!("={expr}"),
         XlsxCellValue::Empty => String::new(),
     }
-}
-
-/// 🖼️ Renders the worksheet value or cached formula result as it appears outside the editor.
-pub fn render_xlsx_cell_presentation(value: &XlsxCellValue, shared_strings: &[String], format: Option<&number_format::XlsxCellNumberFormat>, locale: Option<Locale>) -> Option<String> {
-    let value = match value {
-        XlsxCellValue::Formula { cached, .. } => cached.as_deref()?,
-        value => value,
-    };
-    Some(match value {
-        XlsxCellValue::Number(number) => format.zip(locale)
-            .and_then(|(format, locale)| number_format::format_standard_number(*number, format, locale))
-            .unwrap_or_else(|| format_xlsx_number(*number, locale)),
-        XlsxCellValue::SharedString(index) => shared_strings.get(*index).cloned().unwrap_or_else(|| format!("#{index}")),
-        XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
-        XlsxCellValue::Boolean(flag) => if *flag { "TRUE" } else { "FALSE" }.into(),
-        XlsxCellValue::Empty => String::new(),
-        XlsxCellValue::Formula { .. } => return None,
-    })
 }
 
 /// ✍️ Parses one spreadsheet cell draft without losing its common value kind. Empty text clears the
@@ -547,25 +525,13 @@ fn xlsx_array_create_fault(locale: Option<Locale>, code: &'static str, en: &'sta
     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), if locale == Some(Locale::De) { de } else { en })
 }
 
-fn xlsx_array_create_range_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-range", "Enter a valid array range such as B2:B4.", "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein.")
-}
-
-fn xlsx_array_create_formula_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-formula", "Enter a formula beginning with =.", "Geben Sie eine Formel ein, die mit = beginnt.")
-}
-
-fn xlsx_array_create_unavailable_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-unavailable", "Choose a range of vacant, unmerged cells outside any existing array.", "Wählen Sie freie, nicht verbundene Zellen außerhalb vorhandener Matrixbereiche.")
-}
-
 /// 🧮️ Validates array authoring fields before worksheet resolution.
 pub fn xlsx_array_create_fields<'a>(range: &str, value: &'a str, locale: Option<Locale>) -> Result<((u32, u32, u32, u32), &'a str), Fault> {
     use array_input::{ArrayFieldStatus, ArrayFieldValidation};
     match ArrayFieldValidation::new(range, value).advance(range, value, usize::MAX).1 {
         ArrayFieldStatus::Ready(bounds) => Ok((bounds, &value[1..])),
-        ArrayFieldStatus::InvalidRange => Err(xlsx_array_create_range_fault(locale)),
-        ArrayFieldStatus::InvalidFormula => Err(xlsx_array_create_formula_fault(locale)),
+        ArrayFieldStatus::InvalidRange => Err(xlsx_array_create_fault(locale, "stdio.xlsx.array-create-range", "Enter a valid array range such as B2:B4.", "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein.")),
+        ArrayFieldStatus::InvalidFormula => Err(xlsx_array_create_fault(locale, "stdio.xlsx.array-create-formula", "Enter a formula beginning with =.", "Geben Sie eine Formel ein, die mit = beginnt.")),
         _ => unreachable!("complete validation of unchanged input"),
     }
 }
@@ -575,7 +541,7 @@ pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address
     let (first_row, first_col, last_row, last_col) = bounds;
     let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula: formula.into() };
     let next = xlsx_apply_array_creation(snapshot, &creation)
-        .map_err(|_| xlsx_array_create_unavailable_fault(locale))?;
+        .map_err(|_| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-unavailable", "Choose a range of vacant, unmerged cells outside any existing array.", "Wählen Sie freie, nicht verbundene Zellen außerhalb vorhandener Matrixbereiche."))?;
     Ok(Emit { artifact_mutations: xlsx_append_recalculated_caches(snapshot, next, vec![XlsxMutation::CreateArrayFormula(creation)]), ..Default::default() })
 }
 
@@ -626,92 +592,55 @@ pub fn xlsx_set_cell_emit_fields(snapshot: &XlsxSnapshot, sheet_name: &str, row:
 /// ✏️ The mutations one typed cell entry needs before any formula cache is recalculated: none when the entry changes nothing, a vacancy insert, a cell set, or the removal of a cleared unstyled cell.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn xlsx_set_cell_plan(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32, revision: &str, value: &str, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Vec<XlsxMutation>, Fault> {
-    let sheet = xlsx_prepare_edited_worksheet(snapshot, sheet_name, fault_prefix)?;
-    let column_index = column as usize;
-    let current = sheet.project_window(row.saturating_sub(1) as usize..row as usize, column_index..column_index.saturating_add(1))
-        .map_err(|error| xlsx_cell_edit_fault(fault_prefix, "projection-invalid", error.to_string()))?;
-    let entry = CellEntry { sheet_name, row, column, value: CellEntryValue::Draft(value, locale), revision: Some(revision) };
-    Ok(xlsx_plan_cell_entry(snapshot, entry, current.first().map(|cell| &cell.value), &sheet.shared_strings, fault_prefix)?.into_iter().collect())
-}
-
-fn xlsx_prepare_edited_worksheet<'a>(snapshot: &'a XlsxSnapshot, sheet_name: &str, fault_prefix: &'static str) -> Result<PreparedWorksheet<'a>, Fault> {
-    let invalid = |error: semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::refusal::XlsxError| xlsx_cell_edit_fault(fault_prefix, "projection-invalid", error.to_string());
-    let index = project_worksheet_index(snapshot).map_err(invalid)?;
-    let (relationship, _) = index.iter().find(|(_, name)| name == sheet_name)
-        .ok_or_else(|| xlsx_cell_edit_fault(fault_prefix, "sheet-stale", format!("worksheet '{sheet_name}' no longer exists")))?;
-    prepare_selected_worksheet(snapshot, relationship).map_err(invalid)
-}
-
-struct CellEntry<'a> {
-    sheet_name: &'a str,
-    row: u32,
-    column: u32,
-    value: CellEntryValue<'a>,
-    revision: Option<&'a str>,
-}
-
-enum CellEntryValue<'a> {
-    Draft(&'a str, Option<Locale>),
-    Exact(XlsxCellValue),
-}
-
-fn xlsx_cell_edit_fault(fault_prefix: &'static str, suffix: &'static str, message: String) -> Fault {
-    Fault::new(
-        semio_plugin::FaultOrigin::App,
-        semio_plugin::FaultCode::new(match (fault_prefix, suffix) {
-            ("stdio.xlsx.strict", "projection-invalid") => "stdio.xlsx.strict.projection-invalid",
-            ("stdio.xlsx.strict", "sheet-stale") => "stdio.xlsx.strict.sheet-stale",
-            ("stdio.xlsx.strict", "cell-stale") => "stdio.xlsx.strict.cell-stale",
-            ("stdio.xlsx.strict", "cell-conflict") => "stdio.xlsx.strict.cell-conflict",
-            ("stdio.xlsx.transitional", "projection-invalid") => "stdio.xlsx.transitional.projection-invalid",
-            ("stdio.xlsx.transitional", "sheet-stale") => "stdio.xlsx.transitional.sheet-stale",
-            ("stdio.xlsx.transitional", "cell-stale") => "stdio.xlsx.transitional.cell-stale",
-            ("stdio.xlsx.transitional", "cell-conflict") => "stdio.xlsx.transitional.cell-conflict",
-            (_, "projection-invalid") => "stdio.xlsx.projection-invalid",
-            (_, "sheet-stale") => "stdio.xlsx.sheet-stale",
-            (_, "cell-conflict") => "stdio.xlsx.cell-conflict",
-            _ => "stdio.xlsx.cell-stale",
-        }),
-        message,
-    )
-}
-
-fn xlsx_plan_cell_entry(snapshot: &XlsxSnapshot, entry: CellEntry<'_>, current: Option<&XlsxCellValue>, shared_strings: &[String], fault_prefix: &'static str) -> Result<Option<XlsxMutation>, Fault> {
-    let CellEntry { sheet_name, row, column, value, revision } = entry;
-    let (parsed, draft) = match value {
-        CellEntryValue::Draft(text, locale) => (parse_xlsx_cell_value(text, locale), Some((text, locale))),
-        CellEntryValue::Exact(value) => (value, None),
+    let fault = |suffix: &'static str, message: String| {
+        Fault::new(
+            semio_plugin::FaultOrigin::App,
+            semio_plugin::FaultCode::new(match (fault_prefix, suffix) {
+                ("stdio.xlsx.strict", "projection-invalid") => "stdio.xlsx.strict.projection-invalid",
+                ("stdio.xlsx.strict", "sheet-stale") => "stdio.xlsx.strict.sheet-stale",
+                ("stdio.xlsx.strict", "cell-stale") => "stdio.xlsx.strict.cell-stale",
+                ("stdio.xlsx.strict", "cell-conflict") => "stdio.xlsx.strict.cell-conflict",
+                ("stdio.xlsx.transitional", "projection-invalid") => "stdio.xlsx.transitional.projection-invalid",
+                ("stdio.xlsx.transitional", "sheet-stale") => "stdio.xlsx.transitional.sheet-stale",
+                ("stdio.xlsx.transitional", "cell-stale") => "stdio.xlsx.transitional.cell-stale",
+                ("stdio.xlsx.transitional", "cell-conflict") => "stdio.xlsx.transitional.cell-conflict",
+                (_, "projection-invalid") => "stdio.xlsx.projection-invalid",
+                (_, "sheet-stale") => "stdio.xlsx.sheet-stale",
+                (_, "cell-conflict") => "stdio.xlsx.cell-conflict",
+                _ => "stdio.xlsx.cell-stale",
+            }),
+            message,
+        )
     };
-    let fault = |suffix, message| xlsx_cell_edit_fault(fault_prefix, suffix, message);
-    if let Some(current) = current {
-        let unchanged = match (current, &parsed) {
-            (XlsxCellValue::SharedString(index), XlsxCellValue::InlineString(text)) => shared_strings.get(*index) == Some(text),
-            (XlsxCellValue::Formula { expr: current, .. }, XlsxCellValue::Formula { expr: next, .. }) => current == next,
-            (current, parsed) => current == parsed || draft.is_some_and(|(text, locale)| render_xlsx_cell_value(current, shared_strings, locale) == text),
-        };
-        if unchanged && revision.is_none() { return Ok(None); }
+    let workbook = snapshot.project_workbook().map_err(|error| fault("projection-invalid", error.to_string()))?;
+    let sheet = workbook.sheets.iter().find(|sheet| sheet.name == sheet_name).ok_or_else(|| fault("sheet-stale", format!("worksheet '{sheet_name}' no longer exists")))?;
+    if let Some(cell) = sheet.cells.iter().find(|cell| cell.row == row && cell.col == column) {
         let address = xlsx_cell_address(snapshot, sheet_name, row, column).map_err(|message| fault("cell-stale", message))?;
-        if revision.is_some_and(|expected| address.revision != expected) {
+        if address.revision != revision {
             return Err(fault("cell-conflict", format!("cell {sheet_name}!{row},{column} changed before this draft was applied")));
         }
+        let parsed = parse_xlsx_cell_value(value, locale);
+        let unchanged = match (&cell.value, &parsed) {
+            (XlsxCellValue::SharedString(index), XlsxCellValue::InlineString(text)) => workbook.shared_strings.get(*index) == Some(text),
+            (current, parsed) => current == parsed || render_xlsx_cell_value(current, &workbook.shared_strings, locale) == value,
+        };
         if unchanged {
-            return Ok(None);
+            return Ok(Vec::new());
         }
         let mutation = match parsed {
             XlsxCellValue::Empty if !xlsx_cell_is_styled(snapshot, &address) => XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row: false }),
             parsed => XlsxMutation::SetCell(set_cell::SetCell { address, value: parsed, node: None }),
         };
-        return Ok(Some(mutation));
+        return Ok(vec![mutation]);
     }
-    if matches!(parsed, XlsxCellValue::Empty) && revision.is_none() { return Ok(None); }
     let address = xlsx_cell_vacancy_address(snapshot, sheet_name, row, column).map_err(|message| fault("cell-stale", message))?;
-    if revision.is_some_and(|expected| address.worksheet.revision != expected) {
+    if address.worksheet.revision != revision {
         return Err(fault("cell-conflict", format!("cell vacancy {sheet_name}!{row},{column} changed before this draft was applied")));
     }
-    if matches!(parsed, XlsxCellValue::Empty) {
-        return Ok(None);
+    if value.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(Some(XlsxMutation::InsertCell(insert_cell::InsertCell { address, value: parsed, node: None })))
+    Ok(vec![XlsxMutation::InsertCell(insert_cell::InsertCell { address, value: parse_xlsx_cell_value(value, locale), node: None })])
 }
 
 impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxEditor {

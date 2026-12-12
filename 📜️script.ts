@@ -10,7 +10,7 @@ import { registerRootCommandsV1, rootCommandHelpV1, rootCommandRegistryV1 } from
 import { dependencyGateV1 } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🗂️registry/🥾️provision/🟦️.ts";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import {defaultPlaygroundSourceCutArgumentsV1,sourceCutOptionV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts";
+import {sourceCutOptionV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts";
 
 const WORKSPACE_ROOT = dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +39,7 @@ export const policy = async (_l: TechnologyLinter): Promise<BreachRecord[]> => {
 };
 
 if (import.meta.main) {
-  const args = defaultPlaygroundSourceCutArgumentsV1(process.argv.slice(2));
+  const args = process.argv.slice(2);
   const help = args[0] === "repo" || args[0] === "policy" ? undefined : rootCommandHelpV1(registry, args, process.env);
   if (help !== undefined) console.log(help);
   else if (args[0] === "repo") {

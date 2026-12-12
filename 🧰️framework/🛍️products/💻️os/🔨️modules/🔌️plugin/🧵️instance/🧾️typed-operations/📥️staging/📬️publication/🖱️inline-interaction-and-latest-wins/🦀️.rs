@@ -46,6 +46,24 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🚦️ Whether an ordinary typed command of this instance is still computing or publishing, so the next ordinary start must wait to capture the published root.
     fn ordinary_typed_operation_unsettled(&self)->bool{self.tools.tool_operations.entries_from(0).any(|(_,(_,operation))|operation.ordinary_serial&&matches!(operation.stage,MountedTypedCommandFullOperationStage::Worker|MountedTypedCommandFullOperationStage::Publishing))}
 
+    /// 🎯️ Retires the source owners of a finished `BoundedOneShot` pending command in as many paid steps as this turn's grant funds and posts their summed progress as the one receipt the caller takes back, so the retirement costs the items of its steps and not one host turn per step.
+    fn retire_bounded_pending_sources(&mut self,pending:&mut semio_plugin_command::command_admission::PendingLatestWinsCommand<A>,retained:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+        let mut spent=RetainedCloneProgress::default();
+        for _ in 0..TYPED_OPERATION_PUBLICATION_PUMPS{
+            let grant=semio_plugin_reactor_app::remaining_plugin_turn_grant(retained,spent);
+            if grant.maximum_items==0||grant.maximum_depth==0||cx.should_yield()||cx.fuel_exhausted(){break}
+            let before=(spent,cx.retained_progress());
+            if !pending.context_metadata_is_empty(){pending.close_context_metadata(cx)?;}
+            else if !pending.command_owners_are_empty(){
+                self.tools.advance_latest_wins_admission_unit(&mut *self.stores,pending,grant,cx)?;
+                if let Some((_,progress))=pending.receipt.take(){spent=spent.checked_add(progress)?;}
+            }else{break}
+            if (spent,cx.retained_progress())==before{break}
+        }
+        if spent!=RetainedCloneProgress::default(){pending.record_original_receipt(retained,spent)?;}
+        Ok(())
+    }
+
     pub async fn advance_latest_wins_command_one(&mut self,retained:RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if retained.maximum_items==0||retained.maximum_depth==0{return Ok(());}
         let Some(operation_id) = self.tools.latest_wins_order.items.front().copied() else { return Ok(()) };
@@ -53,6 +71,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Ok(());
         }
         let mut pending = self.tools.latest_wins_commands.remove(operation_id).expect("exact pending keyed command");
+        if pending.bounded.is_some()&&pending.closing&&!(pending.command_owners_are_empty()&&pending.context_metadata_is_empty()){
+            let retired=self.retire_bounded_pending_sources(&mut pending,retained,cx);
+            self.tools.latest_wins_commands.insert_admitted(operation_id,pending);
+            return retired;
+        }
         if pending.closing&&!pending.context_metadata_is_empty(){let result=pending.close_context_metadata(cx);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
         if !pending.closing&&pending.lease.is_none(){
             let result=pending.admit_original_lease(&mut self.tools.tool_cancellations,cx);
@@ -123,21 +146,32 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             demand.copy_bytes+=2*size_of::<semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan>();
             let mut admitted=false;
             cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{let result:Result<_,semio_framework_value::ValueError>=(||{
+            let cancelled=pending.lease.as_ref().is_none_or(|lease|lease.token.is_cancelled_now());
+            let mut window_config_authority=None;
+            let mut identity=None;
+            let mut canonical_refusal=None;
+            let bounded=pending.bounded.take().map(|owner|{let mut owner=*owner;window_config_authority=owner.window_config_authority.take();identity=owner.identity.take().filter(|_|!cancelled);canonical_refusal=owner.refusal.take();owner}).filter(|_|!cancelled);
+            let (verb,publication,operation,canonical_revision,contract,lanes,generations,ordinary_serial)=match bounded{
+                Some(owner)=>(owner.verb,Some(ArtifactToolCompletionValue::Emit(owner.emit,semio_plugin_decl_app::app_emission::EphemeralEmit::default())),owner.operation,owner.canonical_revision,Some(owner.contract),owner.lanes,owner.generations,owner.ordinary_serial),
+                None=>(String::new(),None,pending.operation,pending.revision,None,&[][..],[pending.operation.generation.0,0,0,0,0],false),
+            };
+            let ui_pending=matches!(publication,Some(ArtifactToolCompletionValue::Emit(Ok(_),_)));
+            let refusal=match &publication{Some(ArtifactToolCompletionValue::Emit(Err(fault),_))=>Some(canonical_refusal.unwrap_or(fault.bounded)),_=>None};
             let mut mounted=Box::write(Box::<MountedTypedCommandFullOperation<A>>::new_uninit(),MountedTypedCommandFullOperation::<A>{
-                verb:String::new(),
+                verb,
                 meta: pending.meta.take().expect("cancelled admission retains original metadata"),
                 original_emission_caller:pending.original_caller.take(),original_emission_decoder:Some(pending.original_decoder),original_emission_body:Some(pending.original_body),
-                operation: pending.operation,
+                operation,
                 source_identity:pending.source_identity,
-                canonical_revision: pending.revision,
-                artifact_generation: pending.operation.generation.0,
-                config_generation: 0,
-                draft_generation: 0,
-                presence_generation: 0,
-                transient_generation: 0,
-                window_config_authority: None,
+                canonical_revision,
+                artifact_generation: generations[0],
+                config_generation: generations[1],
+                draft_generation: generations[2],
+                presence_generation: generations[3],
+                transient_generation: generations[4],
+                window_config_authority,
                 window_transient_authority: None,
-                publication_lanes:&[],contract:None,
+                publication_lanes:lanes,contract,
                 session: None,
                 session_rejected: None,producer_source:None,producer_request:None,producer_request_retirement:None,
                 reserved_producer: None,reserved_construction: Default::default(),
@@ -147,14 +181,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 output_retirement:None,raw_input: None,
                 output_chunks: None,
                 cancellation_lease: pending.lease.take(),
-                identity: None,
+                identity,
                 identity_progress: semio_framework_value::native_encoding::NativeEncodeProgress { completed: 0, total: 0, owned_bytes: 0 },
                 worker_semantic_pending: false,
                 worker_outcome_pending: false,
                 worker_fault_capture: None,
                 terminal_seen: true,
                 worker_resume_pending: false,
-                publication: None,
+                publication,
                 tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(), pending_stream_abort:None,stream_abort_resident:Default::default(), stream_abort_completed:false, pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,
                 pending_child_publication: None,
                 owned_child_group: None,
@@ -172,7 +206,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 original_retirement_receipt:None,
                 actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                 publication_stall_streak: 0,
-                ui_pending: false,
+                ui_pending,
                 progress: None,
                 progress_pending: false,
                 user_cancel_requested: pending.cancel_requested,
@@ -180,12 +214,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 published_config: false,
                 published_window_config: false,
                 command_logged: false,
-                interaction_revalidated: false, ordinary_serial: false,
-                terminal_fault: None,
+                interaction_revalidated: false, ordinary_serial,
+                terminal_fault: refusal,
                 retained_close_fault: None, retained_close_fault_retirement:None,retained_close_fault_refusal:None,
                 stage: MountedTypedCommandFullOperationStage::Publishing,
             });
-            mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:if pending.cancel_requested{TypedOperationResultLane::Terminal}else{TypedOperationResultLane::Fault},reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::AdmissionCancelled}});
+            if refusal.is_some(){if let Some(lease)=mounted.cancellation_lease.as_ref(){lease.cancel();}}
+            if mounted.publication.is_none(){mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:if pending.cancel_requested{TypedOperationResultLane::Terminal}else{TypedOperationResultLane::Fault},reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::AdmissionCancelled}});}
             self.tools.tool_operations.insert_admitted(operation_id,mounted);admitted=true;
             Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}})?;Ok(())})?;
             if !admitted{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(())}

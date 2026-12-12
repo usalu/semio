@@ -5,7 +5,7 @@ use infinite_world::world::{World3dMeshAsset, World3dPrimitiveMaterial};
 use ui_scene::math::{Mat4Math, Mat4, Mesh3dField, Mesh3dLease, SceneAuthoredMaterial3d, SceneMaterialAlpha3d, SceneViewportMask3d, Vec3, Vec3Math};
 
 use super::scene::{validate_request, IconExportFormat};
-use super::super::{icon_render_camera_pose, IconRenderCameraPose, IconRenderMaterialFields, IconRenderRequestFields};
+use crate::request::{icon_render_camera_pose, icon_render_model, IconRenderCameraPose, IconRenderMaterialFields, IconRenderRequestFields};
 
 use semio_renderer_projected_linework::{
     frustum::{clip_line, clip_polygon},
@@ -600,7 +600,7 @@ fn svg_scene(request: &IconRenderRequestFields, dimensions: (u32, u32), bounds: 
         dashed: true,
     });
     SvgScene {
-        model: super::super::icon_render_model(request),
+        model: icon_render_model(request),
         view_proj: camera_view_projection(&camera, dimensions),
         viewport_mask: if request.shape.as_deref() == Some("ellipse") { SceneViewportMask3d::Ellipse } else { SceneViewportMask3d::Rectangle },
         clear_color: request.background.as_deref().map(str::trim).filter(|background| drawing.background && !background.eq_ignore_ascii_case("transparent") && !background.is_empty()).map(parse_color),

@@ -1,0 +1,3 @@
+import {loadLocal,localPathsV1,tablesV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts";
+const paths=localPathsV1("C:/semio"),tables=tablesV1();await loadLocal(paths,tables,"read");const {manifest,book,files,queue}=tables;
+for(const pre of process.argv.slice(2)){let n=0;for(const id of manifest.ids()){const p=book.name(id);if(!p.startsWith(pre))continue;n++;if(n<=25)console.log(p.slice(-100),manifest.operationAt(id),manifest.hlcAt(id),"row",files.live(id)?files.hlcAt(id):"-","queued",queue.hasId(id));}console.log(pre.slice(-40),"entries",n);}

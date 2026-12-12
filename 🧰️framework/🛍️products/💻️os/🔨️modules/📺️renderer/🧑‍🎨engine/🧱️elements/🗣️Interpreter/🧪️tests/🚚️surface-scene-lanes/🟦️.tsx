@@ -84,7 +84,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     const records: AnyRecord[] = [];
     const children: number[] = [];
     for (const [key, payload] of Object.entries(laneTexts)) {
-      const built = carrier(nextId, key, payload);
+      const overlay = [...WORLD3D_SCENE_LANES, ...CANVAS2D_SCENE_LANES].some((lane: any) => lane.bodyKey === key && lane.overlay);
+      const built = carrier(nextId, key, overlay ? `${new TextEncoder().encode(payload).length}\n${payload}` : payload);
       records.push(...built.records);
       children.push(built.rootId);
     }

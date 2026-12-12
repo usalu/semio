@@ -27,6 +27,7 @@ semio-os-kernel-neural-engine-registry = { path = "../../📔️registry/📦️
 semio-os-kernel-neural-engine-budgeted = { path = "../../⏱️evaluation/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value-testing-admission = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { path = "../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }

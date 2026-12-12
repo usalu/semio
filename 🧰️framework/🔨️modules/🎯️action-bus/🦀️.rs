@@ -255,6 +255,8 @@ pub struct ToolExecutionContract {
 pub enum ToolExecutionShape {
     Resumable,
     BoundedFirstStep,
+    /// 🎯️ One reducer pass over captured roots: the host runs it inline in the dispatch turn and publishes the finished emission directly, with no worker job, session or snapshot read.
+    BoundedOneShot,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -298,6 +300,11 @@ impl ToolExecutionContract {
             freshness: ToolFreshnessPolicy::ValidateImmediatelyBeforeExposure,
             shape: ToolExecutionShape::BoundedFirstStep,
         }
+    }
+
+    /// 🎯️ Declares a tool whose whole work is one bounded reducer pass; progress and checkpoint cadence are one because the pass never suspends.
+    pub const fn bounded_one_shot(max_raw_wire_bytes: usize, max_decoded_items: usize, max_work_units: u64, max_output_bytes: usize, max_step_micros: u32) -> Self {
+        Self { shape: ToolExecutionShape::BoundedOneShot, ..Self::bounded_first_step(max_raw_wire_bytes, max_decoded_items, max_work_units, max_output_bytes, max_step_micros) }
     }
 
     fn validate(self) -> Result<(), &'static str> {
@@ -429,6 +436,10 @@ pub trait ToolJobFactory: Send + 'static {
     fn payload_schema_id(&self) -> &str;
     fn classification(&self) -> InteractiveJobClassification;
     fn execution_contract(&self) -> ToolExecutionContract;
+    /// 🎯️ The contract of one registered key; a factory whose tools differ in shape overrides it, every other factory answers its single contract.
+    fn execution_contract_of(&self, _key: &ToolFactoryKey) -> ToolExecutionContract {
+        self.execution_contract()
+    }
     /// 📏️ Quotes actual construction from borrowed original sources before any transfer.
     fn admission_demands(&self,operation:&Operation,payload:&Self::Payload,input:Option<&RetainedToolWireInput>,checkpoint:Option<&RetainedToolWireInput>)->Result<ToolJobAdmissionDemand,semio_framework_value::ValueError>;
 
@@ -585,9 +596,10 @@ impl ActionBus {
         if classification != InteractiveJobClassification::Migrated {
             return Err(ToolRegistrationError::NonInteractiveClassification { key: keys[0].clone(), classification });
         }
-        let contract = factory.execution_contract();
-        if let Err(detail) = contract.validate() {
-            return Err(ToolRegistrationError::InvalidExecutionContract { key: keys[0].clone(), detail });
+        for key in keys {
+            if let Err(detail) = factory.execution_contract_of(key).validate() {
+                return Err(ToolRegistrationError::InvalidExecutionContract { key: key.clone(), detail });
+            }
         }
         let mut inner = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut factory_keys = BTreeSet::new();
@@ -598,10 +610,10 @@ impl ActionBus {
         }
         let index = inner.factories.len();
         for key in keys {
-            inner.original_entries.push(OriginalWireRegistration{key:key.clone(),schema:factory.payload_schema_id().to_string(),factory_type_id:TypeId::of::<F>(),factory_type_name:std::any::type_name::<F>(),contract});
+            inner.original_entries.push(OriginalWireRegistration{key:key.clone(),schema:factory.payload_schema_id().to_string(),factory_type_id:TypeId::of::<F>(),factory_type_name:std::any::type_name::<F>(),contract:factory.execution_contract_of(key)});
             inner.factory_by_key.insert(key.clone(), index);
             inner.factory_identity_by_key.insert(key.clone(), (TypeId::of::<F>(), std::any::type_name::<F>(), factory.payload_schema_id().to_string()));
-            inner.contract_by_key.insert(key.clone(), contract);
+            inner.contract_by_key.insert(key.clone(), factory.execution_contract_of(key));
         }
         inner.factories.push(Box::new(ToolJobFactoryAdapter { factory }));
         Ok(())
@@ -617,9 +629,10 @@ impl ActionBus {
         if classification != InteractiveJobClassification::Migrated {
             return Err(ToolRegistrationError::NonInteractiveClassification { key: keys[0].clone(), classification });
         }
-        let contract = factory.execution_contract();
-        if let Err(detail) = contract.validate() {
-            return Err(ToolRegistrationError::InvalidExecutionContract { key: keys[0].clone(), detail });
+        for key in keys {
+            if let Err(detail) = factory.execution_contract_of(key).validate() {
+                return Err(ToolRegistrationError::InvalidExecutionContract { key: key.clone(), detail });
+            }
         }
         let identity = (TypeId::of::<F>(), std::any::type_name::<F>(), factory.payload_schema_id());
         let mut unique = BTreeSet::new();
@@ -640,6 +653,7 @@ impl ActionBus {
         }
         let index = inner.factories.len();
         for key in missing {
+            let contract = factory.execution_contract_of(&key);
             inner.original_entries.push(OriginalWireRegistration{key:key.clone(),schema:identity.2.to_string(),factory_type_id:identity.0,factory_type_name:identity.1,contract});
             inner.factory_by_key.insert(key.clone(), index);
             inner.factory_identity_by_key.insert(key.clone(), (identity.0, identity.1, identity.2.to_string()));

@@ -10,6 +10,9 @@ use std::sync::Arc;
 use semio_plugin_decl_app::{ArtifactApp, ArtifactOwnedContextHandle, viewer_rejects_action};
 use semio_plugin_operation::{ArtifactDocumentAuthority, CANCEL_TYPED_OPERATION_ACTION_ID, ToolOperationKey};
 use semio_plugin_decl_media::ArtifactOutputChunks;
+/// 🔗️ Funded typing-before units one host turn chains while the grant pays them and the caller neither cancels nor yields.
+const TYPING_UNITS_PER_TURN:usize=128;
+const TYPED_UNITS_PER_TURN:usize=128;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobContext, ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest, ArtifactOwnedToolJobSnapshots, ArtifactToolCompletion, ArtifactToolRawInput};
 use pack::snapshot::ArtifactPack;
@@ -129,9 +132,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         })
     }
 
+    /// 🔗️ One advance chains the typed source's funded units up to the handoff (receipt construction and the final handoff keep their own turns) while each pays progress, instead of one unit per host turn.
     pub async fn drive_original_typed_command(&mut self,tool_tag:&mut Option<ToolTag>,metadata:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
-        let mut dispatch: semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx<'_,A,M,X> = semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx {app:&mut *self.app,mounted_policy:self.mounted_policy,stores:&mut *self.stores,roster:&mut *self.roster,interaction:&mut *self.interaction,history:&mut *self.history,host_events:&mut *self.host_events,txn:&mut *self.txn,child_composition:&mut *self.child_composition,pending:&mut *self.pending,tools:&mut *self.tools,media:&mut *self.media,ingest:&mut *self.ingest,tool_runs:&mut *self.tool_runs,time_travel:&mut *self.time_travel,tool_machines:&mut *self.tool_machines,extension:std::marker::PhantomData};
-        dispatch.dispatch_typed_command_inner(self.original_typed_command,tool_tag,metadata,identity,cx).await
+        for unit in 0..TYPED_UNITS_PER_TURN{
+            let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+            if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
+            let mut dispatch: semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx<'_,A,M,X> = semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx { app: &mut *self.app, mounted_policy: self.mounted_policy, stores: &mut *self.stores, roster: &mut *self.roster, interaction: &mut *self.interaction, history: &mut *self.history, host_events: &mut *self.host_events, txn: &mut *self.txn, child_composition: &mut *self.child_composition, pending: &mut *self.pending, tools: &mut *self.tools, media: &mut *self.media, ingest: &mut *self.ingest, tool_runs: &mut *self.tool_runs, time_travel: &mut *self.time_travel, tool_machines: &mut *self.tool_machines, extension: std::marker::PhantomData };
+            let reply=dispatch.dispatch_typed_command_inner(self.original_typed_command,tool_tag,metadata,identity,cx).await?;
+            if reply.is_some(){return Ok(reply)}
+            if self.original_typed_command.receipt.is_some()||cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+        }
+        Ok(None)
     }
 
     /// 🎯️ The declared original producer and authentic catalog lease prepare one exact typed command across retries.
@@ -147,7 +158,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.original_typed_command.admit_wire(catalog,verb,cx)
     }
 
+    /// 🔗️ Chains the typed source's admission units (argument selection, production, wire admission) within one advance while each pays progress.
     async fn prepare_original_action_source(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        for unit in 0..TYPED_UNITS_PER_TURN{
+            let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+            if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
+            if self.prepare_original_action_source_unit(action,source,cx).await?{return Ok(true)}
+            if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+        }
+        Ok(false)
+    }
+
+    async fn prepare_original_action_source_unit(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !self.original_typed_command.admit(cx)?{cx.note_silent_gate("action-source#admit-pending",None);return Ok(false)}
         let Some(kind)=self.original_typed_command.select_argument(source.assembled.is_some(),source.prepared.is_some(),cx)?else{cx.note_silent_gate("action-source#select-argument-pending",None);return Ok(false)};
         let semio_plugin_instance_stores::action_ingress::ActionIngressSource{assembled,prepared,args,fault,..}=source;
@@ -171,7 +193,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     pub async fn prepare_action_typing_before(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,metadata:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if source.original_typing_ready{return Ok(true)}let args=source.assembled.as_ref().or(source.prepared.as_ref()).or(source.args.as_ref());let(mut typed,typing)=self.typed_with_original_typing();
-        if !Box::pin(typed.advance_original_typing_before(action,args,metadata,typing,identity,cx)).await?{cx.note_silent_gate("typing-before#advance-pending",None);return Ok(false)}
+        let mut advanced=false;
+        for _ in 0..TYPING_UNITS_PER_TURN{
+            let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+            if Box::pin(typed.advance_original_typing_before(action,args,metadata,typing,identity,cx)).await?{advanced=true;break}
+            if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+        }
+        if !advanced{cx.note_silent_gate("typing-before#advance-pending",None);return Ok(false)}
         typing.finish_into(&mut source.original_typing_ready,&mut source.original_tool_dispatch,metadata,cx)
     }
 

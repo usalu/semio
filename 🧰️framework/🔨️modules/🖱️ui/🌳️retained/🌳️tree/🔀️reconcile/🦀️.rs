@@ -17,15 +17,15 @@
 use semio_ui_locale::Label;
 use semio_ui_declaration::ui::UiTreeActionPlacement;
 use semio_framework_value::DslValue;
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 use std::borrow::Cow;
 use std::collections::HashMap;
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 use std::collections::HashSet;
 
 use semio_ui_arena::NodeId;
 use semio_ui_declaration::layout::ActionDescriptor;
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 use semio_ui_declaration::ui::ui_control_to_node;
 use semio_ui_declaration::ui::{
     SurfaceKind, UiButtonNode, UiCardStackNode, UiOverviewCardNode, UiComponentSceneNode, UiControlNode, UiDropOverlaySpec, UiFieldNode, UiGroupNode, UiIconSelectNode, UiImageNode, UiInputNode, UiKeyValueEntry, UiKeyValueNode, UiMenuRef, UiNode, UiNumberStepperNode, UiPresence,
@@ -45,9 +45,7 @@ pub use page_reconcile_and_cursor::{
 };
 use page_reconcile_and_cursor::{PlannedNode, UiDocumentReconcilePhase};
 
-#[path = "⏳️reveal-grace/🦀️.rs"]
-mod reveal_grace;
-pub use reveal_grace::UiRevealGrace;
+pub use semio_ui_retained_tree_reveal_grace::UiRevealGrace;
 
 #[path = "🧾️record-routing-and-actions/🦀️.rs"]
 mod record_routing_and_actions;
@@ -69,8 +67,6 @@ use surface_scene_and_row_nodes::{
 #[path = "🌲️tree-item-nodes/🦀️.rs"]
 mod tree_item_nodes;
 use tree_item_nodes::{tree_item, tree_toolbar};
-#[cfg(test)]
-use tree_item_nodes::tree_row_tone;
 pub use tree_item_nodes::{
     tree_content_label_lines, tree_content_lines, tree_row_content, tree_row_content_lines,
 };
@@ -94,16 +90,19 @@ mod ui_tree_reconcile;
 #[path = "🔽️composite-expansion-rows/🦀️.rs"]
 mod composite_expansion_rows;
 pub use composite_expansion_rows::{icon_select_cell, icon_select_cell_key, icon_select_mode_label, select_commit_value, select_item_row, select_item_row_committing, ICON_SELECT_CELLS};
-#[cfg(any(test,feature="testkit"))]
+#[cfg(feature = "testkit")]
 use composite_expansion_rows::{layout_affecting_change, own_fields_equal, tree_section_row};
 
 #[path = "🧰️reconcile-testkit-helpers/🦀️.rs"]
 mod reconcile_testkit_helpers;
-#[cfg(any(test,feature="testkit"))]
+#[cfg(feature = "testkit")]
 use reconcile_testkit_helpers::node_key;
 
-#[cfg(test)]
-#[path = "../../../🧪️tests/🔬️targets-wgpu-reconcile-unit/🦀️.rs"]
-mod tests;
+#[cfg(feature = "testkit")]
+pub mod testkit {
+    pub use super::record_routing_and_actions::drop_overlay;
+    pub use super::surface_scene_and_row_nodes::{data_attributes, drag_data, surface_scene_node};
+    pub use super::tree_item_nodes::{tree_item, tree_row_tone};
+}
 
 // #endregion reconcile

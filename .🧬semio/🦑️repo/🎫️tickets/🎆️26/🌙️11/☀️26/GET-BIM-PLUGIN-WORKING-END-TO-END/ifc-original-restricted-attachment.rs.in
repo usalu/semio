@@ -1,0 +1,151 @@
+#[derive(Default)]
+struct FundedElevationPoints {
+    rows: semio_os_kernel::InferenceValues<ElevationPoint>,
+    len: usize,
+    dedup_checked: bool,
+    ready: bool,
+}
+
+impl FundedElevationPoints {
+    fn push_step(&mut self, pending: &mut Option<ElevationPoint>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        let point = pending.ok_or_else(|| ValueError::invariant("original attachment point is missing"))?;
+        if self.ready {
+            let wrote = if self.rows.get(self.len).is_some() {
+                self.rows.replace_copy_rows_step(&[(self.len, point)], cx)?
+            } else {
+                self.rows.publish_step(self.len, pending, cx)?
+            };
+            if !wrote { return Ok(false); }
+            self.len += 1;
+        } else {
+            if !cx.charge_work_unit() { return Ok(false); }
+            let duplicate = !self.dedup_checked && self.len > 0
+                && self.rows.get(self.len - 1).is_some_and(|last| profile_duplicate(*last, point));
+            self.dedup_checked = true;
+            if !duplicate {
+                if self.len >= 2 && profile_collinear(
+                    *self.rows.get(self.len - 2).expect("published attachment stack predecessor"),
+                    *self.rows.get(self.len - 1).expect("published attachment stack tail"),
+                    point,
+                ) {
+                    self.len -= 1;
+                } else {
+                    self.ready = true;
+                }
+                return Ok(false);
+            }
+        }
+        *pending = None;
+        self.ready = false;
+        self.dedup_checked = false;
+        Ok(true)
+    }
+
+    fn result_len(&self) -> Option<usize> {
+        if self.rows.terminal_is_empty() || (self.len != 0 && self.rows.get(0).is_none()) { return None; }
+        Some(self.len)
+    }
+}
+
+/// 📐️ A funded projection of the offset attachment edge onto the wall's miter interval.
+pub struct OriginalRestrictedAttachment<'a, 'source> {
+    profile: &'a OriginalSampledAttachment<'source>,
+    search: OriginalAttachmentElevation<'a, 'source>,
+    extent: (f64, f64),
+    offset: f64,
+    fallback: f64,
+    scan: usize,
+    started: bool,
+    reached_end: bool,
+    complete: bool,
+    flat: Option<f64>,
+    pending: Option<ElevationPoint>,
+    stack: FundedElevationPoints,
+}
+
+impl<'a, 'source> OriginalRestrictedAttachment<'a, 'source> {
+    /// 🎫️ Selects the full-thickness interval supplied by the wall plan.
+    pub fn new(profile: &'a OriginalSampledAttachment<'source>, offset: f64, fallback: f64, interval: (f64, f64)) -> Option<Self> {
+        if !(interval.1 - interval.0 > EPS) { return None; }
+        Some(Self {
+            profile, search: OriginalAttachmentElevation::new(profile, offset, fallback, interval.0),
+            extent: interval, offset, fallback, scan: 0, started: false, reached_end: false,
+            complete: false, flat: None, pending: None, stack: Default::default(),
+        })
+    }
+
+    /// ⏱️ Evaluates a boundary segment, checks an interior point or publishes one normalized row.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        if self.profile.source != Some(AttachmentSource::capture(cx)?) {
+            return Err(ValueError::invariant("original restricted attachment source changed").into());
+        }
+        let (count, _) = self.profile.result().ok_or_else(|| ValueError::invariant("original restricted attachment profile is unavailable"))?;
+        if !self.stack.rows.admit_source_step(cx)? { return Ok(false); }
+        if self.complete { return Ok(true); }
+        if count == 0 || !self.profile.surface.found {
+            if let Some(value) = self.search.step(cx)? {
+                self.flat = Some(value);
+                self.complete = true;
+            }
+            return Ok(self.complete);
+        }
+        let capacity = count.checked_add(2).ok_or_else(|| ValueError::invariant("original restricted attachment extent overflowed"))?;
+        if !self.stack.rows.initialize_step(capacity, cx)? { return Ok(false); }
+        if self.pending.is_some() {
+            self.stack.push_step(&mut self.pending, cx)?;
+        } else if !self.started {
+            if let Some(z) = self.search.step(cx)? {
+                self.pending = Some(ElevationPoint { s: self.extent.0, z });
+                self.started = true;
+                self.search = OriginalAttachmentElevation::new(self.profile, self.offset, self.fallback, self.extent.1);
+            }
+        } else if self.scan < count {
+            if cx.charge_work_unit() {
+                let point = self.profile.point(self.scan).ok_or_else(|| ValueError::invariant("original restricted attachment point is unavailable"))?;
+                self.scan += 1;
+                if point.s > self.extent.0 + 1e-12 && point.s < self.extent.1 - 1e-12 {
+                    self.pending = Some(ElevationPoint { s: point.s, z: point.z + self.offset });
+                }
+            }
+        } else if !self.reached_end {
+            if let Some(z) = self.search.step(cx)? {
+                self.pending = Some(ElevationPoint { s: self.extent.1, z });
+                self.reached_end = true;
+            }
+        } else if cx.charge_work_unit() {
+            self.complete = true;
+        }
+        Ok(self.complete)
+    }
+
+    /// 📏️ Reads the normalized profile extent, plus an optional flat reference when there are no breakpoints.
+    pub fn result(&self) -> Option<(usize, Option<f64>)> {
+        if !self.complete { return None; }
+        Some((self.stack.result_len()?, self.flat))
+    }
+
+    /// 📍️ Reads a published restricted breakpoint.
+    pub fn point(&self, index: usize) -> Option<ElevationPoint> {
+        (index < self.result()?.0).then(|| self.stack.rows.get(index).copied()).flatten()
+    }
+
+    /// 📦️ Quotes the next owned row, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.stack.rows.terminal_is_empty() { Ok(Default::default()) } else { self.stack.rows.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the window rows before the caller retires the source profile.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if self.stack.rows.terminal_is_empty() { return Ok(true); }
+        let done = self.stack.rows.close_step(cx)?;
+        if done { self.complete = false; }
+        Ok(done)
+    }
+
+    /// 🪹️ Reports whether the rows and their source loan have closed.
+    pub fn terminal_is_empty(&self) -> bool { self.stack.rows.terminal_is_empty() }
+}
+

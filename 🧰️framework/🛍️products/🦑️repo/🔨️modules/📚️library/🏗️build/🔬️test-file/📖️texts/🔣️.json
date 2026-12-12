@@ -385,6 +385,38 @@
     "prerequisite.failed": {
       "en": "[test-file] Prerequisite {task} failed with exit code {code}; the test files were not run",
       "de": "[test-file] Voraussetzung {task} scheiterte mit Exit-Code {code}; die Testdateien wurden nicht ausgeführt"
+    },
+    "run.deadline-test": {
+      "en": "{file} exceeded its deadline of {seconds} s while running the test: {test}",
+      "de": "{file} hat seine Frist von {seconds} s überschritten, während der Test lief: {test}"
+    },
+    "run.pool-width": {
+      "en": "[test-file] running {files} files with up to {width} at a time, each admitted by the capacity gate on its own",
+      "de": "[test-file] {files} Dateien laufen mit bis zu {width} gleichzeitig, jede einzeln durch das Kapazitätstor zugelassen"
+    },
+    "run.pool-done": {
+      "en": "[test-file] {done}/{total} {file}: {status} ({seconds} s)",
+      "de": "[test-file] {done}/{total} {file}: {status} ({seconds} s)"
+    },
+    "run.pool-timeout": {
+      "en": "{file} exceeded its deadline of {seconds} s; its process tree was ended; running test: {test}",
+      "de": "{file} hat seine Frist von {seconds} s überschritten; sein Prozessbaum wurde beendet; laufender Test: {test}"
+    },
+    "run.pool-no-verdict": {
+      "en": "{file}: the child run ended with exit code {exit} and left no verdict",
+      "de": "{file}: der Kindlauf endete mit Exit-Code {exit} und hinterließ kein Ergebnis"
+    },
+    "run.pool-test-unknown": {
+      "en": "unknown (no test had reported progress)",
+      "de": "unbekannt (kein Test hat Fortschritt gemeldet)"
+    },
+    "run.pool-setup-fault": {
+      "en": "[test-file] a child run for {file} ended before it ran any test; ending the pool and running the files one after the other",
+      "de": "[test-file] ein Kindlauf für {file} endete, bevor er einen Test ausführte; der Pool wird beendet und die Dateien laufen nacheinander"
+    },
+    "run.pool-cancelled": {
+      "en": "[test-file] cancelled; ending {running} running files, {waiting} not started",
+      "de": "[test-file] abgebrochen; {running} laufende Dateien werden beendet, {waiting} nicht gestartet"
     }
   }
 }

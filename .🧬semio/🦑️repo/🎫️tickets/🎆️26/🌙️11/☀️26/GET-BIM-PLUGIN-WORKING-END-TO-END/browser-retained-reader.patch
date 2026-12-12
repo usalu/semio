@@ -1,0 +1,93 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts
+@@ -0,0 +1,32 @@
++import {requireRetainedPlaygroundPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
++import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import {componentSnapshotPlanV1} from "../🟦️.ts";
++import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++
++declare const retainedBrowserSourceBrand:unique symbol;
++export type RetainedBrowserSourceV1=Readonly<{readonly [retainedBrowserSourceBrand]:true}>;
++type Scope=Readonly<{workspace:string;invocation:ScriptInvocation;cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1;selected:ReadonlySet<string>}>;
++const scopes=new WeakMap<object,Scope>();
++
++/** 🔐️ Checks the live retained cut and issued original without granting component-build authority. */
++export function requireRetainedBrowserSourceV1(value:RetainedBrowserSourceV1,invocation:ScriptInvocation,control:ResourceLeaseControl){
++ const scope=scopes.get(value);if(!scope||scope.invocation!==invocation)throw Error("Live retained browser source required");
++ const authority=readNativeCallerAuthorityV1(invocation.capabilities),facts=requireRetainedPlaygroundPreparationOverlayV1(invocation,scope.cut,scope.overlay,control);
++ if(authority.original.buildMode!=="prototype"||!sameCallerCheckoutV1(authority.original,scope.workspace)||facts.workspace!==scope.workspace||facts.sourceRoot!==scope.cut.sourceRoot||facts.sourceDigest!==scope.cut.sourceDigest)throw Error("Exact retained prototype browser source required");
++ return facts;
++}
++
++/** 🗺️ Reads only a selected singleton declaration from the already-held source without Cargo. */
++export function requireRetainedBrowserSourcePlanV1(value:RetainedBrowserSourceV1,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>){
++ const facts=requireRetainedBrowserSourceV1(value,invocation,control),scope=scopes.get(value)!;
++ if(pluginIds.size!==1||[...pluginIds].some(id=>!scope.selected.has(id)))throw Error("Selected retained browser component required");
++ return componentSnapshotPlanV1(scope.workspace,facts.sourceRoot,pluginIds,"prototype");
++}
++
++/** 🪪️ Borrows a read-only browser source capability only while its exact cut and overlay are held. */
++export async function withRetainedBrowserSourceV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,ids:readonly string[],body:(value:RetainedBrowserSourceV1)=>Promise<T>):Promise<T>{
++ if(!ids.length||new Set(ids).size!==ids.length||typeof body!=="function")throw Error("Distinct retained browser components required");
++ const token=Object.freeze({}) as RetainedBrowserSourceV1,scope:Scope={workspace,invocation,cut,overlay,selected:new Set(ids)};scopes.set(token,scope);
++ try{requireRetainedBrowserSourceV1(token,invocation,control);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);const result=await body(token);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);requireRetainedBrowserSourceV1(token,invocation,control);return result;}finally{scopes.delete(token);}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts
+@@ -6,6 +6,7 @@
+ import type {ScriptInvocation} from "@semio-tech/process/routing";
+ import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+ import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,type PreparedComponentCutV1} from "../../✅️held/🟦️.ts";
++import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../🔏️retained-browser/🟦️.ts";
+ import {componentModelRequestV1} from "../../../../../📦️model/📋️contract/🟦️.ts";
+ import {readRetainedComponentModelV1} from "../../../../../📦️model/👓️reading/🟦️.ts";
+ import {verifyInspectedBrowserReceiptV1} from "../../../../../🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
+@@ -39,14 +40,23 @@
+  if(!selected.length||new Set(selected).size!==selected.length||records.length!==selected.length||new Set(records.map(row=>row.plugin)).size!==records.length||records.some(row=>!selected.includes(row.plugin)||row.sourceCutDigest!==digest||row.profile!==profile))throw Error("Exact prepared completion roster required");
+ }
+ 
+-/** 🔐️ Retains every producer completion, model, browser receipt and browser module for one consumer. */
+-export async function withPreparedBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,rows:readonly Row[],body:(group:PreparedBrowserCompletionGroupV1,recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
+- const cut=requirePreparedComponentCutV1(proof,invocation,control),selected=rows.map(row=>row.pluginId),modules=builtPluginModulesRootIn(workspace,"prototype",{version:1,sourceDigest:cut.sourceDigest});
++type CompletionSourceV1=Readonly<{kind:"prepared";proof:PreparedComponentCutV1}|{kind:"retained";proof:RetainedBrowserSourceV1}>;
++/** 🔐️ Retains every producer completion, model, browser receipt and browser module for one prepared consumer. */
++export function withPreparedBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,rows:readonly Row[],body:(group:PreparedBrowserCompletionGroupV1,recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
++ return withBrowserCompletionsV1(workspace,invocation,control,{kind:"prepared",proof},rows,body);
++}
++/** 🔐️ Retains the same verified completion group under a held read-only browser source. */
++export function withRetainedBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:RetainedBrowserSourceV1,rows:readonly Row[],body:(group:PreparedBrowserCompletionGroupV1,recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
++ return withBrowserCompletionsV1(workspace,invocation,control,{kind:"retained",proof},rows,body);
++}
++async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,source:CompletionSourceV1,rows:readonly Row[],body:(group:PreparedBrowserCompletionGroupV1,recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
++ const requireCut=(phase:ResourceLeaseControl)=>source.kind==="prepared"?requirePreparedComponentCutV1(source.proof,invocation,phase):requireRetainedBrowserSourceV1(source.proof,invocation,phase);
++ const cut=requireCut(control),selected=rows.map(row=>row.pluginId),modules=builtPluginModulesRootIn(workspace,"prototype",{version:1,sourceDigest:cut.sourceDigest});
+  if(!rows.length||new Set(selected).size!==rows.length||new Set(rows.map(row=>row.directoryName)).size!==rows.length||typeof body!=="function")throw Error("Distinct prepared component declarations required");
+  return withRepositoryCacheStoreV1(workspace,"products",invocation,control,async(store,phase)=>{
+   const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items:Item[]=[];
+   for(const row of rows){
+-   const plan=requirePreparedComponentCutPlanV1(proof,invocation,phase,new Set([row.pluginId])),target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,row.cratePath,"Cargo.toml"));
++   const plan=source.kind==="prepared"?requirePreparedComponentCutPlanV1(source.proof,invocation,phase,new Set([row.pluginId])):requireRetainedBrowserSourcePlanV1(source.proof,invocation,phase,new Set([row.pluginId])),target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,row.cratePath,"Cargo.toml"));
+    if(target.pluginId!==row.pluginId||target.cratePath!==row.cratePath||plan.passes.length!==1||plan.passes[0]?.packages.length!==1||plan.passes[0].packages[0]?.name!==target.packageName||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(value=>value.length))throw Error("Exact prepared completion target required");
+    const browser=join(modules,row.directoryName),bytePath=join(modules,".r",row.directoryName),completionPath=join(modules,".c",row.directoryName),initial=await readArtifactBytesV1(join(completionPath,"completion.json"),limit,phase.signal),value:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(initial));
+    if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed prepared browser completion required");const completion=value as Completion;
+@@ -66,7 +76,7 @@
+     const identity={owner:componentModuleOwnerV1(item.row.cratePath),plugin:item.row.pluginId,package:item.target.packageName,profile:"prototype" as const,sourceTreeDigest:model.receipt.sourceTreeDigest,provenanceSha256:model.receipt.provenanceSha256,sourceCutDigest:cut.sourceDigest};
+     if(!verifyInspectedBrowserReceiptV1(browser.files,browser.fileDigests,browser.fileBytes,receipt,identity,held.control.signal))throw Error("Prepared browser receipt differs");
+    }
+-   const recheck=async()=>{requirePreparedComponentCutV1(proof,invocation,held.control);await held.recheck();requirePreparedComponentCutV1(proof,invocation,held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map(items.map(item=>[item.row.pluginId,item.browser])),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
++   const recheck=async()=>{requireCut(held.control);await held.recheck();requireCut(held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map(items.map(item=>[item.row.pluginId,item.browser])),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
+   }));
+  });
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/completion-group.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/completion-group.test.ts
+@@ -12,7 +12,7 @@
+ 
+ test("the retained consumer refuses missing, mixed and changed producer artifacts",async()=>{
+  const schema={type:"object",required:["version","cases"],additionalProperties:false,properties:{version:{const:1},cases:{type:"array",items:{type:"object",additionalProperties:false,required:["mutation","accepted"],properties:{mutation:{enum:["none","missing","mixed-cut","mixed-profile","browser-bytes","changed-completion"]},accepted:{type:"boolean"}}}}}},db=new Database(":memory:"),ids=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"],digest="a".repeat(64),hash=(value:Uint8Array)=>createHash("sha256").update(value).digest("hex");
+- const source=readFileSync(new URL("../👓️reading/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("reader.ts",source,ts.ScriptTarget.Latest,true),nodes=tree.statements.filter(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(row=>["limit","samePin","scopes"].includes(row.name.getText(tree)))||ts.isFunctionDeclaration(node)&&["requireCompletionRosterV1","withPreparedBrowserCompletionMemberV1","withPreparedBrowserCompletionsV1"].includes(node.name?.text??"")),code=ts.transpileModule(nodes.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n")+";return {withPreparedBrowserCompletionsV1,withPreparedBrowserCompletionMemberV1};",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++ const source=readFileSync(new URL("../👓️reading/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("reader.ts",source,ts.ScriptTarget.Latest,true),nodes=tree.statements.filter(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(row=>["limit","samePin","scopes"].includes(row.name.getText(tree)))||ts.isFunctionDeclaration(node)&&["requireCompletionRosterV1","withPreparedBrowserCompletionMemberV1","withBrowserCompletionsV1","withPreparedBrowserCompletionsV1"].includes(node.name?.text??"")),code=ts.transpileModule(nodes.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n")+";return {withPreparedBrowserCompletionsV1,withPreparedBrowserCompletionMemberV1};",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  try{expect(new Ajv().validate(schema,fixture)).toBe(true);for(const row of fixture.cases){const invocation={},control={signal:new AbortController().signal},cut={sourceDigest:digest,sourceRoot:"/cut"},files=new Map<string,Uint8Array>(),artifacts=new Map<string,any>(),events:string[]=[],rows=ids.map(pluginId=>({pluginId,cratePath:pluginId,directoryName:pluginId}));let completionReads=0;
+   for(const id of ids){const owner="owner:"+id,sourceTreeDigest="b".repeat(64),provenanceSha256="c".repeat(64),file=Buffer.from("bridge"),identity={owner,plugin:id,package:id,profile:"prototype",sourceTreeDigest,provenanceSha256,sourceCutDigest:digest},receipt=Buffer.from(JSON.stringify({version:1,identity,files:[{path:"bridge.js",bytes:file.length,sha256:hash(file)}]})),completion={version:1,plugin:id,cratePath:id,package:id,profile:"prototype",sourceCutDigest:digest,modelGeneration:"d".repeat(24),emitterPin:null,browserReceiptSha256:hash(receipt)};if(id===ids[1]&&row.mutation==="mixed-cut")completion.sourceCutDigest="e".repeat(64);if(id===ids[1]&&row.mutation==="mixed-profile")completion.profile="release";files.set("/modules/.c/"+id+"/completion.json",Buffer.from(JSON.stringify(completion)));files.set("/modules/.r/"+id+"/receipt.json",receipt);artifacts.set("/modules/"+id,{path:"/modules/"+id,files:["bridge.js"],fileDigests:{"bridge.js":row.mutation==="browser-bytes"&&id===ids[1]?"f".repeat(64):hash(file)},fileBytes:{"bridge.js":file.length},control});artifacts.set("/modules/.c/"+id,{path:"/modules/.c/"+id,files:["completion.json"],control});artifacts.set("/modules/.r/"+id,{path:"/modules/.r/"+id,files:["receipt.json"],control});artifacts.set("/model/"+id,{path:"/model/"+id,files:[],control});}
+   if(row.mutation==="missing")files.delete("/modules/.c/"+ids[1]+"/completion.json");

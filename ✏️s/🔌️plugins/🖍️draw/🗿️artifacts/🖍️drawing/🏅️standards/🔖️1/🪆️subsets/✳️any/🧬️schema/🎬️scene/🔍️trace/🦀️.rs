@@ -7,7 +7,7 @@ use semio_framework_2d::retirement::WorkRetirementProgress;
 use semio_framework_value::RetainedAllocationEffect;
 use semio_framework_value::{RetirementDemand,work::RetainedWorkLedger};
 use semio_framework_value::retirement::{RetireOwned,RetirementCursor,arc_custody::ArcLeaseRetirement};
-use crate::raster::{PagedRasterLease,validate_paged_raster};
+use semio_framework_pixels::retirement::RasterLease;
 use std::sync::Arc;
 pub type DocumentTraceRetirementProgress=WorkRetirementProgress;
 #[derive(Clone,Copy,Debug)]
@@ -19,7 +19,7 @@ pub struct DocumentTraceProgress{pub phase:&'static str,pub assets:usize,pub nod
 fn invalid(message:&'static str)->DocumentSceneError{DocumentSceneError::literal(message)}
 pub fn identity(v:&str)->Result<(),DocumentSceneError>{if v.is_empty()||v.len()>4096{Err(invalid("Invalid document trace identity"))}else{Ok(())}}
 fn kernel_error(error:semio_framework_2d::trace::BitmapTraceError)->DocumentSceneError{use semio_framework_2d::trace::BitmapTraceError;match error{BitmapTraceError::Invalid(message)=>invalid(message),BitmapTraceError::Refused(error)=>DocumentSceneError::Refused(error),BitmapTraceError::Incomplete=>invalid("Bitmap trace incomplete"),BitmapTraceError::Cancelled=>invalid("Bitmap trace cancelled")}}
-
+fn pixel_error(error:semio_framework_pixels::editing::PixelEditError)->DocumentSceneError{use semio_framework_pixels::editing::PixelEditError;invalid(match error{PixelEditError::Invalid(message)=>message,PixelEditError::Incomplete=>"Pixel operation is incomplete",PixelEditError::Cancelled=>"Pixel operation cancelled"})}
 struct TraceMask(Arc<Vec<u8>>);
 impl AsRef<[u8]> for TraceMask{fn as_ref(&self)->&[u8]{self.0.as_slice()}}
 impl RetireOwned for TraceMask{type RetirementCursor=ArcLeaseRetirement<Vec<u8>>;fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::lease(self.0)}fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ArcLeaseRetirement<Vec<u8>>>())}fn controlled_retirement_supported()->bool{true}}
@@ -30,7 +30,7 @@ fn fault_part(plan:&DocumentScenePlan,node:usize,kind:u8,part:usize)->Option<&st
 /// ⏱️ Original plan owners supply identity lookup while actual luma, glyph and child storage stay funded.
 pub struct DocumentTraceJob{
  input:DocumentTraceInput,phase:&'static str,assets:usize,nodes:usize,resolved:usize,admitted_images:usize,pixels:usize,source_bytes:usize,segments:usize,work:u64,at:usize,pixel:usize,publish_at:usize,
- masks:Vec<(usize,u32,u32,TraceMask)>,source:usize,image:Option<PagedRasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,trace:Option<BitmapTraceProgress>,candidate:Vec<DrawingSegment>,
+ masks:Vec<(usize,u32,u32,TraceMask)>,source:usize,image:Option<RasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,trace:Option<BitmapTraceProgress>,candidate:Vec<DrawingSegment>,
  output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,closing_tracer:Option<BitmapTraceRetirement<TraceMask>>,closing_mask:Option<TraceMask>,retired_tracers:Vec<BitmapTraceRetirement<TraceMask>>,retired_sources:Vec<String>,retired_masks:Vec<TraceMask>,
  pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_child_work:Option<(u64,u64)>,step_control_work:u64,error_buffer:String,error_kind:u8,error_part:usize,
 }
@@ -52,7 +52,7 @@ impl DocumentTraceJob{
  fn step(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,DocumentSceneError>{
   match self.phase{
    "assets"=>{
-    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;validate_paged_raster(&asset.image)?;
+    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;semio_framework_pixels::editing::validate_image(&asset.image).map_err(pixel_error)?;
     if self.input.plan.assets[..self.assets].iter().any(|other|other.id==asset.id){return Err(invalid("Invalid or duplicate document trace asset"));}self.assets+=1;
    },
    "indexing"=>{
@@ -76,9 +76,9 @@ impl DocumentTraceJob{
     let DocumentSceneContent::Trace{source,..}=&node.content else{self.at+=1;return Ok(true);};let index=self.input.plan.assets.iter().position(|asset|&asset.id==source).ok_or_else(||invalid("Captured trace source disappeared"))?;
     if let Some((_,width,height,mask))=self.masks.iter().find(|(key,_,_,_)|*key==index){if !work.can_step(){return Ok(false);}let(width,height,mask)=(*width,*height,Arc::clone(&mask.0));self.start_trace(width,height,mask)?;return Ok(true);}
     let asset=&self.input.plan.assets[index];let l=self.input.limits;let count=asset.image.width as usize*asset.image.height as usize;
-    if count.saturating_mul(4)>l.max_source_bytes.saturating_sub(self.source_bytes)||count>l.max_pixels.min(l.max_admitted_pixels.saturating_sub(self.pixels)){return Err(invalid("Document trace intrinsic image budget exceeded"));}
+    if asset.image.pixels.len()>l.max_source_bytes.saturating_sub(self.source_bytes)||count>l.max_pixels.min(l.max_admitted_pixels.saturating_sub(self.pixels)){return Err(invalid("Document trace intrinsic image budget exceeded"));}
     if !work.can_step(){return Ok(false);}
-    self.source=index;self.source_bytes+=count.saturating_mul(4);self.pixels+=count;self.admitted_images+=1;self.pixel=0;self.image=Some(PagedRasterLease(Arc::clone(&asset.image)));self.phase="luma";
+    self.source=index;self.source_bytes+=asset.image.pixels.len();self.pixels+=count;self.admitted_images+=1;self.pixel=0;self.image=Some(RasterLease(Arc::clone(&asset.image)));self.phase="luma";
    },
    "luma"=>{
     let image=self.image.as_ref().ok_or_else(DocumentSceneError::held)?;let count=image.width as usize*image.height as usize;
@@ -86,7 +86,7 @@ impl DocumentTraceJob{
      if !slot(&mut self.masks,work,effect)?||!work.arc_ready::<Vec<u8>>().map_err(invalid)?{return Ok(false);}let(width,height)=(image.width,image.height);let mask=work.arc_new(std::mem::take(&mut self.mask),effect.actual()).map_err(|(error,_)|invalid(error))?;
      work.vec_push(&mut self.masks,(self.source,width,height,TraceMask(Arc::clone(&mask)))).map_err(|(error,_)|invalid(error))?;self.image=None;self.start_trace(width,height,mask)?;return Ok(true);
     }
-    if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=image.samples.get(self.pixel).ok_or_else(||invalid("Captured trace sample disappeared"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;
+    if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=&image.pixels;let i=self.pixel*4;let value=((299.0*p[i]as f64+587.0*p[i+1]as f64+114.0*p[i+2]as f64)*p[i+3]as f64/255000.0).round()as u8;
     work.vec_push(&mut self.mask,value).map_err(|(error,_)|invalid(error))?;self.pixel+=1;
    },
    "tracing"=>{
@@ -140,7 +140,7 @@ impl DocumentTraceJob{
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 #[doc(hidden)]
-pub struct DocumentTraceOwners{plan:DocumentScenePlan,masks:Vec<(usize,u32,u32,TraceMask)>,image:Option<PagedRasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,candidate:Vec<DrawingSegment>,output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,closing_tracer:Option<BitmapTraceRetirement<TraceMask>>,closing_mask:Option<TraceMask>,retired_tracers:Vec<BitmapTraceRetirement<TraceMask>>,retired_sources:Vec<String>,retired_masks:Vec<TraceMask>,error_buffer:String}
+pub struct DocumentTraceOwners{plan:DocumentScenePlan,masks:Vec<(usize,u32,u32,TraceMask)>,image:Option<RasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,candidate:Vec<DrawingSegment>,output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,closing_tracer:Option<BitmapTraceRetirement<TraceMask>>,closing_mask:Option<TraceMask>,retired_tracers:Vec<BitmapTraceRetirement<TraceMask>>,retired_sources:Vec<String>,retired_masks:Vec<TraceMask>,error_buffer:String}
 impl RetireOwned for DocumentTraceJob{
  type RetirementCursor=<DocumentTraceOwners as RetireOwned>::RetirementCursor;
  fn retirement_seed(self)->Self::RetirementCursor{DocumentTraceOwners{plan:self.input.plan,masks:self.masks,image:self.image,mask:self.mask,tracer:self.tracer,candidate:self.candidate,output:self.output,failure:self.failure,closing_tracer:self.closing_tracer,closing_mask:self.closing_mask,retired_tracers:self.retired_tracers,retired_sources:self.retired_sources,retired_masks:self.retired_masks,error_buffer:self.error_buffer}.retirement_seed()}

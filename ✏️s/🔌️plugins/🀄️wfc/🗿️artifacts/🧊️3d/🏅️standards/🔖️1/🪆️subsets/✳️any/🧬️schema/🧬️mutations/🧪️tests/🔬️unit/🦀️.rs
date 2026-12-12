@@ -129,7 +129,7 @@ fn every_collection_stays_sorted_after_a_canonical_insert() {
 fn every_mutation_round_trips_through_text_and_binary_op_encodings() {
     for (mutation_dir, case, _base, mutation) in fixture_cases() {
         let targets: &dyn store::ArtifactOperationTargets = &mutation;
-        let authored = protocol::Mutation::<Wfc3dSnapshot>::target(&mutation);
+        let authored = protocol::Mutation::<Wfc3dSnapshot>::conflict_target(&mutation);
         assert_eq!(targets.len(), authored.len());
         for (index, text) in authored.iter().enumerate() {
             let mut bytes = vec![0; targets.segment_len(index).unwrap()];

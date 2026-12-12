@@ -18,6 +18,12 @@ pub struct Canvas2dScene {
     /// [`World3dScene::tool_run_trace`], carried outside the doc as [`Canvas2dSceneLane::ToolRunTrace`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_run_trace: Option<String>,
+    /// 📸️ Sources referenced by image asset ID in the retained layer payload.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raster_sources_json: Option<String>,
+    /// 🫧️ Ephemeral local layers (hover and selection emphasis, gumball, marquee) drawn on top of [`Canvas2dScene::layers_json`] — carried as the OVERLAY lane [`Canvas2dSceneLane::OverlayLayers`]; read the union through [`Canvas2dScene::folded_layers_json`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlay_layers_json: Option<String>,
     /// 🚚️ The spine's lane manifest — see [`World3dScene::lanes`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lanes: Vec<SceneLaneRef>,
@@ -26,7 +32,12 @@ pub struct Canvas2dScene {
 impl Canvas2dScene {
     /** 🖼️ Builds a canvas-2d scene with every optional extension unset. */
     pub fn base(camera_x: f64, camera_y: f64, zoom: f64, layers_json: String) -> Self {
-        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, lanes: Vec::new() }
+        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, raster_sources_json: None, overlay_layers_json: None, lanes: Vec::new() }
+    }
+
+    /** 🫧️ The structure layers with the overlay layers appended on top (base first), as one JSON array — the single text every layer reader parses. */
+    pub fn folded_layers_json(&self) -> std::borrow::Cow<'_, str> {
+        fold_layers_json(&self.layers_json, self.overlay_layers_json.as_deref())
     }
 }
 
@@ -38,6 +49,10 @@ scene_pack_wire!(Canvas2dScenePack, Canvas2dScene {
     framing: Option<Canvas2dFraming>,
     snapshot: Option<Canvas2dSnapshotLease>,
     tool_run_trace: Option<String>,
+    #[serde(default)]
+    raster_sources_json: Option<String>,
+    #[serde(default)]
+    overlay_layers_json: Option<String>,
     #[serde(default)]
     lanes: Vec<SceneLaneRef>,
 });
@@ -59,7 +74,9 @@ impl SceneDoc for Canvas2dScene {
         let mut refs = Vec::new();
         for lane in Canvas2dSceneLane::ALL {
             let Some(payload) = lane.take(&mut spine) else { continue };
-            refs.push(SceneLaneRef { lane: lane.name().to_string(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) });
+            if !lane.overlay() {
+                refs.push(SceneLaneRef { lane: lane.name().to_string(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) });
+            }
             lanes.push(SceneLanePayload { key: lane.body_key(), payload });
         }
         spine.lanes = refs;
@@ -70,6 +87,10 @@ impl SceneDoc for Canvas2dScene {
         let Some(lane) = Canvas2dSceneLane::from_body_key(key) else { return false };
         lane.put(self, payload);
         true
+    }
+
+    fn overlay_lane(key: &str) -> bool {
+        Canvas2dSceneLane::from_body_key(key).is_some_and(Canvas2dSceneLane::overlay)
     }
 }
 
@@ -83,6 +104,8 @@ impl ToValue for Canvas2dScene {
         value_push_option(&mut entries, "framing", &self.framing);
         value_push_option(&mut entries, "snapshot", &self.snapshot);
         value_push_option(&mut entries, "toolRunTrace", &self.tool_run_trace);
+        value_push_option(&mut entries, "rasterSourcesJson", &self.raster_sources_json);
+        value_push_option(&mut entries, "overlayLayersJson", &self.overlay_layers_json);
         value_push_if_nonempty(&mut entries, "lanes", &self.lanes);
         DslValue::Object(entries)
     }
@@ -99,6 +122,8 @@ impl FromValue for Canvas2dScene {
             framing: value_decode_option(&entries, "framing")?,
             snapshot: value_decode_option(&entries, "snapshot")?,
             tool_run_trace: value_decode_option(&entries, "toolRunTrace")?,
+            raster_sources_json: value_decode_option(&entries, "rasterSourcesJson")?,
+            overlay_layers_json: value_decode_option(&entries, "overlayLayersJson")?,
             lanes: value_decode_default(&entries, "lanes", Vec::new)?,
         })
     }
@@ -111,25 +136,30 @@ impl FromValue for Canvas2dScene {
 pub enum Canvas2dSceneLane {
     ToolRunTrace,
     Layers,
+    RasterSources,
+    OverlayLayers,
 }
 
 /// 🔑️ Reserved carrier-key namespace of the canvas-2d lanes.
 pub const CANVAS2D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.canvas2d.";
 
 /// 📛️ Wire name of each [`Canvas2dSceneLane`], in `Canvas2dSceneLane::ALL` order.
-pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 2] = ["toolRunTrace", "layers"];
+pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 4] = ["toolRunTrace", "layers", "rasterSources", "overlayLayers"];
 
 /// 📋️ [`Canvas2dScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 2] = ["toolRunTrace", "layersJson"];
+pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 4] = ["toolRunTrace", "layersJson", "rasterSourcesJson", "overlayLayersJson"];
 
 /// 🗝️ Reserved carrier key of each lane.
-pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 2] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers"];
+pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 4] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers", "framework.scene.canvas2d.rasterSources", "framework.scene.canvas2d.overlayLayers"];
 
 /// ❓️ Whether each lane's [`Canvas2dScene`] field is an `Option<String>`.
-pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 2] = [true, false];
+pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 4] = [true, false, true, true];
+
+/// 🫧️ Whether each lane is an OVERLAY lane (`true`): ephemeral local layers with no spine manifest entry, carried as a self-describing `scene_overlay_wire` text and folded onto the structure layers by [`Canvas2dScene::folded_layers_json`].
+pub const CANVAS2D_SCENE_LANE_OVERLAY: [bool; 4] = [false, false, false, true];
 
 impl Canvas2dSceneLane {
-    pub const ALL: [Self; 2] = [Self::ToolRunTrace, Self::Layers];
+    pub const ALL: [Self; 4] = [Self::ToolRunTrace, Self::Layers, Self::RasterSources, Self::OverlayLayers];
 
     /// 🏷️ See [`CANVAS2D_SCENE_LANE_NAMES`].
     pub fn name(self) -> &'static str {
@@ -151,6 +181,11 @@ impl Canvas2dSceneLane {
         CANVAS2D_SCENE_LANE_OPTIONAL[self as usize]
     }
 
+    /// 🫧️ See [`CANVAS2D_SCENE_LANE_OVERLAY`].
+    pub fn overlay(self) -> bool {
+        CANVAS2D_SCENE_LANE_OVERLAY[self as usize]
+    }
+
     /// 🔎️ Resolves a carrier root key back to its lane.
     pub fn from_body_key(body_key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|lane| lane.body_key() == body_key)
@@ -165,6 +200,8 @@ impl Canvas2dSceneLane {
     pub fn take(self, scene: &mut Canvas2dScene) -> Option<String> {
         match self {
             Self::ToolRunTrace => scene.tool_run_trace.take(),
+            Self::RasterSources => scene.raster_sources_json.take(),
+            Self::OverlayLayers => scene.overlay_layers_json.take().filter(|layers| !(layers.is_empty() || layers == "[]")),
             Self::Layers if scene.layers_json.is_empty() || scene.layers_json == "[]" => None,
             Self::Layers => Some(std::mem::replace(&mut scene.layers_json, "[]".into())),
         }
@@ -174,9 +211,19 @@ impl Canvas2dSceneLane {
     pub fn put(self, scene: &mut Canvas2dScene, payload: String) {
         match self {
             Self::ToolRunTrace => scene.tool_run_trace = Some(payload),
+            Self::RasterSources => scene.raster_sources_json = Some(payload),
+            Self::OverlayLayers => scene.overlay_layers_json = Some(payload),
             Self::Layers => scene.layers_json = payload,
         }
     }
+}
+
+/// 🫧️ Appends the `overlay` JSON array's elements to the `base` array's, base first, by splicing the texts so no number or key is reformatted; a missing, empty or malformed overlay leaves `base` untouched.
+fn fold_layers_json<'a>(base: &'a str, overlay: Option<&str>) -> std::borrow::Cow<'a, str> {
+    let Some(overlay) = overlay.map(str::trim).and_then(|text| text.strip_prefix('[')?.strip_suffix(']')).map(str::trim).filter(|items| !items.is_empty()) else { return std::borrow::Cow::Borrowed(base) };
+    let Some(head) = base.trim().strip_prefix('[').and_then(|text| text.strip_suffix(']')).map(str::trim_end) else { return std::borrow::Cow::Borrowed(base) };
+    let head = head.trim_start();
+    std::borrow::Cow::Owned(if head.is_empty() { format!("[{overlay}]") } else { format!("[{head},{overlay}]") })
 }
 //#endregion 🔖️Canvas2dScene
 

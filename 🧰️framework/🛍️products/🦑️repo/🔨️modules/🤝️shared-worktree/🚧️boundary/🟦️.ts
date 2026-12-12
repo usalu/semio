@@ -237,8 +237,9 @@ export function linkRefusalV1(path:string,target:string):FleetPathRefusalV1|unde
 
 const GIT_SHARED_FILES=new Set(["HEAD","packed-refs"]);
 const GIT_SHARED_DIRECTORIES=new Set(["refs","objects"]);
+const GIT_PRIVATE_REFS=schema.definitions.GitPolicy.const.privateRefs;
 
-/** 🌿 Tells whether a path inside the root `.git` is shared: the allow-list is `HEAD`, `packed-refs`, everything below `refs` and everything below `objects` except temporary objects (`tmp_` prefix in `objects`), `objects/info/alternates` and every name ending `.lock`; the `.git` directory itself is shared, every other path (index, config, logs, hooks, info, `shallow`, in-progress operation files, IDE files) stays on the machine: a `shallow` states what the own object store lacks, so a copy elsewhere would cut a full history. A path outside the root `.git` is not decided here and answers false. */
+/** 🌿 Tells whether a path inside the root `.git` is shared: the allow-list is `HEAD`, `packed-refs`, everything below `refs` except the checkpoint refs of AI tools (schema `GitPolicy.privateRefs`, `refs/codex` and `refs/copilot`) and everything below `objects` except temporary objects (`tmp_` prefix in `objects`), `objects/info/alternates` and every name ending `.lock`; the `.git` directory itself is shared, every other path (index, config, logs, hooks, info, `shallow`, in-progress operation files, IDE files) stays on the machine: a `shallow` states what the own object store lacks, so a copy elsewhere would cut a full history. A path outside the root `.git` is not decided here and answers false. */
 export function gitSharedV1(path:string):boolean{
  const parts=path.split("/");
  if(parts[0]!==".git")return false;
@@ -248,7 +249,8 @@ export function gitSharedV1(path:string):boolean{
  if(rest.length===1&&GIT_SHARED_FILES.has(name))return true;
  if(!GIT_SHARED_DIRECTORIES.has(rest[0]!))return false;
  if(rest[0]==="objects")return !name.startsWith("tmp_")&&rest.join("/")!=="objects/info/alternates";
- return true;
+ const ref=rest.join("/");
+ return !GIT_PRIVATE_REFS.some(root=>ref===root||ref.startsWith(root+"/"));
 }
 
 /** 🔒 A path inside the root `.git` that stays on this machine: the complement of `gitSharedV1`. */

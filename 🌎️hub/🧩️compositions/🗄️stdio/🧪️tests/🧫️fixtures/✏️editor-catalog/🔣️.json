@@ -254,20 +254,20 @@
       "value": 792.5
     },
     "s.stdio.pdf@1.7/*#editor": {
-      "path": "/pages/0/rotate",
-      "value": 90
+      "path": "/trailer/0/key",
+      "value": "Edited"
     },
     "s.stdio.pdf@1.7/a#editor": {
-      "path": "/pages/0/rotate",
-      "value": 90
+      "path": "/trailer/0/key",
+      "value": "Edited"
     },
     "s.stdio.pdf@1.7/e#editor": {
-      "path": "/pages/0/rotate",
-      "value": 90
+      "path": "/trailer/0/key",
+      "value": "Edited"
     },
     "s.stdio.pdf@1.7/h#editor": {
-      "path": "/pages/0/rotate",
-      "value": 90
+      "path": "/trailer/0/key",
+      "value": "Edited"
     },
     "s.stdio.pdf@1.7/ua#editor": {
       "path": "/language",

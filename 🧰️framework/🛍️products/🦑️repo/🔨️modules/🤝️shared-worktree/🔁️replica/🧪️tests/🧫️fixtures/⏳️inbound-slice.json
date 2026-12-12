@@ -1,0 +1,13 @@
+{
+  "inboundSliceMilliseconds": 2000,
+  "backlogEntries": 10000,
+  "backlogSliceMilliseconds": 90000,
+  "cases": [
+    {"name": "an empty queue keeps the slice", "queued": 0, "slice": 2000, "expected": 2000},
+    {"name": "one entry below the backlog keeps the slice", "queued": 9999, "slice": 2000, "expected": 2000},
+    {"name": "the backlog threshold takes the backlog slice", "queued": 10000, "slice": 2000, "expected": 90000},
+    {"name": "a huge backlog takes the backlog slice", "queued": 400000, "slice": 2000, "expected": 90000},
+    {"name": "a longer own slice is never shortened by the backlog", "queued": 10000, "slice": 120000, "expected": 120000},
+    {"name": "a longer own slice below the backlog is kept", "queued": 5, "slice": 120000, "expected": 120000}
+  ]
+}

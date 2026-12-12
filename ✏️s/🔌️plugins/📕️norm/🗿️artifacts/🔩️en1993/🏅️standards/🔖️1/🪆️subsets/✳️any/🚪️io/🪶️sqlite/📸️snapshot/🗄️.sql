@@ -140,17 +140,3 @@ CREATE TABLE en1993_material_ductility(
 CREATE TABLE en1993_fastened_joint(
  id INTEGER PRIMARY KEY,document_id INTEGER NOT NULL REFERENCES en1993_document(id),ordinal INTEGER NOT NULL CHECK(ordinal>=0),logical_id TEXT NOT NULL,member_id TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('SelfTappingScrew','BlindRivet')),diameter REAL,washer_diameter REAL,count INTEGER NOT NULL CHECK(count>=0 AND count<=4294967295),per_row INTEGER NOT NULL CHECK(per_row>=0 AND per_row<=4294967295),head_thickness REAL,base_thickness REAL,head_strength REAL,base_strength REAL,end_distance REAL,edge_distance REAL,pitch REAL,gauge REAL,sheet_width REAL,shear_force REAL,tension_force REAL,shear_resistance REAL,diameter_ieee754_bits INTEGER NOT NULL,diameter_ieee754_class TEXT NOT NULL,washer_diameter_ieee754_bits INTEGER NOT NULL,washer_diameter_ieee754_class TEXT NOT NULL,head_thickness_ieee754_bits INTEGER NOT NULL,head_thickness_ieee754_class TEXT NOT NULL,base_thickness_ieee754_bits INTEGER NOT NULL,base_thickness_ieee754_class TEXT NOT NULL,head_strength_ieee754_bits INTEGER NOT NULL,head_strength_ieee754_class TEXT NOT NULL,base_strength_ieee754_bits INTEGER NOT NULL,base_strength_ieee754_class TEXT NOT NULL,end_distance_ieee754_bits INTEGER NOT NULL,end_distance_ieee754_class TEXT NOT NULL,edge_distance_ieee754_bits INTEGER NOT NULL,edge_distance_ieee754_class TEXT NOT NULL,pitch_ieee754_bits INTEGER NOT NULL,pitch_ieee754_class TEXT NOT NULL,gauge_ieee754_bits INTEGER NOT NULL,gauge_ieee754_class TEXT NOT NULL,sheet_width_ieee754_bits INTEGER NOT NULL,sheet_width_ieee754_class TEXT NOT NULL,shear_force_ieee754_bits INTEGER NOT NULL,shear_force_ieee754_class TEXT NOT NULL,tension_force_ieee754_bits INTEGER NOT NULL,tension_force_ieee754_class TEXT NOT NULL,shear_resistance_ieee754_bits INTEGER NOT NULL,shear_resistance_ieee754_class TEXT NOT NULL
 );
-
-CREATE TABLE en1993_case (
- id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES en1993_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
- logical_id TEXT NOT NULL, label_en TEXT NOT NULL, label_de TEXT NOT NULL, entry_id TEXT NOT NULL
-);
-CREATE TABLE en1993_case_number (
- id INTEGER PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES en1993_case(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
- logical_id TEXT NOT NULL, value REAL,
- value_ieee754_bits INTEGER NOT NULL, value_ieee754_class TEXT NOT NULL
-);
-CREATE TABLE en1993_case_text (
- id INTEGER PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES en1993_case(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
- logical_id TEXT NOT NULL, value TEXT NOT NULL
-);

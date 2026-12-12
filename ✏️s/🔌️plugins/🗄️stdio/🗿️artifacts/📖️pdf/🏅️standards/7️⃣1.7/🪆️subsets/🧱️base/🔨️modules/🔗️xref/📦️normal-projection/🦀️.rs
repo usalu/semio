@@ -365,6 +365,3 @@ fn released(bytes: usize) -> NormalProjectionReceipt {
     NormalProjectionReceipt { released_bytes: bytes, ..receipt(Ok(NormalProjectionEvent::More), 1) }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 21665,
+  "schemaBytes": 21418,
   "tableWidths": {
     "en1997_anchor": 36,
     "en1997_anchor_test": 7,
@@ -9,8 +9,8 @@
     "en1997_characteristic_basis": 7,
     "en1997_document": 12,
     "en1997_embedded_wall": 35,
-    "en1997_footing": 23,
-    "en1997_foundation_load_case": 26,
+    "en1997_footing": 19,
+    "en1997_foundation_load_case": 23,
     "en1997_investigation": 17,
     "en1997_investigation_reading": 10,
     "en1997_lab_point": 10,

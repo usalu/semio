@@ -1,0 +1,54 @@
+{
+  "now": 1000,
+  "maximumAge": 100,
+  "cases": [
+    {
+      "name": "matching",
+      "mainId": "sample0001",
+      "statsId": "sample0001",
+      "at": 950,
+      "value": 128,
+      "expected": 128
+    },
+    {
+      "name": "mismatch",
+      "mainId": "sample0001",
+      "statsId": "sample0002",
+      "at": 950,
+      "value": 128,
+      "expected": null
+    },
+    {
+      "name": "legacy",
+      "mainId": null,
+      "statsId": null,
+      "at": 950,
+      "value": 128,
+      "expected": null
+    },
+    {
+      "name": "expired",
+      "mainId": "sample0001",
+      "statsId": "sample0001",
+      "at": 899,
+      "value": 128,
+      "expected": null
+    },
+    {
+      "name": "future",
+      "mainId": "sample0001",
+      "statsId": "sample0001",
+      "at": 1001,
+      "value": 128,
+      "expected": null
+    },
+    {
+      "name": "failed",
+      "mainId": "sample0001",
+      "statsId": "sample0001",
+      "at": 950,
+      "value": null,
+      "expected": null
+    }
+  ]
+}

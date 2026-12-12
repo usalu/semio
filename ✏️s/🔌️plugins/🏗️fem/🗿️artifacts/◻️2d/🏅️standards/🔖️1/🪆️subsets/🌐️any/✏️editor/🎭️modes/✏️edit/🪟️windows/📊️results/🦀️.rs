@@ -73,7 +73,7 @@ pub fn with_captions(surface: BuiltNode, captions: Vec<String>) -> semio_plugin:
 /// 🖼️ The results canvas under its DOM captions.
 fn results_surface(layers: Vec<Value>, captions: Vec<String>, camera: &Viewport2d, window_instance_id: Option<&str>, active_utility: &str, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::Fem2dCanvasLayers { layers_json, overlay_layers_json } = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers(layers, window_instance_id, active_utility, None);
-    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new(), overlay_layers_json: Some(overlay_layers_json) }, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))?;
+    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new(), overlay_layers_json: Some(overlay_layers_json) }, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))?;
     with_captions(surface, captions)
 }
 

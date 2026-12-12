@@ -12,13 +12,13 @@ use super::source_index::{IdMatch, IfcSourceIndex};
 mod tests;
 type SnapshotSource = RetainedCloneSource<IfcSnapshot, Lease<IfcSnapshot>>;
 type SnapshotAdmission = SourceStaging<IfcSnapshot, Lease<IfcSnapshot>>;
-pub(super) type IfcMvdPopulationRequestSource<R> = RetainedCloneSource<R, Lease<R>>;
+pub type IfcMvdPopulationRequestSource<R> = RetainedCloneSource<R, Lease<R>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum IfcMvdPopulationStatus { Pending, Unavailable, Prepared }
+pub enum IfcMvdPopulationStatus { Pending, Unavailable, Prepared }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum IfcMvdPopulationLookup { Missing, Unique(usize), Ambiguous }
+pub enum IfcMvdPopulationLookup { Missing, Unique(usize), Ambiguous }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct IfcMvdPopulationRequestPin {
+pub struct IfcMvdPopulationRequestPin {
     source: usize,
     request: usize,
     request_type: std::any::TypeId,
@@ -26,21 +26,21 @@ pub(super) struct IfcMvdPopulationRequestPin {
     original: OriginalSourceBinding,
 }
 impl IfcMvdPopulationRequestPin {
-    pub(super) fn matches<R: RetireOwned + Sync>(self, view: &IfcMvdPopulationRequestView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && self.original.matches(cx) && !cx.is_cancelled() }
-    pub(super) fn epoch(self) -> u64 { self.epoch }
+    pub fn matches<R: RetireOwned + Sync>(self, view: &IfcMvdPopulationRequestView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && self.original.matches(cx) && !cx.is_cancelled() }
+    pub fn epoch(self) -> u64 { self.epoch }
 }
-pub(super) struct IfcMvdPopulationRequestView<'a, R: RetireOwned + Sync> { request: &'a R, pin: IfcMvdPopulationRequestPin, status: IfcMvdPopulationStatus }
+pub struct IfcMvdPopulationRequestView<'a, R: RetireOwned + Sync> { request: &'a R, pin: IfcMvdPopulationRequestPin, status: IfcMvdPopulationStatus }
 impl<'a, R: RetireOwned + Sync> IfcMvdPopulationRequestView<'a, R> {
-    pub(super) fn request(&self, cx: &StepContext<'_>) -> Result<&'a R, ValueError> {
+    pub fn request(&self, cx: &StepContext<'_>) -> Result<&'a R, ValueError> {
         if cx.is_cancelled() { return Err(cancelled()); }
         if !self.pin.original.matches(cx) { return Err(invalid("mvd.population.original")); }
         Ok(self.request)
     }
-    pub(super) fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationRequestPin, ValueError> { self.request(cx)?; Ok(self.pin) }
-    pub(super) fn status(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> { self.request(cx)?; Ok(self.status) }
+    pub fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationRequestPin, ValueError> { self.request(cx)?; Ok(self.pin) }
+    pub fn status(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> { self.request(cx)?; Ok(self.status) }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct IfcMvdPopulationPin {
+pub struct IfcMvdPopulationPin {
     source: usize,
     request: usize,
     request_type: std::any::TypeId,
@@ -50,10 +50,10 @@ pub(super) struct IfcMvdPopulationPin {
     original: OriginalSourceBinding,
 }
 impl IfcMvdPopulationPin {
-    pub(super) fn matches<R: RetireOwned + Sync>(self, view: &IfcMvdPopulationView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && self.original.matches(cx) && !cx.is_cancelled() }
-    pub(super) fn epoch(self) -> u64 { self.epoch }
+    pub fn matches<R: RetireOwned + Sync>(self, view: &IfcMvdPopulationView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && self.original.matches(cx) && !cx.is_cancelled() }
+    pub fn epoch(self) -> u64 { self.epoch }
 }
-pub(super) struct IfcMvdPopulationView<'a, R: RetireOwned + Sync> {
+pub struct IfcMvdPopulationView<'a, R: RetireOwned + Sync> {
     source: &'a IfcSnapshot,
     request: &'a R,
     index: &'a IfcSourceIndex,
@@ -65,14 +65,14 @@ impl<'a, R: RetireOwned + Sync> IfcMvdPopulationView<'a, R> {
         if !self.pin.original.matches(cx) { return Err(invalid("mvd.population.original")); }
         Ok(())
     }
-    pub(super) fn snapshot(&self, cx: &StepContext<'_>) -> Result<&'a IfcSnapshot, ValueError> { self.check(cx)?; Ok(self.source) }
-    pub(super) fn request(&self, cx: &StepContext<'_>) -> Result<&'a R, ValueError> { self.check(cx)?; Ok(self.request) }
-    pub(super) fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationPin, ValueError> { self.check(cx)?; Ok(self.pin) }
-    pub(super) fn request_pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationRequestPin, ValueError> {
+    pub fn snapshot(&self, cx: &StepContext<'_>) -> Result<&'a IfcSnapshot, ValueError> { self.check(cx)?; Ok(self.source) }
+    pub fn request(&self, cx: &StepContext<'_>) -> Result<&'a R, ValueError> { self.check(cx)?; Ok(self.request) }
+    pub fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationPin, ValueError> { self.check(cx)?; Ok(self.pin) }
+    pub fn request_pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdPopulationRequestPin, ValueError> {
         self.check(cx)?;
         Ok(IfcMvdPopulationRequestPin { source: self.pin.source, request: self.pin.request, request_type: self.pin.request_type, epoch: self.pin.epoch, original: self.pin.original })
     }
-    pub(super) fn lookup(&self, id: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationLookup, ValueError> {
+    pub fn lookup(&self, id: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationLookup, ValueError> {
         self.check(cx)?;
         Ok(match self.index.find(id) { IdMatch::Missing => IfcMvdPopulationLookup::Missing, IdMatch::Unique(row) => IfcMvdPopulationLookup::Unique(row), IdMatch::Ambiguous => IfcMvdPopulationLookup::Ambiguous })
     }
@@ -87,7 +87,7 @@ struct State {
 }
 semio_framework_value::artifact_retire_leaf!(State, IfcMvdPopulationPin, IfcMvdPopulationRequestPin);
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct IfcMvdPopulationWork<R: RetireOwned + Sync> {
+pub struct IfcMvdPopulationWork<R: RetireOwned + Sync> {
     index: Option<Box<IfcSourceIndex>>,
     construction: OriginalConstructionAdmission,
     shape: ShapeCursor,
@@ -111,7 +111,7 @@ fn plus(mut parent: RetirementDemand, child: RetirementDemand) -> Result<Retirem
 }
 impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
     fn base() -> RetirementDemand { RetirementDemand { copy_bytes: 4 * size_of::<State>() + 2 * size_of::<usize>(), depth: 1, ..Default::default() } }
-    pub(super) fn receive_demands() -> RetirementDemand { RetirementDemand { copy_bytes: Self::base().copy_bytes + 2 * size_of::<IfcMvdPopulationRequestSource<R>>() + 2 * size_of::<Lease<IfcSnapshot>>(), depth: 1, ..Default::default() } }
+    pub fn receive_demands() -> RetirementDemand { RetirementDemand { copy_bytes: Self::base().copy_bytes + 2 * size_of::<IfcMvdPopulationRequestSource<R>>() + 2 * size_of::<Lease<IfcSnapshot>>(), depth: 1, ..Default::default() } }
     fn source(&self) -> Result<&IfcSnapshot, ValueError> { self.source.as_ref().ok_or_else(|| invalid("mvd.population.source"))?.try_authority()?.get() }
     fn original(&self, epoch: u64, cx: &StepContext<'_>) -> Result<(), ValueError> {
         if cx.is_cancelled() { return Err(cancelled()); }
@@ -122,7 +122,7 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         if self.state.binding.is_none_or(|(source, _, old)| source != Arc::as_ptr(snapshot) as usize || old != epoch) { return Err(invalid("mvd.population.source")); }
         Ok(())
     }
-    pub(super) fn receive(&mut self, snapshot: &Arc<IfcSnapshot>, donor: &mut Option<IfcMvdPopulationRequestSource<R>>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub fn receive(&mut self, snapshot: &Arc<IfcSnapshot>, donor: &mut Option<IfcMvdPopulationRequestSource<R>>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if cx.is_cancelled() { return Err(cancelled().into()); }
         if self.state != State::default() || self.request.is_some() || self.source.is_some() || self.unborn.is_some() || self.admission.is_some() || self.index.is_some() { return Err(invalid("mvd.population.receive").into()); }
         let request = donor.as_ref().ok_or_else(|| invalid("mvd.population.request"))?.try_authority()?;
@@ -138,7 +138,7 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         cx.consume_fuel(1);
         Ok(true)
     }
-    pub(super) fn receive_donated(&mut self, snapshot: &mut Option<Lease<IfcSnapshot>>, donor: &mut Option<IfcMvdPopulationRequestSource<R>>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub fn receive_donated(&mut self, snapshot: &mut Option<Lease<IfcSnapshot>>, donor: &mut Option<IfcMvdPopulationRequestSource<R>>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if cx.is_cancelled() { return Err(cancelled().into()); }
         if self.state != State::default() || self.request.is_some() || self.source.is_some() || self.unborn.is_some() || self.admission.is_some() || self.index.is_some() { return Err(invalid("mvd.population.receive").into()); }
         let source = snapshot.as_ref().ok_or_else(|| invalid("mvd.population.source"))?;
@@ -155,7 +155,7 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         cx.consume_fuel(1);
         Ok(true)
     }
-    pub(super) fn demands(&self, snapshot: &Arc<IfcSnapshot>, epoch: u64) -> Result<RetirementDemand, ValueError> {
+    pub fn demands(&self, snapshot: &Arc<IfcSnapshot>, epoch: u64) -> Result<RetirementDemand, ValueError> {
         self.source_matches(snapshot, epoch)?;
         let child = match self.state.phase {
             1 => match self.admission.as_ref() { Some(admission) => admission.next_demand()?, None => RetirementDemand { copy_bytes: 2 * size_of::<Lease<IfcSnapshot>>(), depth: 1, ..Default::default() } },
@@ -166,7 +166,7 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         };
         plus(Self::base(), child)
     }
-    pub(super) fn advance(&mut self, snapshot: &Arc<IfcSnapshot>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub fn advance(&mut self, snapshot: &Arc<IfcSnapshot>, epoch: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.original(epoch, cx)?;
         self.source_matches(snapshot, epoch)?;
         let demand = self.demands(snapshot, epoch)?;
@@ -232,12 +232,12 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         cx.consume_fuel(1);
         Ok(self.state.phase == 5)
     }
-    pub(super) fn status(&self, epoch: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> {
+    pub fn status(&self, epoch: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> {
         self.original(epoch, cx)?;
         if self.state.phase != 5 { return Ok(IfcMvdPopulationStatus::Pending); }
         Ok(if self.state.unavailable { IfcMvdPopulationStatus::Unavailable } else { IfcMvdPopulationStatus::Prepared })
     }
-    pub(super) fn with_request<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationRequestView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
+    pub fn with_request<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationRequestView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
         self.original(epoch, cx)?;
         if cx.should_yield() { return Ok(None); }
         let request = self.request.as_ref().ok_or_else(|| invalid("mvd.population.request"))?.try_authority()?.get()?;
@@ -247,7 +247,7 @@ impl<R: RetireOwned + Sync> IfcMvdPopulationWork<R> {
         let pin = IfcMvdPopulationRequestPin { source, request: request_pin, request_type: std::any::TypeId::of::<R>(), epoch, original: self.state.original.unwrap() };
         run(IfcMvdPopulationRequestView { request, pin, status: self.status(epoch, cx)? }, cx).map(Some)
     }
-    pub(super) fn with_view<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
+    pub fn with_view<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
         if self.status(epoch, cx)? != IfcMvdPopulationStatus::Prepared { return Ok(None); }
         if cx.should_yield() { return Ok(None); }
         if !self.shape.complete() || !self.shape.valid() { return Err(invalid("mvd.population.shape").into()); }

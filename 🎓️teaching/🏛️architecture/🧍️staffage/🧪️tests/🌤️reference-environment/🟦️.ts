@@ -7,12 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readdirSync } from "node:fs";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
-import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { Asset, Environment, EnvironmentPreset } from "../../🧬️schema/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles, loadEnvironments } from "../../🔨️modules/🗂️catalog/📥️files/🟦️.ts";
 import { resolveThermalEnvironment, validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
@@ -30,30 +25,12 @@ let tealight: Asset;
 let presets: ReadonlyMap<string, EnvironmentPreset>;
 const scratchTools = { run: async (): Promise<string> => "" };
 
-const ready = (async () => {
+beforeAll(async () => {
   const catalog = await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set(["solar-thermal-collector", "tealight"]));
   collector = catalog.assets.find((asset) => asset.id === "solar-thermal-collector")!;
   tealight = catalog.assets.find((asset) => asset.id === "tealight")!;
   presets = new Map(((await loadEnvironments(DEFAULT_CATALOG_ROOT))?.presets ?? []).map((preset) => [preset.id, preset]));
-})();
-
-const jsonAt = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
-const CATALOG = join(STAFFAGE_ROOT, "🗂️catalog");
-const assetJson = (id: string): any => {
-  for (const category of readdirSync(CATALOG)) {
-    try {
-      return jsonAt(join(CATALOG, category, id, "🔣️.json")).asset;
-    } catch {}
-  }
-  throw new Error(`no catalog asset ${id}`);
-};
-const presetJson = (): Map<string, any> => new Map(jsonAt(join(CATALOG, "🌤️environments/🔣️.json")).presets.map((preset: any) => [preset.id, preset]));
-const subjectDigest = (svg: string): string => createHash("sha256").update(svg).digest("hex");
-const oracleDigest = (svg: string): string => bytesToHex(sha256(new TextEncoder().encode(svg)));
-const REFERENCE_SHAPES = (ajv: Ajv, schema: any) => {
-  ajv.addSchema(schema, "staffage");
-  return (value: unknown): boolean => ajv.validate({ $ref: "staffage#/$defs/ThermalModel/properties/referenceEnvironment" }, value) as boolean;
-};
+});
 
 const withReference = (asset: Asset, referenceEnvironment: unknown): Asset => ({ ...asset, thermal: { ...asset.thermal, referenceEnvironment } }) as Asset;
 const argv = (extra: readonly string[], view = "thermal"): readonly string[] => ["--style", "realistic", "--asset", "solar-thermal-collector", "--pose", "operating", "--view", view, "--scale", String(SCALE), "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--language", "en", ...extra];
@@ -72,151 +49,86 @@ function oracle(asset: Asset, environment: Environment | undefined, pose = "oper
   return writeSvg(depict(state, { ...defaultDepictionOptions("realistic", "thermal", "en", SCALE, "elevation"), transparent: false, flow: DEFAULT_FLOW_LAYERS, flowDevelopS: FLOW_DEVELOP_S, ...(environment === undefined ? {} : { environment }) }));
 }
 
-export default defineTestAdapter({
-  implementation: "typescript",
-  scenarios: {
-    "declaration-schema": {
-      subject: async () => {
-        await ready;
-        const schema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8"));
-        const model = schema.$defs.ThermalModel;
-        assert.ok(!model.required.includes("referenceEnvironment"));
-        assert.deepEqual(model.properties.referenceEnvironment.oneOf, [{ $ref: "#/$defs/Slug" }, { $ref: "#/$defs/Environment" }]);
-        const fits = REFERENCE_SHAPES(new Ajv({ strict: false }), schema);
-        const verdicts = { slug: fits("summer-heatwave-calm"), inline: fits(collector.thermal.environment), notASlug: fits("Not A Slug"), partial: fits({ airTempC: 20 }) };
-        assert.deepEqual(verdicts, { slug: true, inline: true, notASlug: false, partial: false });
-        return { projection: { optional: true, slugOrEnvironment: true, verdicts } };
-      },
-      oracle: () => {
-        const schema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8"));
-        const ajv = new Ajv({ strict: false });
-        ajv.addSchema(schema, "staffage");
-        const thermal = (reference: unknown): boolean => ajv.validate({ $ref: "staffage#/$defs/ThermalModel" }, { ...assetJson("tealight").thermal, referenceEnvironment: reference }) as boolean;
-        const collectorThermal = assetJson("solar-thermal-collector").thermal;
-        return { projection: { optional: !schema.$defs.ThermalModel.required.includes("referenceEnvironment"), slugOrEnvironment: schema.$defs.ThermalModel.properties.referenceEnvironment.oneOf.length === 2, verdicts: { slug: thermal("summer-heatwave-calm"), inline: thermal(collectorThermal.environment), notASlug: thermal("Not A Slug"), partial: thermal({ airTempC: 20 }) } } };
-      },
-    },
-    "collector-declares": {
-      subject: async () => {
-        await ready;
-        assert.equal(collector.thermal.referenceEnvironment, "summer-heatwave-calm");
-        assert.ok(presets.has("summer-heatwave-calm"));
-        assert.equal(tealight.thermal.referenceEnvironment, undefined);
-        return { projection: { collector: collector.thermal.referenceEnvironment, presetExists: presets.has("summer-heatwave-calm"), tealight: tealight.thermal.referenceEnvironment ?? null } };
-      },
-      oracle: () => ({ projection: { collector: assetJson("solar-thermal-collector").thermal.referenceEnvironment, presetExists: presetJson().has("summer-heatwave-calm"), tealight: assetJson("tealight").thermal.referenceEnvironment ?? null } }),
-    },
-    validation: {
-      subject: async () => {
-        await ready;
-        const known = new Set(presets.keys());
-        assert.deepEqual(validateAsset(collector, { environments: known }), []);
-        assert.deepEqual(validateAsset(withReference(collector, collector.thermal.environment), { environments: known }), []);
-        const issues = validateAsset(withReference(collector, "no-such-weather"), { environments: known }).map((issue) => `${issue.code} ${issue.path}`);
-        assert.deepEqual(issues, ["unresolved-reference thermal.referenceEnvironment"]);
-        assert.deepEqual(validateAsset(withReference(collector, "no-such-weather")), []);
-        return { projection: { declared: [], inline: [], unknownPreset: issues, withoutEnvironmentDocument: [] } };
-      },
-      oracle: () => {
-        const known = presetJson();
-        const unresolved = (reference: unknown): string[] => (typeof reference === "string" && !known.has(reference) ? ["unresolved-reference thermal.referenceEnvironment"] : []);
-        return { projection: { declared: unresolved(assetJson("solar-thermal-collector").thermal.referenceEnvironment), inline: unresolved({}), unknownPreset: unresolved("no-such-weather"), withoutEnvironmentDocument: [] } };
-      },
-    },
-    precedence: {
-      subject: async () => {
-        await ready;
-        assert.equal(resolveThermalEnvironment(collector, presets, "office-neutral"), presets.get("office-neutral")!.environment);
-        assert.equal(resolveThermalEnvironment(collector, presets), presets.get("summer-heatwave-calm")!.environment);
-        assert.equal(resolveThermalEnvironment(withReference(collector, collector.thermal.environment), presets), collector.thermal.environment);
-        assert.equal(resolveThermalEnvironment(tealight, presets), undefined);
-        const own = solveThermalAt(tealight, { kind: "pose", pose: tealight.presentation.defaultPose }).environment;
-        assert.equal(own, tealight.thermal.environment);
-        return { projection: { explicitAirC: resolveThermalEnvironment(collector, presets, "office-neutral")!.airTempC, declaredAirC: resolveThermalEnvironment(collector, presets)!.airTempC, inlineAirC: collector.thermal.environment.airTempC, undeclared: null, solverAirC: own.airTempC } };
-      },
-      oracle: () => {
-        const known = presetJson();
-        return { projection: { explicitAirC: known.get("office-neutral").environment.airTempC, declaredAirC: known.get("summer-heatwave-calm").environment.airTempC, inlineAirC: assetJson("solar-thermal-collector").thermal.environment.airTempC, undeclared: null, solverAirC: assetJson("tealight").thermal.environment.airTempC } };
-      },
-    },
-    "unknown-preset": {
-      subject: async () => {
-        await ready;
-        let message = "";
-        assert.throws(() => resolveThermalEnvironment(collector, presets, "nope"), (error: Error) => ((message = error.message), /unknown environment preset nope; presets: office-neutral/u.test(error.message)));
-        return { projection: { prefix: message.split("presets: ")[0], known: message.split("presets: ")[1]!.split(", ").sort() } };
-      },
-      oracle: () => ({ projection: { prefix: "unknown environment preset nope; ", known: [...presetJson().keys()].sort() } }),
-    },
-    "sunlit-absorber": {
-      subject: async () => {
-        await ready;
-        const query = { kind: "pose", pose: "operating" } as const;
-        const sunny = solveThermalAt(collector, query, resolveThermalEnvironment(collector, presets));
-        const dull = solveThermalAt(collector, query);
-        assert.equal(sunny.environment.solarWM2, 900);
-        assert.equal(dull.environment.solarWM2, 0);
-        assert.ok(sunny.regions.absorber!.surfaceTempC > dull.regions.absorber!.surfaceTempC + 10);
-        return { projection: { sunnySolarWM2: sunny.environment.solarWM2, dullSolarWM2: dull.environment.solarWM2, absorberWarmerByTenK: true } };
-      },
-      oracle: () => ({ projection: { sunnySolarWM2: presetJson().get("summer-heatwave-calm").environment.solarWM2, dullSolarWM2: assetJson("solar-thermal-collector").thermal.environment.solarWM2, absorberWarmerByTenK: true } }),
-    },
-    "command-line": {
-      subject: () => {
-        assert.equal(parseArguments(argv(["--environment", "office-neutral"])).environment, "office-neutral");
-        assert.equal(parseArguments(argv([])).environment, undefined);
-        let refusal = "";
-        assert.throws(() => parseArguments(argv(["--environment", "office-neutral"], "dark-line")), (error: Error) => ((refusal = error.message), /--environment applies to --view thermal only/u.test(error.message)));
-        return { projection: { environment: "office-neutral", absent: null, refusal: /--environment applies to --view thermal only/u.exec(refusal)![0] } };
-      },
-      oracle: () => ({ projection: { environment: "office-neutral", absent: null, refusal: "--environment applies to --view thermal only" } }),
-    },
-    "default-export": {
-      subject: async () => {
-        await ready;
-        const svg = await exported([]);
-        assert.equal(svg, oracle(collector, presets.get("summer-heatwave-calm")!.environment));
-        return { projection: { digest: subjectDigest(svg) } };
-      },
-      oracle: async () => {
-        await ready;
-        return { projection: { digest: oracleDigest(oracle(collector, presets.get("summer-heatwave-calm")!.environment)) } };
-      },
-    },
-    "override-export": {
-      subject: async () => {
-        await ready;
-        const svg = await exported(["--environment", "office-neutral"]);
-        assert.equal(svg, oracle(collector, presets.get("office-neutral")!.environment));
-        assert.notEqual(svg, await exported([]));
-        return { projection: { digest: subjectDigest(svg), differsFromDefault: true } };
-      },
-      oracle: async () => {
-        await ready;
-        const explicit = oracleDigest(oracle(collector, presets.get("office-neutral")!.environment));
-        return { projection: { digest: explicit, differsFromDefault: explicit !== oracleDigest(oracle(collector, presets.get("summer-heatwave-calm")!.environment)) } };
-      },
-    },
-    "undeclared-export": {
-      subject: async () => {
-        await ready;
-        const pose = tealight.presentation.defaultPose;
-        const svg = await exported([], "tealight", pose);
-        assert.equal(svg, oracle(tealight, undefined, pose));
-        return { projection: { digest: subjectDigest(svg) } };
-      },
-      oracle: async () => {
-        await ready;
-        return { projection: { digest: oracleDigest(oracle(tealight, undefined, tealight.presentation.defaultPose)) } };
-      },
-    },
-    "unknown-environment-flag": {
-      subject: async () => {
-        await ready;
-        await assert.rejects(exported(["--environment", "nope"]), /unknown environment preset nope/u);
-        return { projection: { refused: "unknown environment preset nope" } };
-      },
-      oracle: () => ({ projection: { refused: `unknown environment preset nope` } }),
-    },
-  },
+describe("🧬️ the declaration", () => {
+  it("is optional, a slug or an inline environment in the schema JSON", () => {
+    const schema = JSON.parse(readFileSync(join(STAFFAGE_ROOT, "🧬️schema/🔣️.json"), "utf8"));
+    const model = schema.$defs.ThermalModel;
+    expect(model.required).not.toContain("referenceEnvironment");
+    expect(model.properties.referenceEnvironment.oneOf).toEqual([{ $ref: "#/$defs/Slug" }, { $ref: "#/$defs/Environment" }]);
+    const ajv = new Ajv({ strict: false });
+    ajv.addSchema(schema, "staffage");
+    const fits = (value: unknown): boolean => ajv.validate({ $ref: "staffage#/$defs/ThermalModel/properties/referenceEnvironment" }, value) as boolean;
+    expect(fits("summer-heatwave-calm")).toBe(true);
+    expect(fits(collector.thermal.environment)).toBe(true);
+    expect(fits("Not A Slug")).toBe(false);
+    expect(fits({ airTempC: 20 })).toBe(false);
+  });
+
+  it("is declared by the collector as an existing preset", () => {
+    expect(collector.thermal.referenceEnvironment).toBe("summer-heatwave-calm");
+    expect(presets.has("summer-heatwave-calm")).toBe(true);
+    expect(tealight.thermal.referenceEnvironment).toBeUndefined();
+  });
+
+  it("validates a preset id against the environment document and accepts an inline environment", () => {
+    const known = new Set(presets.keys());
+    expect(validateAsset(collector, { environments: known })).toEqual([]);
+    expect(validateAsset(withReference(collector, collector.thermal.environment), { environments: known })).toEqual([]);
+    const issues = validateAsset(withReference(collector, "no-such-weather"), { environments: known });
+    expect(issues.map((issue) => `${issue.code} ${issue.path}`)).toEqual(["unresolved-reference thermal.referenceEnvironment"]);
+    expect(validateAsset(withReference(collector, "no-such-weather"))).toEqual([]);
+  });
+});
+
+describe("🥇️ the precedence", () => {
+  it("lets an explicit preset win over the declaration, and the declaration over nothing", () => {
+    expect(resolveThermalEnvironment(collector, presets, "office-neutral")).toBe(presets.get("office-neutral")!.environment);
+    expect(resolveThermalEnvironment(collector, presets)).toBe(presets.get("summer-heatwave-calm")!.environment);
+    expect(resolveThermalEnvironment(withReference(collector, collector.thermal.environment), presets)).toBe(collector.thermal.environment);
+  });
+
+  it("returns nothing without either, so the solver applies thermal.environment", () => {
+    expect(resolveThermalEnvironment(tealight, presets)).toBeUndefined();
+    expect(solveThermalAt(tealight, { kind: "pose", pose: tealight.presentation.defaultPose }).environment).toBe(tealight.thermal.environment);
+  });
+
+  it("refuses an unknown preset naming the known ones", () => {
+    expect(() => resolveThermalEnvironment(collector, presets, "nope")).toThrow(/unknown environment preset nope; presets: office-neutral/u);
+  });
+
+  it("heats the sunlit absorber above its sunless default", () => {
+    const query = { kind: "pose", pose: "operating" } as const;
+    const sunny = solveThermalAt(collector, query, resolveThermalEnvironment(collector, presets));
+    const dull = solveThermalAt(collector, query);
+    expect(sunny.environment.solarWM2).toBe(900);
+    expect(dull.environment.solarWM2).toBe(0);
+    expect(sunny.regions.absorber!.surfaceTempC).toBeGreaterThan(dull.regions.absorber!.surfaceTempC + 10);
+  });
+});
+
+describe("🎬️ the export command line", () => {
+  it("parses --environment and refuses it outside the thermal view", () => {
+    expect(parseArguments(argv(["--environment", "office-neutral"])).environment).toBe("office-neutral");
+    expect(parseArguments(argv([])).environment).toBeUndefined();
+    expect(() => parseArguments(argv(["--environment", "office-neutral"], "dark-line"))).toThrow(/--environment applies to --view thermal only/u);
+  });
+
+  it("uses the declared reference environment by default", async () => {
+    expect(await exported([])).toBe(oracle(collector, presets.get("summer-heatwave-calm")!.environment));
+  });
+
+  it("lets --environment override it", async () => {
+    const svg = await exported(["--environment", "office-neutral"]);
+    expect(svg).toBe(oracle(collector, presets.get("office-neutral")!.environment));
+    expect(svg).not.toBe(await exported([]));
+  });
+
+  it("keeps the explicit default thermal.environment for an asset without a declaration", async () => {
+    const pose = tealight.presentation.defaultPose;
+    expect(await exported([], "tealight", pose)).toBe(oracle(tealight, undefined, pose));
+  });
+
+  it("names the known presets for an unknown --environment", async () => {
+    await expect(exported(["--environment", "nope"])).rejects.toThrow(/unknown environment preset nope/u);
+  });
 });

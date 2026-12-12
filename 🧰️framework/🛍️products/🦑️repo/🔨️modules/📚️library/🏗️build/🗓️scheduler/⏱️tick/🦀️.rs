@@ -69,8 +69,7 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
         if running.len() as u64 >= number(&policy["maxConcurrent"]) || shedding && !running.is_empty() { break; }
         let reserved = running.iter().map(|job| number(&job["reserveMegabytes"])).try_fold(0u64, u64::checked_add)?;
         let lanes = &policy["sharedCompilerLanes"];
-        let prefix = policy["serialLanePrefix"].as_str().unwrap_or("serial:");
-        let lane_fits = |job: &Value| job["lane"].as_str().and_then(|lane| lanes[lane].as_u64().or_else(|| lane.starts_with(prefix).then_some(1))).is_none_or(|limit| {
+        let lane_fits = |job: &Value| job["lane"].as_str().and_then(|lane| lanes[lane].as_u64()).is_none_or(|limit| {
             (running.iter().filter(|running| running["lane"] == job["lane"]).count() as u64) < limit
         });
         let queued_work: Vec<_> = jobs.iter().copied().filter(|job| job["status"] == "queued" && job["class"] != "service").collect();

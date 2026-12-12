@@ -813,22 +813,15 @@ rustup_needs_install() {
 
 install_pinned_rust_toolchain() {
   if rustup_needs_install; then
-    local row download found
+    local row download
     row="$(host_pin rustup)" || return 1
-    found="$(rustup --version 2>/dev/null | sed -n 's/^rustup \([0-9][0-9.]*\).*/\1/p' | head -n 1)"
     log "Installing rustup $(pin_field "$row" version)…"
     download="$(mktemp -d)"
-    fetch_pinned "$row" "$download/rustup-init" && chmod 755 "$download/rustup-init" || {
+    fetch_pinned "$row" "$download/rustup-init" && chmod 755 "$download/rustup-init" && RUSTUP_INIT_SKIP_PATH_CHECK=yes "$download/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none || {
       rm -rf "$download"
       return 1
     }
-    RUSTUP_INIT_SKIP_PATH_CHECK=yes "$download/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none || {
-      rm -rf "$download"
-      [ -n "$found" ] || return 1
-      log "Keeping the working rustup $found because replacing it with $(pin_field "$row" version) failed. / Das funktionierende rustup $found bleibt bestehen, weil der Ersatz durch $(pin_field "$row" version) fehlschlug."
-      download=""
-    }
-    [ -z "$download" ] || rm -rf "$download"
+    rm -rf "$download"
   fi
   log "Installing the rust-toolchain.toml toolchain…"
   unset RUSTUP_TOOLCHAIN
@@ -1446,6 +1439,8 @@ repo_bootstrap() {
   "$installed" dependencies sync --all || return $?
   log "workspace:setup…"
   "$installed" run workspace:setup || return $?
+  log "rustc admission gate (the machine-wide compiler pool every cargo command of .cargo/config.toml runs through)…"
+  mkdir -p "$REPO_ROOT/.cache/rustc-gate" && (cd "$REPO_ROOT" && rustc --edition 2024 -O --crate-name rustc_gate -o .cache/rustc-gate/rustc-gate "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs") || log "WARNING: the rustc gate did not compile; plain cargo commands fail until: bun <repo>/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts"
   "$installed" run @semio-tech/repo-developer-tools:setup-debugger || log "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
 
 }

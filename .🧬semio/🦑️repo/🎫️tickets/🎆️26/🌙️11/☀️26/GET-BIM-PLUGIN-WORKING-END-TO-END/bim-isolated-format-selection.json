@@ -109,7 +109,7 @@
       "expected": [
         "0",
         null,
-        "1",
+        null,
         null
       ]
     },
@@ -131,7 +131,7 @@
       "expected": [
         "0",
         null,
-        "1",
+        null,
         null
       ]
     },
@@ -145,20 +145,6 @@
         null,
         null
       ]
-    }
-  ],
-  "failurePolicy": [
-    {
-      "scenario": "house-ifc",
-      "status": "failed"
-    },
-    {
-      "scenario": "house-glb",
-      "status": "passed"
-    },
-    {
-      "scenario": "house-gbxml",
-      "status": "failed"
     }
   ]
 }

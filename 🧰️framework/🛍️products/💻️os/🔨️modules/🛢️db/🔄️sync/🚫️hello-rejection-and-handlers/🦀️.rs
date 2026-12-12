@@ -4,19 +4,19 @@ use super::*;
 
 //#region 🔖️Hello
 //#region 👋️RetainedHello
-struct DatabaseSyncHelloRejectedClose {
-    pub(super) pool: std::sync::Arc<semio_framework_async::WorkerPool>,
+pub struct DatabaseSyncHelloRejectedClose {
+    pub pool: std::sync::Arc<semio_framework_async::WorkerPool>,
     pub owners: std::sync::Mutex<Option<DatabaseSyncHelloOwners>>,
-    queued: std::sync::atomic::AtomicBool,
-    pub(super) retry_job: std::sync::Mutex<Option<(semio_framework_async::Job, u8)>>,
-    pub(super) cancelled: std::sync::atomic::AtomicBool,
-    pub(super) deadline_ms: u64,
-    pub(super) terminal: std::sync::atomic::AtomicU8,
-    terminal_callback: std::sync::atomic::AtomicBool,
+    pub queued: std::sync::atomic::AtomicBool,
+    pub retry_job: std::sync::Mutex<Option<(semio_framework_async::Job, u8)>>,
+    pub cancelled: std::sync::atomic::AtomicBool,
+    pub deadline_ms: u64,
+    pub terminal: std::sync::atomic::AtomicU8,
+    pub terminal_callback: std::sync::atomic::AtomicBool,
     pub submissions: std::sync::atomic::AtomicU8,
-    registry_generation: std::sync::atomic::AtomicU64,
-    registry_next: std::sync::Mutex<Option<std::sync::Arc<DatabaseSyncHelloRejectedClose>>>,
-    registry_released: std::sync::atomic::AtomicBool,
+    pub registry_generation: std::sync::atomic::AtomicU64,
+    pub registry_next: std::sync::Mutex<Option<std::sync::Arc<DatabaseSyncHelloRejectedClose>>>,
+    pub registry_released: std::sync::atomic::AtomicBool,
 }
 
 fn database_sync_hello_rejected_registry() -> &'static std::sync::Mutex<Option<std::sync::Arc<DatabaseSyncHelloRejectedClose>>> {

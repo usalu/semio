@@ -20,7 +20,6 @@ import budget from"./🔣️.json";
 import schema from"./🧬️schema/🔣️.json";
 
 type Row={kind:string;path:string;fact:unknown};
-/** heapSize already contains the bytes of a typed array and extraMemorySize adds them a second time (Bun 1.3.14), so a measure over a store of typed columns is corrected by `doubled`. */
 const live=()=>{Bun.gc(true);Bun.gc(true);const stats=heapStats();return stats.heapSize+stats.extraMemorySize;};
 const kinds=["lstat","exists","readdir","file"];
 const rowText=(count:number,characters:number,duplicates=false):string=>{
@@ -90,7 +89,7 @@ test("a stored memo read holds its observations as numbers: a few bytes per row 
   const objectsBefore=await settled();globalThis.keepMemo=JSON.parse(text);const objectBytes=((await settled())-objectsBefore)/count;globalThis.keepMemo=undefined;
   const hotBefore=await settled(),hotRead=(await readAdmissionMemoV1(path,"slice",accept,hot))!;globalThis.keepMemo=hotRead;const hotBytes=((await settled())-hotBefore)/count;
   expect(hotRead.observations.length).toBe(count);await hotRead.close();globalThis.keepMemo=undefined;
-  const coldStore=createPackedRowStoreV1(),coldBefore=await settled(),coldRead=(await readAdmissionMemoV1(path,"slice",accept,coldStore))!;globalThis.keepMemo=coldRead;const coldBytes=((await settled())-coldBefore-coldStore.stats().bytes+coldStore.size()*16)/count;
+  const coldBefore=await settled(),coldRead=(await readAdmissionMemoV1(path,"slice",accept,createPackedRowStoreV1()))!;globalThis.keepMemo=coldRead;const coldBytes=((await settled())-coldBefore)/count;
   expect(coldRead.observations.length).toBe(count);await coldRead.close();globalThis.keepMemo=undefined;
   report("memoRows",{objectBytes:Math.round(objectBytes),hotBytes:Math.round(hotBytes),coldBytes:Math.round(coldBytes)});
   expect(hotBytes,"bytes per memo row over a store that has the rows").toBeLessThan(maximumHotBytesPerRow);

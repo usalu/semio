@@ -1,0 +1,9 @@
+# Live idle-compaction producer custody
+
+At 08:52 UTC the active Warden PID 78187 owned an actual idle compaction for the Rust image. Run `20261210T085242351Z-91192-r7m006` used the ordinary native repo entry, the Bun resolved/sealed entry and the sealed cache ledger. The live process census at `20261210T085249509Z-96394-5a5pkk` showed repository child 91192, Bun 93868 and loader 94185, then ledger child 94818 holding the exact implementation digest `985dd183b975dd15e5a34f850bb592c6c1b891a8a714da765a8c2f87feffbd37`. The outer launcher digest was `6941d441c530a16aaafc5cf56bda3e3543d0071926f2fa769433ae72ee23f57a`.
+
+Run `20261210T085316223Z-8066-s119qh` validated the exact inner seal and independently recomputed SHA-256 from decoded implementation bytes. It found sender `ddbd17fb84144f9772ff87a918bd4f9c862840bd16a1fa2aa7bae727f6f60854` and compact contract `64155faa1fe427d60eb902006061b520642f55af3f3cc650cf1c1848d250e36b`. This is direct evidence from an actual idle child. Earlier producer custody used a host reclaim, which had not established the idle case.
+
+The actual idle run ended with exit 0. Its output reports Rust compiler-active, dependencies lease-timeout, and graph serving-store. The existing Warden still uses the original consumer and did not ask for a nonce-bound result. Run `20261210T085431306Z-39934-x6hdzu` independently counted zero frames. This sample proves launch and sealed producer custody, while result transport under a request remains open. A nonce transport audit precedes any staged consumer rollout. No additional collection, manual eviction or service transition was started for this check.
+
+At 08:54 UTC the same Warden remained in enforce mode with a fresh sample and zero measured swap-out. The host volume was 15.85 GB free versus a 19.21 GB hard-plus-lookahead floor. Rust and dependencies therefore still need actual physical relief or other host space recovery. Existing acceptance remains queued.

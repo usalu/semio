@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "classes": [
+    "pending",
+    "plan",
+    "values",
+    "track",
+    "access"
+  ],
+  "cases": [
+    {
+      "name": "empty-before-start",
+      "held": [],
+      "actions": [
+        "cancel"
+      ],
+      "remaining": []
+    },
+    {
+      "name": "pending-denied",
+      "held": [
+        "pending",
+        "plan",
+        "values",
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "deny:pending"
+      ],
+      "remaining": [
+        "pending",
+        "plan",
+        "values",
+        "track",
+        "access"
+      ]
+    },
+    {
+      "name": "pending-one-turn",
+      "held": [
+        "pending",
+        "plan",
+        "values",
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "close:pending"
+      ],
+      "remaining": [
+        "plan",
+        "values",
+        "track",
+        "access"
+      ]
+    },
+    {
+      "name": "plan-after-pending",
+      "held": [
+        "plan",
+        "values",
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "close:plan"
+      ],
+      "remaining": [
+        "values",
+        "track",
+        "access"
+      ]
+    },
+    {
+      "name": "values-denied",
+      "held": [
+        "values",
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "deny:values"
+      ],
+      "remaining": [
+        "values",
+        "track",
+        "access"
+      ]
+    },
+    {
+      "name": "track-held",
+      "held": [
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "deny:track"
+      ],
+      "remaining": [
+        "track",
+        "access"
+      ]
+    },
+    {
+      "name": "access-held",
+      "held": [
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "deny:access"
+      ],
+      "remaining": [
+        "access"
+      ]
+    },
+    {
+      "name": "all-close",
+      "held": [
+        "pending",
+        "plan",
+        "values",
+        "track",
+        "access"
+      ],
+      "actions": [
+        "cancel",
+        "close:pending",
+        "close:plan",
+        "close:values",
+        "close:track",
+        "close:access"
+      ],
+      "remaining": []
+    }
+  ]
+}

@@ -45,6 +45,7 @@ fn law_rows(section: &serde_json::Value) -> Vec<(String, Option<String>, Vec<Str
 /// 26/09/09/PROCEDURAL-3D-END-TO-END, and left the Inspection panel on its "no selection" branch).
 #[test]
 fn document_rows_are_domain_pick_targets_without_a_per_row_binding() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let law: serde_json::Value = serde_json::from_str(DOCUMENT_ROWS_LAW).expect("document rows law json");
     let projection = law_document_projection();
@@ -146,6 +147,7 @@ fn window_view(requests: Vec<TreeWindowRequest>) -> ViewModel {
 /// entries.len()`, so the host's scrollbar spans the whole graph rather than a page of it.
 #[test]
 fn an_oversized_document_stamps_every_containers_total() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let (nodes, edges) = oversized_graph();
     let projection = outline_projection(&TreeWindows::unhosted(), &nodes, &edges);
@@ -165,6 +167,7 @@ fn an_oversized_document_stamps_every_containers_total() {
 /// `+n` label anywhere in the body.
 #[test]
 fn an_oversized_document_renders_no_continuation_row() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let (nodes, edges) = oversized_graph();
     let json = outline_projection(&TreeWindows::unhosted(), &nodes, &edges).to_string();
@@ -176,6 +179,7 @@ fn an_oversized_document_renders_no_continuation_row() {
 /// children, which is what makes the first paint bounded no matter how large the document is.
 #[test]
 fn a_closed_document_section_stamps_its_total_with_no_children() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let (nodes, edges) = oversized_graph();
     let view = window_view(vec![TreeWindowRequest {
@@ -196,6 +200,7 @@ fn a_closed_document_section_stamps_its_total_with_no_children() {
 /// raw widget id — the guest answers the viewport, it does not re-derive a page.
 #[test]
 fn a_document_window_request_materialises_exactly_its_slice() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let (nodes, edges) = oversized_graph();
     let view = window_view(vec![TreeWindowRequest {
@@ -222,6 +227,7 @@ fn a_document_window_request_materialises_exactly_its_slice() {
 /// where a document could collide with the panel's own namespace.
 #[test]
 fn every_windowed_container_carries_a_distinct_node_key() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     fn collect(node: &serde_json::Value, out: &mut Vec<String>) {
         if node["component"]["window"].is_object() {

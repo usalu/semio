@@ -1,0 +1,38 @@
+{
+  "valid": {
+    "version": 1,
+    "dialect": "ifc4",
+    "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ifc": {
+      "path": "model.ifc",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "bytes": 3
+    },
+    "bcf": {
+      "path": "issues.bcfzip",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "bytes": 4
+    },
+    "authored": {
+      "sr-main": "14GaSEjrNjQ9oO4CQ50FkD"
+    },
+    "topics": {
+      "66900fc5-ba9a-5f3b-9267-e0eea9b353e3": "is-1"
+    },
+    "comments": {}
+  },
+  "invalid": [
+    {
+      "field": "dialect",
+      "value": "ifc5"
+    },
+    {
+      "field": "sourceRevision",
+      "value": "not-a-revision"
+    },
+    {
+      "field": "unexpected",
+      "value": true
+    }
+  ]
+}

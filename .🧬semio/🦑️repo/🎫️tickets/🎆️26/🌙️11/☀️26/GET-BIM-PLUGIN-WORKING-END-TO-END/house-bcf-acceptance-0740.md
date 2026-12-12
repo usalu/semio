@@ -1,0 +1,13 @@
+# House BCF content and IFC linkage acceptance
+
+The House BCF acceptance now verifies the authored stair issue status, priority, assignee, both comments, the referenced viewpoint and its identity, two unique syntactically valid selected IFC components, matching visibility exceptions, the perspective camera and its six clipping planes. The expected behavior is in the neutral `house-bcf-issue.json` fixture and schema. The normal isolated and combined browser oracles use the strengthened parser.
+
+The historical real House BCF passes the content-only check. Its predecessor accepted a package with the referenced viewpoint removed in `20261210T073655732Z-96056-ltxolz`. The updated oracle rejects six altered archives, including missing viewpoint, removed comment or selected component, modified camera, missing clipping plane and mismatched viewpoint ID. The combined historical BCF/PDF entry point passed in `20261210T073748159Z-28845-krfl20`; strict Ajv verified the revised paired product fixture in `20261210T074008969Z-15986-aaawr4`.
+
+## Confirmed cross-export regression
+
+The retained BCF and IFC came from separate launches of the same House scenario using identical authenticated publication-before records, SHA-256 `b269d2ca40b0dd3a9b8296483e02a6df3935480d98ecab21ead6d307cfa60f23`. The IFC displaced during the BCF launch and the subsequently generated IFC have identical bytes, SHA-256 `86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025`. Verified in `20261210T073843149Z-62740-vi33y2`.
+
+The authored issue selects `sr-main` and `w-b-south`. Both BCF selection and isolation contain bare-ID-derived IFC GUIDs which independent IfcOpenShell could not find in the paired IFC. The wanted parent `IfcStair` named Main Stair and `IfcWall` named Basement South exist in the IFC under different GUIDs. See `20261210T073601434Z-62120-q9v2hr`, `20261210T073802100Z-37333-aktmdq`, and the independent source mapping in `bcf-ifc-shared-identity-0738.md`. The same mismatch formulas were still present in the current live source and retained browser cut 5f47.
+
+The combined oracle now accepts the optional explicit `--ifc` file for a paired verdict and checks both resolved entities by authored product class and name. The historical pair fails that check. A synthetic BCF control linked to the actual historical IFC products passes, while selecting an actual stair flight instead of the parent stair fails. All checks ran in `20261210T073957466Z-8612-l7lbvj`. The positive control exists only to validate the oracle. The production mapping fix and a fresh same-publication browser re-export remain required.

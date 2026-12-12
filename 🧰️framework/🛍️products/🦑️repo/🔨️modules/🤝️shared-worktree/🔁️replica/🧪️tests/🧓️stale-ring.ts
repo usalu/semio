@@ -58,14 +58,16 @@ test("a put on an unknown base applies and the ring survives a restart",async()=
  }finally{await closeReplicaV1(b);}
 },120_000);
 
-test("after a snapshot jump a file written before the jump is never published, a later write is",async()=>{
- const {tree,put,open,events}=await world();
+test("after a snapshot jump a file written before the jump is never published when the fleet published its bytes, a later write is",async()=>{
+ const {tree,store,put,open,events}=await world();
  const b=await open();
  try{
   await put("good","one\n",-9000,null);await followOnceV1(b);
   await put("good","two\n",-8000,sha("one\n"));await followOnceV1(b);
   jumps.set(b,Date.now()+1_000_000);
-  writeFileSync(join(tree,path),"leftover\n");
+  const copy="a stale copy that the fleet published at another path\n",file=join(temp("blobs"),sha(copy));
+  writeFileSync(file,copy);await writeBlobV1(store,"good",sha(copy),file);
+  writeFileSync(join(tree,path),copy);
   const old=new Date(Date.now()-3_600_000);utimesSync(join(tree,path),old,old);
   const result=await publishOnceV1(b);
   expect(result.published).toBe(0);
@@ -75,6 +77,20 @@ test("after a snapshot jump a file written before the jump is never published, a
   jumps.set(b,Date.now()-1_000_000);
   writeFileSync(join(tree,path),"after the jump\n");
   expect((await publishOnceV1(b)).published).toBe(1);
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
+test("after a snapshot jump a file written before the jump whose bytes nobody published is an edit and publishes",async()=>{
+ const {tree,put,open,events}=await world();
+ const b=await open();
+ try{
+  await put("good","one\n",-9000,null);await followOnceV1(b);
+  await put("good","two\n",-8000,sha("one\n"));await followOnceV1(b);
+  jumps.set(b,Date.now()+1_000_000);
+  writeFileSync(join(tree,path),"work of the evening before, never published\n");
+  const old=new Date(Date.now()-3_600_000);utimesSync(join(tree,path),old,old);
+  expect((await publishOnceV1(b)).published).toBe(1);
+  expect(events.some(event=>event.event==="stale-base-write"&&event.path===path)).toBe(false);
  }finally{await closeReplicaV1(b);}
 },120_000);
 

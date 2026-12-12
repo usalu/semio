@@ -1,0 +1,1 @@
+export default { root: "C:/semio", test: { environment: process.env.RS_ENV ?? "node", include: (process.env.RS_TESTS ?? "").split("|").filter(Boolean), exclude: ["**/node_modules/**", ".cache/**"], testTimeout: 60000 } };

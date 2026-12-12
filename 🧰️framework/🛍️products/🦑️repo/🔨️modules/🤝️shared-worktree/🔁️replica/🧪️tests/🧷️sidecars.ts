@@ -25,14 +25,13 @@ function machine(name:string,sidecars:SidecarSettingsV1|undefined,store:string){
  return {options,events:[] as ReplicaEventV1[],controller:new AbortController(),done:undefined as Promise<void>|undefined};
 }
 const settings=(children:SidecarSettingsV1["children"]):SidecarSettingsV1=>({enabled:true,startAfterSeconds:0,graceSeconds:2,restart:{initialMilliseconds:100,maximumMilliseconds:400,stableMilliseconds:60_000},children});
-const kid=(name:string,mode:string)=>({name,script:"child.ts",arguments:[mode],roles:["member","server"] as ("member"|"server")[],requires:"none" as const,enabled:true,root:"worktree",onRetired:"stop" as const});
+const kid=(name:string,mode:string)=>({name,script:"child.ts",arguments:[mode],roles:["member","server"] as ("member"|"server")[],requires:"none" as const,enabled:true});
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
 
-test("the topology declares the build agent for every machine with a platform peer, the scheduler and the cache for the group server, the compile health and the fleet mesh (from the running code) for every machine, and refuses a malformed sidecar setting",()=>{
+test("the topology declares the build agent for every machine with a platform peer and the scheduler for the group server, and refuses a malformed sidecar setting",()=>{
  const topology=readTopologyV1();
  expect(topology.sidecars?.enabled).toBe(true);
- expect(topology.sidecars?.children.map(item=>[item.name,item.arguments,item.roles,item.requires])).toEqual([["build-agent",["agent"],["member","server"],"none"],["build-scheduler",["scheduler"],["server"],"none"],["build-cache",["cache"],["server"],"none"],["compile-health",["health"],["member","server"],"none"],["fleet-mesh",["sidecar"],["member","server"],"none"]]);
- expect(topology.sidecars?.children.map(item=>[item.name,item.root])).toEqual([["build-agent","worktree"],["build-scheduler","worktree"],["build-cache","worktree"],["compile-health","worktree"],["fleet-mesh","code"]]);
+ expect(topology.sidecars?.children.map(item=>[item.name,item.arguments,item.roles,item.requires])).toEqual([["build-agent",["agent"],["member","server"],"none"],["build-scheduler",["scheduler"],["server"],"none"],["build-cache",["cache"],["server"],"none"]]);
  for(const item of topology.sidecars!.children)expect(existsSync(join(import.meta.dir,"..","..","..","..","..","..","..",...item.script.split("/"))),item.script).toBe(true);
  const broken=JSON.parse(JSON.stringify(topology)) as {sidecars:{children:{requires:string}[]}};broken.sidecars.children[0]!.requires="always";
  expect(()=>readTopologyV1(broken)).toThrow(/Closed fleet topology/u);

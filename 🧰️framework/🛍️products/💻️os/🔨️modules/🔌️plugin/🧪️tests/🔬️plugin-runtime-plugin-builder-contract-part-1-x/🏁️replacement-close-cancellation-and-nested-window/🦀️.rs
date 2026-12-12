@@ -102,6 +102,40 @@ async fn idle_worker_waits_without_faulting_until_the_ceiling_then_the_replaceme
     drive_composed_replacement_to(&mut app, ready, semio_plugin_document_media::ActiveArtifactStoreReplacementState::AwaitingMembers, scope.cx()).await;
 }
 
+/// 🧪️ LAW: the worker admission of a store replacement reaches its session across ordinary turns whose payload page grant is never renewed by the test, so a grant carried over a turn can never stall the admission.
+#[semio_framework_async_macros::async_test]
+async fn worker_admission_reaches_its_session_without_a_renewed_page_grant() {
+    let mut scope = semio_plugin_testing_laws::OriginalFixtureScope::admit();
+    let mut app = live_composed_replacement_app().await;
+    let ready = composed_replacement_candidate(&mut app, 813, "worker-admission-progress", 0, scope.cx()).await;
+    let turn_grant = store::RetainedCloneGrant { maximum_items: 4, ..COMPOSITION_MAINTENANCE_GRANT };
+    let mut stalled = 0usize;
+    for turn in 0..20_000 {
+        let active = app.ingest.store_replacement_jobs.get(ready.operation.0).expect("replacement");
+        if active.session.is_some() && active.session_rejected.is_none() {
+            app.cancel_artifact_store_replacement(ready).expect("cancel the admitted candidate");
+            let mut terminal = false;
+            for _ in 0..100_000 {
+                let step = app.close_step(scope.cx(), COMPOSITION_CLEANUP_GRANT).expect("close the admitted replacement app"); let _ = app.take_constructor_receipt();
+                if matches!(step, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(_)) { terminal = true; break; }
+                semio_framework_async::yield_once().await;
+            }
+            assert!(terminal && PluginApp::close_terminal_is_empty(&app));
+            return;
+        }
+        let before = (active.session_rejected.as_ref().map(|rejected| rejected.admission_phases()), scope.cx().retained_progress());
+        app.maintenance.maintenance_stage = 14;
+        let demand = app.maintenance_retirement_demands(turn_grant.maximum_copy_bytes, scope.cx().fuel_remaining()).expect("admission quote");
+        semio_plugin_ownership::bounded_ownership::original_lifecycle_step(scope.cx(), turn_grant, demand, |same, grant| Ok((app.maintenance_step(same, grant)?, app.maintenance_terminal_is_empty()))).expect("admission turn");
+        let active = app.ingest.store_replacement_jobs.get(ready.operation.0).expect("replacement");
+        let after = (active.session_rejected.as_ref().map(|rejected| rejected.admission_phases()), scope.cx().retained_progress());
+        stalled = if before == after { stalled + 1 } else { 0 };
+        assert!(stalled < 64, "admission stalled at turn {turn} in phases {:?} with progress {:?}", after.0, after.1);
+        semio_framework_async::yield_once().await;
+    }
+    panic!("admission never reached its session");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn retained_composed_replacement_close_query_forwards_whole_member_page_extent() {
     let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");let mut cx=caller.context();

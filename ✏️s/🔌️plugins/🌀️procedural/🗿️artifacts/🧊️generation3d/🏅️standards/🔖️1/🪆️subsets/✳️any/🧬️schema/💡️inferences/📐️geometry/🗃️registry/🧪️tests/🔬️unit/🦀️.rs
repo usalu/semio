@@ -46,7 +46,7 @@ fn geometry_compute_context_admits_every_catalogue_kind() {
 fn a_kind_without_a_compute_answers_with_a_localized_compute_missing_fault() {
     let Some(id) = missing_kinds(catalogue()).first().copied() else { return };
     let kind = catalogue().kind(id).expect("a missing kind is catalogued");
-    let mut job = start(kind, WidgetInputs::new_cold("w", kind, Default::default()));
+    let mut job = start(kind, WidgetInputs::new_cold("w", kind, std::iter::empty::<(String, semio_s_artifact_procedural_3d_geometry_value::GeometryValue)>()));
     let WidgetStep::Done(evaluation) = step_with_fuel(&mut *job, 1) else { panic!("a missing compute is already finished") };
     let fault = evaluation.fault.expect("no compute is a fault");
     assert_eq!(fault.code, format!("{FAULT_PREFIX}compute-missing"));

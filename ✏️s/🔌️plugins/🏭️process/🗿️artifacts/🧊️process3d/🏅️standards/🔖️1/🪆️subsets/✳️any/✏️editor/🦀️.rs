@@ -29,8 +29,8 @@ pub mod examples {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, step, stock, sun, workshop, world};
-use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun, Process3dConfigSetUtilityRequest};
+use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, pieces, step, stock, sun, workshop, world};
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetIsolated, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun, Process3dConfigSetUtilityRequest};
 use semio_s_artifact_process_process3d_modes as edit;
 use semio_s_artifact_process_process3d_modes::windows::workpiece;
 use semio_s_artifact_process_process3d_panels::{catalogue, document as document_panel, inspection, workshop as workshop_panel};
@@ -117,6 +117,7 @@ use document::{set_active_example, set_snapshot};
 use engagement::{engagement_abort, engagement_input, engagement_submit};
 use inspector::patch_inspector;
 use media::{export_model, import_model_file, load_model_request};
+use pieces::{attach_piece, cut_piece, delete_branch, drill_piece, insert_step_before, isolate_piece, rename_step_label, select_piece, show_all_pieces, show_state_after_step};
 use step::{add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
 use stock::set_stock;
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
@@ -171,6 +172,16 @@ semio_plugin::app_commands! {
         "loadModelRequest" as "load-model-request" => load_model_request::LoadModelRequest,
         "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove,
         "placeCapability" as "place-capability" => place_capability::PlaceCapability,
+        "selectPiece" as "select-piece" => select_piece::SelectPiece,
+        "isolatePiece" as "isolate-piece" => isolate_piece::IsolatePiece,
+        "showAllPieces" as "show-all-pieces" => show_all_pieces::ShowAllPieces,
+        "cutPiece" as "cut-piece" => cut_piece::CutPiece,
+        "drillPiece" as "drill-piece" => drill_piece::DrillPiece,
+        "attachPiece" as "attach-piece" => attach_piece::AttachPiece,
+        "renameStep" as "rename-step" => rename_step_label::RenameStepLabel,
+        "showStateAfterStep" as "show-state-after-step" => show_state_after_step::ShowStateAfterStep,
+        "insertStepBefore" as "insert-step-before" => insert_step_before::InsertStepBefore,
+        "deleteBranch" as "delete-branch" => delete_branch::DeleteBranch,
     }
 }
 //#endregion 🔖️Commands
@@ -179,14 +190,6 @@ semio_plugin::app_commands! {
 /// (see `ArtifactEditor::Config`), written through `config::Process3dConfigMutation`s.
 #[derive(Default)]
 pub struct Process3dPlayApp;
-
-/// 🖱️ Builds the process menu using the selection identity shared with the inspector.
-fn process3d_context_menu_items(registry: &AppActionRegistry, view_state: &semio_plugin::ViewModel, doc: &Process3dSnapshot, selected_ids: &[String]) -> Vec<ContextMenuItemSpec> {
-    let menu = Menu::of(registry, view_state).command("addStep");
-    let selected_step = selected_ids.first().is_some_and(|id| doc.step_payloads.iter().any(|step| &step.id == id));
-    let menu = if selected_step { menu.destructive_command("removeSelectedStep") } else { menu };
-    menu.separator().command("undo").command("redo").build()
-}
 
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
@@ -234,6 +237,16 @@ impl Process3dBoundedProofs {
             "stepCursor" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
             "stepCursorBack" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
             "stepCursorForward" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+            "selectPiece" => process3d_bounded_contract(),
+            "isolatePiece" => process3d_bounded_contract(),
+            "showAllPieces" => process3d_bounded_contract(),
+            "cutPiece" => process3d_bounded_contract(),
+            "drillPiece" => process3d_bounded_contract(),
+            "attachPiece" => process3d_bounded_contract(),
+            "renameStep" => process3d_bounded_contract(),
+            "showStateAfterStep" => process3d_bounded_contract(),
+            "insertStepBefore" => process3d_bounded_contract(),
+            "deleteBranch" => process3d_bounded_contract(),
         }
     }
 }
@@ -284,7 +297,7 @@ use editor_impl::*;
 /// out inline. `WindowKindDefinition.options.measures` stays empty: measures are config-derived per
 /// frame by `ArtifactEditor::window_measures`, never frozen into the manifest.
 pub fn create_process3d_app() -> AppDefinition {
-    Editor::builder(semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_DIALECT)
+    semio_s_artifact_process_process3d_kit::declare_piece_actions!(Editor::builder(semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_DIALECT))
             .command({
                 let mut definition = CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("setContributions", LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", ActionKind::View).with_args([ActionArgDef::text("json", LocalizedLabel::native("Contributions", "Beiträge"))]) };
                 definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
@@ -337,7 +350,7 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_destructive("removeWorkshopMachine")
             .command(internal_command("updateWorkshopMachine", LocalizedLabel::native("Update Machine", "Maschine aktualisieren"), "document", ActionKind::Mutation))
             .command(internal_command("importModelFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), "transfer", ActionKind::Mutation))
-            .command(internal_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document", ActionKind::Mutation))
+            .command(internal_command("removeStep", LocalizedLabel::native("Delete Step", "Schritt löschen"), "document", ActionKind::Mutation))
             .action_destructive("removeStep")
             .command(internal_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document", ActionKind::Mutation))
             .action_with(internal_action("dropStep", LocalizedLabel::native("Drop Step", "Schritt ablegen"), ActionKind::Mutation))
@@ -441,7 +454,7 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_describe("addStep", LocalizedLabel::native("Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.", "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."))
             .action_describe("setStock", LocalizedLabel::native("Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.", "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."))
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.", "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
-            .action_describe("removeSelectedStep", LocalizedLabel::native("Removes the process step currently selected in the 3D view; nothing happens without a selection.", "Entfernt den aktuell in der 3D-Ansicht ausgewählten Prozessschritt; ohne Auswahl geschieht nichts."))
+            .action_describe("removeSelectedStep", LocalizedLabel::native("Deletes the selected step like removeStep.", "Löscht den gewählten Schritt wie removeStep."))
             .action_describe("exportModel", LocalizedLabel::native("Writes the processed model in the chosen format to a downloaded file on the user's machine.", "Schreibt das bearbeitete Modell im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
             .action_describe("loadModelRequest", LocalizedLabel::native("Opens the host's file picker for a STEP, OBJ, STL or GLB model; the chosen file is then imported as the new stock.", "Öffnet die Dateiauswahl des Hosts für ein STEP-, OBJ-, STL- oder GLB-Modell; die gewählte Datei wird dann als neues Rohteil importiert."))
             .action_describe("setSnapshot", LocalizedLabel::native("Replaces the whole process document with the supplied document; nothing of the previous stock, workshop or steps is kept.", "Ersetzt das gesamte Prozessdokument durch das übergebene; von Rohteil, Werkstatt und Schritten bleibt nichts erhalten."))
@@ -449,7 +462,7 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_describe("removeWorkshopMachine", LocalizedLabel::native("Removes one machine by id from the workshop.", "Entfernt eine Maschine anhand ihrer Id aus der Werkstatt."))
             .action_describe("updateWorkshopMachine", LocalizedLabel::native("Updates one workshop machine to the supplied definition, changing only its name, icon or capabilities where they differ.", "Aktualisiert eine Werkstattmaschine auf die übergebene Definition und ändert nur Name, Symbol oder Fähigkeiten, wo sie abweichen."))
             .action_describe("importModelFile", LocalizedLabel::native("Replaces the whole document with a stock read from the given model file (name and data-URL payload) and clears the process timeline.", "Ersetzt das gesamte Dokument durch ein Rohteil aus der angegebenen Modelldatei (Name und Data-URL-Inhalt) und leert die Prozesszeitleiste."))
-            .action_describe("removeStep", LocalizedLabel::native("Removes one process step by id from the timeline.", "Entfernt einen Prozessschritt anhand seiner Id aus der Zeitleiste."))
+            .action_describe("removeStep", LocalizedLabel::native("Deletes a step as ONE history entry, rebinding its successor.", "Löscht einen Schritt als EINEN Verlaufseintrag, der Nachfolger rückt nach."))
             .action_describe("moveStep", LocalizedLabel::native("Moves one process step to a new position (index) in the timeline, changing the order in which it is applied.", "Verschiebt einen Prozessschritt an eine neue Position (Index) der Zeitleiste und ändert damit die Reihenfolge seiner Anwendung."))
             .action_describe("dropStep", LocalizedLabel::native("Moves a dragged step before or after another step in the same timeline.", "Verschiebt einen gezogenen Schritt vor oder hinter einen anderen Schritt derselben Zeitleiste."))
             .action_describe("updateStep", LocalizedLabel::native("Updates one process step to the supplied definition, changing only the fields that differ.", "Aktualisiert einen Prozessschritt auf die übergebene Definition und ändert nur die abweichenden Felder."))

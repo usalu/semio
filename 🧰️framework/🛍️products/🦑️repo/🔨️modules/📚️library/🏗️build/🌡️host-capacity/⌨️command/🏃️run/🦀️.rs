@@ -56,7 +56,6 @@ pub struct ToolAdmission{
     plan:Option<String>,
     german:bool,
     retry:Option<Retry>,
-    bounded:bool,
 }
 
 /// 🔁 What re-sizes a Cargo build once after the warden cancelled one of its units above the grant.
@@ -86,6 +85,13 @@ pub fn stale_binary_contract_marker()->&'static str{STALE_CONTRACT["marker"].as_
 /// 🧱 Whether the recorded refusal is of the stale binary contract kind.
 pub fn refusal_is_stale_binary_contract()->bool{
     LAST_REFUSAL.lock().unwrap_or_else(|poisoned|poisoned.into_inner()).as_ref().is_some_and(|(reason,_,_)|reason_is_stale_binary_contract(reason))
+}
+
+/// 🩹 Whether the checkout's capacity policy fits this binary: `false` when its schema changed the ledger contract (`x-contract`) this binary was compiled with or the policy is unreadable, which an install of the matching repo cures; the reason stays recorded for the refusal that follows.
+pub fn policy_admitted(root:&Path)->bool{
+    let admitted=checkout::of(root).is_some();
+    if !admitted{let _:Option<()>=deny_stale_binary_contract("contractChanged",root,"capacity policy");}
+    admitted
 }
 
 /// 🧹 Forgets any unread refusal so a stale reason cannot leak into the next admission.
@@ -162,11 +168,11 @@ fn newer_format_row(directory:&Path,protocol:&Value)->Option<u64>{
 }
 
 /// 🧰 Selects the current checkout policy and its recognized physical tool gate before launching anything; a refusal leaves its reason for [`take_refusal`].
-pub fn tool_admission(root:&Path,operation:&str,kind:&str,language:&str,cargo:Option<&[String]>,bounded:bool)->Option<ToolAdmission>{
+pub fn tool_admission(root:&Path,operation:&str,kind:&str,language:&str,cargo:Option<&[String]>)->Option<ToolAdmission>{
     if !cfg!(any(target_os="linux",target_os="macos",windows)) || !matches!(language,"en"|"de"){return deny("unsupportedHost",root,format!("{}/{language}",std::env::consts::OS));}
     let env=|name:&str|std::env::var(name).ok();
     let directory=host_capacity::directory(&env).or_else(||deny("noDirectory",root,"machine capacity directory"))?;
-    let host=checkout::served(root).or_else(||deny_stale_binary_contract("contractChanged",root,"capacity policy"))?;
+    let host=checkout::of(root).or_else(||deny_stale_binary_contract("contractChanged",root,"capacity policy"))?;
     let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting=|key:&str|protocol[key].as_str().and_then(&env);
     let inherited=setting("grantEnvironment").filter(|id|!id.is_empty());
@@ -197,7 +203,7 @@ pub fn tool_admission(root:&Path,operation:&str,kind:&str,language:&str,cargo:Op
         None=>None,
     };
     let retry=cargo.map(|arguments|Retry{total,priority:priority.clone(),arguments:arguments.to_vec()});
-    Some(ToolAdmission{directory,gate,request,cargo_history,inherited,carried,plan,german:language=="de",retry,bounded})
+    Some(ToolAdmission{directory,gate,request,cargo_history,inherited,carried,plan,german:language=="de",retry})
 }
 
 /// 🪢 The jobs and memory a nested tool may use under an unversioned grant: the plan its holder carried when it names this grant, else the grant row itself.
@@ -242,7 +248,7 @@ impl ToolAdmission{
             None=>{
                 let launch=match (cargo,self.cargo_history.clone()) {
                     (Some(arguments),Some((base,lineage)))=>Launch::Cargo{command,arguments,base,lineage},
-                    (None,None)=>Launch::Tool(command,self.bounded),
+                    (None,None)=>Launch::Tool(command),
                     _=>return 2,
                 };
                 let again=match &launch{Launch::Cargo{command,arguments,..}=>Some((copy_command(command),arguments.clone())),_=>None};
@@ -368,7 +374,7 @@ fn run(args:&[OsString])->Result<i32,String>{
     if parent!=session_store::parent_process_id(){return Err("Scheduler owner changed".into());}
     let start=version::start_directory(&env).map_err(|e|e.to_string())?;
     let root=version::required_root(&start).map_err(|e|e.to_string())?;
-    let host=checkout::served(root).ok_or("capacity contract changed")?;
+    let host=checkout::of(root).ok_or("capacity contract changed")?;
     let gate=GatePolicy::from_document(host.as_ref().clone()).map_err(|e|format!("{e:?}"))?;
     let cwd=std::env::current_dir().map_err(|e|e.to_string())?;
     let priority=std::env::var_os(Policy::priority_environment());
@@ -411,20 +417,15 @@ fn run(args:&[OsString])->Result<i32,String>{
 
 pub(super) enum Launch<'a>{
     Scheduled{session:&'a Session,job:Option<&'a str>},
-    Tool(std::process::Command,bool),
+    Tool(std::process::Command),
     Cargo{command:std::process::Command,arguments:request::cargo::CargoChild,base:request::Request,lineage:Vec<String>},
     Capture{observe:Box<dyn FnOnce(&admission::CommandScope<'_>)->i32+'a>,history:Option<(request::Request,Vec<String>)>,session:Option<&'a Session>,parent:Option<&'a semio_framework_capacity_ledger::BorrowedAdmission>},
 }
 
-/// ⏱️ How long a fixed small operation (a query or a formatter run) may queue for machine capacity when its caller opted in (`repo tools exec --light`, a probe that must stay quick): it is reported while it waits and refused afterwards, never held indefinitely; `None` for every other operation, which queues as long as the host needs. A caller that did not opt in (`bounded` false) waits like the build it belongs to.
+/// ⏱️ How long a fixed small operation (a version query or a formatter run) may queue for machine capacity: it is reported while it waits and refused afterwards, never held indefinitely; `None` for every other operation, which queues as long as the host needs.
 pub(super) fn bounded_wait(operation:&str)->Option<std::time::Duration>{
     SCHEMA["definitions"]["Protocol"]["const"]["boundedWaitOperations"].as_array()?.iter().any(|name|name==operation)
         .then(||std::time::Duration::from_millis(number("boundedWaitMilliseconds")))
-}
-
-/// ⏱️ The bound of one launch: a tool launch of a `--light` caller (it asked for a quick probe) queues for the bound of its operation; every other launch (a heavy or a scheduled run, a Cargo build, `repo test-rust` and the other commands) waits like the build it belongs to.
-pub(super) fn queue_bound(launch:&Launch<'_>,operation:&str)->Option<std::time::Duration>{
-    match launch{Launch::Tool(_,true)=>bounded_wait(operation),_=>None}
 }
 
 /// 🚫 The bilingual refusal of a bounded operation whose capacity wait ended without a grant.
@@ -436,7 +437,7 @@ fn bounded_wait_text(operation:&str,limit:std::time::Duration,de:bool)->String{
 
 pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy,de:bool,launch:Launch<'_>,
     stopped:&(dyn Fn()->bool+Sync),started:&dyn Fn()->io::Result<()>)->Result<i32,String>{
-    let bound=queue_bound(&launch,&prepared.request.operation);
+    let bound=if matches!(launch,Launch::Tool(_)){bounded_wait(&prepared.request.operation)}else{None};
     let env=|name:&str|std::env::var(name).ok();
     let monitor=gate.monitor().map_err(|e|format!("{e:?}"))?;
     let probe_interrupted=std::sync::atomic::AtomicBool::new(false);
@@ -469,7 +470,7 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
     };
     let relay=|row:&str|eprint!("{row}");
     let wait_relay=WaitRelay::open(&env,&relay);
-    let session=match &launch{Launch::Scheduled{session,..}=>Some(*session),Launch::Capture{session,..}=>*session,Launch::Tool(..)|Launch::Cargo{..}=>None};
+    let session=match &launch{Launch::Scheduled{session,..}=>Some(*session),Launch::Capture{session,..}=>*session,Launch::Tool(_)|Launch::Cargo{..}=>None};
     let mut granted=match profile::phase("capacity.native.admission",None,||{
         let ports=Ports{session,sample:&mut sample,holder:&admission::observe_holder,now:&session_store::now,
             warden:&||Ok(host_capacity::warden_state(directory,session_store::now())),cancelled:&cancelled,progress:&mut progress,deadline:bound.map(|limit|std::time::Instant::now()+limit)};
@@ -504,7 +505,7 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
             granted.cargo_history(lineage,&base);
             command
         }
-        Launch::Tool(command,_)=>{
+        Launch::Tool(command)=>{
             return granted.run_with_start(command,&monitor,&admission::observe_holder,&stop,started).map_err(|error|format!("{error:?}"));
         }
         Launch::Capture{observe,history,..}=>{
@@ -543,7 +544,7 @@ fn run_capacity_worker(runtime: &dyn Runtime, args: &[OsString], graph: bool) ->
     let directory = host_capacity::directory(&env).ok_or("missing capacity directory")?;
     let protocol = &host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting = |key: &str| protocol[key].as_str().and_then(&env).filter(|s| !s.is_empty());
-    let host=checkout::served(root);
+    let host=checkout::of(root);
     if host.is_none()&&!graph&&checkout::definitive_mismatch(root){
         eprintln!("Capacity growth / Kapazitätserweiterung: capacity contract changed");
         return Ok(semio_framework_capacity_ledger::growth_protocol::contract_mismatch_exit());
@@ -635,10 +636,6 @@ fn only_fixed_small_operations_queue_with_a_bound_and_name_it_in_both_languages(
     for row in law["cases"].as_array().unwrap() {
         let operation = row["operation"].as_str().unwrap();
         assert_eq!(bounded_wait(operation), row["bounded"].as_bool().unwrap().then_some(limit), "{operation}");
-        for light in [true, false] {
-            let launch = Launch::Tool(std::process::Command::new("tool"), light);
-            assert_eq!(queue_bound(&launch, operation), (row["bounded"] == true && light).then_some(limit), "{operation} light={light}: only a caller that opted in is bounded");
-        }
         if row["bounded"] == true {
             for language in ["en", "de"] { assert_eq!(bounded_wait_text(operation, limit, language == "de"), row[language].as_str().unwrap()); }
         }
@@ -694,23 +691,15 @@ fn the_innermost_refusal_wins_and_a_cleared_record_cannot_leak() {
 
 #[cfg(test)]
 #[test]
-fn a_stale_binary_contract_reason_carries_its_marker_in_the_refusal_text() {
+fn an_unfit_policy_is_not_admitted_and_names_its_contract_reason() {
     clear_refusal();
     let root=std::env::temp_dir().join(format!("semio-capacity-unfit-{}",std::process::id()));
-    let _:Option<()>=deny_stale_binary_contract("contractChanged",&root,"capacity policy");
+    let _=std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    assert!(!policy_admitted(&root));
     assert!(refusal_is_stale_binary_contract());
     let text=take_refusal().expect("a recorded refusal");
     assert!(text.contains("x-contract")&&text.ends_with(&format!("[{}]",stale_binary_contract_marker())));
-}
-
-#[cfg(test)]
-#[test]
-fn a_root_whose_contract_this_binary_does_not_read_is_served_with_the_embedded_policy() {
-    let root=std::env::temp_dir().join(format!("semio-capacity-served-{}",std::process::id()));
-    let _=std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).unwrap();
-    assert!(checkout::stale(&root));
-    assert!(std::sync::Arc::ptr_eq(&checkout::served(&root).unwrap(),&checkout::embedded()));
     let _=std::fs::remove_dir_all(&root);
 }
 

@@ -1,0 +1,10 @@
+{
+  "owners": ["o1", "o2", "o3"],
+  "cases": [
+    {"name": "both holders land", "holders": ["ok", "ok"]},
+    {"name": "a failing checkpoint never keeps the vouch from landing", "holders": ["fail", "ok"]},
+    {"name": "a failing vouch never keeps the checkpoint from landing", "holders": ["ok", "fail"]},
+    {"name": "absent holders are skipped", "holders": ["absent", "ok", "absent"]},
+    {"name": "nothing lands when every holder fails", "holders": ["fail", "fail"]}
+  ]
+}

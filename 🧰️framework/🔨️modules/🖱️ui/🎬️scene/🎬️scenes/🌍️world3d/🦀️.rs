@@ -223,7 +223,9 @@ impl SceneDoc for World3dScene {
         let mut refs = Vec::new();
         for lane in World3dSceneLane::ALL {
             let Some(payload) = lane.take(&mut spine) else { continue };
-            refs.push(SceneLaneRef { lane: lane.name().to_string(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) });
+            if !lane.overlay() {
+                refs.push(SceneLaneRef { lane: lane.name().to_string(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) });
+            }
             lanes.push(SceneLanePayload { key: lane.body_key(), payload });
         }
         spine.lanes = refs;
@@ -233,6 +235,10 @@ impl SceneDoc for World3dScene {
     fn merge_lane(&mut self, key: &str, payload: String) -> bool {
         let Some(lane) = World3dSceneLane::from_body_key(key) else { return false };
         lane.put(self, payload)
+    }
+
+    fn overlay_lane(key: &str) -> bool {
+        World3dSceneLane::from_body_key(key).is_some_and(World3dSceneLane::overlay)
     }
 }
 
@@ -501,6 +507,9 @@ pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 25] = [
 /// — while an absent optional lane publishes no carrier at all.
 pub const WORLD3D_SCENE_LANE_OPTIONAL: [bool; 25] = [false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
+/// 🫧️ Whether each lane is an OVERLAY lane (`true`): ephemeral local state with no spine manifest entry, carried as a self-describing [`semio_ui_scene_doc::scene_overlay_wire`] text. Only the selection is.
+pub const WORLD3D_SCENE_LANE_OVERLAY: [bool; 25] = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
+
 impl World3dSceneLane {
     pub const ALL: [Self; 25] = [
         Self::Meshes,
@@ -548,6 +557,11 @@ impl World3dSceneLane {
     /// ❔️ See [`WORLD3D_SCENE_LANE_OPTIONAL`].
     pub fn optional(self) -> bool {
         WORLD3D_SCENE_LANE_OPTIONAL[self as usize]
+    }
+
+    /// 🫧️ See [`WORLD3D_SCENE_LANE_OVERLAY`].
+    pub fn overlay(self) -> bool {
+        WORLD3D_SCENE_LANE_OVERLAY[self as usize]
     }
 
     /// 🔎️ Resolves a carrier root key back to the lane it carries, `None` for every other node key.

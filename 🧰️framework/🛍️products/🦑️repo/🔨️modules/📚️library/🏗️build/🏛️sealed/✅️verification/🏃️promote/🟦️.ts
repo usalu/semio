@@ -1,11 +1,9 @@
 import{appendFileSync}from"node:fs";
 import{join}from"node:path";
-import{availableParallelism}from"node:os";
-import{hostAvailableOrFreeBytesV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import{capturedLoaderArgumentsV1}from"../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
 import{acquirePartitionGroupV1,partitionGroupDigestV1,partitionUnusableV1,partitionUsableV1,partitionGroupV1,pinPartitionCandidateV1,releasePartitionPinV1,type PartitionGroupV1}from"../../🔀️partition/📌️retention/🟦️.ts";
-import{leaseGroupPointerV1,rebuildSealedReceiptV1,restoreSealedPointerV1,type SealedResolutionV1}from"../../📤️promotion/🟦️.ts";
+import{restoreSealedPointerV1,type SealedResolutionV1}from"../../📤️promotion/🟦️.ts";
 import{createNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{runSealedDoorV1,type SealedDoorNotStartedV1}from"../../🚦️trampoline/🚀️launch/🟦️.ts";
 import{readSealedLoaderV1,readSealedPointerV1,sealedEntryOfV1,sealedErrorTextV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../../🟦️.ts";
@@ -14,7 +12,7 @@ import{sealedCommitFailureOfV1,sealedRestageableV1,sealedCommitVerdictV1,sealedN
 /** 🔌️ What a verified promotion needs from its environment; a test replaces any of it. */
 export interface VerifiedPromotionDepsV1{
  readonly root:string;readonly door:string;readonly kernels:readonly string[];readonly argv:readonly string[];readonly environment:NodeJS.ProcessEnv;readonly say:(text:string)=>void;
- readonly policy?:SealedPolicyV1;readonly now?:()=>number;readonly parallel?:number;
+ readonly policy?:SealedPolicyV1;readonly now?:()=>number;
  readonly stage:(entry:string,generation:NxAuthorizerReadSessionV1)=>Promise<SealedResolutionV1|Readonly<{status:string;pointer:Readonly<{digest:string}>}>>;
  readonly commit:(entry:string,staged:SealedResolutionV1,tested:Readonly<Record<string,unknown>>|null)=>Promise<SealedResolutionV1>;
  readonly discard:(entry:string,staged:SealedResolutionV1)=>unknown;
@@ -23,8 +21,6 @@ export interface VerifiedPromotionDepsV1{
 
 const outcomeOfV1=(status:string):SealedStageOutcomeV1=>status==="staged"?"staged":status==="blocked"||status==="unstable"?status:status==="load-timeout"?"load-timeout":status==="busy"||status==="no-lock"?"lock-timeout":"current";
 
-/** ⚡️ How many entries are staged at once: the policy cap, a quarter of the cores and one per GiB of free memory, at least one. */
-export const stageParallelV1=(policy:SealedPolicyV1,cores=availableParallelism(),free=1<<40):number=>Math.max(1,Math.min(policy.promotion.verify.stageParallel,Math.floor(cores/4),Math.floor(free/1073741824)));
 /** 🏃️ Runs the start that asked for a verified promotion against the candidate group: the sealed door of the candidate (started by the one shared launcher), the candidate group pinned for it when there is one, and nested starts in `sealed` mode (a nested start must never promote). The status of the child; `undefined` when it could not start or did not end in time. */
 export function runCandidateDoorV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1,candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string}>):Promise<number|SealedNotRunV1>{
  const loader=readSealedLoaderV1(candidate.store,candidate.pointer);
@@ -44,25 +40,13 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
  const pointerOf=(entry:string):SealedPointerV1|undefined=>staged.get(entry)?.pointer??readSealedPointerV1(store(entry));
  const generation=createNxAuthorizerReadSessionV1();
  let exitCode:number|null=null,ran=false,milliseconds=0,candidate:PartitionGroupV1|undefined,pin:string|undefined,ready=false,notRun:SealedNotRunV1|undefined;
- const results:({status:string;result?:SealedResolutionV1;error?:unknown}|undefined)[]=entries.map(()=>undefined);let next=0,stopped=false;
- await Promise.all(Array.from({length:Math.min(entries.length,deps.parallel??stageParallelV1(policy))},async()=>{
-  while(!stopped&&next<entries.length){
-   const index=next++,entry=entries[index]!;
-   try{const result=await deps.stage(entry,generation);results[index]={status:result.status,result:result as SealedResolutionV1};if(outcomeOfV1(result.status)==="blocked")stopped=true;}
-   catch(error){results[index]={status:"blocked",error};stopped=true;}
-  }
- }));
- for(const [index,row] of results.entries()){
-  if(row===undefined)break;const entry=entries[index]!;
-  if(row.error!==undefined){deps.say(sealedErrorTextV1(row.error,languages)+"\n");outcomes.push("blocked");statuses.set(entry,"blocked");break;}
-  statuses.set(entry,row.status);outcomes.push(outcomeOfV1(row.status));if(row.status==="staged")staged.set(entry,row.result!);
+ for(const entry of entries){
+  try{const result=await deps.stage(entry,generation);statuses.set(entry,result.status);outcomes.push(outcomeOfV1(result.status));if(result.status==="staged")staged.set(entry,result as SealedResolutionV1);}
+  catch(error){deps.say(sealedErrorTextV1(error,languages)+"\n");outcomes.push("blocked");statuses.set(entry,"blocked");break;}
  }
- for(const [index,row] of results.entries())if(row?.status==="staged"&&row.result!==undefined&&!staged.has(entries[index]!)){try{await deps.discard(entries[index]!,row.result);}catch{}}
  const refused=outcomes.some(value=>value==="blocked"||value==="unstable"||value==="lock-timeout"||value==="load-timeout");
  let door:SealedPointerV1|undefined;
- const leases=new Map<string,()=>void>();
- const secure=(path:string,pointer:SealedPointerV1|undefined)=>{if(pointer===undefined||staged.has(path))return;const key=path+"@"+pointer.digest;if(!leases.has(key))leases.set(key,leaseGroupPointerV1(store(path),pointer,now()));rebuildSealedReceiptV1(store(path),pointer,now());};
- const assemble=()=>{for(const path of entries)secure(path,pointerOf(path));door=refused?undefined:pointerOf(deps.door);const kernels=refused?[]:deps.kernels.map(pointerOf);ready=false;candidate=undefined;if(door!==undefined&&kernels.every(Boolean)){ready=true;if(kernels.length>0)candidate=partitionGroupV1(door,kernels as SealedPointerV1[]);}};
+ const assemble=()=>{door=refused?undefined:pointerOf(deps.door);const kernels=refused?[]:deps.kernels.map(pointerOf);ready=false;candidate=undefined;if(door!==undefined&&kernels.every(Boolean)){ready=true;if(kernels.length>0)candidate=partitionGroupV1(door,kernels as SealedPointerV1[]);}};
  assemble();
  for(let repairs=0;;repairs++){
   if(!ready||candidate===undefined)break;
@@ -88,7 +72,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
   try{appendFileSync(join(store(deps.door).directory,"verifications.jsonl"),JSON.stringify(line)+"\n");}catch{}
   return line;
  };
- const releasePin=()=>{if(pin!==undefined)try{releasePartitionPinV1(deps.root,pin,policy);}catch{}for(const release of leases.values())try{release();}catch{}leases.clear();};
+ const releasePin=()=>{if(pin!==undefined)try{releasePartitionPinV1(deps.root,pin,policy);}catch{}};
  const doorDigest=(deps.door&&pointerOf(deps.door)?.digest)||"";
  if(verdict.action==="rollback"){
   releasePin();await discardAll();record(doorDigest,"rollback",verdict.reason);
@@ -110,7 +94,6 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
   const committedGroup=()=>{const head=readSealedPointerV1(store(deps.door)),tail=deps.kernels.map(entry=>readSealedPointerV1(store(entry)));return head!==undefined&&tail.every(Boolean)?partitionGroupV1(head,tail as SealedPointerV1[]):undefined;};
   let group=committedGroup();
   for(let repairs=0;group!==undefined;repairs++){
-   for(const path of entries)secure(path,readSealedPointerV1(store(path)));
    const unusable=partitionUnusableV1(deps.root,group,policy);if(unusable===undefined||repairs>=policy.promotion.verify.restageAttempts||!(sealedRestageableV1(unusable.kind)||unusable.kind==="trees-incoherent")||!entries.includes(unusable.entry))break;
    const target=unusable.kind==="trees-incoherent"&&repairs%2===1?deps.door:unusable.entry;
    try{

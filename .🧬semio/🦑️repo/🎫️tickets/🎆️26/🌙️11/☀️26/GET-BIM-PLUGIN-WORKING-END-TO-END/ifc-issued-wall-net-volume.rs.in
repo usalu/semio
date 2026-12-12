@@ -1,0 +1,78 @@
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct WallVolumeSource {
+    lease: (usize, u16, u64),
+    operation: semio_framework_job::OperationId,
+    generation: semio_framework_job::Generation,
+    parent: usize,
+    revision: [u8; 32],
+}
+
+fn wall_volume_source(
+    read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+    revision: [u8; 32],
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> Result<WallVolumeSource, semio_os_kernel::InferenceWorkFailure> {
+    use semio_framework_value::ValueError;
+    if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+    let generation = cx.generation();
+    if !read.commit_authority_matches(generation.0, revision) {
+        return Err(ValueError::invariant("original wall volume revision changed").into());
+    }
+    Ok(WallVolumeSource {
+        lease: read.lease_identity().ok_or_else(|| ValueError::invariant("original wall volume requires an issued read"))?,
+        operation: cx.operation(),
+        generation,
+        parent: cx.original_source_parent()?.source_identity()?,
+        revision,
+    })
+}
+
+/// 🎟️ Computes net volume from one issued wall and its authored layers under a retained Original source.
+pub struct OriginalWallNetVolume {
+    source: WallVolumeSource,
+    ordinal: usize,
+    volume: WallNetVolume,
+}
+
+impl OriginalWallNetVolume {
+    /// 📥️ Receives the source-funded shape, whole-wall geometry and union of its valid cuts.
+    pub fn new(
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        revision: [u8; 32],
+        ordinal: usize,
+        shapes: &OriginalWallShapes,
+        gross_volume: f64,
+        layer_height: f64,
+        cut_area: f64,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<Self>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        let source = wall_volume_source(read, revision, cx)?;
+        let shape = shapes.get(read, ordinal).flatten().ok_or_else(|| ValueError::invariant("original wall volume shape not published"))?;
+        if !cx.charge_retained_item(Self::retirement_demand().copy_bytes, 0, 0)? { return Ok(None); }
+        let section = WallVolumeSection::from_shape(&shape);
+        Ok(Some(Self { source, ordinal, volume: WallNetVolume::new(section, gross_volume, shape.thickness, layer_height, cut_area) }))
+    }
+
+    /// ⏱️ Revalidates the original read and advances at most one layer.
+    pub fn step(
+        &mut self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<f64>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if wall_volume_source(read, self.source.revision, cx)? != self.source {
+            return Err(ValueError::invariant("original wall volume source changed").into());
+        }
+        let snapshot = read.try_get().ok_or_else(|| ValueError::invariant("original wall volume read retired"))?;
+        let (_, wall) = snapshot.walls.get_index(self.ordinal).ok_or_else(|| ValueError::invariant("original wall volume ordinal missing"))?;
+        let layers = snapshot.wall_types.get(&wall.wall_type).map_or(&[] as &[Layer], |kind| kind.layers.as_slice());
+        Ok(self.volume.step(wall, layers, || cx.charge_work_unit()))
+    }
+
+    /// ♻️ Quotes removal of the fixed cursor slot before the issued source is closed.
+    pub fn retirement_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Self>>(), depth: 1, ..Default::default() }
+    }
+}

@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
-import {confirmDeleteBreakerV1,coverDeletesV1,coverRevertsV1,DELETE_BREAKER_POLICY_V1,DELETE_SHARE_RULE_V1,DELETE_TRASH_RETENTION_MILLISECONDS_V1,DELETE_VACANT_RULE_V1,deleteVacantV1,deleteConfirmPathV1,deleteFindingV1,expandDeleteItemsV1,freshDeleteBreakerV1,judgeDeletesV1,takeDeleteConfirmV1,writeDeleteConfirmV1,type DeleteBreakerPolicyV1,type DeleteIntentV1,type DeleteLatchV1,type DeleteShareRowV1,type DeleteShareRuleV1} from "../🟦️.ts";
+import {confirmDeleteBreakerV1,coverDeletesV1,DELETE_BREAKER_POLICY_V1,DELETE_SHARE_RULE_V1,DELETE_TRASH_RETENTION_MILLISECONDS_V1,DELETE_VACANT_RULE_V1,deleteVacantV1,deleteConfirmPathV1,deleteFindingV1,expandDeleteItemsV1,freshDeleteBreakerV1,judgeDeletesV1,takeDeleteConfirmV1,writeDeleteConfirmV1,type DeleteBreakerPolicyV1,type DeleteIntentV1,type DeleteLatchV1,type DeleteShareRowV1,type DeleteShareRuleV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -58,13 +58,13 @@ test("every share case of the shared fixture trips or passes as in Rust, the win
 
 test("every intent case of the shared fixture covers what its prefix, origin, expiry and budget allow",()=>{
  for(const row of fixture.intentCases){
-  const used=new Map<string,number>(),cover=((row as {cover?:string}).cover==="revert"?coverRevertsV1:coverDeletesV1)(row.intents as DeleteIntentV1[],row.origin,row.nowMs,row.paths,used);
+  const used=new Map<string,number>(),cover=coverDeletesV1(row.intents as DeleteIntentV1[],row.origin,row.nowMs,row.paths,used);
   expect<unknown>(cover,row.name).toEqual({covered:row.covered,uncovered:row.uncovered,remaining:row.remaining});
  }
 });
 
 test("every vacant case of the shared fixture names the unmounted volume and the wiped directory a local fault",()=>{
- for(const row of fixture.vacantCases)expect(deleteVacantV1({rootPresent:row.rootPresent,rootEmpty:(row as {rootEmpty?:boolean}).rootEmpty===true,tracked:row.tracked,deleting:row.deleting}),row.name).toBe(row.vacant);
+ for(const row of fixture.vacantCases)expect(deleteVacantV1({rootPresent:row.rootPresent,tracked:row.tracked,deleting:row.deleting}),row.name).toBe(row.vacant);
 });
 
 test("the declared thresholds leave a refactor with a declared intent alone: a thousand file rename is admitted by its intent where the rate rule alone would pause it",()=>{

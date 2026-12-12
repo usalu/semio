@@ -1,0 +1,66 @@
+{
+  "cut": "84f2c8c39e3f",
+  "cases": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs",
+      "type": "SnapshotLimits",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs",
+      "type": "SnapshotGrant",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs",
+      "type": "SnapshotInput",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs",
+      "type": "SnapshotRejection",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🪶️sqlite/🦀️.rs",
+      "type": "SnapshotEncoding",
+      "added": "rename_all=\"lowercase\""
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/🦀️.rs",
+      "type": "GuestRelayRootPolicy",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/🦀️.rs",
+      "type": "GuestRelayDriverPolicy",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs",
+      "type": "GuestRelayOperationCaps",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs",
+      "type": "GuestRelayOperationRequest",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs",
+      "type": "GuestRelayOperationReserve",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs",
+      "type": "GuestRelayOperationTransit",
+      "added": "deny_unknown_fields"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs",
+      "type": "GuestRelayOperationInfrastructure",
+      "added": "deny_unknown_fields"
+    }
+  ],
+  "patchSha256": "a3221225a5064eaad8ed553f47400db22f8456c833c6b5b931690f88df12d3e3"
+}

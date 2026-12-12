@@ -1,0 +1,36 @@
+# BIM progress and development speed
+
+December 9, 2026 at 7:38 p.m. Pacific. The end-to-end goal is active.
+
+## Verified and remaining
+
+| Route | Current evidence | Remaining acceptance |
+| --- | --- | --- |
+| Native Stdio composition | Six tests passed. The IFC round trip exercised three official IFC4 samples. The registration tests passed for the declared editor and viewer surfaces. An independent verifier checked eleven compiler input checksums against the retained source cut. | Replay both test files through the installed registered repo worker. |
+| Registered repo worker | The actual Rust worker manifest-selection regression passed at 7:38 p.m. The shared vectors had already passed separate JSON-schema and SQLite checks. | Identify the installed executable containing the fix, then execute both registered test-file routes. |
+| Native House | The retained source receipt and all 29 repaired inputs verified. At 7:38 p.m. the live build had emitted 351 Cargo artifacts from that cut with zero compiler errors. All seven tracked repaired crates had emitted artifacts. | Finish descriptor publication and linking. Open the actual House editor, observe Plan and 3D geometry, then close and reopen 3D and confirm a fresh, stable render census. |
+| React browser | The retained source receipt verified 180,993 files, 319 links, and both exporter source hashes. The browser build has a single managed admission request. | Publish the Wasm and prove the same exporter inputs in the compiler receipt, then run all nine phases. These cover House gbXML, House Viewer, IFC, GLB, SVG, BCF, PDF, Office, and the edited Demo. |
+
+Runs and verification details are in [Stdio evidence](stdio-native-composition-verdict-0330.md), [native GUI checks](native-gui-preflight-00ca.md), [browser provenance](browser-5f47-provenance-preflight.md), and [registered-worker route](stdio-worker-current-preflight.md). Managed observations for this update are `20261210T033858369Z-29506-7fjp9o` and `20261210T033858358Z-29505-jeyf3v`.
+
+## Delivery outlook
+
+The next milestones are a finished native descriptor and the browser build's admission. The current planning estimate remains **one to three hours after both milestones**, assuming the native link and browser Wasm build fit their measured grants and the runtime checks do not expose another defect. The browser is still waiting for memory, so a wall-clock completion time would have weak evidence. The registered replay is independent of browser publication once its installed worker is verified.
+
+Native final linking and the browser compile are the main resource risks. An earlier browser Wasm was 213 MB. The existing browser test harness passed 35 regressions, and independent validators are installed. Actual runtime acceptance still has to exercise exports, edited data, and window reopen behavior.
+
+## Problems fixed and current safeguards
+
+- Closed-record schema and Rust mismatches blocked previous native descriptor attempts. The repaired diagnostic, replication IDs, retained actor turns, scene-plane records, manifest arguments, tool-run records, and SPR records have compiled on the current native cut. The descriptor itself is still building.
+- Placing the combined IFC Rust facade at a taxonomy root caused the cold estimator to scan 648 Rust files and 85,966 lines. Moving the 1,067-byte facade into its owning package reduced the independently calculated reservation from 4,054 MiB to 616 MiB. The actual rerun compiled the moved facade, needed no additional grant for that unit, and passed the six Stdio tests. These figures describe reservations. The facade's measured peak RSS is unavailable.
+- The registered test worker rejected the catalogue's package-local Cargo manifest selection. The canonical relative-path contract and worker parser now agree, and the actual focused Rust test passed.
+- The Mac incident had about 23.5 GiB combined process-tree RSS across 388 descendants on a 16 GiB host, around 13.4 GiB swap, and Claude Code was paused. RSS includes shared pages and is not the physical footprint. RAM admission now leaves a 3,276 MiB floor. At 7:38 p.m., pressure was normal, swap use was about 1.2 GiB and sampled swap-out was zero. The scheduler showed 724 MiB headroom, below the browser's 2,048 MiB request, and the volume reported 23 GiB available. The host can have free CPU while memory admission binds. Active parallel work consists of the native compile, independent browser preparation, and installed-worker provenance audit. The build remains local while fleet placement is unverified.
+- A later accounting experiment reproduced an old process observation being reused after the owning generation changed. The TypeScript regression passed on the staged fix. Native accounting changes and disk-monitor readiness guardrails are staged, with native regression and safe deployment still open. The live disk controller had no healthy status receipt in this sample. See [memory accounting](native-observation-generation-execution.md) and [disk handover](warden-disk-readiness-handshake.md).
+
+## Long-term priorities
+
+1. **Make resource admission and handover trustworthy across the fleet.** Bind each observation to a process identity and generation. Require a live authenticated sample before replacing RAM or disk monitors. Route compile and link work by OS, architecture, toolchain, observed peak memory, and disk budget. Expose eligible machines, why a job is waiting, and where it ran in one status response. Verify with a controlled mixed-workload test whose acceptance criteria include sustained interactive responsiveness, bounded swap-out, and cancellation that leaves no owned processes.
+2. **Move wire contract failures ahead of integration builds.** Generate cross-language vectors from the framework schema and use independent validation for accepted fields, rejected fields, defaults, and exact enum and identifier encodings. Run those checks against affected owners before starting a full descriptor build. Track elapsed time from a wire-contract edit to its first diagnostic.
+3. **Make source capture incremental and target-specific.** Derive complete inputs from the build graph, including generators and build scripts, and reuse unchanged content-addressed chunks. Preserve independently verifiable manifests. The last native capture took 67 seconds for 178,230 files. Measure cold and warm capture time, bytes hashed and copied, and cache reuse across matching hosts.
+4. **Reduce the largest compile units and the browser payload.** Split generated IFC definitions by domain and load standards on demand. Bind scheduling estimates to package ownership and feed them measured peaks, with separate reservations for linking. The earlier Wasm was about 92% executable code, so measure unit peak RSS, transferred bytes, and browser startup after structural changes.
+5. **Make acceptance a resumable repo operation.** Give the Stdio replay, browser scenarios, and native visual checks one orchestrated entry point with per-gate source and compiler receipts, checkpoints, and cancellation. Resume after an edit at the first affected gate. Tie browser service lifetime to its test consumer so an idle server releases its grant. Measure how long a new agent needs to reach and reproduce the first failure.

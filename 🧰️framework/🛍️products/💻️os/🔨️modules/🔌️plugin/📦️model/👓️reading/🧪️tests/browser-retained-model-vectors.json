@@ -1,0 +1,43 @@
+[
+  {
+    "name": "valid",
+    "mutation": "none",
+    "allowed": true
+  },
+  {
+    "name": "selection",
+    "mutation": "plan",
+    "allowed": false
+  },
+  {
+    "name": "package",
+    "mutation": "package",
+    "allowed": false
+  },
+  {
+    "name": "sources",
+    "mutation": "sources",
+    "allowed": false
+  },
+  {
+    "name": "source-bytes",
+    "mutation": "provenance",
+    "allowed": false
+  },
+  {
+    "name": "retired",
+    "mutation": "recheck",
+    "allowed": false
+  },
+  {
+    "name": "foreign-caller",
+    "mutation": "caller",
+    "allowed": false
+  },
+  {
+    "name": "foreign-control",
+    "mutation": "control",
+    "allowed": false
+  }
+]
+

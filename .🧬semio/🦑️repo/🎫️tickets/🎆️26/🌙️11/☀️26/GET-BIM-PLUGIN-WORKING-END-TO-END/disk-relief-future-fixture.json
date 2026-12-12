@@ -1,0 +1,25 @@
+{
+  "staleMs": 30000,
+  "cases": [
+    {
+      "id": "current",
+      "offsetMs": 0,
+      "expected": true
+    },
+    {
+      "id": "recent",
+      "offsetMs": -1000,
+      "expected": true
+    },
+    {
+      "id": "stale",
+      "offsetMs": -31000,
+      "expected": false
+    },
+    {
+      "id": "future",
+      "offsetMs": 60000,
+      "expected": false
+    }
+  ]
+}

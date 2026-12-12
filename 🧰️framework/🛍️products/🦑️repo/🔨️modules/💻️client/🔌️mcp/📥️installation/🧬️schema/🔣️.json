@@ -45,6 +45,21 @@
     "Protocol": {
       "const": {
         "version": 1,
+        "unixDirectory": [
+          ".local",
+          "bin"
+        ],
+        "windowsDirectory": [
+          "Semio",
+          "repo"
+        ],
+        "windowsPublicDirectory": "bin",
+        "unixReceiptDirectory": [
+          ".local",
+          "share",
+          "semio",
+          "repo"
+        ],
         "backendName": "repo-build",
         "maximumPathLength": 256,
         "maximumBinaryBytes": 536870912,
@@ -68,25 +83,10 @@
           ".zprofile",
           ".zshrc"
         ],
-        "existingShellProfiles": [
-          ".bash_profile",
-          ".bash_login"
-        ],
+        "existingShellProfiles": [".bash_profile", ".bash_login"],
         "marker": "semio native repo PATH",
-        "toolProbe": [
-          "tools",
-          "exec",
-          "--light",
-          "bun",
-          "--",
-          "-e",
-          "process.stdout.write(process.argv.at(-1))"
-        ],
-        "nativeProbe": [
-          "--language=en",
-          "replica",
-          "--help"
-        ]
+        "toolProbe": ["tools", "exec", "--light", "bun", "--", "-e", "process.stdout.write(process.argv.at(-1))"],
+        "nativeProbe": ["--language=en", "replica", "--help"]
       }
     },
     "LayoutCase": {
@@ -294,13 +294,8 @@
         },
         "backendDigest": {
           "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
+            {"type": "null"},
+            {"type": "string", "pattern": "^[a-f0-9]{64}$"}
           ]
         },
         "executable": {

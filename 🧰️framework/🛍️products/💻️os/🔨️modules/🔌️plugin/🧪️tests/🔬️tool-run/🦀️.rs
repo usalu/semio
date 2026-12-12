@@ -722,7 +722,7 @@ pub async fn toy_app(target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> Toy
 #[doc(hidden)]
 pub async fn set_target(app: &mut ToyApp, target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
     let selection = || ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None };
-    semio_plugin_testing_laws::with_authoring_identity!(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), &mut identity))).expect("toy target config applies");
+    caller.in_original_loan(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), identity))).expect("toy target config applies");
 }
 
 #[doc(hidden)]
@@ -733,12 +733,7 @@ pub fn toy_meta() -> ActionMeta {
 #[doc(hidden)]
 pub async fn tool_run_action(app: &mut ToyApp, action: &str, arguments: Vec<(String, DslValue)>, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
     let mut source=Some(DslValue::Object(arguments));let mut meta=Some(toy_meta());
-    let maintenance=if action=="toolRunAbort"{caller.policy.maintenance}else{caller.context.retained_grant()};
-    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
-        let mut outcome=None;let identity=&mut caller.identity;
-        caller.context.with_retained_loan(maintenance,|same|{outcome=Some(semio_framework_async::poll::resolve_ready(app.handle_action(action,&mut source,&mut meta,identity,same)));Ok(())}).unwrap_or_else(|failure|panic!("{action} maintenance loan: {failure:?}"));
-        if let Some(result)=outcome.unwrap().unwrap_or_else(|fault|panic!("{action} dispatch: {fault:?}")){return result.output}
-    }
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if let Some(result)=app.handle_action(action,&mut source,&mut meta,&mut caller.identity,caller.context).await.unwrap_or_else(|fault|panic!("{action} dispatch: {fault:?}")){return result.output}}
     panic!("{action} did not settle under the original fixture caller")
 }
 

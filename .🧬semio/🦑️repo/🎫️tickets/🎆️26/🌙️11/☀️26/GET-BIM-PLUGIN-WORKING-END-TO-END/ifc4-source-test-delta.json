@@ -1,0 +1,15 @@
+{
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📚️catalog/🧪️tests/🟦️.test.ts",
+  "beforeSha256": "95fe8d385558ef3839e33b95dcd5f19bc842d63868cc84f27a08f1a3b008d47d",
+  "afterSha256": "ed8090ccaf404e2aca55cdc4530643bc08de76a31eefd462c9253544c28b17bc",
+  "changes": [
+    {
+      "old": "import {extractExpressCatalog,extractTypeExpression} from \"../../../../../../../📚️catalog/🛠️extract/🟦️.ts\";",
+      "new": "import {extractExpressCatalog,extractTypeExpression} from \"../../../../../../../📚️catalog/🛠️extract/🟦️.ts\";\nimport {renderRustCatalog} from \"../../../../../../../📚️catalog/🛠️extract/🦀️render.ts\";"
+    },
+    {
+      "old": "assert.deepEqual(encodeCatalogPack(retained),file);",
+      "new": "assert.deepEqual(new Uint8Array(encodeCatalogPack(retained)),file);"
+    }
+  ]
+}

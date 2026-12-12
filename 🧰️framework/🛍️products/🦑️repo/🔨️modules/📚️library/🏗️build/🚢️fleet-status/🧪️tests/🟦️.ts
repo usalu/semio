@@ -399,7 +399,7 @@ const NOW=1_793_000_000_000;
 const alarmOf=(action:"suspend"|"cancel"|"report",text:{en:string;de:string})=>({version:1,atMs:NOW-4000,observed:false,level:"danger",action,reason:"danger",id:"p1",pid:4242,kind:"cargo",owner:"agent-7",megabytes:3100,host:{availableMegabytes:600,guardMegabytes:2048,dangerMegabytes:1024,swapOutMegabytesPerSecond:30,pressure:"critical",headroomMegabytes:null,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048},text});
 const stateOf=(over:Record<string,unknown>={},host:Record<string,unknown>={})=>({version:1,atMs:NOW-5000,pid:77,mode:"enforce",code:"c0de",host:{totalMegabytes:16384,availableMegabytes:7000,swapUsedMegabytes:100,swapOutMegabytesPerSecond:0,compressedMegabytes:900,pressure:"normal",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null,...host},level:"calm",hold:false,guardMegabytes:2048,dangerMegabytes:1024,resumeMegabytes:3072,swapRoomMegabytes:null,headroomMegabytes:null,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048,subjects:{count:2,megabytes:2500,byKind:{cargo:{count:2,megabytes:2500}}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:50},lastAlarms:[],overhead:{tickMillisecondsP50:2,tickMillisecondsP95:4.5,cpuBasisPoints:60,residentMegabytes:41},...over});
 const memoryOf=(origin:string,value:unknown,at=NOW)=>workerMemoryOfV1(origin,value as never,at);
-const workerRow=(origin:string,liveness:"ready"|"working"|"offline"="ready")=>({origin,platform:"macos",liveness,recorded:"running",stage:"tools",stageIndex:1,stageCount:5,attempts:1,recordAgeSeconds:3,heartbeatAgeSeconds:2,refusal:null,fault:null});
+const workerRow=(origin:string,liveness:"ready"|"working"|"offline"="ready")=>({origin,platform:"macos",liveness,recorded:"running",stage:"tools",stageIndex:1,stageCount:5,attempts:1,recordAgeSeconds:3,heartbeatAgeSeconds:2,refusal:null});
 const metricLabelOf=(id:string,language:"en"|"de"="en"):string=>(METRICS_CATALOGUE_V1.find(row=>row.id===id)!.label[language]);
 const memoryFacts=(origins:Record<string,unknown>,local:unknown=null,cancelled:Record<string,number>={}):FleetFactsV1=>({version:1,atMs:NOW,workspace:"/w",sources:[],rates:{windowsSeconds:[900,3600,86400],origins:Object.fromEntries(Object.entries(cancelled).map(([origin,count])=>[origin,{"warden.cancelled":[count,count,count]}]))},workers:{offlineSeconds:600,rows:Object.keys(origins).map(origin=>workerRow(origin))},memory:{local:local as never,origins:origins as never}});
 const ids=(facts:FleetFactsV1,language:FleetLanguageV1="en")=>summarizeFleetV1(facts,language).findings.map(row=>`${row.id}:${row.severity}:${row.subject}`);
@@ -584,7 +584,7 @@ test("a worker row names the mapping grant queue of its graph read, in both lang
   expect(await readWorkerMappingV1(file,now,10,600),"an oversized report says nothing").toBeUndefined();
   writeFileSync(file,"{torn");expect(await readWorkerMappingV1(file,now,262144,600)).toBeUndefined();
   writeFileSync(file,JSON.stringify({sources:{owners:{taken:1,presence:{}}}}));expect(await readWorkerMappingV1(file,now,262144,600),"an older worker code publishes no queue").toBeUndefined();
-  const base=cases[0]!,fact=plain(base.facts) as unknown as FleetFactsV1,row={origin:"g1-m10",platform:"macos",liveness:"working",recorded:"running",stage:"workspace",stageIndex:5,stageCount:5,attempts:3,recordAgeSeconds:2,heartbeatAgeSeconds:1,refusal:null,fault:null,mapping};
+  const base=cases[0]!,fact=plain(base.facts) as unknown as FleetFactsV1,row={origin:"g1-m10",platform:"macos",liveness:"working",recorded:"running",stage:"workspace",stageIndex:5,stageCount:5,attempts:3,recordAgeSeconds:2,heartbeatAgeSeconds:1,refusal:null,mapping};
   const facts={...fact,workers:{offlineSeconds:600,rows:[row,{...row,origin:"g1-m11",mapping:{...mapping,waiting:0,step:null,holderKind:null,holderPid:null,holderCommand:null,holderSeconds:null,queued:null}}]}} as unknown as FleetFactsV1;
   expect(validator("Facts")(facts),JSON.stringify(validator("Facts").errors?.[0])).toBe(true);
   const report=summarizeFleetV1(facts,"en");expect(validator("Report")(report),JSON.stringify(validator("Report").errors?.[0])).toBe(true);
@@ -725,7 +725,7 @@ const crowdedFacts=():FleetFactsV1=>{
  const sources=["leases","capacity","bazel","storage","sealed","generation","scheduler","fleet","workers","memory","cas","offload","rates"].map(id=>id==="storage"?{id,ok:false,milliseconds:5000,error:"no answer within 5 s ".repeat(30)}:{id,ok:true,milliseconds:120}) as FleetFactsV1["sources"];
  const alarm=alarmOf("cancel",{en:"[warden] cancelled remote-unit pid 4242 (bun ".repeat(12),de:"[Wächter] abgebrochen remote-unit pid 4242 (bun ".repeat(12)});
  return {...base,sources,
-  workers:{offlineSeconds:600,rows:CROWD.map((origin,at)=>({...workerRow(origin,at%3===0?"working":"ready"),platform:"macos",stage:"workspace",stageIndex:5,stageCount:5,attempts:at,refusal:at%2===0?refusal:null,fault:null,tree:{reference:"g1-server",files:14,onlyThere:14,onlyHere:0,stale:true,verdict:"diverged"},recent:{hours:12,ok:4,failed:20,stalled:0,timedOut:0,seconds:13949},hostName:{state:"duplicate",label:"mac-mini",others:["g1-m02"]}}))} as never,
+  workers:{offlineSeconds:600,rows:CROWD.map((origin,at)=>({...workerRow(origin,at%3===0?"working":"ready"),platform:"macos",stage:"workspace",stageIndex:5,stageCount:5,attempts:at,refusal:at%2===0?refusal:null,tree:{reference:"g1-server",files:14,onlyThere:14,onlyHere:0,stale:true,verdict:"diverged"},recent:{hours:12,ok:4,failed:20,stalled:0,timedOut:0,seconds:13949},hostName:{state:"duplicate",label:"mac-mini",others:["g1-m02"]}}))} as never,
   memory:{local:null,origins:Object.fromEntries(CROWD.map(origin=>[origin,memoryOf(origin,stateOf({level:"guard",lastAlarms:[alarm],overhead:{tickMillisecondsP95:400,cpuBasisPoints:900,residentMegabytes:111}},{swapUsedMegabytes:6000}))])) as never},
   rates:{windowsSeconds:[900,3600,86400],origins:Object.fromEntries(CROWD.map((origin,at)=>[origin,Object.fromEntries(metrics.map((id,index)=>[id,[at+index+1,(at+index+1)*4,(at+index+1)*96]]))]))},
   fleet:{...base.fleet!,treeCode:"0123456789abcdef",machines:CROWD.map((origin,at)=>({origin,platform:"macos-arm64-0123456789abcdef",pressure:at%4===0?"warn":"normal",load:3.5,cores:8,running:1,queued:0,headroom:at%2===0,ageSeconds:5,worker:at%2===0?"idle":"refusing",offloadedIn:100+at,offloadedOut:200+at,refused:at,cacheHit:1000,cacheMiss:2000,cacheSkipped:30,cacheSkipReasons:{"spool-full":20,"read-only":10},...at%2===0?{}:{why},...at===3?{code:"ffffffffffffffff"}:{}})) as never},
@@ -936,24 +936,5 @@ test("a store that is not mounted fails only the readers that need it, with the 
 test("the cause class of an offline worker is the one of the shared vectors, a published consent-blocked fault counts as consent",()=>{
  const vectors=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🔕️offline-cause.json"),"utf8")) as {rows:{name:string;worker:Record<string,unknown>;memory:Record<string,unknown>|null;cause:string}[]};
  expect(vectors.rows.length).toBeGreaterThanOrEqual(9);
- for(const row of vectors.rows)expect(fleetOfflineCauseV1({...workerRow("g1-m01","offline"),refusal:null,fault:null,...row.worker} as never,row.memory as never),row.name).toBe(row.cause as never);
-});
-
-test("the first error of a worker's failed stage travels in its record, the summary row and both languages of the text, and a worker with it is never healthy",()=>{
- const fault="error: Cannot find module './📦️metadata/🟨️.mjs' from '/w/🔏️revision/🟨️.mjs'",base=plain(cases[0]!.facts) as unknown as FleetFactsV1;
- const row={origin:"g1-m07",platform:"macos",liveness:"ready",recorded:"ready",stage:"repo-mcp",stageIndex:2,stageCount:5,attempts:64,recordAgeSeconds:2,heartbeatAgeSeconds:1,refusal:null,fault};
- const facts={...base,workers:{offlineSeconds:600,rows:[row,{...row,origin:"g1-m08",fault:null}]}} as unknown as FleetFactsV1;
- expect(validateFleetFactsV1(facts)).toEqual([]);
- const detail=summarizeFleetV1(facts,"en");expect(validateFleetReportV1(detail)).toEqual([]);
- expect((detail.workers as {rows:{origin:string;fault:string|null}[]}).rows.map(entry=>entry.fault)).toEqual([fault,null]);
- const summary=summarizeFleetReportV1(detail,20);expect(validateFleetSummaryV1(summary)).toEqual([]);
- const workers=summary.workers as {rows:{origin:string;fault:string|null}[];healthy:string[]};
- expect(workers.rows.map(entry=>[entry.origin,entry.fault])).toEqual([["g1-m07",fault]]);expect(workers.healthy).toEqual(["g1-m08"]);
- const english=formatFleetSummaryV1("en",summary).filter(line=>line.includes("g1-m07")).join("\n");
- expect(english).toContain(`first error: ${fault}`);
- const german=formatFleetSummaryV1("de",summarizeFleetReportV1(summarizeFleetV1(facts,"de"),20)).filter(line=>line.includes("g1-m07")).join("\n");
- expect(german).toContain(`erster Fehler: ${fault}`);
- const long=formatFleetReportV1("en",detail,40).filter(line=>line.includes("g1-m07")).join("\n"),longGerman=formatFleetReportV1("de",summarizeFleetV1(facts,"de"),40).filter(line=>line.includes("g1-m07")).join("\n");
- expect(long).toContain(`, first error: ${fault}`);expect(longGerman).toContain(`, erster Fehler: ${fault}`);
- expect(formatFleetReportV1("en",detail,40).filter(line=>line.includes("g1-m08")).join("\n")).not.toContain("first error");
+ for(const row of vectors.rows)expect(fleetOfflineCauseV1({...workerRow("g1-m01","offline"),refusal:null,...row.worker} as never,row.memory as never),row.name).toBe(row.cause as never);
 });

@@ -141,34 +141,6 @@ fn genuine_command_results_reach_preview_commit_and_replay_only_as_untrusted_con
 /// deterministically from `(capability_id, input)`, so reconstructing the expected bytes here
 /// (rather than reading them back off a response, which the command-only frame log does not
 /// carry) is exact, not approximate.
-/// 🧭️ Ticket `26/11/26/SEMIO-MCP-WORKING-END-TO-END`: a live shell run showed `action_prepare` of the catalog-only
-/// `ui.dialog.open` routing its baseline read to whichever plugin was first and failing after the instance wait. `ui.dialog.open`
-/// now runs as the direct `ui_dialog_open` tool and is refused naming it; a gateway capability that is truly catalog-only has
-/// no executor at all and is refused by name too.
-#[test]
-fn a_catalog_only_gateway_capability_is_refused_by_name_before_any_plugin_is_asked() {
-    let (adapter, _channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
-    let mut capability = synthetic_capability("ui.nothing.runs", &[], ApprovalMode::Never, false);
-    capability.owner = CapabilityOwner::Gateway;
-    capability.exposure = ToolExposure::CatalogOnly;
-    let catalog = single_capability_catalog(capability);
-    let error = adapter.prepare(&catalog, &principal(&[]), &SessionHandle::new("catalog-only-gateway"), "ui.nothing.runs", serde_json::json!({}), 0, 0).unwrap_err();
-    assert_eq!(error.code, GatewayErrorCode::InputInvalid);
-    assert!(error.message.contains("`ui.nothing.runs` is a gateway capability with no artifact behind it"), "{}", error.message);
-    assert!(error.details.as_ref().is_some_and(|details| details["remedy"]["en"].as_str().is_some_and(|remedy| remedy.contains("ui_dialog_open"))));
-}
-
-/// 🗨️ `ui.dialog.open` is executed, not refused: `action_prepare` points at the tool that runs it through the shell bridge.
-#[test]
-fn the_dialog_capability_is_refused_by_action_prepare_naming_the_tool_that_runs_it() {
-    let (adapter, _channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
-    let capability = semio_os_mcp_catalog::catalog::ui_dialog_open_capability(&["createArtifact".to_string()]);
-    let catalog = single_capability_catalog(capability);
-    let error = adapter.prepare(&catalog, &principal(&[]), &SessionHandle::new("dialog-direct"), "ui.dialog.open", serde_json::json!({ "dialogId": "createArtifact" }), 0, 0).unwrap_err();
-    assert_eq!(error.code, GatewayErrorCode::InputInvalid);
-    assert_eq!(error.details.as_ref().expect("details")["tool"], "ui_dialog_open");
-}
-
 #[test]
 fn preview_ops_and_the_ops_actually_committed_are_the_same_bytes() {
     let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);

@@ -74,12 +74,12 @@ pub(super) fn paint_input_node_step(
     let ringed = flags.contains(NodeFlags::PICKER_FOCUS);
     let file_chrome = node.state.file_chrome.filter(|_| input_node.input_kind == "file");
     let date_text = node.state.date_display.as_deref().filter(|_| input_node.input_kind == "date");
-    let published = if let Some(text) = date_text { text } else if let Some(text) = input_node.idle_presentation() { text } else if input_node.value.is_empty() { file_chrome.map(|chrome| chrome.1).unwrap_or_else(|| input_node.placeholder.as_ref().map_or("", Label::as_str)) } else { shown.as_deref().unwrap_or(input_node.value.as_str()) };
+    let published = if let Some(text) = date_text { text } else if input_node.value.is_empty() { file_chrome.map(|chrome| chrome.1).unwrap_or_else(|| input_node.placeholder.as_ref().map_or("", Label::as_str)) } else { shown.as_deref().unwrap_or(input_node.value.as_str()) };
     let view = edit_view(edit, node.state.composition_cursor, published);
     let row = input_refusal_row(node, theme);
     let (frame, swatch, geometry) = input_geometry(input_node, &view.display, file_chrome.map_or("", |chrome| chrome.0), bounds, row, theme);
     let scroll = if geometry.multi { (0.0, node.state.scroll_offset.1) } else if view.editing { (node.state.scroll_offset.0, 0.0) } else { (0.0, 0.0) };
-    let typed_empty = edit.map_or(input_node.idle_presentation().map_or(input_node.value.is_empty(), str::is_empty), |edit| edit.text.is_empty() && edit.composition.as_deref().is_none_or(str::is_empty));
+    let typed_empty = edit.map_or(input_node.value.is_empty(), |edit| edit.text.is_empty() && edit.composition.as_deref().is_none_or(str::is_empty));
     let color = if refused { theme.error } else if typed_empty { theme.text_muted } else { theme.text };
     let advance = |cursor: &mut RetainedNodePaintCursor, phase: u16| {
         cursor.advance(phase);

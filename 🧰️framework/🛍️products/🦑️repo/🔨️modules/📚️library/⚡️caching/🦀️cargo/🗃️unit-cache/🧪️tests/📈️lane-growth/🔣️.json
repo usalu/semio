@@ -6,7 +6,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 20971520000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -24,7 +23,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 2097152000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 27262976000,
         "laneIncrementalBytes": 19922944000,
         "incremental": "off",
@@ -42,7 +40,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 10485760000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "on",
@@ -60,7 +57,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 11534336000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -78,7 +74,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 11533287424,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -96,7 +91,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 5242880000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -114,7 +108,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 0,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -132,7 +125,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 524288000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 10485760000,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -150,7 +142,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 524288000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 5242880000,
         "laneIncrementalBytes": 4194304000,
         "incremental": "off",
@@ -168,7 +159,6 @@
         "volumeBytes": 32212254720,
         "freeBytes": 3145728000,
         "floorBytes": 1048576000,
-        "reservedBytes": 0,
         "laneBytes": 20971520000,
         "laneIncrementalBytes": 15728640000,
         "incremental": "on",
@@ -186,7 +176,6 @@
         "volumeBytes": 68719476736,
         "freeBytes": 12884901888,
         "floorBytes": 2147483648,
-        "reservedBytes": 0,
         "laneBytes": 10737418240,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -204,7 +193,6 @@
         "volumeBytes": 103079215104,
         "freeBytes": 7516192768,
         "floorBytes": 3221225472,
-        "reservedBytes": 0,
         "laneBytes": 0,
         "laneIncrementalBytes": 0,
         "incremental": "off",
@@ -215,60 +203,6 @@
       "growthBytes": 6710886400,
       "dropBytes": 0,
       "shortfallBytes": 2415919104
-    },
-    {
-      "name": "peer reservations of 8 GiB leave a 20 GiB image room for a 10 GiB growth",
-      "input": {
-        "volumeBytes": 34359738368,
-        "freeBytes": 21474836480,
-        "floorBytes": 1073741824,
-        "reservedBytes": 8589934592,
-        "laneBytes": 0,
-        "laneIncrementalBytes": 0,
-        "incremental": "off",
-        "settledBytes": 8589934592,
-        "peakBytes": 21474836480
-      },
-      "verdict": "admit",
-      "growthBytes": 10737418240,
-      "dropBytes": 0,
-      "shortfallBytes": 0
-    },
-    {
-      "name": "peer reservations of 10 GiB leave a 20 GiB image exactly the room above its floor for a 10 GiB growth",
-      "input": {
-        "volumeBytes": 34359738368,
-        "freeBytes": 21474836480,
-        "floorBytes": 1073741824,
-        "reservedBytes": 9663676416,
-        "laneBytes": 0,
-        "laneIncrementalBytes": 0,
-        "incremental": "off",
-        "settledBytes": 8589934592,
-        "peakBytes": 21474836480
-      },
-      "verdict": "admit",
-      "growthBytes": 10737418240,
-      "dropBytes": 0,
-      "shortfallBytes": 0
-    },
-    {
-      "name": "peer reservations of 12 GiB starve a 20 GiB image: 2 GiB are missing",
-      "input": {
-        "volumeBytes": 34359738368,
-        "freeBytes": 21474836480,
-        "floorBytes": 1073741824,
-        "reservedBytes": 12884901888,
-        "laneBytes": 0,
-        "laneIncrementalBytes": 0,
-        "incremental": "off",
-        "settledBytes": 8589934592,
-        "peakBytes": 21474836480
-      },
-      "verdict": "short",
-      "growthBytes": 10737418240,
-      "dropBytes": 0,
-      "shortfallBytes": 3221225472
     }
   ],
   "incrementalModeVectors": [
@@ -341,169 +275,6 @@
       "purpose": "verify",
       "mode": "off",
       "value": "0"
-    }
-  ],
-  "reservationVectors": [
-    {
-      "name": "a fresh peer on the same image holds all its bytes",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": false,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/a",
-          "lane": "p2",
-          "bytes": 10737418240,
-          "hostBound": false,
-          "atMs": 1000000
-        }
-      ],
-      "reservedBytes": 10737418240,
-      "peers": 1
-    },
-    {
-      "name": "a peer halfway through its ramp holds half",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": false,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/a",
-          "lane": "p2",
-          "bytes": 10737418240,
-          "hostBound": false,
-          "atMs": 700000
-        }
-      ],
-      "reservedBytes": 5368709120,
-      "peers": 1
-    },
-    {
-      "name": "a peer past its ramp holds nothing and is not counted",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": false,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/a",
-          "lane": "p2",
-          "bytes": 10737418240,
-          "hostBound": false,
-          "atMs": 400000
-        },
-        {
-          "image": "/a",
-          "lane": "p3",
-          "bytes": 1073741824,
-          "hostBound": false,
-          "atMs": 300000
-        }
-      ],
-      "reservedBytes": 0,
-      "peers": 0
-    },
-    {
-      "name": "the lane's own reservation is never counted against itself",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": false,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/a",
-          "lane": "p1",
-          "bytes": 10737418240,
-          "hostBound": false,
-          "atMs": 1000000
-        }
-      ],
-      "reservedBytes": 0,
-      "peers": 0
-    },
-    {
-      "name": "a host-bound peer on another image counts only for a host-bound lane",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": true,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/b",
-          "lane": "q1",
-          "bytes": 6442450944,
-          "hostBound": true,
-          "atMs": 1000000
-        },
-        {
-          "image": "/b",
-          "lane": "q2",
-          "bytes": 5368709120,
-          "hostBound": false,
-          "atMs": 1000000
-        }
-      ],
-      "reservedBytes": 6442450944,
-      "peers": 1
-    },
-    {
-      "name": "a peer on another image does not count for a lane that is not host-bound",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": false,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/b",
-          "lane": "q1",
-          "bytes": 6442450944,
-          "hostBound": true,
-          "atMs": 1000000
-        }
-      ],
-      "reservedBytes": 0,
-      "peers": 0
-    },
-    {
-      "name": "same-image and host-bound peers add up",
-      "image": "/a",
-      "lane": "p1",
-      "hostBound": true,
-      "nowMs": 1000000,
-      "rampMilliseconds": 600000,
-      "rows": [
-        {
-          "image": "/a",
-          "lane": "p2",
-          "bytes": 3221225472,
-          "hostBound": false,
-          "atMs": 940000
-        },
-        {
-          "image": "/b",
-          "lane": "q1",
-          "bytes": 6442450944,
-          "hostBound": true,
-          "atMs": 880000
-        },
-        {
-          "image": "/c",
-          "lane": "r1",
-          "bytes": 1073741825,
-          "hostBound": true,
-          "atMs": 999999
-        }
-      ],
-      "reservedBytes": 9126803714,
-      "peers": 3
     }
   ]
 }

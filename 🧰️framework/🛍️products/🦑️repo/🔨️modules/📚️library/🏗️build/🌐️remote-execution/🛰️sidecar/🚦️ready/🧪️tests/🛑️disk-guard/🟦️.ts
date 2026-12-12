@@ -5,6 +5,7 @@ import{chmodSync,mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,runReadyStageV1,readyDiskGuardLineV1,readyDiskGuardV1,readyRefusalV1,type ReadyFilesystemFactsV1}from"../../🟦️.ts";
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 const MB=1048576,GB=1024*MB;
 const facts=(freeBytes:number|null,totalBytes:number,freeInodes:number|null,totalInodes:number):ReadyFilesystemFactsV1=>({freeBytes,freeInodes,totalBytes,totalInodes});
@@ -64,7 +65,7 @@ const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{r
 const posix=process.platform==="win32"?test.skip:test;
 
 posix("law: a running stage on a nearly full volume is stopped by the guard within its check interval and says why; on a volume with room it finishes",async()=>{
- const make=(script:string)=>{const home=mkdtempSync(join(tmpdir(),"diskguard-home-")),root=mkdtempSync(join(tmpdir(),"diskguard-root-")),bin=join(home,".local","bin");scratch.push(home,root);mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return{home,root};};
+ const make=(script:string)=>{const home=mkdtempSync(join(tmpdir(),"diskguard-home-")),root=mkdtempSync(join(tmpdir(),"diskguard-root-")),bin=join(home,".local","bin");scratch.push(home,root);mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return{home,root};};
  const stage={...STAGES.find(row=>row.name==="tools")!,timeoutMilliseconds:600000};
  const run=(world:{home:string;root:string},row:ReadyFilesystemFactsV1)=>runReadyStageV1({...world,environment:{},stage,signal:new AbortController().signal,jobs:1,onLine:()=>undefined,facts:()=>row});
  const writer=make("#!/bin/sh\nwhile true; do echo \"Reading the project graph slice (1 s): taken 1 of 4455.\"; sleep 0.3; done\n"),quick=make("#!/bin/sh\nsleep 1\nexit 0\n");

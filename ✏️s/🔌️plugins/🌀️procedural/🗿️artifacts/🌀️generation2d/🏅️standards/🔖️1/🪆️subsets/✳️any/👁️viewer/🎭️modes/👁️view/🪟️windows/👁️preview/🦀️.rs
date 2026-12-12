@@ -75,7 +75,7 @@ pub fn render(document: &Generation2dSnapshot, locale: semio_ui_locale::Locale) 
     semio_s_procedural_core_semantic_ui::scene_surface(
         SURFACE_ID,
         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
         None,
     )

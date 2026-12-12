@@ -1,0 +1,167 @@
+/// 🪚️ Indexes the exact warm wall-axis chords without retaining a polyline.
+struct AxisChords {
+    curve: semio_framework_geometry::bulge::BulgeSeg,
+    points: semio_framework_geometry::bulge::FlattenedBulge,
+    length: f64,
+}
+
+impl AxisChords {
+    fn new(axis: &Axis, length: f64) -> Self {
+        let curve = segment_of(axis);
+        Self { curve, points: curve.flattened(CHORD_TOLERANCE), length }
+    }
+
+    fn len(&self) -> usize { self.points.vertex_count() }
+
+    fn point(&self, index: usize) -> Option<(f64, Point)> {
+        let point = self.points.vertex(index)?;
+        let s = if self.curve.is_line() {
+            if index == 0 { 0.0 } else { self.length }
+        } else {
+            self.curve.param_of(point).clamp(0.0, 1.0) * self.length
+        };
+        Some((s, point))
+    }
+}
+
+#[derive(Default)]
+struct RingCover {
+    edge: usize,
+    odd: bool,
+}
+
+impl RingCover {
+    fn step(&mut self, ring: &[Point], point: Point) -> Option<(bool, bool)> {
+        if ring.len() < 3 { return Some((false, false)); }
+        if self.edge == ring.len() { return Some((self.odd, false)); }
+        let (a, b) = (ring[self.edge], ring[(self.edge + 1) % ring.len()]);
+        if on_edge(a, b, point) { return Some((true, true)); }
+        if (a.y > point.y) != (b.y > point.y) && point.x < a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y) {
+            self.odd = !self.odd;
+        }
+        self.edge += 1;
+        None
+    }
+}
+
+fn ring_cover(ring: &[Point], point: Point) -> (bool, bool) {
+    let mut scan = RingCover::default();
+    loop {
+        if let Some(result) = scan.step(ring, point) { return result; }
+    }
+}
+
+#[derive(Default)]
+struct SurfaceEdge {
+    piece: usize,
+    ring: usize,
+    edge: usize,
+}
+
+fn ring_at(piece: &Piece, index: usize) -> Option<&[Point]> {
+    if index == 0 { Some(&piece.outline) } else { piece.holes.get(index - 1).map(Vec::as_slice) }
+}
+
+/// 🧮️ One bounded advance of the coverage scan over a planar attachment surface.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AttachmentSpanStep {
+    Pending,
+    Covered { start: ElevationPoint, end: ElevationPoint },
+    Complete,
+}
+
+/// 📐️ Streams covered intervals of the axis in the warm sampler's chord and cut order.
+pub struct AttachmentSpans<'a> {
+    axis: AxisChords,
+    surface: &'a AttachSurface,
+    lift: f64,
+    chord: usize,
+    p: (f64, Point),
+    q: (f64, Point),
+    from: f64,
+    next: f64,
+    search: SurfaceEdge,
+    cover: Option<RingCover>,
+}
+
+impl<'a> AttachmentSpans<'a> {
+    /// 🎫️ Borrows one surface for the lifetime of the sampling work.
+    pub fn new(axis: &Axis, length: f64, surface: &'a AttachSurface, over: bool) -> Self {
+        let axis = AxisChords::new(axis, length);
+        Self {
+            p: axis.point(0).expect("axis start sample"), q: axis.point(1).expect("axis end sample"),
+            axis, surface, lift: if over { surface.thickness } else { 0.0 },
+            chord: 0, from: 0.0, next: 1.0, search: Default::default(), cover: None,
+        }
+    }
+
+    /// ⏱️ Examines one plane edge or advances one covered interval.
+    pub fn step(&mut self) -> AttachmentSpanStep {
+        if self.chord + 1 >= self.axis.len() { return AttachmentSpanStep::Complete; }
+        if self.from == 1.0 || self.q.0 <= self.p.0 {
+            self.chord += 1;
+            self.from = 0.0;
+            self.p = self.q;
+            if let Some(next) = self.axis.point(self.chord + 1) {
+                self.q = next;
+            }
+            return AttachmentSpanStep::Pending;
+        }
+        let Some(piece) = self.surface.pieces.get(self.search.piece) else {
+            if self.cover.is_none() {
+                self.search = SurfaceEdge::default();
+                self.cover = Some(RingCover::default());
+                return AttachmentSpanStep::Pending;
+            }
+            return self.finish_span(None);
+        };
+        if let Some(scan) = &mut self.cover {
+            let Some(ring) = ring_at(piece, self.search.ring) else {
+                return self.finish_span(Some(piece.under));
+            };
+            let mid = lerp(self.p.1, self.q.1, (self.from + self.next) / 2.0);
+            if let Some((inside, boundary)) = scan.step(ring, mid) {
+                if (self.search.ring == 0 && !inside) || (self.search.ring != 0 && inside && !boundary) {
+                    self.search.piece += 1;
+                    self.search.ring = 0;
+                } else {
+                    self.search.ring += 1;
+                }
+                *scan = RingCover::default();
+            }
+        } else if let Some(ring) = ring_at(piece, self.search.ring) {
+            if self.search.edge < ring.len() {
+                let edge = self.search.edge;
+                self.search.edge += 1;
+                if let Some(t) = crossing(self.p.1, self.q.1, ring[edge], ring[(edge + 1) % ring.len()]) {
+                    if t > self.from && (t - self.from).abs() >= 1e-12 && t < self.next {
+                        self.next = t;
+                    }
+                }
+            } else {
+                self.search.ring += 1;
+                self.search.edge = 0;
+            }
+        } else {
+            self.search.piece += 1;
+            self.search.ring = 0;
+        }
+        AttachmentSpanStep::Pending
+    }
+
+    fn finish_span(&mut self, plane: Option<ZPlane>) -> AttachmentSpanStep {
+        let result = plane.map_or(AttachmentSpanStep::Pending, |plane| {
+            let endpoint = |t| ElevationPoint {
+                s: self.p.0 + (self.q.0 - self.p.0) * t,
+                z: plane.at(lerp(self.p.1, self.q.1, t)) + self.lift,
+            };
+            AttachmentSpanStep::Covered { start: endpoint(self.from), end: endpoint(self.next) }
+        });
+        self.from = self.next;
+        self.next = 1.0;
+        self.cover = None;
+        self.search = SurfaceEdge::default();
+        result
+    }
+}
+

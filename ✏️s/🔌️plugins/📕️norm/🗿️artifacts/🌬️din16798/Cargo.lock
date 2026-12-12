@@ -5831,7 +5831,6 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -7665,7 +7664,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
- "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -8511,7 +8509,6 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din16798-diff",
  "semio-s-artifact-norm-din16798-model",
- "semio-s-artifact-norm-din16798-mut-thermal",
  "semio-s-artifact-norm-din16798-mut-zones-more",
  "semio-ui-locale",
  "serde",
@@ -8564,7 +8561,6 @@ dependencies = [
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
  "serde",
- "serde_json",
 ]
 
 [[package]]

@@ -22,13 +22,18 @@
           "route-loads",
           "canvas-draws",
           "picker-roundtrip",
-          "example-receipts",
+          "archive-receipts",
           "zero-faults",
           "pane",
           "locale"
         ],
         "remedyCheck": "remedy-apply-undo",
-        "receiptsPerPicker": 2,
+        "receiptsPerPicker": 3,
+        "archiveModule": "/🧾️app-channel/🧳️archive-transfer/",
+        "localHosts": [
+          "127.0.0.1",
+          "localhost"
+        ],
         "locales": [
           "en",
           "de"
@@ -78,7 +83,7 @@
       "required": [
         "id",
         "shell",
-        "exampleReceipts",
+        "archiveReceipts",
         "faults",
         "failedRequests",
         "pane",
@@ -118,9 +123,9 @@
             }
           ]
         },
-        "exampleReceipts": {
-          "type": "array",
-          "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        "archiveReceipts": {
+          "type": "integer",
+          "minimum": 0
         },
         "picker": {
           "oneOf": [
@@ -353,7 +358,7 @@
               "route-loads",
               "canvas-draws",
               "picker-roundtrip",
-              "example-receipts",
+              "archive-receipts",
               "zero-faults",
               "pane",
               "locale"
@@ -465,7 +470,7 @@
               "route-loads",
               "canvas-draws",
               "picker-roundtrip",
-              "example-receipts",
+              "archive-receipts",
               "zero-faults",
               "pane",
               "locale"

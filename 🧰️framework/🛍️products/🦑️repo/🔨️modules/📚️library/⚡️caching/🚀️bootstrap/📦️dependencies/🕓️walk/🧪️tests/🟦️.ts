@@ -5,6 +5,7 @@ import {fileURLToPath} from "node:url";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 import {OWNERSHIP_WALK_POLICY_V1 as P,OWNERSHIP_WALK_TEXTS_V1 as TEXTS,ownershipWalkCheckpointedV1,ownershipWalkLineV1,ownershipWalkStartV1,ownershipWalkTickV1} from "../🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 /** 🕓️ Contract: a walk that takes an hour tells its count and its speed every half minute and saves its settled listings every two minutes, so a try that is stopped is followed by one that goes on. The fixture is language-agnostic; a Python oracle replays it. */
 const ajv=new Ajv({strict:false});
@@ -23,7 +24,7 @@ test("reports and checkpoints fall as the fixture says",()=>{
 });
 
 test("the Python oracle replays the steps and agrees on every number",()=>{
- const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),run=spawnSync("python3",["-I",here("./🐍️.py"),here("../🧬️schema/🔣️.json"),here("./🔣️.json")],{encoding:"utf8"});
+ const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),run=spawnSync(requireTestToolV1("python"),["-I",here("./🐍️.py"),here("../🧬️schema/🔣️.json"),here("./🔣️.json")],{encoding:"utf8"});
  expect(run.status).toBe(0);
  const oracle=JSON.parse(run.stdout) as {report:boolean;checkpoint:boolean;elapsedSeconds?:number;perSecond?:number;recentPerSecond?:number}[];
  expect(oracle).toEqual(replay().map(tick=>({report:tick.report!==undefined,checkpoint:tick.checkpoint===true,...tick.report===undefined?{}:{elapsedSeconds:tick.report.elapsedSeconds,perSecond:tick.report.perSecond,recentPerSecond:tick.report.recentPerSecond}})));

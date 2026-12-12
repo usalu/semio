@@ -149,9 +149,7 @@ impl<'a> NativeForwardedDecodeContinuation<'a>{
 impl<'a> std::ops::Deref for NativeForwardedDecodeControl<'a>{type Target=NativeDecodeControl<'a>;fn deref(&self)->&Self::Target{&self.inner}}
 impl<'a> std::ops::DerefMut for NativeForwardedDecodeControl<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.inner}}
 
-#[cfg(test)]
-#[path="🧪️tests/🪢️private.rs"]
-mod unwind_tests;
+
 
 /// 🚦️ Records the original budget admission callback boundary.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -187,3 +185,7 @@ impl NativeDecodeControl<'_>{
  pub fn finish_admission(&mut self,slot:&mut Option<NativeDecodeAdmissionProgress>)->Result<(),crate::NativeAllocationFailure>{if let Some(state)=slot.as_mut(){if state.transaction.is_some()&&state.phase!=NativeDecodeAdmissionPhase::Started{match &mut self.allocation{Binding::Forwarded(port)if Some(port.identity())==state.identity=>port.finish(&mut state.transaction).map_err(crate::NativeAllocationFailure::from)?,_=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original admission authority changed").into())}}}let Some(state)=slot.as_ref()else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native admission progress is absent").into())};let identity=match &self.allocation{Binding::Forwarded(port)=>Some(port.identity()),Binding::Local=>None};if state.transaction.is_some()||state.phase==NativeDecodeAdmissionPhase::Started||state.identity!=identity||self.owned_bytes()!=if state.phase==NativeDecodeAdmissionPhase::Accepted{state.request.next_owned_bytes}else{state.request.owned_bytes}||self.maximum_bytes!=state.request.maximum_bytes{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"admission requires its original ledger and settled callback").into())}let mut state=slot.take().expect("admission progress present");if state.phase==NativeDecodeAdmissionPhase::Accepted{return Ok(())}let mut failure=crate::NativeAllocationFailure::default();failure.forwarded_admission=state.refusal.take();failure.progress=crate::NativeAllocationProgress{prior_admitted_bytes:Some(state.request.owned_bytes),requested_bytes:Some(state.request.bytes),maximum_bytes:Some(state.request.maximum_bytes),admitted_bytes:state.request.owned_bytes,actual_capacity_bytes:None};Err(failure)}
 }
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🪢️private.rs"]
+mod unwind_tests;

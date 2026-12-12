@@ -8,7 +8,7 @@ import {deflateSync} from "node:zlib";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import vectors from "./🧫️fixtures/🪨️loose-drain.json" with {type:"json"};
 import schema from "../🧷️packgate/🧬️schema/🔣️.json" with {type:"json"};
-import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,looseVerdictV1,looseWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,looseVerdictV1,looseWitnessV1,localWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {absorbLooseV1,drainLooseStepV1,looseDrainCountsV1,looseWitnessStemsV1} from "../🪨️loose-drain/🟦️.ts";
 import {listOriginsV1,readEventsV1} from "../../📒️journal/🟦️.ts";
 import {LOOSE_PACK_POLICY_V1,consolidateGitV1,unpackedLooseV1} from "../🧱️consolidate/🟦️.ts";
@@ -48,6 +48,7 @@ test("the shared vectors are valid against the schema and the TypeScript drain d
   for(const step of row.steps){const next=takeLooseDrainV1(budget,step.now,step.wanted);expect([row.id,step.now,next.taken]).toEqual([row.id,step.now,step.taken]);budget=next.budget;}
  }
  for(const row of vectors.witnesses)expect([row.id,looseWitnessV1(row.facts)]).toEqual([row.id,row.witness]);
+ for(const row of vectors.localWitnesses)expect([row.id,localWitnessV1(row.facts)]).toEqual([row.id,row.witness]);
  for(const row of vectors.verdicts)expect([row.id,looseVerdictV1(row.facts)]).toEqual([row.id,row.verdict]);
  expect(policy.ratePerMinute+policy.burst).toBe(policy.windowBound);
  expect(policy.windowBound).toBeLessThan(196_608);

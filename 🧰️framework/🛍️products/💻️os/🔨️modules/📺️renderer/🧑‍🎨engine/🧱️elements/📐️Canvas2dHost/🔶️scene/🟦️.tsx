@@ -141,7 +141,6 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         () => framingRef.current,
         () => shellScope?.selection.get(),
         () => measureWindowChromeInsets(containerRef.current),
-        () => rasterSourcesRef.current,
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
@@ -191,12 +190,10 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
 
   useEffect(() => {
     sessionRef.current?.syncLayersJson();
-  }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing]);
+  }, [scene?.layersJson, scene?.framing]);
 
   const layersJsonRef = useRef(scene?.layersJson);
   layersJsonRef.current = scene?.layersJson;
-  const rasterSourcesRef = useRef(scene?.rasterSourcesJson);
-  rasterSourcesRef.current = scene?.rasterSourcesJson;
   const layersCacheRef = useRef<{ readonly json: string; readonly layers: readonly CanvasLayerRecord[] } | null>(null);
 
   /** 🐢️ `layersJson` can be sizeable and the resolver is called every animation frame while a

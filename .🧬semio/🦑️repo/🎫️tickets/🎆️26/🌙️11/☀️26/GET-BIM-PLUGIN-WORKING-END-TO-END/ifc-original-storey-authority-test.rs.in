@@ -1,0 +1,74 @@
+
+#[semio_framework_async_macros::async_test]
+async fn issued_storeys_bind_lease_revision_and_close() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{SnapshotRead, SnapshotReadRegistryAliasRetirement, snapshot_registry_alias_demands, snapshot_registry_alias_close_step}};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::original_storeys::OriginalStoreyLevels;
+    use std::sync::Arc;
+    let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    for cancel in [false, true] {
+        let snapshot = Arc::new(house());
+        let expected = ModelInference::infer(snapshot.as_ref()).expect("whole model inference").storey_levels;
+        let registry = SnapshotReadRegistryHandle::new();
+        assert!(registry.publish_authority(1, [7; 32]));
+        let read = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("read issue")));
+        let other = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("second read issue")));
+        let identities = [read.lease_identity().expect("lease"), other.lease_identity().expect("other lease")];
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), grant, || Some(1), 1000, 1 << 24);
+        let mut levels = OriginalStoreyLevels::default();
+        let mut complete = false;
+        for turn in 0..100_000 {
+            if cancel && turn == 12 { caller.cancel().cancel().await; }
+            let result = caller.turn(grant, |cx| Ok(levels.step(&read, [7; 32], cx))).expect("storey turn");
+            match result {
+                Ok(true) => { complete = true; break; },
+                Ok(false) => {},
+                Err(semio_os_kernel::InferenceWorkFailure::Driver(semio_os_kernel::InferenceError::Cancelled)) if cancel => break,
+                Err(error) => panic!("issued storeys refused: {error:?}"),
+            }
+        }
+        assert_eq!(complete, !cancel);
+        if complete {
+            for (id, _) in &snapshot.storeys {
+                assert_eq!(levels.get(&read, id), expected.get(id).copied());
+                assert!(levels.get(&other, id).is_none());
+            }
+            assert!(caller.turn(grant, |cx| Ok(levels.step(&read, [8; 32], cx))).expect("wrong revision turn").is_err());
+            assert!(caller.turn(grant, |cx| Ok(levels.step(&other, [7; 32], cx))).expect("wrong lease turn").is_err());
+        }
+        for _ in 0..(1 << 18) {
+            if levels.terminal_is_empty() { break; }
+            caller.retirement_turn(grant, |cx| Ok(levels.close_step(cx))).expect("retirement turn").expect("retirement");
+        }
+        assert!(levels.terminal_is_empty());
+        for read in [read, other] {
+            let mut owner = ControlledRetirement::retain(read);
+            while !owner.terminal_is_empty() {
+                caller.retirement_turn(grant, |cx| {
+                    let bytes = cx.retained_grant().maximum_copy_bytes;
+                    let demand = owner.selected_demand(bytes)?;
+                    semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(bytes, effect))
+                }).expect("read retirement");
+            }
+        }
+        for (_, index, generation) in identities {
+            if registry.contains(index, generation) {
+                caller.turn(grant, |cx| {
+                    drop(registry.try_take(index, generation)?);
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Arc<dyn std::any::Any + Send + Sync>>(), ..Default::default() })?;
+                    cx.consume_fuel(1);
+                    Ok(())
+                }).expect("issuer takes read");
+            }
+        }
+        let mut issuer = Some(SnapshotReadRegistryAliasRetirement::new(registry));
+        while issuer.is_some() {
+            caller.retirement_turn(grant, |cx| {
+                let demand = snapshot_registry_alias_demands(&issuer)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| snapshot_registry_alias_close_step(&mut issuer, effect))
+            }).expect("issuer retirement");
+        }
+        caller.retire(grant);
+    }
+}

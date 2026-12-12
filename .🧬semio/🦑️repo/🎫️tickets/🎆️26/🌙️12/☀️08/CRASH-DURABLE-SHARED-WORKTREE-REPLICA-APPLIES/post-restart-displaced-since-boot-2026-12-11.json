@@ -1,0 +1,189 @@
+[
+ {
+  "path": ".git/refs/remotes/origin/🐙ueli/⛳wip",
+  "at": "12:30:55",
+  "winner": "g1-server",
+  "op": "structure",
+  "winnerHlc": "1796991401779-000006-g1-server",
+  "lostCopyMtime": "12-11T02:30",
+  "lostSha": "9b62292f9b79",
+  "lostBytes": 41,
+  "tree": "newer content"
+ },
+ {
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/run.mjs",
+  "at": "12:59:05",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796983037129-000252-g1-m05",
+  "lostCopyMtime": "12-11T09:57",
+  "lostSha": "d83ad98bac0d",
+  "lostBytes": 10979,
+  "tree": "fleet content"
+ },
+ {
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/checks-results.mjs",
+  "at": "12:59:08",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796983037129-000171-g1-m05",
+  "lostCopyMtime": "12-11T09:57",
+  "lostSha": "6d8eb3cc40e5",
+  "lostBytes": 21053,
+  "tree": "fleet content"
+ },
+ {
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/checks-model.mjs",
+  "at": "12:59:08",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796983037129-000170-g1-m05",
+  "lostCopyMtime": "12-11T09:57",
+  "lostSha": "84fd51cbb3b9",
+  "lostBytes": 33254,
+  "tree": "fleet content"
+ },
+ {
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/checks-core.mjs",
+  "at": "12:59:08",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796983037129-000169-g1-m05",
+  "lostCopyMtime": "12-11T09:57",
+  "lostSha": "92f47f9adf28",
+  "lostBytes": 87784,
+  "tree": "fleet content"
+ },
+ {
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/lib.mjs",
+  "at": "12:59:08",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796983037129-000205-g1-m05",
+  "lostCopyMtime": "12-11T09:57",
+  "lostSha": "483d1b6dd432",
+  "lostBytes": 63861,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🦀️.rs",
+  "at": "12:59:18",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796981836559-000034-g1-m05",
+  "lostCopyMtime": "12-11T09:36",
+  "lostSha": "223725118fe0",
+  "lostBytes": 13498,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs",
+  "at": "12:59:18",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796981931202-000000-g1-m05",
+  "lostCopyMtime": "12-11T09:38",
+  "lostSha": "4fb0a53bacb5",
+  "lostBytes": 5296,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock",
+  "at": "12:59:21",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796981836559-000041-g1-m05",
+  "lostCopyMtime": "12-11T09:36",
+  "lostSha": "2e403f37ec4e",
+  "lostBytes": 379970,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🖱️canvas-gesture/🧪️tests/🔬️unit/🦀️.rs",
+  "at": "12:59:23",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796987670993-000027-g1-m05",
+  "lostCopyMtime": "12-11T11:14",
+  "lostSha": "f2979b14574a",
+  "lostBytes": 15792,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🖱️canvas-gesture/🦀️.rs",
+  "at": "12:59:23",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796987658336-000229-g1-m05",
+  "lostCopyMtime": "12-11T11:14",
+  "lostSha": "01e724a5cd56",
+  "lostBytes": 19579,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs",
+  "at": "12:59:24",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796987658336-000053-g1-m05",
+  "lostCopyMtime": "12-11T11:14",
+  "lostSha": "5be3d2e11173",
+  "lostBytes": 55194,
+  "tree": "fleet content"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs",
+  "at": "13:01:25",
+  "winner": "g1-m05",
+  "op": "put",
+  "winnerHlc": "1796982614538-000017-g1-m05",
+  "lostCopyMtime": "12-11T09:49",
+  "lostSha": "a7d4423b3712",
+  "lostBytes": 51874,
+  "tree": "fleet content"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🚚️canvas2d-scene-lanes/🔣️.json",
+  "at": "13:02:11",
+  "winner": "g1-server",
+  "op": "structure",
+  "winnerHlc": "1796967726718-000015-g1-server",
+  "lostCopyMtime": "12-10T15:58",
+  "lostSha": "6a4c7ce46275",
+  "lostBytes": 3533,
+  "tree": "newer content"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🖼️surface-scene-and-row-nodes/🦀️.rs",
+  "at": "13:02:12",
+  "winner": "g1-server",
+  "op": "structure",
+  "winnerHlc": "1796962351569-000000-g1-server",
+  "lostCopyMtime": "12-10T19:24",
+  "lostSha": "e058131d6a43",
+  "lostBytes": 16839,
+  "tree": "newer content"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🛤️lanes/🟦️.ts",
+  "at": "13:02:17",
+  "winner": "g1-server",
+  "op": "structure",
+  "winnerHlc": "1796967726718-000014-g1-server",
+  "lostCopyMtime": "12-10T15:59",
+  "lostSha": "2a3710b8712c",
+  "lostBytes": 11831,
+  "tree": "newer content"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs",
+  "at": "13:04:29",
+  "winner": "g1-server",
+  "op": "structure",
+  "winnerHlc": "1796989243992-000000-g1-server",
+  "lostCopyMtime": "12-11T05:14",
+  "lostSha": "46cc8221110f",
+  "lostBytes": 84815,
+  "tree": "our content"
+ }
+]

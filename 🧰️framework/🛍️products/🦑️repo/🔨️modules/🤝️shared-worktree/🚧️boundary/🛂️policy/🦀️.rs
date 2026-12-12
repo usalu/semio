@@ -72,7 +72,9 @@ pub fn link_refusal(path: &str, target: &str) -> Option<Refusal> {
     None
 }
 
-/// 🌿 Tells whether a path inside the root `.git` is shared: `HEAD`, `packed-refs`, everything below `refs` and below `objects` except `tmp_` objects, `objects/info/alternates` and every name ending `.lock`.
+static GIT: LazyLock<Vec<String>> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧬️schema/🔣️.json")).expect("boundary schema")["definitions"]["GitPolicy"]["const"]["privateRefs"].as_array().expect("private refs").iter().filter_map(|value| value.as_str()).map(str::to_owned).collect());
+
+/// 🌿 Tells whether a path inside the root `.git` is shared: `HEAD`, `packed-refs`, everything below `refs` except the checkpoint refs of the schema `GitPolicy.privateRefs` and below `objects` except `tmp_` objects, `objects/info/alternates` and every name ending `.lock`.
 pub fn git_shared(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     if parts[0] != ".git" { return false; }
@@ -82,7 +84,7 @@ pub fn git_shared(path: &str) -> bool {
     if rest.len() == 1 && matches!(*name, "HEAD" | "packed-refs") { return true; }
     match rest[0] {
         "objects" => !name.starts_with("tmp_") && rest.join("/") != "objects/info/alternates",
-        "refs" => true,
+        "refs" => { let rel = rest.join("/"); !GIT.iter().any(|root| rel == *root || rel.strip_prefix(root.as_str()).is_some_and(|tail| tail.starts_with('/'))) }
         _ => false,
     }
 }

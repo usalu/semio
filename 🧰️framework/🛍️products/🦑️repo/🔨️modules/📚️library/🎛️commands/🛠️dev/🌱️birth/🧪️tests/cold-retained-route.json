@@ -1,0 +1,80 @@
+[
+  {
+    "name": "retained",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "missing-digest",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "native-cut",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "native",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "release-cut",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "react",
+      "release",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "normal-native",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "native",
+      "prototype",
+      "--serve-existing"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "fresh-cut",
+    "args": [
+      "dev",
+      "playground",
+      "bim",
+      "react",
+      "prototype",
+      "--fresh-lane",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "accepted": false
+  }
+]

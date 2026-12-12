@@ -1,0 +1,48 @@
+{
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts": {
+    "pre": "30e6bb3259ca429806ecd0d4a779a053e1cd5f559a49b8b1146e306fd44221f7",
+    "post": "dee3106821896fe1b6764a0bdf9acdb2780a23e184f17e5a7338c6f3c2ff2c39",
+    "replacements": [
+      [
+        "readonly refusal?:Readonly<{address:string;reason:string}>|undefined;",
+        "readonly refusal?:Readonly<{address:string;reason:string;method?:\"HEAD\"|\"GET\"|\"PUT\"}>|undefined;"
+      ],
+      [
+        "refusal?:Readonly<{address:string;reason:string}>)",
+        "refusal?:Readonly<{address:string;reason:string;method?:\"HEAD\"|\"GET\"|\"PUT\"}>)"
+      ],
+      [
+        "response.status,{address:what,reason});",
+        "response.status,{address:what,reason,...response.status===401&&what.startsWith(\"cas/\")?{method}:{}});"
+      ]
+    ]
+  },
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts": {
+    "pre": "4fd5c8ac0598491fb1c98b8eaf6481e62be02cb12426ac78f74fff6aedef7eed",
+    "post": "567baf392db1c9b9ca23c1a9d121fdea8741de9b0e86a13784f5864424982fe9",
+    "replacements": [
+      [
+        "const {address,reason}=error.refusal,status=error.status;",
+        "const {address,reason,method}=error.refusal,status=error.status;"
+      ],
+      [
+        "const summary=remoteOperationTextV1(language,\"detail.content-http\",{status,address});",
+        "const summary=status===401&&method!==undefined?remoteOperationTextV1(language,\"detail.content-http-unauthorized\",{status,address,method}):remoteOperationTextV1(language,\"detail.content-http\",{status,address});"
+      ]
+    ]
+  },
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json": {
+    "pre": "ab799235880de821e2ac62abdf5fa6f010b1742cdbbea8212d6b36a1566520cc",
+    "post": "02add0708d67c996952834735b2294ca7e39b7501e048c4624dc5a6857182e80",
+    "replacements": [
+      [
+        "      \"detail.content-http\": \"The content store returned HTTP {status} for {address}\",",
+        "      \"detail.content-http\": \"The content store returned HTTP {status} for {address}\",\n      \"detail.content-http-unauthorized\": \"The content store returned HTTP {status} for {method} {address}\","
+      ],
+      [
+        "      \"detail.content-http\": \"Der Inhaltsspeicher meldete HTTP {status} für {address}\",",
+        "      \"detail.content-http\": \"Der Inhaltsspeicher meldete HTTP {status} für {address}\",\n      \"detail.content-http-unauthorized\": \"Der Inhaltsspeicher meldete HTTP {status} für {method} {address}\","
+      ]
+    ]
+  }
+}

@@ -31,6 +31,7 @@ pub(super) fn model(observation:host_capacity::Observation,directory:&Path,works
     let all=|name:&str|snapshot[name].as_array().cloned().unwrap_or_default();
     let queue=host_capacity::wait_reports(policy,&snapshot["host"],&all("grants"),&all("waiters"),&snapshot["evaluation"],now as f64);
     snapshot["queue"]=json!(queue);
+    snapshot["deadlocks"]=json!(host_capacity::wait_for_cycles(policy,&all("grants"),&all("waiters"),now));
     snapshot["idleGrants"]=json!(idle);
     snapshot["warden"]=observation.warden.unwrap_or(Value::Null);
     snapshot["disk"]=disk::state(&host_capacity::warden_directory(directory),now).unwrap_or(Value::Null);
@@ -88,6 +89,11 @@ pub(super) fn lines(report:&Value,language:&str,now:u64,cancelled:&dyn Fn()->boo
     for row in rows(&report["queue"]) {
         if cancelled(){return None;}
         lines.push(wait_line(row,messages,&say));
+    }
+    for cycle in rows(&report["deadlocks"]) {
+        let ids:Vec<_>=rows(&cycle["blocked"]).iter().map(|grant|text(&grant["id"]).chars().take(6).collect::<String>()).collect();
+        lines.push(say("deadlockCycle",json!({"waiter":cycle["waiter"],"parent":cycle["parent"],"seconds":(integer(&cycle["waitedMilliseconds"])+500)/1000,"need":cycle["needMegabytes"],
+            "blocked":rows(&cycle["blocked"]).len(),"charged":cycle["blockedChargedMegabytes"],"observed":cycle["blockedObservedMegabytes"],"ids":ids.join(", ")})));
     }
     sections::wait_lines(rows(&report["unitWaits"]),language,now,&mut lines,cancelled)?;
     sections::session_lines(rows(&report["sessions"]),language,&mut lines);

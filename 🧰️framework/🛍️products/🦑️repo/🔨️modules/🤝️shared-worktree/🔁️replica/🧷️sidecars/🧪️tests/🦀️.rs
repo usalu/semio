@@ -104,7 +104,7 @@ mod processes {
     fn machine_as(name: &str, mode: &str, child: &str) -> (PathBuf, Settings, Facts) {
         let root = scratch(name);
         fs::write(root.join("child.sh"), "echo \"start $$\" >> \"$SIDECAR_LOG\"\nif [ \"$1\" = crash ]; then exit 3; fi\nexec sleep 30\n").unwrap();
-        let children = json!([{"name": child, "script": "child.sh", "arguments": [mode], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"}]);
+        let children = json!([{"name": child, "script": "child.sh", "arguments": [mode], "roles": ["member", "server"], "requires": "none", "enabled": true}]);
         let settings = Settings::from_json(&json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": children})).unwrap();
         let facts = Facts { worktree: root.clone(), store: root.join("store"), origin: "g1-m03".into(), group: "g1".into(), platform: "macos".into() };
         (root, settings, facts)
@@ -124,30 +124,15 @@ mod processes {
     }
 
     #[test]
-    fn a_retired_origin_starts_only_the_children_that_run_while_retired() {
-        let (root, config, facts) = machine("retired-stop", "stay");
-        let mut held = supervisor(&root, config, facts);
-        for _ in 0..4 { held.tick(true, true); thread::sleep(Duration::from_millis(250)); }
-        assert!(starts(&root).is_empty());
-        assert_eq!(held.report()[0].state, State::Waiting);
-        held.stop();
-        let (root, mut config, facts) = machine("retired-run", "stay");
-        config.children[0].on_retired = "run".to_owned();
-        let mut mesh = supervisor(&root, config, facts);
-        until("running while retired", || { mesh.tick(true, true); mesh.report()[0].state == State::Running });
-        mesh.stop();
-    }
-
-    #[test]
     fn nothing_starts_before_the_daemon_is_healthy_then_the_child_runs_and_stop_ends_it() {
         let (root, config, facts) = machine("start", "stay");
         let mut sidecars = supervisor(&root, config, facts);
-        sidecars.tick(false, false);
+        sidecars.tick(false);
         thread::sleep(Duration::from_millis(250));
-        sidecars.tick(false, false);
+        sidecars.tick(false);
         assert!(starts(&root).is_empty());
         assert_eq!(sidecars.report()[0].state, State::Waiting);
-        until("running", || { sidecars.tick(true, false); sidecars.report()[0].state == State::Running });
+        until("running", || { sidecars.tick(true); sidecars.report()[0].state == State::Running });
         until("started", || !starts(&root).is_empty());
         let pid = sidecars.report()[0].pid.unwrap();
         assert!(fs::read_to_string(files(&root, "worker").lease.with_file_name(format!("worker.{pid}.lease"))).unwrap().contains(&std::process::id().to_string()));
@@ -160,7 +145,7 @@ mod processes {
     fn a_crashing_child_restarts_with_growing_backoff_and_never_takes_the_daemon_down() {
         let (root, config, facts) = machine("crash", "crash");
         let mut sidecars = supervisor(&root, config, facts);
-        until("three starts", || { sidecars.tick(true, false); starts(&root).len() >= 3 });
+        until("three starts", || { sidecars.tick(true); starts(&root).len() >= 3 });
         let row = sidecars.report().remove(0);
         assert!(row.restarts >= 2 && row.last_exit.as_deref() == Some("exit 3"), "{row:?}");
         sidecars.stop();
@@ -170,14 +155,14 @@ mod processes {
     fn a_restarted_daemon_adopts_a_living_child_of_unchanged_code_and_retires_one_of_other_code() {
         let (root, config, facts) = machine("adopt", "stay");
         let mut first = supervisor(&root, config.clone(), facts.clone());
-        until("running", || { first.tick(true, false); first.report()[0].state == State::Running && !starts(&root).is_empty() });
+        until("running", || { first.tick(true); first.report()[0].state == State::Running && !starts(&root).is_empty() });
         let pid = first.report()[0].pid.unwrap();
         let local = files(&root, "worker");
         let entry = root.join("child.sh");
         write_record(&local.record, &Record { name: "worker".into(), pid, start_ms: semio_framework_process_identity::process_start(pid).unwrap(), started_ms: now(), wall_ms: now(), entry_sha256: entry_hash(&entry).unwrap() }).unwrap();
         first.release();
         let mut second = supervisor(&root, config, facts);
-        until("adopted", || { second.tick(true, false); second.report()[0].state == State::Running });
+        until("adopted", || { second.tick(true); second.report()[0].state == State::Running });
         assert_eq!((second.report()[0].pid, starts(&root).len()), (Some(pid), 1));
         write_record(&local.record, &Record { name: "worker".into(), pid, start_ms: semio_framework_process_identity::process_start(pid).unwrap(), started_ms: now(), wall_ms: now(), entry_sha256: "0".repeat(64) }).unwrap();
         second.stop();
@@ -190,17 +175,17 @@ mod processes {
         let environment = vec![("SIDECAR_LOG".to_owned(), root.join("starts.log").to_string_lossy().into_owned())];
         let timing = Timing { peers: 1, stale: 300, heartbeat_check: 20, ..Timing::standard() };
         let mut sidecars = Sidecars::new(config, facts, PathBuf::from("/bin/sh"), None, environment).with(None, Some(std::sync::Arc::new(|| Some(3))), Some(timing));
-        until("running", || { sidecars.tick(true, false); sidecars.report()[0].state == State::Running && !starts(&root).is_empty() });
+        until("running", || { sidecars.tick(true); sidecars.report()[0].state == State::Running && !starts(&root).is_empty() });
         let pid = sidecars.report()[0].pid.unwrap();
         let file = semio_framework_process_machine_state::path(&root, [".cache", "f", "ready", "agent-beat.json"], &|key| std::env::var(key).ok());
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         let beat = |at: u64, loop_age: u64| json!({"version": 1, "pid": pid + 1, "atMs": at, "loopAgeMs": loop_age}).to_string();
         thread::sleep(Duration::from_millis(350));
         fs::write(&file, beat(now() - 3_600_000, 0)).unwrap();
-        for _ in 0..8 { sidecars.tick(true, false); thread::sleep(Duration::from_millis(30)); }
+        for _ in 0..8 { sidecars.tick(true); thread::sleep(Duration::from_millis(30)); }
         assert_eq!(sidecars.report()[0].pid, Some(pid), "a beat older than the child proves nothing");
         fs::write(&file, beat(now(), 3_600_000)).unwrap();
-        until("restarted", || { sidecars.tick(true, false); starts(&root).len() >= 2 });
+        until("restarted", || { sidecars.tick(true); starts(&root).len() >= 2 });
         let row = sidecars.report().remove(0);
         assert!(row.last_exit.as_deref().is_some_and(|text| text.starts_with("heartbeat-stale agent-beat.json 3600 s old, bound 0 s (")), "{row:?}");
         sidecars.stop();

@@ -34,36 +34,6 @@
       "name": "front door of test-file",
       "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo test-file a.ts",
       "unadmitted": false
-    },
-    {
-      "name": "front door of a light tool query (tools exec --light)",
-      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo tools exec --light rustup -- which cargo",
-      "unadmitted": false
-    },
-    {
-      "name": "light option after the tool name, before the separator",
-      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo tools exec rustup --light -- which cargo",
-      "unadmitted": false
-    },
-    {
-      "name": "tools exec without --light is admitted",
-      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo tools exec rustup -- which cargo",
-      "unadmitted": true
-    },
-    {
-      "name": "--light only inside the tool arguments is no light query",
-      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo tools exec cargo -- build --light",
-      "unadmitted": true
-    },
-    {
-      "name": "another tools subcommand with --light",
-      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo tools setup --light",
-      "unadmitted": true
-    },
-    {
-      "name": "native repo process of a light tool query",
-      "command": "/g/4ed5/repo tools exec --light rustup -- which cargo",
-      "unadmitted": false
     }
   ]
 }

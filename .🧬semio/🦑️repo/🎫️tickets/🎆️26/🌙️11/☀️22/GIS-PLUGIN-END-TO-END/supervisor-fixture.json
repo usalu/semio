@@ -82,14 +82,14 @@
   {
    "value": {
     "jobs": 1,
-    "reservedMegabytes": 1023
+    "reservedMegabytes": 3071
    },
    "valid": false
   },
   {
    "value": {
     "jobs": 1,
-    "reservedMegabytes": 1024
+    "reservedMegabytes": 3072
    },
    "valid": true
   },
@@ -138,7 +138,7 @@
   {
    "value": {
     "jobs": 2,
-    "reservedMegabytes": 1023
+    "reservedMegabytes": 3071
    },
    "valid": false
   }

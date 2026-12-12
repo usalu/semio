@@ -1,0 +1,5 @@
+# BIM Source Capture Size
+
+The actual native source acquisition took 76 seconds and captured 178,228 files and 316 links (1,744 MiB) for the diagnostic-failing native House run. The browser cut has 180,952 files and 319 links. Run `20261210T020445673Z-63171-bs8d9x` streamed both authentic receipt row sets and counted the files. Both carry 39,190 Norm artifact files, 30,558 Stdio artifact files and 11,018 BIM artifact files. The native cut's receipt digest matched an independent full row hash.
+
+The browser served component reports 23,124 source rows. Its scope is the compiled module, so the gap does not show the remainder can be discarded. A defensible way to reduce recapture cost is to seal a build-specific dependency closure once from the already verified manifest, unit graph, generator inputs and runtime-assets pins. Reuse unchanged content and checked source identities across renderer, plugin, and serve stages. Compare that closure with actual Cargo input provenance and fail on unaccounted source access before admitting it as a new snapshot authority. Measure full capture and restore latency against the current 76-second path.

@@ -88,7 +88,7 @@ pub struct CanvasCatalogueHover {
 pub const MAP_MARQUEE_THRESHOLD_PX: f32 = 6.0;
 
 pub fn canvas_active_utility(scene: &UiComponentSceneNode) -> Option<String> {
-    let layers: Vec<CanvasLayer> = serde_json::from_str(scene.canvas_2d.as_ref()?.layers_json.as_str()).ok()?;
+    let layers: Vec<CanvasLayer> = serde_json::from_str(&scene.canvas_2d.as_ref()?.folded_layers_json()).ok()?;
     layers.into_iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.utility)
 }
 

@@ -86,6 +86,14 @@ pub const MAINTENANCE_POSITIONS: usize = 1 + ROTATION_START + MAINTENANCE_STAGES
 /// 🌡️ The rotation stage that pumps returned snapshot reads; the ladder also visits it first while any issuer is under return pressure.
 const MAINTENANCE_SNAPSHOT_RETURN_STAGE: u8 = 8;
 
+static REGISTRY_ORACLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(cfg!(debug_assertions));
+
+/// 🔬️ Turns the registry cross-check on for every ladder pass of this process (the test fixtures do), at the price of quoting each skipped position.
+pub fn set_maintenance_registry_oracle(on: bool) { REGISTRY_ORACLE.store(on, std::sync::atomic::Ordering::Relaxed); }
+
+#[doc(hidden)]
+pub fn maintenance_registry_oracle() -> bool { REGISTRY_ORACLE.load(std::sync::atomic::Ordering::Relaxed) }
+
 fn maintenance_fault(code: &'static str, message: &'static str) -> Fault {
     Fault::new(FaultOrigin::Framework, FaultCode::new(code), message)
 }
@@ -819,6 +827,57 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
         }
     }
 
+    /// 🗂️ The work registry of one rotating stage: each owner reports pending maintenance work from its own occupancy, so an idle stage is recognised without quoting it. Never `false` while the stage's quote is non-empty (see `maintenance_idle_stage_quotes_nothing`).
+    pub fn maintenance_stage_has_work(&self, stage: u8) -> bool {
+        match stage {
+            0 => !self.tools.tool_operations.is_empty() || self.tools.original_emission_admission.is_some() || self.tools.original_emission_receipt.is_some() || self.tools.original_emission_result.is_some() || self.tools.original_emission_construction.as_ref().is_some_and(|owner| !owner.terminal_is_empty()),
+            1 => !self.media.media_closures.is_empty(),
+            2 => !self.media.segmented_closures.is_empty(),
+            3 => !self.media.snapshot_retirements.is_empty(),
+            MAINTENANCE_CHILD_ROOT_STAGE => !self.child_composition.child_content_retirements.is_empty(),
+            5 => !self.roster.peer_presence_retirements.is_empty(),
+            6 => !self.roster.presence_peer_retirements.is_empty(),
+            7 => self.roster.maintenance_peer_roster_generation().is_some(),
+            8 => !self.ingest.snapshot_read_returns_terminal_is_empty(&*self.stores, &*self.interaction),
+            MAINTENANCE_DOCUMENT_DISPLACED_STAGE => self.stores.store.has_pending_maintenance_retirements(),
+            10 => !self.ingest.envelope_ingress.is_empty(),
+            11 => !self.ingest.envelope_decode_jobs.is_empty(),
+            12 => !self.ingest.envelope_field_decoder_retirements.is_empty() || self.ingest.envelope_field_decoders.get().is_some_and(|owner| owner.next_returned_ticket().is_some()),
+            13 => !self.ingest.envelope_completed_record_retirements.is_empty() || !self.ingest.envelope_completed_records.get().is_none_or(|owner| owner.terminal_is_empty()),
+            14 => !self.ingest.store_replacement_jobs.is_empty(),
+            15 => self.tools.live_runtime_instance_id.is_some(),
+            16 => !self.tools.instance_operation_owner.terminal_is_empty().unwrap_or(false),
+            17 => !(self.tools.latest_wins_keys.map.as_ref().is_some_and(|map| map.is_empty()) && self.tools.latest_wins_keys.can_begin()),
+            18 => self.tools.tool_cancellations.has_cleanup_work(),
+            19 => !self.stores.presence_store.local_read_maintenance_is_idle(),
+            MAINTENANCE_CHILD_MEMBER_STAGE => !self.child_composition.child_member_retirements.is_empty(),
+            21 => !self.stores.retired_window_transient_stores.is_empty(),
+            22 => !self.stores.window_transient_store.maintenance_terminal_is_empty(),
+            23 => semio_framework_job_worker::worker_job_retirements_are_parked(),
+            24 => !self.ingest.document_archive_loads.is_empty(),
+            MAINTENANCE_CONFIG_LANE_DISPLACED_STAGE => self.stores.config_store.has_pending_maintenance_retirements() || self.stores.draft_store.has_pending_maintenance_retirements() || self.stores.interaction_store.has_pending_maintenance_retirements() || !self.stores.window_config_store.maintenance_retirements_terminal_is_empty(),
+            26 => self.pending.pending_document_window_admission.as_ref().is_some_and(|admission| admission.committed),
+            _ => true,
+        }
+    }
+
+    /// 🔬️ The cross-check of the work registry: panics when a position it proved idle still quotes work, which would stall that owner's retirement.
+    pub fn assert_idle_position_quotes_nothing(&self, position: usize, cursor: u8, body: usize, maximum_work_units: u64) {
+        let Some(unit) = self.maintenance_unit_at(position, cursor) else { return };
+        let quote = self.maintenance_unit_demand(unit, body, maximum_work_units).ok().flatten();
+        assert!(quote.is_none_or(|demand| demand == RetirementDemand::default()), "maintenance work registry skipped position {position} (stage {unit:?}) that quotes {quote:?}");
+    }
+
+    /// 🗂️ The rotating stage a ladder position visits at `cursor`, or `None` for a fixed-priority position.
+    pub fn maintenance_position_stage(position: usize, cursor: u8) -> Option<u8> {
+        (position > ROTATION_START).then(|| ((usize::from(cursor) + position - 1 - ROTATION_START) % usize::from(MAINTENANCE_STAGES)) as u8)
+    }
+
+    /// 🗂️ Whether the registry proves this position idle, so a pass skips it without quoting or fuel. The cross-check law runs the full quote on every position this returns `true` for.
+    pub fn maintenance_position_is_idle(&self, position: usize, cursor: u8) -> bool {
+        Self::maintenance_position_stage(position, cursor).is_some_and(|stage| !self.maintenance_stage_has_work(stage))
+    }
+
     pub fn maintenance_unit_demand(&self, unit: MaintenanceUnit, body: usize,maximum_work_units:u64) -> Result<Option<RetirementDemand>, ValueError> {
         let present = |demand: RetirementDemand| (demand != RetirementDemand::default()).then_some(demand);
         Ok(match unit {
@@ -840,6 +899,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
     pub fn maintenance_ladder_demands(&self, body: usize,maximum_work_units:u64) -> Result<RetirementDemand, ValueError> {
         for position in 0..MAINTENANCE_POSITIONS {
             if !ladders_archive_stall_policy::ladder_visits_position(self.maintenance.fixed_unit_won_last_pass, position) { continue }
+            if self.maintenance_position_is_idle(position, self.maintenance.maintenance_stage) { continue }
             let Some(unit) = self.maintenance_unit_at(position, self.maintenance.maintenance_stage) else { continue };
             if let Some(demand) = self.maintenance_unit_demand(unit, body,maximum_work_units)?.filter(|demand| *demand != RetirementDemand::default()) {
                 return Ok(demand);
@@ -1028,7 +1088,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
                 let worker = replacement.session.as_ref().map(|session| session.poll());
-                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} member_ordinal={} member_detail={:?} worker={worker:?} admission={:?} pending={:?} idle={:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.member_open_ordinal(), replacement.member_open_detail(), replacement.worker_admission_phase, replacement.session_rejected.as_ref().map(|source| (source.admission_pending(),source.admission_phases())), replacement.worker_idle_since_us, replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
+                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} member_ordinal={} member_detail={:?} worker={worker:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.member_open_ordinal(), replacement.member_open_detail(), replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
             }
         }
         format!("grant={grant:?} archive_target={:?} replacement_target={:?} waits_for_host={} [{}]", self.document_archive_target(false), self.store_replacement_target(false), self.document_archive_waits_for_host(), lines.join("; "))

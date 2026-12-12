@@ -311,3 +311,58 @@ fn an_open_capture_is_reported_held_until_it_is_released_and_then_the_registry_m
     assert!(contexts.borrow("7:left").is_some());
     drain(contexts);drain(view);
 }
+
+#[test]
+fn view_cache_hands_back_only_the_accepted_entry_under_its_digest_and_displaces_the_rest() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪟️surface-context-lifecycle/🔣️.json")).unwrap();
+    let view:ViewModel=serde_json::from_value(fixture["view"].clone()).unwrap();
+    let(key,other)=([1u8;32],[2u8;32]);
+    let mut contexts=SurfaceContexts::default();
+    assert!(contexts.take_view_cache(&key,|_|true).is_none());
+
+    contexts.put_view_cache(key,std::sync::Arc::new(view.clone()));
+    let taken=contexts.take_view_cache(&key,|_|true).expect("the matching digest hands the entry back");
+    assert!(contexts.take_view_cache(&key,|_|true).is_none(),"take removes the entry");
+    assert!(contexts.displaced.is_empty());
+
+    contexts.put_view_cache(key,taken.clone());
+    assert!(contexts.take_view_cache(&other,|_|true).is_none());
+    assert!(contexts.displaced.is_empty(),"a shared stale entry is never dropped through displacement");
+    drain(std::sync::Arc::try_unwrap(taken).unwrap_or_else(|_|panic!("the cache released its clone")));
+
+    contexts.put_view_cache(key,std::sync::Arc::new(view.clone()));
+    assert!(contexts.take_view_cache(&other,|_|true).is_none());
+    assert_eq!(contexts.displaced.len(),1,"an unshared stale entry goes to the funded retirement");
+
+    contexts.put_view_cache(key,std::sync::Arc::new(view.clone()));
+    assert!(contexts.take_view_cache(&key,|_|false).is_none());
+    assert_eq!(contexts.displaced.len(),2,"a refused entry goes to the funded retirement");
+
+    contexts.put_view_cache(key,std::sync::Arc::new(view.clone()));
+    contexts.put_view_cache(other,std::sync::Arc::new(view.clone()));
+    assert_eq!(contexts.displaced.len(),3,"a replaced entry goes to the funded retirement");
+    assert!(contexts.take_view_cache(&key,|_|true).is_none());
+    drain(contexts);drain(view);
+}
+
+/// 🔎️ Deciding whether a mounted projection still is the host's projection (the refresh's skip test) never builds, and so never drops, a second host view: with two windows in the utility map, the live guard stays quiet and every stored projection is recognised.
+#[test]
+fn recognising_the_mounted_projection_of_the_host_view_drops_no_live_ordered_root(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪟️surface-context-lifecycle/🔣️.json")).unwrap();
+    let view:ViewModel=serde_json::from_value(fixture["view"].clone()).unwrap();
+    assert_eq!(view.active_utility_by_window_id.len(),2);
+    let mut contexts=SurfaceContexts::default();
+    for surface in fixture["surfaces"].as_array().unwrap(){
+        let projected=match surface["windowId"].as_str(){Some(window)=>view.for_window_instance(window).unwrap(),None=>view.for_panel()};
+        contexts.insert(surface["id"].as_str().unwrap().into(),surface["bodyKey"].as_str().unwrap().into(),projected).unwrap();
+    }
+    let mut recognised=0;
+    for binding in contexts.slots.iter().flatten(){
+        let stored=binding.view_state.as_ref().unwrap();
+        let current=match &binding.role{SurfaceRole::Window(id)=>stored.is_window_projection_of(&view,id),SurfaceRole::Panel=>stored.is_panel_projection_of(&view),SurfaceRole::Section=>continue};
+        assert!(current,"{} is the host's projection",binding.surface);
+        recognised+=1;
+    }
+    assert_eq!(recognised,fixture["surfaces"].as_array().unwrap().len());
+    drain(contexts);drain(view);
+}

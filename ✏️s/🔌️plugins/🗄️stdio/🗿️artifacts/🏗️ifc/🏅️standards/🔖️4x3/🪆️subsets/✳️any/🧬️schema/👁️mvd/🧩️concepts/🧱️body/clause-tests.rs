@@ -1,7 +1,7 @@
 //! 🧪️ Body clauses authenticate both actual route views before local progress and donation.
 use super::*;
 use super::clause::IfcBodyClause;
-use super::super::preparation::IfcMvdPreparation;
+use super::preparation::IfcMvdPreparation;
 use super::tessellation_tests::{graph, loan, request};
 use semio_plugin::app_testing::OriginalWorkFixture;
 use semio_framework_value::{retained_clone::RetainedCloneClose, retirement::RetireOwned};

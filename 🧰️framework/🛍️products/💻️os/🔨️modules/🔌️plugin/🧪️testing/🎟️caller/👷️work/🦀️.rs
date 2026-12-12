@@ -50,6 +50,8 @@ impl OriginalWorkFixture{
  pub fn turn<T>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->Result<T,OriginalTurnFailure>{self.caller.turn_with_decoder(grant,&mut self.decoder,run)}
  /// ⏱️ Narrows one authentic work loan without replacing its physical caller or spending future turn fuel.
  pub fn work_turn<T>(&mut self,grant:RetainedCloneGrant,fuel:u64,run:impl FnOnce(&mut StepContext<'_>)->Result<T,OriginalTurnFailure>)->Result<T,OriginalTurnFailure>{self.turn(grant,|cx|{let mut value=None;cx.with_original_work_loan(fuel,cx.deadline_us(),|cx|{value=Some(run(cx)?);Ok(())})?;Ok(value.unwrap())})}
+ /// 🪙️ Runs one effect-shaped retained step inside a genuine original Source turn whose effect carries exactly `grant`; `None` when the turn did not fund the step.
+ pub fn with_effect<R>(&mut self,grant:RetainedCloneGrant,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->Option<R>{self.turn(Self::stock(),|cx|Ok(cx.with_original_effect(grant,|_,effect|operation(effect))?.map(|(output,_)|output))).expect("original fixture turn")}
  pub fn close<A:semio_plugin_decl_app::ArtifactApp,W:semio_plugin_retained_command::ArtifactCommandWork<A>>(&mut self,work:&mut W,grant:RetainedCloneGrant)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.caller.retirement_turn_with_decoder(grant,&mut self.decoder,|cx|{
   use semio_plugin_ownership::bounded_ownership::{original_lifecycle_step,PluginLifecycleStep};
   let demand=semio_framework_value::RetirementDemand{copy_bytes:work.next_close_copy_byte_demand()?,capacity_bytes:work.next_close_capacity_byte_demand(cx.retained_grant().maximum_copy_bytes)?,release_bytes:work.next_close_release_byte_demand()?,depth:work.next_close_depth_demand()?};

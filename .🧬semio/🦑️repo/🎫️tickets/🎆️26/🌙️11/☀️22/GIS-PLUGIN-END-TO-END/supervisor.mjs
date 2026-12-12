@@ -31,7 +31,7 @@ export function retainedHubSourceCutV1(args){return retainedSourceCut(args,"--re
 export function assertOfferedV1(value){if(!value||typeof value!=="object"||value.offered!==true)throw Error("The local session broker is not offered");}
 
 export function assertSupervisorGrantV1(grant){
- if(!Number.isSafeInteger(grant?.jobs)||grant.jobs<1||grant.jobs>4||!Number.isSafeInteger(grant.reservedMegabytes)||grant.reservedMegabytes<1024)throw Error("One live repository capacity grant of 1 to 4 jobs and at least 1024 MiB required");
+ if(!Number.isSafeInteger(grant?.jobs)||grant.jobs<1||grant.jobs>4||!Number.isSafeInteger(grant.reservedMegabytes)||grant.reservedMegabytes<3072)throw Error("One live repository capacity grant of 1 to 4 jobs and at least 3072 MiB required");
 }
 
 async function main(){

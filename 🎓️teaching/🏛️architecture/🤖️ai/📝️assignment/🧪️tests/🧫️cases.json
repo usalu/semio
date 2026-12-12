@@ -150,6 +150,108 @@
    "group": "neither"
   }
  ],
+ "laws": [
+  {
+   "id": "L1",
+   "left": "not not P",
+   "right": "P"
+  },
+  {
+   "id": "L2",
+   "left": "P and Q",
+   "right": "Q and P"
+  },
+  {
+   "id": "L3",
+   "left": "P or Q",
+   "right": "Q or P"
+  },
+  {
+   "id": "L4",
+   "left": "(P and Q) and R",
+   "right": "P and (Q and R)"
+  },
+  {
+   "id": "L5",
+   "left": "(P or Q) or R",
+   "right": "P or (Q or R)"
+  },
+  {
+   "id": "L6",
+   "left": "P and (Q or R)",
+   "right": "(P and Q) or (P and R)"
+  },
+  {
+   "id": "L7",
+   "left": "P or (Q and R)",
+   "right": "(P or Q) and (P or R)"
+  },
+  {
+   "id": "L8",
+   "left": "P and P",
+   "right": "P or P"
+  },
+  {
+   "id": "L9",
+   "left": "P and (P or Q)",
+   "right": "P or (P and Q)"
+  },
+  {
+   "id": "L10",
+   "left": "not (P and Q)",
+   "right": "not P or not Q"
+  },
+  {
+   "id": "L11",
+   "left": "not (P or Q)",
+   "right": "not P and not Q"
+  },
+  {
+   "id": "L12",
+   "left": "P implies Q",
+   "right": "not P or Q"
+  },
+  {
+   "id": "L13",
+   "left": "not (P implies Q)",
+   "right": "P and not Q"
+  },
+  {
+   "id": "L14",
+   "left": "P implies Q",
+   "right": "not Q implies not P"
+  },
+  {
+   "id": "L15",
+   "left": "(P and Q) implies R",
+   "right": "P implies (Q implies R)"
+  },
+  {
+   "id": "L16",
+   "left": "P iff Q",
+   "right": "(P implies Q) and (Q implies P)"
+  },
+  {
+   "id": "L17",
+   "left": "not all(F)",
+   "right": "some(not F)"
+  },
+  {
+   "id": "L18",
+   "left": "not some(F)",
+   "right": "all(not F)"
+  },
+  {
+   "id": "L19",
+   "left": "all(F and G)",
+   "right": "all(F) and all(G)"
+  },
+  {
+   "id": "L20",
+   "left": "some(F or G)",
+   "right": "some(F) or some(G)"
+  }
+ ],
  "pages": {
   "en": [
    "Neutral",
@@ -171,7 +273,10 @@
    "\\LlmPromptPage",
    "\\makeassignmentcover",
    "cover-content={\\LlmCoverAxonometry}",
-   "Anything goes"
+   "Anything goes",
+   "\\newcommand{\\LlmWordPlatform}{Platform (e.\\,g. ChatGPT Web, Gemini NotebookLM, Claude Code):}",
+   "\\newcommand{\\LlmWordSubscription}{Subscription (e.\\,g. ChatGPT Free, Claude Code Pro):}",
+   "\\newcommand{\\LlmWordEffort}{Reasoning effort (e.\\,g. Instant, Low, Medium, High, Extra-High):}"
   ],
   "de": [
    "Oulu",
@@ -181,16 +286,28 @@
    "\\LlmPromptPage",
    "\\makeassignmentcover",
    "cover-content={\\LlmCoverAxonometry}",
-   "Alles ist erlaubt"
+   "Alles ist erlaubt",
+   "\\newcommand{\\LlmWordPlatform}{Plattform (z.\\,B. ChatGPT Web, Gemini NotebookLM, Claude Code):}",
+   "eine Prompt, die",
+   "\\newcommand{\\LlmWordSubscription}{Abonnement (z.\\,B. ChatGPT Free, Claude Code Pro):}",
+   "\\newcommand{\\LlmWordEffort}{Reasoning-Effort (z.\\,B. Instant, Low, Medium, High, Extra-High):}"
   ]
  },
  "forbidden": {
-  "en": [],
+  "en": [
+   "\\begin{Blockquote}",
+   "ordinary reinforced concrete"
+  ],
   "de": [
    " Sie ",
    " Ihr ",
    " Euch ",
-   "Euer"
+   "Euer",
+   "einen Prompt",
+   "Dein Prompt",
+   "deinen Prompt",
+   "\\begin{Blockquote}",
+   "gewöhnlich"
   ]
  }
 }

@@ -103,13 +103,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.6.5.bearing.",
-     "en1997.6.5.4.eccentricity."
+     "en1997.6.5.bearing."
     ]
    },
    "description": {
-    "en": "Drained bearing resistance (Annex D.4) and large-eccentricity precaution trigger (6.5.4): project footings require review above B/3; catalogue cases GEO-F01–F03 record the reference, assessment and conclusion.",
-    "de": "Dränierter Grundbruchwiderstand (Anhang D.4) und Auslöser besonderer Maßnahmen bei großer Ausmitte (6.5.4): Projektfundamente erfordern oberhalb B/3 eine Prüfung; Katalogfälle GEO-F01–F03 erfassen Referenz, Beurteilung und Ergebnis."
+    "en": "Drained bearing resistance R/A' = c' Nc bc sc ic + q' Nq bq sq iq + 0.5 γ' B' Nγ bγ sγ iγ of every footing and load case (Annex D.4)",
+    "de": "Grundbruchwiderstand im dränierten Zustand R/A' = c' Nc bc sc ic + q' Nq bq sq iq + 0,5 γ' B' Nγ bγ sγ iγ jedes Fundaments und Lastfalls (Anhang D.4)"
    }
   },
   {
@@ -986,149 +985,6 @@
     "en": "Permeability from a pumping test after Dupuit/Thiem (2.14)",
     "de": "Durchlässigkeit aus dem Pumpversuch nach Dupuit/Thiem (2.14)"
    }
-  }
- ],
- "sections": [
-  {
-   "id": "ground-model",
-   "part": "1",
-   "title": {
-    "en": "Ground model",
-    "de": "Baugrundmodell"
-   },
-   "specIds": [
-    "G-01",
-    "G-02"
-   ]
-  },
-  {
-   "id": "investigation",
-   "part": "2",
-   "title": {
-    "en": "Ground investigation and tests",
-    "de": "Baugrunderkundung und Versuche"
-   },
-   "specIds": [
-    "GI-01",
-    "GI-02",
-    "GI-03",
-    "GI-04",
-    "GI-05",
-    "GI-06",
-    "GI-07",
-    "GI-08",
-    "GI-09",
-    "GI-10",
-    "GI-11",
-    "GI-12",
-    "GI-13",
-    "GI-14",
-    "GI-15",
-    "GI-16"
-   ]
-  },
-  {
-   "id": "shallow-foundations",
-   "part": "1",
-   "title": {
-    "en": "Shallow foundations and settlement",
-    "de": "Flachgründungen und Setzungen"
-   },
-   "specIds": [
-    "GEO-F01",
-    "GEO-F02",
-    "GEO-F03",
-    "GEO-F04",
-    "SLS-01",
-    "SLS-02",
-    "SLS-03",
-    "SLS-04"
-   ]
-  },
-  {
-   "id": "equilibrium-and-water",
-   "part": "1",
-   "title": {
-    "en": "Equilibrium, uplift and hydraulic failure",
-    "de": "Gleichgewicht, Auftrieb und hydraulisches Versagen"
-   },
-   "specIds": [
-    "EQU-01",
-    "UPL-01",
-    "HYD-01",
-    "HYD-02",
-    "HYD-03"
-   ]
-  },
-  {
-   "id": "piles",
-   "part": "1",
-   "title": {
-    "en": "Pile foundations",
-    "de": "Pfahlgründungen"
-   },
-   "specIds": [
-    "PILE-01",
-    "PILE-09",
-    "PILE-02",
-    "PILE-03",
-    "PILE-04",
-    "PILE-05",
-    "PILE-06",
-    "PILE-07",
-    "PILE-08"
-   ]
-  },
-  {
-   "id": "retaining-structures",
-   "part": "1",
-   "title": {
-    "en": "Retaining structures and anchors",
-    "de": "Stützbauwerke und Anker"
-   },
-   "specIds": [
-    "RW-01",
-    "RW-10",
-    "RW-02",
-    "RW-03",
-    "RW-04",
-    "RW-05",
-    "RW-06",
-    "RW-07",
-    "RW-08",
-    "RW-09",
-    "ANC-01",
-    "ANC-04",
-    "ANC-02",
-    "ANC-03"
-   ]
-  },
-  {
-   "id": "slopes",
-   "part": "1",
-   "title": {
-    "en": "Slope stability",
-    "de": "Böschungsstabilität"
-   },
-   "specIds": [
-    "SLOPE-01",
-    "SLOPE-02",
-    "SLOPE-03",
-    "SLOPE-04"
-   ]
-  },
-  {
-   "id": "dewatering",
-   "part": "1",
-   "title": {
-    "en": "Dewatering and drawdown",
-    "de": "Wasserhaltung und Absenkung"
-   },
-   "specIds": [
-    "DEW-01",
-    "DEW-02",
-    "DEW-03"
-   ]
   }
  ]
 }

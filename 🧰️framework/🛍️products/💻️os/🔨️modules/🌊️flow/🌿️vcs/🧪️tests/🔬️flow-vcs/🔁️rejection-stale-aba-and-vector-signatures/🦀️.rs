@@ -117,8 +117,10 @@ fn retained_vcs_language_neutral_vector_signatures_detect_every_field_and_value_
     }
     assert_eq!(owners.get("fixtureLedgers").and_then(|value| value.get("hostileOmissionLaws")).and_then(semio_framework_pack_json::Value::as_array).expect("hostile omission laws").len(), 17);
 
-    let laws = read_node("🧪️tests/🔬️flow-vcs/🦀️.rs");
-    let source = &laws[..laws.find("fn retained_vcs_language_neutral_vector_signatures_detect_every_field_and_value_mutation").expect("this law's own definition")];
+    let own = read_node("🧪️tests/🔬️flow-vcs/🔁️rejection-stale-aba-and-vector-signatures/🦀️.rs");
+    let preceding = ["🧾️oracle-records-and-serde-json-oracle", "🧮️oracle-json-helpers-and-expected-rows", "🧨️hostile-fingerprints-and-scalars", "🎬️oracle-cases-and-hostile-sessions", "🪜️retained-helpers-and-ordered-layout-laws"].map(|member| read_node(&format!("🧪️tests/🔬️flow-vcs/{member}/🦀️.rs"))).join("\n");
+    let source = format!("{preceding}\n{}", &own[..own.find("fn retained_vcs_language_neutral_vector_signatures_detect_every_field_and_value_mutation").expect("this law's own definition")]);
+    let source = source.as_str();
     for required in ["evaluate_operations", "flow_oracle_apply_operation", "flow_oracle_actual_case(feature, &session, page)", "flow_hostile_expected_state", "flow_hostile_actual_state", "flow_hostile_assert_every_scalar_is_signed"] {
         assert!(source.contains(required), "oracle extraction source law lacks {required}");
         assert!(!source.replace(required, "").contains(required), "hostile omission must fail the extraction gate for {required}");

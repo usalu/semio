@@ -1,0 +1,20 @@
+{
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udcdc\ufe0freceipt/\ud83e\uddea\ufe0ftests/\ud83e\udd80\ufe0f.rs": {
+    "before": "a2e397694649962e7a9cf4564f92ed4909b2dde87e689064411d5268228e90f3",
+    "after": "8cc85178cd8e97a30df358f6ce17bc5c192d68b4515a7b5362b1ce27fe6fd62d"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udccf\ufe0fdecision/\ud83d\udcb3\ufe0fcharge/\ud83e\uddea\ufe0ftests/\ud83e\udd80\ufe0f.rs": {
+    "before": "0e0496d019cabc246ef75c646917147859adc4fe946a2556d08404b34835369f",
+    "after": "5385646d2b38e26f045610e71fa7f1809740de2dcd5b7e4792343f858605bcef"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udcd6\ufe0fstatus/\ud83e\udd80\ufe0f.rs": {
+    "before": "34fa5bc0941daafe41281bac8f0542c98c3e43916a78cfd0ecadffbe132e9e74",
+    "after": "93ac17977f99567e8ac1452ba6a658e5bf5a58d00f9ce743687045af7000546c"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83e\uddea\ufe0ftests/observation-fence.json": {
+    "before": null,
+    "after": "a5c0252c76d2f5d05e6ee71f797e9c8c8f9847a4bd5d16d289106fbb4687f355"
+  },
+  "requiresNativePatchSha256": "e2d073d397afa17c2c08c126640f4b9f4e98a90500be403fe84fc9629974ff33",
+  "patchSha256": "5816a127d386d3be6accaed56e8544fbac9353acd93ceccdff0690f0ac7711d8"
+}

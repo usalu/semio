@@ -1,0 +1,43 @@
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+const root=process.cwd(), gen=resolve(import.meta.dir,"🗑️generated"), from=join(gen,"qn"), out=join(gen,"qr"), sha=(v:Uint8Array|string)=>createHash("sha256").update(v).digest("hex");
+if(existsSync(out))throw Error("candidate exists");
+const desc=JSON.parse(readFileSync(join(from,"patch-stage.json"),"utf8")),patch=readFileSync(join(from,"input.patch"),"utf8");
+if(sha(patch)!==desc.patchSha256)throw Error("qn changed");
+const before=new Map<string,Uint8Array>(desc.files.map((r:{path:string;pre:string})=>{const b=readFileSync(resolve(root,r.path));if(sha(b)!==r.pre)throw Error("preimage changed: "+r.path);return [r.path,b]}));
+const {applyToolingPatchImagesV1}=await import(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts"));
+const images=applyToolingPatchImagesV1(before,patch);for(const r of desc.files)if(sha(images.get(r.path)!)!==r.post)throw Error("qn postimage changed: "+r.path);
+const file="✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔭️schema4/🦀️.rs";
+let source=Buffer.from(images.get(file)!).toString("utf8");
+const once=(s:string,a:string,b:string)=>{if(s.split(a).length!==2)throw Error("anchor "+a.slice(0,120));return s.replace(a,b)};
+source=once(source,"    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_artifact;","    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_paired_artifacts;");
+source=once(source,'        let artifact = model_to_artifact(schema, &model).expect("IFC export");','        let pair = model_to_paired_artifacts(schema, &model).expect("paired IFC and BCF export");\n        let artifact = pair.ifc();');
+source=once(source,`        let bytes = artifact.export_bcf(&model).expect("BCF export");
+        let bcf = read_document(&bytes).expect("BCF read");`,`        let bytes = pair.bcf();
+        let bcf = read_document(bytes).expect("BCF read");`);
+source=once(source,'        let imported = artifact.import_bcf(&bytes).expect("BCF import");','        let imported = artifact.import_bcf(bytes).expect("BCF import");');
+source=once(source,'        assert!(artifact.export_bcf(&missing).is_err());',`        let error = match model_to_paired_artifacts(schema, &missing) {
+            Err(error) => error,
+            Ok(_) => panic!("a selected product absent from the same IFC emission must be refused"),
+        };
+        assert!(error.contains("IFC export omitted selected product: missing-product"));`);
+source=once(source,`        let bcf = artifact.export_bcf(&with_issue).expect("BCF for storey");
+        let document = semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::read_document(&bcf).expect("BCF document");
+        assert!(document.topics.iter().flat_map(|topic| &topic.viewpoints).any(|view| view.selection.contains(storey)));
+        let imported = artifact.import_bcf(&bcf).expect("BCF storey import");`,`        let pair = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_paired_artifacts(schema, &with_issue).expect("paired IFC and BCF for storey");
+        assert_eq!(pair.ifc().authored_guids().get("st-ground"), Some(storey));
+        let bcf = pair.bcf();
+        let document = semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::read_document(bcf).expect("BCF document");
+        assert!(document.topics.iter().flat_map(|topic| &topic.viewpoints).any(|view| view.selection.contains(storey)));
+        let imported = pair.ifc().import_bcf(bcf).expect("BCF storey import");`);
+const old=Buffer.from(before.get(file)!).toString("utf8");if(!old.endsWith("\n")||!source.endsWith("\n")||old.includes("\r")||source.includes("\r"))throw Error("line endings");
+const x=old.slice(0,-1).split("\n"),y=source.slice(0,-1).split("\n");
+const sec=`diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,${x.length} +1,${y.length} @@\n`+x.map(t=>"-"+t+"\n").join("")+y.map(t=>"+"+t+"\n").join("");
+let count=0;const result=patch.split(/(?=^diff --git )/mu).filter(Boolean).map((part:string)=>part.startsWith(`diff --git a/${file} b/${file}\n`)?(count++,sec):part).join("");
+if(count!==1)throw Error("section count");
+const checked=applyToolingPatchImagesV1(before,result),files=desc.files.map((r:{path:string;pre:string;post:string})=>({...r,post:sha(checked.get(r.path)!)}));
+for(const r of files)if(r.path!==file&&r.post!==desc.files.find((x:{path:string})=>x.path===r.path).post)throw Error("unrelated image changed");
+for(const input of desc.inputs??[])if(sha(readFileSync(resolve(root,input.path)))!==input.sha256)throw Error("input changed");
+mkdirSync(out);writeFileSync(join(out,"input.patch"),result);writeFileSync(join(out,"patch-stage.json"),JSON.stringify({...desc,patchSha256:sha(result),files},null,2)+"\n");
+console.log(JSON.stringify({patchSha256:sha(result),files:files.length,fixture:files.find((r:{path:string})=>r.path===file),verified:true}));

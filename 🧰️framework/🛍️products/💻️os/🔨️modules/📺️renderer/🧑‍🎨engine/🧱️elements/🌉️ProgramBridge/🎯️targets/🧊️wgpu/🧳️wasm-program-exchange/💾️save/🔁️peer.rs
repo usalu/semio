@@ -19,7 +19,7 @@ impl driver::NativeMediaPeer for SavePeer<'_> {
     }
 }
 
-pub(crate) async fn save_media(
+pub async fn save_media(
     client: &KernelClient, owner: &AppDocumentIdentity, declaration: &super::NativeMediaDeclaration, path: &std::path::Path,
     cancelled: impl Fn() -> bool, progress: impl FnMut(u64),
 ) -> Result<driver::NativeSaveOutcome, String> {

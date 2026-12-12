@@ -1,0 +1,97 @@
+{
+ "version": 1,
+ "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The three stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
+ "totalMegabytes": 16384,
+ "grants": [
+  {
+   "id": "parent",
+   "operation": "cargo-orchestration",
+   "reserved": 1024,
+   "observed": 1024,
+   "ageSeconds": 5000
+  },
+  {
+   "id": "others",
+   "operation": "command",
+   "reserved": 500,
+   "observed": 500,
+   "ageSeconds": 5000
+  },
+  {
+   "id": "stream-0",
+   "operation": "cargo-growth",
+   "reserved": 900,
+   "observed": 900,
+   "ageSeconds": 1000,
+   "label": "unit-growth:parent"
+  },
+  {
+   "id": "stream-1",
+   "operation": "cargo-growth",
+   "reserved": 900,
+   "observed": 900,
+   "ageSeconds": 1000,
+   "label": "unit-growth:parent"
+  },
+  {
+   "id": "stream-2",
+   "operation": "cargo-growth",
+   "reserved": 900,
+   "observed": 900,
+   "ageSeconds": 1000,
+   "label": "unit-growth:parent"
+  }
+ ],
+ "growths": [
+  {
+   "id": "growth-small",
+   "megabytes": 300
+  },
+  {
+   "id": "growth-large",
+   "megabytes": 900
+  }
+ ],
+ "head": {
+  "id": "head",
+  "megabytes": 3000
+ },
+ "cases": [
+  {
+   "name": "before the head is patient growth goes first",
+   "waitedSeconds": 60,
+   "availableMegabytes": 4800,
+   "expectedAdmitted": [
+    "growth-small",
+    "growth-large"
+   ]
+  },
+  {
+   "name": "a patient head reserves its memory: growth that does not fit beside it is held",
+   "waitedSeconds": 3600,
+   "availableMegabytes": 4800,
+   "expectedAdmitted": []
+  },
+  {
+   "name": "the head is admitted once the running grants drained, and the requests beside it that fit",
+   "waitedSeconds": 3600,
+   "availableMegabytes": 13000,
+   "drained": true,
+   "expectedAdmitted": [
+    "head",
+    "growth-small",
+    "growth-large"
+   ]
+  },
+  {
+   "name": "growth that fits beside the reservation of a patient head still runs",
+   "waitedSeconds": 3600,
+   "availableMegabytes": 8000,
+   "expectedAdmitted": [
+    "head",
+    "growth-small",
+    "growth-large"
+   ]
+  }
+ ]
+}

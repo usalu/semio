@@ -1282,10 +1282,6 @@
       "en": "Expected repo capacity status|run",
       "de": "Erwartet repo capacity status|run"
     },
-    "host-capacity.language-required": {
-      "en": "No language selected for the capacity command. Pass --language={choice} (repo capacity status --language=en, or repo capacity run --memory=<MB> --language=en -- <command>) or set SEMIO_LANGUAGE={choice}.",
-      "de": "Keine Sprache für den Capacity-Befehl gewählt. Übergib --language={choice} (repo capacity status --language=de oder repo capacity run --memory=<MB> --language=de -- <Befehl>) oder setze SEMIO_LANGUAGE={choice}."
-    },
     "host-capacity.capacity-run-requires-a-command-after": {
       "en": "Capacity run requires a command after --",
       "de": "Capacity-Run erfordert einen Befehl nach --"
@@ -2567,8 +2563,8 @@
       "de": "Physischer Quelleigentümer des Wasm-Compilers erforderlich"
     },
     "graph.exact-authored-wasm-compile-producer-required": {
-      "en": "Exact authored Wasm compile producer required: {owner}, {manifest}, target {target}, reason {reason}",
-      "de": "Exakter erstellter Wasm-Kompilierungserzeuger erforderlich: {owner}, {manifest}, Ziel {target}, Grund {reason}"
+      "en": "Exact authored Wasm compile producer required",
+      "de": "Exakter erstellter Wasm-Kompilierungserzeuger erforderlich"
     },
     "graph.canonical-wasm-compile-owner-required": {
       "en": "Canonical Wasm compile owner required",

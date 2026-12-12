@@ -1,0 +1,46 @@
+{
+  "schema": "framework.plugin.ephemeral-write-laws.v1",
+  "why": "The language-agnostic oracle of the single-unit ephemeral write: one unit replaces the addressed window transient root in place, only the latest write per window address survives, a foreign address or an oversized root refuses without touching any root, and no result page, journal row or persistence is produced. Read by the Rust registry law and by an independent TypeScript reducer.",
+  "law": {
+    "maximumWritesPerEmit": 8,
+    "queuesResultPage": false,
+    "journals": false,
+    "persists": false,
+    "unitsPerEmit": 1,
+    "appliesAfterDurableLanes": true,
+    "cancelledOperationAppliesNothing": true
+  },
+  "window": { "id": "w-main", "kind": "probe.main" },
+  "initial": { "label": "", "count": 0 },
+  "cases": [
+    {
+      "name": "one write replaces the whole root",
+      "writes": [{ "window": "w-main", "label": "armed", "count": 1 }],
+      "expect": { "refusal": null, "applied": 1, "generationDelta": 1, "root": { "label": "armed", "count": 1 } }
+    },
+    {
+      "name": "the latest write per window address wins and the earlier one is superseded inside the unit",
+      "writes": [
+        { "window": "w-main", "label": "first", "count": 1 },
+        { "window": "w-main", "label": "second", "count": 2 },
+        { "window": "w-main", "label": "third", "count": 3 }
+      ],
+      "expect": { "refusal": null, "applied": 1, "generationDelta": 1, "root": { "label": "third", "count": 3 } }
+    },
+    {
+      "name": "a write to a foreign window address refuses and leaves the root untouched",
+      "writes": [{ "window": "w-side", "label": "foreign", "count": 9 }],
+      "expect": { "refusal": "window-transient.address", "applied": 0, "generationDelta": 0, "root": { "label": "", "count": 0 } }
+    },
+    {
+      "name": "an oversized root refuses against its one-item footprint and leaves the root untouched",
+      "writes": [{ "window": "w-main", "labelBytes": 1048576, "count": 1 }],
+      "expect": { "refusal": "window-transient.admission", "applied": 0, "generationDelta": 0, "root": { "label": "", "count": 0 } }
+    },
+    {
+      "name": "no writes apply nothing",
+      "writes": [],
+      "expect": { "refusal": null, "applied": 0, "generationDelta": 0, "root": { "label": "", "count": 0 } }
+    }
+  ]
+}

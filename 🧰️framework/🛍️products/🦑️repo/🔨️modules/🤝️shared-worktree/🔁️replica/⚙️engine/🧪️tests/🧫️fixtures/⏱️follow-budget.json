@@ -2,7 +2,7 @@
  "version": 1,
  "scenarios": [
   {
-   "name": "a bounded follow applies the oldest paths of the queue first, a budget at a time, until the queue is empty",
+   "name": "a bounded follow applies the newest paths of the queue first, a budget at a time, until the queue is empty",
    "steps": [
     {
      "do": "write",
@@ -84,8 +84,8 @@
      "do": "expect",
      "who": "b",
      "tree": {
-      "f1.txt": "1\n",
-      "f2.txt": "2\n"
+      "f4.txt": "4\n",
+      "f5.txt": "5\n"
      }
     },
     {
@@ -98,10 +98,10 @@
      "do": "expect",
      "who": "b",
      "tree": {
-      "f1.txt": "1\n",
       "f2.txt": "2\n",
       "f3.txt": "3\n",
-      "f4.txt": "4\n"
+      "f4.txt": "4\n",
+      "f5.txt": "5\n"
      }
     },
     {
@@ -189,11 +189,10 @@
      "do": "expect",
      "who": "b",
      "tree": {
-      "x.txt": "mine\n"
+      "x.txt": "mine\n",
+      "y.txt": "later\n"
      },
-     "lost": [
-      "x.txt"
-     ]
+     "lost": []
     },
     {
      "do": "follow",
@@ -207,7 +206,10 @@
      "tree": {
       "x.txt": "mine\n",
       "y.txt": "later\n"
-     }
+     },
+     "lost": [
+      "x.txt"
+     ]
     },
     {
      "do": "publish",

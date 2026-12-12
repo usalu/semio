@@ -13,7 +13,8 @@ fn set_layer_visibility_from_json_invalid_json_returns_err_and_partial_json_over
     host.set_layer_visibility_from_json(r#"{"roads":false}"#).expect("partial");
     let v: serde_json::Value = serde_json::from_str(&host.layer_visibility_json()).expect("json");
     assert_eq!(v["roads"], false);
-    assert_eq!(v["water"], true);
+    assert!(v.get("water").is_none(), "an absent key stays out of the stored object");
+    assert!(host.layer_visible(&super::MapLayerTarget::Role(super::MapLayerRole::WaterArea)), "an absent key is visible");
 }
 
 #[test]

@@ -1,0 +1,5 @@
+# Reviewed qv browser source contract
+
+qv descriptor SHA-256 `6fbf0a75431f195ff2ebc3e222a904cd0d6217505f5c24905f2766c03d92937a`, patch SHA-256 `00da78e22351d4bc249e200d304d1a869c7a30dc7f858d1b9d7bd2a83934a6d0`. Only the joins postimage changes relative to qt; the 28-file roster and two House pins remain identical. qv has its own external geometry hashes: runtime `cfdc8c8dc5ce3d692fff5042e649861ce226924bf4005f83a5ed6399cf272904`, test `be5f8f38fda14983a0d25571aa31cb3dade742786dc3666b4b79f9292c01a4f2`. They match the currently installed physical files (`20261211T024540867Z-97500-67dsld`). qt and earlier retain their original independent geometry pins.
+
+The added test failed before qv registration (`20261211T024555917Z-97733-cuwgev`); focused stage, successor and acceptance suites then passed 31 tests and 98 expectations (`20261211T024610454Z-97990-dgxe7g`). All staged preimages and House pins, including the product manifest and lock, were rehashed in the accompanying run. This point-in-time check does not establish a held qv cut or compiler and publication receipt. No build or browser was started.

@@ -6,10 +6,11 @@ import{fileURLToPath}from"node:url";
 import corpus from"./🔣️.json";
 import{fieldFactV1,sampleFieldV1}from"../../🧩️field/🟨️.mjs";
 import{captureObservedSourceInputsV1,observationsHold,observedFieldV1,registerFieldExtractorV1}from"../../🟨️.mjs";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const artifactRoot=process.env.SEMIO_TEST_ARTIFACT_DIR;
 test("field digests equal the Python oracle for every pointer of the corpus",()=>{
- const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(oracle.status).toBe(0);
  const expected=JSON.parse(oracle.stdout) as Record<string,string>;let compared=0;
  for(const document of corpus.documents)for(const pointer of document.pointers){

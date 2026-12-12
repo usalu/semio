@@ -466,7 +466,7 @@ mod mounted_laws {
 
     #[test]
     fn domain_local_static_verifier_rejects_raw_routes_and_proves_three_dimensional_coverage() {
-        let owner_source = &std::fs::read_to_string(fixture_path!("../../../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs")).expect("scanned source");
+        let owner_source = &["🦀️.rs","✉️envelope/📸️snapshot-authority/🦀️.rs","✉️envelope/🔑️mutation-decode-authority/🦀️.rs"].iter().map(|part| std::fs::read_to_string(fixture_path!(&format!("../../../../../../../../../../🔨️modules/🏠️host/{part}"))).expect("scanned source")).collect::<Vec<_>>().join("\n");
         let snapshot_source = &std::fs::read_to_string(fixture_path!("../../../../../../🚪️io/💾️binary/📸️snapshot/🦀️.rs")).expect("scanned source");
         let lifecycle_fixture = super::fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🧷️p8yz-b-retained-mounted-laws.json");
         let owner_fixture = super::fixture_text!("../../../../../../🧪️tests/🧫️fixtures/👑️p8yz-b-owner-catalog-laws.json");

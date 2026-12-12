@@ -13,6 +13,7 @@ pub trait FinalMessageSource {
     fn pop(&mut self)->Option<MutationMessage>;
     fn release_copy_demand(&self)->usize;
     fn release_byte_demand(&self)->Result<usize,ValueError>;
+    fn release_depth_demand(&self)->Result<usize,ValueError>;
     fn release(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>;
     fn terminal_is_empty(&self)->bool;
 }
@@ -22,6 +23,7 @@ impl FinalMessageSource for ReplayMessageAccumulator {
     fn pop(&mut self)->Option<MutationMessage>{self.rows_mut().pop()}
     fn release_copy_demand(&self)->usize{self.rows().next_release_copy_byte_demand().unwrap_or(0)}
     fn release_byte_demand(&self)->Result<usize,ValueError>{self.rows().next_release_allocation_bytes().map_err(ValueError::from)}
+    fn release_depth_demand(&self)->Result<usize,ValueError>{self.rows().next_release_depth_demand().map(|depth|depth.max(1)).map_err(ValueError::from)}
     fn release(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{let turn=self.rows_mut().release_empty_page(effect);match turn.result{Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Denied)=>Ok(Default::default()),Ok(semio_framework_value_persistent::list::PagedListReleaseOutcome::Ready(step))=>Ok(RetainedCloneProgress{copied_items:usize::from(step.progressed),released_bytes:step.released_allocation_bytes,..Default::default()}),Err(failure)=>Err(crate::replay_retirement::release_error(failure))}}
     fn terminal_is_empty(&self)->bool{ReplayMessageAccumulator::terminal_is_empty(self)}
 }
@@ -31,6 +33,7 @@ impl FinalMessageSource for Vec<MutationMessage> {
     fn pop(&mut self)->Option<MutationMessage>{Vec::pop(self)}
     fn release_copy_demand(&self)->usize{usize::from(self.capacity()!=0)*size_of::<Vec<MutationMessage>>()}
     fn release_byte_demand(&self)->Result<usize,ValueError>{self.capacity().checked_mul(size_of::<MutationMessage>()).ok_or_else(failure)}
+    fn release_depth_demand(&self)->Result<usize,ValueError>{Ok(1)}
     fn release(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{let grant=effect.grant();if !self.is_empty(){return Err(failure());}let copy=self.release_copy_demand();let bytes=self.release_byte_demand()?;if grant.maximum_copy_bytes<copy||grant.maximum_release_bytes<bytes{return Ok(Default::default());}drop(std::mem::take(self));Ok(RetainedCloneProgress{copied_items:usize::from(bytes!=0),copied_bytes:copy,released_bytes:bytes,..Default::default()})}
     fn terminal_is_empty(&self)->bool{self.is_empty()&&self.capacity()==0}
 }
@@ -80,6 +83,8 @@ impl FinalMessageSelection {
     }
     pub fn next_release_byte_demand(&self, source: &impl FinalMessageSource) -> Result<usize, ValueError> { if let Some(active) = self.active.as_ref().filter(|_| !matches!(self.phase, Phase::PrefixReserve | Phase::PrefixCopy)) { return Ok(active.next_release_byte_demand()); } if self.phase == Phase::Pages { source.release_byte_demand() } else { Ok(0) } }
     pub fn next_depth_demand(&self) -> usize { usize::from(!self.is_finished()) }
+    /// 📏️ The exact depth the next step needs: the selection frame plus, while the source pages are released, that source's own release depth.
+    pub fn next_step_depth_demand(&self, source: &impl FinalMessageSource) -> Result<usize, ValueError> { if self.is_finished() { return Ok(0); } if self.phase == Phase::Pages && self.active.is_none() { return source.release_depth_demand().map(|depth| depth.max(2)); } Ok(2) }
     pub fn step(&mut self, source: &mut impl FinalMessageSource, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError> {
         let grant = effect.grant();
         let idle = RetainedCloneProgress::default();
@@ -150,6 +155,4 @@ impl FinalMessageSelection {
     pub fn terminal_is_empty(&self) -> bool { self.output.is_empty() && self.output.capacity() == 0 && self.pending.is_none() && self.active.is_none() }
 }
 impl Drop for FinalMessageSelection { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "final selection must transfer or close every retained row and scaffold"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.output); } } } }
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+

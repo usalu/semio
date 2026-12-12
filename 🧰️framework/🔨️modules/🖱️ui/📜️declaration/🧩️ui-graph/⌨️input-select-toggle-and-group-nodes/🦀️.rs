@@ -50,6 +50,10 @@ pub struct UiInputNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub limits: Option<ui_contract::UiNumberLimits>,
+    /// 🪞️ The text the idle field shows instead of `value` — the contract's `InputProps.presentation`; focus reveals `value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<String>,
     pub on_change: ActionDescriptor,
     /// ⏎️ React's `SearchInput.onSubmit` — the line the user CONFIRMS with Enter, dispatched
     /// through [`ui_contract::Trigger::Submit`]. Distinct from `on_change`, which React fires on

@@ -1,0 +1,9 @@
+[
+  {"kind":"LocalCatalog","input":{},"valid":false},
+  {"kind":"LocalCatalog","input":{"documents":[]},"valid":true},
+  {"kind":"LocalFolderBindings","input":{},"valid":false},
+  {"kind":"LocalFolderBindings","input":{"bindings":[]},"valid":true},
+  {"kind":"LocalDocumentSurface","input":{"pluginId":"bim","appId":"editor"},"valid":true},
+  {"kind":"LocalDocumentSurface","input":{"pluginId":"bim","appId":"editor","extra":1},"valid":false},
+  {"kind":"LocalDocumentSurface","input":{"pluginId":"","appId":"editor"},"valid":false}
+]

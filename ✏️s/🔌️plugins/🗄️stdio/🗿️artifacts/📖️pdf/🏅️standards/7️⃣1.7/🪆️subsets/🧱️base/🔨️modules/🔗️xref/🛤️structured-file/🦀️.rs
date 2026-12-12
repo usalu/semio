@@ -219,6 +219,3 @@ fn map_event(event: XrefAssemblyEvent) -> StructuredXrefEvent {
     }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

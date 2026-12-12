@@ -1,0 +1,7 @@
+# Mounted flat IFC2x3 opening candidate tp
+
+`tp` stages the issued flat opening route on `tk`. The editor retains the matched source wall ordinal and actual published placement; after all walls are emitted it looks up each opening in authored source order. The IFC writer verifies the issued snapshot and matching host, takes the shape and levels from issued owners, resolves authored size and flat frame/reveal facts, and calls the shared planar emitter. The cut union affects wall quantity, while the opening writer deliberately emits the outside-host authored opening. IFC4 and opening-only models without walls still require warm inference.
+
+The added mounted issued-read fixture uses a two-layer wall, a valid window, a valid door and an invalid outside-host window, and checks complete IFC2x3 bytes against warm inference, opening counts, placement retention, cancellation and controlled retirement. The fixture is authored but has not been typechecked or executed; its expectations and source route are not evidence of runtime parity. Do not apply or publish as validated until the Rust compiler, fixture and independent IFC parser succeed.
+
+Patch SHA-256 `9f71e8b7bc42f69028df3a5d75438aabe62674cc5b0dd8f6d5dd580ea1dd06c6`; descriptor SHA-256 `cfe511935000257ce209dcbecb39162671728650f49845bdac1d087df93b271b`. Reconstructed `20261211T042651372Z-88922-akzbic`; syntax `20261211T042708618Z-89179-g23jwl`; apply check `20261211T042708627Z-89181-qu6rvs`; stage verification `20261211T042708629Z-89180-ocf0xd`.

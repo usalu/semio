@@ -7,6 +7,10 @@ extern crate semio_os_kernel as vcs;
 
 #[path = "../🧰️context/🦀️.rs"]
 pub mod context;
+#[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
+mod artifact_panel;
+#[path = "../../📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs"]
+mod inspection_panel;
 #[path = "../../🎮️commands/🩹️patch-region/🧪️tests/🔬️unit/🦀️.rs"]
 mod patch_region;
 #[path = "../../🎮️commands/🩹️patch-section/🧪️tests/🔬️unit/🦀️.rs"]

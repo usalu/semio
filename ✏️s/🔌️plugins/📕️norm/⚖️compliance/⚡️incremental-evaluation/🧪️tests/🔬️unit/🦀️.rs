@@ -1,6 +1,23 @@
 //! 🧪️ Incremental evaluation tests: unit behaviour and the law "incremental evaluation equals full evaluation on random mutation sequences".
 
-use super::*;
+use semio_s_plugin_norm_compliance::incremental_evaluation::*;
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, Owners};
+use semio_framework_value::{DslValue, FromValue, Number, ToValue};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::future::Future;
+use std::hash::{Hash, Hasher};
+use std::marker::PhantomData;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::task::{Context, Poll};
+use read_tracker::*;
+use units::*;
+use entity_graph::*;
+use planner::*;
+use rows::*;
+use value_tree::*;
+use session::*;
 use crate::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, SubjectRef};
 use std::sync::atomic::AtomicUsize;
 

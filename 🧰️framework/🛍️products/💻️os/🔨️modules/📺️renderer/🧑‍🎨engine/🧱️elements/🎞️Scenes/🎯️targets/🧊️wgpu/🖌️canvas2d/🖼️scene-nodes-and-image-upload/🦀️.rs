@@ -38,7 +38,7 @@ impl CanvasPaintOrder {
 
 /// 🧩️ Whether React paints `layer` through `drawSceneNode`: it carries `segments`, a `text` or an `image.src`.
 pub(super) fn canvas_layer_is_scene_node(layer: &CanvasLayer) -> bool {
-    layer.segments.as_ref().is_some_and(|segments| !segments.is_empty()) || layer.text.is_some() || layer.image.as_ref().is_some_and(|image| image.asset_id.is_some() || image.src.as_deref().is_some_and(|src| !src.is_empty()))
+    layer.segments.as_ref().is_some_and(|segments| !segments.is_empty()) || layer.text.is_some() || layer.image.as_ref().and_then(|image| image.src.as_deref()).is_some_and(|src| !src.is_empty())
 }
 
 /// 🎨️ `rgbaToCss`: an `[r, g, b, a?]` channel list with its alpha times `opacity`; the slate fallback below three channels.
@@ -54,7 +54,7 @@ pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
 /// fill (`evenodd` unless `nonzero`) and stroke (width, caps, joins, dash in layer units) from `canvas2d_paint`, then the
 /// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. Approximations of this
 /// renderer: group opacity is applied per piece and a stroke is at least one pixel wide.
-pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &CanvasLayer, image_source: Option<&str>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
+pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &CanvasLayer, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
     use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
     let backdrop = ctx.theme.canvas_clear;
     let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
@@ -153,7 +153,7 @@ pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &Can
             }
         }
     }
-    if let Some(src) = image_source.filter(|src| src.starts_with("data:")) {
+    if let Some(src) = layer.image.as_ref().and_then(|image| image.src.as_deref()).filter(|src| src.starts_with("data:")) {
         if let Some(key) = queue_canvas_image_upload(&scene.host_id, &layer.id, src) {
             let image = layer.image.as_ref();
             let width = image.and_then(|image| image.width).or((layer.width != 0.0).then_some(layer.width)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);

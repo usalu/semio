@@ -1,0 +1,333 @@
+[
+  {
+    "name": "lease-timeout",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "busy"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "futile",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "real-reclaim",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 500
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "reclaimed",
+      "rawBytes": 2000,
+      "attributedBytes": 400
+    }
+  },
+  {
+    "name": "tiny-result",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 850
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "futile",
+      "rawBytes": 2000,
+      "attributedBytes": 50
+    }
+  },
+  {
+    "name": "missing",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": null
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "sharded-aggregate",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "partition",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 500
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "other-image",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "graph",
+            "scope": "image",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 500
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "duplicate",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "busy"
+          },
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "busy"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "wrong-nonce",
+    "input": {
+      "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "busy"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "nonzero",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 1,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 500
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "failed",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "cancelled",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": "cancelled",
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "compacted",
+            "beforeBytes": 900,
+            "afterBytes": 500
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "cancelled",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "escalated",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": "escalated",
+      "receipt": null
+    },
+    "expected": {
+      "outcome": "escalated",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  },
+  {
+    "name": "no-op",
+    "input": {
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "image": "rust",
+      "rawBytes": 2000,
+      "usefulBytes": 100,
+      "exitCode": 0,
+      "termination": null,
+      "receipt": {
+        "version": 1,
+        "kind": "semio.cache.idle-compaction-result",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entries": [
+          {
+            "image": "rust",
+            "scope": "image",
+            "result": "not-due"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "outcome": "futile",
+      "rawBytes": 2000,
+      "attributedBytes": 0
+    }
+  }
+]

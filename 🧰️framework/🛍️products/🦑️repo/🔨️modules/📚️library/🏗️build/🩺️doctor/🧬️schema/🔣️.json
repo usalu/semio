@@ -236,7 +236,6 @@
         "caches",
         "processes",
         "typecheck",
-        "mesh",
         "repairs"
       ],
       "properties": {
@@ -561,18 +560,10 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "essential",
-            "pathShadowed"
+            "essential"
           ],
           "properties": {
             "essential": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]*$"
-              }
-            },
-            "pathShadowed": {
               "type": "array",
               "items": {
                 "type": "string",
@@ -589,17 +580,6 @@
             "areasShown": {"type": "integer", "minimum": 1, "maximum": 20},
             "freshSeconds": {"type": "integer", "minimum": 0},
             "staleSeconds": {"type": "integer", "minimum": 60}
-          }
-        },
-        "mesh": {
-          "description": "Thresholds of the fleet mesh facts: the mesh service reports at least every serveStaleSeconds, the own roster entry is refreshed at least every rosterStaleSeconds, the published mesh state of this machine is trusted for stateStaleSeconds.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["serveStaleSeconds", "rosterStaleSeconds", "stateStaleSeconds"],
-          "properties": {
-            "serveStaleSeconds": {"type": "integer", "minimum": 10},
-            "rosterStaleSeconds": {"type": "integer", "minimum": 600},
-            "stateStaleSeconds": {"type": "integer", "minimum": 120}
           }
         },
         "sessions": {
@@ -1148,39 +1128,6 @@
           "items": {
             "$ref": "#/definitions/WasmLockFacts"
           }
-        },
-        "pathShadows": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/PathShadowFacts"
-          }
-        }
-      }
-    },
-    "PathShadowFacts": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "tool",
-        "path",
-        "version",
-        "pinned"
-      ],
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        },
-        "version": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "pinned": {
-          "type": "string"
         }
       }
     },
@@ -1550,8 +1497,7 @@
       "properties": {
         "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string", "minLength": 1}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string", "minLength": 1}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
         "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}},
-        "status": {"description": "Present when no fresh local status record served the reading and the store was walked: the reason, as the record names it.", "type": "object", "additionalProperties": false, "required": ["reason"], "properties": {"reason": {"enum": ["missing", "stale", "damaged"]}}},
-        "mesh": {"description": "The fleet SSH mesh of this machine: whether its mesh directory is provisioned, the age of the report of the mesh service, of the own roster entry in the store, the number of keys past their rotation and the peers the own healer could not reach in its last published state (empty when that state is stale).", "type": "object", "additionalProperties": false, "required": ["provisioned", "directory", "serveAgeSeconds", "rosterAgeSeconds", "overdueKeys", "unreachable"], "properties": {"provisioned": {"type": "boolean"}, "directory": {"type": "string", "minLength": 1}, "serveAgeSeconds": {"type": ["integer", "null"], "minimum": 0}, "rosterAgeSeconds": {"type": ["integer", "null"], "minimum": 0}, "overdueKeys": {"type": "integer", "minimum": 0}, "unreachable": {"type": "array", "items": {"type": "string", "minLength": 1}}}}
+        "status": {"description": "Present when no fresh local status record served the reading and the store was walked: the reason, as the record names it.", "type": "object", "additionalProperties": false, "required": ["reason"], "properties": {"reason": {"enum": ["missing", "stale", "damaged"]}}}
       }
     },
     "TypecheckFacts": {

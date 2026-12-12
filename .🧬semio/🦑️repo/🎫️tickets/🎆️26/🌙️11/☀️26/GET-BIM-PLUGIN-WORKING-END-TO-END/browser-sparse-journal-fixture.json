@@ -1,0 +1,8 @@
+{
+  "test": "🧰️framework/test/cold.test.ts",
+  "producer": "🧰️framework/producer/owner.ts",
+  "dependency": "🧰️framework/producer/nested/admission.ts",
+  "initial": "export const ready = 1;\n",
+  "changed": "import { admitted } from \"./nested/admission.ts\"; export const ready = admitted;\n",
+  "contents": "export const admitted = 42;\n"
+}

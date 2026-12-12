@@ -7,7 +7,7 @@ fn invalid(message: &'static str) -> ValueError {
     ValueError::literal(ValueRefusalKind::InvalidValue, message)
 }
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Expression(pub &'static metadata::StaticTypeExpression);
+pub struct Expression(pub &'static metadata::StaticTypeExpression);
 impl std::ops::Deref for Expression {
     type Target = metadata::StaticTypeExpression;
     fn deref(&self) -> &Self::Target {
@@ -21,7 +21,7 @@ impl PartialEq for Expression {
 }
 impl Eq for Expression {}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Owner {
+pub struct Owner {
     pub entity: usize,
     pub part: Option<usize>,
     pub argument: usize,
@@ -32,7 +32,7 @@ impl Owner {
         self.part.and_then(|part| entity.complex.get(part).map(|part| part.args.as_slice())).or_else(|| self.part.is_none().then_some(entity.args.as_slice()))?.get(self.argument)
     }
 }
-pub(super) fn positive_id(value: &str) -> Result<u64, ValueError> {
+pub fn positive_id(value: &str) -> Result<u64, ValueError> {
     if value.is_empty() || value.len() > 20 || value.starts_with('0') {
         return Err(invalid("mvd.request"));
     }
@@ -45,7 +45,7 @@ pub(super) fn positive_id(value: &str) -> Result<u64, ValueError> {
     }
     Ok(id)
 }
-pub(super) fn component(entity: &IfcEntity, index: usize) -> (Option<usize>, &str, &[IfcValue]) {
+pub fn component(entity: &IfcEntity, index: usize) -> (Option<usize>, &str, &[IfcValue]) {
     if index == 0 {
         (None, &entity.name, &entity.args)
     } else {
@@ -53,7 +53,7 @@ pub(super) fn component(entity: &IfcEntity, index: usize) -> (Option<usize>, &st
         (Some(index - 1), &part.name, &part.args)
     }
 }
-pub(super) fn label_value(mut value: &IfcValue, wrappers: usize) -> Option<&IfcValue> {
+pub fn label_value(mut value: &IfcValue, wrappers: usize) -> Option<&IfcValue> {
     for _ in 0..wrappers {
         let IfcValue::TypedValue(typed) = value else {
             return None;
@@ -62,16 +62,16 @@ pub(super) fn label_value(mut value: &IfcValue, wrappers: usize) -> Option<&IfcV
     }
     Some(value)
 }
-pub(super) fn valid_name_equal(value: &str, expected: &str) -> bool {
+pub fn valid_name_equal(value: &str, expected: &str) -> bool {
     value.len() == expected.len() && value.is_ascii() && value.eq_ignore_ascii_case(expected)
 }
-pub(super) fn owned(text: &str) -> Result<String, ValueError> {
+pub fn owned(text: &str) -> Result<String, ValueError> {
     let mut value = String::new();
     value.try_reserve_exact(text.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "mvd.allocation"))?;
     value.push_str(text);
     Ok(value)
 }
-pub(super) fn vector_growth<T>(length: usize, capacity: usize) -> Result<RetirementDemand, ValueError> {
+pub fn vector_growth<T>(length: usize, capacity: usize) -> Result<RetirementDemand, ValueError> {
     let grow = length == capacity;
     let next = if grow { capacity.checked_mul(2).unwrap_or(usize::MAX).max(8) } else { capacity };
     let bytes = next.checked_mul(size_of::<T>()).ok_or_else(|| invalid("mvd.capacity"))?;
@@ -83,13 +83,13 @@ pub(super) fn vector_growth<T>(length: usize, capacity: usize) -> Result<Retirem
         ..Default::default()
     })
 }
-pub(super) fn reserve<T>(values: &mut Vec<T>, bytes: usize) -> Result<(), ValueError> {
+pub fn reserve<T>(values: &mut Vec<T>, bytes: usize) -> Result<(), ValueError> {
     if bytes > 0 {
         values.try_reserve_exact(bytes / size_of::<T>() - values.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "mvd.allocation"))?;
     }
     Ok(())
 }
-pub(super) fn digit_length(mut value: usize) -> usize {
+pub fn digit_length(mut value: usize) -> usize {
     let mut length = 1;
     while value >= 10 {
         value /= 10;
@@ -97,7 +97,7 @@ pub(super) fn digit_length(mut value: usize) -> usize {
     }
     length
 }
-pub(super) fn append_number(output: &mut String, mut value: usize) {
+pub fn append_number(output: &mut String, mut value: usize) {
     let mut bytes = [0; 20];
     let mut offset = bytes.len();
     loop {
@@ -110,7 +110,7 @@ pub(super) fn append_number(output: &mut String, mut value: usize) {
     }
     output.push_str(std::str::from_utf8(&bytes[offset..]).unwrap());
 }
-pub(super) fn number(value: usize) -> Result<String, ValueError> {
+pub fn number(value: usize) -> Result<String, ValueError> {
     let mut result = String::new();
     result.try_reserve_exact(digit_length(value)).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "mvd.allocation"))?;
     append_number(&mut result, value);
@@ -118,7 +118,7 @@ pub(super) fn number(value: usize) -> Result<String, ValueError> {
 }
 #[derive(Default)]
 #[derive(Clone, Copy)]
-pub(super) struct Membership {
+pub struct Membership {
     position: usize,
     expected: &'static str,
     component: usize,
@@ -195,7 +195,7 @@ enum Root {
     Argument(Owner),
 }
 #[derive(Clone, Copy)]
-pub(super) struct ShapeCursor {
+pub struct ShapeCursor {
     column: usize,
     entity: usize,
     component: usize,
@@ -335,7 +335,7 @@ semio_framework_value::artifact_retire_leaf!(ShapeCursor, Membership);
 /// 🔢️ Original consumers fund this bounded borrowed numeric cursor and retain the immutable source.
 #[derive(Default)]
 #[derive(Clone, Copy)]
-pub(super) struct PrimitiveZero {
+pub struct PrimitiveZero {
     owner: Option<Owner>,
     expression: Option<Expression>,
     depth: usize,

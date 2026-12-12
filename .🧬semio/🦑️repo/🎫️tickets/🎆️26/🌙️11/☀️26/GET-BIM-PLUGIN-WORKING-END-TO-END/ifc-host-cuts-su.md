@@ -1,0 +1,7 @@
+# Flat host cut owner su
+
+`OriginalFlatOpeningCuts` stages an issued host ordinal and exact lease, generation, parent, revision and height, then admits and publishes one `InferenceValues<Option<OpeningCut>>` row per source opening. A returned `None` means unpublished or wrong custody; `Some(None)` means an omitted cut, including another host; `Some(Some(cut))` is an admitted cut. Each cut reuses `OriginalFlatOpeningCut`; cursor and donor close before rows and source binding. The read-only ordinal accessor provides a view without building a Vec. Existing `OriginalCutUnion` still takes a slice and requires a separately reviewed indexed-view adaptation. Attached walls fail closed.
+
+The added issued-read fixture compares all host rows to the existing warm inference, checks wrong host and pre-publication/retirement visibility, and performs funded closure. This test has not run or been typechecked while the host is under resource hold. The prior fixture's independent reference and existing opening geometry tests remain unchanged; no new independent executed oracle is claimed.
+
+Patch SHA-256 `e6adc13b5561425b9b98dbef1fb8a83ec0b7f09da8808cf625e7617427ba80d5`; descriptor SHA-256 `c12ebe4a2418f47f429c2e9241bbfb2b5ddcba42b5105aa4ff123ef9d9723f0c`; patch-stage digest `c12ebe4a2418f47f429c2e9241bbfb2b5ddcba42b5105aa4ff123ef9d9723f0c`. Source reconstruction `20261211T041038183Z-74955-iwl4ws`, syntax `20261211T041058754Z-75302-oshklb`, apply check `20261211T041058750Z-75303-jwrnjh`, and canonical stage verification `20261211T041108107Z-75464-kf6pjd` passed.

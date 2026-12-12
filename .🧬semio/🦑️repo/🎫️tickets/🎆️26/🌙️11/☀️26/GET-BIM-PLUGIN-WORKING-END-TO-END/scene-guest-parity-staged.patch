@@ -1,0 +1,48 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs
+@@ -63,6 +63,7 @@
+ #[derive(Clone, Debug, Deserialize)]
+ #[serde(deny_unknown_fields)]
+ #[derive(semio_framework_value_derive::RetireOwned)]
++#[value(deny_unknown_fields)]
+ pub struct World3dSceneComponentSource {
+     pub handle: String,
+     pub revision: String,
+@@ -73,6 +74,7 @@
+ #[derive(Clone, Debug, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ #[derive(semio_framework_value_derive::RetireOwned)]
++#[value(rename_all="camelCase")]
+ pub struct World3dSceneInstanceEntry {
+     #[serde(default)]
+     pub component_source: Option<World3dSceneComponentSource>,
+@@ -159,6 +161,7 @@
+ #[derive(Clone, Debug, Default, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ #[derive(semio_framework_value_derive::RetireOwned)]
++#[value(rename_all="camelCase")]
+ pub struct World3dSceneCameraRecord {
+     #[serde(default)]
+     pub position: Option<[f64; 3]>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🦀️.rs
+@@ -141,7 +141,7 @@
+ /// the sibling variants must be re-derived from the rule, not from the symptom that was reported.
+ #[derive(Clone, Debug, PartialEq, serde::Serialize, ToValue, serde::Deserialize, FromValue)]
+ #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+-#[value(tag = "kind", rename_all = "camelCase")]
++#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+ pub enum JobStep {
+     Running { progress: Option<Vec<u8>> },
+     Done { output: Vec<u8> },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🔁️persistent-local/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🔁️persistent-local/🦀️.rs
+@@ -155,7 +155,7 @@
+ 
+     #[derive(Deserialize, FromValue, Serialize, ToValue)]
+     #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+-    #[value(tag = "kind", rename_all = "camelCase")]
++    #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+     pub enum JobStep {
+         Running { progress: Option<Vec<u8>> },
+         Done { output: Vec<u8> },

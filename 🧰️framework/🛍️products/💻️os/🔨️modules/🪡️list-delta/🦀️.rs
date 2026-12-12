@@ -582,29 +582,19 @@ pub type ApplyError = MutationApplyError;
 /// `list: $list, key: $key_ty = by Marker` for a FOREIGN row type that cannot implement [`Keyed`] here: the local `Marker` implements [`KeyOf`] (key extractor and
 /// cold-disposal hook). Each spelling takes a trailing `, values_only` to skip the `DslRecord` derive;
 /// the `by Marker` spelling takes `, native` to leave all representation implementations to an IO owner. Extra
-/// derives and attributes go on every generated type through the leading `#[…]` attributes. Leading conditional Serde derives
-/// and camelCase attributes use the generated codec's strictness on the records and its defaults on the delta.
-/// The generic algebra is [`Parts`]; the methods here only convert.
+/// derives and attributes go on every generated type through the leading `#[…]` attributes. The generic algebra is [`Parts`]; the
+/// methods here only convert.
 #[macro_export]
 macro_rules! list_delta {
     ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = by $keyer:ty , native $(,)? }) => {
         $crate::list_delta! { @native_types [] [] [] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
     };
 
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, key: $key:ident $(,)? }) => {
-        $crate::list_delta! { $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: Vec<$row>, key: String = |row| row.$key.clone() } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, key: $key:ident $(,)? }) => {
+        $crate::list_delta! { $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: Vec<$row>, key: String = |row| row.$key.clone() } }
     };
-    (@types [$($dsl:path),*] #[cfg_attr($derive_cfg:meta, derive(serde::Serialize, serde::Deserialize))] #[cfg_attr($serde_cfg:meta, serde(rename_all = "camelCase"))] $(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty, keyer: $keyer:ty $(,)? }) => {
-        $crate::list_delta! { @native_types
-            [$crate::__value_derive::ToValue, $crate::__value_derive::FromValue, $crate::__value_derive::RetireOwned $(, $dsl)*]
-            [#[value(rename_all = "camelCase", deny_unknown_fields)] #[cfg_attr($serde_cfg, serde(rename_all = "camelCase", deny_unknown_fields))]]
-            [#[value(rename_all = "camelCase", default, deny_unknown_fields)] #[cfg_attr($serde_cfg, serde(rename_all = "camelCase", default, deny_unknown_fields))]]
-            #[cfg_attr($derive_cfg, derive(serde::Serialize, serde::Deserialize))]
-            $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer }
-        }
-    };
-    (@types [$($dsl:path),*] $(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty, keyer: $keyer:ty $(,)? }) => {
-        $crate::list_delta! { @native_types [$crate::__value_derive::ToValue, $crate::__value_derive::FromValue, $crate::__value_derive::RetireOwned $(, $dsl)*] [#[value(rename_all = "camelCase", deny_unknown_fields)]] [#[value(rename_all = "camelCase", default, deny_unknown_fields)]] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
+    (@types [$($dsl:path),*] $(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty, keyer: $keyer:ty $(,)? }) => {
+        $crate::list_delta! { @native_types [$crate::__value_derive::ToValue, $crate::__value_derive::FromValue, $crate::__value_derive::RetireOwned $(, $dsl)*] [#[value(rename_all = "camelCase", deny_unknown_fields)]] [#[value(rename_all = "camelCase", default, deny_unknown_fields)]] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
     };
     (@native_types [$($codec:path),*] [$($record_attrs:tt)*] [$($delta_attrs:tt)*] $(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty, keyer: $keyer:ty $(,)? }) => {
         $(#[$meta])*
@@ -749,7 +739,7 @@ macro_rules! list_delta {
             }
         }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = |$item:ident| $key:expr $(,)? }) => {
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = |$item:ident| $key:expr $(,)? }) => {
         impl $crate::Keyed for $row {
             type Key = $key_ty;
             fn key(&self) -> $key_ty {
@@ -758,21 +748,21 @@ macro_rules! list_delta {
             }
         }
 
-        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
+        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = keyed $(,)? }) => {
-        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = keyed $(,)? }) => {
+        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = by $keyer:ty $(,)? }) => {
-        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = by $keyer:ty $(,)? }) => {
+        $crate::list_delta! { @types [$crate::__dsl_record_derive::DslRecord] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = by $keyer:ty , values_only $(,)? }) => {
-        $crate::list_delta! { @types [] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = by $keyer:ty , values_only $(,)? }) => {
+        $crate::list_delta! { @types [] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $keyer } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, key: $key:ident , values_only $(,)? }) => {
-        $crate::list_delta! { $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: Vec<$row>, key: String = |row| row.$key.clone(), values_only } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, key: $key:ident , values_only $(,)? }) => {
+        $crate::list_delta! { $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: Vec<$row>, key: String = |row| row.$key.clone(), values_only } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = |$item:ident| $key:expr , values_only $(,)? }) => {
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = |$item:ident| $key:expr , values_only $(,)? }) => {
         impl $crate::Keyed for $row {
             type Key = $key_ty;
             fn key(&self) -> $key_ty {
@@ -781,10 +771,10 @@ macro_rules! list_delta {
             }
         }
 
-        $crate::list_delta! { @types [] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
+        $crate::list_delta! { @types [] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
     };
-    ($(#[$($meta:tt)*])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = keyed , values_only $(,)? }) => {
-        $crate::list_delta! { @types [] $(#[$($meta)*])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
+    ($(#[$meta:meta])* $vis:vis $delta:ident { removal: $removal:ident, insertion: $insertion:ident, relocation: $relocation:ident, modification: $modification:ident, row: $row:ty, patch: $patch:ty, list: $list:ty, key: $key_ty:ty = keyed , values_only $(,)? }) => {
+        $crate::list_delta! { @types [] $(#[$meta])* $vis $delta { removal: $removal, insertion: $insertion, relocation: $relocation, modification: $modification, row: $row, patch: $patch, list: $list, key: $key_ty, keyer: $crate::ByKeyed } }
     };
 }
 
@@ -973,17 +963,8 @@ macro_rules! plain_list_delta {
 
 /// 🩹 Defines the concrete sparse patch `$patch` of the row type `$row`: every `set` field is an `Option` absolute setter, every
 /// `nest` field a positional list delta of a list the row owns. A second `set` block after `nest` preserves their order in the schema.
-/// Leading conditional Serde derives and camelCase attributes use the same sparse defaults as the generated codec.
 #[macro_export]
 macro_rules! row_patch {
-    (#[cfg_attr($derive_cfg:meta, derive(serde::Serialize, serde::Deserialize))]
-     #[cfg_attr($serde_cfg:meta, serde(rename_all = "camelCase"))] $($rest:tt)*) => {
-        $crate::row_patch! {
-            #[cfg_attr($derive_cfg, derive(serde::Serialize, serde::Deserialize))]
-            #[cfg_attr($serde_cfg, serde(rename_all = "camelCase", default))]
-            $($rest)*
-        }
-    };
     ($(#[$meta:meta])* $vis:vis $patch:ident of $row:ty { set { $($set:ident : $set_ty:ty),* $(,)? } $(nest { $($nest:ident : $nest_delta:ty),* $(,)? } $(set { $($tail:ident : $tail_ty:ty),* $(,)? })? )? }) => {
         $(#[$meta])*
         #[derive(Clone, Debug, Default, PartialEq, $crate::__value_derive::ToValue, $crate::__value_derive::FromValue, $crate::__value_derive::RetireOwned, $crate::__dsl_record_derive::DslRecord)]

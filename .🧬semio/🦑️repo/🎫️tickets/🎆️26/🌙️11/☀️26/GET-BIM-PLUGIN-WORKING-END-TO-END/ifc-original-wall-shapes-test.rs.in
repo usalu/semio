@@ -1,0 +1,110 @@
+
+#[semio_framework_async_macros::async_test]
+async fn issued_wall_shapes_match_warm_layout_and_cancel_cleanly() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{SnapshotRead, SnapshotReadRegistryAliasRetirement, snapshot_registry_alias_demands, snapshot_registry_alias_close_step}};
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::OriginalWallShapes;
+    use std::sync::Arc;
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let grant = RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..stock };
+    for (empty, cancel) in [(true, false), (false, false), (false, true)] {
+        let mut model = if empty { ModelSnapshot::default() } else { house() };
+        if !empty {
+            let mut degenerate = model.walls.get("w-ground-south").expect("House wall").clone();
+            degenerate.axis = Axis::Line { start: Point2 { x: 0.0, y: 0.0 }, end: Point2 { x: 0.0, y: 0.0 } };
+            model.walls.cold_insert("w-zero-length".into(), degenerate);
+        }
+        let warm = compute_wall_layout(&model);
+        let snapshot = Arc::new(model);
+        let registry = SnapshotReadRegistryHandle::new();
+        assert!(registry.publish_authority(1, [7; 32]));
+        let read = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("issued source read")));
+        let other = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("second issued read")));
+        let identities = [read.lease_identity().expect("source lease"), other.lease_identity().expect("other lease")];
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), stock, || Some(1), 1000, 1 << 24);
+        let mut shapes = OriginalWallShapes::default();
+        let denied = RetainedCloneGrant { maximum_items: 0, ..grant };
+        assert!(!caller.turn(denied, |cx| Ok(shapes.step(&read, [7; 32], cx))).expect("denied turn").expect("denied source"));
+        assert!(shapes.terminal_is_empty());
+        let mut complete = false;
+        let mut stopped = false;
+        for turn in 0..(1 << 18) {
+            if cancel && turn == 20 { caller.cancel().cancel().await; }
+            if turn % 7 == 0 && !(cancel && turn >= 20) {
+                match caller.turn(denied, |cx| Ok(shapes.step(&read, [7; 32], cx))).expect("repeated denied turn") {
+                    Ok(true) => { complete = true; break; }
+                    Ok(false) => {}
+                    Err(error) => panic!("denial lost the owned shape state: {error:?}"),
+                }
+            }
+            match caller.turn(grant, |cx| Ok(shapes.step(&read, [7; 32], cx))).expect("shape turn") {
+                Ok(true) => { complete = true; break; }
+                Ok(false) => {}
+                Err(semio_os_kernel::InferenceWorkFailure::Driver(semio_os_kernel::InferenceError::Cancelled)) if cancel => { stopped = true; break; }
+                Err(error) => panic!("issued wall shape failure: {error:?}"),
+            }
+        }
+        assert_eq!((complete, stopped), (!cancel, cancel));
+        if complete && !empty {
+            for (ordinal, (id, _)) in snapshot.walls.iter().enumerate() {
+                let result = shapes.get(&read, ordinal).expect("published wall ordinal");
+                assert!(shapes.get(&other, ordinal).is_none(), "a different lease cannot read published shapes");
+                if id == "w-zero-length" { assert!(result.is_none()); continue; }
+                let shape = result.expect("nondegenerate House wall");
+                let layout = warm.get(id).expect("warm House wall layout");
+                assert!(close(shape.thickness, layout.thickness));
+                assert!(close(shape.length, layout.length));
+                assert!(close(shape.offset_left, layout.offset_left));
+                assert!(close(shape.offset_right, layout.offset_right));
+                assert_eq!(shape.has_joins, !layout.joins.is_empty());
+                let plan = shape.plan.expect("warm and Original wall plans");
+                assert_eq!(layout.footprint.len(), plan.outline.len());
+                for ((point, bulge), vertex) in plan.outline.iter().zip(&layout.footprint) {
+                    assert!(close(point.x, vertex.point.x) && close(point.y, vertex.point.y) && close(*bulge, vertex.bulge));
+                }
+                assert!(close(plan.area, layout.footprint_area));
+            }
+            let south = snapshot.walls.iter().enumerate().find(|(_, (id, _))| id.as_str() == "w-ground-south").expect("known wall").0;
+            let shape = shapes.get(&read, south).flatten().expect("south shape");
+            assert!(close(shape.length, 8.0) && close(shape.thickness, 0.3));
+            assert!(caller.turn(grant, |cx| Ok(shapes.step(&other, [7; 32], cx))).expect("different source turn").is_err());
+            assert!(caller.turn(grant, |cx| Ok(shapes.step(&read, [8; 32], cx))).expect("different revision turn").is_err());
+        }
+        if empty { assert!(shapes.get(&read, 0).is_none()); }
+        for _ in 0..(1 << 18) {
+            if shapes.terminal_is_empty() { break; }
+            caller.retirement_turn(grant, |cx| Ok(shapes.close_step(cx))).expect("shape retirement turn").expect("shape retirement");
+        }
+        assert!(shapes.terminal_is_empty(), "all shape rows, scratch and source loans retire");
+        for read in [read, other] {
+            let mut owner = ControlledRetirement::retain(read);
+            while !owner.terminal_is_empty() {
+                caller.retirement_turn(grant, |cx| {
+                    let bytes = cx.retained_grant().maximum_copy_bytes;
+                    let demand = owner.selected_demand(bytes)?;
+                    semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(bytes, effect))
+                }).expect("read retirement");
+            }
+        }
+        for (_, index, generation) in identities {
+            if registry.contains(index, generation) {
+                caller.turn(stock, |cx| {
+                    drop(registry.try_take(index, generation)?);
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Arc<dyn std::any::Any + Send + Sync>>(), ..Default::default() })?;
+                    cx.consume_fuel(1);
+                    Ok(())
+                }).expect("issuer takes read");
+            }
+        }
+        assert!(registry.terminal_is_empty());
+        let mut issuer = Some(SnapshotReadRegistryAliasRetirement::new(registry));
+        while issuer.is_some() {
+            caller.retirement_turn(stock, |cx| {
+                let demand = snapshot_registry_alias_demands(&issuer)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| snapshot_registry_alias_close_step(&mut issuer, effect))
+            }).expect("issuer retirement");
+        }
+        caller.retire(stock);
+    }
+}

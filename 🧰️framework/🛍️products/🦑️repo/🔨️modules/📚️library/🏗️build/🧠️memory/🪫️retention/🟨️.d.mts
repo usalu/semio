@@ -1,6 +1,6 @@
 /** 🪫️ The declared retention budget of the graph worker.
  * @see ./🧬️schema/🔣️.json */
-export type RetentionPolicyV1=Readonly<{version:1;belowBasisPoints:number;afterMilliseconds:number;marginBasisPoints:number;floorMegabytes:number;minimumGivenMegabytes:number;maximumShrinks:number;coldLoadPeakTargetMegabytes:number;idleShareBasisPoints:number;idleMinimumMegabytes:number;idleMaximumMegabytes:number}>;
+export type RetentionPolicyV1=Readonly<{version:1;belowBasisPoints:number;afterMilliseconds:number;marginBasisPoints:number;floorMegabytes:number;minimumGivenMegabytes:number;maximumShrinks:number;coldLoadPeakTargetMegabytes:number;preludeMilliseconds:number;idleShareBasisPoints:number;idleMinimumMegabytes:number;idleMaximumMegabytes:number}>;
 export const RETENTION_POLICY_V1:RetentionPolicyV1;
 /** 🪫️ The megabytes an idle resident process may keep on a host of `hostMegabytes` of physical memory. */
 export function idleBudgetMegabytesV1(hostMegabytes:number,policy?:RetentionPolicyV1):number;

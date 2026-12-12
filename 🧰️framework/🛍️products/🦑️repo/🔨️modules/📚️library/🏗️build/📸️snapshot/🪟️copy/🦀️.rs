@@ -36,12 +36,27 @@ mod darwin {
         fn listxattr(path: *const c_char, names: *mut c_char, size: usize, options: i32) -> isize;
         fn copyfile(src: *const c_char, dst: *const c_char, state: *mut std::ffi::c_void, flags: u32) -> i32;
         fn renamex_np(src: *const c_char, dst: *const c_char, flags: u32) -> i32;
+        fn geteuid() -> u32;
     }
 
     fn cpath(path: &Path) -> io::Result<CString> { Ok(CString::new(path.as_os_str().as_bytes())?) }
 
     fn check(status: i32) -> io::Result<()> {
         if status == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+    }
+
+    /// 🩹️ Opens a source directory for the walk; one that lacks owner read or search is healed once with `chmod u+rx` when this process owns it, otherwise the error names its mode and owner. Mirrors `healDirectoryAccessV1` of the churn snapshot walk.
+    pub(super) fn open_directory(path: &Path) -> io::Result<fs::ReadDir> {
+        let metadata = fs::symlink_metadata(path)?;
+        let mode = metadata.mode() & 0o7777;
+        if metadata.is_dir() && mode & 0o500 != 0o500 {
+            let user = unsafe { geteuid() };
+            if metadata.uid() != user {
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, format!("directory {} has mode {mode:o}, owner {}; this process runs as {user}", path.display(), metadata.uid())));
+            }
+            fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o500))?;
+        }
+        fs::read_dir(path)
     }
 
     struct Stage(PathBuf);
@@ -103,7 +118,7 @@ mod darwin {
         if kind.is_file() || kind.is_symlink() { return clone_leaf(source, target); }
         if !kind.is_dir() { return Err(io::ErrorKind::Unsupported.into()); }
         fs::DirBuilder::new().mode(0o700).create(target)?;
-        for entry in fs::read_dir(source)? {
+        for entry in open_directory(source)? {
             let entry = entry?;
             copy_branch(&entry.path(), &target.join(entry.file_name()), entry.file_type()?, allowed, stopped)?;
         }
@@ -133,7 +148,7 @@ mod darwin {
             while let Some((from,to,depth)) = pending.pop() {
                 if stopped() { break; }
                 fs::DirBuilder::new().mode(0o700).create(&to)?;
-                for entry in fs::read_dir(&from)? {
+                for entry in open_directory(&from)? {
                     if stopped() { break; }
                     let entry = entry?;
                     let target = to.join(entry.file_name());

@@ -1,0 +1,24 @@
+# Lane XLS result (12/11 ~21:45): the "12 missing xlsx files" are the visible tip of unpublished work on g1-m11
+
+## Verdict
+Not recoverable from this machine, and NOT reconstructed on purpose. Nothing under `✏️s/` was changed by this lane.
+
+## Where the files are (measured)
+- Store search (`/Users/Shared/semio-store/v1`: all origin segments, heads, intents, deletes, snapshots, bootstrap entries/tar listings; `.cache/f/lost` by name; git history incl. refs; `~/.claude` and `~/.codex` transcripts; `/Volumes/semio-peers` mounts, which are empty): no put, blob listing or copy of any of the 12 paths exists. The only hit for the names is the **published git-status view of g1-m11** (`origins/g1-m11/view.txt`, written 05:32): there they are `??` (untracked) next to 187 other untracked and about 170 modified xlsx paths.
+- g1-m11 is the only holder: 188 untracked xlsx files (list: `xls-m11-untracked-xlsx.txt`, as of 05:32). Besides the 12: `workbook-formulas/owned-{cells,formula-presence,workbook,worksheet}.rs` (reference-work re-exports them, they are absent in HEAD), `cell-owned-{birth,driver,work}.rs`, `range-cache-authoring.rs`, `owned-range-cache-update.rs`, `array-range-cache.rs`, whole `🔢️number-format` schema crate with its 9 fixtures incl. binary `openpyxl.xlsx` (LibreOffice/openpyxl oracles), `🔢️set-numeric-cells`, `🪡️numeric-batch/**` (30 files), `🪡️worksheet-cells/**`, `🪟️viewport-index/**`, `✖️range-product`, `📊️conditional-aggregate`, `🔎️criteria`, clipboard modules and tests, 20+ calculation/array fixtures. A static check of every `#[path]`/`include_str!`/`include_bytes!` in the xlsx tree finds 39 dangling references today (not 12), and the real gap is larger because the HEAD copies of the tracked files were published as modifications of that same unpublished work.
+- g1-m11 last published at 06:38 (segment 205). Since then its replica reports `blocked:publish-lag` 10 052 219 times, `sync:false`, inbound queue 785 342 constant over 10 minutes (21:29 -> 21:40, no drain), pending code self-check failed (`Cannot find module '../../../🔩️native/🚮️unlink/🟦️.ts'`), stage repo-mcp failing (attempt 213), memory guard, 8.8 GiB free, swap 9.6 GiB. So the machine is working (fleet status "working") but cannot publish; its edits after 06:38 and all new files are stuck locally.
+- The retired earlier location of `anchor-revision.rs`: in HEAD it already exists as `🎮️commands/🔖️revision/🦀️.rs` (rename of the 12/04 `array-anchor-revision.rs`, deleted in 96fec9c); `reference-work`'s `array_anchor_revision` module is m11's unpublished move of it.
+
+## Why I did not implement them
+- 12 modules are not the closure. Writing them is a guess at an in-flight multi-crate refactor (`owned-*` retained proofs, range cache, number format, numeric batch, clipboard) whose exact APIs only g1-m11 has; five of the twelve (`snapshot-alias`, `stable-preview`, `range-destination`, `ordered-numeric-rows`, `cache-address`) have no consumer in the tree at all, `cell-owned-revision` needs the unpublished `owned-*` family, and `number-format` needs binary oracle fixtures from openpyxl/LibreOffice that cannot be produced from a spec.
+- Harmful: a file of mine at `range-expression.rs` etc. gives those paths a live head in the store. When g1-m11 finally publishes the real file it is a base-null put on a path that already has a different head, which the new SWD sender guard and the receiver ring hold or last-writer-wins over. We would turn a pending, lossless recovery into a conflict or lose m11's real content.
+- Hence `load_paged_document` (MUC) is still never executed; xlsx `mounted_store` still cannot compile.
+
+## Recovery (operator/coordinator, ordered by cost)
+1. Copy the files from the g1-m11 disk (`✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/**` untracked + modified; also `git status` there for anything newer than 05:32) into this tree (or `rsync` them in): the replica publishes them as ordinary new files of the server, no guard applies because the server is current.
+2. Or unblock publishing on m11: it needs to drain its 785k queue (at about 120 entries per second that is about 1.8 h of apply, which needs the REP retired-follow fix plus the TS daemon restart already in the INSTALL queue and free disk above reserve) or the lag fence must let base-null puts of paths that have NO head in the store through while the worker lags (safe: nothing to overwrite). That is a replica policy change in both twins, not done here.
+3. Until then keep xlsx crates out of the health gates: the xlsx workspace cannot be fixed from this tree.
+
+## Not done
+- No code, no check run (a `check --tests -p semio-s-artifact-stdio-xlsx-base` was started to enumerate errors and cancelled while it waited 5+ min for capacity; the static scan above replaces it).
+- `numeric` crate alone fails at `range-expression.rs` (first error of `check -p semio-s-artifact-stdio-xlsx-base-numeric`, exit 101).

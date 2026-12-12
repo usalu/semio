@@ -924,7 +924,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         const REJECTED: Dialect = Dialect { artifact_kind: "s.testkit.rejected-headless", standard: StandardId("1"), subset: SubsetId("*") };
         let codec = store::artifact_codec::<Std1AnySnapshot, Std1AnyMutation>("semio.testkit.headless-fixture/v1");
         let mut plan = ArtifactAssemblyRegistryPlan::new().await;
-        plan.document_bindings.push(semio_os_kernel::io::ArtifactCodecBinding::from_codec(semio_os_kernel::io::ArtifactCodecBindingChannel::DirectNative, "testkit", Some(HEADLESS.artifact_kind.to_string()), Vec::new(), Some(HEADLESS.into()), None, &codec));
         plan.document_codecs.push(codec.clone());
         plan.native_snapshots.push(NativeSnapshotRegistration { dialect: HEADLESS.into(), codec });
         let assembly = semio_framework_schema_registry::assembly::begin().expect("headless assembly barrier");
@@ -939,7 +938,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let mut rejected_codec = store::artifact_codec::<Std1AnySnapshot, Std1AnyMutation>("semio.testkit.rejected-headless/v1");
         rejected_codec.snapshot_sqlite = None;
         let mut rejected = ArtifactAssemblyRegistryPlan::new().await;
-        rejected.document_bindings.push(semio_os_kernel::io::ArtifactCodecBinding::from_codec(semio_os_kernel::io::ArtifactCodecBindingChannel::DirectNative, "testkit", Some(REJECTED.artifact_kind.to_string()), Vec::new(), Some(REJECTED.into()), None, &rejected_codec));
         rejected.document_codecs.push(rejected_codec.clone());
         rejected.native_snapshots.push(NativeSnapshotRegistration { dialect: REJECTED.into(), codec: rejected_codec });
         let assembly = semio_framework_schema_registry::assembly::begin().expect("rejected assembly barrier");

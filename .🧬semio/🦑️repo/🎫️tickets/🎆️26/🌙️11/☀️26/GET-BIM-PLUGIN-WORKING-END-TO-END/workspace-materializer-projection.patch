@@ -1,0 +1,27 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
+@@ -619,9 +619,8 @@
+         };
+         if let Some((variable, value)) = parking::door::requester() { command.env(variable, value); }
+         if kind == "script" { super::unit_plan::configure_typescript(&mut command,&executable); }
++        configure_source_materializer(&mut command, &executable, kind);
+         if kind == "build" {
+-            configure_build_executable(&mut command, &executable);
+-            super::source_materialization::configure(&mut command, &executable);
+             super::snapshot_inventory::configure(&mut command, &executable);
+             super::source_digests::configure(&mut command);
+             super::build_queries::current_plan::configure(&mut command);
+@@ -737,6 +736,13 @@
+     };
+     configure_launch_environment(command,runtime,&directory,launcher,std::env::var_os("PATH").as_deref())?;
+     Some(Ok(()))
++}
++
++fn configure_source_materializer(command: &mut Command, executable: &Path, kind: &str) {
++    if kind == "workspace" || kind == "build" {
++        configure_build_executable(command, executable);
++        super::source_materialization::configure(command, executable);
++    }
+ }
+ 
+ pub(crate) fn configure_build_executable(command: &mut Command, executable: &Path) {

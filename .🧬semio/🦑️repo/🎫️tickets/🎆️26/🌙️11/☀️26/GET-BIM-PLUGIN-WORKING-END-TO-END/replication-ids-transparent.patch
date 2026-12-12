@@ -1,0 +1,22 @@
+--- a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs
+@@ -13,3 +13,4 @@
+ #[serde(transparent)]
+ #[derive(semio_framework_value::RetainedClone)]
++#[value(transparent)]
+ pub struct MutationId(pub String);
+@@ -21,3 +22,4 @@
+ #[serde(transparent)]
+ #[derive(semio_framework_value::RetainedClone)]
++#[value(transparent)]
+ pub struct ActorId(pub semio_framework_value::SharedUtf8);
+@@ -33,3 +35,4 @@
+ #[serde(transparent)]
+ #[derive(semio_framework_value::RetainedClone)]
++#[value(transparent)]
+ pub struct ArtifactId(pub String);
+@@ -45,3 +48,4 @@
+ #[serde(transparent)]
+ #[derive(semio_framework_value::RetainedClone)]
++#[value(transparent)]
+ pub struct SchemaId(pub String);

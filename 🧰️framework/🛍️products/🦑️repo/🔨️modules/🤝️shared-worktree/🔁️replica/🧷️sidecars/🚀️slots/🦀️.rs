@@ -250,10 +250,10 @@ impl Sidecars {
     }
 
     /// ⏱️ One round of the daemon: reap ended children, follow the wanted set, claim or start what is due. Never blocks, never panics.
-    pub fn tick(&mut self, healthy: bool, retired: bool) { self.tick_at(healthy, retired, now_ms()); }
+    pub fn tick(&mut self, healthy: bool) { self.tick_at(healthy, now_ms()); }
 
     /// ⏱️ One round at an explicit time.
-    pub fn tick_at(&mut self, healthy: bool, retired: bool, now: u64) {
+    pub fn tick_at(&mut self, healthy: bool, now: u64) {
         if self.stopping || self.last_tick.is_some_and(|at| now.saturating_sub(at) < 200) { return; }
         self.last_tick = Some(now);
         self.ticked_ms = Some(now);
@@ -294,7 +294,7 @@ impl Sidecars {
             }
             if self.slots[index].next_start_ms.is_some_and(|at| now < at) { continue; }
             if self.slots[index].state == State::Off { Self::set(&mut self.slots[index], State::Waiting, now); }
-            if self.claim(index, now) != "free" || !ready || retired && self.slots[index].spec.on_retired != "run" { continue; }
+            if self.claim(index, now) != "free" || !ready { continue; }
             self.begin(index, now);
         }
     }

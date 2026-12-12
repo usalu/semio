@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "mode",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "mode": {
+        "enum": [
+          "match",
+          "owner",
+          "pid",
+          "port",
+          "state",
+          "origin",
+          "cut",
+          "extra",
+          "source-held",
+          "source-wrong-cut",
+          "source-wrong-origin",
+          "source-wrong-root",
+          "source-denied",
+          "source-pin"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

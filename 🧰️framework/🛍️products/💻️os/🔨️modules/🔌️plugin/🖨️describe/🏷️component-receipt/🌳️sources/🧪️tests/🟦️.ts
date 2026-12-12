@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
-import { testPythonV1 } from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
 import contractSchema from "../../🤝️host-guest-contract/🧬️schema/🔣️.json" with { type: "json" };
@@ -20,7 +20,7 @@ ajv.addSchema(schema, "sources");
 const validSources = ajv.getSchema("sources#/$defs/ComponentSourcesV1")!;
 const validVerdict = ajv.getSchema("sources#/$defs/ComponentSourceVerdictV1")!;
 const oracle = (): { sourceTreeDigest: string; verdicts: { kind: string; reason?: string; changedCount?: number; paths?: string[]; contractPaths?: string[] }[] } => {
-  const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ vectors, contract: contractSchema.$defs.HostGuestContractV1.const }), encoding: "utf8" });
+  const result = spawnSync(requireTestToolV1("python"), ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ vectors, contract: contractSchema.$defs.HostGuestContractV1.const }), encoding: "utf8" });
   if (result.status !== 0) throw new Error(result.stderr);
   return JSON.parse(result.stdout);
 };

@@ -6,7 +6,6 @@ import{join}from"node:path";
 import policySchema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{DanglingDependencyStoreErrorV1,danglingDependencyStoreOfV1,formatStampLanguagesV1,formatStampProtocolV1,formatStampTextV1,renderEditRestartV1,staleImplementationOfV1}from"../🟨️.mjs";
 import{enterRestartScopeV1,offerRestartCustodiesV1,quietWaitMillisecondsV1,settleRestartCustodiesV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import{sealedPhaseV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import{replacementEnvironmentV1,requestReplacementV1,supervisionOfV1,takeReplacementRequestV1}from"./🤝️supervision/🟨️.mjs";
 const protocol=formatStampProtocolV1(),policy=policySchema.$defs.Policy.const;
 const writeStderr=text=>{try{writeSync(2,text);}catch{}};
@@ -76,7 +75,6 @@ export async function runWithStaleReexecV1(run,{environment=process.env,outermos
   if(!canRestart())throw error;
   const stale=staleImplementationOfV1(error,environment);
   if(!stale){const dangling=danglingDependencyStoreOfV1(error);throw dangling?new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment),error):error;}
-  if(stale.origin==="edit"&&sealedPhaseV1())throw error;
   const supervised=outermost?supervisionOfV1(environment,parentPid):undefined,replace=async(delta,args)=>{
    if(!supervised)return{status:"reexecuted",code:await superviseReplacementsV1({launch,execPath,execArgv,argv:resume(args),environment,first:delta})};
    try{requestReplacementV1(supervised,resume(args,await retainRestartResumptionsV1(parentPid)),delta);}catch(failure){write(String(failure?.message??failure)+"\n");return{status:"exhausted",code:protocol.exitCode};}

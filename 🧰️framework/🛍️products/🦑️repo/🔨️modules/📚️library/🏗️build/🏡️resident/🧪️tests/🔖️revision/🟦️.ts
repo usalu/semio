@@ -8,6 +8,7 @@ import {existsSync,statSync} from "node:fs";
 import {join} from "node:path";
 import {hostImplementationV1,hostServiceRevisionPathsV1,hostServiceRevisionV1} from "../../../🧭️invocation/🛰️plan/🟦️.ts";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const library=fileURLToPath(new URL("../../../",import.meta.url));
 test("the host policy identifies its slice pool and snapshot reader under unique keys",()=>{
@@ -30,7 +31,7 @@ test("the revision equals an independent Python digest of the named files and th
  const files=HOST_POLICY_V1.serviceRevisionFiles as string[];expect(files.length).toBeGreaterThan(5);
  for(const path of files){const full=join(library,path);expect(existsSync(full),path).toBe(true);expect(statSync(full).isDirectory(),path).toBe(path.endsWith("/"));}
  const script="import sys,json,hashlib,os,re\nbase,names=sys.argv[1],json.loads(sys.argv[2])\nskip=('\\U0001F9EA\\ufe0ftests','\\U0001F4D6\\ufe0ftexts')\nfiles=[n for n in names if not n.endswith('/')]\nbounds=[os.path.normpath(os.path.join(base,n))+os.sep for n in names if n.endswith('/')]\npat=re.compile(r\"\"\"(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s+)([\"'])(\\.{1,2}/[^\"'\\n]+)\\1\"\"\")\ndef imports(path):\n    if not path.endswith(('.ts','.mjs')): return []\n    try: text=open(path,encoding='utf8').read()\n    except OSError: return []\n    return [os.path.normpath(os.path.join(os.path.dirname(path),m.group(2))) for m in pat.finditer(text)]\ndef inside(path):\n    return any(path.startswith(b) for b in bounds) and not any(part in skip for part in path.split(os.sep)) and path.endswith(('.ts','.mjs','.json'))\nstack=[q for f in files for q in imports(os.path.normpath(os.path.join(base,f)))]\nfound=set()\nwhile stack:\n    q=stack.pop()\n    if q in found or not inside(q) or not os.path.isfile(q): continue\n    found.add(q); stack.extend(imports(q))\nrel=sorted({os.path.relpath(q,os.path.normpath(base)).replace(os.sep,'/') for q in found}-set(files),key=lambda x:x.encode())\nh=hashlib.sha256()\nfor p in files+rel:\n    h.update((p+'\\0').encode())\n    try: h.update(open(os.path.normpath(os.path.join(base,p)),'rb').read())\n    except OSError: h.update(b'absent')\nprint(h.hexdigest())";
- const run=spawnSync(Bun.which("python3")??"python3",["-I","-c",script,library,JSON.stringify(files)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
+ const run=spawnSync(requireTestToolV1("python"),["-I","-c",script,library,JSON.stringify(files)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
  expect(hostServiceRevisionV1()).toBe(run.stdout.trim());
 });
 

@@ -760,6 +760,11 @@ export function appFaultNoticeV1(fault: { readonly code: string; readonly severi
   return notice === null ? null : { text: notice.text, kind: fault.severity ?? "error", code: notice.code };
 }
 
+/** 📢️ The notice a refused dispatch earns for `fault`: a refusal of a typed operation (`typedOperation`) is told exactly as {@link settledFaultNoticeV1} tells it after its call returned, so the person reads the same words whether the refusal page arrived inside or after the dispatch; any other fault keeps {@link appFaultNoticeV1}, `null` for a code no table declares (the generic refusal then stays). */
+export function dispatchFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string, typedOperation: boolean): ShellNoticeV1 | null {
+  return typedOperation ? settledFaultNoticeV1(fault, app, terminology) : appFaultNoticeV1(fault, app, terminology);
+}
+
 /** 🧾️ The words a refusal nobody declared a notice for is told with, per locale; `{code}` is the fault's own code, kept in the text so a person can quote it and in `data-notice-code` for diagnostics. */
 export const UNDECLARED_FAULT_NOTICE_V1: Readonly<Record<"en" | "de", string>> = {
   en: "The operation was refused ({code}).",

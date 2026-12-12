@@ -39,6 +39,12 @@ export async function produceTypecheckInputsV1(root:string,environment:NodeJS.Pr
  }
 }
 
+/** 🚧️ The refusal of a call the parser rejects, rendered in the language of the call, or nothing when the call is valid; the front door asks it before it captures a source snapshot, so a bad call never waits for one. */
+export function typecheckRefusalV1(args:readonly string[],language:TypecheckLanguageV1):string|undefined{
+ try{typecheckArgumentsV1(args);return undefined;}
+ catch(error){if(!isRepoErrorV1(error))throw error;return renderRepoErrorV1(error,language);}
+}
+
 /** 🎛️ What the command touches besides the checkout: the working directory and the ports of the run; tests replace them. */
 export type TypecheckCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TypecheckPortsV1;fleet?:typeof typecheckViaFleetV1}>;
 

@@ -1,11 +1,11 @@
-//! 📚️ Example `demo` with a manufacturer's control valve catalogue.
+//! 📚️ Example `demo` — conforming manufacturer catalogue.
 
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
 
 pub const ID: &str = "demo";
 pub fn label() -> LocalizedLabel {
-    LocalizedLabel::native("Control valve catalogue", "Regelventilkatalog")
+    LocalizedLabel::native("Conforming catalogue", "Konformer Katalog")
 }
 pub const ICON: &str = "file";
 pub const PRIMARY_TEXT: &str = include_str!("../../🖼️assets/🎬️demo/🗣️.dsl.semio");

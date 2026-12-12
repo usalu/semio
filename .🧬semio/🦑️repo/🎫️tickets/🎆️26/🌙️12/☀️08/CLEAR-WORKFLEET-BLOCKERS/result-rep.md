@@ -14,6 +14,15 @@ Second contributor: apply order is oldest hlc first and cursors move only after 
 - Rust: `follow_slice` extracted from the daemon turn and used by both the working and the retired turn; test `a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_nothing`.
 - Needs install (daemon code on every worker + native). Retired workers then converge without undo.
 
+## Drain gate (coordinator decision, 12/11 13:35)
+- `readyReplicaBacklogV1` (ready sidecar TS, `🛰️sidecar/🚦️ready/🟦️.ts`) now returns the queue size whenever `queue.incoming > 0` (fresh attestation, sync true); `replicaBacklogEvents` (2000) stays in the schema only as the "large backlog" information level. The attest of a retired, following replica keeps `sync:true`, so it gates too. The gate has no Rust twin (readiness is TS only). Cursor-at-head is implied: the queue is filled from the cursors and the cursors move only after it drains; no heads read added.
+- Test: ready tests updated (1 queued event gates, 0 does not; watchdog "caught" case uses 0).
+
+## Verified
+- Rust `a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_nothing`: ok (repo cargo test, 8 s).
+- Replica TS suite `🔁️replica/🧪️tests/🟦️.ts`: 89 pass, 0 fail (with the retired test updated).
+- Ready suite: 69 pass, 2 fail; both failures are not mine (back-off tests expect 30000 ms, the policy now gives 5000 ms: a peer's edit of the back-off).
+
 ## Not done
-- (a) FV convergence re-verify of the 28 rows: IN3/reassertHead install not landed when I looked; not re-run.
-- m01/m06 stalls (publish:outbound / apply:materialise for 6 h) not diagnosed; readiness bound 2000 still lets a small queue build on a torn tree (consider a closure-based wait).
+- m01/m06 silent stalls: handed to lane STL (coordinator).
+- (a) FV convergence re-verify of the 28 rows: IN3/reassertHead install had not landed.

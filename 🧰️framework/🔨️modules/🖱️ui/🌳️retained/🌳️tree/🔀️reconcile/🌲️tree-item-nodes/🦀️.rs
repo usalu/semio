@@ -8,7 +8,7 @@ use super::*;
 /// `UiTreeItemNode` the retained `Tree` spec carries. A child that projects to a control becomes the
 /// row's `control`; the explicit toolbar/detail relations stay out of the nested item list; every
 /// other child recurses as a nested item.
-pub(super) fn tree_item(document: &UiDocumentTree, record: &UiNodeRecord, surface: &str, controller: &str, depth: usize) -> UiTreeItemNode {
+pub fn tree_item(document: &UiDocumentTree, record: &UiNodeRecord, surface: &str, controller: &str, depth: usize) -> UiTreeItemNode {
     let ui_contract::Component::TreeItem(props) = &record.component else {
         return UiTreeItemNode {
             tone: None,
@@ -71,7 +71,7 @@ pub(super) fn tree_item(document: &UiDocumentTree, record: &UiNodeRecord, surfac
 
 /// 🚦️ The semantic tone a tree row paints: the four outcome roles (React's `TREE_ROW_TONE_CLASSES`); the neutral tone and
 /// the brand roles paint nothing.
-pub(super) fn tree_row_tone(tone: ui_contract::Tone) -> Option<ui_contract::Tone> {
+pub fn tree_row_tone(tone: ui_contract::Tone) -> Option<ui_contract::Tone> {
     matches!(tone, ui_contract::Tone::Info | ui_contract::Tone::Success | ui_contract::Tone::Warning | ui_contract::Tone::Danger).then_some(tone)
 }
 

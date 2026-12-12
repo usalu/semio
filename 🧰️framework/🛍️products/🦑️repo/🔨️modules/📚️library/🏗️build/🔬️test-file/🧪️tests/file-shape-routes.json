@@ -1,20 +1,6 @@
 {
  "shapes": [
   {
-   "id": "artifact-adapter-unowned",
-   "file": "pkg/🧪️tests/🧩️example/🟦️.ts",
-   "text": "import { describe, it, expect } from \"../../🧪️tests/🗿️artifact-runner/🟦️.ts\";\n",
-   "owner": "nobody",
-   "expected": {"runner": "vitest", "environment": "node", "declaration": "vitest-unowned-node"}
-  },
-  {
-   "id": "artifact-adapter-lookalike-refused",
-   "file": "pkg/🧪️tests/lookalike/🟦️.ts",
-   "text": "import { it } from \"../../🧪️tests/🗿️artifact-runner-extra/🟦️.ts\";\n",
-   "owner": "nobody",
-   "expected": {"refusal": "runner.undeclared"}
-  },
-  {
    "id": "in-source-owned-by-config",
    "file": "pkg/src/a.ts",
    "text": "export const a = 1;\nif (import.meta.vitest) {\n  const { it } = import.meta.vitest;\n  it('a', () => {});\n}\n",

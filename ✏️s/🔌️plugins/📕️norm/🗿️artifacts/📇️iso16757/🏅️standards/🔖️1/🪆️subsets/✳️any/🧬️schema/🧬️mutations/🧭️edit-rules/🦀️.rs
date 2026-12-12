@@ -18,7 +18,6 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
     set_field: &[
         SetFieldRule { path: "selection.classId", kind: "change-selection-class", selectors: &[], value: "newClassId" },
         SetFieldRule { path: "catalogue.manufacturer.names.preferred.text", kind: "rename-manufacturer", selectors: &[], value: "newName" },
-        SetFieldRule { path: "catalogue.manufacturer.id", kind: "change-manufacturer-id", selectors: &[], value: "newId" },
         SetFieldRule { path: "catalogue.products[].names.preferred.text", kind: "rename-product", selectors: &[SelectorKey::Id("id")], value: "newName" },
         SetFieldRule { path: "catalogue.metadata.names.preferred.text", kind: "rename-catalogue", selectors: &[], value: "newName" },
         SetFieldRule { path: "exchangeProcess", kind: "change-exchange-process", selectors: &[], value: "newExchangeProcess" },
@@ -168,33 +167,15 @@ fn geometry_leaf(path: &str) -> bool {
         && ((node && (leaf.contains(".parameters.") || (indexed && (leaf.contains(".translation[") || leaf.contains(".rotationDeg["))))) || (indexed && ((leaf.starts_with("spaces[") || leaf.starts_with("surfaces[")) && leaf.contains(".bounds.") || leaf.starts_with("ports[") && (leaf.contains(".position[") || leaf.contains(".direction[")))))
 }
 
-fn type5_target(path: &str) -> Option<(&str, Option<&str>)> {
-    let rest = path.strip_prefix("catalogue.products[id=")?;
-    let (product, rest) = rest.split_once(']')?;
-    if product.is_empty() || product.contains(['[', ']']) { return None; }
-    if rest == ".type5" { return Some((product, None)); }
-    let variant = rest.strip_prefix(".variants[id=")?.strip_suffix("].type5")?;
-    (!variant.is_empty() && !variant.contains(['[', ']'])).then_some((product, Some(variant)))
-}
-
 /// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`], any other leaf of a catalogue or dictionary row or a numeric geometry leaf resolved by [`resolve_edit`] as one atomic object replacement.
 pub fn can_set_field(path: &str) -> bool {
-    EDIT_RULES.can_set_field(path) || type5_target(path).is_some() || geometry_leaf(path) || row_leaf(path).is_some()
+    EDIT_RULES.can_set_field(path) || geometry_leaf(path) || row_leaf(path).is_some()
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the numeric geometry and script-limit leaves by their facet, row-id removals first, every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &Iso16757Snapshot, edit: &NormEdit) -> Result<Vec<Iso16757Mutation>, String> {
     match edit {
         NormEdit::SetField { path, value } => {
-            if let Some((product, variant)) = type5_target(path) {
-                use semio_framework_value::DslValue;
-                let payload = DslValue::object([
-                    ("productId".to_string(), DslValue::String(product.to_string())),
-                    ("variantId".to_string(), variant.map_or(DslValue::Null, |id| DslValue::String(id.to_string()))),
-                    ("newEvidence".to_string(), value.clone()),
-                ]);
-                return payload_of("set-product-type5-evidence", payload).map(|mutation| vec![mutation]);
-            }
             if let Some(rest) = path.strip_prefix("geometry.objects.") {
                 return resolve_geometry(document, rest, value);
             }

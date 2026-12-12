@@ -54,7 +54,7 @@ pub fn render(doc: &LayoutSnapshot, app: &LayoutConfig, config: &LayoutWindowCon
     semio_plugin::scene_surface(
         LAYOUT_PLAY_SURFACE_BLUEPRINT,
         semio_ui_contract::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), Some(transient), interaction, active_tool), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), Some(transient), interaction, active_tool), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
         canvas_name(locale),
         None,
     )

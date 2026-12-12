@@ -96,11 +96,10 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
 
     let mut app = artifact_app_laws::new_registered_app_with_members::<ToyRunApp, ToolRunMembers, _>(toy_manifest(), protocol::ActorId(text(&fixture()["actor"]).into()), caller.policy, &mut caller.identity).await;
     let selection = || ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None };
-    semio_plugin_testing_laws::with_authoring_identity!(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), &mut identity))).expect("the member target config applies");
+    caller.in_original_loan(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), identity))).expect("the member target config applies");
     let (slot, child_id) = member_key();
     let declared = ArtifactRef { artifact_id: child_id.clone(), dialect: member_dialect() }.to_uri();
-    let declaration = ArtifactCommand::Apply { mutations: vec![TestMutation::SetSlotChildren(SetSlotChildren { children: vec![declared] })], transaction: None };
-    semio_plugin_testing_laws::with_authoring_identity!(|identity| semio_framework_async::poll::resolve_ready(app.stores.store.dispatch(declaration, &mut identity))).expect("the parent declares its member");
+    app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![TestMutation::SetSlotChildren(SetSlotChildren { children: vec![declared] })], transaction: None }, &mut caller.identity).await.expect("the parent declares its member");
     app.render_ctx().refresh_cache().await.expect("the parent view follows its declaration");
     app.register_child(slot, child_id, member_dialect(), member_store().await, &mut caller.identity).await.expect("the owned member registers");
     app

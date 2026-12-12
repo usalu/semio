@@ -66,8 +66,7 @@ def simulate(scenario):
             run=[j for j in jobs.values() if j["status"]=="running"];reserved=sum(j["reserve"] for j in run)
             if len(run)>=p["maxConcurrent"] or (shedding(t) and len(run)>0): break
             lanes=p["sharedCompilerLanes"]
-            def lane_limit(l): return None if l is None else lanes[l] if l in lanes else 1 if l.startswith(p["serialLanePrefix"]) else None
-            def lane_fits(j): return lane_limit(j["lane"]) is None or len([1 for r in run if r["lane"]==j["lane"]])<lane_limit(j["lane"])
+            def lane_fits(j): return j["lane"] is None or j["lane"] not in lanes or len([1 for r in run if r["lane"]==j["lane"]])<lanes[j["lane"]]
             queued_work=[j for j in jobs.values() if j["status"]=="queued" and j["class"]!="service"]
             owners={r["owner"] for r in run if r["class"]!="service"}|{j["owner"] for j in queued_work}
             cap=max(p["maxPerAgent"],-(-p["maxConcurrent"]//max(1,len(owners))))

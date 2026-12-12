@@ -1,0 +1,61 @@
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🕹️interaction/🦀️.rs
+@@ -15,6 +15,7 @@
+ /// 🐁️ One domain's hover behavior — see `semio_framework::InteractionDefinition::hover`.
+ #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase")]
++#[value(rename_all = "camelCase")]
+ pub struct HoverSpec {
+     #[serde(default = "default_true")]
+     pub enabled: bool,
+@@ -78,6 +79,7 @@
+ /// 🖱️ One domain's selection behavior — see `semio_framework::InteractionDefinition::selection`.
+ #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase")]
++#[value(rename_all = "camelCase")]
+ pub struct SelectionSpec {
+     /// 🪜️ Non-empty; the first entry is the domain's default mode.
+     pub modes: Vec<SelectionMode>,
+@@ -138,6 +140,7 @@
+ /// range selection and transitive hover/select closures.
+ #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value::RetireOwned)]
+ #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
++#[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+ pub enum HierarchyProvider {
+     /// 🪨️ No parent/child structure — range and transitive closures degrade to the single target.
+     Flat,
+@@ -210,6 +213,7 @@
+ /// 🎯️ How a surface gathers targets for one `interactionSelect` dispatch.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase")]
++#[value(rename_all = "camelCase")]
+ pub enum SelectionMethod {
+     Pick,
+     Rectangle,
+@@ -309,6 +313,7 @@
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ #[derive(semio_framework_value::RetireOwned)]
++#[value(rename_all = "camelCase")]
+ pub struct InteractionTarget {
+     pub granularity: String,
+     pub id: String,
+@@ -350,7 +355,7 @@
+ /// bound fan-out. Drop them once those call sites move to `ToValue`.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+-#[value(rename_all = "camelCase")]
++#[value(rename_all = "camelCase", deny_unknown_fields)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+ pub struct DomainSelection {
+     #[value(default, skip_serializing_if = "Option::is_none")]
+--- a/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗂️action-kind-and-capability-vocabulary/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗂️action-kind-and-capability-vocabulary/🦀️.rs
+@@ -48,6 +48,7 @@
+ // instead. A `#[derive(ToValue, FromValue)]` here would conflict (E0119) with the impls below.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::RetireOwned)]
+ #[serde(transparent)]
++#[value(transparent)]
+ pub struct ResourceSelector(pub String);
+ 
+ /// 🌉️ Hand-written, not derived: `#[derive(ToValue, FromValue)]` conflicts (E0119) with these

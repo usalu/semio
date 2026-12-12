@@ -51,14 +51,6 @@ impl Realisation {
         }
     }
 
-    /// 🎯️ Whether a check id contains a nonempty fragment of this check realisation.
-    pub fn matches_check_id(&self, id: &str) -> bool {
-        match self {
-            Self::Check(fragments) => fragments.iter().any(|fragment| !fragment.is_empty() && id.contains(fragment)),
-            _ => false,
-        }
-    }
-
     /// 🔤️ The realisation as one line in a locale: fragments, data path, entry id or reason.
     pub fn describe(&self, locale: &Locale) -> String {
         match self {
@@ -84,15 +76,6 @@ impl SpecTrace {
     pub const fn new(id: &'static str, clause: &'static str, entity: &'static str, realisation: Realisation, description: SpecText) -> Self {
         Self { id, clause, entity, realisation, description }
     }
-}
-
-/// 📑️ An authored overview section with its bilingual title and exact trace row membership.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SpecTraceSection {
-    pub id: &'static str,
-    pub designation: Option<&'static str>,
-    pub title: SpecText,
-    pub rows: &'static [usize],
 }
 
 /// 🔢️ Number of spec ids per realisation kind.
@@ -149,8 +132,8 @@ pub fn standing(table: &SpecTraceTable, report: &CheckReport) -> Vec<TraceStandi
         .items
         .iter()
         .filter_map(|item| match item.realisation {
-            Realisation::Check(_) => {
-                let checks: Vec<_> = report.checks.iter().filter(|check| item.realisation.matches_check_id(&check.id)).collect();
+            Realisation::Check(fragments) => {
+                let checks: Vec<_> = report.checks.iter().filter(|check| fragments.iter().any(|fragment| check.id.contains(fragment))).collect();
                 Some(TraceStanding {
                     id: item.id,
                     checks: checks.len(),

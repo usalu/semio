@@ -65,20 +65,27 @@ fn retirement_obeys_language_neutral_grants_and_reaches_terminal_empty() {
             let copy = retirement.copy_byte_demand().unwrap().max(body);
             RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: copy, maximum_capacity_bytes: retirement.capacity_byte_demand(copy).unwrap(), maximum_release_bytes: retirement.release_byte_demand().unwrap(), maximum_depth: retirement.depth_demand().unwrap().max(1) }
         };
+        let mut bank = semio_framework_value_testing_admission::stocked_bank();
+        let mut turn = |retirement: &mut Retirement, grant: RetainedCloneGrant| {
+            let body = grant.maximum_copy_bytes;
+            match semio_framework_value_testing_admission::bank_run(&mut bank, grant, 1 << 20, |effect| retirement.step(body, effect)).0 {
+                semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.unwrap(),
+                semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("funded retirement turn stayed pending"),
+            }
+        };
         let zero = quoted(&retirement, 0);
-        assert!(matches!(retirement.step(zero).unwrap(), Step::Pending { progress } if progress == Default::default()));
+        assert!(matches!(turn(&mut retirement, zero), RetainedCloneStep::Progress(progress) if progress == Default::default()));
         let mut turns = 0;
         loop {
             turns += 1;
             assert!(turns < 100_000);
             let grant = quoted(&retirement, 1);
-            match retirement.step(grant).unwrap() {
-                Step::Pending { progress } => assert!(progress.fits(grant)),
-                Step::Complete { progress } => {
+            match turn(&mut retirement, grant) {
+                RetainedCloneStep::Progress(progress) => assert!(progress.fits(grant)),
+                RetainedCloneStep::Complete(progress) => {
                     assert!(progress.fits(grant));
                     break;
                 }
-                other => panic!("unexpected retirement result: {other:?}"),
             }
         }
         assert!(retirement.is_empty());

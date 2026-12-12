@@ -1,0 +1,33 @@
+[
+  {
+    "name": "success",
+    "mode": "ok",
+    "ran": true,
+    "ok": true
+  },
+  {
+    "name": "refused",
+    "mode": "refuse",
+    "ran": false,
+    "ok": false
+  },
+  {
+    "name": "cancelled",
+    "mode": "cancel",
+    "ran": false,
+    "ok": false
+  },
+  {
+    "name": "producer failure",
+    "mode": "fail",
+    "ran": true,
+    "ok": false
+  },
+  {
+    "name": "lost authority",
+    "mode": "lost",
+    "ran": false,
+    "ok": false
+  }
+]
+

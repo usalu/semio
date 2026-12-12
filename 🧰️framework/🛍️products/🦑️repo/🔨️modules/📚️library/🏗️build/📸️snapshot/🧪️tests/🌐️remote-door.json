@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "remote-unavailable",
+      "args": [
+        "--remote-only",
+        "--",
+        "a.rs"
+      ],
+      "access": "missing",
+      "refuse": true
+    },
+    {
+      "id": "remote-denied",
+      "args": [
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "denied",
+      "refuse": true
+    },
+    {
+      "id": "remote-stalled",
+      "args": [
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "stalled",
+      "refuse": true
+    },
+    {
+      "id": "remote-consent",
+      "args": [
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "waiting-for-consent",
+      "refuse": true
+    },
+    {
+      "id": "remote-ok",
+      "args": [
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "ok",
+      "refuse": false
+    },
+    {
+      "id": "remote-unknown",
+      "args": [
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "unknown",
+      "refuse": false
+    },
+    {
+      "id": "local-unavailable",
+      "args": [
+        "a.rs"
+      ],
+      "access": "missing",
+      "refuse": false
+    },
+    {
+      "id": "dry-run",
+      "args": [
+        "--dry-run",
+        "--remote-only",
+        "a.rs"
+      ],
+      "access": "missing",
+      "refuse": false
+    },
+    {
+      "id": "path-after-separator",
+      "args": [
+        "--",
+        "--remote-only"
+      ],
+      "access": "missing",
+      "refuse": false
+    },
+    {
+      "id": "help",
+      "args": [
+        "--help"
+      ],
+      "access": "missing",
+      "refuse": false
+    },
+    {
+      "id": "invalid",
+      "args": [
+        "--remote-only",
+        "--invalid",
+        "a.rs"
+      ],
+      "access": "missing",
+      "refuse": false
+    }
+  ]
+}

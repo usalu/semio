@@ -1,0 +1,676 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧾️compact/🟦️.ts
+@@ -0,0 +1,32 @@
++export const COMPACT_RESULT_ENV_V1='SEMIO_DISK_COMPACT_RESULT_NONCE';
++export const COMPACT_RESULT_PREFIX_V1='semio-idle-compaction-result-v1 ';
++const MAXIMUM_BYTES=16384;
++const object=(value:unknown):value is Record<string,unknown>=>typeof value==='object'&&value!==null&&!Array.isArray(value);
++const safe=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
++export type CompactOutcomeV1='reclaimed'|'futile'|'failed';
++export type CompactTransportV1=Readonly<{nonce:string;receipt:unknown}>;
++export function compactResultCaptureV1(nonce:string){
++ let count=0,receipt:unknown;
++ return Object.freeze({line(line:string):boolean{
++  if(!line.startsWith(COMPACT_RESULT_PREFIX_V1))return false;
++  count++;
++  if(count===1&&Buffer.byteLength(line)<=MAXIMUM_BYTES)try{receipt=JSON.parse(line.slice(COMPACT_RESULT_PREFIX_V1.length));}catch{}
++  return true;
++ },finish():CompactTransportV1|undefined{return count===1&&receipt!==undefined?{nonce,receipt}:undefined;}});
++}
++export function compactResultOutcomeV1(input:Readonly<{transport:CompactTransportV1|undefined;image:string|undefined;usefulBytes:number}>):CompactOutcomeV1{
++ const t=input.transport,r=t?.receipt;
++ if(!t||!object(r)||Object.keys(r).sort().join(',')!=='entries,kind,nonce,version'||r.version!==1||r.kind!=='semio.cache.idle-compaction-result'||!/^[a-f0-9]{32}$/.test(t.nonce)||r.nonce!==t.nonce||!Array.isArray(r.entries)||r.entries.length>16||!safe(input.usefulBytes)||input.usefulBytes===0)return 'failed';
++ const ids=new Set<string>();let selected:Record<string,unknown>|undefined;
++ for(const row of r.entries){
++  if(!object(row)||typeof row.image!=='string'||!/^[a-z][a-z0-9-]{0,31}$/.test(row.image)||ids.has(row.image)||typeof row.scope!=='string'||!['image','partition'].includes(row.scope)||typeof row.result!=='string'||!['compacted','busy','not-due','too-soon','failed'].includes(row.result))return 'failed';
++  ids.add(row.image);const keys=Object.keys(row).sort().join(',');
++  if(row.result==='compacted'){if(keys!=='afterBytes,beforeBytes,image,result,scope'||!safe(row.beforeBytes)||!safe(row.afterBytes))return 'failed';}
++  else if(keys!=='image,result,scope')return 'failed';
++  if(row.image===input.image)selected=row;
++ }
++ if(!selected||selected.scope!=='image'||selected.result==='failed')return 'failed';
++ if(selected.result!=='compacted')return 'futile';
++ if(!safe(selected.beforeBytes)||!safe(selected.afterBytes))return 'failed';
++ return Math.max(0,selected.beforeBytes-selected.afterBytes)>=input.usefulBytes?'reclaimed':'futile';
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧾️compact/🔣️.json
+@@ -0,0 +1,113 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "kind",
++    "nonce",
++    "entries"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "kind": {
++      "const": "semio.cache.idle-compaction-result"
++    },
++    "nonce": {
++      "type": "string",
++      "pattern": "^[a-f0-9]{32}$"
++    },
++    "entries": {
++      "type": "array",
++      "maxItems": 16,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "image",
++          "scope",
++          "result"
++        ],
++        "properties": {
++          "image": {
++            "type": "string",
++            "pattern": "^[a-z][a-z0-9-]{0,31}$"
++          },
++          "scope": {
++            "enum": [
++              "image",
++              "partition"
++            ]
++          },
++          "result": {
++            "enum": [
++              "compacted",
++              "busy",
++              "not-due",
++              "too-soon",
++              "failed"
++            ]
++          },
++          "beforeBytes": {
++            "type": "integer",
++            "minimum": 0,
++            "maximum": 9007199254740991
++          },
++          "afterBytes": {
++            "type": "integer",
++            "minimum": 0,
++            "maximum": 9007199254740991
++          }
++        },
++        "allOf": [
++          {
++            "if": {
++              "properties": {
++                "result": {
++                  "const": "compacted"
++                }
++              },
++              "required": [
++                "result"
++              ]
++            },
++            "then": {
++              "required": [
++                "beforeBytes",
++                "afterBytes"
++              ],
++              "properties": {
++                "beforeBytes": true,
++                "afterBytes": true
++              }
++            },
++            "else": {
++              "not": {
++                "anyOf": [
++                  {
++                    "required": [
++                      "beforeBytes"
++                    ],
++                    "properties": {
++                      "beforeBytes": true
++                    }
++                  },
++                  {
++                    "required": [
++                      "afterBytes"
++                    ],
++                    "properties": {
++                      "afterBytes": true
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ]
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧾️compact/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,16 @@
++import {expect,test} from 'bun:test';
++import {compactResultCaptureV1,compactResultOutcomeV1,COMPACT_RESULT_PREFIX_V1} from '../🟦️.ts';
++import rows from './🔣️.json' with {type:'json'};
++import Ajv from 'ajv';
++import schema from '../🔣️.json' with {type:'json'};
++test('structured receipt schema is closed',()=>{const check=new Ajv({strict:true}).compile(schema),receipt=rows[0]!.input.receipt;expect(check(receipt)).toBe(true);expect(check({...receipt,extra:1})).toBe(false);});
++test('captured child result feeds the compact decision',()=>{
++ for(const row of rows){const x=row.input;if(x.termination!==null||x.exitCode!==0)continue;const capture=compactResultCaptureV1(x.nonce);expect(capture.line('ordinary progress')).toBe(false);if(x.receipt!==null)expect(capture.line(COMPACT_RESULT_PREFIX_V1+JSON.stringify(x.receipt))).toBe(true);expect(compactResultOutcomeV1({transport:capture.finish(),image:x.image,usefulBytes:x.usefulBytes}),row.name).toBe(row.expected.outcome);}
++});
++test('duplicate and excessive result frames are refused',()=>{
++ const nonce='a'.repeat(32),capture=compactResultCaptureV1(nonce),frame=COMPACT_RESULT_PREFIX_V1+JSON.stringify({version:1,kind:'semio.cache.idle-compaction-result',nonce,entries:[]});capture.line(frame);capture.line(frame);expect(capture.finish()).toBeUndefined();const large=compactResultCaptureV1(nonce);large.line(COMPACT_RESULT_PREFIX_V1+'x'.repeat(17000));expect(large.finish()).toBeUndefined();
++});
++test('non-callable toString in received JSON fails closed',()=>{
++ const nonce='a'.repeat(32),receipt={version:1,kind:'semio.cache.idle-compaction-result',nonce,entries:[{image:'rust',scope:{toString:0},result:'busy'}]};
++ expect(compactResultOutcomeV1({transport:{nonce,receipt},image:'rust',usefulBytes:1})).toBe('failed');
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧾️compact/🧪️tests/🔣️.json
+@@ -0,0 +1,333 @@
++[
++  {
++    "name": "lease-timeout",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "busy"
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "futile",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "real-reclaim",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 500
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "reclaimed",
++      "rawBytes": 2000,
++      "attributedBytes": 400
++    }
++  },
++  {
++    "name": "tiny-result",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 850
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "futile",
++      "rawBytes": 2000,
++      "attributedBytes": 50
++    }
++  },
++  {
++    "name": "missing",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": null
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "sharded-aggregate",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "partition",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 500
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "other-image",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "graph",
++            "scope": "image",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 500
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "duplicate",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "busy"
++          },
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "busy"
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "wrong-nonce",
++    "input": {
++      "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "busy"
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "nonzero",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 1,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 500
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "failed",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "cancelled",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": "cancelled",
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "compacted",
++            "beforeBytes": 900,
++            "afterBytes": 500
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "cancelled",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "escalated",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": "escalated",
++      "receipt": null
++    },
++    "expected": {
++      "outcome": "escalated",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  },
++  {
++    "name": "no-op",
++    "input": {
++      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "image": "rust",
++      "rawBytes": 2000,
++      "usefulBytes": 100,
++      "exitCode": 0,
++      "termination": null,
++      "receipt": {
++        "version": 1,
++        "kind": "semio.cache.idle-compaction-result",
++        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "entries": [
++          {
++            "image": "rust",
++            "scope": "image",
++            "result": "not-due"
++          }
++        ]
++      }
++    },
++    "expected": {
++      "outcome": "futile",
++      "rawBytes": 2000,
++      "attributedBytes": 0
++    }
++  }
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -1,3 +1,4 @@
++import {COMPACT_RESULT_ENV_V1,COMPACT_RESULT_PREFIX_V1} from "../../🌡️host-capacity/🧹️disk-watermark/🧾️compact/🟦️.ts";
+ import {existsSync,lstatSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {resolve} from "node:path";
+@@ -362,7 +363,7 @@
+   const reclaimDue=(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts")).repositoryPartitionReclaimDueV1,{createHash}=await import("node:crypto"),{tmpdir}=await import("node:os"),{mkdirSync,readFileSync,writeFileSync}=await import("node:fs"),{compactOnIdleV1,oversizeRetirementDeferralV1,retireOversizeImagesV1}=await import("../🛌️idle/🟦️.ts");
+   const stamps=join(tmpdir(),"semio-idle-compaction-"+createHash("sha256").update(root).digest("hex").slice(0,16));
+   const budgetModule=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),reserve=machineHostReserveV1(machinePolicyV1(),machineHostTotalBytesV1(root)),overBudget=await(async()=>{const{statfsSync}=await import("node:fs"),{nativeImageHostFloorBytesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts");try{const host=statfsSync(root);return host.bavail*host.bsize<Math.max(reserve,nativeImageHostFloorBytesV1(host.blocks*host.bsize))?new Set<string>(budgetModule.repositoryImageBudgetV1(root,["graph","rust","products","dependencies"]).retire):new Set<string>();}catch{return new Set<string>();}})(),oversize=(partition:string)=>["graph","rust","products","dependencies"].includes(partition)&&(budgetModule.repositoryPartitionOversizeV1(root,partition as RepositoryCachePartitionIdV1)||overBudget.has(partition)),drainOf=(partition:string)=>retirementMode==="idle"?0:budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve);
+-  if(dryRun){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return;}
++  if(dryRun){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return [];}
+   for(const row of await retireOversizeImagesV1({partitions:order,mode:retirementMode,signal:invocation.control.signal,ports:{oversize,pressureDrain:drainOf,dismantle:async(partition,wait)=>(await maintenance.dismantleRepositoryPartitionShardsIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,wait)).status,regrow:(partition,wait)=>maintenance.regrowElasticImageOutcomeV1(invocation,phaseControl,partition as "graph"|"rust"|"products"|"dependencies",false,undefined,wait)}})){
+    const partition=row.partition;
+    if(row.result==="retired")writeResultLineV1("Retired the oversize image "+partition+"; the next opener births it within the 32 GiB unmap limit / Image "+partition+" über dem 32-GiB-Rückgabelimit entfernt; der nächste Öffner legt es darunter neu an");
+@@ -406,6 +407,7 @@
+    if(row.result==="compacted")writeResultLineV1("Reclaimed image "+row.partition+": "+formatCacheBytesV1(row.beforeBytes!)+" -> "+formatCacheBytesV1(row.afterBytes!)+" on the host");
+    else if(row.result==="busy"||row.result==="failed")writeResultLineV1("Image "+row.partition+" not compacted: "+(row.message??row.result)+" / Image "+row.partition+" nicht verdichtet: "+(row.message??row.result));
+   }
++  return results;
+  };
+  const retireIdle=async():Promise<void>=>{
+   const signal=invocation.control.signal;
+@@ -420,7 +422,13 @@
+   await runIdleCacheCollectionV1(args.includes("--dry-run"),{
+    collectDependencies:dryRun=>collectDependencies(dryRun,true),
+    retire:retireIdle,
+-   reclaimImages:dryRun=>reclaimImages(["rust","dependencies","graph","products","tools","diagnostics","nx"],dryRun),
++   reclaimImages:async dryRun=>{
++    const results=await reclaimImages(["rust","dependencies","graph","products","tools","diagnostics","nx"],dryRun),nonce=process.env[COMPACT_RESULT_ENV_V1];
++    if(!dryRun&&nonce!==undefined&&/^[a-f0-9]{32}$/u.test(nonce)){
++     const budget=repositoryCacheBudgetV1(root),entries=results.map(row=>{const declared=budget.partitions[row.partition as RepositoryCachePartitionIdV1];return {image:row.partition,scope:declared!==undefined&&declared.imageShards?.enabled!==true?"image":"partition",result:row.result,...row.result==="compacted"?{beforeBytes:row.beforeBytes,afterBytes:row.afterBytes}:{}};});
++     writeResultLineV1(COMPACT_RESULT_PREFIX_V1+JSON.stringify({version:1,kind:"semio.cache.idle-compaction-result",nonce,entries}));
++    }
++   },
+   });
+   return;
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
+@@ -1,5 +1,7 @@
+ import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
+ import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
++import {COMPACT_RESULT_ENV_V1,compactResultCaptureV1,type CompactTransportV1} from "../🧾️compact/🟦️.ts";
++import {randomBytes} from "node:crypto";
+ import {spawn} from "node:child_process";
+ import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,statfsSync,writeFileSync} from "node:fs";
+ import {homedir,setPriority} from "node:os";
+@@ -104,18 +106,19 @@
+ const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
+ 
+ /** 🚚️ Runs one reclaim as `repo cache gc …` of this workspace in a child of this process (the same entry the idle compaction uses): a soft reclaim at low scheduling priority, a hard one at normal; every output line is a progress line and the signal ends it with SIGTERM, which the reclaim answers by leaving its images whole. */
+-export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
++export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null;compaction?:CompactTransportV1}>>{
+  return new Promise((accept,reject)=>{
+-  const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc";
+-  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
++  const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc",nonce=request.scope==="compact"?randomBytes(16).toString("hex"):undefined,capture=nonce===undefined?undefined:compactResultCaptureV1(nonce);
++  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{},...nonce===undefined?{}:{[COMPACT_RESULT_ENV_V1]:nonce}},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
+   const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
+   if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
+   const note=(line:string)=>{if(input.log===undefined)return;try{appendFileSync(input.log,`${new Date((input.now??Date.now)()).toISOString()} ${line}\n`);if(statSync(input.log).size>RECLAIM_LOG_MAXIMUM_BYTES_V1)writeFileSync(input.log,readFileSync(input.log,"utf8").slice(-RECLAIM_LOG_KEEP_BYTES_V1));}catch{}};
+   note(`start ${request.scope} ${request.level} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);
+-  for(const stream of[child.stdout,child.stderr])if(stream!==null)createInterface({input:stream}).on("line",line=>{note(line);request.progress(line);});
++  if(child.stdout!==null)createInterface({input:child.stdout}).on("line",line=>{if(capture?.line(line))return;note(line);request.progress(line);});
++  if(child.stderr!==null)createInterface({input:child.stderr}).on("line",line=>{note(line);request.progress(line);});
+   request.spawned(child.pid??0);
+   child.on("error",error=>{note("error "+error.message);reject(error);});
+-  child.on("close",(code,signal)=>{note(`end exit ${code} signal ${signal}`);accept({exitCode:code});});
++  child.on("close",(code,signal)=>{note(`end exit ${code} signal ${signal}`);const compaction=capture?.finish();accept({exitCode:code,...compaction===undefined?{}:{compaction}});});
+  });
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts
+@@ -1,3 +1,4 @@
++import {compactResultOutcomeV1,type CompactTransportV1} from "../🧾️compact/🟦️.ts";
+ import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+ import {DISK_WATERMARK_POLICY_V1,decideDiskImagesV1,diskFloorLookaheadBytesV1,decideDiskWatermarkV1,diskImageReclaimV1,diskImageReclaimableBytesV1,diskFactsInodeMarksV1,diskWatermarkReclaimV1,diskWatermarkTextV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkDriverV1,type DiskWatermarkLanguageV1,type DiskWatermarkLevelV1,type DiskWatermarkMarksV1,type DiskWatermarkMemoryV1,type DiskWatermarkOutcomeV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1,type DiskWatermarkScopeV1,type DiskWatermarkStateV1} from "../🟦️.ts";
+ import {withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+@@ -5,7 +6,7 @@
+ /** 🚚️ One reclaim the controller asks the host to run: the level and scope, the exact `repo` argument vector, the signal that cancels it and where its progress lines go. */
+ export type DiskWatermarkRunRequestV1=Readonly<{level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;signal:AbortSignal;spawned(pid:number):void;progress(line:string):void}>;
+ /** 🔌️ What the controller reaches the machine through, replaceable by tests: the free space of the host volume and of every cache image, the machine's replacements, the run of one reclaim, the host-wide lease (undefined: another controller holds it), whether an idle collector of the machine already runs (a compaction never starts a second one), the clock, the log line sink and the publication of the state. */
+-export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
++export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null;compaction?:CompactTransportV1}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
+ /** 🎛️ The controller of the disk reclaim. */
+ export type DiskWatermarkControllerV1=Readonly<{tick(mode:"observe"|"enforce"):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>;state():DiskWatermarkStateV1}>;
+ 
+@@ -61,12 +62,12 @@
+   running=row;counters.started++;
+   ports.write(job.line);
+   row.promise=(async()=>{
+-   let exitCode:number|null=null,failed=false;
+-   try{exitCode=(await withDeadline(job.scope==="compact"?policy.images.compactRunMaximumMilliseconds:policy.levels[job.level].runMaximumMilliseconds,controller.signal,signal=>ports.run({level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},arguments:job.arguments,environment:{...job.environment,[policy.priorityEnvironment]:policy.levels[job.level].priority},signal,spawned:pid=>{try{ports.holdLease?.(pid);}catch{}},progress:line=>{const clipped=clip(line);if(clipped==="")return;row.progress=clipped;publish();}}))).exitCode;}
++   let exitCode:number|null=null,failed=false,compaction:CompactTransportV1|undefined;
++   try{const runResult=await withDeadline(job.scope==="compact"?policy.images.compactRunMaximumMilliseconds:policy.levels[job.level].runMaximumMilliseconds,controller.signal,signal=>ports.run({level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},arguments:job.arguments,environment:{...job.environment,[policy.priorityEnvironment]:policy.levels[job.level].priority},signal,spawned:pid=>{try{ports.holdLease?.(pid);}catch{}},progress:line=>{const clipped=clip(line);if(clipped==="")return;row.progress=clipped;publish();}}));exitCode=runResult.exitCode;compaction=runResult.compaction;}
+    catch{failed=!controller.signal.aborted;}
+    finally{release();}
+    const afterFacts=job.scope==="host"?ports.facts():undefined,after=job.scope==="host"?afterFacts?.freeBytes:job.measure(),measuredBytes=Math.max(0,(after??job.startFreeBytes)-job.startFreeBytes),freedFiles=job.files===undefined?undefined:Math.max(0,(job.files.measure()??job.files.start)-job.files.start),freedBytes=freedFiles!==undefined&&freedFiles>=policy.inodes.usefulFiles?Math.max(measuredBytes,policy.usefulBytes):measuredBytes;
+-   const outcome:DiskWatermarkOutcomeV1=controller.signal.aborted?(row.reason==="escalate"?"escalated":"cancelled"):failed||exitCode!==0?"failed":freedFiles!==undefined?freedFiles>=policy.inodes.usefulFiles?"reclaimed":"futile":freedBytes>=policy.usefulBytes?"reclaimed":"futile";
++   const outcome:DiskWatermarkOutcomeV1=controller.signal.aborted?(row.reason==="escalate"?"escalated":"cancelled"):failed||exitCode!==0?"failed":job.scope==="compact"?compactResultOutcomeV1({transport:compaction,image:job.image,usefulBytes:policy.usefulBytes}):freedFiles!==undefined?freedFiles>=policy.inodes.usefulFiles?"reclaimed":"futile":freedBytes>=policy.usefulBytes?"reclaimed":"futile";
+    if(outcome==="cancelled")counters.cancelled++;else if(outcome==="failed")counters.failed++;else if(outcome==="futile")counters.futile++;
+    const endedMs=ports.now(),ended={level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},startedMs,endedMs,outcome,exitCode,freedBytes,...freedFiles===undefined?{}:{freedFiles}};
+    last=ended;
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -590,6 +590,7 @@
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts",
++        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧾️compact/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🟦️.ts
+@@ -32,6 +32,7 @@
+ import corpus from "./🧫️fixtures/🔣️.json";
+ import corpusSchema from "./🧬️schema/🔣️.json";
+ 
++const compactReceipt=(image:string,bytes:number)=>({nonce:"a".repeat(32),receipt:{version:1,kind:"semio.cache.idle-compaction-result",nonce:"a".repeat(32),entries:[{image,scope:image.includes("/")?"partition":"image",result:"compacted",beforeBytes:bytes,afterBytes:0}]}});
+ const GIB=1024**3,python=requirePinnedTestToolV1("python"),oracle=join(import.meta.dir,"./🐍️oracle/🐍️.py"),roots:string[]=[];
+ const fresh=()=>{const root=mkdtempSync(join(tmpdir(),"wm-"));roots.push(root);return root;};
+ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+@@ -58,7 +59,7 @@
+    const spec=specs[request.scope==="host"?request.level:request.scope]!;
+    running={spec,scope:request.scope,...request.image===undefined?{}:{image:request.image},level:request.level,ends:at+spec.durationMilliseconds,finish:code=>{
+     if(request.scope==="host")free+=spec.freesBytes!;else if(request.scope==="image"||request.scope==="grow")imageOf(request.image!).freeBytes+=spec.freesBytes!;else{free+=spec.hostFreesBytes!;imageOf(request.image!).allocatedBytes-=spec.hostFreesBytes!;}
+-    running=undefined;accept({exitCode:code});}};
++    running=undefined;accept({exitCode:code,...request.scope==="compact"?{compaction:compactReceipt(request.image!,spec.hostFreesBytes!)}:{}});}};
+    trace.push({atMs:at,kind:"start",level:request.level,reclaimBytes:controller.state().gc.reclaimBytes,arguments:[...request.arguments],...request.scope==="host"?{}:{scope:request.scope,image:request.image}});
+    request.signal.addEventListener("abort",()=>{running=undefined;reject(new DOMException("aborted","AbortError"));},{once:true});
+   }),
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/💽️compact-backoff.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/💽️compact-backoff.test.ts
+@@ -5,6 +5,14 @@
+ import schema from "./💽️compact-backoff.schema.json";
+ import {createDiskWatermarkV1,diskCompactFutileUntilV1} from "../🎛️controller/🟦️.ts";
+ import {DISK_WATERMARK_POLICY_V1} from "../🟦️.ts";
++
++const compactReceipt=(image:string,bytes:number)=>({nonce:"a".repeat(32),receipt:{version:1,kind:"semio.cache.idle-compaction-result",nonce:"a".repeat(32),entries:[{image,scope:image.includes("/")?"partition":"image",result:"compacted",beforeBytes:bytes,afterBytes:0}]}});
++
++test("unrelated free space never credits a busy image",async()=>{
++ const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,lookaheadSharePercent:100}},nonce="a".repeat(32);let free=20*G;
++ const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:free}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:28*G,allocatedBytes:20*G}],now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async()=>{free+=G;return{exitCode:0,compaction:{nonce,receipt:{version:1,kind:"semio.cache.idle-compaction-result",nonce,entries:[{image:"fixture",scope:"image",result:"busy"}]}}};}});
++ controller.tick("enforce");await new Promise<void>(done=>setImmediate(done));expect(controller.state().last?.outcome).toBe("futile");expect(controller.state().last?.freedBytes).toBe(G);await controller.stop();
++});
+ 
+ test("compaction cooldown matches independent arithmetic",()=>{
+  expect(new Ajv().validate(schema,cases)).toBe(true);
+@@ -18,7 +26,7 @@
+  const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,lookaheadSharePercent:100}};
+  for(const scenario of ["emergency","useful"] as const){
+   let at=0,free=20*G;const starts:string[]=[];
+-  const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:free}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:28*G,allocatedBytes:20*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async request=>{starts.push(request.scope);if(scenario==="useful"&&starts.length===2)free+=policy.usefulBytes;return{exitCode:0};}});
++  const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:free}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:28*G,allocatedBytes:20*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async request=>{starts.push(request.scope);if(scenario==="useful"&&starts.length===2)free+=policy.usefulBytes;return{exitCode:0,...request.scope==="compact"?{compaction:compactReceipt(request.image!,scenario==="useful"&&starts.length===2?policy.usefulBytes:0)}:{}};}});
+   const tick=async()=>{controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));};
+   await tick();at=15000;await tick();expect(starts).toEqual(["compact","compact"]);
+   at=30000;await tick();expect(starts).toEqual(["compact","compact",scenario==="useful"?"compact":"host"]);
+@@ -30,7 +38,7 @@
+ test("the controller backs off each futile compact and admits changed evidence",async()=>{
+  const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,lookaheadSharePercent:100}};
+  let at=0,free=20*G,imageFree=28*G;const starts:string[]=[];
+- const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:free}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:imageFree,allocatedBytes:20*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async request=>{starts.push(request.scope);return{exitCode:0};}});
++ const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:256*G,freeBytes:free}),images:()=>[{id:"fixture",capacityBytes:32*G,freeBytes:imageFree,allocatedBytes:20*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async request=>{starts.push(request.scope);return{exitCode:0,...request.scope==="compact"?{compaction:compactReceipt(request.image!,0)}:{}};}});
+  const tick=async()=>{controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));};
+  await tick();expect(starts).toEqual(["compact"]);
+  at=15000;await tick();expect(starts).toEqual(["compact","compact"]);

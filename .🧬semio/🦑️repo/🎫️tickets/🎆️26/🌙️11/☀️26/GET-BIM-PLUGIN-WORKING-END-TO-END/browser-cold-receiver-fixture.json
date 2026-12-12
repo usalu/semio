@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "cold",
+      "request": true,
+      "catalog": true,
+      "boot": true,
+      "group": true,
+      "ready": true
+    },
+    {
+      "id": "invalid-request",
+      "request": false,
+      "catalog": true,
+      "boot": true,
+      "group": true,
+      "ready": false
+    },
+    {
+      "id": "wrong-catalog",
+      "request": true,
+      "catalog": false,
+      "boot": true,
+      "group": true,
+      "ready": false
+    },
+    {
+      "id": "missing-boot",
+      "request": true,
+      "catalog": true,
+      "boot": false,
+      "group": true,
+      "ready": false
+    },
+    {
+      "id": "changed-group",
+      "request": true,
+      "catalog": true,
+      "boot": true,
+      "group": false,
+      "ready": false
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Browser and native reuse interpretation
+
+Browser run `20261210T035120288Z-57795-flz44p`, cut `5f47d07cc8c2`, pass `wbwmwz8`, latest sampled progress `662 compiled / 607 reused / 1 running / 0 of 1 staged`. The progress formatter in `native-build/🧩️component-pass/🟦️.ts:859` prints `broker.units().length` as compiled while the broker also records cached-unit events; the reuse count combines Cargo-fresh artifacts and unit-cache local/fleet restores. These numbers overlap and are not 1,269 independent units; the difference is not proven to be an exact count of new compiler invocations either because sources of reused accounting differ.
+
+The associated cache attempt `212dc16d00def349…` includes `wasm32-wasip2` key values and sampled local hits as well as `absent` misses, including first-party plugin reactor and 2D crates. This establishes some actual reuse and some missing exact target/content keys; it does not by itself establish why any particular entry was absent. The native renderer build is a separate host-target/profile closure for held cut `00ca4b76b6b5` and was still compiling its own framework replication units at the sampled tail. Cross-target unit interchange is not warranted.
+
+The browser's last sampled `frozen` flag comes from the broker admission budget/swap state, not a component failure, and at that time one unit was running. Final linking, staging and receipt publication remained unverified. No build, signal or source change was made.

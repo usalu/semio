@@ -224,7 +224,7 @@ pub(crate) fn serve(root: &Path, args: &[String], launcher: &Value, env: version
         let arguments = array(&row["probe"]["arguments"]).iter().map(|arg| arg.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
         let (operation, kind) = probe.verification_admission(entry).or_else(||
             declared_request(registry, entry, row["locate"][0]["executable"].as_str()?, &arguments, false))?;
-        let admission = capacity_observation::tool_admission(root, operation, kind, language, None, false)?;
+        let admission = capacity_observation::tool_admission(root, operation, kind, language, None)?;
         Some(Plan { probe, entry, id, arguments, admission })
     }).collect::<Option<Vec<_>>>()?;
     let host_name = format!("{}-{}", host.platform, host.architecture);

@@ -57,28 +57,6 @@ fn cargo_worker_only_accepts_a_closed_admitted_test() {
 }
 
 #[test]
-fn cargo_selections_match_the_language_neutral_contract() {
-    let vectors: Value = serde_json::from_str(include_str!("../../🧪️tests/cargo-selection-vectors.json")).unwrap();
-    let root = std::env::current_dir().unwrap().canonicalize().unwrap();
-    for row in vectors["selections"].as_array().unwrap() {
-        let mut arguments = crate::direct_test_file::cargo_test_ingress_arguments().map(str::to_owned).collect::<Vec<_>>();
-        arguments.extend(row["arguments"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()));
-        let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50});
-        let request = Request::open(&wire.to_string());
-        assert_eq!(request.is_some(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
-        if let Some(request) = request {
-            let mut launch = vec!["repo".to_owned()];
-            launch.extend(arguments.clone());
-            let mut original = json!({"version":1,"policy":{"owner":"test-file","maximumElapsedMilliseconds":0},
-                "deadlineEpochMilliseconds":null,"capabilities":{"workspaceRoot":root,"launches":[launch]}});
-            assert!(request.admitted(&original, &root));
-            original["capabilities"]["launches"][0][1] = json!("different");
-            assert!(!request.admitted(&original, &root));
-        }
-    }
-}
-
-#[test]
 fn cargo_worker_stops_at_idle_and_running_windows() {
     let mut phases = Phases::new(Duration::from_millis(100), Duration::from_millis(50)).unwrap();
     assert!(!phases.check(Duration::from_millis(99)));

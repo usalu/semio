@@ -26,6 +26,7 @@ testkit = []
 durable-group-testing = []
 
 [dependencies]
+semio-os-store-one-item-operation-wire = { path = "../../📥️lifted/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-canonical-json = { path = "../../../../🧵️canonical-edit/📦️packages/🦀️rust" }
 semio-os-store-ledger = { path = "../../../../📒️ledger/📦️packages/🦀️rust" }

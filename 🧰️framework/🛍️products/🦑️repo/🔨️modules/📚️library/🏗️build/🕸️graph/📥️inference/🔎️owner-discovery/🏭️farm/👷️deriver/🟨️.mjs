@@ -6,6 +6,7 @@ import {withBuildGraphProjectSourceV1,withBuildGraphStagingV1} from "../../../..
 export async function openDeriverV1(workspaceRoot){
  const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryTextV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();(await import("../../../🗄️workspace-store/🟨️.mjs")).useWorkspaceAnalysisStoreV1(workspaceRoot);
+ const derive=(owner,targets,registry,context,request)=>request.half==="inputs"?producer.discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,request.inputs??[],"inputs"):request.half==="targets"?producer.discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,[],"targets",request.effects):producer.discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,request.inputs??[]);
  const refuse=(code,message)=>Object.assign(new Error(message),{code});
  let held,epoch,caches,settledSource;
  const registryOf=digest=>{
@@ -23,7 +24,7 @@ export async function openDeriverV1(workspaceRoot){
   if(owner===undefined)throw refuse("OWNER_FARM_OWNER","The owner is unknown to the child: "+request.owner);
   const inProjection=body=>request.projectSource===undefined?body():withBuildGraphProjectSourceV1(request.projectSource.workspace,request.projectSource.sourceRoot,body);
   const {value,observations}=await inProjection(()=>withScratchDirectoryV1("owner-facts",root=>withBuildGraphStagingV1({root},()=>withObservationRoundV1(()=>captureObservedSourceInputsV1(
-   ()=>producer.discoverBuildOwnerAdmissionFactsV1(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request.inputs),undefined,false
+   ()=>derive(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request),undefined,false
   ))),{root:workspaceRoot}));
   return {fact:{facts:value,rows:observations},parts:[]};
  };

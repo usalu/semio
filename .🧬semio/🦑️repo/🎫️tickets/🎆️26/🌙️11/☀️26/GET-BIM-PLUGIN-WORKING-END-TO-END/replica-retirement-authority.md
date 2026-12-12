@@ -1,0 +1,7 @@
+# Replica Retirement Authority
+
+The recorded g1-m15 retirement is a persistent per-origin store record, not a heartbeat timeout. The replica daemon (`🔁️replica/🟦️.ts:2926`) suppresses publish and apply while its record is retired, while continuing to attest; it rereads the record and resumes after undo. Relay (`🛰️relay/🟦️.ts:123–126`) propagates newer HLC retirement records including undo.
+
+The supported command implementation (`⌨️command/🟦️.ts:68,310–337`) accepts `repo replica retire g1-m15 --undo` from a different joined origin with access to the reachable store. It refuses to retire or undo its own origin; undo writes a newer record with `retired:false` and no force/reason flags. This is a store mutation and was not executed. The source establishes access and origin checks, not a separate administrator authentication mechanism.
+
+The current retirement cites stale republish over an uncommitted file. Current health has no verified shared-source timestamp and status showed a large incoming backlog; the older converged record predates the new daemon. A trusted operator on another origin should first establish that the specific stale-republish cause and receiver/base custody are repaired and that pending changes are protected, then decide on the supported undo and verify fresh convergence. Unretirement alone is not proof of safe write settlement; no reset, join, identity change or manual store edit is warranted by this evidence.

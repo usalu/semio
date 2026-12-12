@@ -1,6 +1,8 @@
 //! 🔌️ The `PluginApp` implementation of the mounted artifact instance with the framework-reserved settle helpers and the maintenance stage constants.
 
 use semio_framework_job::{OriginalTurnFailure, StepContext};
+/// 🔗️ Paid units one command advance may chain (route capture plus dispatch) before it yields to the host.
+const COMMAND_UNITS_PER_TURN:usize=128;
 use semio_plugin_instance_reserved::ReservedPreparation;
 use semio_plugin_ownership::bounded_ownership::{original_lifecycle_delta, original_lifecycle_step};
 use semio_framework_value::RetainedCloneStep;
@@ -67,14 +69,20 @@ mod natural_publication;
 
 /// 🧪 Guest laws in dependent crates (puzzle 3d) settle Isolated reserved admits the host would. Every job step and commit unit is preceded by `renew`, so a caller under an armed host grant funds each unit with its own turn the way the reactor does.
 pub async fn settle_framework_reserved_admission<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, admitted: InvocationResult,cx:&mut StepContext<'_>,renew:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),ValueError>) -> Result<InvocationResult,OriginalTurnFailure> {
+    settle_framework_reserved_admission_measured(app,admitted,cx,renew).await.map(|(settled,_)|settled)
+}
+
+/// 📏️ [`settle_framework_reserved_admission`] that also answers how many job step crossings the reserved job drive took.
+pub async fn settle_framework_reserved_admission_measured<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, admitted: InvocationResult,cx:&mut StepContext<'_>,renew:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),ValueError>) -> Result<(InvocationResult,u32),OriginalTurnFailure> {
     let Some((job, input)) = admitted.requested_effects.iter().find_map(|effect| match effect {
         Effect::SpawnJob { job, kind, input, .. } if kind == FRAMEWORK_RESERVED_JOB_KIND => Some((*job, input.clone())),
         _ => None,
     }) else {
-        return Ok(admitted);
+        return Ok((admitted,0));
     };
-    let (output, _) = drive_framework_reserved_registry_job(job, input, cx, renew)?;
-    settle_framework_reserved_commit(app,job,Ok(output),cx,renew).await.map_err(Into::into)
+    let (output, steps) = drive_framework_reserved_registry_job(job, input, cx, renew)?;
+    let settled = settle_framework_reserved_commit(app,job,Ok(output),cx,renew).await?;
+    Ok((settled,steps))
 }
 
 /// 🪜️ Most units one reserved commit may take in a settle law — one per composed child or undone
@@ -629,11 +637,18 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command#host-event-route-pending"),None);return Ok(None)}
-        let log_generation_before = self.history.log_generation;
-        let result = self.command_ctx().dispatch_command(address, source_args, original_fault, active_mode_id, meta, identity, cx).await?;
-        let Some(result)=result else{cx.note_silent_gate("handle-command#dispatch-pending",None);return Ok(None)};
-        Ok(Some(self.render_ctx().finish_recorded(log_generation_before, &address.command_id, result).await))
+        for unit in 0..COMMAND_UNITS_PER_TURN{
+            let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+            if unit>0{StepContext::clear_silent_gate()}
+            if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command#host-event-route-pending"),None)}
+            else{
+                let log_generation_before = self.history.log_generation;
+                let result = self.command_ctx().dispatch_command(address, source_args, original_fault, active_mode_id, meta, identity, cx).await?;
+                match result{Some(result)=>return Ok(Some(self.render_ctx().finish_recorded(log_generation_before, &address.command_id, result).await)),None=>cx.note_silent_gate("handle-command#dispatch-pending",None)}
+            }
+            if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+        }
+        Ok(None)
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
@@ -643,10 +658,18 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_command_frame(&mut self, command_bytes: &[u8], meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.capture_command_host_event_route(Some(meta),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command-frame#host-event-route-pending"),None);return Ok(None)}
-        let log_generation_before = self.history.log_generation;
-        let result = self.command_ctx().dispatch_command_frame(command_bytes, meta, identity, cx).await?;
-        match result{Some(result)=>Ok(Some(self.render_ctx().finish_recorded(log_generation_before,"typed-command",result).await)),None=>{cx.note_silent_gate("handle-command-frame#preview-pending",None);Ok(None)}}
+        for unit in 0..COMMAND_UNITS_PER_TURN{
+            let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+            if unit>0{StepContext::clear_silent_gate()}
+            if !self.capture_command_host_event_route(Some(meta),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command-frame#host-event-route-pending"),None)}
+            else{
+                let log_generation_before = self.history.log_generation;
+                let result = self.command_ctx().dispatch_command_frame(command_bytes, meta, identity, cx).await?;
+                match result{Some(result)=>return Ok(Some(self.render_ctx().finish_recorded(log_generation_before,"typed-command",result).await)),None=>cx.note_silent_gate("handle-command-frame#preview-pending",None)}
+            }
+            if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+        }
+        Ok(None)
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
@@ -833,7 +856,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             return Ok(false);
         }
         let history = document_archive_history_decoder(source.spr_len()).map_err(|error| plugin_sdk_fault(error.to_string()))?;
-        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages"), history);
+        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages").into_pages(), Vec::new(), true, history);
         self.ingest.document_archive_loads.insert_admitted(operation, load);
         cx.consume_retained(charge)?;
         cx.consume_fuel(1);

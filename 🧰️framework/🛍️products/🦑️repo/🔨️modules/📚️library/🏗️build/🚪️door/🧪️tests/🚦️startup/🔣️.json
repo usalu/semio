@@ -17,7 +17,7 @@
       "except": [
         "/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",
         "/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts",
-        "/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts", "/🏗️native-build/📖️texts/🟦️.ts"
+        "/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts"
       ]
     },
     {
@@ -165,8 +165,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 28,
-      "maximumBytes": 125000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "command-help",
@@ -194,8 +194,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 28,
-      "maximumBytes": 125000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "refusal",
@@ -223,8 +223,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 28,
-      "maximumBytes": 125000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "unknown-command",
@@ -251,8 +251,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 28,
-      "maximumBytes": 125000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "fleet-entry",
@@ -320,7 +320,7 @@
         "sealed"
       ],
       "maximumModules": 14,
-      "maximumBytes": 61500
+      "maximumBytes": 60000
     },
     {
       "id": "leases-entry",
@@ -341,8 +341,8 @@
         "revision",
         "routing"
       ],
-      "maximumModules": 53,
-      "maximumBytes": 639000
+      "maximumModules": 54,
+      "maximumBytes": 580000
     },
     {
       "id": "capacity-entry",
@@ -363,8 +363,8 @@
         "revision",
         "routing"
       ],
-      "maximumModules": 55,
-      "maximumBytes": 627000
+      "maximumModules": 46,
+      "maximumBytes": 480000
     },
     {
       "id": "test-file-entry",
@@ -388,8 +388,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 88,
-      "maximumBytes": 724000
+      "maximumModules": 70,
+      "maximumBytes": 590000
     },
     {
       "id": "caller-entry",
@@ -400,8 +400,8 @@
         "test-harness",
         "cargo"
       ],
-      "maximumModules": 77,
-      "maximumBytes": 840000
+      "maximumModules": 72,
+      "maximumBytes": 760000
     },
     {
       "id": "watchdog-leaf",
@@ -424,8 +424,8 @@
         "leases",
         "host-capacity"
       ],
-      "maximumModules": 17,
-      "maximumBytes": 115000
+      "maximumModules": 15,
+      "maximumBytes": 82000
     },
     {
       "id": "workspace-leaf",
@@ -448,8 +448,8 @@
         "leases",
         "host-capacity"
       ],
-      "maximumModules": 6,
-      "maximumBytes": 18000
+      "maximumModules": 3,
+      "maximumBytes": 4000
     },
     {
       "id": "linked-signal-leaf",
@@ -496,8 +496,8 @@
         "leases",
         "host-capacity"
       ],
-      "maximumModules": 14,
-      "maximumBytes": 76000
+      "maximumModules": 3,
+      "maximumBytes": 40000
     },
     {
       "id": "learned-peaks-leaf",
@@ -520,8 +520,8 @@
         "leases",
         "host-capacity"
       ],
-      "maximumModules": 17,
-      "maximumBytes": 104000
+      "maximumModules": 4,
+      "maximumBytes": 24000
     },
     {
       "id": "waits-leaf",
@@ -569,7 +569,7 @@
         "host-capacity"
       ],
       "maximumModules": 14,
-      "maximumBytes": 67000
+      "maximumBytes": 64000
     },
     {
       "id": "negative-control-cargo-execution",

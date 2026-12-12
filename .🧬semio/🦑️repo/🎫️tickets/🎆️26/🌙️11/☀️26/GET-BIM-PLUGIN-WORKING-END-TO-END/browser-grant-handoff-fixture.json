@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "base": {
+    "operation": "serve",
+    "phase": "building",
+    "owner": "grant-1",
+    "witnessOwner": "grant-1",
+    "boot": "boot-A",
+    "witnessBoot": "boot-A",
+    "started": "pid-123-start",
+    "witnessStarted": "pid-123-start",
+    "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "witnessCut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "epoch": 7,
+    "sampleEpoch": 7,
+    "current": 2048,
+    "build": 2048,
+    "service": 768,
+    "minimum": 384,
+    "margin": 128,
+    "sample": 600,
+    "sampleAt": 1000,
+    "now": 1010,
+    "maxAge": 50,
+    "workers": 0,
+    "pending": 0,
+    "sampleComplete": true,
+    "ready": true,
+    "artifacts": true,
+    "fenced": true,
+    "admitted": false,
+    "cancelled": false,
+    "pid": 123,
+    "witnessPid": 123,
+    "sampleCount": 3,
+    "minimumSamples": 3,
+    "samplesStable": true
+  },
+  "cases": [
+    {
+      "name": "valid-ready",
+      "change": {},
+      "decision": "serve",
+      "reserved": 768
+    },
+    {
+      "name": "wrong-owner",
+      "change": {
+        "witnessOwner": "grant-2"
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "reboot",
+      "change": {
+        "witnessBoot": "boot-B"
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "pid-reused",
+      "change": {
+        "witnessStarted": "pid-123-other"
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "wrong-cut",
+      "change": {
+        "witnessCut": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "stale-epoch",
+      "change": {
+        "sampleEpoch": 6
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "stale-sample",
+      "change": {
+        "now": 1100
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "future-sample",
+      "change": {
+        "sampleAt": 1011
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "missing-sample",
+      "change": {
+        "sample": null
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "partial-tree",
+      "change": {
+        "sampleComplete": false
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "active-worker",
+      "change": {
+        "workers": 1
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "pending-demand",
+      "change": {
+        "pending": 1
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "no-fence",
+      "change": {
+        "fenced": false
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "endpoint-not-ready",
+      "change": {
+        "ready": false
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "unverified-artifacts",
+      "change": {
+        "artifacts": false
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "under-sampled-budget",
+      "change": {
+        "service": 700
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "cancel-ready",
+      "change": {
+        "cancelled": true
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "lazy-waits",
+      "change": {
+        "operation": "rebuild",
+        "phase": "serving",
+        "current": 768
+      },
+      "decision": "wait",
+      "reserved": 768
+    },
+    {
+      "name": "lazy-admitted",
+      "change": {
+        "operation": "rebuild",
+        "phase": "serving",
+        "current": 768,
+        "admitted": true
+      },
+      "decision": "build",
+      "reserved": 2048
+    },
+    {
+      "name": "lazy-cancelled",
+      "change": {
+        "operation": "rebuild",
+        "phase": "serving",
+        "current": 768,
+        "admitted": true,
+        "cancelled": true
+      },
+      "decision": "retain",
+      "reserved": 768
+    },
+    {
+      "name": "lazy-wrong-owner",
+      "change": {
+        "operation": "rebuild",
+        "phase": "serving",
+        "current": 768,
+        "admitted": true,
+        "witnessOwner": "grant-2"
+      },
+      "decision": "retain",
+      "reserved": 768
+    },
+    {
+      "name": "lazy-no-fence",
+      "change": {
+        "operation": "rebuild",
+        "phase": "serving",
+        "current": 768,
+        "admitted": true,
+        "fenced": false
+      },
+      "decision": "retain",
+      "reserved": 768
+    },
+    {
+      "name": "wrong-pid",
+      "change": {
+        "witnessPid": 124
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "too-few-samples",
+      "change": {
+        "sampleCount": 2
+      },
+      "decision": "retain",
+      "reserved": 2048
+    },
+    {
+      "name": "unstable-samples",
+      "change": {
+        "samplesStable": false
+      },
+      "decision": "retain",
+      "reserved": 2048
+    }
+  ]
+}

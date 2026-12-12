@@ -12,7 +12,7 @@ import { runtimeTestArgumentsV1 } from "../../../../⚙️runtime/🚀️process
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    await runOwnedCommand(runtimeExecutableV1(), runtimeTestArgumentsV1([resolve(import.meta.dirname, "../../🧪️tests/🧩️block-list/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️text-editor-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️table-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/✂️text-splice/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️world3d-scene-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/📏️world3d-modelling/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️node-graph-scene-lanes/🟦️.ts"), ...segments]), this.repoRoot, "tool:owner", cmdBudgetMs(), {env: process.env});
+    await runOwnedCommand(runtimeExecutableV1(), runtimeTestArgumentsV1([resolve(import.meta.dirname, "../../🧪️tests/🧩️block-list/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️text-editor-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️table-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/✂️text-splice/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️world3d-scene-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️canvas2d-scene-lanes/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/📏️world3d-modelling/🟦️.ts"), resolve(import.meta.dirname, "../../🧪️tests/🚚️node-graph-scene-lanes/🟦️.ts"), ...segments]), this.repoRoot, "tool:owner", cmdBudgetMs(), {env: process.env});
   }
 }
 

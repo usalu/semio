@@ -1,0 +1,33 @@
+{
+  "initialEpoch": 4,
+  "cases": [
+    {
+      "id": "success",
+      "candidate": "success",
+      "result": "activated",
+      "owner": "candidate",
+      "epoch": 5
+    },
+    {
+      "id": "failed-tick",
+      "candidate": "failure",
+      "result": "preserved",
+      "owner": "predecessor",
+      "epoch": 6
+    },
+    {
+      "id": "disconnected",
+      "candidate": "disconnect",
+      "result": "preserved",
+      "owner": "predecessor",
+      "epoch": 6
+    },
+    {
+      "id": "live-failed-tick",
+      "candidate": "live-failure",
+      "result": "unknown",
+      "owner": "candidate",
+      "epoch": 5
+    }
+  ]
+}

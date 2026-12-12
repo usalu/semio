@@ -3,9 +3,6 @@
 //! 🧭️ The root laws are mounted flat; each module's laws sit below a wrapper of the same name that restates the module's imports, so the laws that share witnesses through `crate::retirement::tests` keep their paths.
 #![cfg(test)]
 
-#[path="🎨paged-sources/🦀️.rs"]
-mod paged_source_laws;
-
 use semio_framework_test_fixtures::fixture_path;
 
 pub use semio_framework_pixels::*;

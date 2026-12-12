@@ -113,8 +113,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
 
     fn maintenance_ladder_unit_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         LAST_MAINTENANCE_STAGE.store(u64::MAX,std::sync::atomic::Ordering::Relaxed);let empty=RetainedCloneProgress::default();let cursor=self.maintenance.maintenance_stage;let mut awaiting=None;let mut blocked=None;let mut archive_waited=false;self.maintenance.archive_stall.begin_pass();let archive_pending=self.document_archive_pending(cx,loan)?;let skip_fixed=std::mem::take(&mut self.maintenance.fixed_unit_won_last_pass);
+        cx.consume_fuel(1);
         for position in 0..MAINTENANCE_POSITIONS{
             if !ladder_visits_position(skip_fixed,position){continue}
+            if !archive_pending&&self.shared().ladder_ref().maintenance_position_is_idle(position,cursor){if semio_plugin_instance_ladders::maintenance_registry_oracle(){self.shared().ladder_ref().assert_idle_position_quotes_nothing(position,cursor,loan.maximum_copy_bytes,cx.fuel_remaining())}continue}
             if cx.should_yield(){self.archive_stall_exit(cx,archive_pending,false);return Ok(PluginLifecycleStep::Progress(empty))}
             let grant=semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx,loan);if grant.maximum_items==0{self.archive_stall_exit(cx,archive_pending,true);return Ok(PluginLifecycleStep::Progress(empty))}
             let Some(unit)=self.shared().ladder_ref().maintenance_unit_at(position,cursor)else{if position!=0{cx.consume_fuel(1);}continue};
@@ -149,18 +151,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                     Ok((step,true))
                 })?
             };
-            if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){if let PluginLifecycleStep::AwaitingInput{reason}= &step{let current=cx.retained_grant();trail(format!("14wait={reason} loan={}/{}/{}/{} context={}/{}/{}/{} yield={} cancel={}",loan.maximum_items,loan.maximum_copy_bytes,loan.maximum_capacity_bytes,loan.maximum_depth,current.maximum_items,current.maximum_copy_bytes,current.maximum_capacity_bytes,current.maximum_depth,cx.should_yield(),cx.is_cancelled()));}}
             trail(format!("{}{}",unit.trace(),step_letter(&step)));
             semio_plugin_reactor_app::note_maintenance_unit(unit.trace(),unit_before,cx.retained_progress());
             let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
-            if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14))&&semio_framework_trace::runtime_diagnostics_enabled(){
-                if let PluginLifecycleStep::AwaitingInput{reason}=&step{
-                    static REPLACEMENT_WAITS:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
-                    let count=REPLACEMENT_WAITS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
-                    if count%1024==0{eprintln!("[TRACE] replacement wait count={} reason={} loan={:?} local={:?} context={:?} fuel={} yield={} cancel={} {} trail={}",count,reason,loan,grant,cx.retained_grant(),cx.fuel_remaining(),cx.should_yield(),cx.is_cancelled(),self.shared().ladder_ref().document_load_diagnostic(grant),trail_text());}
-                }
-            }
-            match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{match archive_wait_effect(matches!(unit,MaintenanceUnit::Stage(8|14|24)|MaintenanceUnit::Pressure(8|14|24))||matches!(unit,MaintenanceUnit::Stage(15))&&self.ingest.document_blocks_pending_effects(),archive_waited){ArchiveWaitEffect::Clear=>self.maintenance.archive_stall.progress(),ArchiveWaitEffect::Observe=>self.observe_archive_wait(cx),ArchiveWaitEffect::Keep=>{}}self.maintenance.fixed_unit_won_last_pass=position<semio_plugin_instance_ladders::FIXED_PRIORITY_POSITIONS;return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
+            match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{match archive_wait_effect(matches!(unit,MaintenanceUnit::Stage(8|14|15|24)|MaintenanceUnit::Pressure(8|14|24)),archive_waited){ArchiveWaitEffect::Clear=>self.maintenance.archive_stall.clear(),ArchiveWaitEffect::Observe=>self.observe_archive_wait(cx),ArchiveWaitEffect::Keep=>{}}self.maintenance.fixed_unit_won_last_pass=position<semio_plugin_instance_ladders::FIXED_PRIORITY_POSITIONS;return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
         }
         if archive_waited||archive_pending||self.shared().ladder_ref().document_archive_load_is_live() {
             self.observe_archive_wait(cx);

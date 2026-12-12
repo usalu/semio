@@ -1,0 +1,7 @@
+# Parked uploader pin renewal and live queue coverage
+
+The staged handoff receipt now renews its unique host CAS pin after both mounted reader leases have been released. Renewal checks the existing owner and every object before publishing another expiry. Release waits for an in-flight renewal to settle, and a released receipt refuses another renewal. Cancelled renewal leaves the existing pin intact for orderly release. The fixture verifies these behaviors through the real local pin APIs, as well as provisional pin cleanup if a mount changes after publication. Run `20261210T094122723Z-92563-cgggud` passed 38 assertions. [Staged source](uploader-spool-handoff.ts)
+
+The read-only production audit `20261210T094101669Z-87657-aml8lu` read all 5,559 queue records within its bounds in 3.5 seconds, with unchanged names before and after. It found 233 build-run records and 5,326 ordinary unit records. Metadata was available for 5,536 records and missing for 23. Of the available metadata, all 19,550 distinct host-CAS object paths existed. The audit tested path existence and stable names only. It did not hash object bytes or establish that a record could not have been rewritten in place. The complete handoff still refuses with missing metadata. The 23 rows need a source-backed recovery or a verified terminal disposition.
+
+No live pins, mounted paths or uploader process were changed. The registered Stdio guard and browser source holder remained live in `20261210T093954033Z-72821-8vkdfn`; the browser/internal native starts remained capacity-queued.

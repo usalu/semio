@@ -5,13 +5,10 @@ export const DEFAULT_BUDGET_MS = 300;
 /** 🎞️ First camera response budget (ms) of a wheel or drag, measured in page from the input event to the first large-canvas draw submitted by the app (the paint, which runs inside the animation frame that follows the input). */
 export const CAMERA_FRAME_BUDGET_MS = 50;
 
-/** 🎢️ 95th percentile of the animation frame gaps (ms) allowed while a camera drag runs; one slow frame is browser or software GL noise, a sustained one is the app. */
-export const CAMERA_P95_MS = 80;
+/** 🧈 Longest gap (ms) between two animation frames while a camera drag runs; a long main-thread block inside a gesture breaks it. */
+export const CAMERA_JANK_MS = 100;
 
-/** 🛑️ Hard stop (ms) for any single frame gap during a camera drag, generous for headless software GL (its commit blocks the main thread outside any app code). */
-export const CAMERA_STALL_MS = 250;
-
-/** ⏳️ Longest script time (ms) inside one animation frame allowed while a camera drag runs; browser commit and GL time is not counted, only app code (long-animation-frame script durations). */
+/** ⏳️ Longest main-thread task (ms) allowed while a camera drag runs. */
 export const CAMERA_LONG_TASK_MS = 50;
 export const budgetOf = check => check.interactiveMs ?? BUDGET_MS[check.area] ?? DEFAULT_BUDGET_MS;
 export const settleBudgetOf = check => check.settleBudgetMs ?? null;

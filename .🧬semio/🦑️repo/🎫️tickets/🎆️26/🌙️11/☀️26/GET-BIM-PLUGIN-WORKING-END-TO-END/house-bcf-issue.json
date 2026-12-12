@@ -1,0 +1,120 @@
+{
+  "title": "Check the headroom above the main stair",
+  "status": "Open",
+  "priority": "High",
+  "assignee": "structure",
+  "comments": [
+    {
+      "author": "structure",
+      "body": "Will check with the next design iteration."
+    },
+    {
+      "author": "semio",
+      "body": "Thanks. Section box and isolation are saved with the viewpoint."
+    }
+  ],
+  "defaultVisibility": false,
+  "camera": {
+    "position": [
+      -6.658630304,
+      -10.691718783,
+      14.499119036
+    ],
+    "direction": [
+      0.529937741,
+      0.667805399,
+      -0.522687229
+    ],
+    "up": [
+      0.324907592,
+      0.409434972,
+      0.852524522
+    ],
+    "fieldOfView": 60
+  },
+  "clippingPlanes": [
+    {
+      "position": [
+        -1,
+        6,
+        2.75
+      ],
+      "direction": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "position": [
+        16,
+        6,
+        2.75
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "position": [
+        7.5,
+        -1,
+        2.75
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "position": [
+        7.5,
+        13,
+        2.75
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "position": [
+        7.5,
+        6,
+        -3.5
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "position": [
+        7.5,
+        6,
+        9
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "coordinateAbsoluteTolerance": 1e-06,
+  "selectedComponents": [
+    {
+      "ifcType": "IfcStair",
+      "name": "Main Stair"
+    },
+    {
+      "ifcType": "IfcWall",
+      "name": "Basement South"
+    }
+  ]
+}

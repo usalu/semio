@@ -34,8 +34,7 @@
     "remote-execution",
     "doctor",
     "session",
-    "claim",
-    "serve"
+    "claim"
   ],
   "dashboardArguments": [
     "run",
@@ -894,12 +893,6 @@
       "argv": ["claim", "--opaque=value"],
       "kind": "build",
       "arguments": ["claim", "--opaque=value"]
-    },
-    {
-      "id": "serve",
-      "argv": ["serve", "--opaque=value"],
-      "kind": "build",
-      "arguments": ["serve", "--opaque=value"]
     },
     {
       "id": "land",

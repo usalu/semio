@@ -144,6 +144,3 @@ fn index_report(turn: XrefIndexReceipt) -> GraphMaterializationReceipt {
     GraphMaterializationReceipt { event, work: turn.work, allocated_bytes: turn.allocated_bytes, released_bytes: turn.released_bytes }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

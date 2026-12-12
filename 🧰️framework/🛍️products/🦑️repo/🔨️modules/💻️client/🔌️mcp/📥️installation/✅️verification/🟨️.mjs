@@ -1,6 +1,5 @@
 /** 🛡️ Reads the user installation receipt before executing a repository launcher. */
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { accessSync, closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, realpathSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, posix, resolve, win32 } from "node:path";
@@ -10,15 +9,13 @@ const load = name => JSON.parse(readFileSync(new URL("../🧬️schema/" + name,
 const definitions = load("🧬️generation.json").$defs;
 const generation = definitions.Protocol.const;
 const install = load("🔣️.json").$defs.Protocol.const;
-const launcher = JSON.parse(readFileSync(new URL("../../../../🚀️launcher/📥️install/🧬️schema/🔣️.json", import.meta.url), "utf8")).const;
-const layout = JSON.parse(readFileSync(new URL("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json", import.meta.url), "utf8"));
 const release = JSON.parse(readFileSync(new URL("../../🔨️build/📦️release/🔣️.json", import.meta.url), "utf8"));
 const releasePolicy = release.definitions.publication.const;
 const digest = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const facts = file => lstatSync(file, { throwIfNoEntry: false });
 const refused = reason => new Error("Verified native repo installation required: " + reason);
 
-const name = (platform, stem) => stem + (platform === "win32" ? layout.windowsExecutableSuffix : "");
+const name = (platform, stem) => stem + (platform === "win32" ? ".exe" : "");
 
 /** 🛤️ Resolves the managed native user layout from the installation policy. */
 export function nativeRepoLayoutV1(platform, home, localAppData) {
@@ -26,9 +23,9 @@ export function nativeRepoLayoutV1(platform, home, localAppData) {
     const path = platform === "win32" ? win32 : posix;
     if ((platform === "win32" ? (home + localAppData).includes(";") : home.includes(":")) || !path.isAbsolute(home)
         || (platform === "win32" && !path.isAbsolute(localAppData))) throw refused("absolute user installation roots");
-    const root = platform === "win32" ? path.join(localAppData, ...layout.windowsDirectory) : path.join(home, ...layout.unixReceiptDirectory);
-    const directory = platform === "win32" ? path.join(root, layout.windowsPublicDirectory) : path.join(home, ...layout.unixDirectory);
-    const executable = path.join(directory, name(platform, layout.binaryName));
+    const root = platform === "win32" ? path.join(localAppData, ...install.windowsDirectory) : path.join(home, ...install.unixReceiptDirectory);
+    const directory = platform === "win32" ? path.join(root, install.windowsPublicDirectory) : path.join(home, ...install.unixDirectory);
+    const executable = path.join(directory, name(platform, "repo"));
     if ([root, directory, executable, path.join(directory, ".repo-stage-" + "0".repeat(16)),
         path.join(root, generation.directory, "0".repeat(64), "repo.exe")].some(value => value.length > install.maximumPathLength)) {
         throw refused("host path contract");
@@ -131,7 +128,7 @@ export function verifyNativeReleaseReceiptV1(text, platform, binaryDigest, bytes
     const hashes = release.required.filter(key => release.properties[key].$ref === "#/definitions/digest");
     if (!closed(value, release.required) || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
         || !hashes.every(key => digest(value[key])) || !closed(binary, release.properties.binary.required)
-        || binary.name !== name(platform, layout.binaryName) || binary.sha256 !== binaryDigest || !digest(binary.sha256)
+        || binary.name !== name(platform, "repo") || binary.sha256 !== binaryDigest || !digest(binary.sha256)
         || !Number.isSafeInteger(binary.bytes) || binary.bytes < 1 || binary.bytes !== bytes) throw refused("release source receipt binding");
     return value;
 }
@@ -155,7 +152,7 @@ function pair(root, id, platform) {
     if (withRelease) {
         const source = physicalBytes(releaseFile, releasePolicy.maximumReceiptBytes);
         if (createHash("sha256").update(source).digest("hex") !== receipt.release) throw refused("retained release source digest");
-        const size = facts(join(directory, name(platform, layout.binaryName)))?.size;
+        const size = facts(join(directory, name(platform, "repo")))?.size;
         verifyNativeReleaseReceiptV1(new TextDecoder("utf-8", {fatal:true}).decode(source), platform, receipt.frontend, size);
     } else if (facts(releaseFile)) throw refused("unexpected release source receipt");
     return { directory, ...receipt };
@@ -192,7 +189,7 @@ function verifiedNativeSelection({platform = process.platform, home = homedir(),
         || !path.isAbsolute(selected.source) || selected.source.length > install.maximumPathLength) throw refused("activation source");
     const active = pair(root, selected.generation, platform);
     if (active.release && selected.mode !== "release") throw refused("release activation mode");
-    const frontend = join(active.directory, name(platform, layout.binaryName));
+    const frontend = join(active.directory, name(platform, "repo"));
     verifiedBinary(frontend, active.frontend, platform);
     if (!publicFile) return undefined;
     accessSync(executable, constants.X_OK);
@@ -221,27 +218,11 @@ export function verifiedInstalledNativeReleaseV1(options) {
     return Object.freeze({executable:selected.frontend,digest:selected.digest,releaseDigest:selected.releaseDigest});
 }
 
-/** 🤝️ Whether the installed command refuses the registry handoff of this checkout (the launcher it carries was built for another runtime pin or registry entries): the same bound handoff the native frontend sends before every pinned entry, so a command that passes its digest receipt but refuses every verb is rebuilt instead of reused. */
-export function registryHandoffRefusedV1(executable, root, environment = process.env) {
-    const registry = join(root, launcher.registry);
-    const proof = createHash("sha256").update(physicalBytes(registry, 1 << 20)).digest("hex");
-    const flag = "--semio-repo-registry-handoff=" + JSON.stringify({ root, sha256: proof });
-    try {
-        execFileSync(executable, [flag, "--help"], { cwd: root, env: { ...environment, SEMIO_WORKSPACE_ROOT: root }, stdio: ["ignore", "ignore", "pipe"], timeout: 120000, windowsHide: true });
-        return false;
-    } catch (error) {
-        return /registry handoff refused|Übergabe der Repo-Laufzeitregistratur verweigert/.test(String(error?.stderr ?? ""));
-    }
-}
-
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     try {
         const [bootstrap, ...extra] = process.argv.slice(2);
         if (extra.length) throw refused("exact setup arguments");
-        const warm = verifiedNativeRepoV1({bootstrap}), root = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../.."));
-        const stale = warm !== "" && registryHandoffRefusedV1(warm, root);
-        if (stale) console.error("The installed native repository command refuses the registry handoff of this checkout; it is rebuilt from the checkout.");
-        process.stdout.write((stale ? "" : warm) + "\n");
+        process.stdout.write(verifiedNativeRepoV1({bootstrap}) + "\n");
     } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;

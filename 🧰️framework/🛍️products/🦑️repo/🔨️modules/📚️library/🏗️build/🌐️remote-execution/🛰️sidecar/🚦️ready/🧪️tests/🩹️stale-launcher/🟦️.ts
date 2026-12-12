@@ -3,7 +3,7 @@ import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
-import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyBootstrapSentV1,readyDigestsV1,readyLauncherRefusalPendingV1,readyLauncherResendMillisecondsV1,readyRefusalV1,runReadyV1,readyStaleLauncherV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStageV1,type ReadyStatusV1}from"../../🟦️.ts";
+import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyBootstrapSentV1,readyDigestsV1,readyLauncherRefusalPendingV1,readyLauncherResendMillisecondsV1,readyRefusalV1,runReadyV1,readyStaleLauncherV1,readyStaleLauncherPatternsV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStageV1,type ReadyStatusV1}from"../../🟦️.ts";
 import cases from"./🔣️.json"with{type:"json"};
 
 /** 🩹️ Contract: a worker whose launcher is older than the checkout refuses every command, so it must stop saying Ready (typed `stale-launcher`) until the stage `native` rebuilt the launcher, whether the signature came from a stage of the loop or from a gate action it refused; the launcher is sent back to `native` again after a growing wait, not once per digest. The laws equal an independent Python reading of the same table.
@@ -47,7 +47,7 @@ test("the stale-launcher laws equal an independent Python reading: signature of 
 });
 
 test("the fixture declares the same numbers and signatures as the policy",()=>{
- expect([...P.staleLauncherPatterns]).toEqual(cases.patterns);
+ expect(readyStaleLauncherPatternsV1()).toEqual(cases.patterns);
  expect(P.launcherResend).toEqual({baseMilliseconds:cases.resend.baseMilliseconds,maximumMilliseconds:cases.resend.maximumMilliseconds,factor:cases.resend.factor});
  expect((P.refreshKeepingFailureCodes as readonly string[]).includes("stale-launcher")).toBe(false);
 });

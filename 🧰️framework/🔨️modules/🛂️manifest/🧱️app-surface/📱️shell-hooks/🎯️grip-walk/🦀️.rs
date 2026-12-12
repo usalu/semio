@@ -4,9 +4,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+
 
 /// 🕹️ One grip the walk can reach: its handle id and the id of the entity that owns it.
 #[derive(Clone, Debug, PartialEq, Eq)]

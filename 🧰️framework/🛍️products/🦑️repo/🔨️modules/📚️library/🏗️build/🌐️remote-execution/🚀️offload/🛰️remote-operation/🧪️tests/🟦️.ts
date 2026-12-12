@@ -8,7 +8,7 @@ import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlink
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
@@ -68,7 +68,7 @@ test("the wire records satisfy their closed schemas under Ajv, the in-repo valid
  for(const [name,values] of Object.entries(vectors.valid))for(const value of values){expect(validator(name)(value),name).toBe(true);expect(remoteOperationProblemV1(name as never,value),name).toBeUndefined();}
  for(const row of vectors.invalid){expect(validator(row.definition)(row.value),row.name+" ajv").toBe(false);expect(remoteOperationProblemV1(row.definition as never,row.value),row.name+" in-repo").toBeDefined();}
  expect(remoteOperationProblemV1("Policy",REMOTE_OPERATION_POLICY_V1)).toBeUndefined();
- const result=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify({schema,catalogue,valid:vectors.valid,invalid:vectors.invalid,resolve:vectors.resolve}),encoding:"utf8",maxBuffer:1<<26});
+ const result=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify({schema,catalogue,valid:vectors.valid,invalid:vectors.invalid,resolve:vectors.resolve}),encoding:"utf8",maxBuffer:1<<26});
  expect(result.status,result.stderr).toBe(0);
  const oracle=JSON.parse(result.stdout) as {valid:[string,boolean][];invalid:boolean[];resolve:{ok:boolean;argv?:string[];code?:string}[];validator:string};
  expect(oracle.valid.every(row=>row[1])).toBe(true);
@@ -435,7 +435,7 @@ test("unsafe candidate names and upload refusals never enter diagnostics",async(
 
 
 test("explicit native source requests are closed and fail before execution without a producer witness",async()=>{
- const oracle=spawnSync(testPythonV1()??"python3",["-I","-c",`import json,re,sys
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,re,sys
 v=json.load(sys.stdin)
 def valid(x):
  s=x.get("source",{})
@@ -449,7 +449,7 @@ print(json.dumps([valid(c["value"]) for c in v["cases"]]))`],{input:JSON.stringi
 
 
 test("held native source evidence joins issuer, before and after identities and the successful exact terminal result",async()=>{
- const oracle=spawnSync(testPythonV1()??"python3",["-I","-c",`import json,sys
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
 v=json.load(sys.stdin)
 print(json.dumps([r["before"]==r["after"]==r["expected"] and r["platform"]==r["expectedPlatform"] and r["arch"]==r["expectedArch"] and r["status"]==0 for r in v["cases"]]))`],{input:JSON.stringify(nativeSourceLinkVectors),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout),crypto=await import("node:crypto"),{snapshotReceiptSetV1}=await import("../../../../📸️snapshot/🧾️terminal/🟦️.ts"),token="1".repeat(32),hash="2".repeat(64),result=JSON.stringify({status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0,provisionalCargoReceipt:{version:1,token,sha256:hash,name:`cargo-provisional-${token}-${hash.slice(0,12)}.json`}}]}),set=snapshotReceiptSetV1({version:1,token},result),terminal={version:1 as const,token,snapshotDigest:"sha256:"+"3".repeat(64),resultSha256:crypto.createHash("sha256").update(result).digest("hex"),...set};

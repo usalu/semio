@@ -243,7 +243,7 @@ test("a dangling import and an importer of a deleted file are refused before any
 }));
 
 test("the dangling-import scan agrees with the coordinator's Python script on a corpus of tricky sources",scratch(directory=>{
- const python=spawnSync("python3",["--version"],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["--version"],{encoding:"utf8"});
  const script=join(import.meta.dir,"🐍️dangling-imports.py");
  write(directory,"src/ok.ts","export const ok=1;\n");
  write(directory,"src/tricky.ts",["import {ok} from \"./ok.ts\";","import \"./missing-side.ts\";","export * from \"../up/missing-up.ts\";","const lazy=()=>import(\"./lazy-missing.ts\");","const text=\"import x from './in-string.ts'\";","// import y from './in-comment.ts'","const tpl=`${ok} import z from './in-template.ts'`;","const re=/import w from '.\\/in-regex.ts'/;","const dyn=require(\"./req-missing\");","const json=await import(\"./ok.js\");"].join("\n"));
@@ -251,7 +251,7 @@ test("the dangling-import scan agrees with the coordinator's Python script on a 
  expect(ours).toEqual(["src/tricky.ts -> ../up/missing-up.ts","src/tricky.ts -> ./lazy-missing.ts","src/tricky.ts -> ./missing-side.ts","src/tricky.ts -> ./req-missing"]);
  expect(landSpecifiersV1("import a from \"./a.ts\";export {b} from './b';x.other('./c')")).toEqual(["./a.ts","./b"]);
  if(python.status!==0)return;
- const run=spawnSync("python3",["-I",script,join(directory,"src")],{encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I",script,join(directory,"src")],{encoding:"utf8"});
  const theirs=run.stdout.split("\n").filter(Boolean).map(line=>{const [file,specifier]=line.split(" -> ");return "src/"+file!.split("/src/")[1]+" -> "+specifier;}).sort();
  expect(theirs).toEqual(ours);
 }));
@@ -1007,10 +1007,10 @@ const chainStage=(env:{root:string;limits:LandPolicyV1},directory:string,id:stri
 };
 
 test("a chain of stages that build on each other lands in after order against the outputs of its predecessors, and only a true conflict is refused, equal to the independent composition oracle",scratch(async directory=>{
- const python=spawnSync("python3",["--version"],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["--version"],{encoding:"utf8"});
  let oracle:ChainCaseV1["expect"][]|undefined;
  if(python.status===0){
-  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️chain-compose.py")],{input:JSON.stringify(chains),encoding:"utf8"});
+  const run=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️chain-compose.py")],{input:JSON.stringify(chains),encoding:"utf8"});
   expect(run.status,run.stderr).toBe(0);oracle=JSON.parse(run.stdout);
  }
  for(const [index,row] of chainCases.entries()){
@@ -1094,9 +1094,9 @@ test("the batch plan equals the independent one-by-one oracle on 400 seeded case
  });
  const judgeOf=(row:typeof cases[number])=>async(keys:readonly string[]):Promise<LandPlanVerdictV1>=>{const held=new Set(keys);return [...held].some(key=>row.poison.includes(key))||row.pairs.some(pair=>pair.every(key=>held.has(key)))?{passed:false,reason:"red"}:[...held].some(key=>row.bound.includes(key))?{passed:false,reason:"bound-tests"}:{passed:true};};
  const actual=await Promise.all(cases.map(row=>landBatchPlanV1(row.stages as LandPlanStageV1[],judgeOf(row),1000)));
- const python=spawnSync("python3",["--version"],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["--version"],{encoding:"utf8"});
  if(python.status===0){
-  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️batch-plan.py")],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:64*1024*1024});
+  const run=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️batch-plan.py")],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:64*1024*1024});
   expect(run.status,run.stderr).toBe(0);
   const expected=JSON.parse(run.stdout) as {kept:string[];left:Record<string,"red"|"bound-tests"|"dependency"|"budget">}[];
   actual.forEach((plan,index)=>{
@@ -1118,9 +1118,9 @@ test("a red run that names the bad stages isolates them in one more run and equa
  const named=(row:typeof cases[number])=>async(held:readonly string[]):Promise<LandPlanVerdictV1>=>{const bad=held.filter(key=>row.poison.includes(key));return bad.length?{passed:false,reason:"red",blame:Object.fromEntries(bad.map(key=>[key,["lib/"+key+".ts"]]))}:{passed:true};};
  const silent=(row:typeof cases[number])=>async(held:readonly string[]):Promise<LandPlanVerdictV1>=>held.some(key=>row.poison.includes(key))?{passed:false,reason:"red"}:{passed:true};
  const blamed=await Promise.all(cases.map(row=>landBatchPlanV1(row.stages as LandPlanStageV1[],named(row),1000))),blind=await Promise.all(cases.map(row=>landBatchPlanV1(row.stages as LandPlanStageV1[],silent(row),1000)));
- const python=spawnSync("python3",["--version"],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["--version"],{encoding:"utf8"});
  if(python.status===0){
-  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️batch-plan.py")],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:64*1024*1024});
+  const run=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️batch-plan.py")],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:64*1024*1024});
   expect(run.status,run.stderr).toBe(0);
   const expected=JSON.parse(run.stdout) as {kept:string[];left:Record<string,"red"|"bound-tests"|"dependency"|"budget">}[];
   for(const plans of [blamed,blind])plans.forEach((plan,index)=>{expect(plan.kept,"case "+index).toEqual(expected[index]!.kept);expect(Object.fromEntries(plan.left.map(row=>[row.key,row.reason])),"case "+index).toEqual(expected[index]!.left);});
@@ -1249,7 +1249,7 @@ test("removing an overlay retries a refusal the policy lists, reports the last r
   {id:"leaves on the last attempt",attempts:3,codes:["EBUSY"],script:["EBUSY","EBUSY","ok"]},
   {id:"leaves one attempt too late",attempts:3,codes:["EBUSY"],script:["EBUSY","EBUSY","EBUSY","ok"]}
  ];
- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️overlay-removal.py")],{input:JSON.stringify({cases}),encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️overlay-removal.py")],{input:JSON.stringify({cases}),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const model=JSON.parse(run.stdout) as {result:string|null;calls:number;sleeps:number}[];
  expect(model.length).toBe(cases.length);
@@ -1292,6 +1292,7 @@ test("an overlay that stays busy before a run refuses that run by name instead o
 
 import {createHash as digestOfV1} from "node:crypto";
 import {checkoutDeviceOfV1 as landDeviceOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 test("the overlays of a checkout sit on the device of the checkout so they are clones, a parent on another device is refused whatever volume it is, and the host store volume is never chosen",scratch(directory=>{
  const hash=digestOfV1("sha256").update("/r").digest("hex").slice(0,4),devices:Record<string,number>={"/r":1,"/h/.l":2,"/.l":1};
  const deviceOf=(path:string)=>devices[path];

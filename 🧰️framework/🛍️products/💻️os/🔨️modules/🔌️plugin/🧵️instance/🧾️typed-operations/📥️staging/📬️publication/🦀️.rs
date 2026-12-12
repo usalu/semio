@@ -17,7 +17,7 @@ use semio_plugin_job::{DownloadResultPayload, interactive_turn_worker_wall_reach
 use semio_plugin_operation::{TypedOperationUnitKind, record_typed_operation_unit};
 use semio_framework_value::{DslValue, ValueError};
 use semio_framework::kernel::{Effect, UiDirtyScope};
-use semio_plugin_decl_emission::{Emit, TransactionPhase};
+use semio_plugin_decl_emission::{EphemeralWrite, Emit, TransactionPhase};
 use std::future::Future;
 use std::collections::HashSet;
 use store::os_store::store_schema::HistoryLane;
@@ -42,7 +42,7 @@ use crate::typed_ops_plugin_app_impl::PUBLICATION_RETURNED_ROOT_ALLOWANCE;
 
 #[path = "🔁️stall-witness-and-unit-advance/🦀️.rs"]
 mod stall_witness_and_unit_advance;
-use stall_witness_and_unit_advance::mounted_typed_interaction_writes_are_next;
+use stall_witness_and_unit_advance::{mounted_typed_ephemeral_writes_are_next, mounted_typed_interaction_writes_are_next};
 
 #[path = "🏃️mounted-run-and-pump/🦀️.rs"]
 mod mounted_run_and_pump;

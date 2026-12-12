@@ -1,0 +1,5 @@
+# Capacity Wait Arithmetic
+
+`capacity-wait-arithmetic.patch` is staged against the exact SHA-256 preimages printed by `stage-wait-arithmetic.py`. It leaves admission unchanged and makes the printed equation include the residual admission adjustments for either availability or budget binding in TypeScript and Rust, with shared English and German wording. The residual is intentionally an aggregate: it is not claimed to be solely compressor or swap charge. The live TypeScript gate contained an incomplete concurrent lane/charge change with fields and catalogue keys absent from the current decision/schema; the staged patch removes those unresolved references. Coordinate with its owner and recheck all preimages before applying.
+
+The language-neutral JSON fixture contains pressure-adjusted, budget-adjusted and zero-adjustment examples. Repo Python run `20261210T023604582Z-82217-jiuv47` independently checked their arithmetic and exact preimages. It did not execute either production renderer; actual TypeScript and Rust renderer parity tests and normal source checks remain required before deployment. No live production file or running process was changed.

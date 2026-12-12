@@ -1,6 +1,33 @@
-//! 🧳️ Wasm program exchange: the document load cancellation constant and the native `wasm_program_exchange` module that hosts wasm C-ABI programs. See [`super`].
+//! 🧳️ Wasm program exchange: the document load cancellation constant and the native `wasm_program_exchange` module that hosts wasm C-ABI programs, with its save and handle doors. The program bridge mounts it.
 
-use super::*;
+extern crate semio_os_kernel as protocol;
+#[cfg(not(target_arch = "wasm32"))]
+extern crate semio_os_kernel as store;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::kernel::Effect;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::{PluginManifest, ViewModel};
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_contracts::ProgramFault;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_kernel_pool::KernelClient;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayAdmission};
+#[cfg(not(target_arch = "wasm32"))]
+use semio_ui_declaration::layout::{WindowEngagement, WindowMeasure};
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
+use ui_contract::{SurfaceId, UiDocumentLease, UI_DOCUMENT_LEASE_SLOTS, UI_DOCUMENT_NODES, UI_DOCUMENT_PATCH_OPS};
+
+/// 👥️ The ephemeral state a program instance's guest last published on a command turn: the app-owned presence pack (absent while the guest never published one), its declared-broadcast selection and hover, and its tool run summary.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ProgramEphemeralSnapshot {
+    pub presence: Option<Vec<u8>>,
+    pub interaction: Option<protocol::PresenceInteraction>,
+    pub tool_run: Option<protocol::PresenceToolRun>,
+    pub history_edit: Option<protocol::PresenceHistoryEdit>,
+}
 
 /// ⏹️ The refusal of a whole-document load the guest cancelled (a person's Cancel in the history body): the previous document
 /// stayed.
@@ -9,14 +36,14 @@ const DOCUMENT_LOAD_CANCELLED: &str = "document.load-cancelled: the load was can
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "💾️save/🦀️.rs"]
-pub(super) mod native_save;
+pub mod native_save;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎛️handle-doors/🦀️.rs"]
-pub(super) mod native_handle_doors;
+pub mod native_handle_doors;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) mod wasm_program_exchange {
+pub mod wasm_program_exchange {
     use super::*;
     use semio_framework_value::DslValue;
 use semio_framework_value::FromValue;
@@ -105,7 +132,7 @@ use semio_framework_value::ToValue;
     /// 👥️ Keeps the last `AppFrame::Ephemeral` of one command turn (contract-freeze §C7.6: the guest appends
     /// one to every command batch it answers), decoded: its interaction and tool run cross the presence wire
     /// typed, its presence pack verbatim.
-    pub(crate) async fn observe_ephemeral(instance_id: u32, frames: &[AppFrame]) {
+    pub async fn observe_ephemeral(instance_id: u32, frames: &[AppFrame]) {
         let Some(AppFrame::Ephemeral { presence, presence_generation, interaction, tool_run, history_edit, .. }) = frames.iter().rev().find(|frame| matches!(frame, AppFrame::Ephemeral { .. })) else { return };
         let interaction = if interaction.is_empty() { None } else { protocol::decode_presence_interaction(interaction, &mut 0).await.ok() };
         let tool_run = if tool_run.is_empty() { None } else { protocol::decode_presence_tool_run(tool_run).ok() };
@@ -371,12 +398,12 @@ use semio_framework_value::ToValue;
         drive_app_document_archive(client, instance_id, protocol::DocumentArchiveLoadHost::new(archive.clone())).await
     }
 
-    pub(crate) async fn drive_app_document_archive(client: &KernelClient, instance_id: u32, host: protocol::DocumentArchiveLoadHost) -> Result<(), ProgramFault> {
+    pub async fn drive_app_document_archive(client: &KernelClient, instance_id: u32, host: protocol::DocumentArchiveLoadHost) -> Result<(), ProgramFault> {
         drive_observed_archive(client, instance_id, host, &|| false, &mut |_: &protocol::DocumentArchiveLoadStatus| {}).await.map(|_| ())
     }
 
     /// 🔭️ The same admit, poll, cancel and acknowledge drive with the caller's cancellation read before every step and every polled status handed to `progress`; answers the events the program holds that the archive lacks (`0` for a load).
-    pub(crate) async fn drive_observed_archive(client: &KernelClient, instance_id: u32, mut host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
+    pub async fn drive_observed_archive(client: &KernelClient, instance_id: u32, mut host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
         loop {
             if cancelled() {
                 host.request_cancel();

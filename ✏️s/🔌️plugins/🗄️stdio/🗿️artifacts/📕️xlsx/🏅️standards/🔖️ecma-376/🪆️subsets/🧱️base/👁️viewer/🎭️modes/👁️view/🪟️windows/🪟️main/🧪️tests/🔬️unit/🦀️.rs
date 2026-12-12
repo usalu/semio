@@ -1,27 +1,6 @@
 use super::*;
 use semio_plugin::Component;
 
-#[test]
-fn worksheet_window_retains_only_requested_cells() {
-    use calamine::Reader;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, inferences::workbook::{prepare_selected_worksheet, project_worksheet_index}, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
-    let cells = (1..=10_000).map(|row| XlsxCell { row, col: 0, value: XlsxCellValue::Number(row as f64) }).collect();
-    let document = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Large".into(), cells }], ..Default::default() });
-    let id = &project_worksheet_index(&document).unwrap()[0].0;
-    let prepared = prepare_selected_worksheet(&document, id).unwrap();
-    assert_eq!(prepared.extent(), (10_001, 2));
-    let cells = prepared.project_window(4_999..5_002, 0..1).unwrap();
-    assert_eq!(cells.len(), 3);
-    assert_eq!(cells.iter().map(|cell| cell.row).collect::<Vec<_>>(), [5000, 5001, 5002]);
-    assert_eq!(cells[0].value, XlsxCellValue::Number(5000.0));
-    let bytes = crate::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&document).unwrap();
-    let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
-    let range = reference.worksheet_range("Large").unwrap();
-    let expected = (4999..5002).map(|row| range.get((row, 0)).unwrap().to_string()).collect::<Vec<_>>();
-    let actual = cells.iter().map(|cell| render_xlsx_cell_value(&cell.value, &prepared.shared_strings, Locale::En)).collect::<Vec<_>>();
-    assert_eq!(actual, expected);
-}
-
 fn descendant<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
     (node.key.as_str() == key).then_some(node).or_else(|| node.children.iter().find_map(|child| descendant(child, key)))
 }

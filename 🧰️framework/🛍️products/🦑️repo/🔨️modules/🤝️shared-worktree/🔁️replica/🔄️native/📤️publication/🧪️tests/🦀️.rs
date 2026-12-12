@@ -1,0 +1,139 @@
+//! 🧪️ The publication of native binaries on scratch stores: the upgrade rule plays the fixture of the schema (the Python oracle plays the same rows), publication and staging run against real directories.
+//! @see ../../🧪️tests/🧫️fixtures/🔣️.json `upgrade`
+
+use super::*;
+use super::super::binary;
+use serde_json::Value;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const TARGET: &str = "darwin-aarch64";
+
+fn temp(label: &str) -> PathBuf {
+    static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let path = std::env::temp_dir().join(format!("publication-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    fs::create_dir_all(&path).unwrap();
+    fs::canonicalize(path).unwrap()
+}
+
+fn program(directory: &Path, name: &str, text: &str) -> PathBuf { let path = directory.join(name); fs::write(&path, text).unwrap(); path }
+
+fn text(value: &Value) -> Option<String> { value.as_str().map(str::to_owned) }
+
+#[test]
+fn the_upgrade_rule_gives_the_verdict_of_every_row_of_the_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["upgrade"].as_array().unwrap() {
+        let records: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { target: record["target"].as_str().unwrap().to_owned(), sha256: record["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&record["sourceDigest"]), generation: None, published_ms: record["publishedAtMs"].as_u64().unwrap(), publisher: "g1-m01".to_owned(), directory: PathBuf::new() }).filter(|record| record.target == row["target"].as_str().unwrap()).collect();
+        let installed = Installed { sha256: text(&row["installed"]["sha256"]), mtime_ms: row["installed"]["mtimeMs"].as_u64(), source_digest: text(&row["installed"]["sourceDigest"]) };
+        let expected = match (row["expect"]["action"].as_str().unwrap(), text(&row["expect"]["sha256"])) { ("none", _) => Upgrade::Absent, ("current", _) => Upgrade::Current, (_, Some(sha)) => Upgrade::Stage(sha), _ => panic!("a stage row names its sha256") };
+        assert_eq!(upgrade(&records, &installed, row["nowMs"].as_u64().unwrap()), expected, "{}", row["name"]);
+    }
+}
+
+#[test]
+fn a_published_binary_is_listed_once_and_only_the_newest_records_stay() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    let file = program(&scratch, "repo", "one");
+    assert_eq!(publish(&store, TARGET, &file, Some(&"a".repeat(64)), None, "g1-m01", 1000), Ok(true));
+    assert_eq!(publish(&store, TARGET, &file, Some(&"a".repeat(64)), None, "g1-m01", 2000), Ok(false));
+    let held = records(&store, TARGET);
+    assert_eq!((held.len(), held[0].published_ms, held[0].source_digest.clone(), held[0].bytes), (1, 1000, Some("a".repeat(64)), 3));
+    assert!(records(&store, "win32-x86_64").is_empty());
+    for (index, body) in ["two", "three", "four", "five", "six"].iter().enumerate() { publish(&store, TARGET, &program(&scratch, "repo", body), None, None, "g1-m01", 3000 + index as u64).unwrap(); }
+    let held = records(&store, TARGET);
+    assert_eq!(held.iter().map(|record| record.published_ms).collect::<Vec<_>>(), vec![3004, 3003, 3002, 3001]);
+    assert!(held.iter().all(|record| record.directory.join(binary_name()).is_file()));
+    assert!(fs::read_dir(parent(&store, TARGET)).unwrap().flatten().all(|row| !row.file_name().to_string_lossy().starts_with('.')));
+}
+
+#[test]
+fn a_malformed_or_oversized_record_is_skipped() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    publish(&store, TARGET, &program(&scratch, "repo", "good"), None, None, "g1-m01", 1000).unwrap();
+    let broken = parent(&store, TARGET).join("000000000000002-ffffffffffffffff");
+    fs::create_dir_all(&broken).unwrap();
+    fs::write(broken.join("native.json"), "{\"version\":1}").unwrap();
+    let huge = parent(&store, TARGET).join("000000000000003-eeeeeeeeeeeeeeee");
+    fs::create_dir_all(&huge).unwrap();
+    fs::write(huge.join("native.json"), " ".repeat(8192)).unwrap();
+    assert_eq!(records(&store, TARGET).len(), 1);
+}
+
+#[test]
+fn a_worker_stages_the_newest_binary_of_its_target_and_records_the_source_digest() {
+    let (store, entry, scratch) = (temp("store"), temp("entry"), temp("source"));
+    let source = "b".repeat(64);
+    publish(&store, TARGET, &program(&scratch, "repo", "new binary"), Some(&source), Some(&"c".repeat(64)), "g1-m01", 5000).unwrap();
+    stage(&entry, &program(&scratch, "old", "old binary"), &"d".repeat(64), &|_| Ok(())).unwrap();
+    let old = fs::metadata(binary(&entry)).unwrap().modified().unwrap();
+    assert!(old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 > 5000, "the staged old binary is newer than the publication: a copy of a human is never replaced");
+    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, &|_| Ok(None)), Ok(None));
+    let now = old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    publish(&store, TARGET, &program(&scratch, "repo", "newer binary"), Some(&source), None, "g1-m01", now + 10_000).unwrap();
+    let staged = upgrade_from_store(&entry, &store, TARGET, now + 20_000, &|_| Ok(Some(source.clone()))).unwrap();
+    assert!(staged.is_some());
+    assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "newer binary");
+    assert_eq!(installed_digest(&entry), Some(source));
+    assert_eq!(upgrade_from_store(&entry, &store, TARGET, now + 30_000, &|_| Ok(None)), Ok(None));
+}
+
+#[test]
+fn a_payload_that_differs_from_its_record_or_names_other_sources_is_never_staged() {
+    let (store, entry, scratch) = (temp("store"), temp("entry"), temp("source"));
+    publish(&store, TARGET, &program(&scratch, "repo", "payload"), Some(&"b".repeat(64)), None, "g1-m01", 5000).unwrap();
+    let held = records(&store, TARGET);
+    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, &|_| Ok(Some("e".repeat(64)))).unwrap_err().contains("built from"));
+    assert!(!binary(&entry).exists());
+    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, &|_| Err("self-check failed".to_owned())), Err("self-check failed".to_owned()));
+    fs::write(held[0].directory.join(binary_name()), "tampered").unwrap();
+    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, &|_| Ok(None)).unwrap_err().contains("does not match its record"));
+    assert!(!binary(&entry).exists());
+}
+
+#[test]
+fn the_entry_that_shipped_updaters_read_is_written_with_every_record_that_names_sources() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    let (machine, digest) = (super::super::target(), "a".repeat(64));
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["bootstrap"].as_array().unwrap() {
+        let target = row["target"].as_str().unwrap();
+        let record = Record { target: target.to_owned(), sha256: "0".repeat(64), bytes: 1, source_digest: text(&row["sourceDigest"]), generation: None, published_ms: 1, publisher: "g1-m01".to_owned(), directory: PathBuf::new() };
+        let names: Vec<String> = row["files"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect();
+        assert_eq!(record.source_digest.as_ref().map(|digest| bootstrap_entry(&store, digest).strip_prefix(&store).unwrap().to_string_lossy().replace('\\', "/")), text(&row["entry"]), "{}", row["name"]);
+        assert_eq!(names, if record.source_digest.is_some() { vec![super::super::snapshot_name(target)] } else { Vec::new() }, "{}", row["name"]);
+    }
+    let file = program(&scratch, "repo", "native binary");
+    assert_eq!(publish(&store, &machine, &file, Some(&digest), None, "g1-m01", 1000), Ok(true));
+    let found = super::super::offered(&store, &digest).expect("the updater of a shipped daemon finds the binary of the sources");
+    assert_eq!(fs::read_to_string(found).unwrap(), "native binary");
+    assert_eq!(code::verify(&bootstrap_entry(&store, &digest)), None);
+    let seal: Value = serde_json::from_str(&fs::read_to_string(bootstrap_entry(&store, &digest).join("sealed.json")).unwrap()).unwrap();
+    assert_eq!((seal["digest"].as_str(), seal["files"].as_array().unwrap().len(), seal["files"][0]["path"].as_str(), seal["files"][0]["executable"].as_bool()), (Some(digest.as_str()), 1, Some(super::super::snapshot_name(&machine).as_str()), Some(cfg!(unix))));
+    assert_eq!(publish(&store, &machine, &file, Some(&digest), None, "g1-m01", 2000), Ok(false));
+    assert_eq!(source_digests(&store), vec![digest.clone()]);
+    assert!(fs::read_dir(code::store_directory(&store)).unwrap().flatten().all(|row| !row.file_name().to_string_lossy().starts_with('.')));
+}
+
+#[test]
+fn a_damaged_or_missing_entry_of_an_existing_record_is_written_again_and_a_record_without_sources_writes_none() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    let (machine, digest) = (super::super::target(), "b".repeat(64));
+    let file = program(&scratch, "repo", "payload");
+    publish(&store, &machine, &file, Some(&digest), None, "g1-m01", 1000).unwrap();
+    let entry = bootstrap_entry(&store, &digest);
+    let binary_file = super::super::snapshot_name(&machine).split('/').fold(entry.join("files"), |base, part| base.join(part));
+    fs::remove_file(&binary_file).unwrap();
+    fs::write(&binary_file, "tampered").unwrap();
+    assert!(super::super::offered(&store, &digest).is_none());
+    assert_eq!(publish(&store, &machine, &file, Some(&digest), None, "g1-m01", 2000), Ok(false));
+    assert_eq!(fs::read_to_string(super::super::offered(&store, &digest).unwrap()).unwrap(), "payload");
+    fs::remove_dir_all(&entry).unwrap();
+    assert_eq!(publish_bootstrap(&store, &records(&store, &machine)[0]), Ok(true));
+    assert_eq!(publish_bootstrap(&store, &records(&store, &machine)[0]), Ok(false));
+    publish(&store, "linux-x86_64", &program(&scratch, "other", "no sources"), None, None, "g1-m01", 3000).unwrap();
+    assert_eq!(fs::read_dir(code::store_directory(&store)).unwrap().flatten().count(), 1);
+    fs::write(records(&store, &machine)[0].directory.join(binary_name()), "changed after the record").unwrap();
+    fs::remove_dir_all(&entry).unwrap();
+    assert!(publish_bootstrap(&store, &records(&store, &machine)[0]).unwrap_err().contains("differs from its record"));
+    assert!(!entry.exists());
+}

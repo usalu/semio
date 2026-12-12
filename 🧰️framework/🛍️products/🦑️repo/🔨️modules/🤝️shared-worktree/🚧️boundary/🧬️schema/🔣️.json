@@ -400,8 +400,18 @@
     }
    }
   },
+  "GitPolicy": {
+   "description": "The private part of the shared allow-list of the root .git: every path at or below one of `privateRefs` (relative to .git) stays on the machine although everything else below `refs` is shared. They are the per-turn checkpoint refs that AI tools write (about 7 500 journal events a day, no other machine reads them).",
+   "const": {
+    "version": 1,
+    "privateRefs": [
+     "refs/codex",
+     "refs/copilot"
+    ]
+   }
+  },
   "LocalOnlyPolicy": {
-   "description": "Paths that never leave the machine whatever the root .gitignore says: a path is local-only when one of its components equals a name below `names` after NFC and after every U+FE0F (emoji variation selector) is dropped, or when it starts with a path of `rooted`. Only the worker named `owner` may delete below such a path, under its own policy; every other deleter is refused and logged. The replica neither publishes nor applies nor deletes there.",
+   "description": "Paths that never leave the machine whatever the root .gitignore says: a path is local-only when one of its components equals a name below `names` after NFC and after every U+FE0F (emoji variation selector) is dropped, or when it starts with a path of `rooted`. Only the worker named `owner` may delete below such a path, under its own policy; every other deleter is refused and logged. The replica neither publishes nor applies nor deletes there. The rule governs files of the worktree: the stage registers `.cache/f/index-base` and `.cache/f/index/<worktree path>` are the one deliberate exception, because they are virtual journal names that merely reuse the prefix, they are never read from or written to disk, and the stage realm (`indexRealmV1`) publishes them by design so that every machine can fold the shared git index.",
    "const": {
     "version": 1,
     "names": [

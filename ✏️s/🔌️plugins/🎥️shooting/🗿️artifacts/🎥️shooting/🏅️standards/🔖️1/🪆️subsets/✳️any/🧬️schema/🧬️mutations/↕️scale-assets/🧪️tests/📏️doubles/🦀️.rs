@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("scale-assets diff applies")
@@ -63,7 +63,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "scale-assets/doubles-asset-hero-scale: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "scale-assets/doubles-asset-hero-scale: committed mutation JSON is not canonical");
 }
@@ -76,7 +76,7 @@ async fn declared_outcome_holds_and_a_non_positive_factor_is_fatal() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "scale-assets/doubles-asset-hero-scale: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "scale-assets/doubles-asset-hero-scale: a positive finite scale must raise no diagnostic");
 
-    let collapsing: ShootingMutation = serde_json::from_str(r#"{"mutation":"scaleAssets","assetIds":["asset-hero"],"sx":0.0,"sy":1.0,"sz":1.0}"#).expect("probe mutation decodes");
+    let collapsing: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"scaleAssets","assetIds":["asset-hero"],"sx":0.0,"sy":1.0,"sz":1.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = collapsing.diff(&before());
     assert_eq!(rejected.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal), "scale-assets/doubles-asset-hero-scale: collapsing an axis to zero must be Fatal");
     assert_eq!(rejected.messages()[0].code.0, "mutation.invariant", "scale-assets/doubles-asset-hero-scale: the positivity guard's frozen code");

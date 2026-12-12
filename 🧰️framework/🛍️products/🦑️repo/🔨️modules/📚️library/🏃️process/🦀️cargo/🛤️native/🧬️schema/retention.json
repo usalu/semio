@@ -42,8 +42,8 @@
           "de": "[repo cargo] Lane {lane} enthält {count} Provenienz-Datei(en), deren Namen im gemeinsamen Hauptbuch schon mit anderen Bytes existieren ({names}); sie bleiben in der Lane und wurden nicht veröffentlicht"
         },
         "changedBeforeRetirement": {
-          "en": "Changed lane receipt before retirement: {file} differs in {changed}",
-          "de": "Lane-Beleg vor dem Entfernen verändert: {file} weicht ab in {changed}"
+          "en": "Changed lane receipt before retirement",
+          "de": "Lane-Beleg vor dem Entfernen verändert"
         },
         "physicalReceipt": {
           "en": "Physical receipt required",

@@ -1,0 +1,21 @@
+# BIM acceptance checkpoint at 23:46 UTC
+
+## Normal sealed IFC stage dispatch
+
+The 2,048 MiB diagnostic was verified waiting with no admitted child, then cancelled as its source-level equivalent reported about 242,000 in the runtime maxRSS counter. A single replacement used the ordinary 1,024 MiB request, leaving the full Rust and browser requests unchanged. Managed run `20261210T234308204Z-39634-bb9sx4` was admitted, selected sealed stage 0fe2, and deliberately rejected the invalid patch digest in the actual patch reader before the overlay owner or Cargo ran. Independent read `20261210T234354339Z-40132-18pjgp` confirmed exit 1 and the recorded stages. Native b915 stayed active. An automatic refresh promoted a separate runtime partition during dispatch.
+
+The staged CLI now loads Cargo and lock handling only when selected, and loads land test or typecheck gates on those commands. Fourteen tests passed with 171 assertions. The synchronous Rust door selector also moved into its own dependency-light module with the same authored policy and current callers. Existing source-level door, Cargo and patch tests passed. Direct dispatcher imports timed 710 ms before and 42 ms in one later sample, while the peak resource counter stayed near 242,000. These samples do not demonstrate lower peak RAM or production timing. [Door imports and test evidence](stage-cargo-door-import-2344.md)
+
+## Positive stage placement
+
+The real positive Cargo test still needs storage proof. Current named Rust lanes are from unrelated targets and do not authenticate a prewarmed IFC action. The prior 17.4 GB viewer lane peak names a different workspace key and cannot serve as this run's forecast. [Warm-lane audit](ifc-parity-warm-lane-2340.md)
+
+Actual stage placement `20261210T234448503Z-40759-rqi4vy` selected `/Users/ueli/.lv/o/3f08` on a different physical device from the live checkout, so its copy-on-write requests can fall back to physical copies. The real mirror roots contain 10.18 GB in the repository metadata tree alone, including approximately 4.97 GB of implementation cache and 4.54 GB of ticket material. Physical inventories `20261210T234409003Z-40349-vr41ch` and `20261210T234502794Z-40906-chelbc` excluded known bulky nested names and reported the live paths. A scoped patch-stage metadata omission is being evaluated before attempting a positive overlay. No positive overlay, compiler or parity test ran.
+
+## Browser readiness
+
+The verified 5f47 product and b915 launcher remain held. The ready browser child still depends on the coordinator's control channel and its exclusive overlay, source, demand and native snapshot scopes. Existing readiness acknowledgement does not transfer those leases. No supported authority lets the coordinator stop and retain the same authenticated server. [Runtime custody and integration boundary](browser-custody-minimum-2341.md)
+
+The guarded positive ingress can use `metadata --no-deps --format-version 1 --offline --locked --features semio-s-artifact-bim-model-viewer/testkit --manifest-path <BIM model manifest>`. Native Stage metadata's strict parser does not accept the feature option, so the exact command reaches the sealed TypeScript stage owner. Cargo's ordinary metadata owner can then verify the actual patched overlay path without compiling. This remains a prerequisite only. The real named Rust test still needs its separate admitted run and actual parity assertions.
+
+The patch stage now omits those two exact metadata subtrees when the sealed live Cargo door owns the run. The ordinary and cold-overlay routes preserve their existing mirrors. The focused case verifies that unrelated same-named source remains and that losing the live door refuses Cargo before dispatch. The source suites passed four patch tests with 72 assertions including a neutral SQLite path oracle, 11 ordinary stage tests with 127 assertions, and eight change-sync tests with 1,098 assertions. Independent read `20261210T234946978Z-44200-4tigbc` shows the currently selected 7d010 stage seal predates the omission code. This removes approximately 10.2 GB of enumerated source payload from that cross-device mirror. Actual physical allocation, installed seal selection and the positive overlay remain to be verified.

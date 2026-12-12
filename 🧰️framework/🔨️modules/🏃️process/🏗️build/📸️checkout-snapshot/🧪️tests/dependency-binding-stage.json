@@ -1,0 +1,112 @@
+[
+  {
+    "name": "Trinity rewriting Rust orphan",
+    "workspace": "legacy",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/w/219/node_modules",
+    "symlink": true,
+    "excluded": true,
+    "owner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/📦️packages/🦀️rust",
+    "manifests": [
+      "package.json",
+      "Cargo.toml"
+    ]
+  },
+  {
+    "name": "Time travel Rust orphan",
+    "workspace": "legacy",
+    "endpoint": ".371164c03d6",
+    "suffix": "j/8339e70a58c593ba27cb/w/3/node_modules",
+    "symlink": true,
+    "excluded": true,
+    "owner": "🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust",
+    "manifests": [
+      "package.json",
+      "Cargo.toml"
+    ]
+  },
+  {
+    "name": "relocated root binding",
+    "workspace": "machine",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/node_modules",
+    "symlink": true,
+    "excluded": true,
+    "owner": "packages/1",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  {
+    "name": "authored link",
+    "workspace": "machine",
+    "endpoint": "authored-link",
+    "suffix": "j/7ae60501ce9bb099853f/node_modules",
+    "symlink": true,
+    "excluded": false,
+    "owner": "packages/2",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  {
+    "name": "same spelling outside the dependency store",
+    "workspace": "other",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/node_modules",
+    "symlink": true,
+    "excluded": false,
+    "owner": "packages/3",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  {
+    "name": "same spelling different target",
+    "workspace": "machine",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/w/219/dist",
+    "symlink": true,
+    "excluded": false,
+    "owner": "packages/4",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  {
+    "name": "same spelling noncanonical slot",
+    "workspace": "machine",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/w/0219/node_modules",
+    "symlink": true,
+    "excluded": false,
+    "owner": "packages/5",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  {
+    "name": "same spelling outside a package",
+    "workspace": "machine",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/node_modules",
+    "symlink": true,
+    "excluded": false,
+    "owner": "packages/6",
+    "manifests": [
+      "Cargo.toml"
+    ]
+  },
+  {
+    "name": "authored regular file",
+    "workspace": "machine",
+    "endpoint": ".65b1e73c0ed",
+    "suffix": "j/7ae60501ce9bb099853f/node_modules",
+    "symlink": false,
+    "excluded": false,
+    "owner": "packages/7",
+    "manifests": [
+      "package.json"
+    ]
+  }
+]

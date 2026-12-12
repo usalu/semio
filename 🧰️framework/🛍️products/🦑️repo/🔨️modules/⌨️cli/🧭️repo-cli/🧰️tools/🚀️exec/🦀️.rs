@@ -79,7 +79,7 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
         let (operation,kind)=declared_request(registry,known,requested,parsed.tail,parsed.light).or_else(||deny("requestUndeclared", root.join(REGISTRY_PATH), format!("{} {}", parsed.tool, parsed.tail.join(" "))))?;
         if operation=="cargo" {cargo_tail=cargo_operands(registry,known,requested,parsed.tail);}
         let notice=text(&registry["messages"]["admitting"][language]).replace("{tool}",text(&known["id"]));
-        Some((capacity_observation::tool_admission(root,operation,kind,language,cargo_tail,parsed.light)?,notice))
+        Some((capacity_observation::tool_admission(root,operation,kind,language,cargo_tail)?,notice))
     };
     at("working-directory");
     let cwd = parsed.cwd.map_or_else(std::env::current_dir, std::path::absolute).ok().or_else(|| deny("workingDirectoryUnreadable", parsed.cwd.unwrap_or("."), root.display()))?;

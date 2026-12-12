@@ -164,6 +164,4 @@ impl Drop for OperationMessageDrain {
     fn drop(&mut self) { assert!(std::thread::panicking() || (self.outcome.is_none() && self.pending.is_none()), "operation diagnostic ownership must transfer before drop"); if self.outcome.is_none() { unsafe { ManuallyDrop::drop(&mut self.outcome); } } }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

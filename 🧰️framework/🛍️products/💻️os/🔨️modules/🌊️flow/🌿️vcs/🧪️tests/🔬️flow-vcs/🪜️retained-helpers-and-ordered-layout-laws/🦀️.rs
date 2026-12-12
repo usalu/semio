@@ -93,7 +93,8 @@ fn retained_vcs_shared_snapshot_readers_retire_without_waiting_on_each_other() {
     for _ in 0..4096 {
         for reader in &mut readers {
             if !reader.terminal_is_empty() {
-                let step=semio_framework_value_clone_source_testing::drive::drive(wide,64,|effect|reader.step(256,effect));let step=step.result.unwrap_or_else(|_|panic!("shared reader close step failed"));assert!(step.progress().fits(wide));
+                let mut grant=wide;let mut copy=256usize;for _ in 0..8 {let demand=reader.next_demand(copy).unwrap_or_else(|error|panic!("shared reader quote failed: {error:?}"));let want=256usize.max(demand.copy_bytes);grant=semio_framework_value::retained_clone::RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};if want==copy {break}copy=want;}
+                let step=semio_framework_value_clone_source_testing::drive::drive(grant,64,|effect|reader.step(grant.maximum_copy_bytes,effect));let step=step.result.unwrap_or_else(|failure|panic!("shared reader close step failed: {failure:?}"));assert!(step.progress().fits(grant));
             }
         }
         if readers.iter().all(|reader| reader.terminal_is_empty()) {

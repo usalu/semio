@@ -609,7 +609,5 @@ impl SolidBvh {
 // #endregion 🔖️Index
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 // #endregion 🔖️Tests

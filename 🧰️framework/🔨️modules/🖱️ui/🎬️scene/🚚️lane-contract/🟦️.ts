@@ -17,7 +17,22 @@ export type SceneLane<S> = {
   readonly field: keyof S;
   readonly bodyKey: string;
   readonly optional: boolean;
+  /** 🫧️ An OVERLAY lane: ephemeral local state with no spine manifest entry, whose carrier text is the self-describing {@link sceneOverlayLaneText} wire. */
+  readonly overlay?: true;
 };
+
+/** 🫧️ The payload of a complete overlay carrier text `<utf8 byte length>\n<payload>`, `undefined` for a missing, non-canonical or length-mismatching header (a partial arrival) — the twin of the Rust `scene_overlay_unwire`, pinned by `overlayWire` in `🧪️tests/🧫️fixtures/🚚️world3d-scene-lanes/🔣️.json`. */
+export function sceneOverlayLaneText(text: string): string | undefined {
+  const split = text.indexOf("\n");
+  if (split < 0) return undefined;
+  const payload = text.slice(split + 1);
+  return text.slice(0, split) === String(new TextEncoder().encode(payload).length) ? payload : undefined;
+}
+
+/** 🫧️ Wraps an overlay payload as its self-describing carrier text — the twin of the Rust `scene_overlay_wire`. */
+export function sceneOverlayLaneWire(payload: string): string {
+  return `${new TextEncoder().encode(payload).length}\n${payload}`;
+}
 
 /** 🧩️ Reassembles a decoded scene spine and its lane carrier texts back into the scene every render
  * host already knows how to read — the exact inverse of the Rust `SceneDoc::split_lanes`.

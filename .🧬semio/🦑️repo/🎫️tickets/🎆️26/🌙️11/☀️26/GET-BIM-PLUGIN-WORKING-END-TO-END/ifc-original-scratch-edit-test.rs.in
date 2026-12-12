@@ -1,0 +1,35 @@
+#[semio_framework_async_macros::async_test]
+async fn original_copy_scratch_edits_require_the_whole_award() {
+    let law=fixture();
+    let grant=RetainedCloneGrant{maximum_items:2,maximum_copy_bytes:256,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64};
+    let mut caller=caller(&law);
+    let mut values=InferenceValues::<i64>::new();
+    for _ in 0..64 {
+        if values.source.is_none(){turn(&mut caller,grant,|cx|values.admit_source_step(cx));}
+        else if turn(&mut caller,grant,|cx|values.initialize_step(3,cx)).0{break;}
+    }
+    assert!(values.rows_ready());
+    for (source,value) in [(0,3),(2,11)] {
+        assert!(turn(&mut caller,grant,|cx|values.publish_step(source,&mut Some(value),cx)).0);
+    }
+    let edits=[(0,7),(2,19)];
+    for denied in [RetainedCloneGrant{maximum_items:1,..grant},RetainedCloneGrant{maximum_copy_bytes:2*size_of::<i64>()-1,..grant}] {
+        assert_eq!(turn(&mut caller,denied,|cx|values.replace_copy_rows_step(&edits,cx)),(false,0,0));
+        assert_eq!(caller.receipt(),Default::default());
+        assert_eq!((values.get(0),values.get(2)),(Some(&3),Some(&11)));
+    }
+    let invalid=[(0,7),(1,19)];
+    assert!(caller.turn(grant,|cx|Ok(values.replace_copy_rows_step(&invalid,cx))).unwrap().is_err());
+    assert_eq!((values.get(0),values.get(1)),(Some(&3),None));
+    assert_eq!(turn(&mut caller,grant,|cx|values.replace_copy_rows_step(&edits,cx)),(true,0,0));
+    assert_eq!(caller.receipt().copied_items,2);
+    assert_eq!((values.get(0),values.get(2)),(Some(&7),Some(&19)));
+    caller.cancel().cancel().await;
+    assert!(!turn(&mut caller,grant,|cx|values.replace_copy_rows_step(&edits,cx)).0);
+    for _ in 0..1024 {
+        if turn(&mut caller,grant,|cx|values.close_step(cx)).0{break;}
+    }
+    assert!(values.terminal_is_empty());
+    assert!(caller.turn(grant,|cx|Ok(cx.original_source_parent()?.original_loans_are_returned())).unwrap());
+    caller.retire(grant);
+}

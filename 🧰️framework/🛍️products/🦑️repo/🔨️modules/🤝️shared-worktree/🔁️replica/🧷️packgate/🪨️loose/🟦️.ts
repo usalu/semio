@@ -12,6 +12,8 @@ export const LOOSE_DRAIN_POLICY_V1:LooseDrainPolicyV1=schema.definitions.LooseDr
 export type LooseDrainBudgetV1=Readonly<{credit:number;at:number}>;
 /** 🧾️ What a machine knows of one pack stem. Schema: `../🧬️schema/🔣️.json#/definitions/LooseWitnessFacts`. */
 export type LooseWitnessFactsV1=Readonly<{packPut:boolean;idxPut:boolean;keepPut:boolean;packLive:boolean;idxLive:boolean;packComplete:boolean;retireAuthorised:boolean}>;
+/** 🧾️ What a machine knows of one pack stem that only it holds. Schema: `../🧬️schema/🔣️.json#/definitions/LocalWitnessFacts`. */
+export type LocalWitnessFactsV1=Readonly<{packOnDisk:boolean;idxOnDisk:boolean;keepOnDisk:boolean;fleetHolds:boolean;retireAuthorised:boolean}>;
 /** 🧾️ What the drain knows of one path. Schema: `../🧬️schema/🔣️.json#/definitions/LooseVerdictFacts`. */
 export type LooseVerdictFactsV1=Readonly<{path:string;witnessed:boolean;ageMilliseconds:number;queued:boolean}>;
 /** ⚖️ The verdict on one path. Schema: `../🧬️schema/🔣️.json#/definitions/LooseVerdict`. */
@@ -41,6 +43,9 @@ export function takeLooseDrainV1(budget:LooseDrainBudgetV1,now:number,wanted:num
 
 /** 🧾️ Whether a pack may witness loose objects: a kept fleet pack (`.pack`, `.idx`, `.keep` held as puts), applied here with the size of the register, that this machine's consolidator has not authorised to retire. */
 export const looseWitnessV1=(facts:LooseWitnessFactsV1):boolean=>witnessKeys.every(key=>facts[key])&&!facts.retireAuthorised;
+
+/** 🧾️ Whether a pack that only this machine holds may absorb queued loose objects (never drain them): `.pack`, `.idx` and `.keep` on disk, no live entry of the stem in the fleet register (`looseWitnessV1` judges fleet packs), not authorised to retire. */
+export const localWitnessV1=(facts:LocalWitnessFactsV1):boolean=>facts.packOnDisk&&facts.idxOnDisk&&facts.keepOnDisk&&!facts.fleetHolds&&!facts.retireAuthorised;
 
 /** ⚖️ The verdict on one path below `.git/objects`, in the order of the schema: not-object, queued, unwitnessed, young, drain. */
 export function looseVerdictV1(facts:LooseVerdictFactsV1,policy:LooseDrainPolicyV1=LOOSE_DRAIN_POLICY_V1):LooseVerdictV1{

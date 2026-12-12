@@ -1,0 +1,23 @@
+{
+  "checkoutFromTest": "../../../../../../../",
+  "manifests": [
+    "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust/Cargo.toml",
+    "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/🔂️repetition-ratio/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "profile": "prototype",
+  "platform": "wasm32-wasip2",
+  "directories": [
+    {
+      "flavor": "posix",
+      "path": "/Users/developer/Library/Caches/semio/state/01234567/b/r.g1/m/u/l/p012345"
+    },
+    {
+      "flavor": "posix",
+      "path": "/home/developer/.cache/semio/state/01234567/b/r.g1/m/u/l/p012345"
+    },
+    {
+      "flavor": "win32",
+      "path": "C:\\Users\\developer\\AppData\\Local\\Semio\\state\\01234567\\b\\r.g1\\m\\u\\l\\p012345"
+    }
+  ]
+}

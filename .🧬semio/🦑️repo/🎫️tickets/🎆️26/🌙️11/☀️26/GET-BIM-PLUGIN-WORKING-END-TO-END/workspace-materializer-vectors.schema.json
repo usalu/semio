@@ -1,0 +1,26 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "projected"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "workspace",
+          "build",
+          "script",
+          "domain"
+        ]
+      },
+      "projected": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

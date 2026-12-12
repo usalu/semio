@@ -1,0 +1,14 @@
+# Lane IN6: repo-mcp:install flights 52-54 (wave 12/11, from 22:53)
+
+## Done
+- Pre-flight: `repo cargo check -p repo-cli -p replica-engine -p replica-daemon` exit 0 (2m07s). No `published_before` in `is_older_copy` / `olderCopyV1`. Source boundary measured for all 1463 crates with BND's `limitsMeasureCrateV1` (script `🗑️generated/in6/measure.ts`): over: `semio-os-store-one-item-publication` (264743 B, OS crate, not in the install closure; SP2 owns). At >= 99%: dsl-record-model (262017), dsl-record-emission (261923), io-base64 (own 32 KiB limit, 100%), value-native-decoding/replication-history 98-99%; also wgpu-shell-actions, host-guest-runtime, flow-host-session ~99.5%.
+- Flight 52 (23:00-23:07) FAILED: `Closed machine disk budget required: partition state belongs to no store`. PS2 added partition `state` to the budget policy but the machine policy (`ledger/🎚️machine/🔣️policy.json`) had no store for it. Fixed: new store `state` (47 bp, floor 256 MiB, bilingual purpose), `diagnostics` 95 -> 48 bp; machine tests 15/15.
+- Flight 53 (23:09-23:18) FAILED with the same text: the install ran a STALE sealed implementation (no fix). `SEMIO_REPO_SEAL=promote repo tools list` (sealed b94632a149fb) cured it.
+- Flight 54 (23:18-00:06, `🗑️generated/in6/flight54.txt`) LANDED: generation 6085434a0e8b (binary digest 34fd9c74ba8a), green published (source 98070ef20ae6), graph service running. Carries PS2/PS3 (budget crate rebuilt), SPL split, BND, SUP, NEW, OLD, RET etc. posted before the cut (~23:18).
+- Directed restart seq 19 for g1-server (00:07): outcome `restarted`, daemon pid 85899. Boot program is v22 (entry.json bootVersion 22, one boot loop pid 13271, one `replica run` process, no duplicate boot loop). Worker restart order (nud/restart-workers.sh) written 00:08 for m03 m05 m08 m10 m11 m14 m16 m17 m18.
+- `repo fleet status` 00:10: 0 ready, 1 working (m11 stage-failed 219, memory guard, 7.7 GiB free), faults unchanged (m02 vitest path, m06 launcher shim, m07 unowned flag, m08 replica-stalled, m10 EACCES, m12 101, m14 ENOENT, m19 repo-cli compile error (old record), m16/m17 disk).
+
+## Not done / open
+- The daemon's native binary is `entry/native/repo` (sha 5b809c52, Dec 11 10:38), NOT the installed generation 6085434a: `attest.json daemonDigest` is still 5b809c52 after the restart. The install does not copy the native binary into the entry; the native-side changes (SWD/RCV/NEW/OLD Rust engine, supervisor crate) are therefore not running on g1-server until the entry native/gate is refreshed (mechanism not found in 20 min; see monitor result in coordination line).
+- `event-pins.json` still pins 958e4cd1 (17:34, newest code snapshot in `bootstrap/code`); not re-pinned: no newer code snapshot exists yet (the daemon publishes one 2 min after start only if the newest is >= 30 min old; watched 00:12+).
+- Not verified: Rust supervisor Next::Wait, m11/m16/m17 (need operator boot install, operator-actions-1211.md).

@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {testPythonV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {admissionWaitedMillisecondsV1,creditedDeadlineRemainingV1} from "../../../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {CargoAttemptScopeV1,runPassesInJobSlotsV1,ParentComponentMemoryV1} from "../../🟦️.ts";
@@ -20,7 +20,7 @@ test("scope release is idempotent and failed ownership is returned",async()=>{
 });
 
 test("scope ownership agrees with the independent SQLite fixture",()=>{
- const oracle=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./oracle.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
+ const oracle=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./oracle.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
  const scope=new CargoAttemptScopeV1(),held=new Map<string,()=>void>();const actual=fixture.operations.map(row=>{if(row.op==="release"){held.get(row.id)?.();return null;}const release=scope.tryAcquire();if(release)held.set(row.id,release);return release!==undefined;});expect(actual).toEqual(JSON.parse(oracle.stdout));
 });
 test("a cancelled waiter does not take or strand ownership",async()=>{

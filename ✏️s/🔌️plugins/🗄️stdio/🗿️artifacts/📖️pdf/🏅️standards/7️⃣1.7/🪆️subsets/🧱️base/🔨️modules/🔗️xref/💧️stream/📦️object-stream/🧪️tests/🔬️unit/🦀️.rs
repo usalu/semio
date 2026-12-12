@@ -1,6 +1,9 @@
 //! 🧪 Compressed object stream header and typed members from a genuine PDF.
 
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_s_artifact_stdio_pdf_lexer::{is_ws, CosGrant, CosLimits, CosReceipt, CosStatus, PdfCosCursor};
+use semio_framework_value::ByteReadSource;
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfObject;
 use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::decode_stream_admitted;
 use semio_s_artifact_stdio_pdf_lexer::parse_indirect_at;
 use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::ObjRef;

@@ -263,7 +263,7 @@ pub use serde_json::Value;
 mod holder_lend;
 #[path = "📜️receipt/🦀️.rs"]
 mod receipt;
-pub use receipt::{AttachmentMeter,borrowable_parent,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
+pub use receipt::{IdleRelease,AttachmentMeter,borrowable_parent,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

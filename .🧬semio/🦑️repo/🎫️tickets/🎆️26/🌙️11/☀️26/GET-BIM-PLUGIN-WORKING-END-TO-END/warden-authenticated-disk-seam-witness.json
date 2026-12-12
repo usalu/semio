@@ -1,0 +1,17 @@
+{
+  "patchSha256": "e01c8edbc4255106ca12c7c245641c35ea89ff6b015315df4af0687c39cd026e",
+  "files": {
+    "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udee1\ufe0fwarden/\ud83e\udd1d\ufe0fhandover/\ud83e\uddec\ufe0fschema/disk-ready.json": "465a07048b72a2bf439f856c032e366593ffe3604d139fc5db1daee7e2f767a0",
+    "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udee1\ufe0fwarden/\ud83e\udd1d\ufe0fhandover/\ud83d\udcbe\ufe0fdisk-ready/\ud83d\udfe6\ufe0f.ts": "78d506403eedb82af7988e3a6920759822bd85ef4f82ebfe17ca32a55a1ba2ef"
+  },
+  "preflightPatchSha256": "a25a1eb6bd82d5c1baba91cf9a64907c042c4ff666b6a0f0a7ee912b3fcc55ea",
+  "sourceHashes": {
+    "loop": "4b8a82b655b9ff4db6f365155164940176cf196b729f16e958b8aca50f9c0cf6",
+    "main": "299a8794488581cf79bf3fcabf489d1cbd4aadbbfc3badc1510196ff115ee101",
+    "schema": "c68d31a3bc814af27314d41f765a1e0a5655b1c9e6c00204dcafd0c9c3979557",
+    "real": "ed86d2a240584d36cb7c300645fa0d6372c3cdd246c34bbb76973e7809e39b7d",
+    "controller": "a90ec14ebee9dbfac1e94f51656f14b781eb073bf0190eb1d1adbd26f6aed3ba",
+    "diskContract": "71beaf4c58415dceae9671db48313643f9422608d85b97c683ba168b22c12e2f",
+    "diskSchema": "9025d939c83b4a4fa8cce89f05cfcc6525ccf55a7c7e5bf8f6e01cdb0e2d3b63"
+  }
+}

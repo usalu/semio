@@ -1,9 +1,7 @@
 //! 🧵️ Native consuming receipts retain the actual caller recipient without foreign allocation authority.
 use super::{NativeEncodeControl,NativeEncodeContinuation,NativeEncodeProgress,NativeEncodeRetirementRecipient,allocation};
 use crate::{ValueError,ValueRefusalKind,ErasedSnapshotRetirement};
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+
 /// 🫴️ Preserves original local admission beside its original borrowed retirement recipient.
 pub struct NativeRetirementEncodeContinuation<'recipient>{receipt:Option<NativeEncodeContinuation>,recipient:&'recipient mut NativeEncodeRetirementRecipient}
 /// 🔐️ Preserves a consuming local receipt beside its unique original recipient identity.

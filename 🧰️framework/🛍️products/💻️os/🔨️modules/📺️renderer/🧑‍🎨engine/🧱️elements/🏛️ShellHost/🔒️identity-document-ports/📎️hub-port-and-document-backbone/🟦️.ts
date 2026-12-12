@@ -230,10 +230,11 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     }
     if (current()) { established = true; entry.resolveReady(); }
   }, [receiveDocumentBackbone]);
-  type DocumentArchiveLoadTaskV1 = { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void; readonly loadFailed?: (error: unknown) => void; readonly onCommitted?: (runtimeKey: string, entry: OpenDocumentSession) => Promise<void> };
   /** 🗃️ Loads one archive into a program through the stepped, ACK-owned archive load: `task` hears every polled status and
    * cancels it; a cancelled or faulted load leaves the previous document exactly as it was and its backbone bound again. */
-  const loadDocumentArchive = useCallback(async (plugin: PluginWasmHandle, instanceId: number, archive: DocumentArchivePack, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> => {
+  const loadDocumentArchive = useCallback(async (plugin: PluginWasmHandle, instanceId: number, archive: DocumentArchivePack, current: () => boolean, task?: { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void }): Promise<boolean> => {
+    const ownerCurrent = () => current() && !core.sealedInstancesRef.current.sealed(plugin, plugin.pluginId, instanceId);
+    if (!ownerCurrent()) return false;
     const archiveBytes = encodeDocumentArchiveBytes(archive);
     if (archiveBytes.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document-backbone.archive-capacity");
     if (!plugin.loadAppDocumentArchive) throw new Error("document-backbone.archive-loader-unavailable");
@@ -244,11 +245,11 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
     return await sourceIngestionRef.current.receive(
       () => owned === undefined ? beginActorSourceWork(plugin, instanceId) : beginDocumentSourceWork(owned[0], owned[1]),
       async () => {
-        if (!current()) return false;
+        if (!ownerCurrent()) return false;
         const lane = documentAttachmentLane(plugin, instanceId);
         if (owned === undefined) {
           const owner = `cold:${crypto.randomUUID()}`;
-          const unbound = () => current() && ![...openDocumentSessionsRef.current.values()].some(entry => entry.plugin === plugin && entry.session.instanceId === instanceId);
+          const unbound = () => ownerCurrent() && ![...openDocumentSessionsRef.current.values()].some(entry => entry.plugin === plugin && entry.session.instanceId === instanceId);
           let loaded = false;
           try { await lane.replace(owner, unbound, async () => { if (unbound()) { await load(instanceId, archive, task?.signal, task?.progress); loaded = unbound(); } }); }
           finally { await lane.close(owner); }
@@ -260,16 +261,16 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
         void retirement?.catch(() => {});
         entry.port = null;
         return entry.replacements.replace(archive, (candidate, latest) => {
-          const exact = () => latest() && current() && openDocumentSessionsRef.current.get(runtimeKey) === entry;
-          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => load(instanceId, candidate, task?.signal, task?.progress), loadFailed: task?.loadFailed, bind: () => bindDocumentBackbone(runtimeKey, entry, latest), onCommitted: task?.onCommitted === undefined ? undefined : () => task.onCommitted!(runtimeKey, entry) });
+          const exact = () => latest() && ownerCurrent() && openDocumentSessionsRef.current.get(runtimeKey) === entry;
+          return replaceAttachedDocumentV1(lane, entry.clientInstanceId, exact, { retired: retirement, load: () => load(instanceId, candidate, task?.signal, task?.progress), bind: () => bindDocumentBackbone(runtimeKey, entry, latest) });
         });
       },
     );
     } finally {
       releaseLoadGate();
     }
-  }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef]);
-  const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> =>
+  }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef, core.sealedInstancesRef]);
+  const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void }): Promise<boolean> =>
     loadDocumentArchive(plugin, instanceId, { parent_pack: Array.from(pack), parent_spr: Array.from(spr), members: [] }, current, task), [loadDocumentArchive]);
   const captureDialogOrigin = useCallback((target: ActiveSession | null): ShellDialogOriginV1 | null =>
     shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry }))), []);

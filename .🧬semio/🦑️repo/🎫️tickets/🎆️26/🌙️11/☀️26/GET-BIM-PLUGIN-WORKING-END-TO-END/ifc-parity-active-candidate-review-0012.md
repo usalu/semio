@@ -1,0 +1,7 @@
+# Active IFC Parity Candidate Review
+
+The active managed overlay `st-p2eb588182690c45-f9ad8d` contains `identity_sink_matches_emitted_house_in_both_schemas` in `🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔭️schema4/🦀️.rs:91`. It compares identity projection to the registry and ordinary encoded IFC bytes for IFC2X3 and IFC4, checks an omitted wall, and asserts fixed identities. Require an actual one-test passing result; metadata success is not a compiled test.
+
+The current 23-file patch contains no viewer production source or viewer-specific export adapter. The viewer `ifc4` integration target invokes the IFC owner directly. The common IO module does add `ModelIntoIfcBackedBcf`; this is distinct from a viewer-specific adapter. The editor export path at `✏️editor/🎮️commands/📤️export-model/🦀️.rs:377` explicitly refuses cold BCF unless the complete IFC4 projection is available; parity success cannot establish that editor flow.
+
+The identity-only writer uses the same IFC staged emission entrypoints with a non-retaining builder and sequential statement identifiers. The test directly compares bytes and identifiers, but no successful compile or runtime assertion was observed during this review. The review found no independently proven API/type failure to preempt the in-flight compilation; do not infer ABI or compile correctness from source inspection. No production source, stage or patch was changed and no new build was started.

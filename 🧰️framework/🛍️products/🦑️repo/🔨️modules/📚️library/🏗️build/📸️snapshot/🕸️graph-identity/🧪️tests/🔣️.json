@@ -1,0 +1,26 @@
+{
+  "classes": {
+    "package.json": true,
+    "🧰️framework/a/project.json": true,
+    "🧰️framework/a/📋️project.json": true,
+    "✏️s/Cargo.toml": true,
+    "✏️s/x/Cargo.toml": true,
+    "bun.lock": true,
+    "nx.json": true,
+    ".nxignore": true,
+    "🧰️framework/a/patches/fix.patch": true,
+    "🧰️framework/a/src/index.ts": false,
+    "🧰️framework/a/src/project.json.ts": false,
+    "🧰️framework/a/README.md": false,
+    "🧰️framework/a/notpackage.json": false,
+    "Cargo.lock": false,
+    "🧰️framework/a/src/mypackage.json": false
+  },
+  "rows": {
+    "package.json": "aa",
+    "🧰️framework/a/project.json": "bb",
+    "✏️s/Cargo.toml": "cc",
+    "🧰️framework/a/src/index.ts": "dd",
+    "🧰️framework/a/README.md": "ee"
+  }
+}

@@ -8,6 +8,7 @@ import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/
 import {runNativeCargoTestsV1,runNativeCargoWordsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {join} from "node:path";
+import {admitCargoBoundaryEarlyV1} from "../🚧️boundary/🟦️.ts";
 import {readFileSync} from "node:fs";
 import type {BuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {renderCargoProfileConfigurationV1,type CargoProfilePolicyRequestV1} from "../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
@@ -19,6 +20,7 @@ import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️ty
 export async function runRepositoryCargoCommandV1(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,workspace:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,maximumMilliseconds:number,emit=true,store:"shared"|"isolated"="shared"):Promise<void>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
  const mode=readBuildMode(environment.SEMIO_BUILD_MODE);
+ await admitCargoBoundaryEarlyV1(workspace,args,cwd,{signal:phaseControl.signal,warn:line=>process.stderr.write(line+"\n")});
  await runNativeCargoWordsV1("cargo:command",["cargo","--store="+store,"--configuration="+mode,"--",...args],cwd,{...environment,SEMIO_BUILD_MODE:mode},{signal:phaseControl.signal,stream:emit,maximumMilliseconds});
 }
 
@@ -31,6 +33,7 @@ export async function runRepositoryCargoTests(packages:string[],cwd:string,invoc
   for(const manifest of manifests){const scope=cargoWorkspaceForManifest(repository,manifest).directory;scopes.set(scope,[...(scopes.get(scope)??[]),manifest]);}
   for(const manifests of scopes.values()){
     const manifest=resolve(repository,manifests[0]!),names=rows.filter(row=>manifests.includes(row.manifest)).map(row=>row.name);
+    await admitCargoBoundaryEarlyV1(repository,["test","--manifest-path",manifest,...names.flatMap(name=>["-p",name])],cwd,{signal:phaseControl.signal,warn:line=>process.stderr.write(line+"\n")});
     await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(repository),repository,["test","--manifest-path",manifest,...names.flatMap(name=>["-p",name])],cwd,scriptInvocationEnvironment(invocation,env),createRenewableIssuedResourceControlV1(phaseControl,progressDeadlinePolicyV1("native-child",0,env,{maximumMilliseconds:buildPreparationBudgetMs(env)}),0));
     checkResourceLeaseControl(phaseControl);
     await runNativeCargoTestsV1({manifestPath:manifest,packages:names,cwd,extraArgs,environment:env,signal:invocation.control.signal,remainingMilliseconds:invocation.control.remainingMilliseconds});checkResourceLeaseControl(phaseControl);

@@ -1,0 +1,42 @@
+[
+  {
+    "mode": "ok",
+    "ok": true
+  },
+  {
+    "mode": "root",
+    "ok": false
+  },
+  {
+    "mode": "missing",
+    "ok": false
+  },
+  {
+    "mode": "host",
+    "ok": false
+  },
+  {
+    "mode": "cut",
+    "ok": false
+  },
+  {
+    "mode": "model",
+    "ok": false
+  },
+  {
+    "mode": "tool",
+    "ok": false
+  },
+  {
+    "mode": "unavailable",
+    "ok": false
+  },
+  {
+    "mode": "scope",
+    "ok": false
+  },
+  {
+    "mode": "image",
+    "ok": false
+  }
+]

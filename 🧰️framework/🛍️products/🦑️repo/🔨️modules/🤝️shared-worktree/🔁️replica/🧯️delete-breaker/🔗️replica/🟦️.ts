@@ -1,20 +1,15 @@
-import {appendFile,mkdir,readdir,readFile,rm,stat} from "node:fs/promises";
+import {appendFile,mkdir,readFile,rm,stat} from "node:fs/promises";
 import {join} from "node:path";
 import {parseHlcV1,requireEventV1,type FleetEventV1} from "../../../📒️journal/🟦️.ts";
 import type {HealthFindingV1} from "../../../🛡️resilience/🟦️.ts";
 import {noteOnce,resolved,type ReplicaV1} from "../../🟦️.ts";
-import {confirmDeleteBreakerV1,coverDeletesV1,DELETE_BREAKER_POLICY_V1,DELETE_SHARE_RULE_V1,DELETE_VACANT_RULE_V1,deleteFindingV1,deleteVacantV1,freshDeleteBreakerV1,judgeDeletesV1,takeDeleteConfirmV1,type DeleteBreakerStateV1,type DeleteIntentV1,type DeleteShareRowV1,type DeleteShareV1} from "../🟦️.ts";
-import {appendDeleteDecisionV1,deleteMachineV1,newDeleteBatchIdV1,readDeleteIntentsV1,writeDeleteBatchV1,type DeleteAdmissionV1,type DeleteDecisionKindV1,type DeleteRowV1} from "../🗑️ledger/🟦️.ts";
+import {confirmDeleteBreakerV1,coverDeletesV1,deleteAncestorsV1,DELETE_BREAKER_POLICY_V1,DELETE_SHARE_RULE_V1,DELETE_VACANT_RULE_V1,deleteFindingV1,deleteVacantV1,freshDeleteBreakerV1,judgeDeletesV1,takeDeleteConfirmV1,type DeleteBreakerStateV1,type DeleteIntentV1,type DeleteShareRowV1,type DeleteShareV1} from "../🟦️.ts";
+import {newDeleteBatchIdV1,readDeleteIntentsV1,writeDeleteBatchV1,type DeleteRowV1} from "../🗑️ledger/🟦️.ts";
 
 type Vacant=Readonly<{sinceMs:number;count:number;sample:readonly string[]}>;
 type Holder={readonly publish:DeleteBreakerStateV1;readonly origins:Map<string,DeleteBreakerStateV1>;readonly quarantined:Map<string,number>;readonly loaded:Set<string>;readonly release:Set<string>;readonly rows:Map<string,DeleteShareRowV1[]>;readonly used:Map<string,number>;readonly intents:Map<string,Readonly<{at:number;list:readonly DeleteIntentV1[]}>>;vacant:Vacant|null};
 /** 🧾️ What a published delete batch is audited with: the intent that covered some of it and the agent that declared it. */
-export type DeleteAuditV1=Readonly<{intent?:string;process?:string;note?:string;reason?:DeleteAdmissionV1}>;
-
-/** 🧾️ Appends one decision of the daemon to its audit log; a log that cannot be written never stops a publish. */
-async function decide(replica:ReplicaV1,kind:DeleteDecisionKindV1,origin:string,count:number,reason:string,sample:readonly string[]):Promise<void>{
- await appendDeleteDecisionV1(replica.paths.directory,{version:1,wallMs:replica.settings.now(),kind,origin,machine:deleteMachineV1(),pid:process.pid,count,reason,sample:sample.slice(0,policy.sampleLimit)}).catch(()=>{});
-}
+export type DeleteAuditV1=Readonly<{intent?:string;process?:string}>;
 
 const holders=new WeakMap<ReplicaV1,Holder>(),policy=DELETE_BREAKER_POLICY_V1;
 
@@ -27,7 +22,17 @@ function holderOf(replica:ReplicaV1):Holder{
 const intentCacheMilliseconds=1000;
 
 function trackedOf(replica:ReplicaV1):(prefix:string)=>number{
- return prefix=>replica.folds.below(prefix);
+ let counts:Map<string,number>|undefined;
+ return prefix=>{
+  if(counts===undefined){
+   counts=new Map();
+   for(const id of replica.files.ids()){
+    if(replica.files.operationAt(id)==="delete")continue;
+    for(const dir of deleteAncestorsV1(replica.book.name(id),DELETE_SHARE_RULE_V1.depth))counts.set(dir,(counts.get(dir)??0)+1);
+   }
+  }
+  return counts.get(prefix)??0;
+ };
 }
 
 function shareOf(replica:ReplicaV1,key:string):DeleteShareV1{
@@ -79,7 +84,6 @@ export async function liftPublishPauseV1(replica:ReplicaV1):Promise<boolean>{
  const taken=await takeDeleteConfirmV1(replica.paths.directory,confirm=>confirm.scope==="publish"&&confirm.decision==="confirm");
  if(taken===undefined)return false;
  confirmDeleteBreakerV1(held.publish,taken.count);
- await decide(replica,"confirmed",replica.settings.originId,taken.count,"operator",[]);
  resolved(replica,"blocked:delete-breaker");
  return true;
 }
@@ -90,28 +94,22 @@ export async function admitOwnDeletesV1(replica:ReplicaV1,deletions:string[]):Pr
  const held=holderOf(replica);
  if(deletions.length===0){held.vacant=null;resolved(replica,"blocked:delete-vacant");return {};}
  const now=replica.settings.now(),rootPresent=await stat(replica.settings.worktree).then(info=>info.isDirectory(),()=>false);
- const rootEmpty=rootPresent&&(await readdir(replica.settings.worktree).catch(()=>[""])).every(name=>DELETE_VACANT_RULE_V1.daemonEntries.includes(name));
- const tracked=rootPresent&&(rootEmpty||deletions.length>=Math.floor(DELETE_VACANT_RULE_V1.minimumTracked*(1-DELETE_VACANT_RULE_V1.survivorBasisPoints/10000)))?liveCount(replica):0;
- if(deleteVacantV1({rootPresent,rootEmpty,tracked,deleting:deletions.length})){
-  const fresh=held.vacant===null;
+ const tracked=rootPresent&&deletions.length>=Math.floor(DELETE_VACANT_RULE_V1.minimumTracked*(1-DELETE_VACANT_RULE_V1.survivorBasisPoints/10000))?liveCount(replica):0;
+ if(deleteVacantV1({rootPresent,tracked,deleting:deletions.length})){
   held.vacant={sinceMs:held.vacant?.sinceMs??now,count:deletions.length,sample:deletions.slice(0,policy.sampleLimit)};
   deletions.length=0;
-  if(fresh)await decide(replica,"vacant",replica.settings.originId,held.vacant.count,"vacant",held.vacant.sample);
   noteOnce(replica,"blocked:delete-vacant",{event:"blocked",reason:"worktree-vacant",count:held.vacant.count});
   return {};
  }
  held.vacant=null;resolved(replica,"blocked:delete-vacant");
- const before=new Map(held.used),intents=await intentsOf(replica,replica.settings.originId,now),cover=coverDeletesV1(intents,replica.settings.originId,now,deletions,held.used);
- const used=[...held.used].find(([id,count])=>count>(before.get(id)??0))?.[0],intent=used===undefined?undefined:intents.find(row=>row.id===used);
- const audit=(reason:DeleteAdmissionV1):DeleteAuditV1=>({reason,...used===undefined?{}:{intent:used},...intent?.agent===undefined?{}:{process:intent.agent},...intent===undefined?{}:{note:intent.reason}});
- if(cover.uncovered.length===0)return audit("intent");
- const allowed=held.publish.allowance>0,wasLatched=held.publish.latched!==null;
+ const before=new Map(held.used),cover=coverDeletesV1(await intentsOf(replica,replica.settings.originId,now),replica.settings.originId,now,deletions,held.used);
+ const used=[...held.used].find(([id,count])=>count>(before.get(id)??0))?.[0],intent=used===undefined?undefined:(await intentsOf(replica,replica.settings.originId,now)).find(row=>row.id===used),audit:DeleteAuditV1={...used===undefined?{}:{intent:used},...intent?.agent===undefined?{}:{process:intent.agent}};
+ if(cover.uncovered.length===0)return audit;
  const verdict=judgeDeletesV1(policy,held.publish,cover.uncovered.map(path=>({ms:now,path})),shareOf(replica,"publish"));
- if(verdict.admit)return audit(used!==undefined?"intent":allowed?"confirmed":"within-limits");
+ if(verdict.admit)return audit;
  deletions.splice(0,deletions.length,...cover.covered);
- if(!wasLatched)await decide(replica,"paused",replica.settings.originId,verdict.count,verdict.reason,verdict.sample);
  noteOnce(replica,"blocked:delete-breaker",{event:"blocked",reason:`mass-delete-${verdict.reason}`,count:verdict.count});
- return audit("intent");
+ return audit;
 }
 
 /** 🧾️ Publishes the audit record of the delete batch in the store before its events are appended: origin, time, count, process or intent when known, a sample of the paths and one row per path with the blob that the 24 h trash keeps. */
@@ -120,7 +118,7 @@ export async function recordDeleteBatchV1(replica:ReplicaV1,deletions:readonly s
   const entry=replica.files.get(path),kind=deleteKindV1(entry) as Readonly<{kind?:"file"|"link";executable?:boolean;target?:string}>;
   return {path,base:entry?.operation==="put"?entry.sha256!:null,kind:kind.kind??"none",...kind.kind==="file"?{executable:kind.executable===true}:{},...kind.kind==="link"?{target:kind.target!}:{}};
  });
- await writeDeleteBatchV1(replica.settings.storeRoot,{version:1,id,origin:replica.settings.originId,machine:deleteMachineV1(),pid:process.pid,reason:audit.reason??"within-limits",wallMs,count:deletions.length,sample:deletions.slice(0,policy.sampleLimit),...audit.note===undefined?{}:{note:audit.note.slice(0,256)},...audit.process===undefined?{}:{process:audit.process},...audit.intent===undefined?{}:{intent:audit.intent}},rows);
+ await writeDeleteBatchV1(replica.settings.storeRoot,{version:1,id,origin:replica.settings.originId,wallMs,count:deletions.length,sample:deletions.slice(0,policy.sampleLimit),...audit.process===undefined?{}:{process:audit.process},...audit.intent===undefined?{}:{intent:audit.intent}},rows);
  return id;
 }
 
@@ -157,7 +155,6 @@ export async function quarantineIncomingV1(replica:ReplicaV1,origin:string,event
  await mkdir(join(replica.paths.directory,"quarantine"),{recursive:true});
  await appendFile(file,deletes.map(event=>`${JSON.stringify(event)}\n`).join(""));
  held.quarantined.set(origin,(held.quarantined.get(origin)??0)+deletes.length);
- await decide(replica,"quarantined",origin,deletes.length,verdict.reason,verdict.sample);
  noteOnce(replica,`blocked:delete-breaker:${origin}`,{event:"blocked",origin,reason:`mass-delete-${verdict.reason}`,count:held.quarantined.get(origin)});
  return events.filter(event=>!kept.has(event));
 }
@@ -169,7 +166,6 @@ export async function settleQuarantineV1(replica:ReplicaV1,ingest:(origin:string
   const file=quarantinePathV1(replica,origin),events:FleetEventV1[]=[];
   for(const line of (await readFile(file,"utf8").catch(()=>"")).split("\n")){if(line==="")continue;try{events.push(requireEventV1(JSON.parse(line)));}catch{}}
   ingest(origin,events);
-  await decide(replica,"released",origin,events.length,"auto-release",[]);
   await rm(file,{force:true});
   return true;
  }
@@ -186,7 +182,6 @@ export async function settleQuarantineV1(replica:ReplicaV1,ingest:(origin:string
   confirmDeleteBreakerV1(state,taken.count);
  }else confirmDeleteBreakerV1(state,0);
  await rm(file,{force:true});
- await decide(replica,taken.decision=="confirm"?"confirmed":"discarded",origin,holderOf(replica).quarantined.get(origin)??0,"operator",[]);
  holderOf(replica).quarantined.delete(origin);
  resolved(replica,`blocked:delete-breaker:${origin}`);
  return true;

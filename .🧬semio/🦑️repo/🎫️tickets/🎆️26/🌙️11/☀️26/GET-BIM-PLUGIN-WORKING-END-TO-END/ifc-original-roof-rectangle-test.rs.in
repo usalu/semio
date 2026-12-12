@@ -1,0 +1,86 @@
+
+#[semio_framework_async_macros::async_test]
+async fn issued_house_gable_rectangle_is_validated_or_refused_and_retires() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{SnapshotRead, SnapshotReadRegistryAliasRetirement, snapshot_registry_alias_demands, snapshot_registry_alias_close_step}};
+    use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::roofs::OriginalRoofRectangle;
+    use std::sync::Arc;
+    let source = include_str!("../../../../../../🖼️assets/🏡️house/📸️snapshot.json");
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let grant = RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..stock };
+    for (curved, cancel) in [(false, false), (true, false), (false, true)] {
+        let mut model: ModelSnapshot = semio_framework_pack_json::from_json_str(source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("shipped House snapshot");
+        if curved { model.roofs.get_mut("rf-main").expect("main roof").footprint[0].bulge = 0.1; }
+        let snapshot = Arc::new(model);
+        let ordinal = snapshot.roofs.iter().enumerate().find(|(_, (id, _))| id.as_str() == "rf-main").expect("main roof ordinal").0;
+        let registry = SnapshotReadRegistryHandle::new();
+        assert!(registry.publish_authority(1, [7; 32]));
+        let read = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("issued source")));
+        let other = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("second issued read")));
+        let identities = [read.lease_identity().expect("lease"), other.lease_identity().expect("other lease")];
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(111), Generation(1), stock, || Some(1), 1000, 1 << 24);
+        let mut owner = OriginalRoofRectangle::default();
+        let denied = RetainedCloneGrant { maximum_items: 0, ..grant };
+        assert!(!caller.turn(denied, |cx| Ok(owner.step(&read, [7; 32], ordinal, cx))).expect("denied turn").expect("denied source"));
+        assert!(owner.terminal_is_empty());
+        let mut complete = false;
+        let mut cancelled = false;
+        for turn in 0..10_000 {
+            if cancel && turn == 7 { caller.cancel().cancel().await; }
+            match caller.turn(grant, |cx| Ok(owner.step(&read, [7; 32], ordinal, cx))).expect("roof turn") {
+                Ok(true) => { complete = true; break; }
+                Ok(false) => {}
+                Err(semio_os_kernel::InferenceWorkFailure::Driver(semio_os_kernel::InferenceError::Cancelled)) if cancel => { cancelled = true; break; }
+                Err(error) => panic!("issued roof rectangle: {error:?}"),
+            }
+        }
+        assert_eq!((complete, cancelled), (!cancel, cancel));
+        if complete {
+            let result = owner.get(&read, ordinal).expect("published rectangle outcome");
+            assert!(owner.get(&other, ordinal).is_none());
+            if curved { assert!(result.is_none()); }
+            else {
+                let rect = result.expect("shipped House rectangle");
+                assert_eq!(rect.points, [[0.0, 0.0], [10.0, 0.0], [10.0, 8.0], [0.0, 8.0]]);
+                assert_eq!((rect.overhang, rect.pitch, rect.ridge_direction, rect.base_offset), (0.5, 0.6109, 0.0, 0.9));
+            }
+            assert!(caller.turn(grant, |cx| Ok(owner.step(&other, [7; 32], ordinal, cx))).expect("different lease").is_err());
+            assert!(caller.turn(grant, |cx| Ok(owner.step(&read, [8; 32], ordinal, cx))).expect("different revision").is_err());
+        } else { assert!(owner.get(&read, ordinal).is_none()); }
+        for _ in 0..(1 << 18) {
+            if owner.terminal_is_empty() { break; }
+            caller.retirement_turn(grant, |cx| Ok(owner.close_step(cx))).expect("roof close turn").expect("roof close");
+        }
+        assert!(owner.terminal_is_empty());
+        for read in [read, other] {
+            let mut retained = ControlledRetirement::retain(read);
+            while !retained.terminal_is_empty() {
+                caller.retirement_turn(grant, |cx| {
+                    let bytes = cx.retained_grant().maximum_copy_bytes;
+                    let demand = retained.selected_demand(bytes)?;
+                    semio_framework_job::close_original_effect_step(cx, demand, |effect| retained.step(bytes, effect))
+                }).expect("read retirement");
+            }
+        }
+        for (_, index, generation) in identities {
+            if registry.contains(index, generation) {
+                caller.turn(stock, |cx| {
+                    drop(registry.try_take(index, generation)?);
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Arc<dyn std::any::Any + Send + Sync>>(), ..Default::default() })?;
+                    cx.consume_fuel(1);
+                    Ok(())
+                }).expect("issuer takes read");
+            }
+        }
+        assert!(registry.terminal_is_empty());
+        let mut issuer = Some(SnapshotReadRegistryAliasRetirement::new(registry));
+        while issuer.is_some() {
+            caller.retirement_turn(stock, |cx| {
+                let demand = snapshot_registry_alias_demands(&issuer)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| snapshot_registry_alias_close_step(&mut issuer, effect))
+            }).expect("issuer retirement");
+        }
+        caller.retire(stock);
+    }
+}

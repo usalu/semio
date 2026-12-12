@@ -1,6 +1,7 @@
 //! 📡️ (`🕹️interaction/🧭️gumball`): one dispatch without a `phase` is ONE tool transaction; a host streaming a gesture
 //! 🧭️ Fem3d transform gumball commands — translate, rotate and scale the selection through the gumball TOOL
-//! (the fem3d selection record asks `World3dHost` for `gumballLiveDispatch`) sends `phase: "stream"` ticks that
+//! (the fem3d selection record keeps `gumballLiveDispatch` off: the host previews the drag itself and the release is ONE
+//! one-shot dispatch; a host that streams a gesture sends `phase: "stream"` ticks that
 //! accumulate in the window's ONE open transaction (previewed by both windows — the results window re-solves the
 //! moved structure while the drag goes on — never history) until `phase: "commit"` commits the net `move-selection`
 //! leaf as one edit or `phase: "abort"` (with a `reason`) drops it with zero trace — plus the per-window handle flags

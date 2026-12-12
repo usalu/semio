@@ -1,0 +1,21 @@
+[
+  {
+    "platform": "linux",
+    "expected": [
+      "losetup --associated",
+      "losetup --find",
+      "mount -o",
+      "findmnt --source",
+      "umount /cache/m",
+      "losetup --detach"
+    ]
+  },
+  {
+    "platform": "windows",
+    "expected": [
+      "powershell (Get-VHD",
+      "powershell Mount-VHD",
+      "powershell Dismount-VHD"
+    ]
+  }
+]

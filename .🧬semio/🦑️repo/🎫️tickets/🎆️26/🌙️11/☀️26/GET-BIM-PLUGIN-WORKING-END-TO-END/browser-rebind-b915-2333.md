@@ -1,0 +1,5 @@
+# Current browser guard rebind
+
+Four frontend verifier and projection constants were rebound under exact preimage checks in `20261210T233246509Z-32299-8hplwo`, preserving the existing 5f47 hold `20261210T231855496Z-93650-rzuuld`. The no-launch preflight `20261210T233257073Z-32402-1mdpey` verified live held source PID 93657, current b915 generation, source 15c6, binary SHA-256 `643f307475a83b07d857337a29f93a27132bbe2dcbd6da6dfcdcc5adbb648e99`, and actual workspace projection child 31750. All 29 existing launch pins matched and the launch marker was absent (`20261210T233302969Z-32464-mhujnc`).
+
+The preflight returned exit 3 because its advisory blocker list matches the label `root:dev mcp stdio`; this is not an assertion that that service is a publisher. Fresh independent bounded `20261210T233315570Z-32571-wzi7cy` found that single 320 MiB grant, zero waiters, no named publisher or acceptance process hits, 927 MiB ordinary headroom, 1460 MiB reachable and disk level OK. No publisher request or browser was launched. The guard still requires real ordinary admission and fresh post-admission checks; these observations do not guarantee later resources.

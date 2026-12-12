@@ -1,10 +1,3 @@
-import { type InsertCase, parseInsertCase } from "./➕️insert-case/🧬️schema/🟦️.ts";
-import { type RemoveCase, parseRemoveCase } from "./➖️remove-case/🧬️schema/🟦️.ts";
-import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
-import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
-import { type ChangeCaseEntryId, parseChangeCaseEntryId } from "./📇️change-case-entry-id/🧬️schema/🟦️.ts";
-import { type ChangeCaseNumber, parseChangeCaseNumber } from "./🔢️change-case-number/🧬️schema/🟦️.ts";
-import { type ChangeCaseText, parseChangeCaseText } from "./🔤️change-case-text/🧬️schema/🟦️.ts";
 /** 🧺️ `En1993Mutation` wire twin: the mutation aggregate, branch for branch as `./🔣️.json` spells it, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
@@ -705,13 +698,6 @@ import { type ChangePileShearArea, parseChangePileShearArea } from "./🪵️cha
 import { type ChangePileWallThickness, parseChangePileWallThickness } from "./🪵️change-pile-wall-thickness/🧬️schema/🟦️.ts";
 
 export type En1993Mutation =
-  | { InsertCase: InsertCase }
-  | { RemoveCase: RemoveCase }
-  | { ChangeCaseNumber: ChangeCaseNumber }
-  | { ChangeCaseText: ChangeCaseText }
-  | { ChangeCaseLabelEn: ChangeCaseLabelEn }
-  | { ChangeCaseLabelDe: ChangeCaseLabelDe }
-  | { ChangeCaseEntryId: ChangeCaseEntryId }
   | { ChangeAnnex: ChangeAnnex }
   | { ChangeReliabilityClass: ChangeReliabilityClass }
   | { InsertMaterial: InsertMaterial }
@@ -1408,13 +1394,6 @@ export type En1993Mutation =
   | { RemoveMaterialDuctility: RemoveMaterialDuctility };
 
 export const parseEn1993Mutation: NormWireReader<En1993Mutation> = normWireExternal<En1993Mutation>({
-  InsertCase: parseInsertCase,
-  RemoveCase: parseRemoveCase,
-  ChangeCaseNumber: parseChangeCaseNumber,
-  ChangeCaseText: parseChangeCaseText,
-  ChangeCaseLabelEn: parseChangeCaseLabelEn,
-  ChangeCaseLabelDe: parseChangeCaseLabelDe,
-  ChangeCaseEntryId: parseChangeCaseEntryId,
   ChangeAnnex: parseChangeAnnex,
   ChangeReliabilityClass: parseChangeReliabilityClass,
   InsertMaterial: parseInsertMaterial,

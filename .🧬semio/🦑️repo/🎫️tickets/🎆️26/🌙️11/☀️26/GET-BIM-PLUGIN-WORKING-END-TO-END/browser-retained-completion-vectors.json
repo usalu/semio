@@ -1,0 +1,23 @@
+[
+  {
+    "mode": "ok",
+    "ok": true
+  },
+  {
+    "mode": "model",
+    "ok": false
+  },
+  {
+    "mode": "browser",
+    "ok": false
+  },
+  {
+    "mode": "receipt",
+    "ok": false
+  },
+  {
+    "mode": "expired",
+    "ok": false
+  }
+]
+

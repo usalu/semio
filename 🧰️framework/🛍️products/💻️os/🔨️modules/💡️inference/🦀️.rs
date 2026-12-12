@@ -59,12 +59,6 @@ pub use original_values::InferenceValues;
 
 //#endregion 🔖️Cursor
 
-#[cfg(test)]
-//#region 🧪️Tests
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests
-
 #[path="🎟️source/🦀️.rs"]
 mod original_read;
 pub use original_read::{OriginalInferenceSource,OriginalInferenceSourceKind};

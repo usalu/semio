@@ -1,9 +1,9 @@
 //! 🧱️ Local Body clauses borrow authenticated request, population and request-index views for one funded turn.
 use super::*;
 use super::helpers::*;
-use super::super::population::{IfcMvdPopulationLookup, IfcMvdPopulationPin, IfcMvdPopulationRequestPin, IfcMvdPopulationRequestView, IfcMvdPopulationStatus, IfcMvdPopulationView};
-use super::super::preparation::{IfcMvdRequestIndexPin, IfcMvdRequestIndexView};
-use super::super::source_index::IdMatch;
+use super::population::{IfcMvdPopulationLookup, IfcMvdPopulationPin, IfcMvdPopulationRequestPin, IfcMvdPopulationRequestView, IfcMvdPopulationStatus, IfcMvdPopulationView};
+use super::preparation::{IfcMvdRequestIndexPin, IfcMvdRequestIndexView};
+use super::source_index::IdMatch;
 use semio_s_artifact_stdio_ifc4x3_express::metadata;
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct ClauseState {

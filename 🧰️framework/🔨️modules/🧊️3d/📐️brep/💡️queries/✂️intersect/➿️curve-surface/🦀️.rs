@@ -461,8 +461,6 @@ fn push_unique(hits: &mut Vec<CurveSurfaceHit>, hit: CurveSurfaceHit, tol: f64) 
 
 // #region 🔖️Tests
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 
 // #endregion 🔖️Tests

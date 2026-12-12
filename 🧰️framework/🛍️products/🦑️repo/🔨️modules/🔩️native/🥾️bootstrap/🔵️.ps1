@@ -441,50 +441,23 @@ function Ensure-Rustup {
     Invoke-WithRustupInstallLock -repoRoot $repoRoot -Action { param($held) Ensure-RustupUnderLock -Lock $held -repoRoot $repoRoot }
 }
 
-function Get-RustupBinaryHolders {
-    param([string]$Directory)
-    $prefix = [IO.Path]::GetFullPath($Directory).TrimEnd('\') + '\'
-    $holders = [Collections.Generic.List[string]]::new()
-    foreach ($process in Get-Process -ErrorAction SilentlyContinue) {
-        if ($process.Id -eq $PID) { continue }
-        $path = $null
-        try { $path = $process.Path } catch { $path = $null }
-        if ($path -and $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { $holders.Add("$($process.ProcessName) (pid $($process.Id))") }
-    }
-    return ,$holders.ToArray()
-}
-
 function Ensure-RustupUnderLock {
     param([IO.FileStream]$Lock, [string]$repoRoot)
     $existing = Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")
     $rustup = $null
     try { $rustup = Get-PinnedAsset -Tool "rustup" } catch { if (-not $existing) { throw } }
-    $working = $false
     if ($existing) {
         if ($null -eq $rustup) { return }
         $found = ""
         try { $found = ((& $existing --version 2>&1 | Select-Object -First 1) -replace '^rustup (\d+(?:\.\d+)*).*$', '$1') } catch { $found = "" }
         if ($found -eq $rustup.version) { return }
-        $working = [Regex]::IsMatch($found, '\A\d+(?:\.\d+)*\z')
-        if ($working) {
-            $holders = @(Get-RustupBinaryHolders -Directory (Split-Path -Parent $existing))
-            if ($holders.Count -gt 0) {
-                Write-Step "Keeping rustup $found instead of replacing it with $($rustup.version): $($holders -join ', ') still run from $(Split-Path -Parent $existing) and lock rustup.exe. / rustup $found bleibt bestehen statt durch $($rustup.version) ersetzt zu werden: $($holders -join ', ') laufen noch aus $(Split-Path -Parent $existing) und sperren rustup.exe."
-                return
-            }
-        }
     }
     $scratch = New-ScratchDirectory
     try {
         $installer = Join-Path $scratch "rustup-init.exe"
         Save-VerifiedDownload -Url $rustup.url -Sha256 $rustup.sha256 -Destination $installer
         Write-Step "Installing rustup $($rustup.version)..."
-        try {
-            Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $installer -repoRoot $repoRoot -Bootstrap
-        } catch {
-            if (-not $working) { throw }
-            Write-Step "Keeping the working rustup $found because replacing it with $($rustup.version) failed: $($_.Exception.Message) / Das funktionierende rustup $found bleibt bestehen, weil der Ersatz durch $($rustup.version) fehlschlug: $($_.Exception.Message)"
-        }
+        Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $installer -repoRoot $repoRoot -Bootstrap
     } finally {
         Remove-ScratchDirectory -Path $scratch
     }
@@ -1001,6 +974,12 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     } else {
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("dependencies", "sync", "--all") -WorkingDirectory $repoRoot
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "workspace:setup") -WorkingDirectory $repoRoot
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $repoRoot ".cache/rustc-gate") | Out-Null
+        Invoke-RepoCommand -FilePath "rustc" -ArgumentList @("--edition", "2024", "-O", "--crate-name", "rustc_gate", "-o", ".cache/rustc-gate/rustc-gate.exe", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs") -WorkingDirectory $repoRoot
+    } catch {
+        Write-Step "The rustc admission gate did not compile; plain cargo commands fail until: bun <repo>/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts"
+    }
     try {
         Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "@semio-tech/repo-developer-tools:setup-debugger") -WorkingDirectory $repoRoot
     } catch {

@@ -8,6 +8,7 @@ import {lanePathsV1} from "../../../🧵️lane/🟦️.ts";
 import {collectRustImageV1} from "../../♻️auto-reclaim/🟦️.ts";
 import {UNIT_POLICY_V1 as policy,unitProfilesV1} from "../../🧱️units/🟦️.ts";
 import {activeCompilerProfilesV1,compilerActiveAboveV1,compilerActiveInLaneV1,compilersActiveV1} from "../🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const hour=3600000,checkout=resolve(import.meta.dir).split(sep+"🧰️framework")[0]!,posix=["darwin","linux"].includes(process.platform);
@@ -34,7 +35,7 @@ const temporary=(store:string,lane:string,hours:number):string=>{
 };
 async function holdNative(store:string,lane:string):Promise<()=>Promise<void>>{
  const profile=unitProfilesV1(store).find(row=>relative(store,row.profileDirectory).split(sep).join("/")===`u/l/${lane}/b/debug`)!;
- const lock=join(profile.profileDirectory,policy.compilerLocks[0]!),child=Bun.spawn(["python3","-I","-c","import fcntl,sys,time;f=open(sys.argv[1],'a');fcntl.flock(f,fcntl.LOCK_SH);print('locked',flush=True);time.sleep(120)",lock],{stdout:"pipe"});
+ const lock=join(profile.profileDirectory,policy.compilerLocks[0]!),child=Bun.spawn([requireTestToolV1("python"),"-I","-c","import fcntl,sys,time;f=open(sys.argv[1],'a');fcntl.flock(f,fcntl.LOCK_SH);print('locked',flush=True);time.sleep(120)",lock],{stdout:"pipe"});
  await child.stdout.getReader().read();return async()=>{child.kill();await child.exited;};
 }
 const collect=(store:string)=>collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:10**12,quotaBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:0}),control:()=>({}),write:()=>{}});

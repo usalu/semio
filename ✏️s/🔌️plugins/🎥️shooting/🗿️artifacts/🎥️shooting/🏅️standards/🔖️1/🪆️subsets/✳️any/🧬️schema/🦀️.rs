@@ -145,7 +145,6 @@ use protocol::Patchable;
 /// 🎯️ An explicitly assigned optional value: wraps the value so assigning `None` stays distinct from leaving the field untouched on the wire (a bare nested `Option` collapses both to `null`).
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase")]
 pub struct ShootingAssigned<T> {
     pub value: T,
@@ -167,8 +166,6 @@ impl<T> ShootingAssigned<T> {
 
 /// 🩹 Sparse asset field patch; `orientation`/`scale` are assignable so an absent optional value is restorable.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase", default)]
 pub struct ShootingAssetPatch {
     pub name: Option<String>,
@@ -205,47 +202,32 @@ impl Patchable<ShootingAssetPatch> for ShootingAsset {
 /// ✒️ Independent edits to the controls of one drawing shot.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(test, serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
 pub struct ShootingDrawingPatch {
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub background: Option<bool>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub fill_color: Option<ShootingAssigned<Option<String>>>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub fill_opacity: Option<f64>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub visible_lines: Option<bool>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_lines: Option<bool>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub visible_color: Option<String>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_color: Option<String>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub visible_width: Option<f64>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_width: Option<f64>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub line_easing: Option<f64>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub merge_lines: Option<bool>,
-    #[cfg_attr(test, serde(skip_serializing_if = "is_false"))]
     #[value(skip_serializing_if = "is_false")]
     pub restore_absent: bool,
 }
@@ -319,8 +301,6 @@ impl ShootingDrawingPatch {
 
 /// 🩹 Sparse shot field patch.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase", default)]
 pub struct ShootingShotPatch {
     pub label: Option<String>,
@@ -330,10 +310,8 @@ pub struct ShootingShotPatch {
     pub shape: Option<String>,
     pub background: Option<ShootingAssigned<Option<String>>>,
     pub camera_id: Option<ShootingAssigned<Option<String>>>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub drawing: Option<ShootingDrawingPatch>,
-    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
     #[value(skip_serializing_if = "Option::is_none")]
     pub auto_fit: Option<ShootingAssigned<Option<bool>>>,
 }
@@ -372,8 +350,6 @@ impl Patchable<ShootingShotPatch> for ShootingShot {
 
 /// 🩹 Sparse saved-camera field patch.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase", default)]
 pub struct ShootingSavedCameraPatch {
     pub label: Option<String>,
@@ -393,8 +369,6 @@ impl Patchable<ShootingSavedCameraPatch> for ShootingSavedCamera {
 
 /// 🩹 Sparse scene-lighting patch: one optional field per scene scalar, so a scene kind names only the value it owns.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase", default)]
 pub struct ShootingScenePatch {
     pub background: Option<String>,

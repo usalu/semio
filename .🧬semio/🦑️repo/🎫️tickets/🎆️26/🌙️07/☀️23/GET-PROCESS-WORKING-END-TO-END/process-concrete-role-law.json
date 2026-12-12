@@ -1,0 +1,40 @@
+[
+  {
+    "name": "confirm the mounted Demo document",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>h.ready(),180000,'mounted editor');await h.openActionsPane();return JSON.stringify(await h.stepsNow(s=>s.n===4,30000,'four Demo steps'))})()"
+  },
+  {
+    "name": "open the example picker",
+    "js": "'open'",
+    "pointer": "JSON.stringify((()=>{const r=document.querySelector('[role=combobox]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())"
+  },
+  {
+    "name": "select Concrete Forest",
+    "js": "'select'",
+    "pointer": "JSON.stringify((()=>{const r=[...document.querySelectorAll('[role=option]')].find(o=>o.innerText.trim()==='Concrete Forest').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())"
+  },
+  {
+    "name": "require the actual seven-step Concrete Forest document",
+    "js": "(async()=>{const h=window.__h;const state=await h.stepsNow(s=>s.n===7&&Number.isFinite(s.vol),240000,'actual Concrete Forest preview');h.ok(document.querySelector('[role=combobox]').innerText.trim()==='Concrete Forest','Concrete Forest selection');return JSON.stringify(state)})()",
+    "capture": true,
+    "minCanvasPixels": 200
+  },
+  {
+    "name": "mount Viewer for the loaded document",
+    "js": "(async()=>{[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Viewer')).click();return 'Viewer'})()",
+    "until": "String(!document.querySelector('[role=combobox]')&&!!document.querySelector('canvas'))",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "return to Editor",
+    "js": "(async()=>{[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Editor')).click();return 'Editor'})()",
+    "until": "String(!!document.querySelector('[role=combobox]')&&!!document.querySelector('canvas'))",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "require Concrete Forest data after role handoff",
+    "js": "(async()=>{const h=window.__h;await h.openActionsPane();const state=await h.stepsNow(s=>s.n===7&&Number.isFinite(s.vol),120000,'Concrete Forest steps after role handoff');h.ok(document.querySelector('[role=combobox]').innerText.trim()==='Concrete Forest','retained Concrete Forest selection');return JSON.stringify(state)})()",
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

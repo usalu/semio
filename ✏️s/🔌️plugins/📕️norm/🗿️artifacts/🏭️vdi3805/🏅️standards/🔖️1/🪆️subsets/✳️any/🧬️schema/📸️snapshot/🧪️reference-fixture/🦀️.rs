@@ -1,6 +1,6 @@
 //! 🧪️ Reference fixture of the VDI 3805 snapshot: the reference snapshot and the conforming valve dataset. See [`super`].
 
-use super::catalog_model::{record_700_projects_title, sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
+use super::catalog_model::{sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
 use super::limits_and_code_tables::SecurityLimits;
 use super::localized_text_and_units::{bilingual, VdiQuantityKind, VdiUnit};
 use super::product_identity_and_links::{AccessoryLink, CompositionLink, ExtensionBag, ManufacturerFile, ProductIdentity};
@@ -274,17 +274,7 @@ fn generic_product(article: &str, sheet: u16, group: &str, title_de: &str, title
         NativeRecord { family: RecordFamilyId(RecordFamilyId::R210.to_string()), fields, extensions: ExtensionBag::default() },
         NativeRecord {
             family: RecordFamilyId(RecordFamilyId::R700.to_string()),
-            fields: if sheet == 26 {
-                let mut fields = vec![String::new(); 26];
-                fields[0] = "700".into();
-                fields[1] = "1".into();
-                fields[25] = "10".into();
-                fields
-            } else if record_700_projects_title(SheetId(sheet)) {
-                vec!["700".into(), "de".into(), title_de.into(), "en".into(), title_en.into()]
-            } else {
-                vec!["700".into(), "1".into()]
-            },
+            fields: vec!["700".into(), "de".into(), title_de.into(), "en".into(), title_en.into()],
             extensions: ExtensionBag::default(),
         },
     ];

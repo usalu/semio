@@ -53,3 +53,4 @@
 - 12/11 06:42: flight 27 landed 581bc17b2728; native quarantine --release not visible in --help.
 - 12/11 07:18: flight 28 landed fa8373cfa9ad, --release present; directed restart seq 8 stopped the daemon but the boot loop cannot start it (consent); daemon down, reported.
 - 12/11 08:03: flight 29 landed 4e2fcb6e7cdb; directed restart seq 10 restarted, daemon back.
+- IN2 flight 30-32 (12/11 09:59): landed c55bb2946818 then f8b89ec0b6f3, restart seq 12 ok (pid 63443).

@@ -2,8 +2,8 @@
   "base": {
     "maximumBytes": 206158430208,
     "maximumControlBytes": 8388608,
-    "partitionBytes": 182067396608,
-    "headroomBytes": 24082644992,
+    "partitionBytes": 184215928832,
+    "headroomBytes": 21934112768,
     "rust.directory": ".cache/b/r",
     "rust.capacityBytes": 103080263680,
     "rust.maximumLogicalBytes": 103079215104,
@@ -51,7 +51,13 @@
     "leases.maximumLogicalBytes": 62914560,
     "leases.maximumArtifactBytes": 66060288,
     "leases.filesystemBytes": 66060288,
-    "leases.usableBytes": 63140000
+    "leases.usableBytes": 63140000,
+    "state.directory": ".cache/b/s",
+    "state.capacityBytes": 2148532224,
+    "state.maximumLogicalBytes": 2147483648,
+    "state.maximumArtifactBytes": 1071644672,
+    "state.filesystemBytes": 2147483648,
+    "state.usableBytes": 2136473600
   },
   "cases": [
     {
@@ -92,8 +98,8 @@
       "accepted": true,
       "expectedChanges": {
         "maximumBytes": 274877906944,
-        "partitionBytes": 211058425856,
-        "headroomBytes": 63811092480,
+        "partitionBytes": 213206958080,
+        "headroomBytes": 61662560256,
         "graph.capacityBytes": 35433480192,
         "graph.maximumArtifactBytes": 35432431616,
         "graph.filesystemBytes": 35432431616,
@@ -260,12 +266,12 @@
       "set": [
         [
           "maximumBytes",
-          182075785216
+          184224317440
         ]
       ],
       "accepted": true,
       "expectedChanges": {
-        "maximumBytes": 182075785216,
+        "maximumBytes": 184224317440,
         "headroomBytes": 0
       }
     },
@@ -281,7 +287,7 @@
       "accepted": true,
       "expectedChanges": {
         "maximumBytes": 274877906944,
-        "headroomBytes": 92802121728
+        "headroomBytes": 90653589504
       }
     },
     {

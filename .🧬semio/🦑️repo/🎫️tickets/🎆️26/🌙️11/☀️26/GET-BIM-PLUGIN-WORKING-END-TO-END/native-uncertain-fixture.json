@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "native-null",
+      "revision": 1,
+      "observed": null,
+      "uncertain": false,
+      "sidecar": true,
+      "expectUncertain": true,
+      "expectSidecar": false
+    },
+    {
+      "id": "native-observed",
+      "revision": 1,
+      "observed": 400,
+      "uncertain": false,
+      "sidecar": true,
+      "expectUncertain": false,
+      "expectSidecar": false
+    },
+    {
+      "id": "ts-good",
+      "revision": null,
+      "observed": 400,
+      "uncertain": false,
+      "sidecar": true,
+      "expectUncertain": false,
+      "expectSidecar": true
+    },
+    {
+      "id": "uncertain",
+      "revision": null,
+      "observed": null,
+      "uncertain": true,
+      "sidecar": true,
+      "expectUncertain": true,
+      "expectSidecar": false
+    },
+    {
+      "id": "ts-absent",
+      "revision": null,
+      "observed": null,
+      "uncertain": false,
+      "sidecar": false,
+      "expectUncertain": false,
+      "expectSidecar": false
+    }
+  ]
+}

@@ -11,7 +11,6 @@ import {
   type Effect,
   normalizeAppLabelsOverlay,
   panelTabKindId,
-  pendingWindowUiNode,
   type PluginAppLabelsOverlay,
   type PluginUiRefreshSectionResponse,
   resolveExternalSlots,
@@ -58,7 +57,7 @@ import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
 import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
-import { logUnlessRetiredV1, publishPanelBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiHeadsV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
@@ -258,15 +257,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const mountedIds = layoutSeed ? windowLayoutWindowIdsV1(layoutSeed.modeLayout) : mountedWindowIdsRef.current;
       const { fetched: fetchWindowInstances, skipped: unmountedWindowInstances } = partitionSessionWindows(windowInstances, mountedIds);
       const addressedWindow = fetchWindowInstances.find((instance) => instance.id === nextSession.viewState.windowId);
-      dispatch({
-        type: "SET_WINDOW_UI_BY_WINDOW_ID",
-        value: (current) =>
-          mergeRecordPreservingIdentity(
-            current,
-            windowInstances.map((instance) => [instance.id, current[instance.id] ?? pendingWindowUiNode()] as const),
-          ),
-      });
+      const pendingBodies = windowInstances.map((instance) => [instance.id, undefined] as const);
+      publishWindowBodiesV1(builtNodeStoreCacheRef.current, pendingBodies);
+      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiHeadsV1(builtNodeStoreCacheRef.current, current, pendingBodies) });
       const appRegistrationsJson = JSON.stringify(localProgramsV1(loadedPlugins).flatMap((entry) => (entry.manifest.apps ?? []).map((app) => ({ pluginId: entry.handle.pluginId, app }))));
+      const treeStamp = treeWindowSchedulerRef.current!.stamp();
       const viewState: ViewModel = injectActiveTool({
         ...nextSession.viewState,
         locale: uiLocale,
@@ -294,6 +289,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       }
       const built = buildUiRefreshRequest(scope, fetchWindowInstances, panelTabLeaves, viewState, cache);
       const request = browserActorForSessionV1(nextSession) === null ? built : withoutUiRefreshSectionsV1(built);
+      treeWindowSchedulerRef.current!.markCovered([...(request.windows ?? []), ...(request.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
       const sectionRequest = uiRefreshSectionsOnlyV1(request);
       const bodyRequest = sectionRequest === null ? request : withoutUiRefreshSectionsV1(request);
       let sectionFailure: { readonly error: unknown } | null = null;
@@ -332,6 +328,22 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         applyUiRefreshResponseToCache(cache, { ...response, windows: resolvedWindows, panels: resolvedPanels });
       }
+      const publishBodies = (): void => {
+        const appliedBodies = windowInstances.map((instance) => [instance.id, cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined] as const);
+        publishWindowBodiesV1(builtNodeStoreCacheRef.current, appliedBodies);
+        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiHeadsV1(builtNodeStoreCacheRef.current, current, appliedBodies) });
+        const panelStores = publishPanelBodiesV1(
+          builtNodeStoreCacheRef.current,
+          panelTabLeaves.filter((tab) => tab.bodyKey).map((tab) => [panelTabKindId(tab.kind), cache.get(`panel:${panelTabKindId(tab.kind)}`)?.value as BuiltNode | undefined] as const),
+        );
+        dispatch({ type: "SET_PANEL_BODY_STORE_BY_KEY", value: (current) => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, null, spawnedIdsRef.current, panelStores)) });
+        if (replaceBodies) forceReloadLiveUiStoresV1(cache);
+      };
+      let bodiesPublished = false;
+      if (bodyRequest && sectionRequest) {
+        publishBodies();
+        bodiesPublished = true;
+      }
       if (sectionRequest) {
         try {
           const sections = await hopTrace.timeAsync("refresh.sections", { instanceId: nextSession.instanceId, scope: scope.kind }, () => program.refreshUi(nextSession.instanceId, sectionRequest));
@@ -343,26 +355,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         }
       }
       const closeApplySpan = hopTrace.open("refresh.apply", { instanceId: nextSession.instanceId, scope: scope.kind });
-      dispatch({
-        type: "SET_WINDOW_UI_BY_WINDOW_ID",
-        value: (current) => {
-          const entries = windowInstances.map((instance) => [instance.id, (cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined) ?? current[instance.id] ?? pendingWindowUiNode()] as const);
-          if (!replaceBodies) return mergeRecordPreservingIdentity(current, entries);
-          const next: Record<string, BuiltNode> = { ...current };
-          for (const [id, node] of entries) next[id] = node;
-          return next;
-        },
-      });
+      if (!bodiesPublished) publishBodies();
       publishUiRefreshSectionsV1(cache, browserActorForSessionV1(nextSession));
       applyRequestedUtilitiesV1(requestedUtilityLedgerRef.current, (cache.get("engagements")?.value as Readonly<Record<string, WindowEngagement>> | undefined) ?? {}, writeUtilityRegister, isSessionSwitch);
       const freshAppLabelsOverlay = normalizeAppLabelsOverlay(cache.get("labels")?.value as Partial<PluginAppLabelsOverlay> | undefined);
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
-      const panelStores = publishPanelBodiesV1(
-        builtNodeStoreCacheRef.current,
-        panelTabLeaves.filter((tab) => tab.bodyKey).map((tab) => [panelTabKindId(tab.kind), cache.get(`panel:${panelTabKindId(tab.kind)}`)?.value as BuiltNode | undefined] as const),
-      );
-      dispatch({ type: "SET_PANEL_BODY_STORE_BY_KEY", value: (current) => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, null, spawnedIdsRef.current, panelStores)) });
-      if (replaceBodies) forceReloadLiveUiStoresV1(cache);
       closeApplySpan();
       traceCommitToNextFrame({ instanceId: nextSession.instanceId, scope: scope.kind });
       if (isSessionSwitch && layoutSeed) {

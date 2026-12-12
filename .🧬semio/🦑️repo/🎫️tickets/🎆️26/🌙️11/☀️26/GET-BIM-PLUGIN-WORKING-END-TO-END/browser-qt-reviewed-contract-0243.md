@@ -1,0 +1,5 @@
+# Reviewed qt browser source contract
+
+qt descriptor SHA-256 `e9507cf46c4941d19ab33d8c3576f6deca422789affe9a6549e2d8f9da7903ac`, patch SHA-256 `56d1f5149f0b4198e4e471eea5f253095e1df1eec91869bd8d00b366f9185db5`. Relative to qq, wall-layout and joins production and the wall-layout and IFC schema tests change; its 28-path roster and two pinned House inputs are unchanged. Existing runtime/test classifications and both geometry pins remain applicable.
+
+The added test failed before registration (`20261211T024233228Z-94683-kocl33`). Focused stage, successor and acceptance suites then passed 31 tests and 90 expectations (`20261211T024254032Z-94975-l9w2gu`). Source preimages, House pins and geometry inputs were rehashed in the accompanying run. This does not establish a held qt cut or a successful compiler and publication receipt. The previously admitted 5f47 guest lifecycle and c925 browser outputs remain historical evidence only, as described in `browser-low-memory-output-route-0237.md`; neither proves qt. No build, publisher or browser was started.

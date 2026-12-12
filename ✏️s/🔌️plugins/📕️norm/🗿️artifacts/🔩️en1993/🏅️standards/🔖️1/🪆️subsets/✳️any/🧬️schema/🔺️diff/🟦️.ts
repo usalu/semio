@@ -2,11 +2,9 @@
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireAny, normWireArray, normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
-import { type CaseNumber, parseCaseNumber, type CaseRow, parseCaseRow, type CaseText, parseCaseText, type ActionKind, parseActionKind, type AnalysisKind, parseAnalysisKind, type BoltGroupMethod, parseBoltGroupMethod, type BridgeFatigue, parseBridgeFatigue, type BucklingLength, parseBucklingLength, type BucklingPlane, parseBucklingPlane, type BuiltUpKind, parseBuiltUpKind, type BuiltUpMember, parseBuiltUpMember, type ChordShape, parseChordShape, type ColdFormedMember, parseColdFormedMember, type CraneRunway, parseCraneRunway, type DesignAction, parseDesignAction, type FabricationToleranceClass, parseFabricationToleranceClass, type FastenedJoint, parseFastenedJoint, type FastenerKind, parseFastenerKind, type FatigueBand, parseFatigueBand, type FatigueConsequence, parseFatigueConsequence, type FatigueDetail, parseFatigueDetail, type FatigueMethod, parseFatigueMethod, type FatigueStress, parseFatigueStress, type FireExposure, parseFireExposure, type FireRating, parseFireRating, type ForceAction, parseForceAction, type FormingGain, parseFormingGain, type FormingProcess, parseFormingProcess, type FoundationBlock, parseFoundationBlock, type FrameAction, parseFrameAction, type FrameActionKind, parseFrameActionKind, type FrameBar, parseFrameBar, type FrameBarRelease, parseFrameBarRelease, type FrameMemberBasis, parseFrameMemberBasis, type FrameNode, parseFrameNode, type FrameNodeSupport, parseFrameNodeSupport, type FrameSway, parseFrameSway, type HollowFabrication, parseHollowFabrication, type HollowJoint, parseHollowJoint, type JointCategory, parseJointCategory, type JointForceAction, parseJointForceAction, type JointKind, parseJointKind, type JointPlate, parseJointPlate, type JointRow, parseJointRow, type JointRowType, parseJointRowType, type LatticeKind, parseLatticeKind, type LoadApplication, parseLoadApplication, type LoadCase, parseLoadCase, type MaterialDuctility, parseMaterialDuctility, type MaterialKind, parseMaterialKind, type MemberAction, parseMemberAction, type MemberForceBasis, parseMemberForceBasis, type MomentDiagram, parseMomentDiagram, type NodeARestraint, parseNodeARestraint, type NodeBRestraint, parseNodeBRestraint, type ParametricSection, parseParametricSection, type ParametricShape, parseParametricShape, type PatchLoadType, parsePatchLoadType, type Placement, parsePlacement, type PlatedPanel, parsePlatedPanel, type Restraint, parseRestraint, type RestraintDistribution, parseRestraintDistribution, type RestraintSupport, parseRestraintSupport, type SectionKind, parseSectionKind, type SheetPileEnvironment, parseSheetPileEnvironment, type SiloShell, parseSiloShell, type StainlessForming, parseStainlessForming, type SteelJoint, parseSteelJoint, type SteelMaterial, parseSteelMaterial, type SteelMember, parseSteelMember, type SteelMemberType, parseSteelMemberType, type SteelPile, parseSteelPile, type SteelSection, parseSteelSection, type StiffenerShape, parseStiffenerShape, type StiffnessClass, parseStiffnessClass, type Storey, parseStorey, type StressRelief, parseStressRelief, type TensionComponent, parseTensionComponent, type TorsionLoad, parseTorsionLoad, type TowerLeg, parseTowerLeg, type WarpingSupport, parseWarpingSupport, type WeldGroup, parseWeldGroup, type WeldPattern, parseWeldPattern } from "../📸️snapshot/🟦️.ts";
+import { type ActionKind, parseActionKind, type AnalysisKind, parseAnalysisKind, type BoltGroupMethod, parseBoltGroupMethod, type BridgeFatigue, parseBridgeFatigue, type BucklingLength, parseBucklingLength, type BucklingPlane, parseBucklingPlane, type BuiltUpKind, parseBuiltUpKind, type BuiltUpMember, parseBuiltUpMember, type ChordShape, parseChordShape, type ColdFormedMember, parseColdFormedMember, type CraneRunway, parseCraneRunway, type DesignAction, parseDesignAction, type FabricationToleranceClass, parseFabricationToleranceClass, type FastenedJoint, parseFastenedJoint, type FastenerKind, parseFastenerKind, type FatigueBand, parseFatigueBand, type FatigueConsequence, parseFatigueConsequence, type FatigueDetail, parseFatigueDetail, type FatigueMethod, parseFatigueMethod, type FatigueStress, parseFatigueStress, type FireExposure, parseFireExposure, type FireRating, parseFireRating, type ForceAction, parseForceAction, type FormingGain, parseFormingGain, type FormingProcess, parseFormingProcess, type FoundationBlock, parseFoundationBlock, type FrameAction, parseFrameAction, type FrameActionKind, parseFrameActionKind, type FrameBar, parseFrameBar, type FrameBarRelease, parseFrameBarRelease, type FrameMemberBasis, parseFrameMemberBasis, type FrameNode, parseFrameNode, type FrameNodeSupport, parseFrameNodeSupport, type FrameSway, parseFrameSway, type HollowFabrication, parseHollowFabrication, type HollowJoint, parseHollowJoint, type JointCategory, parseJointCategory, type JointForceAction, parseJointForceAction, type JointKind, parseJointKind, type JointPlate, parseJointPlate, type JointRow, parseJointRow, type JointRowType, parseJointRowType, type LatticeKind, parseLatticeKind, type LoadApplication, parseLoadApplication, type LoadCase, parseLoadCase, type MaterialDuctility, parseMaterialDuctility, type MaterialKind, parseMaterialKind, type MemberAction, parseMemberAction, type MemberForceBasis, parseMemberForceBasis, type MomentDiagram, parseMomentDiagram, type NodeARestraint, parseNodeARestraint, type NodeBRestraint, parseNodeBRestraint, type ParametricSection, parseParametricSection, type ParametricShape, parseParametricShape, type PatchLoadType, parsePatchLoadType, type Placement, parsePlacement, type PlatedPanel, parsePlatedPanel, type Restraint, parseRestraint, type RestraintDistribution, parseRestraintDistribution, type RestraintSupport, parseRestraintSupport, type SectionKind, parseSectionKind, type SheetPileEnvironment, parseSheetPileEnvironment, type SiloShell, parseSiloShell, type StainlessForming, parseStainlessForming, type SteelJoint, parseSteelJoint, type SteelMaterial, parseSteelMaterial, type SteelMember, parseSteelMember, type SteelMemberType, parseSteelMemberType, type SteelPile, parseSteelPile, type SteelSection, parseSteelSection, type StiffenerShape, parseStiffenerShape, type StiffnessClass, parseStiffnessClass, type Storey, parseStorey, type StressRelief, parseStressRelief, type TensionComponent, parseTensionComponent, type TorsionLoad, parseTorsionLoad, type TowerLeg, parseTowerLeg, type WarpingSupport, parseWarpingSupport, type WeldGroup, parseWeldGroup, type WeldPattern, parseWeldPattern } from "../📸️snapshot/🟦️.ts";
 
 export interface En1993Diff {
-  /** @state artifact */
-  cases: CaseRowDelta;
   /** @state artifact */
   annex?: ("En" | "De") | null;
   /** @state artifact */
@@ -1733,7 +1731,7 @@ export interface En1993FastenedJointPatch {
   shearResistance?: number | null;
 }
 
-export const parseEn1993Diff: NormWireReader<En1993Diff> = normWireObject<En1993Diff>({ cases: normWireRequired(normWireRef(() => parseCaseRowDelta)), annex: normWireOptional(normWireNullable(normWireLiteral("En", "De"))), materials: normWireRequired(normWireAny<[En1993MaterialDelta]>(normWireRef(() => parseEn1993MaterialDelta))), sections: normWireRequired(normWireAny<[En1993SectionDelta]>(normWireRef(() => parseEn1993SectionDelta))), members: normWireRequired(normWireAny<[En1993MemberDelta]>(normWireRef(() => parseEn1993MemberDelta))), loadCases: normWireRequired(normWireAny<[En1993LoadCaseDelta]>(normWireRef(() => parseEn1993LoadCaseDelta))), memberActions: normWireRequired(normWireAny<[En1993MemberActionDelta]>(normWireRef(() => parseEn1993MemberActionDelta))), joints: normWireRequired(normWireAny<[En1993JointDelta]>(normWireRef(() => parseEn1993JointDelta))), fatigueDetails: normWireRequired(normWireAny<[En1993FatigueDetailDelta]>(normWireRef(() => parseEn1993FatigueDetailDelta))), fireExposures: normWireRequired(normWireAny<[En1993FireExposureDelta]>(normWireRef(() => parseEn1993FireExposureDelta))), coldFormedMembers: normWireRequired(normWireAny<[En1993ColdFormedMemberDelta]>(normWireRef(() => parseEn1993ColdFormedMemberDelta))), platedPanels: normWireRequired(normWireAny<[En1993PlatedPanelDelta]>(normWireRef(() => parseEn1993PlatedPanelDelta))), siloShells: normWireRequired(normWireAny<[En1993SiloShellDelta]>(normWireRef(() => parseEn1993SiloShellDelta))), tensionComponents: normWireRequired(normWireAny<[En1993TensionComponentDelta]>(normWireRef(() => parseEn1993TensionComponentDelta))), bridgeFatigue: normWireRequired(normWireAny<[En1993BridgeFatigueDelta]>(normWireRef(() => parseEn1993BridgeFatigueDelta))), towerLegs: normWireRequired(normWireAny<[En1993TowerLegDelta]>(normWireRef(() => parseEn1993TowerLegDelta))), piles: normWireRequired(normWireAny<[En1993PileDelta]>(normWireRef(() => parseEn1993PileDelta))), craneRunways: normWireRequired(normWireAny<[En1993CraneRunwayDelta]>(normWireRef(() => parseEn1993CraneRunwayDelta))), storeys: normWireRequired(normWireAny<[En1993StoreyDelta]>(normWireRef(() => parseEn1993StoreyDelta))), restraints: normWireRequired(normWireAny<[En1993RestraintDelta]>(normWireRef(() => parseEn1993RestraintDelta))), builtUpMembers: normWireRequired(normWireAny<[En1993BuiltUpMemberDelta]>(normWireRef(() => parseEn1993BuiltUpMemberDelta))), weldGroups: normWireRequired(normWireAny<[En1993WeldGroupDelta]>(normWireRef(() => parseEn1993WeldGroupDelta))), parametricSections: normWireRequired(normWireAny<[En1993ParametricSectionDelta]>(normWireRef(() => parseEn1993ParametricSectionDelta))), hollowJoints: normWireRequired(normWireAny<[En1993HollowJointDelta]>(normWireRef(() => parseEn1993HollowJointDelta))), jointRows: normWireRequired(normWireAny<[En1993JointRowDelta]>(normWireRef(() => parseEn1993JointRowDelta))), frameNodes: normWireRequired(normWireAny<[En1993FrameNodeDelta]>(normWireRef(() => parseEn1993FrameNodeDelta))), frameBars: normWireRequired(normWireAny<[En1993FrameBarDelta]>(normWireRef(() => parseEn1993FrameBarDelta))), placements: normWireRequired(normWireAny<[En1993PlacementDelta]>(normWireRef(() => parseEn1993PlacementDelta))), reliabilityClass: normWireOptional(normWireNullable(normWireLiteral("RC1", "RC2", "RC3"))), jointPlates: normWireRequired(normWireAny<[En1993JointPlateDelta]>(normWireRef(() => parseEn1993JointPlateDelta))), foundationBlocks: normWireRequired(normWireAny<[En1993FoundationBlockDelta]>(normWireRef(() => parseEn1993FoundationBlockDelta))), materialDuctility: normWireRequired(normWireAny<[En1993MaterialDuctilityDelta]>(normWireRef(() => parseEn1993MaterialDuctilityDelta))), formingGains: normWireRequired(normWireAny<[En1993FormingGainDelta]>(normWireRef(() => parseEn1993FormingGainDelta))), bucklingLengths: normWireRequired(normWireAny<[En1993BucklingLengthDelta]>(normWireRef(() => parseEn1993BucklingLengthDelta))), fatigueStresses: normWireRequired(normWireAny<[En1993FatigueStressDelta]>(normWireRef(() => parseEn1993FatigueStressDelta))), frameActions: normWireRequired(normWireAny<[En1993FrameActionDelta]>(normWireRef(() => parseEn1993FrameActionDelta))), frameMemberBases: normWireRequired(normWireAny<[En1993FrameMemberBasisDelta]>(normWireRef(() => parseEn1993FrameMemberBasisDelta))), fastenedJoints: normWireRequired(normWireAny<[En1993FastenedJointDelta]>(normWireRef(() => parseEn1993FastenedJointDelta))) });
+export const parseEn1993Diff: NormWireReader<En1993Diff> = normWireObject<En1993Diff>({ annex: normWireOptional(normWireNullable(normWireLiteral("En", "De"))), materials: normWireRequired(normWireAny<[En1993MaterialDelta]>(normWireRef(() => parseEn1993MaterialDelta))), sections: normWireRequired(normWireAny<[En1993SectionDelta]>(normWireRef(() => parseEn1993SectionDelta))), members: normWireRequired(normWireAny<[En1993MemberDelta]>(normWireRef(() => parseEn1993MemberDelta))), loadCases: normWireRequired(normWireAny<[En1993LoadCaseDelta]>(normWireRef(() => parseEn1993LoadCaseDelta))), memberActions: normWireRequired(normWireAny<[En1993MemberActionDelta]>(normWireRef(() => parseEn1993MemberActionDelta))), joints: normWireRequired(normWireAny<[En1993JointDelta]>(normWireRef(() => parseEn1993JointDelta))), fatigueDetails: normWireRequired(normWireAny<[En1993FatigueDetailDelta]>(normWireRef(() => parseEn1993FatigueDetailDelta))), fireExposures: normWireRequired(normWireAny<[En1993FireExposureDelta]>(normWireRef(() => parseEn1993FireExposureDelta))), coldFormedMembers: normWireRequired(normWireAny<[En1993ColdFormedMemberDelta]>(normWireRef(() => parseEn1993ColdFormedMemberDelta))), platedPanels: normWireRequired(normWireAny<[En1993PlatedPanelDelta]>(normWireRef(() => parseEn1993PlatedPanelDelta))), siloShells: normWireRequired(normWireAny<[En1993SiloShellDelta]>(normWireRef(() => parseEn1993SiloShellDelta))), tensionComponents: normWireRequired(normWireAny<[En1993TensionComponentDelta]>(normWireRef(() => parseEn1993TensionComponentDelta))), bridgeFatigue: normWireRequired(normWireAny<[En1993BridgeFatigueDelta]>(normWireRef(() => parseEn1993BridgeFatigueDelta))), towerLegs: normWireRequired(normWireAny<[En1993TowerLegDelta]>(normWireRef(() => parseEn1993TowerLegDelta))), piles: normWireRequired(normWireAny<[En1993PileDelta]>(normWireRef(() => parseEn1993PileDelta))), craneRunways: normWireRequired(normWireAny<[En1993CraneRunwayDelta]>(normWireRef(() => parseEn1993CraneRunwayDelta))), storeys: normWireRequired(normWireAny<[En1993StoreyDelta]>(normWireRef(() => parseEn1993StoreyDelta))), restraints: normWireRequired(normWireAny<[En1993RestraintDelta]>(normWireRef(() => parseEn1993RestraintDelta))), builtUpMembers: normWireRequired(normWireAny<[En1993BuiltUpMemberDelta]>(normWireRef(() => parseEn1993BuiltUpMemberDelta))), weldGroups: normWireRequired(normWireAny<[En1993WeldGroupDelta]>(normWireRef(() => parseEn1993WeldGroupDelta))), parametricSections: normWireRequired(normWireAny<[En1993ParametricSectionDelta]>(normWireRef(() => parseEn1993ParametricSectionDelta))), hollowJoints: normWireRequired(normWireAny<[En1993HollowJointDelta]>(normWireRef(() => parseEn1993HollowJointDelta))), jointRows: normWireRequired(normWireAny<[En1993JointRowDelta]>(normWireRef(() => parseEn1993JointRowDelta))), frameNodes: normWireRequired(normWireAny<[En1993FrameNodeDelta]>(normWireRef(() => parseEn1993FrameNodeDelta))), frameBars: normWireRequired(normWireAny<[En1993FrameBarDelta]>(normWireRef(() => parseEn1993FrameBarDelta))), placements: normWireRequired(normWireAny<[En1993PlacementDelta]>(normWireRef(() => parseEn1993PlacementDelta))), reliabilityClass: normWireOptional(normWireNullable(normWireLiteral("RC1", "RC2", "RC3"))), jointPlates: normWireRequired(normWireAny<[En1993JointPlateDelta]>(normWireRef(() => parseEn1993JointPlateDelta))), foundationBlocks: normWireRequired(normWireAny<[En1993FoundationBlockDelta]>(normWireRef(() => parseEn1993FoundationBlockDelta))), materialDuctility: normWireRequired(normWireAny<[En1993MaterialDuctilityDelta]>(normWireRef(() => parseEn1993MaterialDuctilityDelta))), formingGains: normWireRequired(normWireAny<[En1993FormingGainDelta]>(normWireRef(() => parseEn1993FormingGainDelta))), bucklingLengths: normWireRequired(normWireAny<[En1993BucklingLengthDelta]>(normWireRef(() => parseEn1993BucklingLengthDelta))), fatigueStresses: normWireRequired(normWireAny<[En1993FatigueStressDelta]>(normWireRef(() => parseEn1993FatigueStressDelta))), frameActions: normWireRequired(normWireAny<[En1993FrameActionDelta]>(normWireRef(() => parseEn1993FrameActionDelta))), frameMemberBases: normWireRequired(normWireAny<[En1993FrameMemberBasisDelta]>(normWireRef(() => parseEn1993FrameMemberBasisDelta))), fastenedJoints: normWireRequired(normWireAny<[En1993FastenedJointDelta]>(normWireRef(() => parseEn1993FastenedJointDelta))) });
 export const parseEn1993MaterialDelta: NormWireReader<En1993MaterialDelta> = normWireObject<En1993MaterialDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseEn1993MaterialRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseEn1993MaterialInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseEn1993MaterialRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseEn1993MaterialModification))) });
 export const parseEn1993MaterialRemoval: NormWireReader<En1993MaterialRemoval> = normWireObject<En1993MaterialRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseEn1993MaterialInsertion: NormWireReader<En1993MaterialInsertion> = normWireObject<En1993MaterialInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseSteelMaterial) });
@@ -1944,122 +1942,3 @@ export const parseEn1993FastenedJointInsertion: NormWireReader<En1993FastenedJoi
 export const parseEn1993FastenedJointRelocation: NormWireReader<En1993FastenedJointRelocation> = normWireObject<En1993FastenedJointRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseEn1993FastenedJointModification: NormWireReader<En1993FastenedJointModification> = normWireObject<En1993FastenedJointModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseEn1993FastenedJointPatch)) });
 export const parseEn1993FastenedJointPatch: NormWireReader<En1993FastenedJointPatch> = normWireObject<En1993FastenedJointPatch>({ memberId: normWireOptional(normWireNullable(normWireString)), kind: normWireOptional(normWireNullable(parseFastenerKind)), diameter: normWireOptional(normWireNullable(normWireNumber)), washerDiameter: normWireOptional(normWireNullable(normWireNumber)), count: normWireOptional(normWireNullable(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295}))), perRow: normWireOptional(normWireNullable(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295}))), headThickness: normWireOptional(normWireNullable(normWireNumber)), baseThickness: normWireOptional(normWireNullable(normWireNumber)), headStrength: normWireOptional(normWireNullable(normWireNumber)), baseStrength: normWireOptional(normWireNullable(normWireNumber)), endDistance: normWireOptional(normWireNullable(normWireNumber)), edgeDistance: normWireOptional(normWireNullable(normWireNumber)), pitch: normWireOptional(normWireNullable(normWireNumber)), gauge: normWireOptional(normWireNullable(normWireNumber)), sheetWidth: normWireOptional(normWireNullable(normWireNumber)), shearForce: normWireOptional(normWireNullable(normWireNumber)), tensionForce: normWireOptional(normWireNullable(normWireNumber)), shearResistance: normWireOptional(normWireNullable(normWireNumber)) });
-
-export interface CaseNumberPatch {
-  value?: number | null;
-}
-
-export interface CaseNumberRemoval {
-  id: string;
-  index: number;
-}
-
-export interface CaseNumberInsertion {
-  index: number;
-  row: CaseNumber;
-}
-
-export interface CaseNumberRelocation {
-  id: string;
-  from: number;
-  to: number;
-}
-
-export interface CaseNumberModification {
-  id: string;
-  patch: CaseNumberPatch;
-}
-
-export interface CaseNumberDelta {
-  removed: CaseNumberRemoval[];
-  inserted: CaseNumberInsertion[];
-  moved: CaseNumberRelocation[];
-  modified: CaseNumberModification[];
-}
-
-export interface CaseTextPatch {
-  value?: string | null;
-}
-
-export interface CaseTextRemoval {
-  id: string;
-  index: number;
-}
-
-export interface CaseTextInsertion {
-  index: number;
-  row: CaseText;
-}
-
-export interface CaseTextRelocation {
-  id: string;
-  from: number;
-  to: number;
-}
-
-export interface CaseTextModification {
-  id: string;
-  patch: CaseTextPatch;
-}
-
-export interface CaseTextDelta {
-  removed: CaseTextRemoval[];
-  inserted: CaseTextInsertion[];
-  moved: CaseTextRelocation[];
-  modified: CaseTextModification[];
-}
-
-export interface CaseRowPatch {
-  labelEn?: string | null;
-  labelDe?: string | null;
-  entryId?: string | null;
-  numbers?: CaseNumberDelta;
-  texts?: CaseTextDelta;
-}
-
-export interface CaseRowRemoval {
-  id: string;
-  index: number;
-}
-
-export interface CaseRowInsertion {
-  index: number;
-  row: CaseRow;
-}
-
-export interface CaseRowRelocation {
-  id: string;
-  from: number;
-  to: number;
-}
-
-export interface CaseRowModification {
-  id: string;
-  patch: CaseRowPatch;
-}
-
-export interface CaseRowDelta {
-  removed: CaseRowRemoval[];
-  inserted: CaseRowInsertion[];
-  moved: CaseRowRelocation[];
-  modified: CaseRowModification[];
-}
-
-export const parseCaseNumberPatch: NormWireReader<CaseNumberPatch> = normWireObject<CaseNumberPatch>({ value: normWireOptional(normWireNullable(normWireNumber)) });
-export const parseCaseNumberRemoval: NormWireReader<CaseNumberRemoval> = normWireObject<CaseNumberRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseNumberInsertion: NormWireReader<CaseNumberInsertion> = normWireObject<CaseNumberInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseCaseNumber) });
-export const parseCaseNumberRelocation: NormWireReader<CaseNumberRelocation> = normWireObject<CaseNumberRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseNumberModification: NormWireReader<CaseNumberModification> = normWireObject<CaseNumberModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseCaseNumberPatch)) });
-export const parseCaseNumberDelta: NormWireReader<CaseNumberDelta> = normWireObject<CaseNumberDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseCaseNumberRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseCaseNumberInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseCaseNumberRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseCaseNumberModification))) });
-export const parseCaseTextPatch: NormWireReader<CaseTextPatch> = normWireObject<CaseTextPatch>({ value: normWireOptional(normWireNullable(normWireString)) });
-export const parseCaseTextRemoval: NormWireReader<CaseTextRemoval> = normWireObject<CaseTextRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseTextInsertion: NormWireReader<CaseTextInsertion> = normWireObject<CaseTextInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseCaseText) });
-export const parseCaseTextRelocation: NormWireReader<CaseTextRelocation> = normWireObject<CaseTextRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseTextModification: NormWireReader<CaseTextModification> = normWireObject<CaseTextModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseCaseTextPatch)) });
-export const parseCaseTextDelta: NormWireReader<CaseTextDelta> = normWireObject<CaseTextDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseCaseTextRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseCaseTextInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseCaseTextRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseCaseTextModification))) });
-export const parseCaseRowPatch: NormWireReader<CaseRowPatch> = normWireObject<CaseRowPatch>({ labelEn: normWireOptional(normWireNullable(normWireString)), labelDe: normWireOptional(normWireNullable(normWireString)), entryId: normWireOptional(normWireNullable(normWireString)), numbers: normWireOptional(normWireRef(() => parseCaseNumberDelta)), texts: normWireOptional(normWireRef(() => parseCaseTextDelta)) });
-export const parseCaseRowRemoval: NormWireReader<CaseRowRemoval> = normWireObject<CaseRowRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseRowInsertion: NormWireReader<CaseRowInsertion> = normWireObject<CaseRowInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseCaseRow) });
-export const parseCaseRowRelocation: NormWireReader<CaseRowRelocation> = normWireObject<CaseRowRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseCaseRowModification: NormWireReader<CaseRowModification> = normWireObject<CaseRowModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseCaseRowPatch)) });
-export const parseCaseRowDelta: NormWireReader<CaseRowDelta> = normWireObject<CaseRowDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseCaseRowRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseCaseRowInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseCaseRowRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseCaseRowModification))) });

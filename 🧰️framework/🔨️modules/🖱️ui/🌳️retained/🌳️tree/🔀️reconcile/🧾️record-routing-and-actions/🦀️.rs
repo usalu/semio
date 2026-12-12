@@ -208,7 +208,7 @@ pub(super) fn surface_plugin_id(surface: &str) -> String {
     surface.split('.').next().unwrap_or(surface).to_string()
 }
 
-pub(super) fn drop_overlay(spec: Option<&ui_contract::DropOverlaySpec>) -> Option<UiDropOverlaySpec> {
+pub fn drop_overlay(spec: Option<&ui_contract::DropOverlaySpec>) -> Option<UiDropOverlaySpec> {
     spec.map(|spec| UiDropOverlaySpec { title: contract_label(&spec.title), hint: contract_label(&spec.hint), accept: spec.accept.as_ref().map(|accept| accept.as_str().to_string()) })
 }
 
@@ -282,12 +282,20 @@ pub(super) fn retained_text_body(document: &UiDocumentTree, record: &UiNodeRecor
 /// `Canvas2dSceneLane`, `Board2dSceneLane`, `Paint2dSceneLane`). A lane the document declares but whose carrier has not fully arrived is left
 /// at its spine value rather than guessed — a truncated `meshes` payload would parse to an EMPTY
 /// scene, which is strictly worse than the previous frame's.
+///
+/// An OVERLAY lane (`SceneDoc::overlay_lane`) has no manifest entry: its self-describing carrier text is merged on its own through `SceneDoc::merge_carrier`, which refuses one that has not fully arrived.
 pub(super) fn merge_scene_lanes<T: ui_scene::SceneDoc>(document: &UiDocumentTree, record: &UiNodeRecord, scene: &mut T, declared: &[ui_scene::SceneLaneRef], lane_name: impl Fn(&str) -> Option<&'static str>) {
-    if declared.is_empty() {
-        return;
-    }
     for child_id in record.children.iter() {
         let Some(child) = document.record(*child_id) else { continue };
+        if T::overlay_lane(child.key.as_str()) {
+            if let Some(text) = lane_payload(document, child) {
+                let _ = scene.merge_carrier(child.key.as_str(), &text);
+            }
+            continue;
+        }
+        if declared.is_empty() {
+            continue;
+        }
         let Some(name) = lane_name(child.key.as_str()) else { continue };
         let Some(reference) = declared.iter().find(|entry| entry.lane == name) else { continue };
         if child.children.iter().filter_map(|id| document.record(*id)).any(|segment| ui_contract::window_resource::WindowResourcePage::parse(segment.key.as_str()).is_some()) {

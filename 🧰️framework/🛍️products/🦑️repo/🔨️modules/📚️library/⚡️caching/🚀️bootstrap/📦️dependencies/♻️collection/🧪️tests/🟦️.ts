@@ -13,12 +13,13 @@ import {javascriptDependencyBindingsV1} from "../../💾️storage/🟦️.ts";
 import {dependencyConsumerNeutralRootV1,readDependencyConsumersV1,registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
 import cases from "./🔣️.json";
 import deadCases from "./💀️dead-roots.json";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const ajv=new Ajv({strict:false}).addSchema(schema),validate=(name:string,value:unknown)=>ajv.getSchema(schema.$id+"#/$defs/"+name)!(value);
 const K=(c:string)=>c.repeat(20),HOUR=3600;
 
 test("the plan equals the python oracle on every case and satisfies its schema",()=>{
- const oracle=spawnSync("python3",["-I",join(import.meta.dirname,"🐍️.py")],{input:JSON.stringify({policy,cases:cases.cases}),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
+ const oracle=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dirname,"🐍️.py")],{input:JSON.stringify({policy,cases:cases.cases}),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
  const expected=JSON.parse(oracle.stdout);
  cases.cases.forEach((row,index)=>{expect(validate("Plan",{generations:row.generations,current:row.current,retained:row.retained,held:row.held,bound:row.bound,pressure:row.pressure})).toBe(true);const plan=planDependencyGenerationRetirementV1(row);expect(plan,row.name).toEqual(expected[index]);expect(validate("Retirement",plan)).toBe(true);});
 });
@@ -189,7 +190,7 @@ test("a bound node_modules with a dangling top-level link is found like the pyth
  const directory=mkdtempSync(join(tmpdir(),"dgd-"));
  try{
   mkdirSync(join(directory,"typescript"));mkdirSync(join(directory,"@scope","pkg"),{recursive:true});symlinkSync(join(directory,"typescript"),join(directory,"alias"));symlinkSync(join(directory,"missing-target"),join(directory,".bin-gone"));
-  const walk=()=>spawnSync("python3",["-I","-c","import os,sys\nd=sys.argv[1]\nprint(sorted(n for n in os.listdir(d) if not n.startswith('.') and not os.path.exists(os.path.join(d,n))))",directory],{encoding:"utf8"}).stdout.trim();
+  const walk=()=>spawnSync(requireTestToolV1("python"),["-I","-c","import os,sys\nd=sys.argv[1]\nprint(sorted(n for n in os.listdir(d) if not n.startswith('.') and not os.path.exists(os.path.join(d,n))))",directory],{encoding:"utf8"}).stdout.trim();
   expect(danglingDependencyEntryV1(directory)).toBeUndefined();expect(walk()).toBe("[]");
   symlinkSync(join(directory,"gone"),join(directory,"zod"));
   expect(danglingDependencyEntryV1(directory)).toBe("zod");expect(walk()).toBe("['zod']");
@@ -214,7 +215,7 @@ const fat=(root:string,key:string,packages:number,ageSeconds=99999)=>{
  for(let index=0;index<packages;index++){mkdirSync(join(directory,"node_modules","p"+index,"lib"),{recursive:true});for(let file=0;file<20;file++)writeFileSync(join(directory,"node_modules","p"+index,"lib","f"+file+".js"),"1");}
  const at=new Date(Date.now()-ageSeconds*1000);for(const path of [join(directory,"node_modules"),directory])utimesSync(path,at,at);
 };
-const entriesOf=(path:string):number=>Number(spawnSync("python3",["-I","-c","import os,sys\nprint(sum(len(d)+len(f) for _,d,f in os.walk(sys.argv[1])))",path],{encoding:"utf8"}).stdout.trim());
+const entriesOf=(path:string):number=>Number(spawnSync(requireTestToolV1("python"),["-I","-c","import os,sys\nprint(sum(len(d)+len(f) for _,d,f in os.walk(sys.argv[1])))",path],{encoding:"utf8"}).stdout.trim());
 const setPointer=(root:string,retired:readonly {generation:string;atMs:number}[],current=K("a"))=>writeFileSync(join(root,"pointer","s.pointer.json"),JSON.stringify({version:1,purpose:"dependency-generation-pointer",scope:".",generation:current+"0123",retired}));
 
 test("the policy equals the retention of the concurrent storage protocol it replaces for the retained generations",()=>{
@@ -281,7 +282,7 @@ test("under pressure the retired generations of a pointer are collected, a held 
   expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired).toEqual([]);
   const done=await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>0.05,dryRun:false});
   expect(done.pressure).toBe(true);expect(done.retired.map(row=>row.key)).toEqual([K("b")]);
-  const gone=spawnSync("python3",["-I","-c","import os,sys\nprint(sorted(os.listdir(sys.argv[1])))",join(root,"j")],{encoding:"utf8"}).stdout.trim();
+  const gone=spawnSync(requireTestToolV1("python"),["-I","-c","import os,sys\nprint(sorted(os.listdir(sys.argv[1])))",join(root,"j")],{encoding:"utf8"}).stdout.trim();
   expect(gone).toBe("['"+K("a")+"', '"+K("c")+"']");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -300,7 +301,7 @@ test("read-only inspection and dry-run preserve dead holds and declare pin uncer
   const direct=await collectDependencyGenerationsV1(root,{...options,dryRun:true});expect(direct.retired).toEqual(fixture.expectedCandidates);expect(existsSync(dead)).toBe(true);
   const dry=await collectUnpinnedDependencyGenerationsV1(root,{...options,dryRun:true,acquire:async()=>{throw Error("dry run must not take a pin");}});
   expect(dry.retired).toEqual(fixture.expectedCandidates);expect(existsSync(dead)).toBe(true);expect(existsSync(live)).toBe(true);
-  const oracle=spawnSync("python3",["-I","-c","import json,sys; v=json.load(sys.stdin); print(json.dumps([{'key':v['dead'],'reason':'superseded'}]))"],{input:JSON.stringify(fixture),encoding:"utf8"});
+  const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sys; v=json.load(sys.stdin); print(json.dumps([{'key':v['dead'],'reason':'superseded'}]))"],{input:JSON.stringify(fixture),encoding:"utf8"});
   expect(oracle.status).toBe(0);expect(inspection.candidates).toEqual(JSON.parse(oracle.stdout));
  }finally{rmSync(root,{recursive:true,force:true});}
 });

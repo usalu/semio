@@ -1,0 +1,22 @@
+[
+  {
+    "mode": "match",
+    "ok": true
+  },
+  {
+    "mode": "source-mismatch",
+    "ok": false
+  },
+  {
+    "mode": "compiler-missing",
+    "ok": false
+  },
+  {
+    "mode": "compiler-mismatch",
+    "ok": false
+  },
+  {
+    "mode": "unknown-class",
+    "ok": false
+  }
+]

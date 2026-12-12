@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "files": {
+    "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"viewer/📦️packages/🦀️rust\", \"other\"]\n",
+    "viewer/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"viewer\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"owner.rs\"\n[[test]]\nname = \"ifc4\"\npath = \"ifc4.rs\"\nrequired-features = [\"testkit\"]\n[features]\ntestkit = []\n",
+    "viewer/📦️packages/🦀️rust/owner.rs": "pub fn value() {}\n",
+    "viewer/📦️packages/🦀️rust/ifc4.rs": "#[test]\nfn ifc4() {}\n",
+    "other/Cargo.toml": "[package]\nname = \"other\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "other/src/lib.rs": "pub fn other() {}\n"
+  },
+  "cases": [
+    {
+      "file": "viewer/📦️packages/🦀️rust/ifc4.rs",
+      "refusal": "runner.cargo-conditional",
+      "targets": "viewer:ifc4"
+    }
+  ]
+}

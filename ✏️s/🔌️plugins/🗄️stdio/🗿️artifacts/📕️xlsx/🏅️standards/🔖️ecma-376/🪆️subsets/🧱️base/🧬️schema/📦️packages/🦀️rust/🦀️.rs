@@ -20,21 +20,11 @@ pub mod standards {
                     mod component;
                     pub use component::*;
                     pub use semio_s_artifact_stdio_xlsx_base_vocabulary as vocabulary;
-                    #[path = "../../🛡️refusal/🦀️.rs"]
-                    pub mod refusal;
-                    #[path = "../../🏗️construction/🦀️.rs"]
-                    pub mod construction;
+                    pub use semio_s_artifact_stdio_xlsx_base_snapshot_model::standards::v_ecma_376::subsets::base::schema::{refusal, construction, snapshot};
                     pub use semio_s_artifact_stdio_xlsx_base_shared_formula as shared_formula;
                     #[path = "."]
-                    pub mod snapshot {
-                        #[path = "../../📸️snapshot/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                    #[path = "."]
                     pub mod inferences {
-                        #[path = "../../💡️inferences/📘️workbook/🦀️.rs"]
-                        pub mod workbook;
+                        pub use semio_s_artifact_stdio_xlsx_base_snapshot_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook;
                         #[path = "../../💡️inferences/🧮️array-formula/🦀️.rs"]
                         pub mod array_formula;
                     }

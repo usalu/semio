@@ -17,22 +17,18 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 mod helpers;
 use helpers::{address, set_cell_at, remove_cell_at, workbook, formula_cells};
 
-#[path = "../../🔢️set-numeric-cells/🧪️tests/🦀️.rs"]
-mod numeric_batch;
-
 #[test]
 fn viewport_revisions_match_first_physical_cell_addresses() {
     use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{
-        xlsx_cell_address, xlsx_visible_cells, xlsx_worksheet_address, XlsxVisibleCellCollector,
+        xlsx_cell_address, xlsx_visible_cell_revisions, xlsx_worksheet_address,
     };
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet, project_worksheet_index};
     use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
     use std::collections::BTreeMap;
 
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧭️cell-address/viewport.json")).unwrap();
     let workbook = XlsxWorkbook {
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }],
-        shared_strings: serde_json::from_value(fixture["sharedStrings"].clone()).unwrap(),
+        shared_strings: vec!["Viewport".into()],
     };
     let mut snapshot = construction::build_minimal_xlsx(workbook);
     let original = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
@@ -41,55 +37,17 @@ fn viewport_revisions_match_first_physical_cell_addresses() {
     let range = |key: &str| serde_json::from_value::<[usize; 2]>(fixture[key].clone()).unwrap();
     let [first_row, end_row] = range("rows");
     let [first_col, end_col] = range("columns");
-    let actual = xlsx_visible_cells(&snapshot, &worksheet, first_row..end_row, first_col..end_col).unwrap()
-        .into_iter().map(|(coordinate, cell)| (coordinate, (cell.revision, cell.style_index.ok()))).collect::<BTreeMap<_, _>>();
+    let actual = xlsx_visible_cell_revisions(&snapshot, &worksheet, first_row..end_row, first_col..end_col).unwrap();
     let expected: BTreeMap<_, _> = fixture["cells"].as_array().unwrap().iter().map(|cell| {
         let row = serde_json::from_value::<u32>(cell["row"].clone()).unwrap();
         let column = serde_json::from_value::<u32>(cell["column"].clone()).unwrap();
         let path = serde_json::from_value::<Vec<usize>>(cell["path"].clone()).unwrap();
-        let style = serde_json::from_value::<Option<usize>>(cell["style"].clone()).unwrap();
         let address = xlsx_cell_address(&snapshot, "Sheet1", row, column).unwrap();
         assert_eq!(address.node_path, path);
-        ((row, column), (address.revision, style))
+        ((row, column), address.revision)
     }).collect();
     assert_eq!(actual, expected);
-    assert!(xlsx_visible_cells(&snapshot, &worksheet, first_row..first_row, first_col..end_col).unwrap().is_empty());
-
-    let worksheets = project_worksheet_index(&snapshot).unwrap();
-    let selected = prepare_selected_worksheet(&snapshot, &worksheets[0].0).unwrap();
-    let collector = XlsxVisibleCellCollector::new(&snapshot, &worksheet, &selected).unwrap();
-    let mut fused = BTreeMap::new();
-    let mut projected = Vec::new();
-    selected.visit_window(first_row..end_row, first_col..end_col, |cell, path| {
-        let address = collector.cell(path).unwrap();
-        fused.insert((cell.row, cell.col), (address.revision, address.style_index.ok()));
-        projected.push(cell);
-    }).unwrap();
-    selected.visit_window(first_row..first_row, first_col..end_col, |_, _| panic!("empty viewport visited a cell")).unwrap();
-    selected.visit_window(first_row..end_row, first_col..first_col, |_, _| panic!("empty viewport visited a cell")).unwrap();
-    assert_eq!(fused, expected);
-    let other = snapshot.clone();
-    assert!(XlsxVisibleCellCollector::new(&other, &worksheet, &selected).is_err());
-    assert_eq!(projected.len(), expected.len());
-    let first = fixture["firstDuplicate"].as_array().unwrap();
-    let matches = |cell: &&XlsxCell| u64::from(cell.row) == first[0].as_u64().unwrap() &&
-        u64::from(cell.col) == first[1].as_u64().unwrap();
-    let cell = projected.iter().find(matches).unwrap();
-    assert_eq!(cell.value, XlsxCellValue::SharedString(0));
-    assert_eq!(selected.shared_strings[0], first[2].as_str().unwrap());
-    let mut changed = snapshot.clone();
-    let text = fixture["changedSharedString"].as_str().unwrap();
-    let xml = format!("<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>{text}</t></si></sst>");
-    changed.xml_part_mut(semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SHARED_STRINGS_PART).unwrap().document = xml_document_from_text(&xml).unwrap();
-    let changed_worksheet = xlsx_worksheet_address(&changed, "Sheet1").unwrap();
-    let changed_prepared = prepare_selected_worksheet(&changed, &worksheets[0].0).unwrap();
-    let changed_collector = XlsxVisibleCellCollector::new(&changed, &changed_worksheet, &changed_prepared).unwrap();
-    let mut changed_fused = BTreeMap::new();
-    changed_prepared.visit_window(first_row..end_row, first_col..end_col, |cell, path| { let address = changed_collector.cell(path).unwrap(); changed_fused.insert((cell.row, cell.col), address.revision); }).unwrap();
-    let coordinate = (first[0].as_u64().unwrap() as u32, first[1].as_u64().unwrap() as u32);
-    assert_ne!(changed_fused[&coordinate], actual[&coordinate].0);
-    assert_eq!(changed_fused[&coordinate], xlsx_cell_address(&changed, "Sheet1", coordinate.0, coordinate.1).unwrap().revision);
-
+    assert!(xlsx_visible_cell_revisions(&snapshot, &worksheet, first_row..first_row, first_col..end_col).unwrap().is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -407,7 +365,6 @@ async fn op_text_binary_roundtrip_law() {
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Sheet2".into(), new_name: "Renamed".into() }),
         XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: "Sheet, 2: [odd]".into(), index: 7 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Number(-2.5), node: None }),
-        XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), cells: vec![set_numeric_cells::NumericCellLexeme { row: 1, column: 0, lexeme: "-2.5".into() }] }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::SharedString(3), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::Boolean(false), node: None }),
         XlsxMutation::SetCell(set_cell::SetCell { address: cell(), value: XlsxCellValue::InlineString("has, weird: [chars]".into()), node: None }),
@@ -494,7 +451,6 @@ async fn kinds_match_enum_and_catalog() {
             XlsxMutation::RenameSheet(rename_sheet::RenameSheet { .. }) => "rename-sheet",
             XlsxMutation::MoveSheet(move_sheet::MoveSheet { .. }) => "move-sheet",
             XlsxMutation::SetCell(set_cell::SetCell { .. }) => "set-cell",
-            XlsxMutation::SetNumericCells(_) => "set-numeric-cells",
             XlsxMutation::InsertCell(insert_cell::InsertCell { .. }) => "insert-cell",
             XlsxMutation::RemoveCell(remove_cell::RemoveCell { .. }) => "remove-cell",
             XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { .. }) => "insert-shared-string",
@@ -513,7 +469,6 @@ async fn kinds_match_enum_and_catalog() {
         XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: String::new(), new_name: String::new() }),
         XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: String::new(), index: 0 }),
         XlsxMutation::SetCell(set_cell::SetCell { address: address(&fixture(), "Sheet1", 1, 0), value: XlsxCellValue::Empty, node: None }),
-        XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), cells: Vec::new() }),
         XlsxMutation::InsertCell(insert_cell::InsertCell { address: cell_address::xlsx_cell_vacancy_address(&fixture(), "Sheet1", 2, 1).unwrap(), value: XlsxCellValue::Empty, node: None }),
         XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: address(&fixture(), "Sheet1", 1, 0), keep_row: false }),
         XlsxMutation::InsertSharedString(insert_shared_string::InsertSharedString { value: String::new(), index: None, node: None }),

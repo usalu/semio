@@ -758,6 +758,10 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-retirement-frontier",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-retirement-owner",
           "optLevel": "3"
         },
@@ -1657,6 +1661,10 @@
         },
         {
           "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
           "optLevel": "3"
         },
         {
@@ -2627,6 +2635,10 @@
         },
         {
           "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
           "optLevel": "3"
         },
         {

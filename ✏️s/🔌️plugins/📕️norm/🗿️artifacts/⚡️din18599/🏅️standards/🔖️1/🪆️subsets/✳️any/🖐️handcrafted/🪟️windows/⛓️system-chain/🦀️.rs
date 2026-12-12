@@ -93,10 +93,7 @@ fn dhw_rows(ctx: &Ctx<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
 
 fn verification_rows(ctx: &Ctx<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
     let Some(check) = ctx.report.checks.iter().find(|check| check.id == PRIMARY_CHECK) else { return Ok(vec![info_row("system-chain.check.none", &ctx.t(v::NO_CHECK), None)?]) };
-    let mut rows = vec![
-        info_row("system-chain.check", &format!("{} · {}", status_word(check.status, ctx.locale), check.title.resolve(&ctx.locale)), Some(format!("{} %", ctx.num(check.utilization * 100.0, 0))))?,
-        info_row("system-chain.check.explanation", check.explanation.resolve(&ctx.locale).as_ref(), None)?,
-    ];
+    let mut rows = vec![info_row("system-chain.check", &format!("{} · {}", status_word(check.status, ctx.locale), check.title.resolve(&ctx.locale)), Some(format!("{} %", ctx.num(check.utilization * 100.0, 0))))?];
     if ctx.editor {
         rows.extend(remedy_chip_rows("system-chain.check", check, ctx.locale, Some(ctx.controller()))?);
     }

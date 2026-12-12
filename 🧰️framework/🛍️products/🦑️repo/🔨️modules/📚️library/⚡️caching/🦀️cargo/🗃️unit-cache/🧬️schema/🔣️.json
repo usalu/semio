@@ -385,17 +385,7 @@
           "marginBasisPoints": 2500,
           "reclaimRounds": 4,
           "reclaimWaitMilliseconds": 120000,
-          "reclaimPollMilliseconds": 500,
-          "reservation": {
-            "directory": "growth-reservations",
-            "rampMilliseconds": 600000,
-            "abandonedMilliseconds": 3600000,
-            "claim": "growth-reservation",
-            "claimAttempts": 50,
-            "claimPollMilliseconds": 100,
-            "maximumRows": 256,
-            "description": "EN: An admitted lane reserves the growth it was admitted for in the host-wide ledger below the host capacity directory, the way a memory grant reserves memory: every later admission counts what the reservations of its peers still hold as taken (a reservation shrinks linearly to nothing over `rampMilliseconds`, as the lane writes its files and free space shows them; one that was not released ends after `abandonedMilliseconds` or when its process is gone). A peer on the same image always counts; a peer on another image counts only when both growths draw on the host volume (a sparse image whose backing file still grows). Read, decision and write happen under the cross-process claim `claim`. DE: Eine zugelassene Lane reserviert das Wachstum, für das sie zugelassen wurde, im hostweiten Verzeichnis unter dem Host-Kapazitätsverzeichnis, wie eine Speicherzusage Speicher reserviert: jede spätere Zulassung zählt, was die Reservierungen ihrer Nachbarn noch halten, als belegt (eine Reservierung schrumpft linear über `rampMilliseconds` auf null, während die Lane ihre Dateien schreibt und der freie Platz sie zeigt; eine nicht freigegebene endet nach `abandonedMilliseconds` oder wenn ihr Prozess fort ist). Ein Nachbar im selben Image zählt immer; ein Nachbar in einem anderen Image nur, wenn beide Zuwächse am Host-Volume zehren. Lesen, Entscheiden und Schreiben geschehen unter dem prozessübergreifenden Claim `claim`."
-          }
+          "reclaimPollMilliseconds": 500
         },
         "retention": {
           "ledger": "semio-cargo-provenance",
@@ -553,12 +543,8 @@
           "de": "[repo cargo] Lane {lane} ist voll und kann nicht wachsen ({reason}): ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; die Lane bleibt mit ihren kompilierten Einheiten erhalten, die Crate-Menge verkleinern oder den Rust-Anteil des Maschinenbudgets erhöhen"
         },
         "laneGrowthRefused": {
-          "en": "[repo cargo] lane {lane} was not started: its crate set grew to about {projectedGib} GiB in earlier runs (incremental compilation: {incremental}), it holds {laneGib} GiB now and needs about {growthGib} GiB more (the {marginPercent}% safety margin on the remaining growth included), but image {image} has only {freeGib} GiB free of {volumeGib} GiB (floor {floorGib} GiB, {reservedGib} GiB reserved by running lanes) and {shortfallGib} GiB are still missing after reclaiming from idle lanes, stale incremental sets and targets; wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
-          "de": "[repo cargo] Lane {lane} wurde nicht gestartet: ihre Crate-Menge wuchs in früheren Läufen auf etwa {projectedGib} GiB (inkrementelle Kompilierung: {incremental}), sie belegt jetzt {laneGib} GiB und braucht etwa {growthGib} GiB mehr (die Sicherheitsreserve von {marginPercent}% auf das verbleibende Wachstum eingerechnet), aber das Image {image} hat nur {freeGib} GiB frei von {volumeGib} GiB (Untergrenze {floorGib} GiB, {reservedGib} GiB von laufenden Lanes reserviert) und {shortfallGib} GiB fehlen weiterhin nach dem Freigeben untätiger Lanes, veralteter Inkrementsätze und Targets; auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
-        },
-        "laneGrowthReserved": {
-          "en": "[repo cargo] lane {lane} reserved {growthGib} GiB of growth on image {image} ({freeGib} GiB free, {reservedGib} GiB held by the reservations of {peers} other lanes): admitted lanes cannot be starved by later ones",
-          "de": "[repo cargo] Lane {lane} hat {growthGib} GiB Wachstum im Image {image} reserviert ({freeGib} GiB frei, {reservedGib} GiB von den Reservierungen von {peers} anderen Lanes gehalten): zugelassene Lanes können von späteren nicht ausgehungert werden"
+          "en": "[repo cargo] lane {lane} was not started: its crate set grew to about {projectedGib} GiB in earlier runs (incremental compilation: {incremental}), it holds {laneGib} GiB now and needs about {growthGib} GiB more (the {marginPercent}% safety margin on the remaining growth included), but image {image} has only {freeGib} GiB free of {volumeGib} GiB (floor {floorGib} GiB) and {shortfallGib} GiB are still missing after reclaiming from idle lanes, stale incremental sets and targets; wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
+          "de": "[repo cargo] Lane {lane} wurde nicht gestartet: ihre Crate-Menge wuchs in früheren Läufen auf etwa {projectedGib} GiB (inkrementelle Kompilierung: {incremental}), sie belegt jetzt {laneGib} GiB und braucht etwa {growthGib} GiB mehr (die Sicherheitsreserve von {marginPercent}% auf das verbleibende Wachstum eingerechnet), aber das Image {image} hat nur {freeGib} GiB frei von {volumeGib} GiB (Untergrenze {floorGib} GiB) und {shortfallGib} GiB fehlen weiterhin nach dem Freigeben untätiger Lanes, veralteter Inkrementsätze und Targets; auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
         },
         "laneGrowthReclaimed": {
           "en": "[repo cargo] lane {lane} needs about {growthGib} GiB more but image {image} has {freeGib} GiB free of {volumeGib} GiB: dropped {droppedGib} GiB of its own incremental state (incremental compilation: {incremental}) and reclaimed {reclaimedGib} GiB from idle lanes before compiling",
@@ -1672,41 +1658,6 @@
         "activeDescendants": {"type": "integer", "minimum": 0}
       }
     },
-    "GrowthReservationRow": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "image", "lane", "bytes", "hostBound", "atMs", "owner"],
-      "properties": {
-        "version": {"const": 1},
-        "image": {"type": "string", "minLength": 1},
-        "lane": {"type": "string", "minLength": 1},
-        "bytes": {"type": "integer", "minimum": 1},
-        "hostBound": {"type": "boolean", "description": "Whether the growth draws on the host volume (the free bytes the lane was judged on were capped by the host)."},
-        "atMs": {"type": "integer", "minimum": 0},
-        "owner": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["pid", "startMs"],
-          "properties": {"pid": {"type": "integer", "minimum": 1}, "startMs": {"type": "integer", "minimum": 0}}
-        }
-      }
-    },
-    "ReservationVector": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "image", "lane", "hostBound", "nowMs", "rampMilliseconds", "rows", "reservedBytes", "peers"],
-      "properties": {
-        "name": {"type": "string"},
-        "image": {"type": "string"},
-        "lane": {"type": "string"},
-        "hostBound": {"type": "boolean"},
-        "nowMs": {"type": "integer", "minimum": 0},
-        "rampMilliseconds": {"type": "integer", "minimum": 1},
-        "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["image", "lane", "bytes", "hostBound", "atMs"], "properties": {"image": {"type": "string"}, "lane": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}, "hostBound": {"type": "boolean"}, "atMs": {"type": "integer", "minimum": 0}}}},
-        "reservedBytes": {"type": "integer", "minimum": 0},
-        "peers": {"type": "integer", "minimum": 0}
-      }
-    },
     "LaneGrowthVector": {
       "type": "object",
       "additionalProperties": false,
@@ -1729,7 +1680,6 @@
             "volumeBytes",
             "freeBytes",
             "floorBytes",
-            "reservedBytes",
             "laneBytes",
             "laneIncrementalBytes",
             "incremental",
@@ -1746,10 +1696,6 @@
               "minimum": 0
             },
             "floorBytes": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "reservedBytes": {
               "type": "integer",
               "minimum": 0
             },

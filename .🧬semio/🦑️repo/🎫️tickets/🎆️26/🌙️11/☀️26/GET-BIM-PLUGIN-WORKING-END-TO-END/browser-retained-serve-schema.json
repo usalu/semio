@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retained browser serve identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cut",
+    "plugin",
+    "package",
+    "componentSha256",
+    "browserReceiptSha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cut": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plugin": {
+      "type": "string",
+      "minLength": 1
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1
+    },
+    "componentSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "browserReceiptSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

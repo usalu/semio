@@ -1,0 +1,1 @@
+{"rows":[{"id":"z","building":"A","level":-1},{"id":"a","building":"A","level":-1},{"id":"ground","building":"A","level":0},{"id":"upper","building":"A","level":2},{"id":"deep","building":"A","level":-2},{"id":"é","building":"B","level":0},{"id":"ø","building":"B","level":0}],"expected":["ground","upper","z","a","deep","é","ø"]}

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
+@@ -353,7 +353,7 @@
+             if beat {
+                 if let Some(megabytes) = observation.observed_megabytes {
+                     next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
+-                } else if attached { next["observedMegabytes"] = Value::Null; }
++                } else { next["observedMegabytes"] = Value::Null; }
+             }
+             self.anchor.verify()?;
+             if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }

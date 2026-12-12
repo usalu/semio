@@ -338,7 +338,5 @@ fn merge_hits(hits: &mut Vec<CurveCurveHit>, tol: f64) {
 // #endregion 🔖️General
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 // #endregion 🔖️Tests

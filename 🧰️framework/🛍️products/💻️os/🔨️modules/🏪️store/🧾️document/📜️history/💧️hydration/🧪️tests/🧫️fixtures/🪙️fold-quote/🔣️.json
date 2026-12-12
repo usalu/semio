@@ -27,8 +27,7 @@
    "expect": "funded",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "a grant spent this turn but within the ceiling waits",
@@ -57,8 +56,7 @@
    "expect": "wait",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "two large items need more copy than the step grant is ever issued",
@@ -87,8 +85,7 @@
    "expect": "unfundable:copy",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "the second large item is as unfundable as the first",
@@ -117,8 +114,7 @@
    "expect": "unfundable:copy",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "two waiting frame items exceed the one item an original receiving step is granted",
@@ -147,8 +143,7 @@
    "expect": "unfundable:items-per-step",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "headroom above the issued items is terminal",
@@ -177,8 +172,7 @@
    "expect": "unfundable:items",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "capacity above the ceiling is terminal",
@@ -207,8 +201,7 @@
    "expect": "unfundable:capacity",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "release above the ceiling is terminal",
@@ -237,8 +230,7 @@
    "expect": "unfundable:release",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "depth above the ceiling is terminal",
@@ -267,8 +259,7 @@
    "expect": "unfundable:depth",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 1
+   "fuelNeed": 5000
   },
   {
    "name": "fuel above the ceiling is terminal",
@@ -297,8 +288,7 @@
    "expect": "unfundable:fuel",
    "ceilingFuel": 9000,
    "fuel": 9000,
-   "fuelNeed": 9001,
-   "quotedItems": 1
+   "fuelNeed": 9001
   },
   {
    "name": "fuel spent this turn but within the ceiling waits",
@@ -327,68 +317,7 @@
    "expect": "wait",
    "ceilingFuel": 9000,
    "fuel": 10,
-   "fuelNeed": 5000,
-   "quotedItems": 1
-  },
-  {
-   "name": "two waiting frame items fit a quote that grants them",
-   "need": {
-    "items": 9,
-    "copy": 6000,
-    "capacity": 200,
-    "release": 0,
-    "depth": 1
-   },
-   "stepItems": 2,
-   "remaining": {
-    "items": 100,
-    "copy": 10000,
-    "capacity": 400,
-    "release": 0,
-    "depth": 8
-   },
-   "ceiling": {
-    "items": 100,
-    "copy": 10000,
-    "capacity": 400,
-    "release": 0,
-    "depth": 8
-   },
-   "expect": "funded",
-   "ceilingFuel": 9000,
-   "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 2
-  },
-  {
-   "name": "a batch of items above the issued items is terminal",
-   "need": {
-    "items": 200,
-    "copy": 6000,
-    "capacity": 200,
-    "release": 0,
-    "depth": 1
-   },
-   "stepItems": 1,
-   "remaining": {
-    "items": 100,
-    "copy": 10000,
-    "capacity": 400,
-    "release": 0,
-    "depth": 8
-   },
-   "ceiling": {
-    "items": 100,
-    "copy": 10000,
-    "capacity": 400,
-    "release": 0,
-    "depth": 8
-   },
-   "expect": "unfundable:items",
-   "ceilingFuel": 9000,
-   "fuel": 9000,
-   "fuelNeed": 5000,
-   "quotedItems": 64
+   "fuelNeed": 5000
   }
  ]
 }

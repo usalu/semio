@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "ok",
+    "ok": true
+  },
+  {
+    "mode": "proof",
+    "ok": false
+  },
+  {
+    "mode": "request",
+    "ok": false
+  },
+  {
+    "mode": "root",
+    "ok": false
+  },
+  {
+    "mode": "scope",
+    "ok": false
+  },
+  {
+    "mode": "dependency",
+    "ok": false
+  }
+]
+

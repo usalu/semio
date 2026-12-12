@@ -32,7 +32,6 @@ const KINDS: &[&str] = &[
     "introduce-product",
     "retire-product",
     "rename-product",
-    "set-product-type5-evidence",
     "introduce-property-definition",
     "retire-property-definition",
     "introduce-subject",
@@ -226,12 +225,6 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🏷️rename-product/✅apply/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏷️rename-product/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏷️rename-product/✅apply/🔣️.outcome.json"),
-        ),
-        "set-product-type5-evidence" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🖼️set-product-type5-evidence/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🖼️set-product-type5-evidence/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🖼️set-product-type5-evidence/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🖼️set-product-type5-evidence/✅apply/🔣️.outcome.json"),
         ),
         "introduce-property-definition" => (
             include_str!("../🧫️fixtures/🧬️mutations/📐️introduce-property-definition/✅apply/🔣️.before.json"),

@@ -47,8 +47,6 @@ pub struct Facts {
     floor: f64,
     held: f64,
     taken: f64,
-    lane: f64,
-    charge: f64,
     budget: Option<f64>,
     shortfall: Option<f64>,
     unreachable: Option<f64>,
@@ -81,13 +79,7 @@ pub fn measure(policy: &Value, request: &Value, arrived_at: u64, host: &Value, r
     let (floor, total) = (number(full, "floorMegabytes"), number(host, "totalMegabytes"));
     let taken: f64 = decisions[..position].iter().map(|row| number(row, "reservedMegabytes")).sum();
     let spare = number(full, "headroomMegabytes") - taken;
-    let booked = (number(request, "fixedMegabytes") + number(request, "minimumJobs") * number(request, "perJobMegabytes")).min((total - floor).max(0.));
-    let minimum = request["minimumMegabytes"].as_f64().unwrap_or(booked).min(booked);
-    let least = request["floorMegabytes"].as_f64().unwrap_or(minimum).min(minimum);
-    let arrival = request["queuedSinceMs"].as_u64().unwrap_or(arrived_at);
-    let age = now.saturating_sub(arrival);
-    let after = policy["wait"]["headOfLineMilliseconds"].as_u64().unwrap_or(60000).max(request["expectedMilliseconds"].as_u64().unwrap_or(0));
-    let need = if least < minimum && (number(full, "reachableMegabytes") < minimum || age >= after) { least } else { minimum };
+    let need = (number(request, "fixedMegabytes") + number(request, "minimumJobs") * number(request, "perJobMegabytes")).min((total - floor).max(0.));
     let available = number(host, "availableMegabytes");
     let held = number(full, "unrealizedMegabytes");
     let memory = mine["reason"] == "memory";
@@ -97,10 +89,10 @@ pub fn measure(policy: &Value, request: &Value, arrived_at: u64, host: &Value, r
     let waited = now.saturating_sub(arrived_at);
     Some(Box::new(Facts {
         operation: request["operation"].as_str()?.to_owned(), seconds: (waited as f64 / 1000.).round() as u64,
-        need, spare, available, floor, held, taken, lane: number(full, "laneMegabytes"), charge: number(full, "chargedMegabytes"),
+        need, spare, available, floor, held, taken,
         budget: (full["binding"] == "budget").then(|| available - floor - held - number(full, "headroomMegabytes")),
         shortfall: (memory && need > spare).then(|| need - spare),
-        unreachable: (memory && least > reachable).then(|| reachable.floor().max(0.)),
+        unreachable: (memory && need > reachable).then(|| reachable.floor().max(0.)),
         load: host["load"].as_f64(), running: roster.grants.len(), ahead: position,
         blockers: decision::blockers(policy, &roster.grants, &roster.waiters, full, id, now as f64, 3),
         limit_seconds: limit.filter(|limit| waited >= *limit).map(|limit| (limit as f64 / 1000.).round() as u64),
@@ -125,14 +117,12 @@ impl Facts {
 
     /// 📣️ The whole progress line of the tick.
     pub fn line(&self, language: &str, reason: &str) -> String {
-        let term = |name: &str, megabytes: f64| if megabytes == 0. { String::new() } else { fill(&text(language, name), &[("megabytes", number(megabytes))]) };
-        let (lane, charge) = (term("waitingLane", self.lane), term("waitingCharge", self.charge));
         let budget = self.budget.map_or_else(String::new, |megabytes| fill(&text(language, "waitingBudget"), &[("megabytes", number(megabytes))]));
         let short = self.shortfall.map_or_else(String::new, |megabytes| fill(&text(language, "waitingShort"), &[("megabytes", number(megabytes))]))
             + &self.unreachable.map_or_else(String::new, |reachable| fill(&text(language, "waitingUnreachable"), &[("reachable", number(reachable))]));
         let mut line = fill(&text(language, "waiting"), &[("seconds", self.seconds.to_string()), ("operation", self.operation.clone()),
             ("reason", Self::reason_text(language, reason)), ("need", number(self.need)), ("spare", number(self.spare)), ("available", number(self.available)),
-            ("held", number(self.held)), ("taken", number(self.taken)), ("lane", lane), ("charge", charge), ("budget", budget), ("short", short), ("floor", number(self.floor)),
+            ("held", number(self.held)), ("taken", number(self.taken)), ("budget", budget), ("short", short), ("floor", number(self.floor)),
             ("load", self.load.map_or_else(|| "n/a".into(), number)), ("running", self.running.to_string()), ("ahead", self.ahead.to_string()), ("behind", self.behind(language))]);
         if let Some(limit) = self.limit_seconds {
             line += &fill(&text(language, "pastDeadline"), &[("limit", limit.to_string()), ("holders", self.behind(language))]);
@@ -189,54 +179,6 @@ mod tests {
             for language in ["en", "de"] {
                 assert_eq!(facts.line(language, reason), row["lines"][language]["waiting"].as_str().unwrap(), "{} {} {language}", row["world"], row["id"]);
                 assert_eq!(facts.again(language, reason), row["lines"][language]["again"].as_str().unwrap(), "{} {} {language}", row["world"], row["id"]);
-            }
-        }
-    }
-
-    #[test]
-    fn the_wait_line_of_the_logged_gate_adds_up_with_the_charge_for_compressed_and_swapped_memory() {
-        let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🪨️unit-peak/🧫️fixtures.json")).unwrap();
-        let shipped = serde_json::from_str::<Value>(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap()["hostCapacity"].clone();
-        let mut uncapped = shipped.clone();
-        uncapped["memory"]["pressureCharge"].as_object_mut().unwrap().remove("maximumBasisPoints");
-        let log = &fixture["gateLog"];
-        let mut host = fixture["host"].clone();
-        for (key, value) in log["hostOverride"].as_object().unwrap() { host[key] = value.clone(); }
-        let waiters: Vec<Value> = ["older", "newer"].iter().map(|key| {
-            let mut waiter = fixture["waiter"].clone();
-            waiter["request"]["id"] = log[*key]["id"].clone();
-            waiter["request"]["perJobMegabytes"] = log[*key]["perJobMegabytes"].clone();
-            waiter["arrivedAtMs"] = log[*key]["arrivedAtMs"].clone();
-            waiter
-        }).collect();
-        let roster = Roster { grants: vec![fixture["busy"].clone()], waiters };
-        let now = fixture["host"]["atMs"].as_u64().unwrap();
-        for (rules, at, lines) in [(&uncapped, 1, &log["uncapped"]["lines"]), (&shipped, 0, &log["capped"]["line"])] {
-            let evaluation = decision::evaluate(rules, &host, &roster.grants, &roster.waiters, now as f64, &|| false).unwrap();
-            let facts = measure(rules, &roster.waiters[at]["request"], roster.waiters[at]["arrivedAtMs"].as_u64().unwrap(), &host, &roster, &evaluation, now).unwrap();
-            for language in ["en", "de"] {
-                let Some(expected) = lines[language].as_str() else { continue };
-                let line = facts.line(language, "memory");
-                assert!(line.starts_with(expected), "{language}: {line}");
-            }
-        }
-    }
-
-    #[test]
-    fn reduced_wait_needs_and_eventual_floor_match_the_shared_fixture() {
-        let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧾️blockers/🧫️fixtures/minimum-wait.json")).unwrap();
-        let neutral: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
-        let request = serde_json::json!({"id":"minwait000000001","operation":"graph-plan","priority":"interactive","minimumJobs":1,"fixedMegabytes":fixture["wanted"],"perJobMegabytes":0,"minimumMegabytes":fixture["minimum"],"floorMegabytes":fixture["floor"]});
-        let host = serde_json::json!({"totalMegabytes":16384,"availableMegabytes":5000,"load":0});
-        let roster = Roster { grants: vec![], waiters: vec![] };
-        for (index, reachable) in fixture["reachable"].as_array().unwrap().iter().enumerate() {
-            let full = serde_json::json!({"floorMegabytes":2048,"unrealizedMegabytes":0,"headroomMegabytes":fixture["spare"],"laneMegabytes":fixture["lane"],"chargedMegabytes":fixture["charge"],"reachableMegabytes":reachable,"binding":"available","decisions":[{"id":"minwait000000001","reason":"memory"}]});
-            let facts = measure(&neutral["policy"], &request, 0, &host, &roster, &full, fixture["ages"][index].as_u64().unwrap()).unwrap();
-            for language in ["en", "de"] {
-                let line = facts.line(language, "memory");
-                assert!(line.contains(&format!("{} MB", fixture["need"][index].as_u64().unwrap())) && line.contains("100 MB") && line.contains("200 MB"));
-                assert!(!line.contains("{lane}") && !line.contains("{charge}"));
-                assert_eq!(facts.unreachable.is_some(), fixture["unreachable"][index].as_bool().unwrap());
             }
         }
     }

@@ -1,0 +1,100 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -274,6 +274,34 @@
+ export type StoreGuardV1={state():StoreStateV1;since():number;beat():void;reachable():Promise<boolean>;turn<T>(work:(signal:AbortSignal)=>Promise<T>,outer?:AbortSignal):Promise<StoreTurnV1<T>>;call<T>(work:()=>Promise<T>):Promise<T>;outstanding():number};
+ 
+ const leakedCallsMaximumV1=4,leakedForgetDeadlinesV1=30;
++
++/** ⏱️ The policy of the admission reads: base deadline, growth factor and cap.
++ * @see ./🧬️schema/🔣️.json */
++export const STORE_DEADLINE_POLICY_V1=schema.definitions.StoreDeadlinePolicy.const;
++
++/** ⏱️ The deadline of the next bounded admission read after `overruns` consecutive overruns: `baseMs * factor^overruns`, at most `maxMs`; a completed read resets the count, so a mount that answers slower than the base deadline is waited for instead of refused for ever.
++ * @see ./🧬️schema/🔣️.json */
++export function storeDeadlineV1(overruns:number,policy:typeof STORE_DEADLINE_POLICY_V1=STORE_DEADLINE_POLICY_V1):number{
++ return Math.min(policy.maxMs,policy.baseMs*policy.factor**Math.min(overruns,32));
++}
++
++/** ⏱️ A bounded store read with a deadline that grows per overrun: `run` fails with `StoreStalledV1` when the work outlasts `deadline(overruns)` and counts the overrun, `reset` ends the streak once a whole operation (an admission, a drift check) completed, so the reads inside one operation share the grown deadline.
++ * @see ./🧬️schema/🔣️.json */
++export function createBoundedReadV1(options:Readonly<{deadline?:number;usable:(deadlineMs:number)=>Promise<boolean>;policy?:typeof STORE_DEADLINE_POLICY_V1}>):Readonly<{run<T>(work:()=>Promise<T>):Promise<T>;reset():void;overruns():number}>{
++ let overruns=0;
++ return {
++  overruns:()=>overruns,
++  reset:()=>{overruns=0;},
++  async run<T>(work:()=>Promise<T>):Promise<T>{
++   const deadline=options.deadline??storeDeadlineV1(overruns,options.policy);
++   if(!await options.usable(deadline))throw new StoreStalledV1();
++   let timer:ReturnType<typeof setTimeout>|undefined;
++   try{return await Promise.race([work(),new Promise<never>((_,fail)=>{timer=setTimeout(()=>{fail(new StoreStalledV1());},deadline);timer.unref?.();})]);}
++   catch(error){if(error instanceof StoreStalledV1)overruns++;throw error;}
++   finally{clearTimeout(timer);}
++  }
++ };
++}
+ 
+ /** 🏭️ Creates a store guard. A call or probe that never returns holds a worker thread for ever: it is abandoned and forgotten at once, so it cannot hold the guard (`turn` and `call` are free again as soon as the store answers a probe, five deadlines after the abandonment), but at most four such leaked threads are tolerated, each for thirty deadlines (a thread that is still hung after that is forgotten, so a hard mount that never returns cannot refuse every later call for ever), because the thread pool must keep threads for the calls that work; a probe that has not answered after three deadlines is orphaned the same way and a new one is started, so a store that hangs one call does not stay stalled for ever. */
+ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
+@@ -3,6 +3,7 @@
+  "$id": "https://semio.tech/framework/repo/shared-worktree/resilience/v1",
+  "title": "Shared worktree resilience: sealed code snapshots, the self-check report, the health file and the language-agnostic fixture",
+  "definitions": {
++  "StoreDeadlinePolicy": {"const": {"baseMs": 10000, "factor": 2, "maxMs": 120000}},
+   "CodeSnapshotPublicationPolicy": {
+    "description": "When an eligible publication is refused, wait before trying again and keep the same locally authenticated release identity.",
+    "const": {"retryMaximumMilliseconds": 30000}
+@@ -647,7 +648,8 @@
+     "blocked",
+     "intakeProgress",
+     "materialisationProgress",
+-    "publicationProgress"
++    "publicationProgress",
++    "storeDeadlines"
+    ],
+    "properties": {
+     "version": {
+@@ -707,6 +709,7 @@
+       "$ref": "#/definitions/MaterialisationProgressCase"
+      }
+     },
++    "storeDeadlines": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","overruns","deadlineMs"],"properties":{"name":{"type":"string"},"overruns":{"type":"integer","minimum":0},"deadlineMs":{"type":"integer","minimum":0}}}},
+     "publicationProgress": {
+      "type": "array",
+      "items": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
+@@ -11,7 +11,7 @@
+ import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
+-import {codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
++import {codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,storeDeadlineV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+ import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+ 
+ import { activityNamesV1, activityV1, installBootStageV1, listStoreCodeV1, publishCodeSnapshotV1, pruneStoreCodeV1, readBeatV1, readFallbackV1, storeCodeDirectoryV1, yieldingV1 } from "../🟦️.ts";
+@@ -33,6 +33,10 @@
+  if(python===null)return;
+  const result=Bun.spawnSync([python,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
+  expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
++
++test("store read deadlines match the neutral fixture",()=>{
++ for(const row of fixture.storeDeadlines)expect(storeDeadlineV1(row.overruns)).toBe(row.deadlineMs);
+ });
+ 
+ test("the restart jitter matches the fixture, stays inside its span, is deterministic and spreads a fleet",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
+@@ -131,6 +131,10 @@
+     supplemental=(ranked(native_codes)+ranked(operations))[:case["limit"]-len(summary)-len(details)]
+     check(summary==case["totals"] and summary+details+supplemental==case["results"],"blocked "+case["name"])
+ 
++for case in FIXTURE["storeDeadlines"]:
++    expected=min(120000,10000 * 2 ** min(case["overruns"],32))
++    check(expected==case["deadlineMs"],"store deadline "+case["name"])
++
+ try:
+     import jsonschema
+     validator=jsonschema.Draft7Validator({"$ref":"#/definitions/Fixture","definitions":SCHEMA["definitions"]})

@@ -1,0 +1,218 @@
+#[derive(Clone, Copy)]
+struct BandBoundary([semio_framework_geometry::bulge::FlattenedBulge; 2]);
+
+impl BandBoundary {
+    fn new(band: &Band) -> Option<Self> {
+        Some(Self([band.face(Side::Right)?.flattened(1e-6), band.face(Side::Left)?.reversed().flattened(1e-6)]))
+    }
+
+    fn len(self) -> usize {
+        self.0[0].vertex_count() + self.0[1].vertex_count()
+    }
+
+    fn vertex(self, index: usize) -> Point {
+        let first = self.0[0].vertex_count();
+        if index < first {
+            self.0[0].vertex(index).expect("first band face index")
+        } else {
+            self.0[1].vertex(index - first).expect("second band face index")
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Scratch([u32; 3]);
+
+impl semio_framework_value::retirement::RetireOwned for Scratch {
+    type RetirementCursor = semio_framework_value::retirement::Leaf<Self>;
+    fn retirement_seed(self) -> Self::RetirementCursor { semio_framework_value::retirement::leaf(self) }
+    fn controlled_retirement_supported() -> bool { true }
+    fn retirement_element_copy_bytes() -> usize { std::mem::size_of::<Self>() }
+}
+
+struct BandTriangulation {
+    boundary: BandBoundary,
+    rows: semio_os_kernel::InferenceValues<Scratch>,
+    area: f64,
+    orient: usize,
+    reverse: bool,
+    seeded: usize,
+    cursor: Option<semio_framework_geometry::triangulation::EarClipper>,
+    writes: [(usize, Scratch); 3],
+    pending: usize,
+    triangles: usize,
+    deferred: usize,
+    complete: bool,
+}
+
+impl BandTriangulation {
+    fn new(boundary: BandBoundary) -> Self {
+        Self { boundary, rows: Default::default(), area: 0.0, orient: 0, reverse: false, seeded: 0, cursor: None, writes: Default::default(), pending: 0, triangles: 0, deferred: 0, complete: false }
+    }
+
+    fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        let size = self.boundary.len();
+        if self.pending != 0 {
+            if self.rows.replace_copy_rows_step(&self.writes[..self.pending], cx)? {
+                self.pending = 0;
+            }
+            return Ok(false);
+        }
+        if self.complete {
+            return Ok(true);
+        }
+        if self.orient < size {
+            if cx.charge_work_unit() {
+                let a = self.boundary.vertex(self.orient);
+                let b = self.boundary.vertex((self.orient + 1) % size);
+                self.area += cross(a - Point::ZERO, b - Point::ZERO);
+                self.orient += 1;
+                self.reverse = !(self.area / 2.0 > 0.0);
+            }
+            return Ok(false);
+        }
+        let extent = size * 3;
+        if !self.rows.admit_source_step(cx)? || !self.rows.initialize_step(extent, cx)? {
+            return Ok(false);
+        }
+        if self.seeded < extent {
+            let item = if self.seeded < size {
+                Scratch([((self.seeded + size - 1) % size) as u32, ((self.seeded + 1) % size) as u32, 0])
+            } else {
+                Scratch::default()
+            };
+            if self.rows.publish_step(self.seeded, &mut Some(item), cx)? {
+                self.seeded += 1;
+            }
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() {
+            return Ok(false);
+        }
+        let mut storage = FundedEarStorage {
+            boundary: self.boundary,
+            rows: &self.rows,
+            reverse: self.reverse,
+            writes: &mut self.writes,
+            pending: &mut self.pending,
+            triangles: &mut self.triangles,
+            deferred: &mut self.deferred,
+        };
+        self.complete = self.cursor.get_or_insert_with(|| semio_framework_geometry::triangulation::EarClipper::new(0, size)).step(&mut storage);
+        Ok(self.complete && self.pending == 0)
+    }
+
+    fn triangle(&self, index: usize) -> [Point; 3] {
+        self.rows.get(self.boundary.len() + index).expect("published triangle").0.map(|index| self.boundary.vertex(index as usize))
+    }
+}
+
+struct FundedEarStorage<'a> {
+    boundary: BandBoundary,
+    rows: &'a semio_os_kernel::InferenceValues<Scratch>,
+    reverse: bool,
+    writes: &'a mut [(usize, Scratch); 3],
+    pending: &'a mut usize,
+    triangles: &'a mut usize,
+    deferred: &'a mut usize,
+}
+
+impl FundedEarStorage<'_> {
+    fn read(&self, index: usize) -> [u32; 3] {
+        self.rows.get(index).expect("seeded scratch row").0
+    }
+
+    fn write(&mut self, index: usize, value: [u32; 3]) {
+        self.writes[*self.pending] = (index, Scratch(value));
+        *self.pending += 1;
+    }
+}
+
+impl semio_framework_geometry::triangulation::EarClipStorage for FundedEarStorage<'_> {
+    fn index(&self, node: usize) -> u32 {
+        if self.reverse { (self.boundary.len() - 1 - node) as u32 } else { node as u32 }
+    }
+
+    fn point(&self, node: usize) -> Point { self.boundary.vertex(self.index(node) as usize) }
+
+    fn neighbours(&self, node: usize) -> [usize; 2] {
+        let [a, b, _] = self.read(node);
+        [a as usize, b as usize]
+    }
+
+    fn remove(&mut self, node: usize) -> usize {
+        let [a, b] = self.neighbours(node);
+        let [previous, _, _] = self.read(a);
+        let [_, next, _] = self.read(b);
+        self.write(a, [previous, b as u32, 0]);
+        self.write(b, [a as u32, next, 0]);
+        b
+    }
+
+    fn defer(&mut self, edge: [u32; 3]) {
+        self.write(2 * self.boundary.len() + *self.deferred, edge);
+        *self.deferred += 1;
+    }
+
+    fn pop_deferred(&mut self) -> Option<[u32; 3]> {
+        *self.deferred = self.deferred.checked_sub(1)?;
+        Some(self.read(2 * self.boundary.len() + *self.deferred))
+    }
+
+    fn triangle(&self, index: usize) -> Option<[u32; 3]> {
+        (index < *self.triangles).then(|| self.read(self.boundary.len() + index))
+    }
+
+    fn push_triangle(&mut self, triangle: [u32; 3]) {
+        self.write(self.boundary.len() + *self.triangles, triangle);
+        *self.triangles += 1;
+    }
+
+    fn replace_triangle(&mut self, index: usize, triangle: [u32; 3]) {
+        self.write(self.boundary.len() + index, triangle);
+    }
+}
+
+/// 🧮️ Triangulates the two band rings and sums one clipped triangle pair per Original turn.
+pub(crate) struct OriginalBandOverlap {
+    first: BandTriangulation,
+    second: BandTriangulation,
+    a: usize,
+    b: usize,
+    area: f64,
+}
+
+impl OriginalBandOverlap {
+    pub(crate) fn new(a: &Band, b: &Band) -> Option<Self> {
+        Some(Self { first: BandTriangulation::new(BandBoundary::new(a)?), second: BandTriangulation::new(BandBoundary::new(b)?), a: 0, b: 0, area: -0.0 })
+    }
+
+    pub(crate) fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<f64>, semio_os_kernel::InferenceWorkFailure> {
+        if !self.first.step(cx)? || !self.second.step(cx)? { return Ok(None); }
+        if self.a == self.first.triangles || self.second.triangles == 0 {
+            return Ok(Some(self.area));
+        }
+        if cx.charge_work_unit() {
+            self.area += clipped_area(&self.first.triangle(self.a), &self.second.triangle(self.b));
+            self.b += 1;
+            if self.b == self.second.triangles {
+                self.b = 0;
+                self.a += 1;
+            }
+        }
+        Ok(None)
+    }
+
+    pub(crate) fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if !self.second.rows.terminal_is_empty() { return self.second.rows.retirement_demands(body); }
+        if !self.first.rows.terminal_is_empty() { return self.first.rows.retirement_demands(body); }
+        Ok(Default::default())
+    }
+
+    pub(crate) fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if !self.second.rows.terminal_is_empty() && !self.second.rows.close_step(cx)? { return Ok(false); }
+        if !self.first.rows.terminal_is_empty() && !self.first.rows.close_step(cx)? { return Ok(false); }
+        Ok(true)
+    }
+}
+

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enforcement": "report",
+  "warnBasisPoints": 9000,
+  "embedded": {"files": 256, "bytes": 16777216},
+  "verbs": ["build", "rustc", "check", "run", "clippy", "test", "bench", "doc", "lint"],
+  "testVerbs": ["test"],
+  "allTargetsVerbs": ["lint"],
+  "benchVerbs": ["bench"]
+}

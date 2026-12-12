@@ -12,7 +12,7 @@ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process
 export type BuildDoorCatalogueV1=Readonly<{languages:readonly string[];flags:readonly Readonly<{name:string;aliases?:readonly string[];value:string;valueName?:string;operations?:readonly string[]}>[];operations:readonly Readonly<{name:string;requires:string;synopsis?:string;subcommands?:readonly Readonly<{name:string}>[]}>[]}>;
 
 /** 🛅️ Which commands run without the build implementation, which subcommand sets are closed and the refusal texts. */
-export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];aliases:readonly Readonly<{command:string;operation:string;launcherPathOperands:boolean;launcherAnyOf:readonly string[];insert:readonly string[]}>[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options"}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
+export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];aliases:readonly Readonly<{command:string;operation:string;launcherPathOperands:boolean;launcherAnyOf:readonly string[];insert:readonly string[]}>[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options";check?:string}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
 
 /** 🚧️ The refusals the front door can state before any storage, lease or graph exists. */
 export type BuildDoorRefusalIdV1="unknownCommand"|"unknownSubcommand"|"invalidValue"|"missingArgument";
@@ -159,6 +159,11 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
  if(route.kind==="help"){ports.write(buildHelpForArgumentsV1(route.args,localized));return "handled";}
  if(route.kind==="refused"){ports.error(renderBuildDoorRefusalV1(route,plan.language,rules));ports.exit(rules.refusedExitCode);return "handled";}
  if(route.kind==="full")await ports.claim?.();
+ const checked=route.kind==="light"?rules.light.find(candidate=>candidate.operation===route.operation)?.check:undefined;
+ if(route.kind==="light"&&checked!==undefined){
+  const refusal=(await ports.load(route.operation))[checked] as (args:readonly string[],language:string)=>string|undefined,text=refusal(route.args.slice(1),plan.language);
+  if(text!==undefined){ports.error(text);ports.exit(rules.refusedExitCode);return "handled";}
+ }
  if(ports.snapshot){
   const code=await ports.snapshot(buildDoorOperationV1(typed,environment,sources.catalogue,rules));
   if(code!==undefined){ports.exit(code);return "handled";}

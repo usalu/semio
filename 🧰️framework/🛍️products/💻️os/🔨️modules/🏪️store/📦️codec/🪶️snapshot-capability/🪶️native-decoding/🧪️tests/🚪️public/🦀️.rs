@@ -8,27 +8,14 @@ pub use semio_os_kernel::{io_schema, os_dsl, sqlite_snapshot};
 pub use semio_os_kernel::{io, os_pack};
 pub use semio_os_kernel::os_pack::codec;
 
-/// 📥️ Reads a committed language-agnostic fixture at run time, by its path relative to the calling test file (`file!()`), so the test closure stays inside the source gate instead of embedding the fixtures with `include_str!`. The workspace root is the manifest ancestor that contains the `file!()` path.
-/// @see <https://doc.rust-lang.org/std/macro.include_str.html>
-pub(crate) fn fixture_json(source: &str, relative: &str) -> serde_json::Value {
-    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let root = manifest.ancestors().find(|ancestor| ancestor.join(source).is_file()).unwrap_or_else(|| panic!("test file {source} below {}", manifest.display()));
-    let path = root.join(source).parent().unwrap().join(relative);
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display()));
-    serde_json::from_str(&text).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display()))
-}
+#[path = "../../../🧪️tests/🧰️native-support/🦀️.rs"]
+mod native_support;
+pub use native_support::{fixture_json, original_close, receiving};
 
 use semio_framework_value_testing_allocator as _;
 
-#[allow(dead_code)]
-#[path = "../../../../../📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs"]
-pub(crate) mod original_close;
 #[path = "../🦀️.rs"]
 mod decoding;
-#[path = "../../../🪶️native-encoding/🧪️tests/🦀️.rs"]
-mod encoding;
-#[path = "../../../🪶️native-retirement/🧪️tests/🦀️.rs"]
-mod retirement;
 
 #[path = "../../../../../../🧬️semio/🧪️tests/🚦️controlled/🦀️.rs"]
 mod envelope;
@@ -89,9 +76,6 @@ fn sqlite_snapshot_reference_controlled_value_preserves_derived_literal_fields()
 
 
 
-#[path = "../../../🧪️tests/💰️allocation/🦀️.rs"]
-mod native_allocation_bridge;
-
 #[path = "../../../../../../🚪️io/🧪️tests/🪶️transfer/🦀️.rs"]
 mod transfer_allocation;
-#[allow(dead_code)] #[path="../../../🧪️tests/🫴️receiving/🦀️.rs"] pub(crate) mod receiving;
+

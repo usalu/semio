@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Browser service transition decision vectors",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "owner",
+      "ready",
+      "proof",
+      "tree",
+      "idle",
+      "ledger",
+      "demand",
+      "serviceMiB",
+      "measuredMiB",
+      "marginMiB",
+      "decision"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "owner": {
+        "type": "boolean"
+      },
+      "ready": {
+        "type": "boolean"
+      },
+      "proof": {
+        "type": "boolean"
+      },
+      "tree": {
+        "type": "boolean"
+      },
+      "idle": {
+        "type": "boolean"
+      },
+      "ledger": {
+        "type": "boolean"
+      },
+      "demand": {
+        "type": "boolean"
+      },
+      "serviceMiB": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "measuredMiB": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "marginMiB": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "decision": {
+        "enum": [
+          "retain",
+          "serve",
+          "queue-work"
+        ]
+      }
+    }
+  }
+}

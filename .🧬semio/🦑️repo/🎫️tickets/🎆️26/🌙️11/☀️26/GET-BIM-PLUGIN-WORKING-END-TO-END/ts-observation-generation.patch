@@ -1,0 +1,178 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -1436,6 +1436,9 @@
+           "type": "integer",
+           "minimum": 0
+         },
++        "observationUncertain": {"type": "boolean"},
++        "observationId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,32}$"},
++        "observationAtMs": {"type": "integer", "minimum": 0},
+         "observedMegabytes": {
+           "type": [
+             "integer",
+@@ -1661,6 +1664,7 @@
+       ],
+       "description": "What a grant measured about itself, written beside its row as `<id>.stats` (a sidecar, so that processes of an older version still read every grant row): the most its process tree held at any heartbeat, how many heartbeats measured it and the standard deviation (Welford, rounded up) of the measurements. An elastic reservation (`memory.elastic`) converges to the peak plus a margin that follows the deviation; a process that does not read the sidecar charges the whole reservation, which is safe.",
+       "properties": {
++        "observationId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,32}$"},
+         "observedTree": {"$ref": "#/definitions/ObservedTree"},
+         "peakMegabytes": {
+           "type": "integer",
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -46,9 +46,9 @@
+ export const GRAPH_PLAN_RETAIN_BOUND_MILLISECONDS_V1=protocol.graphPlanRetainBoundMilliseconds;
+ export const GRAPH_PLAN_RETAIN_UNREALIZED_BASIS_POINTS_V1=protocol.graphPlanRetainUnrealizedBasisPoints;
+ 
+-export type HostGrantV1=Readonly<{exclusiveKey?:string;foreign?:HostForeignGrantV1;id:string;operation:string;jobs:number;cpu:number;reservedMegabytes:number;admittedAtMs:number;observedMegabytes:number|null;observedTree?:ObservedTreeV1;pid:number;startMs:number;bootAtMs:number;session?:string;checkout?:string;lentSinceMs?:number;resumedAtMs?:number;handover?:HostHandoverV1;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;priority?:"batch"|"interactive";arrivedAtMs?:number;upgradedAtMs?:number;grownAtMs?:number;wantedMegabytes?:number;admission?:HostAdmissionV1;expectedMilliseconds?:number;label?:string;holder?:string;nestedIn?:string;rebuildScope?:string;rebuildScopeMode?:"fixed-retained";revision?:number;plan?:HostPlanV1;processAttachmentMode?:"tree-with-attachments";attachments?:readonly Readonly<{pid:number;startMs:number;bootAtMs:number}>[];rebuildBookedAtMs?:number;phase?:"assembly"|"plan"|"rebuild"|"execution";curveMegabytes?:number;unitPeakMegabytes?:number;peakMegabytes?:number;observations?:number;deviationMegabytes?:number;riseMegabytes?:number;lowSinceMs?:number;childlessSinceMs?:number}>;
++export type HostGrantV1=Readonly<{exclusiveKey?:string;foreign?:HostForeignGrantV1;id:string;operation:string;jobs:number;cpu:number;reservedMegabytes:number;admittedAtMs:number;observedMegabytes:number|null;observationId?:string;observationAtMs?:number;observationUncertain?:boolean;observedTree?:ObservedTreeV1;pid:number;startMs:number;bootAtMs:number;session?:string;checkout?:string;lentSinceMs?:number;resumedAtMs?:number;handover?:HostHandoverV1;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;priority?:"batch"|"interactive";arrivedAtMs?:number;upgradedAtMs?:number;grownAtMs?:number;wantedMegabytes?:number;admission?:HostAdmissionV1;expectedMilliseconds?:number;label?:string;holder?:string;nestedIn?:string;rebuildScope?:string;rebuildScopeMode?:"fixed-retained";revision?:number;plan?:HostPlanV1;processAttachmentMode?:"tree-with-attachments";attachments?:readonly Readonly<{pid:number;startMs:number;bootAtMs:number}>[];rebuildBookedAtMs?:number;phase?:"assembly"|"plan"|"rebuild"|"execution";curveMegabytes?:number;unitPeakMegabytes?:number;peakMegabytes?:number;observations?:number;deviationMegabytes?:number;riseMegabytes?:number;lowSinceMs?:number;childlessSinceMs?:number}>;
+ /** 📈️ `peakMegabytes`, `observations`, `deviationMegabytes`, `riseMegabytes`, `lowSinceMs` and `childlessSinceMs` are not part of the row on disk: the reader merges them from the sidecar `<id>.stats` (schema `GrantStats`). */
+-export type HostGrantStatsV1=Pick<HostGrantV1,"peakMegabytes"|"observations"|"deviationMegabytes"|"riseMegabytes"|"lowSinceMs"|"childlessSinceMs"|"observedTree">;
++export type HostGrantStatsV1=Pick<HostGrantV1,"peakMegabytes"|"observations"|"deviationMegabytes"|"riseMegabytes"|"lowSinceMs"|"childlessSinceMs"|"observedTree"|"observationId">;
+ /** 🤝️ The offer a process makes while its grant waits for the command that replaces it: a one-time token and the identity (id and start time) of the offering process, so only its own replacement can take the grant over. */
+ export type HostHandoverV1=Readonly<{token:string;fromPid:number;fromStarted:string;offeredAtMs:number}>;
+ /** 🧾️ Why a request was admitted or kept waiting. */
+@@ -340,7 +340,8 @@
+ /** 🪶️ What a ramping grant is still charged for memory it does not hold: its reservation, except that a farm child (a grant that names a holder or carries the label `graph-farm`, whose memory sits inside the tree of the read and so inside what the host already reports used) is charged `childStartMegabytes` per job from its first second, or what it measurably holds when that is more, never more than it reserved, so an idle or booting child holds only its resident memory; and that a grant which held its ramp slot `rampIdleAfterMilliseconds` while using less than `rampIdleObservedBasisPoints` of it is idle, not growing, and keeps only the larger of `rampIdleKeepMegabytes` and `rampIdleKeepBasisPoints` of what it really holds (never more than it reserved): a reservation is what a job needs, so the unused rest of a worst-case estimate is released to the others; without those two numbers the whole reservation stays charged. A grant that has run `settledAfterMilliseconds` since it was admitted or resumed and has been measured is settled: its estimate is a guess and its measurement is a fact, so it is charged `settledKeepBasisPoints` of what it holds (never under `rampIdleKeepMegabytes`, never more than it reserved), re-read at every heartbeat, so growth is followed within one beat and the unused rest of a worst-case estimate (a read of an eight-hour refresh booked 14.3 GB for 4.3 GB held) is spare for the farm and the pools at once. A grant whose measurements are known (a measured peak, `elastic.minimumObservations` heartbeats, `elastic.warmupMilliseconds` of age) is also reclaimed after its peak, whatever share of its reservation it holds and long before it settles: its charge converges within `elastic.convergeMilliseconds` to what it holds plus its growth margin ({@link hostElasticMarginMegabytesV1}), so a long-running run that booked four jobs and holds a quarter of that goes back to the queue while a job that still rises keeps twice its steepest rise. A pure function of its arguments.
+  * @see ../🧪️tests/🟦️.ts
+  * @see ../📏️decision/💳️charge/🧪️tests/curve-keep.py */
+-export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes">,nowMs:number):number{
++export function keptHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostGrantV1,"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"jobs"|"holder"|"label"|"quiet"|"curveMegabytes"|"peakMegabytes"|"observations"|"riseMegabytes"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"lowSinceMs"|"childlessSinceMs"|"unitPeakMegabytes"|"observationUncertain">,nowMs:number):number{
++ if(grant.observationUncertain===true)return grant.reservedMegabytes;
+  const idle=idleHostMegabytesV1(policy,grant,nowMs);
+  return Math.max(idle===undefined?keptBeforeIdleV1(policy,grant,nowMs):Math.min(idle,keptBeforeIdleV1(policy,grant,nowMs)),unitPeakHostMegabytesV1(policy,grant));
+ }
+@@ -422,7 +423,8 @@
+ }
+ 
+ /** 🧾️ The memory the ledger charges a grant that retains its reservation, the one figure every reader of the ledger uses: the smaller of its settled charge ({@link settledRetainedHostMegabytesV1}) and its elastic charge ({@link elasticHostMegabytesV1}), its whole reservation while neither applies or a funded custody boundary is active. The decision books it, hold-and-wait releases it when the grant is preempted, and the warden (`readHostWardenGrantsV1`) tolerates exactly it, so no reader holds a grant to more or less than another. */
+-export function chargedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostElasticGrantV1&Pick<HostGrantV1,"label"|"quiet"|"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"holder"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"rebuildScopeMode"|"lowSinceMs"|"childlessSinceMs"|"retainReservation"|"unitPeakMegabytes">,nowMs:number):number{
++export function chargedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostElasticGrantV1&Pick<HostGrantV1,"label"|"quiet"|"operation"|"reservedMegabytes"|"observedMegabytes"|"admittedAtMs"|"resumedAtMs"|"holder"|"lentSinceMs"|"phase"|"rebuildBookedAtMs"|"rebuildScopeMode"|"lowSinceMs"|"childlessSinceMs"|"retainReservation"|"unitPeakMegabytes"|"observationUncertain">,nowMs:number):number{
++ if(grant.observationUncertain===true)return grant.reservedMegabytes;
+  if(grant.rebuildBookedAtMs!==undefined||grant.rebuildScopeMode==="fixed-retained")return grant.reservedMegabytes;
+  const unobserved=unobservedHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes;
+  const floor=unitPeakHostMegabytesV1(policy,grant);
+@@ -561,9 +563,9 @@
+  const idleAtGate=(grant:HostGrantV1)=>policy.memory.rampIdleAfterMilliseconds!==undefined&&policy.memory.rampIdleObservedBasisPoints!==undefined&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=policy.memory.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*policy.memory.rampIdleObservedBasisPoints;
+  const pastPeak=(grant:HostGrantV1)=>policy.memory.elastic!==undefined&&typeof grant.peakMegabytes==="number"&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.peakMegabytes*policy.memory.elastic.planPeakKeepBasisPoints;
+  const bookedOf=(grant:HostGrantV1,base:number)=>grant.operation==="graph-plan"&&!pastPeak(grant)&&typeof grant.wantedMegabytes==="number"&&grant.wantedMegabytes>grant.reservedMegabytes&&(policy.memory.settledAfterMilliseconds===undefined||nowMs-(grant.resumedAtMs??grant.admittedAtMs)<policy.memory.settledAfterMilliseconds)?Math.max(base,Math.min(grant.wantedMegabytes,share)):base;
+- const reservationOf=(grant:HostGrantV1)=>bookedOf(grant,retainsHostReservationV1(grant)?chargedHostMegabytesV1(policy,grant,nowMs):ramping(grant)?keptHostMegabytesV1(policy,grant,nowMs):unitPeakHostMegabytesV1(policy,grant));
+- const retainBounded=(grant:HostGrantV1,raw:number)=>grant.operation==="graph-plan"&&retainsHostReservationV1(grant)&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=policy.memory.rampMilliseconds+GRAPH_PLAN_RETAIN_BOUND_MILLISECONDS_V1?Math.min(raw,Math.floor((grant.observedMegabytes??0)*GRAPH_PLAN_RETAIN_UNREALIZED_BASIS_POINTS_V1/10000)):raw;
+- const aheadOf=(grant:HostGrantV1,raw:number,held:number)=>{const look=policy.memory.rampLookaheadMilliseconds;if(look===undefined||!ramping(grant)||grant.rebuildScopeMode==="fixed-retained")return raw;const ramp=grant.rampMilliseconds??policy.memory.rampMilliseconds,age=nowMs-(grant.resumedAtMs??grant.admittedAtMs);return Math.min(raw,Math.max(0,Math.ceil(reservationOf(grant)*Math.min(age+look,ramp)/ramp)-held));};
++ const reservationOf=(grant:HostGrantV1)=>grant.observationUncertain===true?grant.reservedMegabytes:bookedOf(grant,retainsHostReservationV1(grant)?chargedHostMegabytesV1(policy,grant,nowMs):ramping(grant)?keptHostMegabytesV1(policy,grant,nowMs):unitPeakHostMegabytesV1(policy,grant));
++ const retainBounded=(grant:HostGrantV1,raw:number)=>grant.observationUncertain===true?raw:grant.operation==="graph-plan"&&retainsHostReservationV1(grant)&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)>=policy.memory.rampMilliseconds+GRAPH_PLAN_RETAIN_BOUND_MILLISECONDS_V1?Math.min(raw,Math.floor((grant.observedMegabytes??0)*GRAPH_PLAN_RETAIN_UNREALIZED_BASIS_POINTS_V1/10000)):raw;
++ const aheadOf=(grant:HostGrantV1,raw:number,held:number)=>{if(grant.observationUncertain===true)return raw;const look=policy.memory.rampLookaheadMilliseconds;if(look===undefined||!ramping(grant)||grant.rebuildScopeMode==="fixed-retained")return raw;const ramp=grant.rampMilliseconds??policy.memory.rampMilliseconds,age=nowMs-(grant.resumedAtMs??grant.admittedAtMs);return Math.min(raw,Math.max(0,Math.ceil(reservationOf(grant)*Math.min(age+look,ramp)/ramp)-held));};
+  const credits=observedTreeCreditsV1(active,reservationOf),residentOf=(grant:HostGrantV1)=>credits.get(grant)??grant.observedMegabytes;
+  const unrealizedOf=(grant:HostGrantV1)=>{const held=residentOf(grant)??0;return retainBounded(grant,aheadOf(grant,Math.max(0,reservationOf(grant)-held),held));};
+  const committedOf=(grant:HostGrantV1)=>committedHostMegabytesV1(policy,grant,nowMs,reservationOf(grant),residentOf(grant));
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+@@ -68,13 +68,15 @@
+ }
+ 
+ /** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
+-function withGrantStatsV1(directory:string,grant:HostGrantV1):HostGrantV1{
++export function withGrantStatsV1(directory:string,grant:HostGrantV1,nowMs:number,maximumAgeMs:number):HostGrantV1{
+  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
+- if(!isHostCapacityV1("GrantStats",stats))return grant;
+- const {observedTree,...facts}=stats as HostGrantStatsV1;
+- return observedTree!==undefined&&ownsObservedTreeV1(grant,observedTree)
+-  ?{...grant,...facts,observedTree,observedMegabytes:observedTree.megabytes}:{...grant,...facts};
+-}
++ const uncertain=():HostGrantV1=>({...grant,observedMegabytes:null,observationUncertain:true});
++ if(grant.observationUncertain===true||grant.observationId===undefined||grant.observationAtMs===undefined||grant.observationAtMs>nowMs||nowMs-grant.observationAtMs>maximumAgeMs||grant.observedMegabytes===null||!isHostCapacityV1("GrantStats",stats))return uncertain();
++ const {observedTree,observationId,...facts}=stats as HostGrantStatsV1;
++ if(observationId!==grant.observationId||observedTree!==undefined&&(!ownsObservedTreeV1(grant,observedTree)||observedTree.megabytes!==grant.observedMegabytes))return uncertain();
++ return {...grant,...facts,...observedTree===undefined?{}:{observedTree}};
++}
++
+ type HostRosterScanPortsV1=Readonly<{platform?:string;list?:(path:string)=>string[];retry?:Pick<ChurnOptionsV1,"signal"|"onRetry"|"sleepSync">}>;
+ export function names(directory:string,child:string,ports:HostRosterScanPortsV1={}):string[]{
+  const path=join(directory,child),list=ports.list??readdirSync,platform=ports.platform??process.platform;
+@@ -158,7 +160,7 @@
+    continue;
+   }
+   const grant=row as HostGrantV1;
+-  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
++  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant,now,policy.wait.staleMilliseconds));
+   else if(reclaim)reclaimStale(path,modifiedAtMs);
+  }
+  const owner=(grant:HostGrantV1)=>`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`;
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -633,7 +633,7 @@
+ const cancelledV1=(error:unknown,control:ResourceLeaseControl):boolean=>control.signal.aborted||(error as {code?:unknown;name?:unknown}|null)?.code==="cancelled"||(error as {name?:unknown}|null)?.name==="AbortError";
+ 
+ const custody=(publisher?:number):HostLedgerPrimitivesV1=>Object.freeze({
+- protocol,grantPath,readJson,writeGrant:writeGrantV1,writeJson,remove,alive,bootAt:hostBootAtV1,modified,delay,checkResourceLeaseControl,
++ protocol,grantPath,readJson,writeGrant:writeGrantV1,writeJson,remove,alive,holderStart:holderStartV1,bootAt:hostBootAtV1,modified,delay,checkResourceLeaseControl,
+  takeLock:(directory,now,policy,pid)=>takeLock(directory,now,policy,publisher??pid),
+  releaseLock:(directory,pid)=>releaseLock(directory,publisher??pid),
+  holdsLock:(directory,pid)=>holdsLock(directory,publisher??pid),
+@@ -713,7 +713,7 @@
+     return {observed,observedTree:{pid,startMs,bootAtMs,megabytes:observed,scope}};
+   }
+   const own=await observe(pid);if(own===null)return null;
+-  let total=own;for(const worker of attached)total+=await observe(worker).catch(()=>null)??0;return {observed:total};
++  let total=own;for(const worker of attached){const measured=await observe(worker).catch(()=>null);if(measured===null)return null;total+=measured;}return {observed:total};
+  };
+  const activeAt=(at:number):number=>Math.max(0,at-startedAt-lentTotal-(state.lentSinceMs===undefined?0:at-state.lentSinceMs));
+  const idleClocks=(observed:number,at:number):Readonly<{lowSinceMs?:number;childlessSinceMs?:number}>=>{
+@@ -729,8 +729,8 @@
+   if(!holding)return;
+   try{const time=new Date();utimesSync(path,time,time);}catch{}
+   try{const cached=(readJson(join(directory,"sample.json")) as {host?:unknown}|undefined)?.host;if(isHostCapacityV1("Host",cached)&&now()-(cached as HostSampleV1).atMs<=2*policy.wait.heartbeatMilliseconds&&hostUnderPressureV1(policy,cached as HostSampleV1))pressured=true;}catch{}
+-  const sequence=++observationSequence;
+-  void observeAll().then(sample=>{if(holding&&sample!==null&&sequence>publishedObservation){const {observed,observedTree}=sample;publishedObservation=sequence;const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||state.rebuildBookedAtMs!==undefined||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});const clocks=idleClocks(observed,at);try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest(),...clocks,...observedTree===undefined?{}:{observedTree}});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
++  const sequence=++observationSequence,observationAtMs=now();
++  void observeAll().catch(()=>null).then(sample=>{if(!holding||sequence<=publishedObservation)return;publishedObservation=sequence;if(sample===null){const {observationId:_,observationAtMs:__,...base}=state;publish({...base,observedMegabytes:null});return;}if(holding){const {observed,observedTree}=sample;const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||state.rebuildBookedAtMs!==undefined||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);const clocks=idleClocks(observed,at),observationId=newHostCapacityIdV1();try{writeJson(statsPath(directory,held.id),{observationId,peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest(),...clocks,...observedTree===undefined?{}:{observedTree}});const {observationUncertain:_,...certain}=state;publish({...certain,observationId,observationAtMs,observedMegabytes:observed});}catch{const {observationId:_,observationAtMs:__,...base}=state;publish({...base,observedMegabytes:null});}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
+  };
+  const enter=(next:HostPhaseV1):void=>{
+   if(next!=="rebuild"&&state.rebuildBookedAtMs!==undefined&&rebuildRequests().length>0){deferredPhase=next;return;}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts
+@@ -15,6 +15,8 @@
+  const {protocol,takeLock,grantPath,readJson,writeGrant,alive,bootAt,modified,delay,checkResourceLeaseControl}=ledger,policy=options.policy,environment=options.environment??process.env,write=options.write??(line=>process.stderr.write(line+"\n")),identifier=new RegExp(schema.definitions.Grant.properties.id.pattern,"u");
+  try{delete (environment as Record<string,string|undefined>)[protocol.handoverEnvironment];}catch{}
+  const parent=await(options.parent??parentIdentityV1)().catch(()=>undefined);
++ let startMs:number;try{startMs=ledger.holderStart(pid).startMs;}catch{return undefined;}
++ if(!Number.isSafeInteger(startMs)||startMs<=0)return undefined;
+  while(!takeLock(directory,now(),policy,pid)){
+   checkResourceLeaseControl(options.control);
+   try{await delay(Math.max(1,policy.wait.pollMilliseconds*(0.75+Math.random()*0.5)),undefined,{signal:options.control.signal});}catch(error){throw options.control.signal.aborted?options.control.signal.reason:error;}
+@@ -25,7 +27,7 @@
+   const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),modifiedAtMs:modified(path)},policy);
+   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
+   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
+-  const{handover:_,...rest}=grant!,taken=requireHostCapacityV1<HostGrantV1>("Grant",{...rest,pid,bootAtMs:bootAt(directory,at)});
++  const{handover:_,observationId:__,observationAtMs:___,...rest}=grant!,taken=requireHostCapacityV1<HostGrantV1>("Grant",{...rest,pid,startMs,bootAtMs:bootAt(directory,at),observedMegabytes:null,observationUncertain:true});
+   if(!fence.holds())return undefined;
+   await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
+    checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+@@ -22,4 +22,4 @@
+ export type HostImageSweepV1=Readonly<{total:number;ours:number;leaked:number;foreign:number;detached:number;leakedSandboxes?:readonly string[]}>;
+ export type HostCapacityOptionsV1=HostCapacityPortsV1&Readonly<{directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;environment?:Readonly<Record<string,string|undefined>>;parentGrant?:string;write?:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;park?:(error:unknown)=>boolean|Promise<boolean>;learn?:(run:HostRunV1)=>void|Promise<void>;upgrade?:HostRequestV1;quietUpgradeRequiresRequest?:boolean;immediate?:boolean;orphan?:HostOrphanWatchV1;decision?:HostCurrentDecisionPortsV1;sweepImages?:()=>Promise<HostImageSweepV1>;resize?:(phase:HostPhaseV1,context:Readonly<{jobs:number;reservedMegabytes:number;activeMilliseconds:number}>)=>HostPhaseResizeV1|undefined}>;
+ /** 🧰️ The private primitives of the ledger the handover module works with, handed over by value so that it imports nothing from here and loads only when a handover happens. */
+-export type HostLedgerPrimitivesV1=Readonly<{protocol:typeof schema.definitions.Protocol.const;takeLock:(directory:string,now:number,policy:HostCapacityPolicyV1,pid:number)=>boolean;releaseLock:(directory:string,pid:number)=>void;holdsLock:(directory:string,pid:number)=>boolean;fence:(directory:string,pid:number)=>Readonly<{holds:()=>boolean;release:()=>void}>;grantPath:(directory:string,id:string)=>string;readJson:(path:string)=>unknown;writeGrant:typeof import("../🟦️.ts").writeGrantV1;writeJson:(path:string,value:unknown)=>void;remove:(path:string)=>void;alive:(pid:number,startMs?:number)=>boolean;bootAt:(directory:string,now:number)=>number;modified:(path:string)=>number;delay:typeof waitingDelayV1;checkResourceLeaseControl:typeof checkResourceLeaseControl}>;
++export type HostLedgerPrimitivesV1=Readonly<{protocol:typeof schema.definitions.Protocol.const;takeLock:(directory:string,now:number,policy:HostCapacityPolicyV1,pid:number)=>boolean;releaseLock:(directory:string,pid:number)=>void;holdsLock:(directory:string,pid:number)=>boolean;fence:(directory:string,pid:number)=>Readonly<{holds:()=>boolean;release:()=>void}>;grantPath:(directory:string,id:string)=>string;readJson:(path:string)=>unknown;writeGrant:typeof import("../🟦️.ts").writeGrantV1;writeJson:(path:string,value:unknown)=>void;remove:(path:string)=>void;alive:(pid:number,startMs?:number)=>boolean;holderStart:(pid:number)=>Readonly<{startMs:number}>;bootAt:(directory:string,now:number)=>number;modified:(path:string)=>number;delay:typeof waitingDelayV1;checkResourceLeaseControl:typeof checkResourceLeaseControl}>;
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -13,6 +13,7 @@
+ import {chargedHostMegabytesV1,isHostCapacityV1,type HostCapacityPolicyV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
+ import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
++import {withGrantStatsV1} from "../../🎫️gate/📖️status/🟦️.ts";
+ import {buildScriptOutputDirectoryV1,type CompileBudgetPolicyV1} from "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
+ import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_SOURCES_V1,HOST_WARDEN_POLICY_V1,hostWardenMemoryPolicyV1,swapGrowthWardenV1,unadmittedWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+@@ -91,7 +92,7 @@
+   if(!name.endsWith(".json"))continue;
+   const value=readJson(join(folder,name)) as {id?:unknown;pid?:unknown;reservedMegabytes?:unknown;startMs?:unknown;retainReservation?:unknown;operation?:unknown;label?:unknown;priority?:unknown}|undefined;
+   if(value!==undefined&&value!==null&&typeof value.id==="string"&&Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.reservedMegabytes==="number"&&value.reservedMegabytes>=0){
+-   const stats=readJson(join(folder,`${value.id}.stats`)),row=value as unknown as HostGrantV1,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
++   const row=value as unknown as HostGrantV1,charged=charge!==undefined&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?chargedHostMegabytesV1(charge.policy,withGrantStatsV1(dirname(folder),row,charge.nowMs,charge.policy.wait.staleMilliseconds),charge.nowMs):value.reservedMegabytes;
+    found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&isHostCapacityV1("Grant",row)?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   }
+  }}catch{}

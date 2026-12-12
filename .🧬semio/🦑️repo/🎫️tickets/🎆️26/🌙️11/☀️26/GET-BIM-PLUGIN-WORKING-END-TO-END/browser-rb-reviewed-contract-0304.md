@@ -1,0 +1,5 @@
+# Reviewed rb browser source contract
+
+rb descriptor SHA-256 `938a353d5ef94d400e17229de3db098e00e8b14d5827b356166897fa6e4de4ec`, patch SHA-256 `05525b0eaf4f8313f03ada1abd2252004d8f2f7bb2a8405f92b2c61239fb0507`. Relative to qz, only the mounted editor export command and its unit test postimages change; the 28-path roster, two House pins and five reviewed geometry and OS inputs remain unchanged. The retained-command job now supplies its issued snapshot read to mounted IFC2x3, IFC4 and BCF and rejects scope drift; the mounted Rust fixture remains unexecuted, as detailed in `ifc-mounted-source-unification-0303.md`.
+
+All 28 current preimages and both House pins matched `20261211T030404104Z-14588-n1oxk0`. The test failed before rb registration (`20261211T030416685Z-14805-t14ezj`); the focused stage, successor and acceptance suites then passed 31 tests and 129 expectations (`20261211T030430344Z-15043-hytytp`). This does not establish a held rb cut, new compiler receipt, publication or browser acceptance. No build was started.

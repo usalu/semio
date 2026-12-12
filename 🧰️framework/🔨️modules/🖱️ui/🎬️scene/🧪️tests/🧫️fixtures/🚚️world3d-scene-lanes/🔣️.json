@@ -42,7 +42,8 @@
       "lane": "selection",
       "field": "selectionJson",
       "bodyKey": "framework.scene.world3d.selection",
-      "optional": false
+      "optional": false,
+      "overlay": true
     },
     {
       "lane": "vortices",
@@ -174,6 +175,41 @@
       "encoding": "json"
     }
   ],
+  "overlayWire": {
+    "$comment": "🫧️ The overlay carrier wire: `<utf8 byte length>\\n<payload>`, accepted only when complete and canonical. Rust scene_overlay_wire/scene_overlay_unwire and TypeScript sceneOverlayLaneWire/sceneOverlayLaneText both assert every case and refuse every text under refusals (a partial arrival or a non-canonical header).",
+    "cases": [
+      {
+        "payload": "",
+        "wire": "0\n"
+      },
+      {
+        "payload": "{\"ids\":[]}",
+        "wire": "10\n{\"ids\":[]}"
+      },
+      {
+        "payload": "{\"method\":\"rectangle\",\"mode\":\"replace\",\"ids\":[\"a\"],\"hoveredId\":null}",
+        "wire": "68\n{\"method\":\"rectangle\",\"mode\":\"replace\",\"ids\":[\"a\"],\"hoveredId\":null}"
+      },
+      {
+        "payload": "grüße — 世界 🌍",
+        "wire": "23\ngrüße — 世界 🌍"
+      }
+    ],
+    "refusals": [
+      "",
+      "7",
+      "7\n",
+      "7\n{\"ids\"",
+      "3\nabcd",
+      "03\nabc",
+      "+3\nabc",
+      "x\nabc",
+      "-1\nabc",
+      "3 \nabc",
+      " 3\nabc",
+      "3abc"
+    ]
+  },
   "roundTrip": {
     "$comment": "An assembled scene, the lane payloads it splits into, and the spine that stays inside the surface doc. Rust asserts split(assembled) == (spine, laneTexts) and merge(spine, laneTexts) == assembled; TypeScript asserts world3dSceneFromLanes(spine, laneTexts) == assembled. An optional lane that is unset (vortices, interaction, ...) publishes no carrier at all and appears in neither laneTexts nor spine.lanes.",
     "assembled": {
@@ -208,11 +244,6 @@
           "lane": "instances",
           "bytes": 83,
           "hash": "da3c0da2dcd4bc4d"
-        },
-        {
-          "lane": "selection",
-          "bytes": 65,
-          "hash": "91935f1ca2f12add"
         },
         {
           "lane": "lod",

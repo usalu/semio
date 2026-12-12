@@ -1,0 +1,30 @@
+[
+  {
+    "scenario": "same verified executable and stable current generation",
+    "current": 1,
+    "verified": 1,
+    "sameBytes": 1,
+    "expected": 1
+  },
+  {
+    "scenario": "different binary",
+    "current": 1,
+    "verified": 1,
+    "sameBytes": 0,
+    "expected": 0
+  },
+  {
+    "scenario": "third generation replaced candidate",
+    "current": 0,
+    "verified": 1,
+    "sameBytes": 1,
+    "expected": 0
+  },
+  {
+    "scenario": "candidate lacks release verification",
+    "current": 1,
+    "verified": 0,
+    "sameBytes": 1,
+    "expected": 0
+  }
+]

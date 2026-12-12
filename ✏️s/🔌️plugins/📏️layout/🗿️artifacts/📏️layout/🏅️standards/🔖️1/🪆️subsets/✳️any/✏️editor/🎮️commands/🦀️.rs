@@ -28,10 +28,6 @@ pub mod canvas_pointer_down;
 pub mod canvas_pointer_move;
 #[path = "🧭️gumball/🦀️.rs"]
 pub mod gumball;
-#[path = "🩹️patch-frame/🦀️.rs"]
-pub mod patch_frame;
-#[path = "🧵️patch-page/🦀️.rs"]
-pub mod patch_page;
 #[path = "☑️set-window-option/🦀️.rs"]
 pub mod set_window_option;
 #[path = "🔭️zoom-to-page/🦀️.rs"]
@@ -55,5 +51,6 @@ pub mod modes {
 }
 //#endregion 🪢️TaxonomyMounts
 
+pub use semio_s_artifact_layout_layout_editor_commands_4::{patch_page, patch_frame};
 pub use semio_s_artifact_layout_layout_editor_commands_3::{export_package, export_pdf, export_step, export_idml, export_png, export_svg};
 pub use semio_s_artifact_layout_layout_editor_commands_2::{clear_page_drawing, faults, canvas_drag_leave, set_transform_handle, canvas_pointer_up, delete_selection, patch_document, set_active_page, set_camera};

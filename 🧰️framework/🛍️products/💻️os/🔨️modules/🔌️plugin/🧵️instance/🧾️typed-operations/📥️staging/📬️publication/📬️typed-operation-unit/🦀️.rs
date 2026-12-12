@@ -227,7 +227,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     PendingArtifactStorePublication::Draft(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,issued_work,|body|{let result=stores.draft_store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),true)})},
                     PendingArtifactStorePublication::Presence(publication) => single(self.stores.presence_store.advance_publish_one(publication, grant,receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
                     PendingArtifactStorePublication::Transient(publication) => single(self.stores.transient_store.advance_publish_one(publication, grant,receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
-                    PendingArtifactStorePublication::WindowConfig(publication) => single(self.stores.window_config_store.advance(publication.as_mut(),body_grant.maximum_copy_bytes, grant, turn_ceiling, receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
+                    PendingArtifactStorePublication::WindowConfig(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,issued_work,|body|{let result=stores.window_config_store.advance(publication.as_mut(),body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()));(result,publication.last_turn_work(),true)})},
                     PendingArtifactStorePublication::WindowTransient(publication) => single(self.stores.window_transient_store.advance(publication.as_mut(), grant,receiving).map_err(OriginalPublicationAdvanceFailure::Primary)),
                 };
                 stepped = Some((funded, grant, result, prior, work));
@@ -396,6 +396,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     || (!ephemeral.window_transient.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::WindowTransient))
                     || ((!emit.child_emits.is_empty() || !emit.owned_child_emits.is_empty()) && !publication_lanes.contains(&ArtifactToolPublicationLane::Child))
                     || (!emit.interaction_writes.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Interaction))
+                    || (!emit.ephemeral_writes.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::EphemeralWrite))
                 {
                     return Err(plugin_sdk_fault("typed-operation emitted a store lane absent from its exact factory publication contract").into());
                 }

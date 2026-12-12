@@ -47,7 +47,7 @@ test("a slice uses its actual grant for the worker budget whether or not the boo
    const listeners:Record<string,(value:unknown)=>void>={};
    const pool=createSlicePoolV1({wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,learned:{read:()=>row.learned,write:()=>undefined},
     reserve:row.grant===null?undefined:async({megabytes,minimumMegabytes}:{megabytes:number;minimumMegabytes:number})=>{
-     expect({megabytes,minimumMegabytes}).toEqual(row.learned===0?{megabytes:elasticity.unmeasuredMegabytes,minimumMegabytes:2048}:{megabytes:6553,minimumMegabytes:Math.ceil(6553*elasticity.leanBasisPoints/10000)});return{megabytes:row.grant!,attach:()=>undefined,release:()=>undefined};
+     expect({megabytes,minimumMegabytes}).toEqual(row.learned===0?{megabytes:6553,minimumMegabytes:2048}:{megabytes:6553,minimumMegabytes:Math.ceil(6553*elasticity.leanBasisPoints/10000)});return{megabytes:row.grant!,attach:()=>undefined,release:()=>undefined};
     },createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{started.push(env[variable]===undefined?null:Number(env[variable]));queueMicrotask(()=>listeners.message?.({type:"done",graph:{}}));return{pid:4242,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
    try{await pool.run({root:tmpdir()});}finally{await pool.close();}
   }
@@ -141,16 +141,4 @@ test("a task slice of a scope nobody measured books the authored prior of its ki
  expect(asks[0],"unmeasured: the authored prior, not the 6553 MB ceiling and not the history of other reads").toEqual({megabytes:elasticity.unmeasuredMegabytes,minimumMegabytes:2048});
  expect(asks[1]!.megabytes,"measured: the peak with the single booking margin").toBe(Math.ceil(3000*elasticity.measuredBookingBasisPoints/10000));
  expect(elasticity.unmeasuredMegabytes).toBeLessThan(6035);
-});
-
-test("a whole-workspace graph read nobody measured books the authored prior seeded from the measured peak of a graph slice, never the host-wide ceiling, and it stays below the 8192 MB it booked before",async()=>{
- const asks:number[]=[],listeners:Record<string,(value:unknown)=>void>={};
- const pool=createSlicePoolV1({wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,hostMegabytes:32768,elasticity,
-  learned:{read:()=>0,write:()=>undefined},
-  reserve:async(ask:{megabytes:number;minimumMegabytes:number})=>{asks.push(ask.megabytes);return{megabytes:ask.megabytes,attach:()=>undefined,release:()=>undefined};},
-  createWorker:()=>{queueMicrotask(()=>listeners.message?.({type:"done",graph:{}}));return{pid:4244,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
- try{await pool.run({root:tmpdir(),arguments:["show","projects"]});}finally{await pool.close();}
- expect(asks[0]).toBe(elasticity.unmeasuredMegabytes);
- expect(elasticity.unmeasuredMegabytes).toBeLessThan(8192);
- expect(elasticity.unmeasuredMegabytes).toBeGreaterThanOrEqual(1078*elasticity.measuredBookingBasisPoints/10000);
 });

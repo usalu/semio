@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "sourceDigest": "5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32",
+  "sourceRoot": "/Users/ueli/.lv/o/3f08/c/5f47d07cc8c2",
+  "provenance": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/🗑️generated/bim-5f47-original-provenance.json",
+  "provenanceSha256": "4591ee5936165d112a0c73ce3940dee00bfaae8d8adbfb7213bdb76b16d8c59f",
+  "componentSha256": "97e3a50642a38ee5c3c4f60660eccf80dc07dc22778ba5ea13ce536bcd914ac9",
+  "bridgeSha256": "f0c8eecd6af761d317b3ef91eceb36d1329776d40c84a16a00a5d6e3e29c23b8",
+  "sourcePins": [
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs",
+      "sha256": "99575249c8063c1326003b3b7fa7065c4674631d2870fce1d8d4f0aadb330844"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🌿️gbxml/🦀️.rs",
+      "sha256": "e97cb526ac45b15c885c110146dda09630cc942f5026a6c2e5df512f3496bb80"
+    }
+  ]
+}

@@ -2,13 +2,13 @@
 //! @see ../../📇️book/📥️load/🦀️.rs
 
 use super::{Error, Known, Replica};
-use semio_framework_replica_book::load::{checkpoint_of, load_checkpoint, replay_log, store_entry, Memo, Tables};
+use semio_framework_replica_book::load::{checkpoint_of, load_checkpoint, replay_log, replay_previous, store_entry, Memo, Tables};
 use semio_framework_replica_journal::{event::{Cursor, Entry, Operation}, hlc::Clock};
-use semio_framework_replica_state::{checkpoint::write_checkpoint, wal::{self, Entry as StateEntry, Family, Operation as StateOperation}};
-use std::{collections::{BTreeMap, HashMap}, fs, path::Path};
+use semio_framework_replica_state::{checkpoint::write_checkpoint_kept, wal::{self, Entry as StateEntry, Family, Operation as StateOperation}};
+use std::{collections::{BTreeMap, HashMap}, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}};
 
-/// 🧾️ What a saved state held.
-pub struct Loaded { pub files: BTreeMap<String, Known>, pub manifest: HashMap<String, Entry>, pub cursors: BTreeMap<String, Cursor>, pub clock: Clock, pub memos: BTreeMap<String, Vec<u8>>, pub generation: u32 }
+/// 🧾️ What a saved state held; `recovered` names the older checkpoint it was read from when the newest one was unreadable (none while only the newest is ever tried).
+pub struct Loaded { pub files: BTreeMap<String, Known>, pub manifest: HashMap<String, Entry>, pub cursors: BTreeMap<String, Cursor>, pub clock: Clock, pub memos: BTreeMap<String, Vec<u8>>, pub generation: u32, pub recovered: Option<String> }
 
 fn bytes_of(hex: &str) -> [u8; 32] {
     let mut out = [0u8; 32];
@@ -34,15 +34,37 @@ fn from_state(entry: &StateEntry) -> Entry {
     Entry { hlc: entry.hlc.clone(), operation }
 }
 
-/// 📂️ The two state files below `.cache/f`.
-pub fn state_files(worktree: &Path) -> (std::path::PathBuf, std::path::PathBuf) { let base = worktree.join(".cache").join("f"); (base.join("state.ckp"), base.join("state.wal")) }
+/// 📂️ The state files below `.cache/f`: the newest checkpoint and its log, the previous good checkpoint with the log that extends it, and where a corrupt newest checkpoint is set aside.
+#[derive(Clone)]
+pub struct StatePaths { pub checkpoint: PathBuf, pub log: PathBuf, pub checkpoint_previous: PathBuf, pub log_previous: PathBuf, pub checkpoint_corrupt: PathBuf }
 
-/// 📥️ Loads the state of a worktree: `Ok(None)` when it has none yet, an error text when checkpoint or log are corrupt.
+/// 📂️ The state files of a worktree (the twin of `localPathsV1`).
+pub fn state_paths(worktree: &Path) -> StatePaths {
+    let base = worktree.join(".cache").join("f");
+    StatePaths { checkpoint: base.join("state.ckp"), log: base.join("state.wal"), checkpoint_previous: base.join("state.ckp.prev"), log_previous: base.join("state.wal.prev"), checkpoint_corrupt: base.join("state.ckp.corrupt") }
+}
+
+/// 📥️ Loads the state of a worktree: `Ok(None)` when it has none yet. When the newest checkpoint is corrupt or missing (a torn or failed write, a lost rename) the previous good checkpoint is read with the logs that extend it and `recovered` carries the reason; only when both fail is it an error text.
 pub fn load_state(worktree: &Path) -> Result<Option<Loaded>, String> {
-    let (checkpoint, log) = state_files(worktree);
+    let paths = state_paths(worktree);
+    let newest = load_slot(&paths, false);
+    let failure = match newest {
+        Ok(None) if paths.checkpoint_previous.exists() => "checkpoint missing".to_owned(),
+        Ok(found) => return Ok(found),
+        Err(text) if paths.checkpoint_previous.exists() => text,
+        Err(text) => return Err(text),
+    };
+    match load_slot(&paths, true) {
+        Ok(Some(mut loaded)) => { loaded.recovered = Some(failure); Ok(Some(loaded)) }
+        _ => Err(failure),
+    }
+}
+
+fn load_slot(paths: &StatePaths, previous: bool) -> Result<Option<Loaded>, String> {
     let (mut tables, mut memo) = (Tables::default(), Memo::new());
-    let Some(loaded) = load_checkpoint(&checkpoint, &mut tables, &mut memo).map_err(|error| format!("{error:?}"))? else { return Ok(None) };
-    replay_log(&log, loaded.generation, &mut tables, &mut memo).map_err(|error| format!("{error:?}"))?;
+    let file = if previous { &paths.checkpoint_previous } else { &paths.checkpoint };
+    let Some(loaded) = load_checkpoint(file, &mut tables, &mut memo).map_err(|error| format!("{error:?}"))? else { return Ok(None) };
+    if previous { replay_previous(&paths.log_previous, &paths.log, loaded.generation, &mut tables, &mut memo) } else { replay_log(&paths.log, loaded.generation, &mut tables, &mut memo).map(|_| ()) }.map_err(|error| format!("{error:?}"))?;
     let held: std::collections::HashSet<u32> = tables.queue.held_snapshot().into_iter().map(|id| id as u32).collect();
     tables.manifest.mirror(&tables.files, &|id| held.contains(&id));
     let rows: Vec<(String, Known)> = tables.files.ids().into_iter().map(|id| {
@@ -56,11 +78,11 @@ pub fn load_state(worktree: &Path) -> Result<Option<Loaded>, String> {
     let cursors = json("cursors").and_then(|value| value.as_object().cloned()).map(|map| map.iter().filter_map(|(origin, cursor)| Some((origin.clone(), Cursor { segment: cursor["segment"].as_u64()?, bytes: cursor["bytes"].as_u64()? }))).collect()).unwrap_or_default();
     let clock = json("clock").map_or(Clock { ms: 0, counter: 0 }, |value| Clock { ms: value["ms"].as_u64().unwrap_or(0), counter: value["counter"].as_u64().unwrap_or(0) });
     let memos = memo.iter().filter(|(name, _)| !matches!(name.as_str(), "clock" | "cursors")).map(|(name, bytes)| (name.clone(), bytes.clone())).collect();
-    Ok(Some(Loaded { files, manifest, cursors, clock, memos, generation: loaded.generation }))
+    Ok(Some(Loaded { files, manifest, cursors, clock, memos, generation: loaded.generation, recovered: None }))
 }
 
 /// 📸️ A copy of the state to save, owned so that the heavy part of the save (the tables and the write of the checkpoint) runs on another thread while the replica keeps serving.
-pub struct Snapshot { checkpoint: std::path::PathBuf, log: std::path::PathBuf, files: Vec<(String, StateEntry)>, queue: Vec<(String, StateEntry)>, clock: Clock, cursors: BTreeMap<String, Cursor>, memos: BTreeMap<String, Vec<u8>>, generation: u32 }
+pub struct Snapshot { paths: StatePaths, good: Arc<AtomicBool>, refresh: bool, files: Vec<(String, StateEntry)>, queue: Vec<(String, StateEntry)>, clock: Clock, cursors: BTreeMap<String, Cursor>, memos: BTreeMap<String, Vec<u8>>, generation: u32 }
 
 /// 💾️ A save running on its own thread.
 pub struct Saving { handle: std::thread::JoinHandle<Result<u32, String>> }
@@ -84,11 +106,22 @@ impl Snapshot {
         let cursors: serde_json::Map<String, serde_json::Value> = self.cursors.iter().map(|(origin, cursor)| (origin.clone(), serde_json::json!({"segment": cursor.segment, "bytes": cursor.bytes}))).collect();
         memo.insert("cursors".into(), serde_json::Value::Object(cursors).to_string().into_bytes());
         for (name, bytes) in &self.memos { memo.insert(name.clone(), bytes.clone()); }
-        let directory = self.checkpoint.parent().map(Path::to_owned).unwrap_or_default();
+        let (paths, keep) = (&self.paths, self.good.load(Ordering::SeqCst));
+        let directory = paths.checkpoint.parent().map(Path::to_owned).unwrap_or_default();
         let temporary = directory.join("tmp").join(format!("state-{}-{}", std::process::id(), self.generation));
         fs::create_dir_all(temporary.parent().unwrap_or(&directory)).map_err(|error| error.to_string())?;
-        write_checkpoint(&self.checkpoint, &temporary, &checkpoint_of(&tables, &memo, self.generation), None, cancelled).map_err(|error| fail(format!("{error:?}")))?;
-        fs::write(&self.log, []).map_err(|error| error.to_string())?;
+        if let Err(error) = write_checkpoint_kept(&paths.checkpoint, &temporary, &checkpoint_of(&tables, &memo, self.generation), None, cancelled, keep.then_some(paths.checkpoint_previous.as_path())) {
+            if !paths.checkpoint.exists() { self.good.store(false, Ordering::SeqCst); }
+            return Err(fail(format!("{error:?}")));
+        }
+        self.good.store(true, Ordering::SeqCst);
+        if keep { match fs::rename(&paths.log, &paths.log_previous) { Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.to_string()), _ => {} } }
+        if self.refresh {
+            let copy = directory.join("tmp").join(format!("state-copy-{}-{}", std::process::id(), self.generation));
+            fs::copy(&paths.checkpoint, &copy).and_then(|_| fs::File::open(&copy)?.sync_all()).and_then(|_| fs::rename(&copy, &paths.checkpoint_previous)).map_err(|error| error.to_string())?;
+            let _ = fs::remove_file(&paths.log_previous);
+        }
+        fs::write(&paths.log, []).map_err(|error| error.to_string())?;
         let _ = wal::header;
         Ok(self.generation)
     }
@@ -98,11 +131,16 @@ impl Replica {
     /// 📸️ Copies the state and passes the durability barrier of the applies, so no row of the copy names a file whose bytes or rename are not durable.
     pub fn snapshot(&mut self) -> Result<Snapshot, Error> {
         self.durability.settle()?;
-        let (checkpoint, log) = state_files(&self.settings.worktree);
+        let paths = state_paths(&self.settings.worktree);
+        let refresh = std::mem::take(&mut self.refresh_previous);
+        if refresh {
+            match fs::rename(&paths.checkpoint, &paths.checkpoint_corrupt) { Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()), _ => {} }
+            let _ = fs::remove_file(&paths.log);
+        }
         let files = self.files.iter().map(|(path, known)| (path.clone(), to_state(known))).collect();
         let queue = self.queue.iter().filter_map(|path| self.manifest.get(path).map(|entry| (path.clone(), to_state(&Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: None })))).collect();
         self.generation += 1;
-        Ok(Snapshot { checkpoint, log, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: self.memos.clone(), generation: self.generation })
+        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: self.memos.clone(), generation: self.generation })
     }
 
     /// 💾️ Saves the state on a thread of its own; the replica goes on while the checkpoint is built and written.

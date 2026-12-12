@@ -384,6 +384,7 @@
         "defaultBuildMode",
         "elapsedSlackMs",
         "capacityWaitMs",
+        "pool",
         "extensions",
         "pythonHints",
         "oracle",
@@ -875,6 +876,27 @@
           "type": "integer",
           "minimum": 1000,
           "maximum": 21600000
+        },
+        "pool": {
+          "description": "How `repo test-file` runs several files: a bounded pool of child runs, one per file, each admitted by the host capacity gate on its own; the default width, its ceiling, the grace a file gets beyond its budget before its process tree is ended, the poll of the watchdog and the environment variables that carry the width override and the progress file of the running test.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["concurrency", "maximumConcurrency", "graceMs", "tickMs", "variables"],
+          "properties": {
+            "concurrency": {"type": "integer", "minimum": 1, "maximum": 256},
+            "maximumConcurrency": {"type": "integer", "minimum": 1, "maximum": 256},
+            "graceMs": {"type": "integer", "minimum": 1, "maximum": 3600000},
+            "tickMs": {"type": "integer", "minimum": 1, "maximum": 60000},
+            "variables": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["jobs", "progress"],
+              "properties": {
+                "jobs": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+                "progress": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}
+              }
+            }
+          }
         },
         "extensions": {
           "type": "array",

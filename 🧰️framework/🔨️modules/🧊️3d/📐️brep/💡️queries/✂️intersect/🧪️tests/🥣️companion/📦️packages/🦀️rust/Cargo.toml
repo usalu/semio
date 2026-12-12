@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-3d-brep-intersect-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Companion tests of brep intersection: surface, curve and numerics laws"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "3d-brep-intersect-tests"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+semio-framework-3d-brep-intersect = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-async-macros.workspace = true
+semio-framework-geometry.workspace = true
+semio-framework-3d-brep-vector.workspace = true
+semio-framework-3d-brep-surface.workspace = true
+semio-framework-3d-brep-curve.workspace = true
+semio-framework-3d-brep-representation.workspace = true

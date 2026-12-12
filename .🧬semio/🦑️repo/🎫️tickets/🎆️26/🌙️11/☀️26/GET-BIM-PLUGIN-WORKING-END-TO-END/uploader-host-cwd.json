@@ -1,0 +1,47 @@
+[
+  {
+    "case": "managed mount",
+    "root": [
+      "workspace",
+      ".cache",
+      "rust",
+      "mounted",
+      "units"
+    ],
+    "mount": [
+      "workspace",
+      ".cache",
+      "rust",
+      "mounted"
+    ],
+    "parent": [
+      "workspace",
+      ".cache",
+      "rust"
+    ]
+  },
+  {
+    "case": "nested managed mount",
+    "root": [
+      "volumes",
+      "rust",
+      "units"
+    ],
+    "mount": [
+      "volumes",
+      "rust"
+    ],
+    "parent": [
+      "volumes"
+    ]
+  },
+  {
+    "case": "physical volume root",
+    "root": [
+      "workspace",
+      "cache"
+    ],
+    "mount": [],
+    "parent": null
+  }
+]

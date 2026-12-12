@@ -29,8 +29,7 @@
         "kind": "native-repo",
         "name": "repo-release",
         "timeDigits": 15,
-        "sourceHeal": "heal",
-        "contractsRecord": "green-contracts.json"
+        "sourceHeal": "heal"
       }
     },
     "Sha256": {
@@ -179,14 +178,6 @@
         "notPublished": {
           "en": "[green] generation not published: {reason}",
           "de": "[green] Generation nicht veröffentlicht: {reason}"
-        },
-        "alreadyPublished": {
-          "en": "[green] generation {generation} of {triple} was built and published by another host; this host adopted it and publishes nothing",
-          "de": "[green] Generation {generation} von {triple} wurde von einem anderen Rechner gebaut und veröffentlicht; dieser Rechner hat sie übernommen und veröffentlicht nichts"
-        },
-        "unfleeted": {
-          "en": "[green] this machine belongs to no fleet; nothing is published",
-          "de": "[green] diese Maschine gehört zu keiner Flotte; nichts wird veröffentlicht"
         },
         "adopted": {
           "en": "[green] installing the green generation {generation} of {triple} (source {closure}) instead of compiling the live tree",

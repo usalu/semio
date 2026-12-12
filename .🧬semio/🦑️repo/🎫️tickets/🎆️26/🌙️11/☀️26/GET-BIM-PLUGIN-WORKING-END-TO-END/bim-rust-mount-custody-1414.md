@@ -1,0 +1,7 @@
+# Rust Cache Mount Custody at 14:14 UTC
+
+The targeted macOS mount query in `20261210T141419064Z-96667-yp0np3` confirmed that the Rust volume was mounted and found exactly one visible open-file owner, Bun PID 65837 with its current working directory on that volume. The query did not recurse the tree. Earlier ticket observations identify this PID as the fleet Rust unit uploader. There was no visible compiler file descriptor at this observation.
+
+The recent Warden sample reports about 8.83 GB logically reclaimable from the Rust backing. The last soft maintenance reported zero physical bytes. Directly detaching the image while the uploader holds its working directory is unsafe. The staged spool handoff has verified host CAS pinning with lease, renewal and settlement fixtures. The 09:41 queue census found 23 missing metadata rows and did not verify object bytes. That result cannot authorize stopping or moving the uploader or guarantee safe physical compaction. No uploader, daemon, mount, or cache was changed.
+
+The new Semio workspace gateway's first read-only IFC capability search failed during initialization and its tools were removed. The host surfaced a response using protocol version `2026-07-28`. The available error does not identify the client offer or whether server negotiation or client handshake state caused rejection. The normal registered Stdio route remains the acceptance path and is not considered fixed by this observation.

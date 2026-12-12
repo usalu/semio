@@ -7,7 +7,7 @@
   "Growth": {
    "const": {
     "rounds": 8,
-    "waitMilliseconds": 900000,
+    "waitMilliseconds": 300000,
     "retryWaitMilliseconds": 30000,
     "overheadWaitMilliseconds": 30000,
     "progressMilliseconds": 30000,

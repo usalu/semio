@@ -1,0 +1,67 @@
+
+#[semio_framework_async_macros::async_test]
+async fn funded_cut_union_matches_portable_geos_vectors_and_retires() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::{OpeningCut, OriginalCutUnion};
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let grant = RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..stock };
+    let cases: &[(&str, &[[f64; 4]], f64)] = &[
+        ("single", &[[0.0, 2.0, 1.0, 3.0]], 4.0),
+        ("overlap-and-duplicate", &[[0.0, 4.0, 0.0, 3.0], [2.0, 5.0, 1.0, 4.0], [2.0, 5.0, 1.0, 4.0]], 17.0),
+        ("touching-and-contained", &[[-2.0, 0.0, -1.0, 1.0], [0.0, 2.0, -1.0, 1.0], [-1.0, 1.0, -1.0, 0.0]], 8.0),
+        ("outside-intervals-and-gap", &[[-3.0, -1.0, 0.0, 2.0], [1.0, 2.0, -2.0, -1.0], [1.0, 2.0, 0.0, 1.0]], 6.0),
+        ("empty", &[], 0.0),
+    ];
+    for (case, rows, expected) in cases {
+        let cuts: Vec<_> = rows.iter().map(|r| OpeningCut { s_min: r[0], s_max: r[1], z_min: r[2], z_max: r[3] }).collect();
+        for cancel in [false, true] {
+            if cancel && cuts.is_empty() { continue; }
+            let mut caller = OriginalJobFixtureCaller::admit(OperationId(101), Generation(1), stock, || Some(1), 1000, 1 << 24);
+            let mut cursor = OriginalCutUnion::new(&cuts);
+            let denied = RetainedCloneGrant { maximum_items: 0, ..grant };
+            assert!(!caller.turn(denied, |cx| Ok(cursor.step(cx))).expect("denied turn").expect("denied source"));
+            assert!(cursor.area().is_none());
+            let mut completed = false;
+            let mut cancelled = false;
+            for turn in 0..100_000 {
+                if cancel && turn == 5 { caller.cancel().cancel().await; }
+                match caller.turn(grant, |cx| Ok(cursor.step(cx))).expect("union turn") {
+                    Ok(true) => { completed = true; break; }
+                    Ok(false) => {}
+                    Err(semio_os_kernel::InferenceWorkFailure::Driver(semio_os_kernel::InferenceError::Cancelled)) if cancel => { cancelled = true; break; }
+                    Err(error) => panic!("cut union {case}: {error:?}"),
+                }
+            }
+            assert_eq!((completed, cancelled), (!cancel, cancel));
+            if completed { assert!((cursor.area().expect("area") - expected).abs() < 1e-12, "cut union {case}"); }
+            else { assert!(cursor.area().is_none()); }
+            for _ in 0..(1 << 18) {
+                if cursor.terminal_is_empty() { break; }
+                caller.retirement_turn(grant, |cx| Ok(cursor.close_step(cx))).expect("union close turn").expect("funded union close");
+            }
+            assert!(cursor.terminal_is_empty());
+            caller.retire(stock);
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn funded_cut_union_rejects_nonfinite_and_inverted_rectangles() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::{OpeningCut, OriginalCutUnion};
+    let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+    for cut in [OpeningCut { s_min: f64::NAN, s_max: 1.0, z_min: 0.0, z_max: 1.0 }, OpeningCut { s_min: 1.0, s_max: 0.0, z_min: 0.0, z_max: 1.0 }] {
+        let cuts = [cut];
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(102), Generation(1), grant, || Some(1), 1000, 1 << 24);
+        let mut cursor = OriginalCutUnion::new(&cuts);
+        let mut refused = false;
+        for _ in 0..128 {
+            match caller.turn(grant, |cx| Ok(cursor.step(cx))).expect("invalid cut turn") {
+                Ok(false) => {}, Ok(true) => panic!("invalid cut completed"), Err(_) => { refused = true; break; }
+            }
+        }
+        assert!(refused && cursor.area().is_none());
+        while !cursor.terminal_is_empty() { caller.retirement_turn(grant, |cx| Ok(cursor.close_step(cx))).expect("close invalid cut").expect("funded close"); }
+        caller.retire(grant);
+    }
+}

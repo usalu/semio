@@ -33,16 +33,10 @@ use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayA
 
 pub use semio_renderer_wgpu_contracts::ProgramFault;
 
-#[path = "🧳️wasm-program-exchange/🦀️.rs"]
-mod wasm_program_exchange_child;
-#[cfg(not(target_arch="wasm32"))]
-use wasm_program_exchange_child::wasm_program_exchange;
 #[cfg(not(target_arch = "wasm32"))]
-use wasm_program_exchange_child::native_save;
+use semio_renderer_wgpu_program_exchange::{native_handle_doors, native_save, wasm_program_exchange};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_save::{NativeMediaDeclaration, NativeSaveOutcome};
-#[cfg(not(target_arch = "wasm32"))]
-use wasm_program_exchange_child::native_handle_doors;
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_handle_doors::{
     collect_media_export,
@@ -62,8 +56,9 @@ pub use native_original_media::NativeOriginalMediaRequest;
 mod program_bridge_entry;
 pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
-    ProgramBridgeEntry, ProgramEphemeralSnapshot,
+    ProgramBridgeEntry,
 };
+pub use semio_renderer_wgpu_program_exchange::ProgramEphemeralSnapshot;
 #[cfg(any(test,feature="testkit"))]
 pub use program_bridge_entry::ProgramFixtureDocument;
 

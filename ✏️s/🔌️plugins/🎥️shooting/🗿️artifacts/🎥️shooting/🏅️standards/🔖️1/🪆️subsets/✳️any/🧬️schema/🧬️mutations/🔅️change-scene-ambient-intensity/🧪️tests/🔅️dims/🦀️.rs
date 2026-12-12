@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("change-scene-ambient-intensity diff applies")
@@ -64,7 +64,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: committed mutation JSON is not canonical");
 }
@@ -77,7 +77,7 @@ async fn declared_outcome_holds_and_a_negative_intensity_is_fatal() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: a real dim must raise no diagnostic");
 
-    let negative: ShootingMutation = serde_json::from_str(r#"{"mutation":"changeSceneAmbientIntensity","newIntensity":-0.5}"#).expect("probe mutation decodes");
+    let negative: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"changeSceneAmbientIntensity","newIntensity":-0.5}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = negative.diff(&before());
     assert_eq!(rejected.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal), "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: a negative ambient intensity must be Fatal");
     assert_eq!(rejected.messages()[0].code.0, "mutation.invariant", "change-scene-ambient-intensity/dims-scene-ambient-to-quarter: the non-negativity guard's frozen code");

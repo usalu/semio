@@ -3,6 +3,7 @@ import {chmodSync,mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {READY_TREE_POLICY_V1 as TREE} from "../../🟦️.ts";
 import {READY_STAGES_V1 as STAGES,runReadyStageV1} from "../../../🟦️.ts";
+import {currentLauncherScriptV1} from "../../../🧪️tests/🧫️fixtures/🟦️.ts";
 import {hostWardenDirectoryV1,readHostWardenStateV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 const root=process.argv[2];if(!root||process.env.SEMIO_HOST_CAPACITY_DIRECTORY!==join(root,"capacity"))throw Error("Private capacity directory required");
 const warden=hostWardenDirectoryV1();if(warden!==join(root,"capacity","warden"))throw Error("Warden escaped fixture");mkdirSync(warden,{recursive:true});
@@ -11,7 +12,7 @@ const write=(hold:boolean,atMs=Date.now())=>writeFileSync(join(warden,"state.jso
 const home=join(root,"home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
 const message="Reading the project graph slice (0 s): the host warden holds the machine (danger); no slice worker is started until its memory is calm again, so a worker is never started into pressure.";
 const js=`setInterval(()=>console.log(${JSON.stringify(message)}),300);setTimeout(()=>process.exit(0),45000)`;
-const executable=join(bin,"repo");writeFileSync(executable,`#!/bin/sh\nexec ${JSON.stringify(process.execPath)} -e ${JSON.stringify(js)}\n`);chmodSync(executable,0o755);
+const executable=join(bin,"repo");writeFileSync(executable,currentLauncherScriptV1(`#!/bin/sh\nexec ${JSON.stringify(process.execPath)} -e ${JSON.stringify(js)}\n`));chmodSync(executable,0o755);
 const policy={...TREE,semanticsSources:[],stallMilliseconds:4000,stallStopMilliseconds:4000,capacityWaitFreshMilliseconds:2000,capacityWaitMaximumMilliseconds:30000};
 const run=()=>runReadyStageV1({home,root,environment:{},stage:{...STAGES.find(row=>row.name==="tools")!,timeoutMilliseconds:600000},signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy,speed:1});
 write(true);if(readHostWardenStateV1()?.hold!==true)throw Error("Fixture warden state invalid");

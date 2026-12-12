@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "ok",
+    "ok": true
+  },
+  {
+    "mode": "roster",
+    "ok": false
+  },
+  {
+    "mode": "source",
+    "ok": false
+  },
+  {
+    "mode": "installed",
+    "ok": false
+  },
+  {
+    "mode": "extension",
+    "ok": false
+  },
+  {
+    "mode": "support",
+    "ok": false
+  }
+]
+

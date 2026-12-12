@@ -35,7 +35,7 @@ impl PromptLocale {
 
 /// 💬️ One prompt's full bilingual definition — the single source of truth for both its `prompts/list`
 /// row and its `prompts/get` body, so the two can never drift apart.
-struct PromptDefinition {
+pub(crate) struct PromptDefinition {
     pub name: &'static str,
     title_en: &'static str,
     title_de: &'static str,

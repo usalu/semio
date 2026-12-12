@@ -88,7 +88,7 @@ fn settled(memory:&Value,grant:&Value,now:Number)->Number{
 
 /// 🫥️ What the ledger charges a grant whose tree was never measured once it is older than `memory.unobserved.afterMilliseconds`: the larger of `keepMegabytes` and `keepBasisPoints` of its reservation, never more than it reserved; `None` while the grant is young, measured, a graph plan, a farm child, quiet or fixed-scope.
 /// @see ../🟦️.ts (`unobservedHostMegabytesV1`)
-pub(super) fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let rules=memory.get("unobserved")?;
     if grant.optional("observedMegabytes").is_some()||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||age(grant,now)<rules.number("afterMilliseconds"){return None;}

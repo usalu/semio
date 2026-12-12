@@ -13,7 +13,8 @@ import{consentBlockedFaultV1}from"../../../../🏡️resident/🔐️consent/�
 import heartbeatFixture from"./💓️heartbeat/🔣️.json"with{type:"json"};
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../🌲️process-tree/🟦️.ts";
-import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,readyLocalPlanBusyV1,readyReplicaBacklogV1,readyReplicaStallV1,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1,readyBootstrapRefusalsV1,readyBootstrapRerunV1,readyStageCommandV1,readyStageSourceEnvironmentV1}from"../🟦️.ts";
+import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,readyLocalPlanBusyV1,readyReplicaBacklogV1,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1,readyBootstrapRefusalsV1,readyBootstrapRerunV1,readyStageCommandV1,readyStageSourceEnvironmentV1}from"../🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 /** 🚦️ Readiness that drives itself: a ready machine does nothing, a machine that is not ready runs its stages and records them, a failed stage waits for its back-off and is recorded, the group server never runs, and two runners on one machine never overlap. */
 /** ⚖️ How many times slower a process gets on this host: the one-minute load per core halved, from 1 to 4. The documented load of the fleet coordinator is 60 to 70 on 16 cores, where a child needs seconds to start and a busy loop gets a fraction of a core, so a timing bound that holds at load 1 is the wrong bound there. */
@@ -66,7 +67,7 @@ test("digests, back-off, jobs, tree size and the decision equal an independent i
  expect(ours.digests[0]!.stages[2]!.digest).not.toBe(ours.digests[1]!.stages[2]!.digest);
  expect(ours.digests[0]!.stages[3]!.digest,"a lock file edit touches only the stage that reads it").toBe(ours.digests[1]!.stages[3]!.digest);
  expect(ours.digests[0]!.stages[4]!.digest).toBe(ours.digests[1]!.stages[4]!.digest);
- const python=spawnSync("python3",["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile],{encoding:"utf8"});
  expect(python.status).toBe(0);
  expect(JSON.parse(python.stdout)).toEqual(JSON.parse(JSON.stringify(ours)));
  expect(fixture.decide.flatMap((row,index)=>row.input.inflight===null?[]:[[row.name,ours.decide[index]!.action,ours.decide[index]!.stageIndex]]),"a stage in flight is adopted, never held behind a memory wait or a back-off").toEqual([["a stage in flight is adopted while memory is low","run",2],["a stage in flight is adopted during the back-off of an earlier failure","run",2]]);
@@ -84,7 +85,7 @@ test("selected Nx materials invalidate only workspace and a restarted observer r
   expect(decision.stageIndex,row.name).toBe(STAGES.findIndex(stage=>stage.name===row.changed[0]));
   return {changed,decision};
  }));
- const python=spawnSync("python3",["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile,"workspace"],{encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🧫️fixtures","🐍️oracle.py"),fixtureFile,schemaFile,nativeSchemaFile,"workspace"],{encoding:"utf8"});
  expect(python.status).toBe(0);
  expect(result).toEqual(JSON.parse(python.stdout).workspaceInvalidation);
 });
@@ -126,7 +127,7 @@ test("every refusal code has its text in English and German and the stage table 
 });
 
 type Outcome=Partial<ReadyRunResultV1>;
-function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;planBusy?:boolean;replicaBacklog?:number|null;replicaStalled?:{events:number;minutes:number}|null;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
+function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;planBusy?:boolean;replicaBacklog?:number|null;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
  const shared=options.shared??{state:options.state??emptyReadyStateV1(),marker:options.marker??false,now:1_000_000,calls:[],running:0,maximum:0};
  const controller=new AbortController(),sleeps:number[]=[],said:string[]=[],updates:Partial<ReadyStatusV1>[]=[],queue=[...options.outcomes??[]];
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)});
@@ -137,7 +138,7 @@ function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:bool
   digests:async()=>digest,
   state:{read:()=>structuredClone(shared.state),write:state=>{shared.state=structuredClone(state);}},
   marker:{exists:()=>shared.marker,write:()=>{shared.marker=true;}},
-  repoPresent:()=>options.repo??true,human:()=>options.human??false,planBusy:()=>options.planBusy??false,replicaBacklog:()=>options.replicaBacklog??null,replicaStalled:()=>options.replicaStalled??null,
+  repoPresent:()=>options.repo??true,human:()=>options.human??false,planBusy:()=>options.planBusy??false,replicaBacklog:()=>options.replicaBacklog??null,
   lease:createReadyLeaseV1({directory:options.leaseDirectory??temp("lease"),owner:options.owner??"one",now:()=>Date.now()}),
   memory:()=>({availableMegabytes:options.memory===undefined?8192:options.memory,ok:options.memory===undefined||options.memory===null||options.memory>=P.memoryFloorMegabytes}),
   run:async stage=>{
@@ -259,34 +260,6 @@ test("the replica backlog counts only from a fresh attestation of a running repl
  expect(readyReplicaBacklogV1(record({queue:{}}),now)).toBeNull();
  expect(readyReplicaBacklogV1("{",now)).toBeNull();
  expect(readyReplicaBacklogV1(undefined,now)).toBeNull();
-});
-
-test("a replica whose backlog and cursors did not move for the declared time is a typed fault in the worker record, not a quiet wait",async()=>{
- const stalled=world({replicaBacklog:196602,replicaStalled:{events:196602,minutes:21},stopAfterSleeps:2});
- await runReadyV1(stalled.ports,stalled.controller.signal);
- expect(stalled.shared.calls).toEqual([]);
- const last=stalled.last();
- expect(last.state).toBe("waiting");expect(last.refusal!.code).toBe("replica-stalled");expect(last.refusal!.en).toContain("196602");expect(last.refusal!.en).toContain("21 min");expect(last.refusal!.de).toContain("Replikat steht");
- expect(last.fault).toBe(last.refusal!.en);
- const input={server:false,digest:"e".repeat(64),stages:[{name:"native",digest:"1".repeat(64)}],done:{},marker:false,repo:false,human:false,lease:"free" as const,inflight:null,memoryOk:true,failure:null,now:1};
- expect(readyDecideV1({...input,replicaBehind:true,replicaStalled:true})).toMatchObject({action:"wait",code:"replica-stalled"});
- expect(readyDecideV1({...input,replicaBehind:true,replicaStalled:false}).code).toBe("replica-catching-up");
-});
-
-test("the replica watchdog restarts its clock on any movement of queue or cursors and on no backlog, and reports the stall once the declared time passed",()=>{
- const now=5_000_000,record=(incoming:number,segment:number,patch:object={})=>JSON.stringify({sync:true,wallMs:now,queue:{incoming},cursors:{"g1-server":{segment,bytes:0}},...patch});
- const first=readyReplicaStallV1(undefined,record(196602,486),now);
- expect(first.stalled).toBeNull();expect(first.next).toBeDefined();
- const later=now+P.replicaStallMilliseconds,still=readyReplicaStallV1(first.next,record(196602,486,{wallMs:later}),later);
- expect(still.stalled).toEqual({events:196602,minutes:Math.floor(P.replicaStallMilliseconds/60000)});
- const moved=readyReplicaStallV1(first.next,record(196000,486,{wallMs:later}),later);
- expect(moved.stalled).toBeNull();expect(moved.next!.sinceMs).toBe(later);
- const cursor=readyReplicaStallV1(first.next,record(196602,487,{wallMs:later}),later);
- expect(cursor.stalled).toBeNull();
- const caught=readyReplicaStallV1(first.next,record(3,486,{wallMs:later}),later);
- expect(caught.stalled).toBeNull();expect(caught.next).toBeUndefined();
- expect(readyReplicaStallV1(first.next,undefined,later).next).toBeUndefined();
- expect(readyReplicaStallV1(first.next,record(196602,486,{sync:false,wallMs:later}),later).stalled).toBeNull();
 });
 
 test("a graph plan of this machine that is queued or still growing holds every stage back, and the stage runs once it has settled",async()=>{
@@ -573,7 +546,7 @@ test("readiness invalidates only hosts that consume a changed provisioning input
   const input=i===0?native:catalog;
   return readyInputHashV1(path,input(""),platform)!==readyInputHashV1(path,input(change),platform);
  })));
- const oracle=spawnSync("python3",["-c","import json,sys; f=json.loads(sys.argv[1]); print(json.dumps([[p for p in f['systems'] if target in (p,'all')] for _,target in f['changes']]))",JSON.stringify(fixture)],{encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-c","import json,sys; f=json.loads(sys.argv[1]); print(json.dumps([[p for p in f['systems'] if target in (p,'all')] for _,target in f['changes']]))",JSON.stringify(fixture)],{encoding:"utf8"});
  expect(oracle.status).toBe(0);expect(actual).toEqual(JSON.parse(oracle.stdout));
  const compact=JSON.stringify(JSON.parse(native("")));
  expect(readyInputHashV1(bootstrap,native(""),"darwin")).not.toBe(readyInputHashV1(bootstrap,compact,"darwin"));
@@ -604,7 +577,7 @@ test("a different adopted stage is reported until the requested stage actually s
  }},w.controller.signal);
  expect(starting).toEqual([{tail:[],exit:null}]);
  const expected=[fixture.physical,fixture.requested];
- const oracle=spawnSync("python3",["-c","import json,sys; names=json.loads(sys.argv[1]); print(json.dumps([names.index(s)+1 for s in sys.argv[2:]]))",JSON.stringify(STAGES.map(row=>row.name)),...expected],{encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-c","import json,sys; names=json.loads(sys.argv[1]); print(json.dumps([names.index(s)+1 for s in sys.argv[2:]]))",JSON.stringify(STAGES.map(row=>row.name)),...expected],{encoding:"utf8"});
  expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(fixture.indices);
  expect(observed.map(row=>row.stage)).toEqual(expected);
  expect(observed.map(row=>row.index)).toEqual(fixture.indices);
@@ -696,7 +669,7 @@ test("the live readiness mirror preserves complete dependency binding profiles",
  writeFileSync(log,[raw,ordinary+"x".repeat(ordinaryLength),raw,""].join("\n"));
  const rows=mirrorLinesV1(log);
  const profiles=rows.filter(line=>line.startsWith(profilePrefix));
- const oracle=spawnSync("python3",["-I","-c","import json,sys; f=json.load(open(sys.argv[1],encoding='utf-8')); rows=sys.stdin.read().splitlines(); print(json.dumps(len(rows)==2 and all(json.loads(r.removeprefix(f['profilePrefix']))==f['profile'] for r in rows)))",fixturePath],{input:profiles.join("\n"),encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sys; f=json.load(open(sys.argv[1],encoding='utf-8')); rows=sys.stdin.read().splitlines(); print(json.dumps(len(rows)==2 and all(json.loads(r.removeprefix(f['profilePrefix']))==f['profile'] for r in rows)))",fixturePath],{input:profiles.join("\n"),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toBe(true);
  expect(rows.find(line=>line.startsWith(ordinary))?.length).toBe(P.mirrorLineCharacters);
@@ -713,7 +686,7 @@ posix("a long exact dependency binding refusal keeps all three paths in the fail
   const result=await runReadyStageV1({home:home.home,root:temp("binding-log"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
   expect(result.exit).toBe(1);
   const rows=result.failure??[],diagnostic=rows.find(line=>line.startsWith(prefix))??"";
-  const independent=spawnSync("python3",["-I","-c","import json,sys; fixture=json.load(open(sys.argv[1],encoding='utf-8')); print(json.dumps(json.loads(sys.stdin.read().removeprefix(fixture['prefix'])) == fixture['binding']))",fixturePath],{input:diagnostic,encoding:"utf8"});
+  const independent=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sys; fixture=json.load(open(sys.argv[1],encoding='utf-8')); print(json.dumps(json.loads(sys.stdin.read().removeprefix(fixture['prefix'])) == fixture['binding']))",fixturePath],{input:diagnostic,encoding:"utf8"});
   expect(independent.status,independent.stderr).toBe(0);
   expect(JSON.parse(independent.stdout)).toBe(true);
   expect(rows.find(line=>line.startsWith(ordinary))?.length).toBe(P.mirrorLineCharacters);
@@ -733,7 +706,7 @@ posix("a failed stage mirror keeps the first error lines whole and the last line
   expect(rows.some(line=>/earlier lines left out/u.test(line))).toBe(true);
   expect(rows).toContain("ordinary line 400");expect(rows).toContain("last words");
   expect(rows.length).toBeLessThanOrEqual(P.mirrorLines+2);
-  const independent=spawnSync("python3",["-I","-c","import sys; rows=sys.stdin.read().split('\\n'); print(sum(1 for r in rows if r.startswith('[DATA] Store dependency installer failed ') and len(r)>400))"],{input:rows.join("\n"),encoding:"utf8"});
+  const independent=spawnSync(requireTestToolV1("python"),["-I","-c","import sys; rows=sys.stdin.read().split('\\n'); print(sum(1 for r in rows if r.startswith('[DATA] Store dependency installer failed ') and len(r)>400))"],{input:rows.join("\n"),encoding:"utf8"});
   expect(independent.stdout.trim()).toBe("1");
  }finally{home.restore();}
 });
@@ -1005,7 +978,7 @@ test("a long loop backoff renews only its stated wait up to the original retry d
 
 test("disk recovery renews only its scoped wait and mirrors actual progress",async()=>{
  const fixture=heartbeatFixture.diskRecovery;
- const oracle=spawnSync("python3",["-I","-c",`import json,sys
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
 fixture=json.loads(sys.argv[1])
 written=[0]
 for event in fixture["events"]:

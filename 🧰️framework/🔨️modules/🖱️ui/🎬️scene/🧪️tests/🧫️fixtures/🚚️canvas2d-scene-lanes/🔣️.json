@@ -22,6 +22,19 @@
       "field": "layersJson",
       "bodyKey": "framework.scene.canvas2d.layers",
       "optional": false
+    },
+    {
+      "lane": "rasterSources",
+      "field": "rasterSourcesJson",
+      "bodyKey": "framework.scene.canvas2d.rasterSources",
+      "optional": true
+    },
+    {
+      "lane": "overlayLayers",
+      "field": "overlayLayersJson",
+      "bodyKey": "framework.scene.canvas2d.overlayLayers",
+      "optional": true,
+      "overlay": true
     }
   ],
   "roundTrip": {
@@ -29,11 +42,14 @@
       "cameraX": 1.5,
       "cameraY": -2.0,
       "zoom": 2.0,
-      "layersJson": "[]",
-      "toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA"
+      "layersJson": "[{\"id\":\"seal\",\"image\":{\"assetId\":\"asset:seal\",\"width\":1,\"height\":1}}]",
+      "toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA",
+      "rasterSourcesJson": "[[\"asset:seal\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGN4riX0HwAFQgIjzK06fwAAAABJRU5ErkJggg==\"]]"
     },
     "laneTexts": {
-      "framework.scene.canvas2d.toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA"
+      "framework.scene.canvas2d.toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA",
+      "framework.scene.canvas2d.layers": "[{\"id\":\"seal\",\"image\":{\"assetId\":\"asset:seal\",\"width\":1,\"height\":1}}]",
+      "framework.scene.canvas2d.rasterSources": "[[\"asset:seal\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGN4riX0HwAFQgIjzK06fwAAAABJRU5ErkJggg==\"]]"
     },
     "spine": {
       "cameraX": 1.5,
@@ -45,10 +61,60 @@
           "lane": "toolRunTrace",
           "bytes": 304,
           "hash": "83e0ab7ead42f955"
+        },
+        {
+          "lane": "layers",
+          "bytes": 69,
+          "hash": "abf5483178e5ceef"
+        },
+        {
+          "lane": "rasterSources",
+          "bytes": 165,
+          "hash": "8ded1e56d41bc5c0"
         }
       ]
     },
     "traceDeltaFixture": "deltas[0]"
+  },
+  "foldedLayers": {
+    "$comment": "🫧️ The overlay layers fold onto the structure layers, base first, by splicing the array texts so no number is reformatted. Rust Canvas2dScene::folded_layers_json and TypeScript canvas2dFoldedLayersJson both assert every case; a null overlay is an absent one.",
+    "cases": [
+      {
+        "layers": "[]",
+        "overlay": "[]",
+        "folded": "[]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": null,
+        "folded": "[{\"id\":\"a\"}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": "[]",
+        "folded": "[{\"id\":\"a\"}]"
+      },
+      {
+        "layers": "[]",
+        "overlay": "[{\"id\":\"sel\",\"overlay\":true}]",
+        "folded": "[{\"id\":\"sel\",\"overlay\":true}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": "[{\"id\":\"sel-node-n1\",\"overlay\":true}]",
+        "folded": "[{\"id\":\"a\"},{\"id\":\"sel-node-n1\",\"overlay\":true}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"},{\"id\":\"b\",\"w\":1.0}]",
+        "overlay": "[{\"id\":\"h\",\"overlay\":true},{\"id\":\"g\",\"overlay\":true}]",
+        "folded": "[{\"id\":\"a\"},{\"id\":\"b\",\"w\":1.0},{\"id\":\"h\",\"overlay\":true},{\"id\":\"g\",\"overlay\":true}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": "not json",
+        "folded": "[{\"id\":\"a\"}]"
+      }
+    ]
   },
   "largeLayers": {
     "layerJson": "{\"id\":\"diagram-line\",\"transform\":[1,0,0,1,0,0],\"node\":{\"kind\":\"path\",\"segments\":[{\"kind\":\"move\",\"to\":[0,0]},{\"kind\":\"line\",\"to\":[1,1]}]},\"stroke\":{\"color\":[0,0,0,1],\"width\":1,\"cap\":\"butt\",\"join\":\"round\",\"dash\":[]}}",

@@ -214,10 +214,6 @@
       "en": "The dependency installer of {scope} changed nothing for {seconds} s and was terminated; its last error was \"{error}\". If the address is a fleet mirror, set SEMIO_FLEET_MIRROR=off to use the registry directly; the lease is released and the next sync resumes from the packages already extracted.",
       "de": "Der Abhängigkeits-Installer von {scope} hat {seconds} s lang nichts verändert und wurde beendet; sein letzter Fehler war \"{error}\". Ist die Adresse ein Flotten-Spiegel, nutze mit SEMIO_FLEET_MIRROR=off die Registry direkt; die Sperre ist freigegeben und die nächste Synchronisation setzt bei den bereits entpackten Paketen fort."
     },
-    "nativeBuild.namespace-path-unowned": {
-      "en": "A Native namespace path nobody owns is still present: {path}",
-      "de": "Ein Native-Namensraumpfad ohne Eigentümer ist noch vorhanden: {path}"
-    },
     "nativeHelpers.scheduler-absent": {
       "en": "The build scheduler executable is missing after its build: {path}",
       "de": "Das Programm des Build-Planers fehlt nach seinem Build: {path}"
@@ -423,8 +419,12 @@
       "de": "Rust-Crate {crate} hat vor der Kompilierung {lines} aktive Quellzeilen. Die Grenze liegt bei {maxLines}."
     },
     "source.boundary-exceeded": {
-      "en": "Rust crate {crate} exceeds its source boundary before the compiler: {files} of {maxFiles} files, {bytes} of {maxBytes} bytes",
-      "de": "Rust-Crate {crate} überschreitet vor dem Compiler seine Quellgrenze: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes Remedy: embed only a small policy subset or a generated compact form instead of a large schema or data file reached by include_str!/include_bytes! (a checked-in subset plus a test that it equals the full source), or split the crate along its taxonomy folders into smaller crates. Abhilfe: statt eines grossen Schemas oder einer Datendatei, die per include_str!/include_bytes! eingebunden wird, nur eine kleine Richtlinien-Teilmenge oder eine erzeugte kompakte Form einbetten (eingecheckte Teilmenge mit einem Test, dass sie der vollen Quelle entspricht), oder das Crate entlang seiner Taxonomie-Ordner in kleinere Crates teilen."
+      "en": "Rust crate {crate} exceeds its source boundary before the compiler: {files} of {maxFiles} files, {bytes} of {maxBytes} bytes of authored Rust (files embedded by include_str!/include_bytes! do not count). Remedy: split the crate along its taxonomy folders into smaller crates.",
+      "de": "Rust-Crate {crate} überschreitet vor dem Compiler seine Quellgrenze: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes geschriebenes Rust (per include_str!/include_bytes! eingebettete Dateien zählen nicht). Abhilfe: das Crate entlang seiner Taxonomie-Ordner in kleinere Crates teilen."
+    },
+    "source.embedded-exceeded": {
+      "en": "Rust crate {crate} embeds too much data before the compiler: {files} of {maxFiles} files, {bytes} of {maxBytes} bytes reached by include_str!/include_bytes!. Remedy: embed a compact derived form instead of the full data, or load it at run time.",
+      "de": "Rust-Crate {crate} bettet vor dem Compiler zu viele Daten ein: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes über include_str!/include_bytes!. Abhilfe: eine kompakte abgeleitete Form statt der vollen Daten einbetten oder sie zur Laufzeit laden."
     },
     "nx.run-stalled": {
       "en": "The Nx run ({command}) was stopped by the liveness watchdog (exit status {status}): it printed nothing for the stall period and had no live child process, for example while it waited for another machine to finish the same task; running it again is safe",
@@ -437,10 +437,6 @@
     "storage.root-capability-refused": {
       "en": "Refused to {operation} below {root}: a test run may only destroy storage inside its own sandbox, never a live checkout, its .cache/b partitions or the fleet store ({reason}); create the storage in a temporary directory of the test and retry",
       "de": "{operation} unterhalb von {root} verweigert: ein Testlauf darf nur Speicher in seiner eigenen Sandbox zerstören, nie einen Live-Checkout, dessen .cache/b-Partitionen oder den Flottenspeicher ({reason}); den Speicher in einem temporären Verzeichnis des Tests anlegen und erneut versuchen"
-    },
-    "capture.entry-command-violation": {
-      "en": "The captured runtime entry command violates its schema ({count}): {violations}",
-      "de": "Der erfasste Laufzeit-Einstiegsbefehl verletzt sein Schema ({count}): {violations}"
     },
     "free-space.host-free-space-could-not-be-read": {
       "en": "Host free space could not be read (Win32 error {error})",
@@ -620,7 +616,7 @@
     },
     "build.warden": {
       "en": "warden {definition}: {String}",
-      "de": "warden {definition}: {String}"
+      "de": "Wächter {definition}: {String}"
     },
     "build.exact-finite-cargo-profile-selector-data-required": {
       "en": "Exact finite Cargo profile selector DATA required",

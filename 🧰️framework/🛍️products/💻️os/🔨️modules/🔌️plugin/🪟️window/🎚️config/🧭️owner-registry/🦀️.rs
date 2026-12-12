@@ -370,8 +370,6 @@ impl WindowConfigOwnerRegistry {
 #[cfg(any(test, feature = "artifact-app-testing"))]
 #[path="🧸️fixture/🦀️.rs"]
 mod fixture;
-#[cfg(any(test, feature = "artifact-app-testing"))]
-pub use fixture::FixtureLifetime;
 
 #[path="🌱️registration/🦀️.rs"]
 mod original_registration;

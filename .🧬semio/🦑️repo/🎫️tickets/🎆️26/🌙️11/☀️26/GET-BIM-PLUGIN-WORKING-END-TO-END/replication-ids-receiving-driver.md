@@ -1,0 +1,15 @@
+# Replication ID Native Receiving Test API
+
+Focused run `20261210T022016009Z-84642-9upl60` compiled past the four transparent parity guards and then failed E0432 in `🧰️framework/🔨️modules/📡️replication/🆔️ids/🛬️receiving/🧪️tests/🦀️.rs:3:74`: `NativeDecodeConstructionRecipient` is absent from `semio_framework_value_native_owned::native_decoding`. No later compiler or runtime verdict was produced.
+
+This is not a moved import. Current `OriginalConstructionRecipient` in `🌱️value/🎟️control/🧬️contract/🏭️construction/🦀️.rs` has source-bound context, quote/reply and authority/loan APIs, whereas the old test implements submitted/grant/accept directly. The actual public `NativeReceiver` protocol now takes explicit Work bounds and exposes local/nested reply-shaped advancement, paid output publication and paid close; the test's old `demands(original,body)`, `advance(...,grant)`, direct `take`, and `close_step(grant)` also do not match. Merely accepting rustc's suggested trait rename would leave the test unusable.
+
+`replication-ids-receiving-driver-candidate.patch` stages a focused migration to the existing shared `🌱️value/🧪️testing/📥️admission/receiver-driver.rs`. Its `receive_cut` denies every applicable budget dimension before each funded step, verifies no progress/allocation and checks original-source pointer identity. It already lends original construction/Work/Source authorities and handles actual paid output/close/retirement. The candidate retains all four existing fixture cases, exact output and source equality checks, the source-owner pointer check, and closes receiver, output and source. It adds only two test-only local admission/allocator dependencies. The paths in the patch were resolved and found on disk. No fixture or production receiver is removed.
+
+This candidate is based on current source signatures and has **not** been compiled or run; apply only against freshly read matching files, then use the same focused ids test and inspect all subsequent errors and all fixture verdicts. The shared driver has its own Work/allocator behavior and larger test wallet; actual runtime parity, denied-axis execution for each case, lockfile effects, and resource admission remain to be verified. No live source or Cargo state was modified here.
+
+## Verified runtime result
+
+The initial applied driver migration advanced past the removed receiving import and found two older ActorId test retirement call sites. Run `20261210T023240157Z-27130-y2vh7l` changed both to the same shared funded retirement driver while preserving their allocated-byte receipts and pointer checks.
+
+The brokered locked Rust library run `20261210T023249767Z-28657-57wf8n` finished 0. Its output names 12 passing cases, including all four scalar identifiers matching Serde, erased native SchemaId and PayloadHash checks, the completed string allocation pointer check, and both original ActorId seed tests. The generated Cargo capture contains 133 units with exit 0. Independent bounded observation `20261210T024334041Z-63823-1gd6w7` verified those records. The library suite is complete. Native House, Stdio composition and browser runtime acceptance remain independent.

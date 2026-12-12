@@ -1,10 +1,11 @@
+import {createHash} from "node:crypto";
 /** 🧓️ Contract: a local write whose file was last written long before the fleet content it builds on (a stale copy kept by a snapshot jump, a half-applied tree or an old checkout) is never published: the replica keeps the stale bytes under `lost/`, raises a `stale-base-write` finding and applies the fleet content over the disk; a write after the base and a stale-looking write of a path without a base publish as before.
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `StaleBasePolicy` */
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
+import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1,publishedBeforeV1} from "../🟦️.ts";
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-stale-base-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -44,6 +45,31 @@ test("a file written long before its base is not published, is kept in lost and 
   await settle();
   expect(readFileSync(join(first,path),"utf8")).toBe(applied);
   expect(a.files.get(path)?.sha256).toBe(head);
+ }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+},120_000);
+
+test("only bytes that the fleet published before can be a stale copy: published bytes are found in the store, new work is not",async()=>{
+ const {a,b,second,first,write,settle}=await world();
+ try{
+  write(first,committed);await settle();
+  write(first,applied);await settle();
+  const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+  expect(publishedBeforeV1(b,sha(committed))).toBe(true);
+  expect(publishedBeforeV1(b,sha(applied))).toBe(true);
+  expect(publishedBeforeV1(b,sha("work of the evening before, never published\n"))).toBe(false);
+ }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+},120_000);
+
+test("an old file whose bytes the fleet never published is an edit in the publish round itself, not a stale copy",async()=>{
+ const {a,b,second,first,clock,events,write,settle}=await world();
+ try{
+  write(first,committed);await settle();
+  write(first,applied);await settle();
+  clock.now+=600_000;
+  writeFileSync(join(second,path),"work of the evening before, never published\n");
+  const long=new Date(Date.now()-3_600_000);utimesSync(join(second,path),long,long);
+  expect((await publishOnceV1(b)).published).toBe(1);
+  expect(events.some(event=>event.event==="stale-base-write")).toBe(false);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);
 

@@ -1,0 +1,76 @@
+[
+  {
+    "name": "cold target",
+    "fallbackMegabytes": 4096,
+    "history": [],
+    "expectedMegabytes": 4096
+  },
+  {
+    "name": "one small successful run",
+    "fallbackMegabytes": 4096,
+    "history": [
+      610
+    ],
+    "expectedMegabytes": 738
+  },
+  {
+    "name": "learned p90 skips the largest of ten",
+    "fallbackMegabytes": 4096,
+    "history": [
+      1000,
+      1300,
+      1500,
+      1400,
+      900,
+      1100,
+      2000,
+      1600,
+      1200,
+      1700
+    ],
+    "expectedMegabytes": 2040
+  },
+  {
+    "name": "under-declared repeat grows its initial reservation",
+    "fallbackMegabytes": 128,
+    "history": [
+      800,
+      1100
+    ],
+    "expectedMegabytes": 1320
+  },
+  {
+    "name": "eviction uses recording order",
+    "fallbackMegabytes": 4096,
+    "history": [
+      10000,
+      10000,
+      10000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ],
+    "expectedMegabytes": 1200
+  }
+]

@@ -1,0 +1,106 @@
+{
+  "contexts": {
+    "old": {
+      "window": "world-a",
+      "generation": 7,
+      "surface": "surface-a"
+    },
+    "new": {
+      "window": "world-b",
+      "generation": 1,
+      "surface": "surface-b"
+    },
+    "plan": {
+      "window": "plan-a",
+      "generation": 3,
+      "surface": "plan-surface"
+    },
+    "new-empty": {
+      "window": "world-b",
+      "generation": 1,
+      "surface": "surface-b"
+    }
+  },
+  "cases": [
+    {
+      "id": "interleaved-plan-and-repeat",
+      "pre": [
+        "plan",
+        "old",
+        "plan",
+        "old"
+      ],
+      "post": [
+        "plan",
+        "old",
+        "new"
+      ],
+      "new": "new",
+      "expected": true
+    },
+    {
+      "id": "reopen-only-before-close",
+      "pre": [
+        "plan",
+        "old",
+        "new"
+      ],
+      "post": [
+        "plan",
+        "old"
+      ],
+      "new": "new",
+      "expected": false
+    },
+    {
+      "id": "repeated-old-is-not-reopen",
+      "pre": [
+        "old",
+        "plan"
+      ],
+      "post": [
+        "old",
+        "plan",
+        "old"
+      ],
+      "new": "new",
+      "expected": false
+    },
+    {
+      "id": "wrong-window-not-reopen",
+      "pre": [
+        "plan",
+        "old"
+      ],
+      "post": [
+        "plan",
+        "old"
+      ],
+      "new": "plan",
+      "expected": false
+    },
+    {
+      "id": "same-pair-not-reopen",
+      "pre": [
+        "old"
+      ],
+      "post": [
+        "old"
+      ],
+      "new": "old",
+      "expected": false
+    },
+    {
+      "id": "preclose-proof-cannot-satisfy-postclose-ingress",
+      "pre": [
+        "old",
+        "new"
+      ],
+      "post": [
+        "new-empty"
+      ],
+      "new": "new",
+      "expected": false
+    }
+  ]
+}

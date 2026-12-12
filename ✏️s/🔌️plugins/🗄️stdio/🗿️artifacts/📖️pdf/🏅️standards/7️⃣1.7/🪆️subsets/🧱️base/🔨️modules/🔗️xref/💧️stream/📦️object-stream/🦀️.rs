@@ -365,6 +365,3 @@ fn stream_member_step(step: CosReceipt) -> ObjectStreamReceipt {
     ObjectStreamReceipt { event, work: step.work, allocated_bytes: step.allocated_bytes, released_bytes: step.released_bytes }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

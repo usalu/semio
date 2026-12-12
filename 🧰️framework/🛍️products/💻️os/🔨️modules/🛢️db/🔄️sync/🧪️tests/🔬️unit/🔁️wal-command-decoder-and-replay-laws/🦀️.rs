@@ -27,14 +27,14 @@ async fn wal_command_decoder_agrees_with_the_protocol_codec_and_refuses_what_a_r
     let stall = std::time::Duration::from_secs(30);
     let mut pages = sample_envelope("wal-real-path", 1).await;
     pages.dependencies = vec![protocol::MutationId("dependency-a".to_string()), protocol::MutationId("dependency-b".to_string())];
-    pages.diff.payload = vec![0x4d; db_io_core::DB_IO_PAGE_BYTES + 17];
-    pages.inverse.payload = vec![0x2a; db_io_core::DB_IO_PAGE_BYTES + 1];
+    pages.diff.payload = protocol::CausalPayload::try_from_slice(&vec![0x4d; db_io_core::DB_IO_PAGE_BYTES + 17]).unwrap();
+    pages.inverse.payload = protocol::CausalPayload::try_from_slice(&vec![0x2a; db_io_core::DB_IO_PAGE_BYTES + 1]).unwrap();
     let mut many = sample_envelope("übergänge-✓", 2).await;
     many.dependencies = (0..512).map(|index| protocol::MutationId(format!("dependency-{index}"))).collect();
     many.observed = Some(protocol::MutationId("dependency-7".to_string()));
     many.target = vec!["features".to_string(), "ü".to_string()];
     let mut maximum = sample_envelope("maximum", 3).await;
-    maximum.diff.payload = vec![0x6d; (db_io_core::DB_IO_OPERATION_PAGES - 1) * db_io_core::DB_IO_PAGE_BYTES];
+    maximum.diff.payload = protocol::CausalPayload::try_from_slice(&vec![0x6d; (db_io_core::DB_IO_OPERATION_PAGES - 1) * db_io_core::DB_IO_PAGE_BYTES]).unwrap();
     for envelope in [sample_envelope("plain", 0).await, pages.clone(), many, maximum] {
         let encoded = encode_command_envelope(&envelope).await;
         let reference = protocol::decode_envelope(&encoded, &mut 0).unwrap();
@@ -215,8 +215,8 @@ async fn sample_envelope(id: &str, seq: u64) -> protocol::MutationEnvelope {
         dependencies: Vec::new(),
         observed: None,
         target: Vec::new(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("diff.v1".to_string()), payload: seq.to_le_bytes().to_vec() },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId("diff.v1".to_string()), payload: Vec::new() },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("diff.v1".to_string()), payload: protocol::CausalPayload::try_from_slice(&seq.to_le_bytes()).unwrap() },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId("diff.v1".to_string()), payload: Default::default() },
         timestamp: protocol::HybridLogicalTimestamp::new(1, seq),
         transaction: None, verb: None, line: None,
     }

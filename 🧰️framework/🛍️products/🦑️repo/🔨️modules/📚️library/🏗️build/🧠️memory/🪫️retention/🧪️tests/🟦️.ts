@@ -50,6 +50,7 @@ test("a reservation the tree stays under half of for a minute is cut to the high
 
 test("the declared cold load target is 1,536 MB charged: the 4.4 GB of the live cold load misses it, an unmeasured peak never meets it",()=>{
  expect(policy.coldLoadPeakTargetMegabytes).toBe(1536);
+ expect(policy.preludeMilliseconds).toBe(600000);
  expect([coldLoadWithinTargetV1(1536),coldLoadWithinTargetV1(1537),coldLoadWithinTargetV1(4431),coldLoadWithinTargetV1(Number.NaN)]).toEqual([true,false,false,false]);
 });
 

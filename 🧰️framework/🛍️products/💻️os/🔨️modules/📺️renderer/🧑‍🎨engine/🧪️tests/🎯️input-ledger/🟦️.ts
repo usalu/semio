@@ -590,6 +590,28 @@ describe("gesture sample lane", () => {
     expect(receiver.sent[1]).toEqual({ phase: "cancel", gestureId: 5, sample: 9 });
   });
 
+  it("overflow newest keeps a stalled batch at maxBatch by dropping its oldest samples", async () => {
+    const receiver = manualLaneReceiver<number, void>();
+    const lane = createGestureSampleLaneV1<number, void>({ send: receiver.send.bind(receiver), maxBatch: 3, overflow: "newest" });
+    lane.begin(1, 0, undefined);
+    for (let sample = 1; sample <= 7; sample += 1) lane.offer(sample);
+    expect(lane.owed()).toBe(3);
+    await receiver.drain();
+    expect(receiver.sent.filter((item) => item.phase === "live")).toEqual([{ phase: "live", gestureId: 1, samples: [5, 6, 7] }]);
+  });
+
+  it("drop closes the active gesture without a wire item and outside a gesture is a no-op", async () => {
+    const receiver = manualLaneReceiver<number, undefined>();
+    const lane = createGestureSampleLaneV1<number, undefined>({ send: receiver.send.bind(receiver) });
+    lane.drop();
+    lane.begin(7, 0, undefined);
+    lane.drop();
+    expect(lane.activeGesture()).toBeNull();
+    lane.end(1, undefined);
+    await receiver.drain();
+    expect(receiver.sent.map((item) => item.phase)).toEqual(["begin"]);
+  });
+
   it("keeps owed(), sent() and inFlight() consistent with what has actually gone out", async () => {
     const receiver = manualLaneReceiver<number, void>();
     const lane = createGestureSampleLaneV1<number, void>({ send: receiver.send.bind(receiver) });

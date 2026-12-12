@@ -7,7 +7,7 @@ use super::*;
 /// 🧾️ What a retained hello takes from the WAL before it answers: the server frontier, the id of its last command and
 /// the snapshot floor — every command is hashed into the chain and counted, none is materialized; the tail a replica lacks
 /// streams afterwards ([`DatabaseSyncHelloTail`]).
-struct DatabaseSyncHelloReplay {
+pub struct DatabaseSyncHelloReplay {
     pub frontier: Frontier,
     pub head_edit_id: String,
     pub floor_head_seq: u64,
@@ -381,7 +381,7 @@ impl DatabaseSyncHelloGrant {
 
 /// 🪜️ What one drive of a hello follow-up produced: a frame, the end of the stream, progress toward a frame (drive
 /// again), or a read in flight whose completion wakes the hello.
-pub(super) enum DatabaseSyncHelloFollowUpStep {
+pub enum DatabaseSyncHelloFollowUpStep {
     Frame(protocol::ServerFrame),
     Done,
     Progress,
@@ -480,17 +480,17 @@ impl DatabaseSyncHelloFollowUp {
     }
 }
 
-pub(super) struct DatabaseSyncHelloPrepared {
-    pub(super) welcome: Option<protocol::ServerFrame>,
-    pub(super) welcome_close: Option<DatabaseSyncHelloFrameClose>,
-    pub(super) follow_up: DatabaseSyncHelloFollowUp,
+pub struct DatabaseSyncHelloPrepared {
+    pub welcome: Option<protocol::ServerFrame>,
+    pub welcome_close: Option<DatabaseSyncHelloFrameClose>,
+    pub follow_up: DatabaseSyncHelloFollowUp,
 }
 
-pub(super) struct DatabaseSyncHelloExecution {
+pub struct DatabaseSyncHelloExecution {
     pub owners: Option<DatabaseSyncHelloOwners>,
     pub prepared: Result<DatabaseSyncHelloPrepared, DbError>,
     pub ledger: Option<DatabaseSyncHelloBackingLedger>,
-    pub(super) close_fault: Option<DatabaseSyncHelloFollowUpCloseFault>,
+    pub close_fault: Option<DatabaseSyncHelloFollowUpCloseFault>,
 }
 
 pub(super) async fn database_sync_hello_execute(
@@ -629,7 +629,7 @@ pub(super) async fn database_sync_hello_execute(
 
 pub type DatabaseSyncHelloExecutionFuture = std::pin::Pin<Box<dyn std::future::Future<Output = DatabaseSyncHelloExecution> + Send + 'static>>;
 
-pub(super) struct DatabaseSyncHelloFollowUpCloseFault {
+pub struct DatabaseSyncHelloFollowUpCloseFault {
     pub error: Option<DbError>,
     pub attempts: u8,
 }
@@ -664,9 +664,9 @@ pub fn database_sync_hello_apply_follow_up_close_result(fault: &mut Option<Datab
 }
 
 pub struct DatabaseSyncHelloQuarantineClose {
-    pub(super) future: Option<DatabaseSyncHelloExecutionFuture>,
-    pub(super) items: usize,
-    pub(super) bytes: usize,
+    pub future: Option<DatabaseSyncHelloExecutionFuture>,
+    pub items: usize,
+    pub bytes: usize,
 }
 
 pub struct DatabaseSyncHelloReturnedFrameLease {

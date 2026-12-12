@@ -1,0 +1,82 @@
+
+#[semio_framework_async_macros::async_test]
+async fn issued_wall_volume_uses_the_same_lease_and_retires_after_cancel() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{SnapshotRead, SnapshotReadRegistryAliasRetirement, snapshot_registry_alias_demands, snapshot_registry_alias_close_step}};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::OriginalWallNetVolume;
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::OriginalWallShapes;
+    use std::sync::Arc;
+
+    let snapshot = Arc::new(with_openings());
+    let inferred = ModelInference::infer(snapshot.as_ref()).expect("warm model measures");
+    let row = &inferred.quantities.elements["w"];
+    let layout = &inferred.wall_layout["w"];
+    let revision = [47; 32];
+    let registry = SnapshotReadRegistryHandle::new();
+    assert!(registry.publish_authority(1, revision));
+    let issue = || SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("issued wall volume read")));
+    let read = issue();
+    let other = issue();
+    let identities = [read.lease_identity().expect("volume lease"), other.lease_identity().expect("other lease")];
+    let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), grant, || Some(1), 1000, 1 << 24);
+    let mut shapes = OriginalWallShapes::default();
+    let ready = (0..4096).any(|_| caller.turn(grant, |cx| Ok(shapes.step(&read, revision, cx))).expect("shape turn").expect("shape result"));
+    assert!(ready);
+    let denied = RetainedCloneGrant { maximum_items: 0, ..grant };
+    let make = |cx: &mut semio_framework_job::StepContext<'_>| OriginalWallNetVolume::new(
+        &read, revision, 0, &shapes, layout.volume, layout.height, row.opening_area, cx);
+    let refused = caller.turn(denied, |cx| Ok(make(cx))).expect("denied volume turn").expect("denied volume result");
+    assert!(refused.is_none());
+    let mut volume = caller.turn(grant, |cx| Ok(make(cx))).expect("funded volume turn").expect("volume result");
+    let work = volume.as_mut().expect("funded cursor");
+    assert!(caller.turn(grant, |cx| Ok(work.step(&other, cx))).expect("other lease turn").is_err());
+    let measured = (0..32).find_map(|_| caller.turn(grant, |cx| Ok(work.step(&read, cx))).expect("volume turn").expect("volume progress")).expect("published volume");
+    assert_eq!(measured.to_bits(), row.net_volume.to_bits());
+    caller.cancel().cancel().await;
+    assert!(matches!(caller.turn(grant, |cx| Ok(work.step(&read, cx))).expect("cancelled volume turn"),
+        Err(semio_os_kernel::InferenceWorkFailure::Driver(semio_os_kernel::InferenceError::Cancelled))));
+    caller.retirement_turn(grant, |cx| {
+        let demand = OriginalWallNetVolume::retirement_demand();
+        assert!(cx.charge_retained_item(demand.copy_bytes, 0, 0)?);
+        volume = None;
+        Ok(())
+    }).expect("retire volume before shape");
+    assert!(volume.is_none());
+    for _ in 0..4096 {
+        if shapes.terminal_is_empty() { break; }
+        caller.retirement_turn(grant, |cx| Ok(shapes.close_step(cx))).expect("shape retirement turn").expect("retire shapes");
+    }
+    assert!(shapes.terminal_is_empty());
+    for read in [read, other] {
+        let mut owner = ControlledRetirement::retain(read);
+        while !owner.terminal_is_empty() {
+            caller.retirement_turn(grant, |cx| {
+                let bytes = cx.retained_grant().maximum_copy_bytes;
+                let demand = owner.selected_demand(bytes)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(bytes, effect))
+            }).expect("read retirement");
+        }
+    }
+    for (_, index, generation) in identities {
+        if registry.contains(index, generation) {
+            caller.turn(grant, |cx| {
+                drop(registry.try_take(index, generation)?);
+                cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Arc<dyn std::any::Any + Send + Sync>>(), ..Default::default() })?;
+                cx.consume_fuel(1);
+                Ok(())
+            }).expect("issuer takes read");
+        }
+    }
+    assert!(registry.terminal_is_empty());
+    let mut issuer = Some(SnapshotReadRegistryAliasRetirement::new(registry));
+    while issuer.is_some() {
+        caller.retirement_turn(grant, |cx| {
+            let demand = snapshot_registry_alias_demands(&issuer)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| snapshot_registry_alias_close_step(&mut issuer, effect))
+        }).expect("issuer retirement");
+    }
+    caller.retire(grant);
+}

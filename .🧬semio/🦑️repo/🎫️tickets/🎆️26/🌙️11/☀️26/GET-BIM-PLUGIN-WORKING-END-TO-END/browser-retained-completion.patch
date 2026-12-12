@@ -1,0 +1,87 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🟦️.ts
+@@ -4,7 +4,7 @@
+ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import { withRepositoryCacheStoreV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import { artifactsStorageSchema, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactTaskV1, withRepositoryArtifactV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+-import { readRetainedComponentModelV1 } from "../../../../📦️model/👓️reading/🟦️.ts";
++import { readRetainedComponentModelV1,requireRetainedBrowserModelV1,type RetainedBrowserModelV1 } from "../../../../📦️model/👓️reading/🟦️.ts";
+ import { requirePublishedComponentModelV1, type PublishedComponentModelV1 } from "../../../../📦️model/🟦️.ts";
+ import modelSchema from "../../../../📦️model/🧬️schema/🔣️.json" with { type: "json" };
+ import { componentBrowserProductsRootV1, type ComponentModuleWorkV1 } from "../../../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
+@@ -15,6 +15,7 @@
+ import { COMPONENT_SOURCES_FILE } from "../../../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+ import type { DescriptorEmitterPinV1 } from "../../../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
+ import { requirePreparedComponentCutV1, requirePreparedComponentCutPlanV1 } from "../✅️held/🟦️.ts";
++import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1} from "../🔏️retained-browser/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ 
+ const maxReceiptBytes = 16 * 1024 * 1024;
+@@ -27,12 +28,22 @@
+  return variant==="sourcing"||(passes===1&&packages===1&&jobs===0&&dependencies===0);
+ }
+ 
+-/** 🏁️ Publishes a completion only while the exact owned model, browser and receipt remain retained. */
+-export async function publishPreparedBrowserCompletionV1(work: ComponentModuleWorkV1, model: PublishedComponentModelV1, expectedPin: DescriptorEmitterPinV1 | undefined): Promise<void> {
+-  requirePublishedComponentModelV1(model, work.control);
+-  if (!work.preparedCut || !work.target.directoryName) throw Error("Prepared browser component required");
+-  const cut = requirePreparedComponentCutV1(work.preparedCut, work.invocation, work.control);
+-  const plan = requirePreparedComponentCutPlanV1(work.preparedCut, work.invocation, work.control, new Set([work.target.pluginId]));
++/** 🏁️ Publishes a completion while the exact produced model remains retained. */
++export function publishPreparedBrowserCompletionV1(work:ComponentModuleWorkV1,model:PublishedComponentModelV1,expectedPin:DescriptorEmitterPinV1|undefined):Promise<void>{
++ return publishBrowserCompletionV1(work,{kind:"prepared",model},expectedPin);
++}
++/** 🏁️ Publishes the same completion from the exact retained model artifact. */
++export function publishRetainedBrowserCompletionV1(work:ComponentModuleWorkV1,token:RetainedBrowserModelV1):Promise<void>{
++ const held=requireRetainedBrowserModelV1(token,work.invocation,work.control);
++ return publishBrowserCompletionV1(work,{kind:"retained",token},held.emitterPin);
++}
++async function publishBrowserCompletionV1(work:ComponentModuleWorkV1,source:Readonly<{kind:"prepared";model:PublishedComponentModelV1}|{kind:"retained";token:RetainedBrowserModelV1}>,expectedPin:DescriptorEmitterPinV1|undefined):Promise<void>{
++  const requireModel=(control:ComponentModuleWorkV1["control"])=>{if(source.kind==="prepared")return requirePublishedComponentModelV1(source.model,control);const held=requireRetainedBrowserModelV1(source.token,work.invocation,control);if(work.retainedBrowserModel!==source.token||work.retainedBrowserSource!==held.source)throw Error("Exact retained browser completion owner required");return {receipt:held.model.receipt,request:held.request,generation:held.generation,emitterPin:held.emitterPin};};
++  const requireCut=(control:ComponentModuleWorkV1["control"])=>{if(source.kind==="prepared"){if(!work.preparedCut)throw Error("Prepared cut required");return requirePreparedComponentCutV1(work.preparedCut,work.invocation,control);}if(!work.retainedBrowserSource)throw Error("Retained cut required");return requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,control);};
++  const model=requireModel(work.control);
++  if (!work.target.directoryName) throw Error("Browser component directory required");
++  const cut = requireCut(work.control);
++  const plan = source.kind==="prepared"?requirePreparedComponentCutPlanV1(work.preparedCut!,work.invocation,work.control,new Set([work.target.pluginId])):requireRetainedBrowserSourcePlanV1(work.retainedBrowserSource!,work.invocation,work.control,new Set([work.target.pluginId]));
+   if (plan.passes.length !== 1 || plan.passes[0]?.packages.length !== 1 || plan.passes[0].packages[0]?.name !== work.target.packageName || (plan.jobs?.length ?? 0) !== 0 || Object.values(plan.stageAfter ?? {}).some(rows => rows.length !== 0)) throw Error("Exact prepared singleton declaration required");
+   if (!pinEqual(model.emitterPin, expectedPin)) throw Error("Actual descriptor emitter selection differs");
+   const mode = model.receipt.profile;
+@@ -69,8 +80,8 @@
+       const proof = { version: 1 as const, sourceCutDigest: cut.sourceDigest, plugin: work.target.pluginId, cratePath: work.target.cratePath, package: work.target.packageName, profile: mode, modelGeneration: model.generation, emitterPin: expectedPin ?? null, browserReceiptSha256: sha(bytes) };
+       if (validateJsonSchemaSubset(schema, proof).length) throw Error("Closed browser completion required");
+       await held.recheck();
+-      requirePublishedComponentModelV1(model, held.control);
+-      requirePreparedComponentCutV1(work.preparedCut, work.invocation, held.control);
++      requireModel(held.control);
++      requireCut(held.control);
+       await withArtifactScratchV1({ workspace: work.repoRoot, invocation: work.invocation, storage: store.storage, control: store.control, phaseControl: held.control, request: { version: 1, mode, owner: "browser/completion/" + work.target.pluginId } }, scratch => withArtifactDestinationTaskV1(scratch, work.invocation, async sink => {
+         const path = join(sink.directory, "completion.json"), encoded = JSON.stringify(proof) + "\n";
+         writeFileSync(path, encoded);
+@@ -81,8 +92,8 @@
+         }));
+       }));
+       await held.recheck();
+-      requirePublishedComponentModelV1(model, held.control);
+-      requirePreparedComponentCutV1(work.preparedCut, work.invocation, held.control);
++      requireModel(held.control);
++      requireCut(held.control);
+     }));
+   });
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/🟦️.test.ts
+@@ -16,11 +16,11 @@
+ });
+ 
+ test("completion commits only after retaining and verifying every matching publication",async()=>{
+- const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("completion.ts",source,ts.ScriptTarget.Latest,true),nodes=tree.statements.filter(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(row=>["maxReceiptBytes","sha","pinEqual"].includes(row.name.getText(tree)))||ts.isFunctionDeclaration(node)&&node.name?.text==="publishPreparedBrowserCompletionV1");
+- expect(nodes).toHaveLength(4);const code=ts.transpileModule(nodes.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n")+"\nreturn publishPreparedBrowserCompletionV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("completion.ts",source,ts.ScriptTarget.Latest,true),nodes=tree.statements.filter(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(row=>["maxReceiptBytes","sha","pinEqual"].includes(row.name.getText(tree)))||ts.isFunctionDeclaration(node)&&["publishPreparedBrowserCompletionV1","publishBrowserCompletionV1"].includes(node.name?.text??""));
++ expect(nodes).toHaveLength(5);const code=ts.transpileModule(nodes.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n")+"\nreturn publishPreparedBrowserCompletionV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const signal=new AbortController().signal,control={signal},cut={sourceDigest:fixture.sourceCutDigest},receipt={profile:"prototype",sourceTreeDigest:"d".repeat(64),provenanceSha256:"e".repeat(64)},request={version:1,path:"/products/model/"+fixture.modelGeneration,owner:"model",maximumBytes:1000,maximumFiles:5},model={receipt,generation:fixture.modelGeneration,emitterPin:fixture.emitterPin,request},work={preparedCut:{},control,invocation:{},repoRoot:"/repo",target:{pluginId:fixture.plugin,cratePath:fixture.cratePath,packageName:fixture.package,directoryName:"fixture"}},events:string[]=[],files=new Map<string,Uint8Array>(),browserPath="/products/browser/fixture",bytePath="/products/browser/.r/fixture",completionPath="/products/browser/.c/fixture";
+  for(const path of [browserPath+"/receipt",request.path+"/receipt",browserPath+"/sources",request.path+"/sources"])files.set(path,Buffer.from(path.endsWith("receipt")?"receipt":"sources"));files.set(bytePath+"/receipt.json",Buffer.from("{}"));let rejectBrowser=false,actualPin:typeof fixture.emitterPin|undefined=fixture.emitterPin,plan:any={passes:[{packages:[{name:fixture.package}]}],jobs:[],stageAfter:{}};
+  const retained=(path:string,names:string[])=>({path,files:names,control,recheck:async()=>events.push("recheck:"+path)}),held={artifacts:[retained(request.path,["receipt","sources"]),retained(browserPath,["receipt","sources"]),retained(bytePath,["receipt.json"])],control,recheck:async()=>events.push("group-recheck")};
+- const bindings={createHash,isAbsolute,join,relative,sep,schema,validateJsonSchemaSubset,requirePublishedComponentModelV1:(value:unknown)=>{if(value!==model)throw Error("forged model");},requirePreparedComponentCutV1:()=>cut,requirePreparedComponentCutPlanV1:()=>plan,componentBrowserProductsRootV1:()=>"/products/browser",componentModuleOwnerV1:()=>"component:fixture",artifactsStorageSchema:{definitions:{Protocol:{const:{maximumOutputBytes:10000,maximumFiles:100}}}},withRepositoryCacheStoreV1:async(_w:any,_p:any,_i:any,_c:any,body:any)=>body({storage:{},control},control),withRepositoryArtifactGroupV1:async(_o:any,body:any)=>body({}),withRepositoryArtifactGroupTaskV1:async(_g:any,_i:any,body:any)=>body(held),readRetainedComponentModelV1:async()=>({root:request.path,receipt,descriptorEmitter:actualPin?{emitter:actualPin}:undefined}),encodeComponentReceiptV1:(value:unknown)=>JSON.stringify(value),readArtifactBytesV1:async(path:string)=>{const bytes=files.get(path);if(!bytes)throw Error("missing "+path);return bytes;},verifyInspectedBrowserReceiptV1:()=>!rejectBrowser,COMPONENT_RECEIPT_FILE:"receipt",COMPONENT_SOURCES_FILE:"sources",modelSchema:{definitions:{Protocol:{const:{receipt:"receipt",sources:"sources"}}}},withArtifactScratchV1:async(_o:any,body:any)=>body({}),withArtifactDestinationTaskV1:async(_s:any,_i:any,body:any)=>body({directory:"/scratch",control}),writeFileSync:(path:string,data:string)=>files.set(path,Buffer.from(data)),withRepositoryArtifactDestinationV1:async(options:any,body:any)=>body(options.directory),stageRepositoryArtifacts:async(path:string,owner:string,source:Map<string,string>)=>{events.push("publish:"+owner);files.set(path+"/completion.json",files.get(source.get("completion.json")!)!);},withRepositoryArtifactV1:async(options:any,body:any)=>body(options.request),withRepositoryArtifactTaskV1:async(reader:any,_i:any,body:any)=>body(retained(reader.path,["completion.json"]))};
++ const bindings={createHash,isAbsolute,join,relative,sep,schema,validateJsonSchemaSubset,requirePublishedComponentModelV1:(value:unknown)=>{if(value!==model)throw Error("forged model");return model;},requirePreparedComponentCutV1:()=>cut,requirePreparedComponentCutPlanV1:()=>plan,componentBrowserProductsRootV1:()=>"/products/browser",componentModuleOwnerV1:()=>"component:fixture",artifactsStorageSchema:{definitions:{Protocol:{const:{maximumOutputBytes:10000,maximumFiles:100}}}},withRepositoryCacheStoreV1:async(_w:any,_p:any,_i:any,_c:any,body:any)=>body({storage:{},control},control),withRepositoryArtifactGroupV1:async(_o:any,body:any)=>body({}),withRepositoryArtifactGroupTaskV1:async(_g:any,_i:any,body:any)=>body(held),readRetainedComponentModelV1:async()=>({root:request.path,receipt,descriptorEmitter:actualPin?{emitter:actualPin}:undefined}),encodeComponentReceiptV1:(value:unknown)=>JSON.stringify(value),readArtifactBytesV1:async(path:string)=>{const bytes=files.get(path);if(!bytes)throw Error("missing "+path);return bytes;},verifyInspectedBrowserReceiptV1:()=>!rejectBrowser,COMPONENT_RECEIPT_FILE:"receipt",COMPONENT_SOURCES_FILE:"sources",modelSchema:{definitions:{Protocol:{const:{receipt:"receipt",sources:"sources"}}}},withArtifactScratchV1:async(_o:any,body:any)=>body({}),withArtifactDestinationTaskV1:async(_s:any,_i:any,body:any)=>body({directory:"/scratch",control}),writeFileSync:(path:string,data:string)=>files.set(path,Buffer.from(data)),withRepositoryArtifactDestinationV1:async(options:any,body:any)=>body(options.directory),stageRepositoryArtifacts:async(path:string,owner:string,source:Map<string,string>)=>{events.push("publish:"+owner);files.set(path+"/completion.json",files.get(source.get("completion.json")!)!);},withRepositoryArtifactV1:async(options:any,body:any)=>body(options.request),withRepositoryArtifactTaskV1:async(reader:any,_i:any,body:any)=>body(retained(reader.path,["completion.json"]))};
+  const run=new Function(...Object.keys(bindings),code)(...Object.values(bindings));await run(work,model,fixture.emitterPin);const published=JSON.parse(Buffer.from(files.get(completionPath+"/completion.json")!).toString());expect(published).toMatchObject({sourceCutDigest:fixture.sourceCutDigest,modelGeneration:fixture.modelGeneration,emitterPin:fixture.emitterPin});expect(events).toEqual(["group-recheck","publish:browser-completion:"+fixture.cratePath,"recheck:"+completionPath,"group-recheck"]);events.length=0;rejectBrowser=true;await expect(run(work,model,fixture.emitterPin)).rejects.toThrow("Retained browser byte receipt differs");expect(events).toEqual([]);await expect(run(work,model,{...fixture.emitterPin,indexSha256:"0".repeat(64)})).rejects.toThrow("Actual descriptor emitter selection differs");await expect(run(work,{...model},fixture.emitterPin)).rejects.toThrow("forged model");const prior=request.path;request.path=completionPath;rejectBrowser=false;await expect(run(work,model,fixture.emitterPin)).rejects.toThrow("Completion and input artifact roots must be disjoint");request.path=prior;actualPin=undefined;model.emitterPin=undefined as never;rejectBrowser=false;events.length=0;await run(work,model,undefined);expect(JSON.parse(Buffer.from(files.get(completionPath+"/completion.json")!).toString()).emitterPin).toBeNull();actualPin=fixture.emitterPin;await expect(run(work,model,undefined)).rejects.toThrow("Retained model differs from completed model");actualPin=undefined;for(const invalid of [{...plan,jobs:[{id:"extra"}]},{...plan,stageAfter:{component:["extra"]}}]){plan=invalid;await expect(run(work,model,undefined)).rejects.toThrow("Exact prepared singleton declaration required");}
+ });

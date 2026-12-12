@@ -113,6 +113,50 @@ export function healWakeV1(macs){
  })));
 }
 
+/** 🧾️ The origins the fleet enrolled: every origin folder of the store whose attestation or address row is younger than `rosterStaleDays`, with the age of its attestation (`null` without one) and the age of its hybrid clock (`null` without one). The enrollment is the store itself, never a list in code. */
+export function healEnrolledV1(storeRoot,nowMs=Date.now(),mesh=meshPolicyV1){
+ const root=join(storeRoot,"v1","origins"),rows=[];
+ let names=[];try{names=readdirSync(root);}catch{}
+ for(const name of names.sort()){
+  if(!/^[a-z0-9][a-z0-9-]{0,39}$/u.test(name))continue;
+  const attest=readJson(join(root,name,"attest.json")),addresses=readJson(join(root,name,"addresses.json")),attestMs=Number.isInteger(attest?.wallMs)?attest.wallMs:null,seenMs=Math.max(attestMs??0,Number.isInteger(addresses?.observedAtMs)?addresses.observedAtMs:0),clock=Number.parseInt(String(attest?.hlc??"").split("-")[0],10);
+  if(seenMs>0&&nowMs-seenMs<=mesh.rosterStaleDays*86_400_000)rows.push({originId:name,attestAgeMs:attestMs===null?null:Math.max(0,nowMs-attestMs),clockAgeMs:Number.isFinite(clock)?Math.max(0,nowMs-clock):null});
+ }
+ return rows;
+}
+
+/** 🕳️ The enrolled origins the mesh cannot reach: without a usable roster entry (`no-roster-entry`) or with one whose own sidecar stopped refreshing it for `entryStaleMilliseconds` (`stale-entry`; a live sidecar refreshes at least every ten provisioning rounds). A pure function. */
+export function healUnmeshedV1(enrolled,roster,nowMs,policy=healPolicyV1){
+ const entries=new Map(roster.map(entry=>[entry.originId,entry])),limit=policy.actions["direct-restart"].entryStaleMilliseconds,rows=[];
+ for(const row of enrolled){
+  const entry=entries.get(row.originId);
+  if(entry===undefined)rows.push({...row,reason:"no-roster-entry"});
+  else if(nowMs-entry.wallMs>=limit)rows.push({...row,reason:"stale-entry"});
+ }
+ return rows;
+}
+
+/** 🩺️ The restarts through the store for the unmeshed origins assigned to `self` (the freshest attestation first, none of the `busy` peers the mesh plan already acts on): only those without progress (an attestation older than `attestStaleMilliseconds` or none, or a hybrid clock older than `hlcStaleMilliseconds`), allowed, out of their cool-down and within `budget`. A pure function. */
+export function healDirectPlanV1(input,policy=healPolicyV1){
+ const rule=policy.actions["direct-restart"],plan=[];let budget=input.budget;
+ for(const row of input.unmeshed.slice().sort((left,right)=>(left.attestAgeMs??Infinity)-(right.attestAgeMs??Infinity))){
+  if(budget<=0)break;
+  if(row.originId===input.self||(input.busy??[]).includes(row.originId)||!healAssigneesV1(row.originId,input.healers,policy.assignees).includes(input.self))continue;
+  const stuck=row.attestAgeMs===null||row.attestAgeMs>=rule.attestStaleMilliseconds||row.clockAgeMs!==null&&row.clockAgeMs>=rule.hlcStaleMilliseconds,last=input.history[`${row.originId}|direct-restart`];
+  if(!rule.enabled||!stuck||last!==undefined&&input.nowMs-last<rule.cooldownMilliseconds)continue;
+  const age=row.clockAgeMs===null?row.attestAgeMs:row.attestAgeMs===null?row.clockAgeMs:Math.max(row.attestAgeMs,row.clockAgeMs);
+  plan.push({peer:row.originId,action:"direct-restart",args:[],reason:{key:"heal.direct-restart",params:{peer:row.originId,why:row.reason,minutes:age===null?"unknown":String(Math.floor(age/60000))}}});budget--;
+ }
+ return plan;
+}
+
+/** 📜️ Writes the directed restart order of the boot stage (`supervisor-restart.json` of the origin folder, `DirectiveV1` of `../../🛟️supervisor`): the sequence is the epoch second, at least one above the one there, so the order runs once. Resolves to the sequence. */
+export function healDirectV1(storeRoot,peer,by,nowMs,reason,policy=healPolicyV1){
+ const file=join(storeRoot,"v1","origins",peer,"supervisor-restart.json"),previous=readJson(file),sequence=Math.max(Math.floor(nowMs/1000),Number.isInteger(previous?.sequence)?previous.sequence+1:0);
+ writeAtomic(file,JSON.stringify({version:1,originId:peer,by,sequence,wallMs:nowMs,reason:reason.slice(0,500),drainMs:policy.actions["direct-restart"].drainMilliseconds}));
+ return sequence;
+}
+
 /** 🔁️ One healer round of this machine: reads roster, attestations and pins, probes the assigned peers over the mesh, plans, and runs each planned action under the peer's lease with an audit row before and after. Resolves to the audited rows. */
 export async function healRoundV1(input){
  const nowMs=input.nowMs??Date.now(),policy=input.policy??healPolicyV1,call=input.call??meshCallV1,directory=input.directory??meshDirectoryV1(),rows=[];
@@ -127,7 +171,10 @@ export async function healRoundV1(input){
  }
  const {history,hourCount}=healHistoryV1(directory,nowMs),pinned=input.pinned!==undefined?input.pinned:healPinnedV1(input.storeRoot);
  const audit=(peer,action,outcome,notice,detail)=>{const row={version:1,atMs:Date.now(),healer:input.self,peer,action,outcome,notice,...detail===undefined?{}:{detail}};healAuditV1(input.storeRoot,directory,row);rows.push(row);input.log?.(row);};
- for(const step of healPlanV1({nowMs,pinned,hourCount,history,targets},policy)){
+ const unmeshed=healUnmeshedV1(healEnrolledV1(input.storeRoot,nowMs,meshPolicyV1).filter(row=>row.originId!==input.self),roster,nowMs,policy);
+ const planned=healPlanV1({nowMs,pinned,hourCount,history,targets},policy);
+ planned.push(...healDirectPlanV1({unmeshed,healers,self:input.self,history,nowMs,budget:policy.maximumPerHour-hourCount-planned.length,busy:planned.map(step=>step.peer)},policy));
+ for(const step of planned){
   const target=targets.find(row=>row.origin===step.peer);
   const lease=await healAcquireLeaseV1(input.storeRoot,step.peer,input.self,step.action,nowMs,policy,input.settleMs);
   if(!lease.ok){audit(step.peer,step.action,"held",healNoticeV1("heal.held",{peer:step.peer,action:step.action,holder:lease.holder}));continue;}
@@ -135,6 +182,7 @@ export async function healRoundV1(input){
   try{
    let detail;
    if(step.action==="wake")detail=await healWakeV1(step.args);
+   else if(step.action==="direct-restart")detail={sequence:healDirectV1(input.storeRoot,step.peer,`heal-${input.self}`.slice(0,64),Date.now(),healNoticeV1(step.reason.key,step.reason.params).en,policy)};
    else{
     const verb={"resume-agents":"resume","reap-zombies":"reap","restart-replica":"restart-replica","adopt-code":"adopt","collect-disk":"collect"}[step.action];
     const stream=step.action==="adopt-code"?stdin=>{(async()=>{for(const chunk of meshAdoptStreamV1(join(input.storeRoot,"v1","bootstrap","code",step.args[0]))){if(!stdin.write(chunk))await new Promise(done=>{stdin.once("drain",done);});}stdin.end();})().catch(()=>{stdin.destroy();});}:undefined;
@@ -146,7 +194,7 @@ export async function healRoundV1(input){
   }catch(error){audit(step.peer,step.action,"failed",healNoticeV1("heal.failed",{peer:step.peer,action:step.action,error:String(error.message??error).slice(0,240)}));}
   finally{healReleaseLeaseV1(input.storeRoot,step.peer,lease.token);}
  }
- return {rows,targets:targets.map(({entry,...row})=>row)};
+ return {rows,unmeshed,targets:targets.map(({entry,...row})=>row)};
 }
 
 const say=line=>{process.stdout.write(`${new Date().toISOString()} ${line}\n`);};
@@ -166,7 +214,7 @@ export async function healSidecarV1(environment=process.env){
   setInterval(()=>{try{const other=protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){stopping=true;return;}protocol.writeSidecarRecordV1(record,{version:1,name,...identity.ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}if(lease!==undefined&&protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs))stopping=true;},2000).unref();
  }
  const directory=meshDirectoryV1(environment),peers={};
- let provisioned,notice=null,nextRound=Date.now()+healPolicyV1.roundMilliseconds/4;
+ let provisioned,notice=null,unmeshed=[],nextRound=Date.now()+healPolicyV1.roundMilliseconds/4;
  while(!stopping){
   try{
    provisioned=meshProvisionV1({storeRoot,originId:self,worktree,validate});
@@ -174,9 +222,9 @@ export async function healSidecarV1(environment=process.env){
   }catch(error){notice=meshNoticeV1("mesh.service-failed",{service:meshPolicyV1.service.macos,error:String(error.message??error).slice(0,200)});say(text(notice));}
   if(provisioned!==undefined&&Date.now()>=nextRound){
    nextRound=Date.now()+healPolicyV1.roundMilliseconds+Math.floor(Math.random()*healPolicyV1.jitterMilliseconds);
-   try{const round=await healRoundV1({storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
+   try{const round=await healRoundV1({storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});unmeshed=round.unmeshed.map(row=>({originId:row.originId,reason:row.reason,attestAgeMs:row.attestAgeMs}));for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
   }
-  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,notice};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
+  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,unmeshed,notice};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
   for(let waited=0;waited<meshPolicyV1.provisionMilliseconds&&!stopping;waited+=1000)await sleep(1000);
  }
  return 0;

@@ -1,0 +1,112 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
+@@ -351,9 +351,28 @@
+                 Action::Keep => {}
+             }
+             if beat {
+-                if let Some(megabytes) = observation.observed_megabytes {
+-                    next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
+-                } else if attached { next["observedMegabytes"] = Value::Null; }
++                let measured = observation.observed_megabytes.filter(|_| !overlapping);
++                let published = if let Some(megabytes) = measured {
++                    let generation = format!("n{revision:016x}");
++                    let stats = json!({"observationId":generation,"peakMegabytes":megabytes,"observations":1,"deviationMegabytes":0});
++                    let wire = serde_json::to_vec(&stats).map_err(io::Error::other)?;
++                    self.anchor.verify()?;
++                    if transaction.replace(&self.anchor.root.join(&LAYOUT.grants), &format!("{id}.stats"), &wire).is_ok() {
++                        next["observedMegabytes"] = megabytes.into();
++                        next["observationId"] = stats["observationId"].clone();
++                        next["observationAtMs"] = observation.now_ms.into();
++                        next.as_object_mut().expect("grant row").remove("observationUncertain");
++                        true
++                    } else { false }
++                } else { false };
++                if !published {
++                    observation.observed_megabytes = None;
++                    next["observedMegabytes"] = Value::Null;
++                    next["observationUncertain"] = true.into();
++                    let fields = next.as_object_mut().expect("grant row");
++                    fields.remove("observationId");
++                    fields.remove("observationAtMs");
++                }
+             }
+             self.anchor.verify()?;
+             if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -154,15 +154,20 @@
+         };
+         if format==Some(integer(protocol(),"grantFormat"))&&shape(&SCHEMA,"Grant",&row){
+             if recent&&text(&row,"id")==id&&same_owner(&row,starts){
+-                if let Some(stats)=snapshot::document(&directory_grants.join(format!("{id}.stats"))).filter(|value|shape(&SCHEMA,"GrantStats",value)){
+-                    let mut fields=stats.as_object()?.clone();
+-                    if let Some(tree)=fields.remove("observedTree") {
+-                        if ["pid","startMs","bootAtMs"].iter().all(|key|row[*key]==tree[*key]) {
+-                            row["observedMegabytes"]=tree["megabytes"].clone();
+-                            fields.insert("observedTree".into(),tree);
+-                        }
+-                    }
++                let stats=snapshot::document(&directory_grants.join(format!("{id}.stats"))).filter(|value|shape(&SCHEMA,"GrantStats",value));
++                let fresh=row["observationUncertain"]!=true && row["observedMegabytes"].as_u64().is_some()
++                    && row["observationId"].as_str().is_some()
++                    && row["observationAtMs"].as_u64().is_some_and(|at|at<=now && now-at<=integer(wait,"staleMilliseconds"))
++                    && stats.as_ref().is_some_and(|stats|stats["observationId"]==row["observationId"]
++                        && stats.get("observedTree").is_none_or(|tree|
++                            ["pid","startMs","bootAtMs"].iter().all(|key|row[*key]==tree[*key]) && tree["megabytes"]==row["observedMegabytes"]));
++                if fresh {
++                    let mut fields=stats?.as_object()?.clone();
++                    fields.remove("observationId");
+                     row.as_object_mut()?.extend(fields);
++                } else {
++                    row["observedMegabytes"]=Value::Null;
++                    row["observationUncertain"]=true.into();
+                 }
+                 grants.push(row);
+             }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
+@@ -73,6 +73,7 @@
+ }
+ 
+ pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
++    if grant.yes("observationUncertain"){return reserved(grant); }
+     kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
+ }
+ 
+@@ -117,6 +118,7 @@
+ }
+ 
+ pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
++    if grant.yes("observationUncertain"){return reserved(grant); }
+     if fixed_scope(grant){return reserved(grant);}
+     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
+         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
+@@ -128,6 +130,7 @@
+ 
+ impl Charge<'_>{
+     pub(super) fn reservation(&self,grant:&Value)->Number{
++        if grant.yes("observationUncertain"){return reserved(grant); }
+         let base=if retains(grant){charged(self.memory,grant,self.now)}
+             else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{unit_peak(self.memory,grant)};
+         let peak=grant.optional("peakMegabytes").zip(grant.optional("observedMegabytes"));
+@@ -141,6 +144,7 @@
+     pub fn unrealized(&self,grant:&Value,held:Number)->Number{
+         let full=self.reservation(grant);
+         let raw=(full-held).max(0.);
++        if grant.yes("observationUncertain"){return raw; }
+         let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)&&!fixed_scope(grant)){
+             Some(look)=>{
+                 let ramp=grant.optional("rampMilliseconds").unwrap_or(self.memory.number("rampMilliseconds"));
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs
+@@ -361,6 +361,7 @@
+         remove_if_present(&directory.join(format!("{id}{}", LAYOUT.format_suffix)))?;
+         remove_if_present(&directory.join(sidecar(id, "needSuffix")))?;
+         remove_if_present(&directory.join(sidecar(id, "phasesSuffix")))?;
+-        Ok(true)
+-    }
+-}
++        remove_if_present(&directory.join(format!("{id}.stats")))?;
++        Ok(true)
++    }
++}

@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": 20
+    },
+    {
+      "id": "zero",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 0,
+      "result": 0
+    },
+    {
+      "id": "missing",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": null,
+      "result": null
+    },
+    {
+      "id": "partial",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": false,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "cancelled",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": true,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "pid-reuse",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 124,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "other-root",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 8,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "other-boot",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 457
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "invalid-root",
+      "expected": {
+        "pid": 0,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 20,
+      "result": null
+    },
+    {
+      "id": "overflow",
+      "expected": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "before": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "after": {
+        "pid": 7,
+        "startMs": 123,
+        "bootAtMs": 456
+      },
+      "complete": true,
+      "cancelled": false,
+      "megabytes": 9007199254740992,
+      "result": null
+    }
+  ]
+}

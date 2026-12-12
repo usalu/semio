@@ -45,6 +45,7 @@ fn world3d_scene_lanes_mirror_the_language_neutral_declaration() {
         assert_eq!(entry["field"].as_str(), Some(lane.field()));
         assert_eq!(entry["bodyKey"].as_str(), Some(lane.body_key()));
         assert_eq!(entry["optional"].as_bool(), Some(lane.optional()));
+        assert_eq!(entry["overlay"].as_bool().unwrap_or(false), lane.overlay());
         assert_eq!(lane.body_key(), format!("{WORLD3D_SCENE_LANE_KEY_PREFIX}{}", lane.name()));
         assert_eq!(World3dSceneLane::from_body_key(lane.body_key()), Some(lane));
         assert_eq!(World3dSceneLane::from_name(lane.name()), Some(lane));
@@ -89,6 +90,10 @@ fn world3d_scene_splits_into_the_declared_lanes_and_merges_back() {
     assert_eq!(lanes.len(), expected_texts.len());
     for lane in &lanes {
         assert_eq!(Some(lane.payload.as_str()), expected_texts.get(lane.key).and_then(Value::as_str), "lane {} payload", lane.key);
+        if World3dScene::overlay_lane(lane.key) {
+            assert!(spine.lanes.iter().all(|reference| !lane.key.ends_with(&reference.lane)), "overlay lane {} has no manifest entry", lane.key);
+            continue;
+        }
         use std::hash::Hasher;
         let mut oracle=fnv::FnvHasher::default();oracle.write(lane.payload.as_bytes());let expected=spine.lanes.iter().find(|reference|lane.key.ends_with(&reference.lane)).unwrap();assert_eq!(expected.hash,format!("{:016x}",oracle.finish()));assert_eq!(expected.bytes as usize,lane.payload.as_bytes().len());
     }
@@ -116,13 +121,67 @@ fn world3d_scene_spine_changes_only_for_the_lanes_that_changed() {
     assert_eq!(camera_spine.lanes, first_spine.lanes, "no lane ref may change when only the camera moved");
     assert_eq!(camera_lanes, first_lanes, "no lane payload may change when only the camera moved");
 
+    let mut instances_changed = assembled.clone();
+    instances_changed.instances_json = r#"[{"id":"moved"}]"#.into();
+    let (instances_spine, instances_lanes) = instances_changed.split_lanes();
+    let changed: Vec<&str> = first_spine.lanes.iter().zip(&instances_spine.lanes).filter(|(before, after)| before != after).map(|(before, _)| before.lane.as_str()).collect();
+    assert_eq!(changed, vec!["instances"]);
+    let changed_payloads: Vec<&str> = first_lanes.iter().zip(&instances_lanes).filter(|(before, after)| before != after).map(|(before, _)| before.key).collect();
+    assert_eq!(changed_payloads, vec![World3dSceneLane::Instances.body_key()]);
+}
+
+#[test]
+fn a_selection_change_moves_no_spine_byte_and_publishes_only_the_overlay_lane() {
+    let contract = world3d_lane_contract();
+    let assembled = world3d_scene_from_json(&contract["roundTrip"]["assembled"]);
+    let (first_spine, first_lanes) = assembled.split_lanes();
     let mut selection_changed = assembled.clone();
     selection_changed.selection_json = r#"{"method":"rectangle","mode":"replace","ids":["a"],"hoveredId":null}"#.into();
     let (selection_spine, selection_lanes) = selection_changed.split_lanes();
-    let changed: Vec<&str> = first_spine.lanes.iter().zip(&selection_spine.lanes).filter(|(before, after)| before != after).map(|(before, _)| before.lane.as_str()).collect();
-    assert_eq!(changed, vec!["selection"]);
+    assert_eq!(selection_spine, first_spine, "the selection is an overlay lane: no manifest entry, so the spine is byte-identical");
+    assert_eq!(selection_spine.encode_pack().expect("spine packs"), first_spine.encode_pack().expect("spine packs"));
     let changed_payloads: Vec<&str> = first_lanes.iter().zip(&selection_lanes).filter(|(before, after)| before != after).map(|(before, _)| before.key).collect();
     assert_eq!(changed_payloads, vec![World3dSceneLane::Selection.body_key()]);
+    let changed_carriers: Vec<&str> = first_lanes
+        .iter()
+        .zip(&selection_lanes)
+        .filter(|(before, after)| World3dScene::carrier_text(before.key, &before.payload) != World3dScene::carrier_text(after.key, &after.payload))
+        .map(|(before, _)| before.key)
+        .collect();
+    assert_eq!(changed_carriers, vec![World3dSceneLane::Selection.body_key()]);
+    assert!(World3dScene::overlay_lane(World3dSceneLane::Selection.body_key()));
+    assert!(World3dSceneLane::ALL.into_iter().filter(|lane| lane.overlay()).eq([World3dSceneLane::Selection]));
+}
+
+#[test]
+fn an_overlay_carrier_is_self_describing_and_refuses_a_partial_arrival() {
+    let contract = world3d_lane_contract();
+    let assembled = world3d_scene_from_json(&contract["roundTrip"]["assembled"]);
+    let (spine, lanes) = assembled.split_lanes();
+    let selection = lanes.iter().find(|lane| lane.key == World3dSceneLane::Selection.body_key()).expect("the selection publishes a carrier");
+    let text = World3dScene::carrier_text(selection.key, &selection.payload);
+    assert_eq!(text, format!("{}\n{}", selection.payload.len(), selection.payload));
+    assert_eq!(World3dScene::carrier_text(World3dSceneLane::Meshes.body_key(), "x"), "x", "a structure lane stays raw");
+    let mut merged = spine.clone();
+    assert!(merged.merge_carrier(selection.key, &text));
+    assert_eq!(merged.selection_json, selection.payload);
+    let mut torn = spine.clone();
+    assert!(!torn.merge_carrier(selection.key, &text[..text.len() - 1]));
+    assert!(!torn.merge_carrier(selection.key, &selection.payload), "an unwrapped text has no length header");
+    assert_eq!(torn.selection_json, spine.selection_json);
+}
+
+#[test]
+fn the_overlay_wire_matches_the_language_neutral_cases() {
+    let contract = world3d_lane_contract();
+    for case in contract["overlayWire"]["cases"].as_array().expect("wire cases") {
+        let (payload, wire) = (case["payload"].as_str().expect("payload"), case["wire"].as_str().expect("wire"));
+        assert_eq!(semio_ui_scene_doc::scene_overlay_wire(payload), wire);
+        assert_eq!(semio_ui_scene_doc::scene_overlay_unwire(wire), Some(payload));
+    }
+    for refusal in contract["overlayWire"]["refusals"].as_array().expect("refusals") {
+        assert_eq!(semio_ui_scene_doc::scene_overlay_unwire(refusal.as_str().expect("refusal")), None, "{refusal}");
+    }
 }
 
 #[test]

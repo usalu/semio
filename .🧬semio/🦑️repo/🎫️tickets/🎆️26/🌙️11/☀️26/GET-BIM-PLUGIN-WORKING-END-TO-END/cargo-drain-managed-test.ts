@@ -1,0 +1,45 @@
+import {CargoDiagnosticDrainV1} from "./cargo-failure-custody.ts";
+import {readCargoFailuresV1,replayCargoFailuresV1} from "./cargo-failure-proof-reader.ts";
+import fixture from "./cargo-drain-fixture.json" with {type:"json"};
+import {spawn} from "node:child_process";
+import {createInterface} from "node:readline";
+import {mkdirSync,writeFileSync,rmSync,readFileSync,readdirSync,symlinkSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+import assert from "node:assert/strict";
+const root=resolve(process.argv[2]),lane=join(root,"lane"),directory=process.env.SEMIO_RUN_DIRECTORY!;
+assert.ok(directory&&process.env.SEMIO_RUN_ID);rmSync(root,{recursive:true,force:true});
+const {runDirectoryV1}=await import(resolve("🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts"));
+const canonical=(id:string)=>runDirectoryV1(process.cwd(),id);
+assert.equal(resolve(directory),resolve(canonical(process.env.SEMIO_RUN_ID!)));mkdirSync(lane,{recursive:true});writeFileSync(join(lane,"volatile"),"fixture");
+const rows=[];
+for(const vector of fixture.cases){
+ let compiled=0;const forwarded:string[]=[],bad:string[]=[];
+ const persist=vector.id==="write-refusal"?()=>{throw Object.assign(Error("fixture disk full"),{code:"ENOSPC"});}:undefined;
+ const drain=new CargoDiagnosticDrainV1(vector.id,()=>compiled++,line=>forwarded.push(line),canonical,persist);
+ const source=String.raw`const message={reason:"compiler-message",package_id:"fixture",message:{level:"error",message:"structured error",rendered:"error[E0123]: structured error"}};process.stdout.write("unparseable cargo output\n"+JSON.stringify(message)+"\n");for(let i=0;i<250;i++)process.stderr.write("warning: noise "+i+"\n");process.stderr.write("error: linker failed\n  = note: undefined symbol: model_export\n");if(process.argv[1]==="cancel")setInterval(()=>{},1000);else process.exitCode=process.argv[1]==="success"?0:19;`;
+ const child=spawn(process.execPath,["-e",source,vector.id],{stdio:["ignore","pipe","pipe"]});
+ const stdout=(async()=>{for await(const line of createInterface({input:child.stdout!,crlfDelay:Infinity})){const result=drain.stdout(line);if(!result.parsed)bad.push(line);}})();
+ const stderr=(async()=>{for await(const line of createInterface({input:child.stderr!,crlfDelay:Infinity}))drain.stderr(line);})();
+ const closed=new Promise<{code:number|null;signal:NodeJS.Signals|null}>(resolve=>child.once("close",(code,signal)=>resolve({code,signal})));
+ if(vector.id==="cancel")setTimeout(()=>child.kill("SIGTERM"),200);
+ const [{code,signal}]=await Promise.all([closed,stdout,stderr]);assert.equal(code,vector.code);assert.equal(signal,vector.signal);assert.equal(compiled,1);assert.deepEqual(bad,["unparseable cargo output"]);assert.ok(forwarded.some(line=>line.includes("undefined symbol")));
+ const outcome=drain.finish(process.env,code,signal);assert.equal(outcome.kind,vector.expected);
+ if(outcome.kind==="saved")assert.equal(createHash("sha256").update(readFileSync(outcome.receipt.path)).digest("hex"),outcome.receipt.sha256);
+ if(outcome.kind==="refused")assert.match(outcome.reason,/fixture disk full/);
+ rows.push({id:vector.id,kind:outcome.kind});
+}
+const spoof=join(root,"outside",process.env.SEMIO_RUN_ID!);mkdirSync(spoof,{recursive:true});writeFileSync(join(spoof,"run.json"),JSON.stringify({version:1,id:process.env.SEMIO_RUN_ID,state:"running"}));
+const guarded=new CargoDiagnosticDrainV1("spoof",()=>{},()=>{},canonical);
+assert.equal(guarded.finish({...process.env,SEMIO_RUN_DIRECTORY:spoof},19,null).kind,"refused");
+assert.equal(guarded.finish({...process.env,SEMIO_RUN_ID:undefined},19,null).kind,"refused");
+assert.equal(guarded.finish({...process.env,SEMIO_RUN_DIRECTORY:undefined},19,null).kind,"refused");
+assert.deepEqual(readdirSync(spoof),["run.json"]);
+const alias=join(root,"alias",process.env.SEMIO_RUN_ID!);mkdirSync(join(root,"alias"),{recursive:true});symlinkSync(directory,alias,"dir");
+const aliasDrain=new CargoDiagnosticDrainV1("alias",()=>{},()=>{},()=>alias);
+assert.equal(aliasDrain.finish({...process.env,SEMIO_RUN_DIRECTORY:alias},19,null).kind,"refused");
+const worker=fileURLToPath(new URL("./cargo-drain-real-child.ts",import.meta.url));const nested=spawn(process.execPath,[worker],{stdio:"inherit",env:process.env});assert.equal(await new Promise(resolve=>nested.once("close",resolve)),0);
+rmSync(lane,{recursive:true});const found=readCargoFailuresV1(directory);assert.equal(found.incomplete.length,0);assert.equal(found.overflow,false);assert.equal(found.records.length,3);
+for(const row of found.records as any[]){if(row.owner!=="nested"){assert.equal(row.malformed,1);assert.match(replayCargoFailuresV1(row),/undefined symbol: model_export/);}}
+console.log(JSON.stringify({run:process.env.SEMIO_RUN_ID,rows,records:found.records.length,laneRemoved:true}));

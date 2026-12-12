@@ -1,0 +1,43 @@
+[
+  {
+    "name": "held",
+    "mutation": "none",
+    "allowed": true
+  },
+  {
+    "name": "expired",
+    "mutation": "expired",
+    "allowed": false
+  },
+  {
+    "name": "foreign",
+    "mutation": "foreign",
+    "allowed": false
+  },
+  {
+    "name": "mixed",
+    "mutation": "mixed",
+    "allowed": false
+  },
+  {
+    "name": "mode",
+    "mutation": "mode",
+    "allowed": false
+  },
+  {
+    "name": "package",
+    "mutation": "package",
+    "allowed": false
+  },
+  {
+    "name": "manifest",
+    "mutation": "manifest",
+    "allowed": false
+  },
+  {
+    "name": "extra-job",
+    "mutation": "job",
+    "allowed": false
+  }
+]
+

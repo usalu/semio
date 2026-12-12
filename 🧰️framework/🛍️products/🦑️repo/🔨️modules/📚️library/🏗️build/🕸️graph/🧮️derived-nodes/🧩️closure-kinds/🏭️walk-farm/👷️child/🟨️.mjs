@@ -5,10 +5,6 @@ console.log=(...items)=>console.error(...items);
 import{createInterface}from"node:readline";
 import{Worker}from"node:worker_threads";
 import{pathToFileURL}from"node:url";
-import{existsSync,renameSync,writeFileSync}from"node:fs";
-import{createHash}from"node:crypto";
-import{tmpdir}from"node:os";
-import{join}from"node:path";
 import{WALK_FARM_V1,partIdOfV1}from"../🟨️.mjs";
 import{WALK_FARM_CHILD_MODULES_V1,WALK_FARM_CHILD_VARIABLE_V1}from"../🪆️captured/🟨️.mjs";
 import{WATCHDOG_SOURCE_V1}from"../../../../📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs";
@@ -18,12 +14,7 @@ const send=message=>wire(P.marker+JSON.stringify(message)+"\n");
 
 /** 🐕️ The parent-gone watchdog of the farm worker (its own thread, so a walk that holds this loop for minutes still ends with the read).
  * @see ../../../../📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs */
-try{
- const file=join(tmpdir(),"semio-watchdog-"+createHash("sha256").update(WATCHDOG_SOURCE_V1).digest("hex").slice(0,16)+".mjs");
- if(!existsSync(file)){const staged=file+"."+process.pid;writeFileSync(staged,WATCHDOG_SOURCE_V1,{mode:0o600});renameSync(staged,file);}
- const watchdog=new Worker(pathToFileURL(file),{workerData:{parentPid:process.ppid}});watchdog.unref();
- await Promise.race([new Promise(online=>watchdog.once("online",online)),new Promise(late=>setTimeout(late,5000).unref())]);
-}catch{}
+try{new Worker(URL.createObjectURL(new Blob([WATCHDOG_SOURCE_V1],{type:"text/javascript"})),{workerData:{parentPid:process.ppid}}).unref();}catch{}
 
 /** 🏭️ Opens the deriver of the inference exactly as the generation host opens it (`deriveAgain`): the implementation booted, its source analyses registered, the owner registry of the workspace.
  * @see ../../../../../🕰️host/🟦️.ts */

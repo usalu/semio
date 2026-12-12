@@ -6,6 +6,7 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {READY_POLICY_V1 as policy,READY_STAGES_V1 as stages,runReadyStageV1} from "../../🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 const posix=test.skipIf(process.platform==="win32");
 const pause=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
@@ -19,7 +20,7 @@ const runningChild=(pid:number,script:string)=>command("command",String(pid)).in
 const fixture=()=>{
  const base=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"s-")),root=join(base,"r"),home=join(base,"h"),ready=join(root,...policy.directory),starts=join(root,"started"),repo=join(home,".local","bin","repo");
  mkdirSync(root);mkdirSync(join(home,".local","bin"),{recursive:true});
- const write=(body:string)=>{writeFileSync(repo,"#!/bin/sh\n"+body);chmodSync(repo,0o755);};
+ const write=(body:string)=>{writeFileSync(repo,currentLauncherScriptV1("#!/bin/sh\n"+body));chmodSync(repo,0o755);};
  const launch=(stage:string,signal=new AbortController().signal,lines:string[]=[])=>runReadyStageV1({root,home,environment:{},stage:{...stages.find(row=>row.name===stage)!,timeoutMilliseconds:12000},signal,jobs:1,onLine:line=>lines.push(line)});
  const seen=(expected:readonly string[])=>{
   const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),starts],{encoding:"utf8"});

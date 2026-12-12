@@ -1,13 +1,222 @@
 {
   "title": "Process End to End",
   "emoji": "🏭️",
-  "status": "open",
+  "status": "closed",
   "description": "Get the process plugin (s/plugins/process, artifact process3d) working end to end: `bun run dev:process:3d` boots, the app mounts, and every window renders non-empty with correct functionality (render, commands, mutations, io round-trip through the pipeline). Mirror the approach used for the sourcing end-to-end ticket.",
+  "summary": "Built the Process3D guest and four extensions with zero component build failures. Verified the rebuilt guest end to end in Chromium with editor and viewer rendering, drill edit and restore, all four Workshop installations, and an archive round trip. The local preview is running on port 6423. The managed launcher stalled on the host image commitment limit during font publication, so the preview uses the native Vite fallback with verified component bytes. The separate native Wasmtime guest-instance target still needs a complete run.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2594"
   },
   "goal": "🎯r2603",
   "sessions": [
     "⚪69b7884f639347bda2415453bcbe9961"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-10 04:54:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Built the Process3D guest and four extensions with zero component build failures. Verified the rebuilt guest end to end in Chromium with editor and viewer rendering, drill edit and restore, all four Workshop installations, and an archive round trip. The local preview is running on port 6423. The managed launcher stalled on the host image commitment limit during font publication, so the preview uses the native Vite fallback with verified component bytes. The separate native Wasmtime guest-instance target still needs a complete run.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/💰️budget/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/💰️budget/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/💰️budget/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/nx@23.2.0.patch"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/🧪️tests/💽️namespace/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/🧪️tests/💽️namespace/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏃️test-runner/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🧪️tests/🧫️fixtures/🪞️relocated.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔁️overhead-livelock/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔁️overhead-livelock/🔣️.json"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🏭️process/📦️packages/🦀️rust/📜️script.ts"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🏭️process/📦️packages/🦀️rust/📋️project.json"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🏭️process/🧩️component/🔣️.json"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🏭️process/🧩️component/🛂️.descriptor.semio"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧩️component/🔣️.json"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧩️component/🛂️.descriptor.semio"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧩️component/🔣️.json"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧩️component/🛂️.descriptor.semio"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧩️component/🔣️.json"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧩️component/🛂️.descriptor.semio"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/🔂️repetition-ratio/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🪞️symmetry/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🤝️adjacency/📦️packages/🦀️rust/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕸️topology/📦️packages/🦀️rust/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/🕸️topology/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/🧪️tests/🧮️decoded-accessor/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🧪️tests/🕸️production-graph/🧪️.py"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🧪️tests/🕸️production-graph/🔣️.json"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🧩️composition/Cargo.lock"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock"
+        },
+        {
+          "path": "🌎️hub/Cargo.lock"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/admission-watchdog-starvation.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/browser-smoke.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/descriptor-settle.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/editor-viewer-smoke.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/verify-chrome.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/📓️gltf-production-graph.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/📓️retained-serve-fallback.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/📓️verification-2026-12-09.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/🧪️2026-12-09-nx-namespace.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/🧪️2026-12-09-plugin-checks.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/fresh-process-vite.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/contribution-browser-probe.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/python-machine-state.md"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🧪️tests/🔬️bridge-hub-fixtures/🟦️.ts"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/machine-roots.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🥾️provision/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/📓️host-configuration-receiving.md"
+        }
+      ]
+    }
   ]
 }

@@ -1,6 +1,8 @@
 import { requireRecord, requireString, requireStringArray } from "@semio-tech/schema-validator-ts";
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import Ajv from "ajv";
 import emojiRegex from "emoji-regex";
@@ -20,6 +22,7 @@ import { leadingEmojiIdentity } from "@semio-tech/framework/identity/grapheme";
 import { pathBudgetFitsWithReserve, pathBudgetStatement } from "../../🔍️discovery/📏️path-budget/🟦️.ts";
 import { mutationFixturesDeclaredByFeature } from "../../🔍️discovery/🥒️mutation-fixture-coverage/🟦️.ts";
 import { foldMutationCaseName, parseMutationLeafCaseTable } from "../../🔍️discovery/🗂️mutation-leaf-case-table/🟦️.ts";
+import { TAXONOMY_RELATIVE_PATH } from "../../🧹️normalization/🔣️taxonomy/🟦️.ts";
 import { inventoryTaxonomySources } from "../../🧹️normalization/🚪️source-admission/📁️io/🟦️.ts";
 import { mutationOwnerRootHoldsDescriptors } from "../../🧹️normalization/🗺️artifact-projection-catalogs/🟦️.ts";
 import { jsonDocumentDuplicateKeys } from "../../🧬️schema/🔣️json-document/🟦️.ts";
@@ -629,16 +632,18 @@ test("graph manifest discovery uses its semantic filename without a package buil
   const syntax = ts.createSourceFile("graph-admission.ts", source, ts.ScriptTarget.Latest, true);
   let expression: string | undefined;
   function visit(node: ts.Node): void {
-    if (ts.isIfStatement(node) && node.expression.getText(syntax).includes('name.endsWith("manifest.json")') && node.thenStatement.getText(syntax).includes("out.push(path)")) expression = node.expression.getText(syntax);
+    if (ts.isIfStatement(node) && node.expression.getText(syntax).includes("name.endsWith(manifestSuffix)") && node.thenStatement.getText(syntax).includes("out.push(path)")) expression = node.expression.getText(syntax);
     ts.forEachChild(node, visit);
   }
   visit(syntax);
   expect(expression).toBeDefined();
-  const accepts = new Function("name", `return ${expression};`);
+  const suffix = /^const manifestSuffix = "([^"]+)";$/mu.exec(source)?.[1];
+  expect(suffix).toBeDefined();
+  const accepts = new Function("name", "manifestSuffix", `return ${expression};`);
   const oracle = picomatch("*manifest.json");
   for (const row of fixture.graphManifestNames) {
     expect(oracle(row.name)).toBe(row.expected);
-    expect(accepts(row.name), row.name).toBe(row.expected);
+    expect(accepts(row.name, suffix), row.name).toBe(row.expected);
   }
 });
 
@@ -689,7 +694,17 @@ test("normalization preserves handpicked non-implementation identities and rejec
 }, 30000);
 
 test("the normalization reader accepts the same current reserved-name contracts", () => {
-  expect(() => inventoryTaxonomySources({ repoRoot: resolve(root, "../../../../../../.."), scope: "README.md" })).not.toThrow();
+  const checkout = resolve(root, "../../../../../../..");
+  const repository = mkdtempSync(join(tmpdir(), "reserved-name-contracts-"));
+  try {
+    mkdirSync(join(repository, dirname(TAXONOMY_RELATIVE_PATH)), { recursive: true });
+    copyFileSync(join(checkout, TAXONOMY_RELATIVE_PATH), join(repository, TAXONOMY_RELATIVE_PATH));
+    writeFileSync(join(repository, "README.md"), "# fixture\n");
+    for (const args of [["init", "--quiet"], ["add", "--", "README.md"]]) expect(spawnSync("git", args, { cwd: repository }).status, args.join(" ")).toBe(0);
+    expect(() => inventoryTaxonomySources({ repoRoot: repository, scope: "README.md" })).not.toThrow();
+  } finally {
+    rmSync(repository, { recursive: true, force: true });
+  }
 }, 30000);
 
 test("taxonomy accepts single keycaps and pictographic sequences without accepting stacked identities", () => {

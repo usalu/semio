@@ -1,117 +1,92 @@
 {
-  "version": 1,
-  "languages": [
-    "en",
-    "de"
-  ],
-  "messages": {
-    "finding.publish-paused.rate": {
-      "en": "Publication of {count} delete(s) was paused: more than {limit} delete(s) within {seconds} s. Examples: {paths}. Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
-      "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: mehr als {limit} Löschung(en) innerhalb von {seconds} s. Beispiele: {paths}. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
-    },
-    "finding.publish-paused.root": {
-      "en": "Publication of {count} delete(s) was paused: a root manifest is among them ({paths}). Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
-      "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: darunter ein Wurzelmanifest ({paths}). Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
-    },
-    "finding.apply-quarantined.rate": {
-      "en": "{count} delete(s) of {origin} were quarantined instead of applied: more than {limit} delete(s) within {seconds} s. Examples: {paths}. Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
-      "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: mehr als {limit} Löschung(en) innerhalb von {seconds} s. Beispiele: {paths}. `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
-    },
-    "finding.apply-quarantined.root": {
-      "en": "{count} delete(s) of {origin} were quarantined instead of applied: a root manifest is among them ({paths}). Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
-      "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: darunter ein Wurzelmanifest ({paths}). `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
-    },
-    "finding.publish-paused.share": {
-      "en": "Publication of {count} delete(s) was paused: more than {percent}% of {roots} would be deleted within {seconds} s. Examples: {paths}. Check the tree, then run `repo replica confirm` to publish them, restore the files, or declare the refactor first with `repo replica intend`.",
-      "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: mehr als {percent} % von {roots} würden innerhalb von {seconds} s gelöscht. Beispiele: {paths}. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, die Dateien wiederherstellen oder den Umbau vorher mit `repo replica intend` ankündigen."
-    },
-    "finding.apply-quarantined.share": {
-      "en": "{count} delete(s) of {origin} were quarantined instead of applied: more than {percent}% of {roots} within {seconds} s. Examples: {paths}. Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
-      "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: mehr als {percent} % von {roots} innerhalb von {seconds} s. Beispiele: {paths}. `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
-    },
-    "finding.root-vacant.vacant": {
-      "en": "{count} delete(s) were NOT published: the worktree of {origin} is missing, empty or nearly empty (unmounted volume or wiped directory). That is a local fault and never an intent; nothing is published or confirmable. Examples: {paths}. Remount or restore the worktree; the fault ends when the files are back.",
-      "de": "{count} Löschung(en) wurden NICHT veröffentlicht: der Arbeitsbaum von {origin} fehlt, ist leer oder fast leer (nicht eingehängtes Volume oder geleertes Verzeichnis). Das ist ein lokaler Fehler und nie eine Absicht; nichts wird veröffentlicht und nichts ist bestätigbar. Beispiele: {paths}. Arbeitsbaum erneut einhängen oder wiederherstellen; der Fehler endet, sobald die Dateien zurück sind."
-    },
-    "intend.recorded": {
-      "en": "Intent {id} recorded: {origin} may delete up to {maximum} path(s) at or below `{prefix}` until {until}. Every machine reads it from the store; the audit record of the batch names it.",
-      "de": "Absicht {id} erfasst: {origin} darf bis {until} bis zu {maximum} Pfad(e) unter `{prefix}` löschen. Jede Maschine liest sie aus dem Store; der Audit-Eintrag des Stapels nennt sie."
-    },
-    "intend.prefix": {
-      "en": "Give --prefix=<path>, the file or directory the declared delete lies at or below, relative to the worktree and without `..`.",
-      "de": "--prefix=<Pfad> angeben, die Datei oder das Verzeichnis, unter dem die angekündigte Löschung liegt, relativ zum Arbeitsbaum und ohne `..`."
-    },
-    "intend.maximum": {
-      "en": "Give --max=<count> between 1 and 10000000 and optionally --minutes=<minutes> between 1 and 240.",
-      "de": "--max=<Anzahl> zwischen 1 und 10000000 und optional --minutes=<Minuten> zwischen 1 und 240 angeben."
-    },
-    "intend.origin": {
-      "en": "The origin of this machine is unknown: join the fleet first or give --origin=<origin>.",
-      "de": "Der Ursprung dieser Maschine ist unbekannt: zuerst der Flotte beitreten oder --origin=<Ursprung> angeben."
-    },
-    "restore.none": {
-      "en": "No delete batch of the last {hours} hours is on record.",
-      "de": "Kein Lösch-Stapel der letzten {hours} Stunden ist aufgezeichnet."
-    },
-    "restore.row": {
-      "en": "{id}: {count} deletes by {origin} on {machine} (daemon {pid}) at {time}, reason {reason}, process {process}, intent {intent}; examples: {paths}",
-      "de": "{id}: {count} Löschungen von {origin} auf {machine} (Daemon {pid}) um {time}, Grund {reason}, Prozess {process}, Absicht {intent}; Beispiele: {paths}"
-    },
-    "restore.audit.none": {
-      "en": "The audit log of this machine holds no decision yet.",
-      "de": "Das Audit-Log dieser Maschine enthält noch keine Entscheidung."
-    },
-    "restore.audit.row": {
-      "en": "{time}: {kind} {count} deletes of {origin} on {machine} (daemon {pid}), reason {reason}; examples: {paths}",
-      "de": "{time}: {kind} {count} Löschungen von {origin} auf {machine} (Daemon {pid}), Grund {reason}; Beispiele: {paths}"
-    },
-    "restore.unknown": {
-      "en": "unknown",
-      "de": "unbekannt"
-    },
-    "restore.nointent": {
-      "en": "none",
-      "de": "keine"
-    },
-    "restore.target": {
-      "en": "Give a path or directory (restores what the newest batch deleted there), or --batch=<id> (restores a whole batch), or nothing to list the batches.",
-      "de": "Einen Pfad oder ein Verzeichnis angeben (stellt wieder her, was der neueste Stapel dort gelöscht hat), oder --batch=<id> (stellt einen ganzen Stapel wieder her), oder nichts, um die Stapel aufzulisten."
-    },
-    "restore.report": {
-      "en": "{mode}: {candidates} paths on record, {present} already present, {restored} restored ({links} links), {blocked} blocked by a file or link in the way, {missing} without blob, {mismatch} with a damaged blob, {unknown} of unknown content.",
-      "de": "{mode}: {candidates} Pfade aufgezeichnet, {present} bereits vorhanden, {restored} wiederhergestellt ({links} Links), {blocked} durch eine Datei oder einen Link blockiert, {missing} ohne Blob, {mismatch} mit beschädigtem Blob, {unknown} mit unbekanntem Inhalt."
-    },
-    "restore.progress": {
-      "en": "Restoring: {done} of {total} paths.",
-      "de": "Stelle wieder her: {done} von {total} Pfaden."
-    },
-    "restore.cancelled": {
-      "en": "Cancelled; the paths restored so far stay restored, run the command again to continue.",
-      "de": "Abgebrochen; die bisher wiederhergestellten Pfade bleiben bestehen, den Befehl erneut ausführen, um fortzufahren."
-    },
-    "confirm.recorded": {
-      "en": "Confirmation recorded for {count} delete(s) ({scope}); the daemon picks it up within seconds.",
-      "de": "Bestätigung für {count} Löschung(en) erfasst ({scope}); der Daemon übernimmt sie innerhalb von Sekunden."
-    },
-    "confirm.nothing": {
-      "en": "Nothing is paused or quarantined; there is nothing to confirm.",
-      "de": "Nichts ist angehalten oder unter Quarantäne; es gibt nichts zu bestätigen."
-    },
-    "confirm.discard": {
-      "en": "--discard needs --origin=<origin>: only the quarantine of a peer can be dropped; paused own deletes are confirmed or the files restored.",
-      "de": "--discard braucht --origin=<Ursprung>: nur die Quarantäne eines Peers kann verworfen werden; angehaltene eigene Löschungen werden bestätigt oder die Dateien wiederhergestellt."
-    },
-    "confirm.unreadable": {
-      "en": "The health record of this worktree cannot be read: {reason}",
-      "de": "Der Gesundheitsbericht dieses Arbeitsbaums ist nicht lesbar: {reason}"
-    },
-    "intend.recorded.revert": {
-      "en": "Revert intent {id} recorded: {origin} may publish the disk content of up to {maximum} path(s) at or below `{prefix}` as the new head until {until}, although it is an older copy; the base is the current head. Check the disk bytes first.",
-      "de": "Rückkehr-Absicht {id} erfasst: {origin} darf bis {until} den Datei-Inhalt von bis zu {maximum} Pfad(en) unter `{prefix}` als neuen Stand veröffentlichen, obwohl er eine ältere Kopie ist; die Basis ist der aktuelle Stand. Zuerst die Bytes auf der Platte prüfen."
-    },
-    "intend.path": {
-      "en": "Give --path=<path> (or --prefix=<path>) for --revert, the file or directory whose disk content is to be published, relative to the worktree and without `..`.",
-      "de": "Für --revert --path=<Pfad> (oder --prefix=<Pfad>) angeben, die Datei oder das Verzeichnis, dessen Platteninhalt veröffentlicht werden soll, relativ zum Arbeitsbaum und ohne `..`."
-    }
+ "version": 1,
+ "languages": ["en", "de"],
+ "messages": {
+  "finding.publish-paused.rate": {
+   "en": "Publication of {count} delete(s) was paused: more than {limit} delete(s) within {seconds} s. Examples: {paths}. Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
+   "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: mehr als {limit} Löschung(en) innerhalb von {seconds} s. Beispiele: {paths}. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
+  },
+  "finding.publish-paused.root": {
+   "en": "Publication of {count} delete(s) was paused: a root manifest is among them ({paths}). Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
+   "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: darunter ein Wurzelmanifest ({paths}). Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
+  },
+  "finding.apply-quarantined.rate": {
+   "en": "{count} delete(s) of {origin} were quarantined instead of applied: more than {limit} delete(s) within {seconds} s. Examples: {paths}. Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
+   "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: mehr als {limit} Löschung(en) innerhalb von {seconds} s. Beispiele: {paths}. `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
+  },
+  "finding.apply-quarantined.root": {
+   "en": "{count} delete(s) of {origin} were quarantined instead of applied: a root manifest is among them ({paths}). Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
+   "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: darunter ein Wurzelmanifest ({paths}). `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
+  },
+  "finding.publish-paused.share": {
+   "en": "Publication of {count} delete(s) was paused: more than {percent}% of {roots} would be deleted within {seconds} s. Examples: {paths}. Check the tree, then run `repo replica confirm` to publish them, restore the files, or declare the refactor first with `repo replica intend`.",
+   "de": "Die Veröffentlichung von {count} Löschung(en) wurde angehalten: mehr als {percent} % von {roots} würden innerhalb von {seconds} s gelöscht. Beispiele: {paths}. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, die Dateien wiederherstellen oder den Umbau vorher mit `repo replica intend` ankündigen."
+  },
+  "finding.apply-quarantined.share": {
+   "en": "{count} delete(s) of {origin} were quarantined instead of applied: more than {percent}% of {roots} within {seconds} s. Examples: {paths}. Run `repo replica confirm --origin={origin}` to apply them or `repo replica confirm --origin={origin} --discard` to drop them.",
+   "de": "{count} Löschung(en) von {origin} wurden unter Quarantäne gestellt statt angewendet: mehr als {percent} % von {roots} innerhalb von {seconds} s. Beispiele: {paths}. `repo replica confirm --origin={origin}` wendet sie an, `repo replica confirm --origin={origin} --discard` verwirft sie."
+  },
+  "finding.root-vacant.vacant": {
+   "en": "{count} delete(s) were NOT published: the worktree of {origin} is missing, empty or nearly empty (unmounted volume or wiped directory). That is a local fault and never an intent; nothing is published or confirmable. Examples: {paths}. Remount or restore the worktree; the fault ends when the files are back.",
+   "de": "{count} Löschung(en) wurden NICHT veröffentlicht: der Arbeitsbaum von {origin} fehlt, ist leer oder fast leer (nicht eingehängtes Volume oder geleertes Verzeichnis). Das ist ein lokaler Fehler und nie eine Absicht; nichts wird veröffentlicht und nichts ist bestätigbar. Beispiele: {paths}. Arbeitsbaum erneut einhängen oder wiederherstellen; der Fehler endet, sobald die Dateien zurück sind."
+  },
+  "intend.recorded": {
+   "en": "Intent {id} recorded: {origin} may delete up to {maximum} path(s) at or below `{prefix}` until {until}. Every machine reads it from the store; the audit record of the batch names it.",
+   "de": "Absicht {id} erfasst: {origin} darf bis {until} bis zu {maximum} Pfad(e) unter `{prefix}` löschen. Jede Maschine liest sie aus dem Store; der Audit-Eintrag des Stapels nennt sie."
+  },
+  "intend.prefix": {
+   "en": "Give --prefix=<path>, the file or directory the declared delete lies at or below, relative to the worktree and without `..`.",
+   "de": "--prefix=<Pfad> angeben, die Datei oder das Verzeichnis, unter dem die angekündigte Löschung liegt, relativ zum Arbeitsbaum und ohne `..`."
+  },
+  "intend.maximum": {
+   "en": "Give --max=<count> between 1 and 10000000 and optionally --minutes=<minutes> between 1 and 240.",
+   "de": "--max=<Anzahl> zwischen 1 und 10000000 und optional --minutes=<Minuten> zwischen 1 und 240 angeben."
+  },
+  "intend.origin": {
+   "en": "The origin of this machine is unknown: join the fleet first or give --origin=<origin>.",
+   "de": "Der Ursprung dieser Maschine ist unbekannt: zuerst der Flotte beitreten oder --origin=<Ursprung> angeben."
+  },
+  "restore.none": {
+   "en": "No delete batch of the last {hours} hours is on record.",
+   "de": "Kein Lösch-Stapel der letzten {hours} Stunden ist aufgezeichnet."
+  },
+  "restore.row": {
+   "en": "{id}: {count} deletes by {origin} at {time}, process {process}, intent {intent}; examples: {paths}",
+   "de": "{id}: {count} Löschungen von {origin} um {time}, Prozess {process}, Absicht {intent}; Beispiele: {paths}"
+  },
+  "restore.unknown": {"en": "unknown", "de": "unbekannt"},
+  "restore.nointent": {"en": "none", "de": "keine"},
+  "restore.target": {
+   "en": "Give a path or directory (restores what the newest batch deleted there), or --batch=<id> (restores a whole batch), or nothing to list the batches.",
+   "de": "Einen Pfad oder ein Verzeichnis angeben (stellt wieder her, was der neueste Stapel dort gelöscht hat), oder --batch=<id> (stellt einen ganzen Stapel wieder her), oder nichts, um die Stapel aufzulisten."
+  },
+  "restore.report": {
+   "en": "{mode}: {candidates} paths on record, {present} already present, {restored} restored ({links} links), {blocked} blocked by a file or link in the way, {missing} without blob, {mismatch} with a damaged blob, {unknown} of unknown content.",
+   "de": "{mode}: {candidates} Pfade aufgezeichnet, {present} bereits vorhanden, {restored} wiederhergestellt ({links} Links), {blocked} durch eine Datei oder einen Link blockiert, {missing} ohne Blob, {mismatch} mit beschädigtem Blob, {unknown} mit unbekanntem Inhalt."
+  },
+  "restore.progress": {
+   "en": "Restoring: {done} of {total} paths.",
+   "de": "Stelle wieder her: {done} von {total} Pfaden."
+  },
+  "restore.cancelled": {
+   "en": "Cancelled; the paths restored so far stay restored, run the command again to continue.",
+   "de": "Abgebrochen; die bisher wiederhergestellten Pfade bleiben bestehen, den Befehl erneut ausführen, um fortzufahren."
+  },
+  "confirm.recorded": {
+   "en": "Confirmation recorded for {count} delete(s) ({scope}); the daemon picks it up within seconds.",
+   "de": "Bestätigung für {count} Löschung(en) erfasst ({scope}); der Daemon übernimmt sie innerhalb von Sekunden."
+  },
+  "confirm.nothing": {
+   "en": "Nothing is paused or quarantined; there is nothing to confirm.",
+   "de": "Nichts ist angehalten oder unter Quarantäne; es gibt nichts zu bestätigen."
+  },
+  "confirm.discard": {
+   "en": "--discard needs --origin=<origin>: only the quarantine of a peer can be dropped; paused own deletes are confirmed or the files restored.",
+   "de": "--discard braucht --origin=<Ursprung>: nur die Quarantäne eines Peers kann verworfen werden; angehaltene eigene Löschungen werden bestätigt oder die Dateien wiederhergestellt."
+  },
+  "confirm.unreadable": {
+   "en": "The health record of this worktree cannot be read: {reason}",
+   "de": "Der Gesundheitsbericht dieses Arbeitsbaums ist nicht lesbar: {reason}"
   }
+ }
 }

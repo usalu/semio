@@ -48,3 +48,35 @@ test("without a promoted snapshot a follower waits and names the typed reason an
   expect(lines.length).toBeGreaterThan(0);
  }finally{holder.kill();}
 });
+
+const holdLock=(lock:string,milliseconds:number)=>Bun.spawn([process.execPath,"-e",`const {Database}=require("bun:sqlite");const d=new Database(${JSON.stringify(lock)});d.exec("BEGIN EXCLUSIVE");console.log("held");setTimeout(()=>{},${milliseconds});`],{stdout:"pipe"});
+
+test("a current command awaits the promotion in flight, then promotes the live tree itself instead of running the older snapshot",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1},first=await resolveSealedImplementationV1(root,entry,options);
+ setFixtureTreeV1(root,"B");
+ const lines:string[]=[],holder=holdLock(entry.lock,700);
+ try{
+  await holder.stdout.getReader().read();
+  const began=Date.now(),current=await resolveSealedImplementationV1(root,entry,{...options,current:true,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>{lines.push(text);}});
+  expect(Date.now()-began).toBeGreaterThanOrEqual(500);
+  expect(current.status).toBe("promoted");
+  expect(current.pointer.digest).not.toBe(first.pointer.digest);
+  const text=lines.join("");
+  expect(text).toContain("promotion-in-flight");
+  expect(text).not.toContain("does not wait");
+ }finally{holder.kill();}
+});
+
+test("a current command never takes a snapshot that is not fresh against the live tree as served, and a cancelled wait ends it",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),options={policy:{...testPolicyV1,lock:{...testPolicyV1.lock,waitMaximumMilliseconds:300,leaderMaximumMilliseconds:300}},capture:fixtureCaptureV1(root),loader:fixtureLoaderV1};
+ await resolveSealedImplementationV1(root,entry,options);
+ setFixtureTreeV1(root,"B");
+ const holder=holdLock(entry.lock,5000);
+ try{
+  await holder.stdout.getReader().read();
+  const timedOut=await resolveSealedImplementationV1(root,entry,{...options,current:true});
+  expect(timedOut.status,"the lock was never obtained: the older snapshot is busy, never served").toBe("busy");
+  const stop=new AbortController();setTimeout(()=>stop.abort(),150);
+  await expect(resolveSealedImplementationV1(root,entry,{...options,policy:testPolicyV1,current:true,signal:stop.signal})).rejects.toBeDefined();
+ }finally{holder.kill();}
+});

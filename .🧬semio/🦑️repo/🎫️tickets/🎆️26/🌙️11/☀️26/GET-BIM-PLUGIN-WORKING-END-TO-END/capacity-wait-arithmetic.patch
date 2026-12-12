@@ -1,0 +1,44 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -421,8 +421,8 @@
+ /** ➖️ The deductions between the available memory and the room of the decision that the wait line shows besides the floor and the memory reserved but not yet resident: the light lane kept for small requests, the charge for compressed and swapped pages and whatever else the managed budget takes (the remainder, so the printed equation always sums to the room the decision used).
+  * @see ../🧪️tests/⚖️fair-admission/🧾️wait-equation/🟦️.ts */
+ export function hostWaitTermsV1(language:"en"|"de",available:number,evaluation:HostEvaluationV1):Readonly<{lane:string;charge:string;budget:string}>{
+- const lane=evaluation.laneMegabytes??0,charge=evaluation.chargedMegabytes??0,rest=available-lane-charge-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes,show=(name:"waitingLane"|"waitingCharge"|"waitingBudget",megabytes:number)=>megabytes===0?"":formatHostCapacityV1(language,name,{megabytes});
+- return Object.freeze({lane:show("waitingLane",lane),charge:show("waitingCharge",charge),budget:show("waitingBudget",rest)});
++ const rest=available-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes;
++ return Object.freeze({lane:"",charge:"",budget:rest===0?"":formatHostCapacityV1(language,"waitingBudget",{megabytes:rest})});
+ }
+ 
+ /** ⏳️ The progress line of a waiting request: physical room, the tighter managed limit when it applies, the shortage and its blockers.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+@@ -90,7 +90,7 @@
+     Some(Box::new(Facts {
+         operation: request["operation"].as_str()?.to_owned(), seconds: (waited as f64 / 1000.).round() as u64,
+         need, spare, available, floor, held, taken,
+-        budget: (full["binding"] == "budget").then(|| available - floor - held - number(full, "headroomMegabytes")),
++        budget: { let adjustment = available - floor - held - number(full, "headroomMegabytes"); (adjustment != 0.).then_some(adjustment) },
+         shortfall: (memory && need > spare).then(|| need - spare),
+         unreachable: (memory && need > reachable).then(|| reachable.floor().max(0.)),
+         load: host["load"].as_f64(), running: roster.grants.len(), ahead: position,
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -2526,7 +2526,7 @@
+           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
+           "waitingShort": ", short by {megabytes} MB",
+           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
+-          "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
++          "waitingBudget": " - {megabytes} MB admission adjustments",
+           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
+           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
+           "foreignRelations": {
+@@ -2651,7 +2651,7 @@
+           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
+           "waitingShort": ", es fehlen {megabytes} MB",
+           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
+-          "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
++          "waitingBudget": " - {megabytes} MB Zulassungskorrekturen",
+           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
+           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
+           "foreignRelations": {

@@ -84,5 +84,4 @@ impl<const N:usize> MutationMessageConcat<N>{
 }
 impl<const N:usize> Drop for MutationMessageConcat<N>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"original diagnostic join requires funded closure");if empty{unsafe{ManuallyDrop::drop(&mut self.inputs);ManuallyDrop::drop(&mut self.output);ManuallyDrop::drop(&mut self.pending);}}}}
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"] mod tests;
+

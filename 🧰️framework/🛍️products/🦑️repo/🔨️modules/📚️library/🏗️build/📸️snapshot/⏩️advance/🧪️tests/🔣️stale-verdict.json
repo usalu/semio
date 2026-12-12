@@ -1,0 +1,20 @@
+{
+ "before": {
+  "🧰️framework/a/x.ts": "export const x=1;\n",
+  "🧰️framework/a/y.ts": "export const y=2;\n"
+ },
+ "after": {
+  "🧰️framework/a/x.ts": "export const x=2;\n"
+ },
+ "silent": {
+  "🧰️framework/a/y.ts": "export const y=3;\n"
+ },
+ "hostile": [
+  "../escape",
+  "/absolute",
+  "a//b",
+  "a/./b",
+  "c:\\\\d"
+ ],
+ "later": "🧰️framework/a/z.ts"
+}

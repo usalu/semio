@@ -12,13 +12,6 @@ export const CONSENT_STALL_POLICY_V1=policy;
 export type ConsentStallVerdictV1=Readonly<{state:"waiting"|"denied"|"stalled";folder:string;place?:string;processState?:string}>;
 /** 🔎️ Asks whether the consent of the checkout is missing; answers `undefined` when it is not (a check that fails or never answers is no verdict). */
 export type ConsentStallCheckV1=(signal:AbortSignal)=>Promise<ConsentStallVerdictV1|undefined>;
-/** 🔌️ Supplies a consent check for a native command's working directory. */
-export type ConsentStallDefaultV1=(cwd:string)=>Readonly<{root:string;check:ConsentStallCheckV1}>|undefined;
-let defaultConsentV1:ConsentStallDefaultV1|undefined;
-/** 🧷️ Registers the host's default native consent check. */
-export function registerConsentStallDefaultV1(factory:ConsentStallDefaultV1|undefined):void{defaultConsentV1=factory;}
-/** 🧭️ Resolves the registered native consent check for a working directory. */
-export function consentStallDefaultV1(cwd:string):ReturnType<ConsentStallDefaultV1>{return defaultConsentV1?.(cwd);}
 /** 📜️ The single pure rule: the consent is asked once the child tree made no progress for the no-progress window and the last ask is at least one cooldown old (or there was none). @see ./🧬️schema/🔣️.json */
 export function consentStallDueV1(facts:Readonly<{idleMilliseconds:number;sinceCheckMilliseconds:number|null}>,noProgressMilliseconds:number=policy.noProgressMilliseconds,checkCooldownMilliseconds:number=policy.checkCooldownMilliseconds):boolean{
  return facts.idleMilliseconds>=noProgressMilliseconds&&(facts.sinceCheckMilliseconds===null||facts.sinceCheckMilliseconds>=checkCooldownMilliseconds);

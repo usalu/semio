@@ -13,37 +13,37 @@ pub enum DatabaseSyncHelloDriverAuthority {
     Retry,
 }
 
-pub(super) struct DatabaseSyncHelloCore {
-    pub(super) future: Option<DatabaseSyncHelloExecutionFuture>,
+pub struct DatabaseSyncHelloCore {
+    pub future: Option<DatabaseSyncHelloExecutionFuture>,
     pub execution: Option<DatabaseSyncHelloExecution>,
     pub frame: Option<Result<Option<protocol::ServerFrame>, DbError>>,
-    pub(super) frame_close: Option<DatabaseSyncHelloFrameClose>,
+    pub frame_close: Option<DatabaseSyncHelloFrameClose>,
     pub returned_frame: Option<DatabaseSyncHelloReturnedFrameLease>,
-    pub(super) returned_fallback: Option<DatabaseSyncHelloReturnedFrameLease>,
-    pub(super) quarantined: Option<DatabaseSyncHelloQuarantineClose>,
+    pub returned_fallback: Option<DatabaseSyncHelloReturnedFrameLease>,
+    pub quarantined: Option<DatabaseSyncHelloQuarantineClose>,
 }
 
-pub(super) struct DatabaseSyncHelloState {
-    pub(super) pool: std::sync::Arc<semio_framework_async::WorkerPool>,
-    pub(super) _pool_use: std::sync::Arc<semio_framework_async::WorkerPoolUse>,
+pub struct DatabaseSyncHelloState {
+    pub pool: std::sync::Arc<semio_framework_async::WorkerPool>,
+    pub _pool_use: std::sync::Arc<semio_framework_async::WorkerPoolUse>,
     pub slot: usize,
-    pub(super) generation: u64,
+    pub generation: u64,
     pub admission: std::sync::Mutex<Option<DatabaseSyncHelloAdmission>>,
     pub core: std::sync::Mutex<DatabaseSyncHelloCore>,
     pub driver: std::sync::atomic::AtomicU8,
-    pub(super) retry_job: std::sync::Mutex<Option<(semio_framework_async::Job, u8)>>,
+    pub retry_job: std::sync::Mutex<Option<(semio_framework_async::Job, u8)>>,
     pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub expired: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    pub(super) progress_deadline_ms: std::sync::atomic::AtomicU64,
-    pub(super) deadline_armed_ms: std::sync::atomic::AtomicU64,
-    pub(super) progress: std::sync::Arc<std::sync::atomic::AtomicU8>,
-    pub(super) wake_requested: std::sync::atomic::AtomicBool,
+    pub progress_deadline_ms: std::sync::atomic::AtomicU64,
+    pub deadline_armed_ms: std::sync::atomic::AtomicU64,
+    pub progress: std::sync::Arc<std::sync::atomic::AtomicU8>,
+    pub wake_requested: std::sync::atomic::AtomicBool,
     pub demand: std::sync::atomic::AtomicBool,
-    pub(super) abandoned: std::sync::atomic::AtomicBool,
-    pub(super) close_armed: std::sync::atomic::AtomicBool,
-    pub(super) close_requested: std::sync::atomic::AtomicBool,
-    pub(super) waker: std::sync::Mutex<Option<std::task::Waker>>,
-    pub(super) returned_generation: std::sync::atomic::AtomicU64,
+    pub abandoned: std::sync::atomic::AtomicBool,
+    pub close_armed: std::sync::atomic::AtomicBool,
+    pub close_requested: std::sync::atomic::AtomicBool,
+    pub waker: std::sync::Mutex<Option<std::task::Waker>>,
+    pub returned_generation: std::sync::atomic::AtomicU64,
 }
 
 /// 🔬️ How many retained sync-hello slots still hold their `WorkerPoolUse` clone. A database

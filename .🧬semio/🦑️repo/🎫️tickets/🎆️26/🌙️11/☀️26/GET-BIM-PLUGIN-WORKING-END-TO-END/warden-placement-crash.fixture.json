@@ -1,0 +1,7 @@
+{
+  "error": "schema.definitions.Placement.const",
+  "childExitCode": 1,
+  "minimumTicksAfterFailure": 3,
+  "candidateMessages": 0,
+  "childSignals": 0
+}

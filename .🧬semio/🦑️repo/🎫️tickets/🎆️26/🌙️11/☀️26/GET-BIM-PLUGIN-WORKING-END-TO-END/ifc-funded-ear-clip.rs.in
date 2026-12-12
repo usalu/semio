@@ -1,0 +1,160 @@
+/// 🗃️ Editable, externally funded storage for the active ring, triangles and deferred collinear turns.
+pub trait EarClipStorage {
+    /// 🔢️ The original point index of a ring node.
+    fn index(&self, node: usize) -> u32;
+    /// 📍️ The point of a ring node.
+    fn point(&self, node: usize) -> Point;
+    /// 🔁️ The previous and next active nodes.
+    fn neighbours(&self, node: usize) -> [usize; 2];
+    /// ✂️ Removes a node and returns its former successor.
+    fn remove(&mut self, node: usize) -> usize;
+    /// 📥️ Defers the split of a collinear boundary edge.
+    fn defer(&mut self, edge: [u32; 3]);
+    /// 📤️ Takes the most recently deferred split.
+    fn pop_deferred(&mut self) -> Option<[u32; 3]>;
+    /// 🔍️ Reads an emitted triangle, if present.
+    fn triangle(&self, index: usize) -> Option<[u32; 3]>;
+    /// ➕️ Appends a triangle in output order.
+    fn push_triangle(&mut self, triangle: [u32; 3]);
+    /// ♻️ Replaces a previously emitted triangle during a boundary split.
+    fn replace_triangle(&mut self, index: usize, triangle: [u32; 3]);
+}
+
+enum ClipPhase {
+    Corner,
+    Probe(usize),
+    Fallback(usize),
+    Restore,
+    Split([u32; 3], usize),
+    Finished,
+}
+
+/// 🔺️ Resumes the standard ear clipping pass over an already oriented, linked ring.
+pub struct EarClipper {
+    cursor: usize,
+    size: usize,
+    idle: usize,
+    phase: ClipPhase,
+}
+
+impl EarClipper {
+    /// 🚦️ Starts at the given head of the active ring.
+    pub fn new(head: usize, size: usize) -> Self {
+        Self { cursor: head, size, idle: 0, phase: ClipPhase::Corner }
+    }
+
+    /// 🧮️ Checks one candidate or blocker, or makes one bounded change to the caller's storage.
+    pub fn step(&mut self, storage: &mut impl EarClipStorage) -> bool {
+        match self.phase {
+            ClipPhase::Corner if self.size < 3 => self.phase = ClipPhase::Restore,
+            ClipPhase::Corner => {
+                let [previous, next] = storage.neighbours(self.cursor);
+                let turn = cross2(storage.point(previous), storage.point(self.cursor), storage.point(next));
+                if self.size == 3 {
+                    if turn > 0.0 { storage.push_triangle(self.corners(storage)); }
+                    self.phase = ClipPhase::Restore;
+                } else if turn == 0.0 {
+                    storage.defer(self.corners(storage));
+                    self.remove(storage);
+                } else if turn < 0.0 {
+                    self.skip(storage);
+                } else {
+                    self.phase = ClipPhase::Probe(storage.neighbours(next)[1]);
+                }
+            }
+            ClipPhase::Probe(probe) => {
+                let [previous, next] = storage.neighbours(self.cursor);
+                if probe == previous {
+                    storage.push_triangle(self.corners(storage));
+                    self.remove(storage);
+                } else {
+                    let [before, after] = storage.neighbours(probe);
+                    let [a, b, c] = [previous, self.cursor, next].map(|node| storage.point(node));
+                    let q = storage.point(probe);
+                    if ![a, b, c].contains(&q) && in_triangle(a, b, c, q)
+                        && cross2(storage.point(before), q, storage.point(after)) <= 0.0
+                    {
+                        self.skip(storage);
+                    } else {
+                        self.phase = ClipPhase::Probe(after);
+                    }
+                }
+            }
+            ClipPhase::Fallback(remaining) => {
+                let [previous, next] = storage.neighbours(self.cursor);
+                if cross2(storage.point(previous), storage.point(self.cursor), storage.point(next)) > 0.0 {
+                    storage.push_triangle(self.corners(storage));
+                    self.remove(storage);
+                } else if remaining <= 1 {
+                    self.phase = ClipPhase::Restore;
+                } else {
+                    self.cursor = next;
+                    self.phase = ClipPhase::Fallback(remaining - 1);
+                }
+            }
+            ClipPhase::Restore => {
+                self.phase = storage.pop_deferred().map_or(ClipPhase::Finished, |edge| ClipPhase::Split(edge, 0));
+            }
+            ClipPhase::Split([a, v, b], index) => {
+                if let Some(triangle) = storage.triangle(index) {
+                    if let Some(k) = (0..3).find(|&k| triangle[k] == a && triangle[(k + 1) % 3] == b) {
+                        let c = triangle[(k + 2) % 3];
+                        storage.replace_triangle(index, [a, v, c]);
+                        storage.push_triangle([v, b, c]);
+                        self.phase = ClipPhase::Restore;
+                    } else {
+                        self.phase = ClipPhase::Split([a, v, b], index + 1);
+                    }
+                } else {
+                    self.phase = ClipPhase::Restore;
+                }
+            }
+            ClipPhase::Finished => return true,
+        }
+        matches!(self.phase, ClipPhase::Finished)
+    }
+
+    fn corners(&self, storage: &impl EarClipStorage) -> [u32; 3] {
+        let [previous, next] = storage.neighbours(self.cursor);
+        [previous, self.cursor, next].map(|node| storage.index(node))
+    }
+
+    fn remove(&mut self, storage: &mut impl EarClipStorage) {
+        self.cursor = storage.remove(self.cursor);
+        self.size -= 1;
+        self.idle = 0;
+        self.phase = ClipPhase::Corner;
+    }
+
+    fn skip(&mut self, storage: &impl EarClipStorage) {
+        self.cursor = storage.neighbours(self.cursor)[1];
+        self.idle += 1;
+        self.phase = if self.idle > self.size { ClipPhase::Fallback(self.size) } else { ClipPhase::Corner };
+    }
+}
+
+struct BufferedEarClip<'a> {
+    nodes: &'a mut Nodes,
+    points: &'a [Point],
+    triangles: &'a mut Vec<[u32; 3]>,
+    deferred: Vec<[u32; 3]>,
+}
+
+impl EarClipStorage for BufferedEarClip<'_> {
+    fn index(&self, node: usize) -> u32 { self.nodes.index[node] as u32 }
+    fn point(&self, node: usize) -> Point { self.points[self.nodes.index[node]] }
+    fn neighbours(&self, node: usize) -> [usize; 2] { [self.nodes.prev[node], self.nodes.next[node]] }
+    fn remove(&mut self, node: usize) -> usize {
+        let [p, n] = self.neighbours(node);
+        self.nodes.next[p] = n;
+        self.nodes.prev[n] = p;
+        n
+    }
+    fn defer(&mut self, edge: [u32; 3]) { self.deferred.push(edge); }
+    fn pop_deferred(&mut self) -> Option<[u32; 3]> { self.deferred.pop() }
+    fn triangle(&self, index: usize) -> Option<[u32; 3]> { self.triangles.get(index).copied() }
+    fn push_triangle(&mut self, triangle: [u32; 3]) { self.triangles.push(triangle); }
+    fn replace_triangle(&mut self, index: usize, triangle: [u32; 3]) { self.triangles[index] = triangle; }
+}
+
+/// 🔻️ Triangulates `outer` with `holes`; degenerate rings (fewer than three vertices) are ignored.

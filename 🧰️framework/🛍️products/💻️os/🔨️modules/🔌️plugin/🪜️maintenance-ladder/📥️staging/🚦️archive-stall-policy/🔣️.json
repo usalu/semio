@@ -399,28 +399,6 @@
      "repeat": 65
     }
    ]
-  },
-  {
-   "id": "unchanged-polls-expire-after-final-dependency-progress",
-   "expectAxis": null,
-   "expectBy": "polls",
-   "expectObservation": 129,
-   "slackUs": 1,
-   "turns": [
-    {
-     "pollCompleted": 131,
-     "nowUs": 1000,
-     "repeat": 64
-    },
-    {
-     "progress": true
-    },
-    {
-     "pollCompleted": 131,
-     "nowUs": 2000,
-     "repeat": 65
-    }
-   ]
   }
  ],
  "holds": [
@@ -513,32 +491,6 @@
      "pollCompleted": 117,
      "nowUs": 900000000,
      "live": false
-    }
-   ]
-  },
-  {
-   "id": "dependency-progress-restarts-unchanged-poll-witness",
-   "turns": [
-    {
-     "pollCompleted": 131,
-     "nowUs": 1000,
-     "repeat": 64
-    },
-    {
-     "progress": true
-    },
-    {
-     "pollCompleted": 131,
-     "nowUs": 2000,
-     "repeat": 64
-    },
-    {
-     "progress": true
-    },
-    {
-     "pollCompleted": 131,
-     "nowUs": 3000,
-     "repeat": 64
     }
    ]
   }

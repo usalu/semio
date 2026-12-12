@@ -1,0 +1,40 @@
+/** 🩺️ Declares the healer script for its TypeScript consumers (tests and the sidecar host); the script itself stays a plain `.mjs` so it runs without a type step. */
+export type HealRowV1 = Readonly<Record<string, any>>;
+/** 📐️ The healer schema document. */
+export const healSchemaV1: HealRowV1;
+/** 📐️ The healer policy (`Policy` of the schema). */
+export const healPolicyV1: HealRowV1;
+/** 🗣️ A typed healer notice, both languages filled in. */
+export function healNoticeV1(key: string, params?: Readonly<Record<string, unknown>>): Readonly<{ key: string; params: Readonly<Record<string, string>>; en: string; de: string }>;
+/** 🎯️ The healers assigned to a peer, by rendezvous hashing. */
+export function healAssigneesV1(target: string, healers: readonly string[], count: number): string[];
+/** 🎫️ The verdict on the lease of a peer: `acquire`, `renew` or `held`. */
+export const healLeaseVerdictV1: (lease: Readonly<{ untilMs: number; holder: string }> | null, nowMs: number, self: string) => "acquire" | "renew" | "held";
+/** 🩺️ The plan of one round: for every assigned peer the first applicable action. */
+export function healPlanV1(input: HealRowV1, policy?: HealRowV1, mesh?: HealRowV1): HealRowV1[];
+/** 🗂️ The store paths of the healer below `<store>/v1/fleet/heal`. */
+export function healStorePathsV1(storeRoot: string): Readonly<{ root: string; lease: (peer: string) => string; audit: (healer: string) => string }>;
+/** 🎫️ Takes the lease of a peer for an action. */
+export function healAcquireLeaseV1(storeRoot: string, peer: string, self: string, action: string, nowMs?: number, policy?: HealRowV1, settleMs?: number): Promise<HealRowV1 & { readonly ok: boolean; readonly holder?: string }>;
+/** 🎫️ Releases the lease of a peer when the token is the holder's. */
+export function healReleaseLeaseV1(storeRoot: string, peer: string, token: string): void;
+/** 📒️ Appends one audit row locally and to the healer's own audit file in the store. */
+export function healAuditV1(storeRoot: string, directory: string, row: HealRowV1): void;
+/** 🕰️ The history of the own audit: the last start per peer and action, and the number of actions started in the last hour. */
+export function healHistoryV1(directory: string, nowMs?: number): Readonly<{ history: Readonly<Record<string, number>>; hourCount: number }>;
+/** 📌️ The pinned code snapshot a peer adopts, `null` when there is none. */
+export function healPinnedV1(storeRoot: string): string | null;
+/** 📣️ Sends wake-on-LAN magic packets; resolves to whether each was sent. */
+export function healWakeV1(macs: readonly string[]): Promise<boolean[]>;
+/** 🧾️ The origins the fleet enrolled, with the ages of their attestation and hybrid clock (`null` without one). */
+export function healEnrolledV1(storeRoot: string, nowMs?: number, mesh?: HealRowV1): Readonly<{ originId: string; attestAgeMs: number | null; clockAgeMs: number | null }>[];
+/** 🕳️ The enrolled origins the mesh cannot reach, with the reason. */
+export function healUnmeshedV1(enrolled: readonly HealRowV1[], roster: readonly HealRowV1[], nowMs: number, policy?: HealRowV1): (HealRowV1 & { readonly originId: string; readonly reason: string })[];
+/** 🩺️ The restarts through the store for the unmeshed origins assigned to `self`. */
+export function healDirectPlanV1(input: HealRowV1, policy?: HealRowV1): HealRowV1[];
+/** 📜️ Writes the directed restart order of the boot stage; resolves to the sequence. */
+export function healDirectV1(storeRoot: string, peer: string, by: string, nowMs: number, reason: string, policy?: HealRowV1): number;
+/** 🔁️ One healer round of this machine: the audited rows, the probed targets and the unmeshed origins. */
+export function healRoundV1(input: HealRowV1): Promise<Readonly<{ rows: readonly HealRowV1[]; targets: readonly HealRowV1[]; unmeshed: readonly HealRowV1[] }>>;
+/** 🚑️ The sidecar entry: runs the healer loop until it is stopped; resolves to its exit code. */
+export function healSidecarV1(environment?: Readonly<Record<string, string | undefined>>): Promise<number>;

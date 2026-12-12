@@ -20,6 +20,7 @@ semio-s-artifact-stdio-xlsx-base-workbook-physical-commit = { path = "../../🔺
 semio-s-artifact-stdio-xlsx-base-shared-formula = { path = "../../🧮️calculation/📋️shared-formula/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../📘️workbook-selection/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-worksheet-edit = { path = "../../🔺️diff/🪡️worksheet-edit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-snapshot-model = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-vocabulary = { path = "../../🗣️vocabulary/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }

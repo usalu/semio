@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("set-active-shot diff applies")
@@ -64,7 +64,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "set-active-shot/activates-shot-close: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "set-active-shot/activates-shot-close: committed mutation JSON is not canonical");
 }
@@ -77,12 +77,12 @@ async fn declared_outcome_holds_and_a_null_shot_id_clears_the_cursor() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "set-active-shot/activates-shot-close: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "set-active-shot/activates-shot-close: activating a real shot must raise no diagnostic");
 
-    let ghost: ShootingMutation = serde_json::from_str(r#"{"mutation":"setActiveShot","shotId":"shot-ghost"}"#).expect("probe mutation decodes");
+    let ghost: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"setActiveShot","shotId":"shot-ghost"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = ghost.diff(&before());
     assert_eq!(rejected.worst_level(), Some(semio_framework_diagnostic::Severity::Error), "set-active-shot/activates-shot-close: activating an unknown shot is an Error");
     assert_eq!(rejected.messages()[0].code.0, "mutation.target-missing", "set-active-shot/activates-shot-close: the existence guard's frozen code");
 
-    let cleared: ShootingMutation = serde_json::from_str(r#"{"mutation":"setActiveShot","shotId":null}"#).expect("probe mutation decodes");
+    let cleared: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"setActiveShot","shotId":null}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let empty = apply(&before(), &cleared);
     assert_eq!(empty.active_shot_id, "", "set-active-shot/activates-shot-close: a null `shot_id` is the legal \"no active shot\" state, stored as the empty string");
     assert!(cleared.diff(&before()).messages().is_empty(), "set-active-shot/activates-shot-close: clearing a set cursor is a real change, not a no-op");

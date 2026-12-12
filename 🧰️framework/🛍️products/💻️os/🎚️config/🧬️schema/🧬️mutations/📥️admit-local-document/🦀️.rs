@@ -21,7 +21,7 @@ pub enum LocalDocumentStorage {
 
 /// 🪟️ The selected presentation coordinate of a kept artifact.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[serde(rename_all = "camelCase", try_from = "LocalDocumentSurfaceFields", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, try_from = "LocalDocumentSurfaceFields")]
 #[value(rename_all = "camelCase", deny_unknown_fields, validate = "validate_surface", validate_controlled = "validate_surface_controlled")]
 pub struct LocalDocumentSurface {
     pub plugin_id: String,

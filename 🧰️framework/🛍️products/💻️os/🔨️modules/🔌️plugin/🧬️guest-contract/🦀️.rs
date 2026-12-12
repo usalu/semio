@@ -54,6 +54,8 @@ pub enum PluginHostError {
     LockPoisoned(&'static str),
     /// 🤝️ A guest the host refused to admit, with the framework fault a shell tells as its notice (`plugin.channel-mismatch`).
     Refused(Box<semio_framework_diagnostic::Fault>),
+    /// 🚨️ A failed guest job, carried as its decoded structured framework fault instead of stringified wire bytes.
+    GuestFault(Box<semio_framework_diagnostic::Fault>),
 }
 
 impl std::fmt::Display for PluginHostError {
@@ -72,7 +74,7 @@ impl std::fmt::Display for PluginHostError {
             Self::IoEntryRouteConflict(conflict) => write!(formatter, "io entry route conflict for {:?} -> {:?}: {} already owns it; {} cannot replace it", conflict.from, conflict.into, conflict.existing_plugin, conflict.incoming_plugin),
             Self::PluginRuntimeConflict { plugin_id } => write!(formatter, "plugin runtime conflict for {plugin_id}"),
             Self::LockPoisoned(name) => write!(formatter, "{name} lock poisoned"),
-            Self::Refused(fault) => write!(formatter, "{}", fault.describe()),
+            Self::Refused(fault) | Self::GuestFault(fault) => write!(formatter, "{}", fault.describe()),
         }
     }
 }

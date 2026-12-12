@@ -238,10 +238,6 @@ pub fn analyze(facts: &Json) -> Analysis {
         if lock.g("version") != lock.g("pinned") { sink.add("tools.wasm-lock-drift", "error", lock.g("path").s(), d(&[("path", lock.g("path").clone()), ("found", Json::Str(lock.g("version").as_str().unwrap_or("unreadable").to_owned())), ("pinned", lock.g("pinned").clone())]), None); }
     }
 
-    for shadow in facts.g("tools").g("pathShadows").as_array() {
-        sink.add("tools.path-shadow", "warn", shadow.g("tool").s(), d(&[("tool", shadow.g("tool").clone()), ("path", shadow.g("path").clone()), ("found", Json::Str(shadow.g("version").as_str().unwrap_or("unknown").to_owned())), ("pinned", shadow.g("pinned").clone())]), None);
-    }
-
     if !leases.is_null() {
         let lp = policy.g("leases");
         for cycle in leases.g("cycles").as_array() {
@@ -343,18 +339,6 @@ pub fn analyze(facts: &Json) -> Analysis {
         for row in replica.g("over").as_array() { sink.add("replica.backlog", "warn", row.g("origin").s(), d(&[("origin", row.g("origin").clone()), ("events", row.g("events").clone()), ("bound", row.g("bound").clone()), ("source", row.g("source").clone()), ("share", row.g("share").clone())]), None); }
         if !replica.g("status").is_null() { sink.add("replica.status", "info", "status", d(&[("reason", replica.g("status").g("reason").clone())]), None); }
         for row in replica.g("toolOutput").as_array() { sink.add("replica.tool-output", "info", row.g("path").s(), d(&[("path", row.g("path").clone()), ("megabytes", Json::Str(format!("{:.1}", row.g("bytes").n() / 1048576.0))), ("rewrites", row.g("rewrites").clone()), ("hours", row.g("hours").clone()), ("folder", t("🗑️generated"))]), None); }
-        let (mesh, mp) = (replica.g("mesh"), policy.g("mesh"));
-        if !mesh.is_null() {
-            let directory = mesh.g("directory").clone();
-            if !mesh.g("provisioned").as_bool().unwrap_or(false) { sink.add("replica.mesh-unprovisioned", "info", "mesh", d(&[("directory", directory)]), None); } else {
-                let age = |value: &Json, bound: f64| (value.is_null() || value.n() >= bound).then(|| if value.is_null() { t("-") } else { value.clone() });
-                if let Some(seconds) = age(mesh.g("serveAgeSeconds"), mp.g("serveStaleSeconds").n()) { sink.add("replica.mesh-service-down", "warn", "mesh", d(&[("seconds", seconds), ("directory", directory)]), None); }
-                if let Some(seconds) = age(mesh.g("rosterAgeSeconds"), mp.g("rosterStaleSeconds").n()) { sink.add("replica.mesh-roster-stale", "warn", "mesh", d(&[("seconds", seconds)]), None); }
-                if mesh.g("overdueKeys").n() > 0.0 { sink.add("replica.mesh-key-overdue", "warn", "mesh", d(&[("count", mesh.g("overdueKeys").clone())]), None); }
-                let peers = mesh.g("unreachable").as_array();
-                if !peers.is_empty() { sink.add("replica.mesh-peers-unreachable", "warn", "mesh", d(&[("count", Json::Int(peers.len() as i64)), ("peers", Json::Str(peers.iter().map(|row| row.s()).collect::<Vec<_>>().join(", ")))]), None); }
-            }
-        }
     }
 
     let graph = facts.g("graph");

@@ -18,10 +18,6 @@
       "description": "Bounds retries of already blocked ordinary paths in one follow turn.",
       "const": {"maximumWorktreeRetriesPerTurn": 64}
     },
-    "Drain": {
-      "description": "Bounds the catch-up drain of one follow turn: while events are unread or paths are queued, the turn repeats ingest and apply rounds (progress is required each round) until the budget is spent or local work waits, so a backlog does not drain at one bounded round per publish turn.",
-      "const": {"budgetMilliseconds": 45000}
-    },
     "LargePublish": {
       "description": "Bounds temporary retry delays after large outbound preparations lose their verified source or blob.",
       "const": {"retryMilliseconds": 5000, "retainedRetries": 64}
@@ -148,7 +144,7 @@
       }
     },
     "EventName": {
-      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "held-back", "fence-open", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "drift", "blob-repaired", "torn-restored", "error", "claimed", "edit-health", "memory", "conflict", "resubscribed", "echo-revert", "publish-held", "module-held", "module-forced", "echo-restored", "stale-base-write", "stale-put-held"]
+      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "held-back", "fence-open", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "drift", "blob-repaired", "torn-restored", "error", "claimed", "edit-health", "memory", "conflict", "resubscribed"]
     },
     "ProgressEvent": {
       "description": "One NDJSON line on stdout.",
@@ -467,7 +463,7 @@
       "description": "The report of `verify`: ok means local tree, state and folded store agree on every shared path.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "ok", "checked", "total", "truncated", "drift", "summary", "refusedTotal", "refused"],
+      "required": ["version", "ok", "checked", "total", "truncated", "drift", "refusedTotal", "refused"],
       "properties": {
         "version": { "const": 1 },
         "ok": { "type": "boolean" },
@@ -475,20 +471,6 @@
         "total": { "$ref": "#/definitions/Count" },
         "truncated": { "type": "boolean" },
         "drift": { "type": "array", "items": { "$ref": "#/definitions/Drift" } },
-        "summary": {
-          "type": "array",
-          "description": "Every drift row counted by kind and path prefix (`.git/<directory>` below `.git/`, else the first path segment), sorted by kind then prefix; complete even when `drift` is truncated. A last row of kind `pruned-loose` counts the tracked loose git objects that neither exist as files nor are held by the local object database (pruned unreachable objects); they are not drift and not in `total`.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind", "prefix", "count"],
-            "properties": {
-              "kind": { "type": "string" },
-              "prefix": { "type": "string" },
-              "count": { "$ref": "#/definitions/Count" }
-            }
-          }
-        },
         "refusedTotal": { "$ref": "#/definitions/Count" },
         "refused": {
           "type": "array",

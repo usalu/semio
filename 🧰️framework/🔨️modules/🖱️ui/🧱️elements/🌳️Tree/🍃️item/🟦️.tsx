@@ -2,7 +2,7 @@ import * as React from "react";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { isElementId, childElementId, elementIdSegment } from "../../🆔️ElementId/🟦️.tsx";
 import { useIdLabel, useControlAccessibleLabel } from "../../🏷️Label/🟦️.tsx";
-import { TreeContext, TreeAlignedRow, treeInspectorInnerRowClassName, treeHeaderMainClassName, PropertyValueColumnContext, treeHeaderRowClassName } from "../📏️row-alignment/🟦️.tsx";
+import { TreeContext, TreeNestedProvider, TreeAlignedRow, treeInspectorInnerRowClassName, treeHeaderMainClassName, PropertyValueColumnContext, treeHeaderRowClassName } from "../📏️row-alignment/🟦️.tsx";
 import { useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useUiDriverDragSurface } from "../../🚗️UiDriver/🟦️.tsx";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
@@ -230,8 +230,8 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         onDrop={onDrop}
         onClick={(event) => {
           if (event.detail > 1) return;
-          if (isExpandable) setOpen(!open);
           onClick?.(event);
+          if (isExpandable) setOpen(!open);
         }}
         onDoubleClick={(event) => {
           if (!onDoubleClick) return;
@@ -307,11 +307,11 @@ export const TreeItem: React.FC<TreeItemProps> = ({
     );
     const propertyContent = isExpandable ? (
       open ? (
-        <TreeContext.Provider value={{ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLastItem], showLines, isTree, indentMultiplier, direction }}>
+        <TreeNestedProvider isLast={isLastItem}>
           <TreeBranchContent slot="tree-property-content" ownerRowKind="group" ownerExpanded={open && hasChildren} className="min-w-0" topPaddingPx={treeItemContentPaddingTopPx} windowAttributes={windowAttributes}>
             {children}
           </TreeBranchContent>
-        </TreeContext.Provider>
+        </TreeNestedProvider>
       ) : (
         <div data-slot="tree-property-content" className="w-full min-w-0" />
       )
@@ -369,8 +369,8 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               onDrop={onDrop}
               onClick={(event) => {
                 if (event.detail > 1) return;
-                setOpen(!open);
                 onClick?.(event);
+                setOpen(!open);
               }}
               onDoubleClick={(event) => {
                 if (!onDoubleClick) return;
@@ -455,11 +455,11 @@ export const TreeItem: React.FC<TreeItemProps> = ({
             </div>
           );
           const defaultContent = open && (
-            <TreeContext.Provider value={{ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLastItem], showLines, isTree, indentMultiplier, direction }}>
+            <TreeNestedProvider isLast={isLastItem}>
               <TreeBranchContent slot="tree-item-content" ownerRowKind="group" ownerExpanded={open && hasChildren} topPaddingPx={treeItemContentPaddingTopPx} windowAttributes={windowAttributes}>
                 {children}
               </TreeBranchContent>
-            </TreeContext.Provider>
+            </TreeNestedProvider>
           );
           return direction === "up" ? (
             <>

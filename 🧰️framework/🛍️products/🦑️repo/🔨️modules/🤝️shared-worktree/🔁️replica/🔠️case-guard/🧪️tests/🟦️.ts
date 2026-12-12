@@ -28,7 +28,7 @@ test("the finding is typed and carries both languages with the paths filled in",
 });
 
 test("the shared rename vectors plan the same steps",async()=>{
- for(const row of fixture.renames)expect(await caseRenamePlanV1(row.target,directory=>(row.tree as Record<string,string[]>)[directory]??[]),row.name).toEqual(row.steps);
+ for(const row of fixture.renames)expect(await caseRenamePlanV1(row.target,directory=>(row.tree as Readonly<Record<string,readonly string[]|undefined>>)[directory]??[]),row.name).toEqual(row.steps);
 });
 
 test("a directory held under another spelling is renamed in one step with everything below it",async()=>{

@@ -1,6 +1,6 @@
 {
-  "description": "Language-agnostic cases of the follow drain rule: another ingest and apply round runs only while the last round made progress, events are unread or the last apply round was saturated (took its full take; otherwise the queue holds only blocked or cooling paths), no local work waits and the drain budget (Drain.budgetMilliseconds = 45000) is not spent.",
-  "budgetMilliseconds": 45000,
+  "description": "Language-agnostic cases of the follow drain rule: another ingest and apply round runs only while the last round made progress, events are unread or the last apply round was saturated (took its full take or ran into the apply budget with entries left; otherwise the queue holds only blocked or cooling paths), no local work waits and the drain budget (Drain.budgetMilliseconds = 120000) is not spent.",
+  "budgetMilliseconds": 120000,
   "cases": [
     {
       "name": "backlog with progress drains on",
@@ -16,7 +16,7 @@
     {
       "name": "a saturated apply round alone keep draining",
       "input": {
-        "elapsedMilliseconds": 44999,
+        "elapsedMilliseconds": 119999,
         "saturated": true,
         "moreEvents": false,
         "progressed": true,
@@ -49,7 +49,7 @@
     {
       "name": "budget spent stops",
       "input": {
-        "elapsedMilliseconds": 45000,
+        "elapsedMilliseconds": 120000,
         "saturated": true,
         "moreEvents": true,
         "progressed": true,

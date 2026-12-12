@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/change-step-input/schema.json",
+  "title": "ChangeStepInput",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newInput"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeStepInput"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Step",
+          "de": "Schritt"
+        },
+        "description": {
+          "en": "The step this mutation addresses.",
+          "de": "Der Schritt, den diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "step",
+          "domain": "geometry"
+        }
+      }
+    },
+    "newInput": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Input piece",
+          "de": "Eingabestück"
+        },
+        "description": {
+          "en": "The piece this step consumes: the stock or an output of an earlier step.",
+          "de": "Das Stück, das dieser Schritt verarbeitet: das Werkstück oder eine Ausgabe eines früheren Schritts."
+        },
+        "ref": {
+          "kind": "piece",
+          "domain": "geometry"
+        }
+      }
+    }
+  }
+}

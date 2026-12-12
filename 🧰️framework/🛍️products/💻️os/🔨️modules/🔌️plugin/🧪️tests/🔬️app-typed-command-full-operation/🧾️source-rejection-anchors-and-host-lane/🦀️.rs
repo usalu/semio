@@ -121,6 +121,35 @@
         assert!(at("admit_apply_batch") < host_lanes, "a durable lane publishes after an effect page");
     }
 
+    /// 🪶️ The single-unit ephemeral write is one bounded, ordered, cancellable, latest-wins, page-less and journal-less unit: the pump enters it only behind the same custody and cancellation guards as the interaction unit and ahead of the generic publisher, it is sync, it spends one unit of fuel and one retained item, it keeps the latest write per address, and it queues no result page, store owner, token or journal row.
+    #[test]
+    fn the_ephemeral_write_unit_is_one_ordered_bounded_pageless_unit() {
+        let source = instance_source();
+        let pump_start = source.rfind("async fn publish_mounted_typed_operation_pump").expect("publication pump");
+        let pump_end = source[pump_start..].find("fn publish_mounted_typed_ephemeral_unit").map(|offset| pump_start + offset).expect("ephemeral unit follows its pump");
+        let pump = &source[pump_start..pump_end];
+        let branch = pump.find("mounted_typed_ephemeral_writes_are_next::<A>(mounted)").expect("the pump's ephemeral branch");
+        let guard = &pump[pump[..branch].rfind("} else if").expect("branch head")..branch];
+        for required in ["!acknowledged_page", "!custody", "!cancelled"] {
+            assert!(guard.contains(required), "the ephemeral branch lost its guard {required}");
+        }
+        assert!(pump.find("mounted_typed_interaction_writes_are_next::<A>(mounted)").expect("interaction branch") < branch, "interaction writes publish before ephemeral writes");
+        assert!(branch < pump.find("self.publish_mounted_typed_operation_unit(mounted, grant, cx)").expect("generic publisher"), "the ephemeral unit precedes the generic publisher");
+        assert!(pump[branch..].contains("TypedOperationUnitKind::Ephemeral"));
+        let unit = slice(&source, "fn publish_mounted_typed_ephemeral_unit", "async fn publish_mounted_typed_interaction_unit");
+        assert!(!unit.contains(".await"), "the ephemeral unit is synchronous");
+        for required in ["EPHEMERAL_WRITE_MAXIMUM", "ArtifactToolPublicationLane::EphemeralWrite", "is_superseded", "write_latest", "ephemeral_close", "cx.consume_fuel(1)", "retained_work_can_enter"] {
+            assert!(unit.contains(required), "the ephemeral unit lost {required}");
+        }
+        for forbidden in ["page_publication.plan", "next_token", "pending_artifact_publication", "begin(", "begin_publish_one", "command_logged", "published_artifact", "published_config", "reserve_result_intent", "TypedOperationUnitKind::Page", "TypedOperationUnitKind::Store"] {
+            assert!(!unit.contains(forbidden), "the ephemeral unit reached for {forbidden}: it queues no page, owner or journal row");
+        }
+        let predicate = slice(&source, "fn mounted_typed_ephemeral_writes_are_next", "fn publication_witness");
+        for drained in ["pending_artifact_publication.is_none()", "owned_child_group.is_none()", "has_artifact_mutations()", "config_mutations.is_empty()", "window_config_mutations.is_empty()", "draft_mutations.is_empty()", "child_emits.is_empty()", "effects.is_empty()", "events.is_empty()", "tasks.is_empty()", "interaction_writes.is_empty()", "window_transient.is_empty()"] {
+            assert!(predicate.contains(drained), "the ephemeral unit is reachable before {drained}");
+        }
+    }
+
     #[test]
     fn language_neutral_renderer_page_and_exact_ack_have_bounded_stable_wire_fields() {
         let token = TypedOperationResultToken { receiver: u32::MAX, operation: u64::MAX, generation: u64::MAX - 1, sequence: u32::MAX, attempt: 2 };

@@ -1,0 +1,56 @@
+
+    /// 🎟️ Writes one source-bound flat wall after its layer volume has completed.
+    pub fn step_flat_wall_issued(
+        &mut self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        shapes: &semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::OriginalWallShapes,
+        volume: &mut semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::OriginalWallNetVolume,
+        levels: &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::original_storeys::OriginalStoreyLevels,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<(usize, u64)>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::ElementQuantity;
+        let model = self.issued_model(read).map_err(|_| ValueError::invariant("issued IFC wall source changed"))?;
+        if self.stage() != Some("walls") || !model.openings.is_empty() || self.next_opening != 0 || self.staged.as_ref().is_none_or(|staged| staged.ifc.schema != Schema::Ifc2x3) {
+            return Err(ValueError::invariant("issued flat IFC wall turn is out of order").into());
+        }
+        let ordinal = self.next_wall;
+        let (id, wall) = model.walls.get_index(ordinal).ok_or_else(|| ValueError::invariant("issued IFC wall ordinal missing"))?;
+        let shape = shapes.get(read, ordinal).flatten().ok_or_else(|| ValueError::invariant("issued IFC wall shape missing"))?;
+        let own = levels.get(read, &wall.storey).ok_or_else(|| ValueError::invariant("issued IFC wall storey missing"))?;
+        let target = match &wall.top {
+            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TopConstraint::Storey { storey, .. } => levels.get(read, storey),
+            _ => None,
+        };
+        let (base_z, top_z) = semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities::vertical_of(wall.base_offset, &wall.top, &own, target.as_ref());
+        let height = top_z - base_z;
+        let area = shape.plan.map_or(0.0, |plan| plan.area);
+        let side = shape.length * height;
+        let gross = area * height;
+        if !base_z.is_finite() || !height.is_finite() || height <= 0.0 || !shape.length.is_finite() || shape.length <= 0.0 || !shape.thickness.is_finite() || shape.thickness <= 0.0 || !area.is_finite() || !side.is_finite() || !gross.is_finite() {
+            return Err(ValueError::invariant("issued flat IFC wall geometry is invalid").into());
+        }
+        let Some(net_volume) = volume.step_flat_for(read, ordinal, gross, height, cx)? else { return Ok(None); };
+        if !net_volume.is_finite() { return Err(ValueError::invariant("issued flat IFC wall volume is invalid").into()); }
+        let quantity = ElementQuantity { length: shape.length, width: shape.thickness, height, gross_area: area, gross_side_area: side, net_side_area: side.max(0.0), gross_volume: gross, net_volume, ..Default::default() };
+        let staged = self.staged.take().ok_or_else(|| ValueError::invariant("issued IFC writer retired"))?;
+        let empty = ModelInference::default();
+        let mut export = Export::resume(model, &empty, staged);
+        let result = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::wall_from_plan(&mut export, id, wall, &shape, base_z, height, &quantity);
+        self.staged = Some(export.suspend());
+        let placement = result.map_err(ValueError::invariant)?;
+        self.split_walls = true;
+        self.next_wall += 1;
+        Ok(Some((ordinal, placement)))
+    }
+
+    /// 🧱️ Finishes the issued flat-wall stage once all source walls have been written.
+    pub fn finish_flat_walls_issued(&mut self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>) -> Result<(), String> {
+        let model = self.issued_model(read)?;
+        if self.stage() != Some("walls") || !model.openings.is_empty() || self.next_wall != model.walls.len() || self.next_opening != 0 || self.staged.as_ref().is_none_or(|staged| staged.ifc.schema != Schema::Ifc2x3) {
+            return Err("issued flat IFC wall stage is incomplete".into());
+        }
+        self.split_walls = false;
+        self.next += 1;
+        Ok(())
+    }

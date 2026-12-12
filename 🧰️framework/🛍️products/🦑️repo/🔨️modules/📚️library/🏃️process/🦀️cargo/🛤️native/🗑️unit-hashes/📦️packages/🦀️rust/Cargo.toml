@@ -18,6 +18,10 @@ maxActiveLines = 4000
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "unit"
+path = "../../🧪️tests/🧪️.rs"
+
 [dependencies]
 semio-framework-repo-cargo-unit-hashes-policy = { path = "../../🧬️schema/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-kick = { path = "../../👟️kick/📦️packages/🦀️rust" }

@@ -54,9 +54,3 @@ The final native Play assembly failed when the release job hook invoked `release
 ## Retained Canvas2d scene type
 
 The Play release hit E0308 because the Canvas2d lane handoff compared the retained declaration `SurfaceKind` field with the separate contract enum. The guard now uses the retained `SurfaceKind::Canvas2d`, already imported by the reconciliation parent; a scan found no other matching comparisons in the UI closure. The existing world-resources handoff suite compiled the affected crate and passed all four tests in run `20261209T015352715Z-26105-0tz9em`, with source snapshot `sha256:57e8257aa9e0`.
-
-## Captured graph service identity
-
-The active run pinned seal `976f009898ea` but reused service `67de0156a913` on a host-only equivalence digest. The old service launches slice workers from its own captured image; its receipt lacks the module-cut and snapshot-refresh files present in the new seal, and its graph workspace-store and registry-follow inputs differ. The exact current request has not been shown to fail.
-
-Sealed service equivalence now requires the same seal. Sealed plan connections also refuse cross-generation fallback, startup successor selection and handover switching, while uncaptured live fallback remains available. The language-neutral fixture with Python oracle and equivalence suite passed 5 tests (run `20261211T052230614Z-7922-ksscxg`); the socket fallback suite passed 9 tests (run `20261211T052248380Z-8202-nb54yk`). No active process was stopped or explicitly promoted; an already pinned run keeps its previous behavior.

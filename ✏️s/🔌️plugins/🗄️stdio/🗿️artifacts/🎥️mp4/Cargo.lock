@@ -965,7 +965,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-async",
  "semio-framework-job-context",
- "semio-framework-trace",
  "semio-framework-value-retained-clone",
 ]
 
@@ -986,7 +985,6 @@ dependencies = [
  "semio-framework-job-context-step",
  "semio-framework-job-receiving",
  "semio-framework-job-return-budget",
- "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-outcome",
@@ -1037,7 +1035,6 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-receiving",
  "semio-framework-pack-json",
- "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
@@ -1051,7 +1048,6 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-trace",
  "semio-framework-value",
 ]
 
@@ -1060,7 +1056,6 @@ name = "semio-framework-job-native-decode"
 version = "0.1.0"
 dependencies = [
  "semio-framework-job",
- "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-owned",
 ]
@@ -1071,7 +1066,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-job-context",
  "semio-framework-job-receiving",
- "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
 ]
@@ -1082,7 +1076,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-job-context",
  "semio-framework-job-return-budget",
- "semio-framework-trace",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
@@ -1095,7 +1088,6 @@ name = "semio-framework-job-outcome"
 version = "0.1.0"
 dependencies = [
  "semio-framework-job-payload",
- "semio-framework-trace",
  "semio-framework-value-derive",
  "semio-framework-value-retained-clone",
 ]
@@ -1114,7 +1106,6 @@ name = "semio-framework-job-park"
 version = "0.1.0"
 dependencies = [
  "semio-framework-job-context",
- "semio-framework-trace",
  "semio-framework-value-derive",
  "semio-framework-value-retained-clone",
 ]
@@ -1136,7 +1127,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-trace",
  "semio-framework-value",
 ]
 
@@ -1145,7 +1135,6 @@ name = "semio-framework-job-receiving"
 version = "0.1.0"
 dependencies = [
  "semio-framework-job-return-budget",
- "semio-framework-trace",
  "semio-framework-value-call",
  "semio-framework-value-native-owned",
  "semio-framework-value-retained-clone",
@@ -1156,7 +1145,6 @@ name = "semio-framework-job-recorded-clock"
 version = "0.1.0"
 dependencies = [
  "js-sys",
- "semio-framework-trace",
  "semio-framework-value-control-contract",
  "semio-framework-value-receiving",
  "semio-framework-value-retirement",
@@ -1182,7 +1170,6 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-budget",
  "semio-framework-job-return-escrow-publication",
- "semio-framework-trace",
  "semio-framework-value-control-contract",
  "semio-framework-value-retained-clone",
 ]
@@ -1203,7 +1190,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
- "semio-framework-trace",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-receiving-frame",
@@ -1215,7 +1201,6 @@ name = "semio-framework-job-return-escrow-publication"
 version = "0.1.0"
 dependencies = [
  "semio-framework-job-payload",
- "semio-framework-trace",
  "semio-framework-value-control-contract",
  "semio-framework-value-retained-clone",
 ]
@@ -1240,7 +1225,6 @@ dependencies = [
 name = "semio-framework-job-work-grant"
 version = "0.1.0"
 dependencies = [
- "semio-framework-trace",
  "semio-framework-value-derive",
  "semio-framework-value-retained-clone",
 ]
@@ -1281,9 +1265,7 @@ dependencies = [
  "semio-framework-manifest-media",
  "semio-framework-manifest-view-model",
  "semio-framework-pack",
- "semio-framework-pack-json",
  "semio-framework-replication",
- "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
@@ -1546,6 +1528,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
 ]
 
 [[package]]
@@ -1711,9 +1694,7 @@ name = "semio-framework-pack-json"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json-canonical",
- "semio-framework-pack-json-core",
  "semio-framework-pack-json-float",
- "semio-framework-pack-json-member-index",
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
@@ -1733,32 +1714,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-pack-json-core"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json-canonical",
- "semio-framework-pack-json-float",
- "semio-framework-pack-json-member-index",
- "semio-framework-value",
- "semio-framework-value-factory",
- "semio-framework-value-native-owned",
- "semio-framework-value-native-receiving-original",
- "semio-framework-value-ordered",
- "semio-framework-value-persistent",
-]
-
-[[package]]
 name = "semio-framework-pack-json-float"
 version = "0.1.0"
-
-[[package]]
-name = "semio-framework-pack-json-member-index"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
-]
 
 [[package]]
 name = "semio-framework-pack-json-native-input"
@@ -2678,6 +2635,7 @@ dependencies = [
 name = "semio-framework-value-native-decoding"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-value-retirement-recipient",
  "semio-framework-value-call",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-encoding",
@@ -2687,7 +2645,6 @@ dependencies = [
  "semio-framework-value-receiving",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
- "semio-framework-value-retirement-recipient",
  "semio-framework-value-shared-issuance",
 ]
 
@@ -2766,7 +2723,6 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
- "semio-framework-io-base64",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-intrinsic",
@@ -3196,6 +3152,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-value-retirement-recipient"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-control-contract",
+ "semio-framework-value-retirement",
+ "semio-framework-value-retirement-contract",
+]
+
+[[package]]
 name = "semio-framework-value-retirement-contract"
 version = "0.1.0"
 dependencies = [
@@ -3215,15 +3180,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-paged-list",
- "semio-framework-value-retirement",
- "semio-framework-value-retirement-contract",
-]
-
-[[package]]
-name = "semio-framework-value-retirement-recipient"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value-control-contract",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
 ]
@@ -3683,7 +3639,6 @@ dependencies = [
  "semio-os-store-cursor",
  "semio-os-store-document",
  "semio-os-store-durable-group",
- "semio-os-store-durable-group-commit",
  "semio-os-store-durable-group-wire",
  "semio-os-store-engine",
  "semio-os-store-engine-branch",
@@ -4096,41 +4051,6 @@ dependencies = [
 
 [[package]]
 name = "semio-os-store-durable-group"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-dsl",
- "semio-os-pack",
- "semio-os-semio",
- "semio-os-spr",
- "semio-os-store-durable-group-commit",
- "semio-os-store-durable-group-wire",
- "semio-os-store-engine",
- "semio-os-store-engine-stage",
- "semio-os-store-envelope",
- "semio-os-store-ledger",
- "semio-os-store-one-item",
- "semio-os-store-one-item-batch",
- "semio-os-store-one-item-publication",
- "semio-os-store-read",
- "semio-os-store-space-schema",
- "semio-os-store-text-io",
- "semio-os-vcs",
- "serde_json",
-]
-
-[[package]]
-name = "semio-os-store-durable-group-commit"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
@@ -4683,7 +4603,6 @@ dependencies = [
  "semio-os-store-space-member",
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
- "semio-os-vcs",
 ]
 
 [[package]]
@@ -5163,6 +5082,7 @@ name = "semio-os-vcs-history-page-stack"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
+ "serde",
 ]
 
 [[package]]
@@ -5576,15 +5496,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-plugin-decl-child-row"
-version = "0.1.0"
-dependencies = [
- "semio-framework-composition-admission",
- "semio-framework-schema-composition",
- "semio-framework-value",
-]
-
-[[package]]
 name = "semio-plugin-decl-emission"
 version = "0.1.0"
 dependencies = [
@@ -5614,7 +5525,6 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-replication-command-ingress",
@@ -5697,7 +5607,6 @@ dependencies = [
  "semio-plugin-abi",
  "semio-plugin-app-builder",
  "semio-plugin-decl-app",
- "semio-plugin-decl-child-row",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
  "semio-plugin-decl-tool-contract",
@@ -5857,10 +5766,9 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
- "semio-framework-pack-record-encode-cursor",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-store-codec-registry",
@@ -5954,7 +5862,6 @@ dependencies = [
  "semio-plugin-tool-run",
  "semio-plugin-tool-run-turns",
  "semio-plugin-window-config",
- "semio-plugin-window-config-original",
  "semio-plugin-window-kits",
  "semio-plugin-window-transient",
  "semio-ui-contract",
@@ -5976,7 +5883,6 @@ dependencies = [
  "semio-plugin-command",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
- "semio-plugin-decl-surface",
  "semio-plugin-decl-views",
  "semio-plugin-instance-history",
  "semio-plugin-instance-stores",
@@ -6521,6 +6427,8 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-tool-machine",
+ "semio-framework-tool-typing-edit",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -6529,6 +6437,8 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-run-operations",
+ "serde_json",
 ]
 
 [[package]]
@@ -6570,7 +6480,6 @@ dependencies = [
  "semio-plugin-tool-run",
  "semio-plugin-typing-edit",
  "semio-plugin-window-config",
- "semio-plugin-window-config-original",
  "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-layout",
@@ -6591,8 +6500,6 @@ dependencies = [
  "semio-plugin-instance-stores",
  "semio-plugin-job",
  "semio-plugin-retained-command-operation",
- "semio-plugin-window-config",
- "semio-plugin-window-config-original",
  "semio-ui-locale",
 ]
 
@@ -7000,23 +6907,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-plugin-reactor-extension-ingress"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-async",
- "semio-framework-job",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin-actor-host",
- "semio-plugin-extension",
- "semio-plugin-ownership",
- "semio-plugin-reactor-app",
- "semio-plugin-reactor-lifecycle",
- "semio-plugin-runtime-ops",
-]
-
-[[package]]
 name = "semio-plugin-reactor-jobs"
 version = "0.1.0"
 dependencies = [
@@ -7198,7 +7088,6 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-core",
- "semio-plugin-reactor-extension-ingress",
  "semio-plugin-reactor-lifecycle",
  "semio-plugin-reactor-patches",
  "semio-plugin-reactor-receiving-completed",
@@ -7691,7 +7580,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
- "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",

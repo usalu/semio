@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scale",
+    "minLinesByKind",
+    "views",
+    "requiredNotation"
+  ],
+  "properties": {
+    "scale": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "minLinesByKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "ceiling-plan",
+        "section",
+        "elevation"
+      ],
+      "properties": {
+        "plan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ceiling-plan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "elevation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "views": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "plan",
+              "ceiling-plan",
+              "section",
+              "elevation"
+            ]
+          }
+        }
+      }
+    },
+    "requiredNotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "view",
+        "kind"
+      ],
+      "properties": {
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema": "repository-cache-budget/v1",
-  "expectedPartitionBytes": 182067396608,
-  "expectedHeadroomBytes": 24082644992,
+  "expectedPartitionBytes": 184215928832,
+  "expectedHeadroomBytes": 21934112768,
   "cases": [
     {
       "id": "authored",

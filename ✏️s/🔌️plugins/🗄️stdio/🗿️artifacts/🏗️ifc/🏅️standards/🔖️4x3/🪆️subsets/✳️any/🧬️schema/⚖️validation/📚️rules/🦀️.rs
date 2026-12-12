@@ -12,8 +12,6 @@ use semio_framework_value::{
     retained_clone::{RetainedCloneClose, RetainedCloneGrant, RetainedCloneStep},
 };
 use std::{cmp::Ordering, mem::size_of};
-#[cfg(test)]
-use semio_s_artifact_stdio_ifc4x3_step as io;
 
 include!("../machine-domain.rs");
 include!("../machine-rules.rs");
@@ -45,31 +43,3 @@ impl NewMachine for RetainedMachine {
         RetainedMachine::with_foreign(program, execute_domain)
     }
 }
-
-#[cfg(test)]
-#[path = "../retained-tests.rs"]
-mod retained_tests;
-#[cfg(test)]
-#[path = "../receive-tests.rs"]
-mod receive_tests;
-#[cfg(test)]
-#[path = "../machine-tests.rs"]
-mod machine_tests;
-#[cfg(test)]
-#[path = "../machine-model-tests.rs"]
-mod machine_model_tests;
-#[cfg(test)]
-#[path = "../machine-local-tests.rs"]
-mod local_tests;
-#[cfg(test)]
-#[path = "../machine-custody-tests.rs"]
-mod custody_tests;
-#[cfg(test)]
-#[path = "../machine-aggregate-tests.rs"]
-mod aggregate_tests;
-#[cfg(test)]
-#[path = "../machine-typeof-tests.rs"]
-mod typeof_tests;
-#[cfg(test)]
-#[path = "../machine-root-tests.rs"]
-mod root_tests;

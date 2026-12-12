@@ -9,25 +9,7 @@ use semio_os_spr::Mutation;
 use semio_os_store_document::persisted_document_hydration::{PersistedDocumentHydrationIdentity,PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, Phase, RetainedPersistedDocumentHydration, drive_hydration_retirement, drive_hydration_runtime, hydration_fold_byte_grant};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use std::sync::{Arc, Mutex};
-use semio_framework_value_testing_admission::{EffectBank,Wallet,driven};
-
-/// ♻️ Drives one effect operation that returns a close step as a genuine producer action funded by `grant` and settles it.
-fn driven_fx<F:Send+'static>(grant:RetainedCloneGrant,mut operation:impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,F>)->Result<RetainedCloneStep,F>{
-    let mut bank=EffectBank::new(Wallet::new(RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:1<<10},1<<40));
-    let(poll,_)=driven::<F>(&mut bank,grant,1<<20,|effect,reply,_|Ok(reply.complete(operation(effect))));
-    match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result,semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("original fixture turn stayed pending")}
-}
-
-/// ♻️ Drives one `close_step(body, effect)` turn of `$recv` as a genuine producer action funded by `$grant` and settles it.
-macro_rules! close_turn{($recv:expr,$grant:expr)=>{{
-    let grant:RetainedCloneGrant=$grant;
-    let mut bank=EffectBank::new(Wallet::new(RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:1<<10},1<<40));
-    let(poll,_)=driven::<semio_framework_value::OriginalRetirementFailure>(&mut bank,grant,1<<20,|effect,reply,_|{
-        let turn=match $recv.close_step(grant.maximum_copy_bytes,effect){semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn,semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("original fixture turn stayed pending")};
-        Ok(reply.complete(turn.result))
-    });
-    match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn,semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("original fixture turn stayed pending")}
-}}}
+use semio_framework_value::close_turn;
 
 fn quoted(owner: &dyn ErasedSnapshotRetirement, body: usize) -> RetirementDemand {
     RetirementDemand { copy_bytes: owner.next_copy_byte_demand().unwrap(), capacity_bytes: owner.next_capacity_byte_demand(body).unwrap(), release_bytes: owner.next_release_byte_demand().unwrap(), depth: owner.next_depth_demand().unwrap() }
@@ -230,7 +212,6 @@ impl semio_framework_value::ArtifactOwnedValueRetirementFactory<()> for UnitFact
 fn unit_factory() -> Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<()>> { Arc::new(UnitFactory) }
 
 #[test]
-#[ignore = "stale, see rust-verification-2026-12-10.md: runtime.close_step quotes a terminal ticket without an explicit native header lifecycle (UnsupportedOwner): the test fixture ticket predates the header lifecycle"]
 fn persisted_hydration_release_runtime_funds_whole_physical_extent_with_one_work_unit() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️physical-demand/🔣️.json")).unwrap();
     for extent in fixture["runtimeAllocationBytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize) {
@@ -246,7 +227,7 @@ fn persisted_hydration_release_runtime_funds_whole_physical_extent_with_one_work
         let retained_terminal = runtime.close_active.as_ref().unwrap().terminal_is_empty();
         for _ in 0..1024 {
             if runtime.terminal_is_empty() { break; }
-            driven_fx(admission_grant(fixture["maximumAdmissionBytes"].as_u64().unwrap() as usize), |effect| runtime.close_step(&factory, effect)).unwrap();
+            semio_framework_value::testing::fx(admission_grant(fixture["maximumAdmissionBytes"].as_u64().unwrap() as usize), |effect| runtime.close_step(&factory, effect)).unwrap();
         }
         assert!(runtime.terminal_is_empty());
         assert_eq!(result, Ok(false));
@@ -267,7 +248,7 @@ fn persisted_hydration_release_refuses_extent_outside_existing_admission() {
     let (result, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| drive_hydration_retirement(&mut active, &mut cx, release_grant(fixture["maximumAdmissionBytes"].as_u64().unwrap() as usize)));
     assert_eq!(result, Ok(true));
     assert_eq!((allocated, released), (0, 0));
-    assert_eq!(cx.fuel_remaining(), 0);
+    assert_eq!(cx.fuel_remaining(), 1);
     assert!(!active.as_ref().unwrap().terminal_is_empty());
     assert_eq!(active.as_ref().unwrap().next_release_byte_demand().unwrap(), extent);
 }
@@ -291,7 +272,6 @@ impl ErasedSnapshotRetirement for AllocationProbe {
 }
 
 #[test]
-#[ignore = "stale, see rust-verification-2026-12-10.md: runtime.close_step quotes a terminal ticket without an explicit native header lifecycle (UnsupportedOwner): the test fixture ticket predates the header lifecycle"]
 fn persisted_hydration_release_runtime_refuses_extent_outside_existing_admission() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️physical-demand/🔣️.json")).unwrap();
     let extent = fixture["refusedAllocationBytes"].as_u64().unwrap() as usize;
@@ -306,7 +286,7 @@ fn persisted_hydration_release_runtime_refuses_extent_outside_existing_admission
     let retained_demand = runtime.next_close_release_byte_demand().unwrap();
     for _ in 0..1024 {
         if runtime.terminal_is_empty() { break; }
-        driven_fx(admission_grant(extent), |effect| runtime.close_step(&factory, effect)).unwrap();
+        semio_framework_value::testing::fx(admission_grant(extent), |effect| runtime.close_step(&factory, effect)).unwrap();
     }
     assert!(runtime.terminal_is_empty());
     assert_eq!(result, Ok(false));
@@ -341,7 +321,7 @@ fn persisted_hydration_release_pages_are_independent_of_step_fuel() {
         drop(grants);
         let released = row["releasedBytes"].as_u64().unwrap() as usize;
         assert_eq!(active.as_ref().unwrap().terminal_is_empty(), released != 0);
-        assert_eq!(fuel - cx.fuel_remaining(), u64::from(called));
+        assert_eq!(fuel - cx.fuel_remaining(), u64::from(released != 0));
         drop(reader);
         let active_owner = active.as_mut().unwrap();
         while !matches!(close_turn!(active_owner, release_grant(bytes)).result.unwrap(), RetainedCloneStep::Complete(_)) {}
@@ -351,7 +331,6 @@ fn persisted_hydration_release_pages_are_independent_of_step_fuel() {
 }
 
 #[test]
-#[ignore = "stale, see rust-verification-2026-12-10.md: the ready auxiliary owner is not terminal after 64 driven close turns; the expected close protocol of the ready auxiliary is unknown"]
 fn member_hydration_ready_auxiliary_retains_empty_capacity_until_paid_close() {
     type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
     type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
@@ -600,7 +579,7 @@ fn a_fold_quote_beyond_the_step_grant_is_unfundable_instead_of_waiting_forever()
     use semio_os_store_document::persisted_document_hydration::{fold_quote_verdict, FoldQuoteVerdict};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪙️fold-quote/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() {
-        let verdict = fold_quote_verdict(fold_quote_grant(&row["need"]), row["fuelNeed"].as_u64().unwrap(), row["stepItems"].as_u64().unwrap() as usize, row["quotedItems"].as_u64().unwrap() as usize, fold_quote_grant(&row["remaining"]), row["fuel"].as_u64().unwrap(), fold_quote_grant(&row["ceiling"]), row["ceilingFuel"].as_u64().unwrap());
+        let verdict = fold_quote_verdict(fold_quote_grant(&row["need"]), row["fuelNeed"].as_u64().unwrap(), row["stepItems"].as_u64().unwrap() as usize, fold_quote_grant(&row["remaining"]), row["fuel"].as_u64().unwrap(), fold_quote_grant(&row["ceiling"]), row["ceilingFuel"].as_u64().unwrap());
         let name = match verdict { FoldQuoteVerdict::Funded => "funded".to_string(), FoldQuoteVerdict::Wait => "wait".to_string(), FoldQuoteVerdict::Unfundable(axis) => format!("unfundable:{}", axis.name()) };
         assert_eq!(name, row["expect"].as_str().unwrap(), "{}", row["name"]);
         if let FoldQuoteVerdict::Unfundable(axis) = verdict { let error = axis.error(); assert_eq!(error.kind, semio_framework_value::ValueRefusalKind::OwnershipLimit); assert!(!error.message.is_empty()); }

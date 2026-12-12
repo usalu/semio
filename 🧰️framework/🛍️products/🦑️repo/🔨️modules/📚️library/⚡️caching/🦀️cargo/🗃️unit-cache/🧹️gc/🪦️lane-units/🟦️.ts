@@ -15,20 +15,21 @@ export type LaneUnitV1=Readonly<{path:string;crate:string;kind:string;lastUsedMs
 /** 🪦️ What the pure planner decides on: the fill of the lane's volume, when its last builds started (newest first) and its units. */
 export type LaneUnitsStateV1=Readonly<{nowMs:number;capacityBytes:number;usedBytes:number;builds:readonly number[];units:readonly LaneUnitV1[]}>;
 /** 🪦️ The planner's answer: why nothing is pruned, or the superseded unit paths, oldest first. */
-export type LaneUnitsPlanV1=Readonly<{kind:"below"|"no-evidence"|"clean"|"plan";fillPercent:number;builds:number;superseded:readonly string[]}>;
+export type LaneUnitsPlanV1=Readonly<{kind:"below"|"no-evidence"|"clean"|"plan";fillPercent:number;builds:number;superseded:readonly string[];pressure?:true}>;
 /** 📉️ How full a volume is in whole percent, never above 100; a volume of unknown size counts as empty. Pure. */
 export function laneFillPercentV1(usedBytes:number,capacityBytes:number):number{return capacityBytes>0?Math.min(100,Math.floor(usedBytes*100/capacityBytes)):0;}
-/** 🧷️ Plans which units of a lane are superseded: below `fillPercent` or without `referenceBuilds` recorded builds nothing; otherwise a unit no build since the start of the `referenceBuilds`-th most recent build used (and nothing used within `graceMilliseconds`) for which a referenced unit of the same crate and kind exists. A unit nothing replaced is never planned. Pure, deterministic and language-agnostic.
+/** 🧷️ Plans which units of a lane are superseded: below `fillPercent` or without `referenceBuilds` recorded builds nothing; otherwise a unit no build since the start of the `referenceBuilds`-th most recent build used (and nothing used within `graceMilliseconds`) for which a referenced unit of the same crate and kind exists. A unit nothing replaced is never planned. At `pressureFillPercent` the lane is near the capacity of its image: then one recorded build is evidence enough (the `min(referenceBuilds, recorded)`-th most recent counts) and every unreferenced unit is planned, replaced or not, oldest first, and the plan is marked `pressure`. Pure, deterministic and language-agnostic.
  * @see ./🧪️tests/🐍️.py */
 export function planLaneUnitsV1(state:LaneUnitsStateV1,override:Partial<typeof policy>={}):LaneUnitsPlanV1{
  const rules={...policy,...override},fillPercent=laneFillPercentV1(state.usedBytes,state.capacityBytes),builds=[...state.builds].sort((left,right)=>right-left);
  if(fillPercent<rules.fillPercent)return Object.freeze({kind:"below",fillPercent,builds:builds.length,superseded:[]});
- if(builds.length<rules.referenceBuilds)return Object.freeze({kind:"no-evidence",fillPercent,builds:builds.length,superseded:[]});
- const since=builds[rules.referenceBuilds-1]!,referenced=(unit:LaneUnitV1)=>unit.lastUsedMs>=since||state.nowMs-unit.lastUsedMs<rules.graceMilliseconds,groups=new Map<string,boolean>();
+ const pressure=fillPercent>=rules.pressureFillPercent,reference=pressure?Math.min(rules.referenceBuilds,builds.length):rules.referenceBuilds;
+ if(builds.length<Math.max(1,reference))return Object.freeze({kind:"no-evidence",fillPercent,builds:builds.length,superseded:[]});
+ const since=builds[reference-1]!,referenced=(unit:LaneUnitV1)=>unit.lastUsedMs>=since||state.nowMs-unit.lastUsedMs<rules.graceMilliseconds,groups=new Map<string,boolean>();
  const key=(unit:LaneUnitV1)=>unit.crate+"\n"+unit.kind;
  for(const unit of state.units)if(referenced(unit))groups.set(key(unit),true);
- const superseded=state.units.filter(unit=>!referenced(unit)&&groups.get(key(unit))===true).sort((left,right)=>left.lastUsedMs-right.lastUsedMs||order(left.path,right.path)).map(unit=>unit.path);
- return Object.freeze({kind:superseded.length>0?"plan":"clean",fillPercent,builds:builds.length,superseded});
+ const superseded=state.units.filter(unit=>!referenced(unit)&&(pressure||groups.get(key(unit))===true)).sort((left,right)=>left.lastUsedMs-right.lastUsedMs||order(left.path,right.path)).map(unit=>unit.path);
+ return Object.freeze({kind:superseded.length>0?"plan":"clean",fillPercent,builds:builds.length,superseded,...pressure?{pressure:true as const}:{}});
 }
 /** 📉️ What one pruning answered (schema `LaneUnitsPrune`). */
 export type LaneUnitsPruneV1=Readonly<{kind:"below"|"no-evidence"|"held"|"clean"|"planned"|"pruned";fillPercent:number;builds?:number;units?:number;kept?:number;heldUnits?:number;freedBytes?:number}>;
@@ -41,7 +42,7 @@ export function measureLaneUnitsV1(store:string,base:string):LaneUnitV1[]{
 const volumeOf=(path:string)=>{const row=statfsSync(path),size=Number(row.bsize);return {capacityBytes:Number(row.blocks)*size,usedBytes:(Number(row.blocks)-Number(row.bfree))*size};};
 /** 🪓️ Removes the superseded build units of the lane `id` of the cache root `root` before a build enters it, when the volume holding the lane is at least `laneUnits.fillPercent` full (see {@link planLaneUnitsV1}). Answers typed and never throws for a lane it cannot read: a lane a build holds (its marker, or the restart hold of a pass the host killed, or a compiler holding the build-directory lock of one of its profiles, which a build that entered no lane holds as well) is `held` and untouched, and the profiles' locks stay taken while the units go, so a build that starts meanwhile waits; every unit is removed under its own compiler lock and stays when a build touched it since it was measured; `dryRun` only reports. Progress and cancellation are served between units.
  * @see ../../🧵️lane/🏊️pool/🟦️.ts */
-export async function pruneLaneUnitsV1(root:string,id:string,options:CargoGcControlV1&Readonly<{dryRun?:boolean;nowMs?:number;volume?:(path:string)=>Readonly<{capacityBytes:number;usedBytes:number}>;lock?:IncrementalLockPortV1;report?:(kind:"laneUnitsPruned",parameters:Readonly<Record<string,string|number>>)=>void}>={}):Promise<LaneUnitsPruneV1>{
+export async function pruneLaneUnitsV1(root:string,id:string,options:CargoGcControlV1&Readonly<{dryRun?:boolean;nowMs?:number;volume?:(path:string)=>Readonly<{capacityBytes:number;usedBytes:number}>;lock?:IncrementalLockPortV1;report?:(kind:"laneUnitsPruned"|"laneUnitsReclaimed",parameters:Readonly<Record<string,string|number>>)=>void}>={}):Promise<LaneUnitsPruneV1>{
  const nowMs=options.nowMs??Date.now(),paths=lanePathsV1(root,id),lock=options.lock??tryLockSessionV1;
  let volume;try{volume=(options.volume??volumeOf)(paths.base);}catch{return Object.freeze({kind:"below",fillPercent:0});}
  const fillPercent=laneFillPercentV1(volume.usedBytes,volume.capacityBytes);
@@ -54,21 +55,24 @@ export async function pruneLaneUnitsV1(root:string,id:string,options:CargoGcCont
  }
  try{
   const builds=readLaneBuildsV1(root,id);
-  if(fillPercent<policy.fillPercent||builds.length<policy.referenceBuilds)return Object.freeze({kind:fillPercent<policy.fillPercent?"below":"no-evidence",fillPercent,builds:builds.length});
-  const measured=measureLaneUnitsV1(dirname(root),paths.base),plan=planLaneUnitsV1({nowMs,...volume,builds,units:measured}),used=new Map(measured.map(unit=>[unit.path,unit.lastUsedMs]));
+  if(fillPercent<policy.fillPercent||builds.length<(fillPercent>=policy.pressureFillPercent?1:policy.referenceBuilds))return Object.freeze({kind:fillPercent<policy.fillPercent?"below":"no-evidence",fillPercent,builds:builds.length});
+  const measured=measureLaneUnitsV1(dirname(root),paths.base),plan=planLaneUnitsV1({nowMs,...volume,builds,units:measured}),measure=options.volume??volumeOf,used=new Map(measured.map(unit=>[unit.path,unit.lastUsedMs]));
   if(plan.kind!=="plan")return Object.freeze({kind:"clean",fillPercent,builds:builds.length,units:0,kept:measured.length});
   let removed=0,held=0,freedBytes=0,done=0;const crates=new Set<string>();
+  let reached=fillPercent;
   for(const path of plan.superseded){
    options.signal?.throwIfAborted();
+   if(plan.pressure===true&&options.dryRun!==true&&reached<policy.pressureTargetPercent)break;
    const measuredBytes=await allocatedCargoBytesV1(path,units.maximumEntriesPerUnit,options),bytes=Number.isSafeInteger(measuredBytes)?measuredBytes:0;
    if(options.dryRun===true){removed++;freedBytes+=bytes;continue;}
    const taken=lock(join(path,units.lockName));
    if(taken==="held"||unitUsedMsV1(path)>(used.get(path)??0)){if(typeof taken==="object")taken.release();held++;continue;}
    try{await removeCargoGcTreeV1(path,options);removed++;freedBytes+=bytes;crates.add(dirname(path));}finally{if(typeof taken==="object")taken.release();}
+   if(plan.pressure===true){try{const now=measure(paths.base);reached=laneFillPercentV1(now.usedBytes,now.capacityBytes);}catch{}}
    await options.progress?.(++done,plan.superseded.length,"remove",path);
   }
   for(const crate of crates)try{if(readdirSync(crate).length===0)rmdirSync(crate);}catch{}
-  if(options.dryRun!==true&&removed>0)options.report?.("laneUnitsPruned",{lane:id,fillPercent,units:removed,kept:measured.length-removed,builds:policy.referenceBuilds,freedGib:(freedBytes/1073741824).toFixed(1)});
+  if(options.dryRun!==true&&removed>0)options.report?.(plan.pressure===true?"laneUnitsReclaimed":"laneUnitsPruned",{lane:id,fillPercent,units:removed,kept:measured.length-removed,builds:Math.min(policy.referenceBuilds,builds.length),freedGib:(freedBytes/1073741824).toFixed(1),...plan.pressure===true?{targetPercent:reached}:{}});
   return Object.freeze({kind:options.dryRun===true?"planned":"pruned",fillPercent,builds:builds.length,units:removed,kept:measured.length-removed,heldUnits:held,freedBytes});
  }finally{release();}
 }

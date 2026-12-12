@@ -48,13 +48,6 @@ export function schedulerTextV1(language:SchedulerLanguageV1,key:string,values:R
  return row[language].replace(/\{([A-Za-z]+)\}/gu,(match,name:string)=>name in values?String(values[name]):match);
 }
 
-/** 🚦 The capacity of a lane: the listed `sharedCompilerLanes` count, one for every lane of the serial prefix (`serialLanePrefix`, the lane of one run identity: two runs of it never overlap), unlimited (`undefined`) for any other name.
- * @see ./🧬️schema/🔣️.json serialLanePrefix */
-export function schedulerLaneLimitV1(policy:Pick<SchedulerPolicyV1,"sharedCompilerLanes"|"serialLanePrefix">,lane:string):number|undefined{
- const listed=(policy.sharedCompilerLanes as Readonly<Record<string,number>>)[lane];
- return listed??(lane.startsWith(policy.serialLanePrefix)?1:undefined);
-}
-
 /** 🌱 The empty state. */
 export const emptySchedulerStateV1=():SchedulerStateV1=>({version:1,seq:0,virtualTime:0,jobs:{},ticketJob:{},keyJob:{},groupJob:{},agents:{},finished:[]});
 const live=(job:SchedulerJobV1):[string,TicketV1][]=>Object.entries(job.tickets).filter(([,ticket])=>ticket.state==="live");
@@ -217,7 +210,7 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
   const running=Object.values(state.jobs).filter(job=>job.status==="running"),reserved=running.reduce((sum,job)=>sum+job.reserveMegabytes,0);
   if(running.length>=policy.maxConcurrent||host.shedding===true&&running.length>0)break;
   const lanes=policy.sharedCompilerLanes as Readonly<Record<string,number>>,queuedWork=Object.values(state.jobs).filter(job=>job.status==="queued"&&job.class!=="service");
-  const laneFits=(job:SchedulerJobV1):boolean=>{const limit=job.lane===undefined?undefined:schedulerLaneLimitV1(policy,job.lane);return limit===undefined||running.filter(row=>row.lane===job.lane).length<limit;};
+  const laneFits=(job:SchedulerJobV1):boolean=>job.lane===undefined||lanes[job.lane]===undefined||running.filter(row=>row.lane===job.lane).length<lanes[job.lane]!;
   const cap=Math.max(policy.maxPerAgent,Math.ceil(policy.maxConcurrent/new Set([...running.filter(row=>row.class!=="service"),...queuedWork].map(row=>row.owner)).size||policy.maxConcurrent));
   const underShare=(job:SchedulerJobV1):boolean=>{
    const work=running.filter(row=>row.owner===job.owner&&row.class!=="service"),extraPlans=job.class==="plan"&&work.filter(row=>row.class==="plan").length<policy.extraPlansPerAgent?policy.extraPlansPerAgent:0;

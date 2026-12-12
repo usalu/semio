@@ -189,7 +189,6 @@ Use Nx for the default flow. Choose Bazel when you want results shared across se
 | Operation | What it does | Example |
 |---|---|---|
 | `run` | one task and the tasks it depends on | `repo run @semio-tech/semio-tech-play:serve --tool=bazel` |
-| `serve start\|wait\|status\|list\|logs\|stop` | a long-running target (dev or serve) under repo's own supervisor with a heartbeat and a ready/failed record; one blocking call waits for the address, a launch without output fails fast, the printed address must accept a TCP connection | `repo serve start @semio-tech/semio-tech-play:serve --wait-ready` |
 | `run-many` | the same targets in many projects (`--projects`, `--exclude`, `tag:`, `name:`, `directory:`, `!` patterns) | `repo run-many --targets=test --projects=tag:rust --tool=bazel` |
 | `affected` | targets in the projects changed against `HEAD` (tracked changes plus untracked files) and their dependents | `repo affected --targets=build --base=main --head=HEAD` |
 | `exec` | a command once per project, project root as working directory, `SEMIO_PROJECT_NAME` and `SEMIO_PROJECT_ROOT` exported | `repo exec --projects=@semio-tech/repo-client -- repo tools exec bun -- test` |
@@ -1412,7 +1411,6 @@ Nimm Nx für den Standardablauf. Wähle Bazel, wenn du Ergebnisse über Auswahle
 | Operation | Was sie tut | Beispiel |
 |---|---|---|
 | `run` | eine Task und die Tasks, von denen sie abhängt | `repo run @semio-tech/semio-tech-play:serve --tool=bazel` |
-| `serve start\|wait\|status\|list\|logs\|stop` | ein langlaufendes Target (dev oder serve) unter dem eigenen Supervisor von repo mit Herzschlag und Bereit-/Fehlerdatensatz; ein blockierender Aufruf wartet auf die Adresse, ein Start ohne Ausgabe scheitert früh, die ausgegebene Adresse muss eine TCP-Verbindung annehmen | `repo serve start @semio-tech/semio-tech-play:serve --wait-ready` |
 | `run-many` | dieselben Targets in mehreren Projekten (`--projects`, `--exclude`, Muster `tag:`, `name:`, `directory:`, `!`) | `repo run-many --targets=test --projects=tag:rust --tool=bazel` |
 | `affected` | Targets in den gegenüber `HEAD` geänderten Projekten (verfolgte Änderungen plus unverfolgte Dateien) und ihren Abhängigen | `repo affected --targets=build --base=main --head=HEAD` |
 | `exec` | ein Befehl je Projekt, Projektwurzel als Arbeitsverzeichnis, `SEMIO_PROJECT_NAME` und `SEMIO_PROJECT_ROOT` gesetzt | `repo exec --projects=@semio-tech/repo-client -- repo tools exec bun -- test` |

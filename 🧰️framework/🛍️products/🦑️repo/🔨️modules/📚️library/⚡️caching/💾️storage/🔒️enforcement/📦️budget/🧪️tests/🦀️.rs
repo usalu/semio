@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 #[test]
 fn published_policy_funds_all_partitions() {
     let ledger = RepositoryBudget::read(include_str!("../🔣️policy.json"), false, &|| false).unwrap();
-    assert_eq!(ledger.partitions.len(), 8);
+    assert_eq!(ledger.partitions.len(), 9);
     assert_eq!(ledger.partitions["leases"].filesystem_bytes, 66_060_288);
     assert_eq!(ledger.partition_bytes + ledger.maximum_control_bytes + ledger.headroom_bytes, ledger.maximum_bytes);
 }

@@ -402,11 +402,10 @@ fn run_genesis_crossings(snapshot: &BitmapSnapshot, grant: &serde_json::Value) -
     let completed = loop {
         crossings += 1;
         if crossings > 5_000_000 {
-            let stage = job.stage;
-            let progress = job.progress();
+            let stall = job.stall_report();
             let work = driver.turn(|context| Ok(context.original_source_fuel_remaining())).expect("live original fixture Source");
             driver.close(&mut job);
-            panic!("the genesis solve stayed in {stage:?} at {progress:?} with {work} original work units remaining");
+            panic!("the genesis solve stayed in {stall} with {work} original work units remaining");
         }
         let settled = driver.step(&mut job, fuel, |outcome| match outcome {
             Some(JobOutcomeBorrow::Complete { .. }) => Some(true),

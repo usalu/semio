@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "fits",
+      "free": 200,
+      "hard": 100,
+      "lookahead": 50,
+      "grant": 2048,
+      "alive": true,
+      "expected": true
+    },
+    {
+      "id": "disk",
+      "free": 149,
+      "hard": 100,
+      "lookahead": 50,
+      "grant": 2048,
+      "alive": true,
+      "expected": false
+    },
+    {
+      "id": "grant",
+      "free": 200,
+      "hard": 100,
+      "lookahead": 50,
+      "grant": 2047,
+      "alive": true,
+      "expected": false
+    },
+    {
+      "id": "missing",
+      "free": 200,
+      "hard": 100,
+      "lookahead": 50,
+      "grant": 2048,
+      "alive": false,
+      "expected": false
+    }
+  ]
+}

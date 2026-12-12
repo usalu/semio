@@ -1,4 +1,6 @@
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_s_artifact_stdio_pdf_lexer::CosGrant;
+use std::mem::size_of;
 
 const ONE: CosGrant = CosGrant { work: 1, allocation_bytes: 64 * 1024, release_bytes: 64 * 1024 };
 

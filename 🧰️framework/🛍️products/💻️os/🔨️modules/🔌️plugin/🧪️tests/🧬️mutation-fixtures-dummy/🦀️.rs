@@ -421,7 +421,7 @@ impl ArtifactApp for DummyApp {
 fn dummy_fixture_caller() -> (semio_plugin_mounted_owner::MountedOwnerPolicyV1, usize) {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🧾️fixture-caller/🔣️.json")).unwrap();
     let grant = &law["native"]["grant"];
-    let original = semio_framework_value::RetainedCloneGrant { maximum_items: grant[0].as_u64().unwrap() as usize, maximum_copy_bytes: (grant[1].as_u64().unwrap() as usize).max(1 << 20), maximum_capacity_bytes: (grant[2].as_u64().unwrap() as usize).max(1 << 20), maximum_release_bytes: grant[3].as_u64().unwrap() as usize, maximum_depth: grant[4].as_u64().unwrap() as usize };
+    let original = semio_framework_value::RetainedCloneGrant { maximum_items: grant[0].as_u64().unwrap() as usize, maximum_copy_bytes: grant[1].as_u64().unwrap() as usize, maximum_capacity_bytes: (grant[2].as_u64().unwrap() as usize).max(1 << 20), maximum_release_bytes: grant[3].as_u64().unwrap() as usize, maximum_depth: grant[4].as_u64().unwrap() as usize };
     (semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: original, maintenance: original, close: original }.validate().unwrap(), law["native"]["maximumIdentityBytes"].as_u64().unwrap() as usize)
 }
 

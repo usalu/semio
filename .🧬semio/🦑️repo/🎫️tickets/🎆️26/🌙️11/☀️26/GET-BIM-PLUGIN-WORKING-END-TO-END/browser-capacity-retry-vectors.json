@@ -1,0 +1,38 @@
+[
+  {
+    "pressure": "normal",
+    "headroomMiB": 2048,
+    "reachableMiB": 2048,
+    "admit": true
+  },
+  {
+    "pressure": "normal",
+    "headroomMiB": 2047,
+    "reachableMiB": 4096,
+    "admit": false
+  },
+  {
+    "pressure": "normal",
+    "headroomMiB": 4096,
+    "reachableMiB": 2047,
+    "admit": false
+  },
+  {
+    "pressure": "warn",
+    "headroomMiB": 4096,
+    "reachableMiB": 4096,
+    "admit": false
+  },
+  {
+    "pressure": "critical",
+    "headroomMiB": 4096,
+    "reachableMiB": 4096,
+    "admit": false
+  },
+  {
+    "pressure": "normal",
+    "headroomMiB": -73,
+    "reachableMiB": 1592,
+    "admit": false
+  }
+]

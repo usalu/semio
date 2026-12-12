@@ -83,7 +83,6 @@ semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-ui-locale = { workspace = true }
-semio-ui-contract = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-din18599-checks = { workspace = true }

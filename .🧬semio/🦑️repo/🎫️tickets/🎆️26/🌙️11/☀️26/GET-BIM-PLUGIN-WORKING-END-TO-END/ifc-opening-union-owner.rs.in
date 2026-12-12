@@ -1,0 +1,139 @@
+
+/// ✂️ Incrementally computes the union of immutable host-development rectangles.
+pub struct OriginalCutUnion<'a> {
+    cuts: &'a [OpeningCut],
+    ranked: semio_os_kernel::InferenceValues<usize>,
+    phase: u8,
+    scan: usize,
+    rank: usize,
+    after: Option<usize>,
+    best: Option<usize>,
+    pending: Option<usize>,
+    left: Option<f64>,
+    right: Option<f64>,
+    high: Option<f64>,
+    covered: f64,
+    area: f64,
+    done: bool,
+    closed: bool,
+}
+
+impl<'a> OriginalCutUnion<'a> {
+    /// 🌱️ Borrows exactly the cut slice for the lifetime of the cursor.
+    pub fn new(cuts: &'a [OpeningCut]) -> Self {
+        Self { cuts, ranked: Default::default(), phase: 0, scan: 0, rank: 0, after: None, best: None, pending: None, left: None, right: None, high: None, covered: 0.0, area: 0.0, done: false, closed: false }
+    }
+
+    fn order(&self, left: usize, right: usize) -> std::cmp::Ordering {
+        self.cuts[left].z_min.partial_cmp(&self.cuts[right].z_min).expect("validated cut coordinates").then_with(|| left.cmp(&right))
+    }
+
+    /// ⏱️ Examines one cut, ranked row or funded retained transition per turn.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if self.closed { return Err(ValueError::invariant("opening cut union has retired").into()); }
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        if !self.ranked.admit_source_step(cx)? { return Ok(false); }
+        if self.done { return Ok(true); }
+        match self.phase {
+            0 => {
+                if self.scan == self.cuts.len() { if !cx.charge_work_unit() { return Ok(false); } self.phase = 1; self.scan = 0; return Ok(false); }
+                if !cx.charge_work_unit() { return Ok(false); }
+                let cut = self.cuts[self.scan];
+                if !cut.s_min.is_finite() || !cut.s_max.is_finite() || !cut.z_min.is_finite() || !cut.z_max.is_finite() || cut.s_min > cut.s_max || cut.z_min > cut.z_max {
+                    return Err(ValueError::invariant("opening cut rectangle is invalid").into());
+                }
+                self.scan += 1;
+            }
+            1 => {
+                if self.ranked.initialize_step(self.cuts.len(), cx)? { self.phase = 2; }
+            }
+            2 => {
+                if self.rank == self.cuts.len() { if !cx.charge_work_unit() { return Ok(false); } self.phase = 3; self.scan = 0; return Ok(false); }
+                if self.pending.is_some() {
+                    let ordinal = self.pending.expect("ranked donor");
+                    if self.ranked.publish_step(self.rank, &mut self.pending, cx)? {
+                        self.after = Some(ordinal); self.rank += 1; self.scan = 0; self.best = None;
+                    }
+                    return Ok(false);
+                }
+                if self.scan == self.cuts.len() {
+                    let ordinal = self.best.ok_or_else(|| ValueError::invariant("opening cut rank exhausted"))?;
+                    if !cx.charge_retained_item(std::mem::size_of::<Option<usize>>(), 0, 0)? { return Ok(false); }
+                    self.pending = Some(ordinal);
+                    return Ok(false);
+                }
+                if !cx.charge_work_unit() { return Ok(false); }
+                let ordinal = self.scan;
+                self.scan += 1;
+                if self.after.is_none_or(|after| self.order(after, ordinal) == std::cmp::Ordering::Less)
+                    && self.best.is_none_or(|best| self.order(ordinal, best) == std::cmp::Ordering::Less) {
+                    self.best = Some(ordinal);
+                }
+            }
+            3 => {
+                if self.scan == self.cuts.len() {
+                    if !cx.charge_work_unit() { return Ok(false); }
+                    let Some(next) = self.right.take() else { self.done = true; return Ok(true); };
+                    if self.left.is_none() { self.left = Some(next); self.scan = 0; return Ok(false); }
+                    self.right = Some(next); self.scan = 0; self.high = None; self.covered = 0.0; self.phase = 4;
+                    return Ok(false);
+                }
+                if !cx.charge_work_unit() { return Ok(false); }
+                let cut = self.cuts[self.scan]; self.scan += 1;
+                for candidate in [cut.s_min, cut.s_max] {
+                    if self.left.is_none_or(|left| candidate > left) && self.right.is_none_or(|right| candidate < right) { self.right = Some(candidate); }
+                }
+            }
+            4 => {
+                if self.scan == self.cuts.len() {
+                    if !cx.charge_work_unit() { return Ok(false); }
+                    let left = self.left.ok_or_else(|| ValueError::invariant("opening cut strip has no left boundary"))?;
+                    let right = self.right.ok_or_else(|| ValueError::invariant("opening cut strip has no right boundary"))?;
+                    let area = self.area + self.covered * (right - left);
+                    if !area.is_finite() { return Err(ValueError::invariant("opening cut union area is not finite").into()); }
+                    self.area = area; self.left = Some(right); self.right = None; self.scan = 0; self.phase = 3;
+                    return Ok(false);
+                }
+                if !cx.charge_work_unit() { return Ok(false); }
+                let ordinal = *self.ranked.get(self.scan).ok_or_else(|| ValueError::invariant("opening cut rank retired"))?;
+                self.scan += 1;
+                let cut = self.cuts[ordinal];
+                let left = self.left.ok_or_else(|| ValueError::invariant("opening cut strip has no left boundary"))?;
+                let right = self.right.ok_or_else(|| ValueError::invariant("opening cut strip has no right boundary"))?;
+                if cut.s_min <= left && right <= cut.s_max {
+                    let above = self.high.map_or(cut.z_min, |high| cut.z_min.max(high));
+                    if cut.z_max > above { self.covered += cut.z_max - above; }
+                    self.high = Some(self.high.map_or(cut.z_max, |high| high.max(cut.z_max)));
+                    if !self.covered.is_finite() { return Err(ValueError::invariant("opening cut coverage is not finite").into()); }
+                }
+            }
+            _ => return Err(ValueError::invariant("opening cut union phase is invalid").into()),
+        }
+        Ok(false)
+    }
+
+    /// 📐️ The union area only after every strip has completed.
+    pub fn area(&self) -> Option<f64> { if self.done && !self.closed { Some(self.area) } else { None } }
+
+    /// 📏️ The next retained ordinal-page or source-loan retirement demand.
+    pub fn retirement_demands(&self, bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.pending.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<usize>>(), depth: 1, ..Default::default() }); }
+        if self.ranked.terminal_is_empty() { Ok(Default::default()) } else { self.ranked.retirement_demands(bytes) }
+    }
+
+    /// ♻️ Returns ranked rows and the Original source loan after completion or cancellation.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if self.pending.is_some() {
+            if !self.ranked.admit_source_step(cx)? || !cx.charge_retained_item(std::mem::size_of::<Option<usize>>(), 0, 0)? { return Ok(false); }
+            self.pending = None;
+            return Ok(false);
+        }
+        if !self.ranked.terminal_is_empty() && !self.ranked.close_step(cx)? { return Ok(false); }
+        self.closed = true;
+        Ok(true)
+    }
+
+    /// 🧺️ Whether all retained pages and the source loan have retired.
+    pub fn terminal_is_empty(&self) -> bool { self.pending.is_none() && self.ranked.terminal_is_empty() }
+}

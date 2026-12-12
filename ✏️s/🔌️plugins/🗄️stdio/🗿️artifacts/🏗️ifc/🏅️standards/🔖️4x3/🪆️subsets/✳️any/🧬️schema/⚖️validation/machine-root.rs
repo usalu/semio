@@ -46,7 +46,7 @@ pub fn dependency(this: &mut RetainedMachine, mut frame: Frame) -> Result<(), Va
     this.push(frame)
 }
 pub fn prepared_query(this: &mut RetainedMachine, frame: Frame, env: &MachineEnvironment<'_>) -> Result<(), ValueError> {
-    #[cfg(test)]
+    #[cfg(feature = "testkit")]
     if let Some(Initial::Prepared(expression, bindings)) = this.initial {
         let mut frame = frame;
         if let Some(&(name, id)) = bindings.get(frame.position) {
@@ -65,7 +65,7 @@ pub fn prepared_query(this: &mut RetainedMachine, frame: Frame, env: &MachineEnv
     let _ = (frame, env);
     Err(refusal("express.runtime-query-authority"))
 }
-#[cfg(test)]
+#[cfg(feature = "testkit")]
 pub fn test_prepared_query(this: &mut RetainedMachine, expression: &'static ExpressExpression, bindings: &'static [(&'static str, u64)], env: &MachineEnvironment<'_>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
     env.identity()?;
     if bindings.len() > 32 || env.source.is_none() {

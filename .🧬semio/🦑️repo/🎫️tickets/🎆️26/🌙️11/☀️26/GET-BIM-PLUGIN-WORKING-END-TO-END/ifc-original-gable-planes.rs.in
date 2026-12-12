@@ -1,0 +1,83 @@
+
+/// 🏠️ A finite plan frame and its underside height relative to the source roof eave.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GablePlaneFrame {
+    pub outline: [[f64; 2]; 4],
+    pub slope_y: f64,
+    pub intercept: f64,
+}
+
+/// 🏡️ Two pitched underside frames with an authored offset from the storey top.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GableUnderside {
+    pub frames: [GablePlaneFrame; 2],
+    pub base_offset: f64,
+}
+
+fn rectangular_gable_underside(rect: GableRectangle) -> Option<GableUnderside> {
+    let [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = rect.points;
+    if !(x0 < x1 && y0 < y2 && y0 == y1 && x1 == x2 && y2 == y3 && x3 == x0 && rect.ridge_direction == 0.0 && rect.pitch < std::f64::consts::FRAC_PI_2 - 1e-12) { return None; }
+    let overhang = if rect.overhang.abs() < 1e-12 { 0.0 } else { rect.overhang };
+    let (left, right, bottom, top) = (x0 - overhang, x1 + overhang, y0 - overhang, y2 + overhang);
+    let ridge = bottom + (top - bottom) / 2.0;
+    let slope = rect.pitch.tan();
+    let lower = -slope * bottom;
+    let upper = slope * top;
+    if ![left, right, bottom, top, ridge, slope, lower, upper, top - bottom, right - left].iter().all(|v| v.is_finite()) || !(left < right && bottom < ridge && ridge < top && slope > 0.0) { return None; }
+    Some(GableUnderside { frames: [
+        GablePlaneFrame { outline: [[left, bottom], [right, bottom], [right, ridge], [left, ridge]], slope_y: slope, intercept: lower },
+        GablePlaneFrame { outline: [[left, ridge], [right, ridge], [right, top], [left, top]], slope_y: -slope, intercept: upper },
+    ], base_offset: rect.base_offset })
+}
+
+/// 🎟️ Computes a fixed rectangular-gable underside under the issued footprint authority.
+#[derive(Default)]
+pub struct OriginalGableUnderside {
+    rectangle: OriginalRoofRectangle,
+    outcome: Option<Option<GableUnderside>>,
+    closing: bool,
+}
+
+impl OriginalGableUnderside {
+    /// ⏱️ Advances the source one turn or publishes one bounded fixed-size outcome.
+    pub fn step(&mut self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, revision: [u8; 32], ordinal: usize, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if self.closing { return Err(semio_framework_value::ValueError::invariant("original gable underside is retiring").into()); }
+        if !self.rectangle.step(read, revision, ordinal, cx)? { return Ok(false); }
+        if self.outcome.is_some() { return Ok(true); }
+        if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableUnderside>>>(), 0, 0)? { return Ok(false); }
+        let rectangle = self.rectangle.get(read, ordinal).ok_or_else(|| semio_framework_value::ValueError::invariant("gable rectangle was not published"))?;
+        self.outcome = Some(rectangle.and_then(rectangular_gable_underside));
+        Ok(true)
+    }
+
+    /// 📖️ Reads a published supported or explicitly unsupported outcome from its issuing read.
+    pub fn get(&self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, ordinal: usize) -> Option<Option<GableUnderside>> {
+        self.rectangle.get(read, ordinal)?;
+        self.outcome
+    }
+
+    /// 📏️ Quotes the next fixed frame or source retirement.
+    pub fn retirement_demands(&self, bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.outcome.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Option<GableUnderside>>>(), depth: 1, ..Default::default() }); }
+        self.rectangle.retirement_demands(bytes)
+    }
+
+    /// ♻️ Returns the fixed frame before its issued source, including after cancellation.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if let Some(source) = self.rectangle.source {
+            if source.operation != cx.operation() || source.generation != cx.generation() || source.parent != cx.original_source_parent()?.source_identity()? {
+                return Err(semio_framework_value::ValueError::invariant("original gable underside retirement caller changed").into());
+            }
+        }
+        self.closing = true;
+        if self.outcome.is_some() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableUnderside>>>(), 0, 0)? { return Ok(false); }
+            self.outcome = None;
+            return Ok(false);
+        }
+        self.rectangle.close_step(cx)
+    }
+
+    /// 🧺️ Whether both frame and source are fully retired.
+    pub fn terminal_is_empty(&self) -> bool { self.outcome.is_none() && self.rectangle.terminal_is_empty() }
+}

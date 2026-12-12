@@ -57,6 +57,7 @@ members = [
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧱️lifter/📦️packages/🦀️rust",
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🎞️paint-codecs/📦️packages/🦀️rust",
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/📦️packages/🦀️rust",
+    "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🅰️tables/📦️packages/🦀️rust",
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/📦️packages/🦀️rust",
     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🔡️glyph-list/📦️packages/🦀️rust",

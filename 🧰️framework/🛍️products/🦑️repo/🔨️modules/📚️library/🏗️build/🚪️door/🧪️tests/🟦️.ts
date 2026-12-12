@@ -121,6 +121,24 @@ test("the front door acts on its plan: help is rendered, refusals go to the erro
  expect(log.exit.at(-1)).toBe(rules.refusedExitCode);
 });
 
+test("a light command refuses a call its parser rejects before any source snapshot is captured",async()=>{
+ const observed:(readonly string[])[]=[],errors:string[]=[],exits:number[]=[];
+ const ports={
+  snapshot:async(operation:readonly string[])=>{observed.push(operation);return 130;},
+  write:()=>{},error:(line:string)=>{errors.push(line);},exit:(code:number)=>{exits.push(code);},
+  load:async(operation:string)=>buildDoorLightLoadersV1[operation]!()
+ };
+ for(const args of [["typecheck"],["typecheck","--dry-run"],["test-file"]]){
+  expect(await runBuildDoorV1("/w",["repo",...args],{SEMIO_LANGUAGE:"en"},ports),args.join(" ")).toBe("handled");
+ }
+ expect(observed).toEqual([]);
+ expect(errors).toHaveLength(3);
+ expect(errors[0]).toContain("Expected: repo typecheck");
+ expect(exits).toEqual([rules.refusedExitCode,rules.refusedExitCode,rules.refusedExitCode]);
+ expect(await runBuildDoorV1("/w",["repo","typecheck","a.ts"],{SEMIO_LANGUAGE:"en"},ports)).toBe("handled");
+ expect(observed).toEqual([["typecheck","a.ts"]]);
+});
+
 test("snapshots run only for executable plans and cancellation precedes dispatch",async()=>{
  const observed:(readonly string[])[]=[],exits:number[]=[];
  const ports={

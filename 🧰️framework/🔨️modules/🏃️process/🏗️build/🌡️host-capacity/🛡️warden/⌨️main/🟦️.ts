@@ -1,5 +1,5 @@
-import {REPO_LIGHT_WARDEN_DOORS_V1,REPO_QUIET_WARDEN_DOORS_V1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
-/** ⌨️ The entry of the host warden (it starts in the workspace when the directory it was started from no longer exists: 2026-12-10, a successor died on `process.cwd()` and left the host unguarded): `bun 🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>] [--handover <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). The mode is `observe` with the argument, else the content of `warden/mode` (`observe` or `enforce`), else the authored `defaultMode` of the policy.
+import {REPO_LIGHT_WARDEN_DOORS_V1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
+/** ⌨️ The entry of the host warden: `bun 🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>] [--handover <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). The mode is `observe` with the argument, else the content of `warden/mode` (`observe` or `enforce`), else the authored `defaultMode` of the policy.
  * @see ../🔁️loop/🟦️.ts */
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import capacitySchema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -8,7 +8,6 @@ import {fileURLToPath} from "node:url";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 import {sayV1} from "../../../🗣️language/📣️progress/🟦️.ts";
 import {PROCESS_TEXTS_V1} from "../../../../📖️texts/🟦️.ts";
-import {HOST_WARDEN_TABLES_V1} from "../🟦️.ts";
 import {defaultHostWardenPortsV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1} from "../🔁️loop/🟦️.ts";
 
 const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
@@ -16,15 +15,14 @@ for(const name of["SIGTERM","SIGINT"] as const)process.on(name,()=>controller.ab
 process.on("SIGHUP",()=>undefined);
 const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity);
 const ports=defaultHostWardenPortsV1({hostPolicy,observe:argv.includes("--observe"),...directoryAt>=0?{directory:argv[directoryAt+1]!}:{}});
-const home=process.env.HOME??process.env.USERPROFILE??"",workspace=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
-const here=(()=>{try{return process.cwd();}catch{process.chdir(workspace);return workspace;}})();
+const home=process.env.HOME??process.env.USERPROFILE??"";
 const within=withinAt>=0?Number(argv[withinAt+1]):undefined,observe=argv.includes("--observe"),directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
 const watermark=await(async()=>{
  try{
   const{createRealDiskWatermarkV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
   const environment={...process.env,[capacitySchema.definitions.Protocol.const.directoryEnvironment]:dirname(ports.directory)};
-  return createRealDiskWatermarkV1({workspace,wardenDirectory:ports.directory,environment});
+  return createRealDiskWatermarkV1({workspace:fileURLToPath(import.meta.url).split("/🧰️framework/")[0]!,wardenDirectory:ports.directory,environment});
  }catch(error){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:String((error as Error)?.message??error).split("\n")[0]!},"warn");return undefined;}
 })();
-const result=await runHostWardenLoopV1({ports,hostPolicy,lightDoors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},signal:controller.signal,...watermark===undefined?{}:{watermark},prefixes:[here+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
+const result=await runHostWardenLoopV1({ports,hostPolicy,lightDoors:REPO_LIGHT_WARDEN_DOORS_V1,signal:controller.signal,...watermark===undefined?{}:{watermark},prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
 void result;process.exit(0);

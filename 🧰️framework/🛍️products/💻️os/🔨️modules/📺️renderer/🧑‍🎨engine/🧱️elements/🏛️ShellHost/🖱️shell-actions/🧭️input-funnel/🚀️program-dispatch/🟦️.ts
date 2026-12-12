@@ -2,13 +2,14 @@
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
 import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
+import { isTypedOperationFault } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { causalOrderKeyV1, faultRefusalDetailV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
-import { appFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { dispatchFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
@@ -81,7 +82,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       const mapped = refusalReasonForError(actionError);
       const { reason, detail, diagnostic, draftDisposition } = mailboxReason === null ? mapped : { ...mapped, reason: mailboxReason, detail: String(actionError instanceof Error ? actionError.message : actionError) };
       if (reason === "mutation-rejected") core.showMutationRejectedNotice((actionError as SemioFaultError).fault);
-      const appNotice = reason === "dispatch-failed" && actionError instanceof SemioFaultError ? appFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current) : null;
+      const appNotice = reason === "dispatch-failed" && actionError instanceof SemioFaultError ? dispatchFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current, isTypedOperationFault(actionError)) : null;
       if (appNotice !== null && inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
       const outcome = refuse(reason, appNotice === null ? detail : faultRefusalDetailV1(appNotice.code, detail), reason === "mutation-rejected" || appNotice !== null, diagnostic, draftDisposition);
       if (propagateFailure) throw actionError;
@@ -190,7 +191,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     const historyNotice = actionError instanceof SemioFaultError ? historyFaultNoticeV1(actionError.fault, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount) : null;
     const silentRefusal = actionError instanceof SemioFaultError ? historySilentRefusalOfFaultV1(actionError.fault) : null;
     const draftDisposition = actionError instanceof SemioFaultError ? historyInputDraftDispositionV1(actionError.fault) : undefined;
-    const appNotice = actionError instanceof SemioFaultError ? appFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current) : null;
+    const appNotice = actionError instanceof SemioFaultError ? dispatchFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current, isTypedOperationFault(actionError)) : null;
     if (core.isViewerReadOnlyFault(actionError)) {
       core.showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
       outcome = refuse("viewer-read-only", undefined, true, diagnostic, draftDisposition);

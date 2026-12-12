@@ -51,6 +51,13 @@ pub struct LooseWitnessFacts { pub pack_put: bool, pub idx_put: bool, pub keep_p
 /// 🧾️ Whether a pack may witness loose objects: a kept fleet pack applied here with the size of the register that this machine's consolidator has not authorised to retire.
 pub fn loose_witness(facts: &LooseWitnessFacts) -> bool { facts.pack_put && facts.idx_put && facts.keep_put && facts.pack_live && facts.idx_live && facts.pack_complete && !facts.retire_authorised }
 
+/// 🧾️ What a machine knows of one pack stem that only it holds (schema `LocalWitnessFacts`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LocalWitnessFacts { pub pack_on_disk: bool, pub idx_on_disk: bool, pub keep_on_disk: bool, pub fleet_holds: bool, pub retire_authorised: bool }
+
+/// 🧾️ Whether a pack that only this machine holds may absorb queued loose objects (never drain them): `.pack`, `.idx` and `.keep` on disk, no live entry of the stem in the fleet register, not authorised to retire.
+pub fn local_witness(facts: &LocalWitnessFacts) -> bool { facts.pack_on_disk && facts.idx_on_disk && facts.keep_on_disk && !facts.fleet_holds && !facts.retire_authorised }
+
 /// ⚖️ The verdict on one path (schema `LooseVerdict`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LooseVerdict { NotObject, Queued, Unwitnessed, Young, Drain }

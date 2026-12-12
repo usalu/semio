@@ -138,12 +138,12 @@ impl Supervision {
     pub fn attester_ready(&mut self) { self.attester_ready = true; }
 
     /// 🩺️ Publishes `origins/<origin>/sidecars.json` through the store path of the attestation every `healthPublishMilliseconds`, on a thread of its own so that a store that does not answer never blocks a round.
-    fn publish_health(&mut self, now: u64, healthy: bool, retired: bool) {
+    fn publish_health(&mut self, now: u64, healthy: bool) {
         if let Some(running) = &self.publishing { if matches!(running.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)) { return; } self.publishing = None; }
         let Some(sidecars) = &self.sidecars else { return };
         if self.health_at.is_some_and(|at| now.saturating_sub(at) < self.config.timing.health) { return; }
         self.health_at = Some(now);
-        let gate = Gate { attester_ready: self.attester_ready, admitted: true, parked: retired, store: (if healthy { "ok" } else { "stalled" }).to_owned() };
+        let gate = Gate { attester_ready: self.attester_ready, admitted: true, parked: false, store: (if healthy { "ok" } else { "stalled" }).to_owned() };
         let record = sidecars.health(&gate, now);
         if check_health(&record).is_err() { return; }
         let (store, origin, (sender, receiver)) = (self.store.clone(), self.origin.clone(), channel());
@@ -199,10 +199,10 @@ impl Supervision {
         thread::spawn(move || { let _ = sender.send(entry::maintain(&worktree, &module, Some(&store), Some(&entry_dir), &runtime, Duration::from_secs(180), &|| false)); });
     }
 
-    /// ⏱️ One round of the loop: `healthy` tells the store answers, `retired` that the origin is retired or its sync is off (only `onRetired: run` children start), `busy` that the daemon has work. Never blocks.
-    pub fn tick(&mut self, now: u64, healthy: bool, retired: bool, busy: bool, emit: &mut dyn FnMut(Value)) {
-        self.publish_health(now, healthy, retired);
-        if gate_open(self.attester_ready, self.boot_ms, now, sidecar_protocol("bootGraceMilliseconds")) { if let Some(sidecars) = &mut self.sidecars { sidecars.tick(healthy, retired); } }
+    /// ⏱️ One round of the loop: `healthy` tells the store answers and sync is on, `busy` that the daemon has work. Never blocks.
+    pub fn tick(&mut self, now: u64, healthy: bool, busy: bool, emit: &mut dyn FnMut(Value)) {
+        self.publish_health(now, healthy);
+        if gate_open(self.attester_ready, self.boot_ms, now, sidecar_protocol("bootGraceMilliseconds")) { if let Some(sidecars) = &mut self.sidecars { sidecars.tick(healthy); } }
         if let Some(hashing) = &self.hashing { if let Ok(digest) = hashing.try_recv() { self.observed = Some(digest); self.hashing = None; } }
         if now.saturating_sub(self.beat_at) >= self.config.timing.heartbeat && self.hashing.is_none() {
             self.beat_at = now;
@@ -246,7 +246,7 @@ impl Supervision {
                     Err(reason) => emit(notice("error", "supervise.seal.failed", &[("reason", reason)])),
                 }
             }
-        } else if healthy && !retired && !self.restarting && self.managed {
+        } else if healthy && !self.restarting && self.managed {
             let up = now.saturating_sub(self.boot_ms);
             if !self.sealed && up >= self.config.timing.seal_after || self.sealed && !self.published && up >= self.config.timing.publish_after { self.seal(now); }
         }

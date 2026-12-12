@@ -1,0 +1,32 @@
+# Process Development Speed
+
+The longest delay was getting a trustworthy current component build admitted. Source capture retried during shared edits, descriptor freshness initially rejected the relocated compiler cache, and the WASI path guard found five overlong intermediates. Each failure arrived after the preceding gate had run. A December 5 native run and Chrome on the retained guest could establish functional evidence while current publication was still pending.
+
+## Priorities
+
+| Priority | Change | Where to start | Evidence that it helps |
+| --- | --- | --- | --- |
+| 1 | Carry one stable source identity through dev and acceptance | Extend the existing source cut workflow to retain the selected source closure, lockfiles, generated descriptors, and build profile before any compiler lease. Reopen that cut after a failure using the same dependency receipts. | A concurrent unrelated edit leaves the selected cut reusable. A selected edit changes its identity. An interrupted launch resumes at the first missing receipt. |
+| 2 | Expose a single resumable Process3D acceptance target | Compose the existing native tests, schema and TypeScript checks, component publication, and Chrome scenarios. Bind the Editor app, its four machine contributors, and their descriptors to the activation identity. Use the same Playwright driver for the focused and wider suites. | A stale or incomplete activation fails before Chrome starts. A failed scenario reruns alone. The receipt gives exact source, component, scenario and browser identities the next agent can reproduce. |
+| 3 | Measure warm reuse at each layer | Record source and descriptor reuse, Cargo fresh units, restored units, and component-stage cache hits separately. Run twice on an identical cut, then make one selected edit and compare the affected units. Use the component pass and phase ledger that already collect these observations. | The second run explains every unit and stage cache miss. An edit recompiles only its dependents. Relocating machine state preserves portable artifact addresses and valid reuse. |
+| 4 | Set concurrency from measured workload and live capacity | Start with the one-slot mobile-memory policy and measured unit costs. Design a jobserver that reserves tokens at startup and releases them to Cargo as certified memory becomes available. Maintain a distinct exclusive reservation for expensive final links. Use the same admission protocol for local and fleet slots. | On an identical cut, additional slots shorten the dependency critical path without increasing pressure, cancelling other jobs, or delaying the final link. Without fleet, the same gate finishes locally. |
+| 5 | Make running state actionable | Report source admission, Cargo slot count, active compiler, cache coverage, final linking, component staging, and Chrome separately. Distinguish a pause in parallel admissions from an entirely stopped build, including when the soft limit rounds to zero. Persist grant, cut, and gate identities for recovery. | An observed one-slot build that keeps compiling reports forward progress. A blocked link gives the measured deficit and grant owner. Restart recovery finds the last committed gate. |
+| 6 | Keep focused entry points small and portable | Keep large Rust fixtures in independent test targets. Run path and native capability validation before compiling, using the same repository-owned interfaces on macOS, Linux, Windows and devcontainers. Use platform workers for actual execution. | One failing law can be reproduced without rebuilding unrelated fixtures. The 256-character path constraint and relocation contract are checked before admission. Platform coverage is reported from measured runs. |
+
+## Baselines
+
+- The descriptor prerequisite rebuilt through the supported dev path and was fresh on the next launch. Earlier retained-descriptor measurements recorded 2,835.6, 199.1, and 16.3 seconds across successive improvements. [Descriptor cache work](describe-emitter-cache-2026-12-06.md)
+- The current single-slot WASI run had 355 compiler completions at its eight-minute sample. The sampled Cargo jobserver started with one local slot and no fleet slot. Its frozen flag applied to extra admission while one unit continued to compile. An in-place memory reservation could grow, while Cargo's slot count was fixed for that invocation.
+- Before guest publication, Playwright on the installed Chrome already established strict role-switch, cancellation and Viewer archive behavior against a retained component. The earlier complete native run established 525 successful cases. Gate reports must retain both identities so the two kinds of evidence can be compared accurately. [Runtime and publication evidence](runtime-publication-audit-2026-12-06.md)
+
+## Agent Entry Points
+
+Document separate entry points for host inspection, focused tests and graph builds. A log tail launched through the general task executor requested a 6.5 GiB graph-plan grant. The direct capacity wrapper read the same file with a 64 MiB reservation after I cancelled that inspection. The Playwright witness uses the light tools lane. File reads, status probes and run receipt inspection should be immediate even when the graph builder or linker owns most of the admission budget.
+
+## Extension Build Reuse
+
+The normal Process3D target resolves and prepares the five-component startup closure one component at a time. An earlier sealed comparison found 827 of 829 compiler units shared between each material extension and Robotic under full unit metadata and normalized dependency identities. Measure real cache restores for the first extension and every sibling in the same cut. Preserve one common compiler cache for the shared inputs and build each final component against its own exact receipt. This can save a repeated compile while keeping the five identities independently verifiable. [Compiler graph overlap](wasi-component-cache-overlap.md)
+
+## Publication Ownership
+
+Validate the planned publication destinations before the compiler starts. The retained preview had five browser module folders and four installed extension folders without the markers the current publisher requires. A narrow, reversible move cleared those paths before the final link. Report the exact conflicting destination, the owning receipt if one exists, and whether a consumer has it open. Keep the final ownership check at publication to guard concurrent changes. [Recovery record](retained-browser-cache-move.md)

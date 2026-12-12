@@ -114,7 +114,7 @@ pub fn built_surface_scene<T: semio_ui_scene::SceneDoc>(node: &semio_ui_contract
     let semio_ui_contract::Component::Surface(props) = &node.component else { return Err("built-surface-component") };
     let mut scene: T = semio_ui_scene::decode(props).map_err(|_| "built-surface-decode")?;
     for child in node.children.iter() {
-        scene.merge_lane(child.key.as_str(), built_carrier_text(child));
+        scene.merge_carrier(child.key.as_str(), &built_carrier_text(child));
     }
     Ok(scene)
 }
@@ -178,7 +178,7 @@ pub fn decode_fixture_scene_with_lanes<T: semio_ui_scene::SceneDoc>(projection: 
     let mut scene = decode_fixture_scene::<T>(projection)?;
     for child in fixture_scene_node::<T>(&tree).ok_or("fixture-scene-schema")?["children"].as_array().ok_or("fixture-scene-children")? {
         let key = child["key"].as_str().ok_or("fixture-scene-lane-key")?;
-        scene.merge_lane(key, fixture_carrier_text(child));
+        scene.merge_carrier(key, &fixture_carrier_text(child));
     }
     Ok(scene)
 }

@@ -8,6 +8,7 @@ import gitignoreOracle from "ignore";
 import {consumerListV1} from "../../🟦️.ts";
 import {openWatchSetV1,planWatchRootsV1,watchLayoutAcceptsV1,watchLayoutV1,type WatchLayoutV1,type WatchEntryV1,type WatchPlanV1} from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import {requireTestToolV1} from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const cases=fixture.plans as unknown as {name:string;layout:WatchLayoutV1;entries:WatchEntryV1[];plan:WatchPlanV1}[];
 const sleep=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
@@ -19,7 +20,7 @@ const tree=(directories:readonly string[]):string=>{const root=mkdtempSync(join(
 describe("the plan",()=>{
  test("matches the language-agnostic fixture",()=>{for(const row of cases)expect(planWatchRootsV1(row.entries,row.layout),row.name).toEqual(row.plan);});
  test("matches the independent python oracle",()=>{
-  const run=spawnSync("python3",[join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
+  const run=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
   expect(run.stderr).toBe("");
   expect(run.stdout.trim()).toBe(`ok ${cases.length}`);
  });

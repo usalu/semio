@@ -1,0 +1,254 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "L0 choose German with the Settings language control",
+  "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Settings\")||h.find(\"Settings\");h.ok(tab,'missing Settings tab');tab.click()}const control=await h.until(language,20000,'language settings');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(German|Deutsch)$/.test(o.textContent.trim())),10000,'language option');option.click();await h.wait(1500);return h.nm(option)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "T0 tree helpers are installed, the Artifact panel is open and the existing steps are recorded",
+  "js": "(async()=>{const h=window.__h;window.__L={\"stock\": \"Rohteil\", \"cut\": \"Schnitt\", \"drill\": \"Bohrung\", \"attach\": \"Anbau\", \"artifact\": \"Artefakt\", \"attachHere\": \"Hier anbauen\", \"disable\": \"Deaktivieren\", \"delete\": \"Schritt l\\u00f6schen\", \"component\": \"Bauteil\"};window.__t={\nrows(){return [...document.querySelectorAll('[role=treeitem]')]},\nlvl(r){return Number(r.getAttribute('aria-level'))},\nlabel(r){const l=r.querySelector('[data-slot=tree-label]');return window.__h.nm(l||r)},\nnamed(r,word){const t=this.label(r);return t===word||t.startsWith(word+' ')},\nstock(){return this.rows().find(r=>this.label(r)===window.__L.stock)},\nkids(r){const rs=this.rows(),i=rs.indexOf(r),L=this.lvl(r),out=[];for(let j=i+1;j<rs.length&&this.lvl(rs[j])>L;j++)if(this.lvl(rs[j])===L+1)out.push(rs[j]);return out},\nfresh(word,parent){const b=window.__base||{},seen={},f=new Set();for(const r of this.rows()){const t=this.label(r);seen[t]=(seen[t]||0)+1;if(seen[t]>(b[t]||0))f.add(r)}const pool=parent?this.kids(parent):this.rows();return pool.find(r=>f.has(r)&&this.named(r,word))},\ncut(){return this.fresh(window.__L.cut,this.stock())},\npieces(){return this.kids(this.cut())},\nmenu(){return [...document.querySelectorAll('[role=menuitem]')]},\nitem(name){return this.menu().find(e=>e.innerText.trim()===name)},\nmove(el){const r=el.getBoundingClientRect(),x=Math.round(r.x+Math.min(40,r.width/2)),y=Math.round(r.y+r.height/2);return JSON.stringify([{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',x,y,duration:300}]}])},\nhovered(){return this.rows().filter(r=>r.matches(':hover')).map(r=>this.label(r))},\nviewportHover(){const host=document.querySelector('.semio-world-3d-host');if(!host)return null;const paint=host.getAttribute('data-hover-paint-id');if(paint)return paint;const sel=host.dataset.selectionJson?JSON.parse(host.dataset.selectionJson):{};return sel.hoverTarget??null},\ndim(r){return Number(getComputedStyle(r).opacity)<1},\nselected(r){return r.getAttribute('aria-selected')==='true'}\n};await h.panel(window.__L.artifact);const b={};for(const r of window.__t.rows()){const t=window.__t.label(r);b[t]=(b[t]||0)+1}window.__base=b;return h.json({labels:window.__L,rows:Object.keys(b)})})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "T1 the tree shows the Stock row",
+  "js": "(async()=>{const h=window.__h;const s=await h.until(()=>window.__t.stock(),30000,'Stock row');return h.json({stock:window.__t.label(s),steps:window.__t.kids(s).length})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T2 right-click the Stock row",
+  "js": "(async()=>{const h=window.__h;return 'open piece menu'})()",
+  "settleMs": 600,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.stock(),15000,\"Stock row\");return h.ptr(r)})()",
+  "button": 2
+ },
+ {
+  "name": "T3 the piece menu offers Cut, Drill and Attach",
+  "js": "(async()=>{const h=window.__h;const m=await h.until(()=>{const n=window.__t.menu().map(e=>e.innerText.trim());return n.length?n:null},8000,'piece menu');for(const w of [window.__L.cut,window.__L.drill,window.__L.attach])h.ok(m.includes(w),'piece menu lacks '+w+' in '+h.json(m));return h.json(m)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T4 choose Cut from the piece menu",
+  "js": "(async()=>{const h=window.__h;return 'cut'})()",
+  "settleMs": 800,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.item(window.__L.cut),15000,\"Cut menu item\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T5 a Cut step row appears under Stock with two piece rows",
+  "js": "(async()=>{const h=window.__h;const c=await h.until(()=>window.__t.cut(),20000,'new Cut step row');const p=window.__t.kids(c);h.ok(p.length===2,'Cut produced '+p.length+' piece rows');return h.json({step:window.__t.label(c),pieces:p.map(e=>window.__t.label(e))})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T6 hover piece 1 with a trusted pointer move",
+  "js": "(async()=>{const h=window.__h;return 'hover piece 1'})()",
+  "settleMs": 800,
+  "input": "(async()=>window.__t.move(await window.__h.until(()=>window.__t.pieces()[0],15000,'piece 1')))()"
+ },
+ {
+  "name": "T7 piece 1 is highlighted in the tree and in the viewport",
+  "js": "(async()=>{const h=window.__h;const p=window.__t.pieces()[0];h.ok(p.matches(':hover'),'piece 1 row is not hovered: '+h.json(window.__t.hovered()));const v=window.__t.viewportHover();h.ok(v!==null,'viewport highlight missing');window.__v1=v;return h.json({row:window.__t.label(p),viewport:v})})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "T8 hover piece 2 with a trusted pointer move",
+  "js": "(async()=>{const h=window.__h;return 'hover piece 2'})()",
+  "settleMs": 800,
+  "input": "(async()=>window.__t.move(await window.__h.until(()=>window.__t.pieces()[1],15000,'piece 2')))()"
+ },
+ {
+  "name": "T9 the highlight moves from piece 1 to piece 2",
+  "js": "(async()=>{const h=window.__h;const [a,b]=window.__t.pieces();h.ok(b.matches(':hover')&&!a.matches(':hover'),'piece 2 row is not the only hovered row');const v=window.__t.viewportHover();h.ok(v!==null&&h.json(v)!==h.json(window.__v1),'viewport highlight did not move to piece 2');return h.json({viewport:v})})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "T10 right-click piece 2",
+  "js": "(async()=>{const h=window.__h;return 'open piece 2 menu'})()",
+  "settleMs": 600,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.pieces()[1],15000,\"piece 2 row\");return h.ptr(r)})()",
+  "button": 2
+ },
+ {
+  "name": "T11 the menu of piece 2 offers Drill",
+  "js": "(async()=>{const h=window.__h;const m=await h.until(()=>{const n=window.__t.menu().map(e=>e.innerText.trim());return n.includes(window.__L.drill)?n:null},8000,'Drill in piece menu');return h.json(m)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T12 choose Drill",
+  "js": "(async()=>{const h=window.__h;return 'drill'})()",
+  "settleMs": 800,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.item(window.__L.drill),15000,\"Drill menu item\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T13 a Drill step row appears under piece 2 and yields a piece",
+  "js": "(async()=>{const h=window.__h;const d=await h.until(()=>window.__t.fresh(window.__L.drill,window.__t.pieces()[1]),20000,'new Drill step under piece 2');const out=window.__t.kids(d);h.ok(out.length>=1,'Drill produced no piece');return h.json({step:window.__t.label(d),pieces:out.length})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T14 left-click piece 1 to select it",
+  "js": "(async()=>{const h=window.__h;return 'select piece 1'})()",
+  "settleMs": 500,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.pieces()[0],15000,\"piece 1 row\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T15 piece 1 is the only selected piece",
+  "js": "(async()=>{const h=window.__h;const [a,b]=window.__t.pieces();h.ok(window.__t.selected(a),'piece 1 is not selected');h.ok(!window.__t.selected(b),'piece 2 is still selected');return 'selected piece 1'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T16 right-click piece 1",
+  "js": "(async()=>{const h=window.__h;return 'open piece 1 menu'})()",
+  "settleMs": 600,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.pieces()[0],15000,\"piece 1 row\");return h.ptr(r)})()",
+  "button": 2
+ },
+ {
+  "name": "T17 choose Attach here",
+  "js": "(async()=>{const h=window.__h;return 'attach'})()",
+  "settleMs": 800,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.item(window.__L.attachHere),15000,\"Attach here menu item\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T18 an Attach step row appears under piece 1 with an attachment row and a piece row",
+  "js": "(async()=>{const h=window.__h;const a=await h.until(()=>window.__t.fresh(window.__L.attach,window.__t.pieces()[0]),20000,'new Attach step under piece 1');const k=window.__t.kids(a);h.ok(k.length>=2,'Attach needs an attachment and a piece row, found '+k.length);return h.json({step:window.__t.label(a),children:k.map(e=>window.__t.label(e))})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T19 right-click the Cut step row",
+  "js": "(async()=>{const h=window.__h;return 'open step menu'})()",
+  "settleMs": 600,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.cut(),15000,\"Cut step row\");return h.ptr(r)})()",
+  "button": 2
+ },
+ {
+  "name": "T20 the step menu offers Disable",
+  "js": "(async()=>{const h=window.__h;const m=await h.until(()=>{const n=window.__t.menu().map(e=>e.innerText.trim());return n.includes(window.__L.disable)?n:null},8000,'Disable in step menu');return h.json(m)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T21 choose Disable",
+  "js": "(async()=>{const h=window.__h;return 'disable'})()",
+  "settleMs": 800,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.item(window.__L.disable),15000,\"Disable menu item\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T22 the disabled Cut step is dimmed and passes one piece through",
+  "js": "(async()=>{const h=window.__h;const c=window.__t.cut();h.ok(window.__t.dim(c),'disabled Cut step is not dimmed');h.ok(window.__t.kids(c).length===1,'disabled Cut should pass one piece, found '+window.__t.kids(c).length);return 'dimmed'})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "T23 right-click the Cut step row again",
+  "js": "(async()=>{const h=window.__h;return 'open step menu'})()",
+  "settleMs": 600,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.cut(),15000,\"Cut step row\");return h.ptr(r)})()",
+  "button": 2
+ },
+ {
+  "name": "T24 the step menu offers Delete Step",
+  "js": "(async()=>{const h=window.__h;const m=await h.until(()=>{const n=window.__t.menu().map(e=>e.innerText.trim());return n.includes(window.__L.delete)?n:null},8000,'Delete Step in step menu');return h.json(m)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T25 choose Delete Step",
+  "js": "(async()=>{const h=window.__h;return 'delete step'})()",
+  "settleMs": 1000,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.item(window.__L.delete),15000,\"Delete Step menu item\");return h.ptr(r)})()"
+ },
+ {
+  "name": "T26 deleting the Cut step rebinds Attach to Stock and removes the Drill subtree",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!window.__t.cut(),20000,'Cut removed');const s=window.__t.stock();h.ok(window.__t.fresh(window.__L.attach,s),'Attach was not rebound to Stock');h.ok(!window.__t.fresh(window.__L.drill),'Drill subtree survived the delete');return 'rebound'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "K1 click the Stock row to focus the tree",
+  "js": "(async()=>{const h=window.__h;return 'focus stock'})()",
+  "settleMs": 400,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.stock(),15000,\"Stock row\");return h.ptr(r)})()"
+ },
+ {
+  "name": "K2 ArrowDown moves focus to the row below Stock",
+  "js": "(async()=>{const h=window.__h;return 'arrow down'})()",
+  "settleMs": 300,
+  "keys": [
+   "ArrowDown"
+  ]
+ },
+ {
+  "name": "K3 focus is on the row below Stock",
+  "js": "(async()=>{const h=window.__h;const rs=window.__t.rows(),a=document.activeElement,i=rs.indexOf(window.__t.stock());h.ok(a===rs[i+1],'focus is on '+(a&&window.__t.label(a))+' not the next row');return h.json({focus:window.__t.label(a)})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "K4 click the Attach row to focus it",
+  "js": "(async()=>{const h=window.__h;return 'focus attach'})()",
+  "settleMs": 400,
+  "pointer": "(async()=>{const h=window.__h,t=window.__t;const r=await h.until(()=>t.fresh(window.__L.attach,t.stock()),15000,\"Attach row\");return h.ptr(r)})()"
+ },
+ {
+  "name": "K5 ArrowRight expands the focused step row",
+  "js": "(async()=>{const h=window.__h;return 'expand'})()",
+  "settleMs": 500,
+  "keys": [
+   "ArrowRight"
+  ]
+ },
+ {
+  "name": "K6 the Attach row is expanded and keeps focus",
+  "js": "(async()=>{const h=window.__h;const a=window.__t.fresh(window.__L.attach,window.__t.stock());h.ok(a===document.activeElement,'Attach row lost focus');h.ok(a.getAttribute('aria-expanded')==='true','Attach row is not expanded');return 'expanded'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "K7 ArrowLeft collapses the focused step row",
+  "js": "(async()=>{const h=window.__h;return 'collapse'})()",
+  "settleMs": 500,
+  "keys": [
+   "ArrowLeft"
+  ]
+ },
+ {
+  "name": "K8 the Attach row is collapsed and keeps focus",
+  "js": "(async()=>{const h=window.__h;const a=window.__t.fresh(window.__L.attach,window.__t.stock());h.ok(a===document.activeElement,'Attach row lost focus');h.ok(a.getAttribute('aria-expanded')==='false','Attach row is not collapsed');return 'collapsed'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "K9 Shift+F10 opens the context menu of the focused row",
+  "js": "(async()=>{const h=window.__h;return 'shift f10'})()",
+  "settleMs": 600,
+  "keys": [
+   "Shift+F10"
+  ]
+ },
+ {
+  "name": "K10 the keyboard menu offers Disable",
+  "js": "(async()=>{const h=window.__h;const m=await h.until(()=>{const n=window.__t.menu().map(e=>e.innerText.trim());return n.includes(window.__L.disable)?n:null},8000,'keyboard step menu');return h.json(m)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "K11 Escape closes the menu and keeps focus on the row",
+  "js": "(async()=>{const h=window.__h;return 'escape'})()",
+  "settleMs": 500,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "K12 the menu is closed and the Attach row has focus",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!window.__t.menu().length,8000,'menu closed');const a=window.__t.fresh(window.__L.attach,window.__t.stock());h.ok(a===document.activeElement,'focus did not return to the Attach row');return 'closed'})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ }
+]

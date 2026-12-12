@@ -58,19 +58,3 @@ reservation `🧪️tests/🦀️.rs`; record `🌳️source/🔣️key-query.js
 | record, record/schema | earlier `repo cargo` exit 2 without output, cause unknown; NOT yet verified |
 
 Verification blockers: `repo cargo` refused (disk gate, then untrusted tool registry until the next install); plain system cargo is killed (exit 143) by the memory warden. A `repo capacity run --memory=3072 -- cargo test` run of decode, record, record/schema (script and logs in `🗑️generated/no/`) was queued at 21:45; after 30 min its executor (pid 7462) had no child process and the log was unchanged. Still to do: confirm these three and the fixture fix, then confirm everything with `repo cargo` after the install.
-
-## Final (2026-12-09, install fc577cbda8c4)
-
-All through `repo cargo --store=shared --configuration=prototype -- test --manifest-path <crate>`, one at a time, exit 0 each:
-
-| Crate | Result |
-|---|---|
-| reservation | pass (2 tests), includes the `receive_retirement` accounting-fix law |
-| tree-engine (bulk) | pass |
-| default | pass |
-| shared-slots (shared-engine) | pass |
-| construction (decode lib) | pass; the stale continuation fixture context was updated to the library's current refusal text |
-| record | pass |
-| record/schema | pass |
-
-The earlier exit 2 runs of record and record/schema were the repo tool and capacity scheduler stalling, not test failures. Superseded earlier notes about pending re-verification no longer apply.

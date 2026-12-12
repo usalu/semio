@@ -1,9 +1,9 @@
-//! 🔌️ ISO 16757 connection ports: the ports of the geometry object of the selected product with medium, type, position and facing direction (ISO 16757-2); the editor updates a port by its position and direction components, every port has a table twin and a sentence for the screen reader.
+//! 🔌️ ISO 16757 connection ports: the ports of the geometry object of the selected product with medium, type, position and facing direction (ISO 16757-2); the editor moves a port by its three position coordinates, every port has a table twin and a sentence for the screen reader.
 
 use super::super::projection::{self, PortRow};
 use super::super::{Context, DOMAIN, PORTS};
 use semio_plugin::{tree_group, ui_node_list, BuiltNode, UiAssemblyResult};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, picked_ids, Panel};
 use semio_s_plugin_norm_app_surface::chrome;
 use semio_ui_locale::Locale;
 
@@ -19,10 +19,6 @@ fn sentence(object: &str, rows: &[PortRow], locale: Locale) -> String {
     format!("{object}: {} {}. {list}.", rows.len(), chrome("connection ports", "Anschlüsse", locale))
 }
 
-fn direction_path(object: &str, port: &str, index: usize) -> String {
-    format!("geometry.objects.{object}.ports[id={port}].direction[{index}]")
-}
-
 fn port_group(port: &PortRow, context: &Context<'_, '_>, ns: &str) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
     let id = format!("{ns}.port.{}", port.id);
@@ -31,7 +27,6 @@ fn port_group(port: &PortRow, context: &Context<'_, '_>, ns: &str) -> UiAssembly
     if context.surface.editable() && projection::selector_safe(&port.id) && projection::selector_safe(&port.object) {
         for (index, axis) in ["x", "y", "z"].into_iter().enumerate() {
             children.push(number_input_row(context.surface.controller(), &format!("{id}.{axis}"), &format!("{} {axis} [m]", chrome("Position", "Position", locale)), port.position[index], &format!("geometry.objects.{}.ports[id={}].position[{index}]", port.object, port.id))?);
-            children.push(number_input_row(context.surface.controller(), &format!("{id}.direction.{axis}"), &format!("{} {axis}", chrome("Direction", "Richtung", locale)), port.direction[index], &direction_path(&port.object, &port.id, index))?);
         }
     } else {
         children.push(info_row(&format!("{id}.position"), &format!("{} [m]", chrome("Position", "Position", locale)), Some(point(port.position, locale)))?);
@@ -43,7 +38,7 @@ fn port_group(port: &PortRow, context: &Context<'_, '_>, ns: &str) -> UiAssembly
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = context.surface.body_key(PORTS);
     let locale = context.locale;
-    let focus = projection::focus_from_picks(context.document, context.picked);
+    let focus = projection::focus(context.document, &picked_ids(context.picked));
     let geometry = focus.product.as_deref().and_then(|product| projection::geometry_of(context.document, product)).unwrap_or_default();
     let rows = projection::port_rows(context.document, &geometry);
     let text = if geometry.is_empty() { chrome("The selected product has no geometry object.", "Das gewählte Produkt hat kein Geometrieobjekt.", locale) } else { sentence(&geometry, &rows, locale) };

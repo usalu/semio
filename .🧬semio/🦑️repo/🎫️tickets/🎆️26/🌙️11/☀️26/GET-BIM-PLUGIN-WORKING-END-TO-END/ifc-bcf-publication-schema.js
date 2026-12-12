@@ -1,0 +1,3 @@
+const Ajv2020=require("ajv/dist/2020"),fs=require("node:fs"),path=require("node:path"),dir=import.meta.dir,read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),"utf8"));
+const schema=read("ifc-bcf-publication-contract.schema.json"),contract=read("ifc-bcf-publication-contract.json"),validate=new Ajv2020({strict:true}).compile(schema);
+if(!validate(contract))throw Error(JSON.stringify(validate.errors));for(const changed of [{...contract,publication:"partial"},{...contract,phases:[...contract.phases].reverse()},{...contract,unknown:true}])if(validate(changed))throw Error("invalid publication contract accepted");console.log("Ajv publication contract and three invalid variants passed");

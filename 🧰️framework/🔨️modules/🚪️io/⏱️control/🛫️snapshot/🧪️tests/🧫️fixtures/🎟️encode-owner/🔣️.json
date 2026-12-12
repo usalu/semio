@@ -48,8 +48,8 @@
         {
           "nativeWordBytes": 8,
           "headerBytes": 24,
-          "intermediateRetirementBytes": 720,
-          "aggregateBytes": 747
+          "intermediateRetirementBytes": 24,
+          "aggregateBytes": 51
         }
       ]
     },
@@ -63,8 +63,8 @@
         {
           "nativeWordBytes": 8,
           "headerBytes": 24,
-          "intermediateRetirementBytes": 808,
-          "aggregateBytes": 859
+          "intermediateRetirementBytes": 24,
+          "aggregateBytes": 75
         }
       ]
     }

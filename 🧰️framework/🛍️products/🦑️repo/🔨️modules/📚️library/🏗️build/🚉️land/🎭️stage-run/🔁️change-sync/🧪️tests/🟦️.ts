@@ -9,9 +9,10 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {stageChangeActionV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,STAGE_SYNC_POLICY_V1,type StageSyncJournalV1} from "../🟦️.ts";
 import fixture from "./🔣️change-decisions.json" with {type:"json"};
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️change-decision.py");
-const python=(...args:string[])=>JSON.parse(spawnSync("python3",["-I",oracle,...args],{encoding:"utf8",maxBuffer:1<<26}).stdout);
+const python=(...args:string[])=>JSON.parse(spawnSync(requireTestToolV1("python"),["-I",oracle,...args],{encoding:"utf8",maxBuffer:1<<26}).stdout);
 const put=(root:string,path:string,text:string)=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);};
 const scratch=(body:(directory:string)=>Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"stage-sync-"));try{await body(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const fail=()=>new Error("cancelled");

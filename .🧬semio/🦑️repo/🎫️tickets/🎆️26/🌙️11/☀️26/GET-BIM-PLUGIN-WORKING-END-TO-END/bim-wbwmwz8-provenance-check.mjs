@@ -1,0 +1,12 @@
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { provenanceInputsV1, verifyBimCompilerArtifactV1, verifySourceDigestsV1 } from './bim-acceptance-runner.mjs';
+const file = '.cache/b/r/m/components/runs/wbwmwz8/r/provenance/cargo-unit-provenance-release-87830402fd9b6c45048e75db60a7307f.json';
+const source = '/Users/ueli/.lv/o/3f08/c/5f47d07cc8c2';
+const prefix = '✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/';
+const pins = new Map([[prefix+'🦀️.rs','99575249c8063c1326003b3b7fa7065c4674631d2870fce1d8d4f0aadb330844'],[prefix+'🌿️gbxml/🦀️.rs','e97cb526ac45b15c885c110146dda09630cc942f5026a6c2e5df512f3496bb80']]);
+const bytes = await readFile(file), receipt = JSON.parse(bytes);
+verifyBimCompilerArtifactV1(receipt, '97e3a50642a38ee5c3c4f60660eccf80dc07dc22778ba5ea13ce536bcd914ac9');
+const inputs=provenanceInputsV1(receipt,source,[...pins.keys()]);
+await verifySourceDigestsV1(source,inputs,pins);
+console.log(JSON.stringify({file,sha256:createHash('sha256').update(bytes).digest('hex'),cwd:receipt.cwd,status:receipt.status,pins:[...pins.values()]}));

@@ -159,26 +159,3 @@ fn a_head_that_points_into_the_middle_of_a_line_seals_the_segment_at_its_last_ne
     assert_eq!(next.segment, first.segment + 1);
     assert_eq!(fs::read(&segment).unwrap().len() as u64, complete);
 }
-
-#[test]
-fn a_kept_corrupt_line_is_skipped_and_the_event_glued_behind_its_torn_head_is_still_read() {
-    let root = scratch("kept");
-    let first = append_events(&root, "alpha", &[put("alpha", 1_788_000_000_000, 0, "a")], &mut |_| {}, &never).unwrap();
-    let segment = store::store_paths(&root).origins.join("alpha").join("segments").join(store::segment_name(first.segment));
-    let mut data = fs::read(&segment).unwrap();
-    let glued = String::from_utf8(data.clone()).unwrap().lines().next().unwrap().replace("\"path\":\"a\"", "\"path\":\"b\"");
-    let bad = format!("{{\"ve{glued}\n");
-    let start = data.len() as u64;
-    data.extend_from_slice(bad.as_bytes());
-    fs::write(&segment, &data).unwrap();
-    let head = Head { segment: first.segment, bytes: data.len() as u64, events: 3, hlc: first.hlc.clone() };
-    assert!(matches!(read::read_event_spans(&root, "alpha", None, None, Some(head.clone()), None, &never), Err(super::Error::Corrupt { .. })));
-    assert_eq!(read::salvage_corrupt_line(bad.trim_end()).len(), 1);
-    read::keep_corrupt_line(bad.trim_end().as_bytes());
-    let all = read::read_event_spans(&root, "alpha", None, None, Some(head.clone()), None, &never).unwrap();
-    assert_eq!(all.events.len(), 2);
-    assert_eq!(all.ends.last().unwrap().bytes, data.len() as u64);
-    let limited = read::read_event_spans(&root, "alpha", None, None, Some(head), Some(2), &never).unwrap();
-    assert_eq!((limited.events.len(), limited.cursor.bytes), (2, data.len() as u64));
-    assert_eq!(all.ends[0].bytes, start);
-}

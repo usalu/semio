@@ -148,16 +148,6 @@ pub fn is_signature_body(editor: bool, body: &str) -> bool {
 //#region 🪢️Mounts
 #[path = "."]
 pub mod windows {
-    use super::{Cx, ZoneDocument};
-
-    fn room_name(cx: &Cx<'_>, zone: &ZoneDocument) -> String {
-        if zone.id == "zone-office" && zone.name == "Open office" {
-            cx.say("Open office", "Großraumbüro")
-        } else {
-            zone.name.clone()
-        }
-    }
-
     #[path = "🪟️windows/🌡️comfort-chart/🦀️.rs"]
     pub mod comfort_chart;
     #[path = "🪟️windows/🏠️room-table/🦀️.rs"]

@@ -1,0 +1,21 @@
+
+/// 🎞️ One playback step as the results panel's `forward` transport sends it: a `phaseStep` field of the tagged results window.
+pub fn step_command(delta: f64) -> Fem2dCommand {
+    Fem2dCommand::SetResultAnimation(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::SetResultAnimation { phase: None, playing: None, speed: None, loop_mode: None, waveform: None, field: Some("phaseStep".into()), value: Some(delta.to_string()), window_id: Some("results-left".into()) })
+}
+
+/// 🎞️ The playback step pipeline, printed per phase; run with `--nocapture` and `SEMIO_COMMAND_COST_TRACE=1`.
+#[semio_framework_async_macros::async_test]
+async fn playback_step_profile_2d() {
+    let kind = semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results::WINDOW_KIND_ID;
+    let mut app = fem2d_mounted_app();
+    let meter = laws::arm_host_turn_fuel(HOST_TURN_FUEL);
+    let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    measure_command(&mut app, &meter, "step warm", step_command(0.1), kind).await;
+    let step = measure_command(&mut app, &meter, "step", step_command(0.1), kind).await;
+    eprintln!("COMMAND-COST {}", step.report());
+    eprintln!("COMMAND-PHASES {}", step.phase_report());
+    if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some() {
+        eprintln!("COMMAND-TRACE step\n{}", step.trace_rows());
+    }
+}

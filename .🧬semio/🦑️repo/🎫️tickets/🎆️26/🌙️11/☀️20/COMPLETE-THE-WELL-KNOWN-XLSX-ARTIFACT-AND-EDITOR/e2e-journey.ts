@@ -11,7 +11,7 @@ const {page, record, waitFor, shot} = s;
 const de = locale === "de";
 const num = (text: string) => de ? text.replace(".", ",") : text;
 const {decodeDocumentArchiveBytes} = await import(join(root, "🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts"));
-const {value, sheetLabels, openSheet, setCell, command, editDetails, partIndex} = workbook(s);
+const {value, sheetLabels, openSheet, setCell, stagedAction, editDetails, partIndex} = workbook(s);
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const press = async (chord: string) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined)); await page.keyboard.press(chord); };
 
@@ -42,10 +42,6 @@ async function checkGrid(tag: string) {
 
 try {
   await s.boot();
-  const documentsByName = () => page.getByRole("button", {name: "Budget.xlsx", exact: true})
-    .and(page.locator("[data-semio-local-document-id]"))
-    .evaluateAll(rows => rows.map(row => row.getAttribute("data-semio-local-document-id")!));
-  const existingDocuments = new Set(await documentsByName());
   const opened = await s.openViaPicker(budgetWorkbook(true), "Budget.xlsx");
   const owner = await page.evaluate(() => (window as unknown as {__semioOsCatalogProbe?: {spawned: {appId: string}[]}}).__semioOsCatalogProbe?.spawned.map(x => x.appId) ?? []);
   const xlsxOwners = owner.filter(id => id.startsWith("s.stdio.xlsx@"));
@@ -62,7 +58,7 @@ try {
   await setCell("Data", "A5", "Tax");
   await setCell("Data", "B5", "=B4*0.1");
   await setCell("Data", "D2", num("1.5"));
-  await setCell("Data", "A6", "'007", "007");
+  await setCell("Data", "A6", "'007");
   await setCell("Data", "E5", "temporary");
   await press(`${mod}+z`);
   const undone = await waitFor(20_000, async () => (await value("Data", "E5")) === "");
@@ -80,13 +76,14 @@ try {
   await waitFor(20_000, async () => (await sheetLabels()).includes("Memo"));
   record("details:inline-field-editing", styleVia === "details-field" && renameVia === "details-field", `style via ${styleVia}; rename via ${renameVia}`);
   record("sheet:rename", JSON.stringify(await sheetLabels()) === '["Data","Memo"]', `via ${renameVia}: ${JSON.stringify(await sheetLabels())}`);
-  const insertA = await command("add-worksheet", {name: "Scratch"});
+  const sheetJson = (name: string) => JSON.stringify({kind: "element", name: "sheet", attrs: [{name: "name", value: name}], children: []});
+  const insertA = await stagedAction("insertSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/-`, value: sheetJson("Scratch"), valueEncoding: "json"});
   await waitFor(30_000, async () => (await sheetLabels()).includes("Scratch"));
   record("sheet:insert", JSON.stringify(await sheetLabels()) === '["Data","Memo","Scratch"]', `${insertA} → ${JSON.stringify(await sheetLabels())}`);
-  const removeVia = await command("remove-worksheet", {name: "Scratch"});
+  const removeVia = await stagedAction("removeSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/2`});
   await waitFor(30_000, async () => !(await sheetLabels()).includes("Scratch"));
   record("sheet:remove", JSON.stringify(await sheetLabels()) === '["Data","Memo"]', `${removeVia} → ${JSON.stringify(await sheetLabels())}`);
-  const insertB = await command("add-worksheet", {name: "Summary"});
+  const insertB = await stagedAction("insertSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/-`, value: sheetJson("Summary"), valueEncoding: "json"});
   await waitFor(30_000, async () => (await sheetLabels()).includes("Summary"));
   record("sheet:insert-summary", (await sheetLabels()).includes("Summary") && await openSheet("Summary"), `${insertB} → ${JSON.stringify(await sheetLabels())}`);
   await setCell("Summary", "A1", "Overview");
@@ -100,14 +97,8 @@ try {
   record("save", saved.ok && saved.name === "Budget.xlsx" && saved.notes.some(n => n.startsWith("shell.documentTransfer.file-saved|")), `name=${saved.ok ? saved.name : "none"} notes=${JSON.stringify(saved.notes.slice(0, 2))}${saved.ok ? "" : ` stalls=${JSON.stringify(saved.stalls)}`}`);
   if (saved.ok) judge("saved", saved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
 
-  const kept = await waitFor(15_000, async () => {
-    const added = (await documentsByName()).filter(id => !existingDocuments.has(id));
-    return added.length === 1 ? added[0] : null;
-  });
-  const catalogNames = await page.locator("[data-semio-local-document-id]").allTextContents();
-  if (!record("local-catalog", !!kept, `matching documents=${(await documentsByName()).length} listed=${JSON.stringify(catalogNames.slice(0, 5))}`)) {
-    throw new Error("The newly saved workbook is missing from Files on this device");
-  }
+  const kept = await page.evaluate(() => document.querySelector('[data-semio-local-document-id][aria-current="true"]')?.getAttribute("data-semio-local-document-id") ?? null);
+  if (!kept) throw new Error("Saved workbook has no active local document");
   await s.closeWindows(opened.opened);
   if ((await s.windowIds()).some(id => opened.opened.includes(id))) throw new Error(`Could not close the saved workbook ${kept}`);
   for (const phase of ["reopen", "reload-reopen"] as const) {
@@ -119,9 +110,7 @@ try {
     let last = "", windows: string[] = [], notes: string[] = [];
     await button.click({timeout: 30_000});
     const result = await waitFor(300_000, async () => {
-      const ids = await s.windowIds();
-      const mounted = ids.filter(id => !before.includes(id));
-      windows = mounted.length > 0 ? mounted : ids;
+      windows = (await s.windowIds()).filter(id => !before.includes(id));
       notes = (await s.notices()).slice(seen);
       const progress = await page.evaluate(() => document.body.innerText.match(/(?:Loading document|Dokument wird geladen): \d+ (?:of|von) \d+/)?.[0] ?? "");
       if (progress !== last) { seenLoad.push(`${Math.round((Date.now() - started) / 1000)}s ${progress || "idle"}`); last = progress; }

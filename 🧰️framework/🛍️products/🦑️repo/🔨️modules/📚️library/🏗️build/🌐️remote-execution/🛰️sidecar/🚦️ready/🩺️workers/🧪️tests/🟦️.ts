@@ -115,7 +115,7 @@ test("a stale running record of a machine that went away is offline, a live one 
  try{
   origin(store,"g1-m04",{"ready.json":record("running",86_400_000),"pool.json":{content:{},ageMs:86_400_000}});
   origin(store,"g1-m01",{"ready.json":record("running",5_000,{platform:"macos",stage:"workspace",stageIndex:5}),"pool.json":{content:{},ageMs:3_000}});
-  origin(store,"g1-m12",{"ready.json":record("backoff",3_600_000,{refusal:{code:"stage-timeout",en:"e",de:"d"},fault:"error: Cannot find module './x.mjs'"}),"attest.json":{content:{},ageMs:2_000}});
+  origin(store,"g1-m12",{"ready.json":record("backoff",3_600_000,{refusal:{code:"stage-timeout",en:"e",de:"d"}}),"attest.json":{content:{},ageMs:2_000}});
   origin(store,"g1-m09",{"fleet-auth.json":{content:{},ageMs:700_000_000}});
   origin(store,"g1-server",{"pool.json":{content:{},ageMs:1_000}});
   await storeGateV1.settle(store);
@@ -123,8 +123,7 @@ test("a stale running record of a machine that went away is offline, a live one 
   expect(rows.map(row=>row.origin)).toEqual(["g1-m01","g1-m04","g1-m09","g1-m12"]);
   expect(by("g1-m04")).toMatchObject({liveness:"offline",recorded:"running",stage:"tools",attempts:9,recordAgeSeconds:86_400,heartbeatAgeSeconds:86_400});
   expect(by("g1-m01")).toMatchObject({liveness:"working",platform:"macos",stage:"workspace",stageIndex:5,recordAgeSeconds:5,heartbeatAgeSeconds:3});
-  expect(by("g1-m12")).toMatchObject({liveness:"silent",refusal:{code:"stage-timeout"},fault:"error: Cannot find module './x.mjs'"});
-  expect(by("g1-m01").fault).toBeNull();expect(by("g1-m04").fault).toBeNull();
+  expect(by("g1-m12")).toMatchObject({liveness:"silent",refusal:{code:"stage-timeout"}});
   expect(by("g1-m09")).toMatchObject({liveness:"absent",recorded:null,recordAgeSeconds:null,heartbeatAgeSeconds:null});
   for(const selected of [by("g1-m01"),by("g1-m09"),by("g1-m12")]){
    const observed=await collectReadyWorkersV1({store,nowMs:now,onlyOrigin:selected.origin,publish:()=>{}});
@@ -178,7 +177,7 @@ test("the recent runs of a stage count how they ended inside the window, per cau
 test("a named peer requires one closed terminal receipt for its own origin",()=>{
  const valid=new Ajv({strict:false}).compile({definitions:fleetSchema.definitions,$ref:"#/definitions/WorkerReadMessage"});
  const row={origin:"selected",platform:"windows",liveness:"ready" as const,recorded:"ready",stage:null,stageIndex:0,stageCount:0,
-  attempts:0,recordAgeSeconds:0,heartbeatAgeSeconds:0,refusal:null,fault:null,recent:null};
+  attempts:0,recordAgeSeconds:0,heartbeatAgeSeconds:0,refusal:null,recent:null};
  const frames={
   row:{type:"row",row},decoy:{type:"row",row:{...row,origin:"other"}},
   readiness:{type:"readiness",complete:true},incomplete:{type:"readiness",complete:false},complete:{type:"complete",complete:true},

@@ -1,0 +1,13 @@
+# Browser IFC2x3 Graph at 05:58 UTC
+
+Breadth-first traversal of `.cache/b/r/m/components/runs/wbwmwz8/l/unit-graph-prototype-00-lean.json`, rooted at unit 436, gives the shortest recorded dependency path to catalog unit 944: `semio_hub_bim_component` → `semio_hub_bim` → `semio_s_artifact_bim_model` → `semio_s_artifact_bim_model_v1` → `semio_s_artifact_bim_model_ifc_2x3_stdio` → `semio_s_artifact_stdio_ifc_2x3_base_model` → `semio_s_artifact_stdio_ifc2x3_catalog`. The catalog manifest names ten entity/type/function/rule shards.
+
+The held 5f47 provider manifest describes a BIM IFC interchange provider containing the Stdio IFC2X3 codec and its entity catalog; its directory is `model/standards/1/subsets/any/io/export/ifc/codec/stdio-2x3`. It directly requires the IFC2x3 base codec and base model. The graph therefore records an explicitly wired BIM export provider in the versioned model closure. The given Stdio round-trip refusal alone does not establish that BIM IFC2x3 export is unsupported or disposable. The bounded graph and manifest inspection does not prove that another BIM route is operational, nor whether this closure could safely be separated; that requires domain and route evidence. No build or product edit was performed.
+
+## Editor and IO routing
+
+In the held 5f47 cut, `✏️editor/🎛️chrome/🦀️.rs:125` lists IFC2x3 in export choices; `✏️editor/🔀️args-bridge/🦀️.rs:126` maps `exportModel` and format to `BimCommand::ExportModel`. The command `✏️editor/🎮️commands/📤️export-model/🦀️.rs` maps `ifc2x3` to `Schema::Ifc2x3`, builds and encodes a Part-21 document, and emits `DownloadMediaExport` with `.ifc` and `application/x-step`. The BIM `🚪️io/🦀️.rs` also registers IFC2x3 serializer and deserializer.
+
+The held `✏️editor/🧪️tests/⌨️completeness/📤️first-export/🦀️.rs` drives a mounted editor with authored walls and a slab, dispatches both IFC dialects, checks download metadata, parses Part-21, and asserts project, wall and slab. Command unit tests cover IFC2x3 and IO unit tests use the `house()` fixture and compare serializer output to the direct exporter. These are existing source-level tests, not evidence that the present browser run has passed them.
+
+After the primary nine browser scenarios, a narrow additional real-runtime check can export the authored house using `exportModel` with `format: ifc2x3`, capture the actual `.ifc` download and check its MIME type, IFC2X3 FILE_SCHEMA and project/wall/slab semantics with an independent Part-21 parser. This tests the BIM editor capability separately from the reported Stdio round-trip refusal. No build or test was started in this audit.

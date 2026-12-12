@@ -1,0 +1,149 @@
+/// ✂️ Retains the selected wall's endpoint cuts with the same original read as its contacts.
+#[derive(Default)]
+pub struct OriginalWallTrims {
+    values: semio_os_kernel::InferenceValues<joins::Trim>,
+    source: Option<BandSource>,
+    target: usize,
+    row: usize,
+    endpoint: usize,
+    node: Option<joins::NodeTrim<usize>>,
+    pending: Option<joins::Trim>,
+}
+
+impl OriginalWallTrims {
+    /// ⏱️ Examines one contact member or finishes one endpoint in a funded turn.
+    pub fn step(
+        &mut self,
+        bands: &OriginalWallBands,
+        contacts: &OriginalWallContacts,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() {
+            return Err(semio_os_kernel::InferenceError::Cancelled.into());
+        }
+        let source = bands.source.ok_or_else(|| ValueError::invariant("original wall trims require admitted bands"))?;
+        let target = contacts.target;
+        if contacts.source != Some(source)
+            || read.lease_identity() != Some(source.lease)
+            || source.operation != cx.operation() || source.generation != cx.generation()
+            || source.parent != cx.original_source_parent()?.source_identity()?
+            || !read.commit_authority_matches(source.generation.0, source.revision)
+            || self.source.is_some_and(|owned| owned != source || target != self.target)
+        {
+            return Err(ValueError::invariant("original wall trim source changed").into());
+        }
+        let count = read.try_get().ok_or_else(|| ValueError::invariant("original wall trim read retired"))?.walls.len();
+        if bands.ordinal != count || contacts.row != count {
+            return Ok(false);
+        }
+        let band = |ordinal| bands.values.get(ordinal).and_then(|row| row.as_ref().map(|(band, _)| *band));
+        let own = band(target).ok_or_else(|| ValueError::invariant("original wall trim target band is missing"))?;
+        if contacts.members.get(target).is_none() {
+            return Err(ValueError::invariant("original wall trim contact row has retired").into());
+        }
+        if self.source.is_none() {
+            self.values.admit_source_step(cx)?;
+            if !self.values.terminal_is_empty() {
+                self.source = Some(source);
+                self.target = target;
+            }
+            return Ok(false);
+        }
+        if !self.values.admit_source_step(cx)? || !self.values.initialize_step(2, cx)? {
+            return Ok(false);
+        }
+        if self.endpoint == 2 {
+            return Ok(true);
+        }
+        if self.pending.is_some() {
+            if self.values.publish_step(self.endpoint, &mut self.pending, cx)? {
+                self.endpoint += 1;
+                self.row = 0;
+                self.node = None;
+            }
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() {
+            return Ok(false);
+        }
+        let tip = joins::Tip::BOTH[self.endpoint];
+        let contact = contacts.contact(read, tip).ok_or_else(|| ValueError::invariant("original wall trim contact is missing"))?;
+        self.pending = match contact {
+            OriginalTipContact::Free => Some(own.square(tip)),
+            OriginalTipContact::Butt { through, hit, tangent } => {
+                let through = band(through).ok_or_else(|| ValueError::invariant("original wall trim through band has retired"))?;
+                Some(joins::butt_trim(&own, &through, tip, hit, tangent))
+            }
+            OriginalTipContact::Node if self.row < count => {
+                let mask = contacts.members.get(self.row).ok_or_else(|| ValueError::invariant("original wall trim member row has retired"))?[self.endpoint];
+                let node = self.node.get_or_insert_with(|| joins::NodeTrim::new(target, &own, tip));
+                if mask != 0 {
+                    let other = band(self.row).ok_or_else(|| ValueError::invariant("original wall trim member band has retired"))?;
+                    for end in joins::Tip::BOTH {
+                        if mask & (1 << tip_index(end)) != 0 {
+                            node.push(&own, self.row, &other, end);
+                        }
+                    }
+                }
+                self.row += 1;
+                None
+            }
+            OriginalTipContact::Node => {
+                let result = self.node.as_ref().and_then(|node| node.finish(&own, band));
+                Some(result.ok_or_else(|| ValueError::invariant("original wall trim ring band has retired"))?)
+            }
+        };
+        Ok(false)
+    }
+
+    /// 📐️ Reads a published endpoint cut under the issuing lease.
+    pub fn get(
+        &self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        tip: joins::Tip,
+    ) -> Option<joins::Trim> {
+        let source = self.source?;
+        if self.endpoint != 2 || read.lease_identity() != Some(source.lease)
+            || !read.commit_authority_matches(source.generation.0, source.revision) || read.try_get().is_none()
+        {
+            return None;
+        }
+        self.values.get(tip_index(tip)).copied()
+    }
+
+    /// 📏️ Quotes the next owned trim, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.values.terminal_is_empty() { Ok(Default::default()) } else { self.values.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the funded cuts and exact original parent loan after completion or cancellation.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if let Some(source) = self.source {
+            if source.operation != cx.operation() || source.generation != cx.generation()
+                || source.parent != cx.original_source_parent()?.source_identity()?
+            {
+                return Err(ValueError::invariant("original wall trim retirement caller changed").into());
+            }
+        }
+        if !self.values.terminal_is_empty() && !self.values.close_step(cx)? {
+            return Ok(false);
+        }
+        if self.source.is_some() {
+            if cx.retirement_should_yield() { return Ok(false); }
+            cx.consume_fuel(1);
+            self.source = None;
+            self.pending = None;
+            self.node = None;
+        }
+        Ok(true)
+    }
+
+    /// 🪹️ Reports whether both trim rows and their source custody have closed.
+    pub fn terminal_is_empty(&self) -> bool {
+        self.source.is_none() && self.values.terminal_is_empty()
+    }
+}
+

@@ -1,3 +1,5 @@
+import{discoverOwnerOrderedV1}from"../../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🟨️.mjs";
+import{inertLoadPortsV1}from"../🧩️load-stubs/🟦️.ts";
 import{decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityObservationsV1}from"../../../👁️observation/🔢️row-table/🟨️.mjs";
 import{idleChangeTextV1,idleChangeV1}from"../../../🕸️graph/📥️load/💤️idle-change/🟦️.ts";
 import authoritySchema from"../../../🧬️schema/📥️authority.json";
@@ -23,6 +25,7 @@ import{scopeBudgetGuardV1}from"../../../🕸️graph/🚪️admission/💰️bud
 import{observeOwnerWithRetryV1,ownerWithheldTextV1}from"../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts";
 import{createPassReuseV1}from"../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts";
 import{createStringSharingV1}from"../../../🕸️graph/📥️load/🪢️string-sharing/🟦️.ts";
+import{askOwnerHalvesV1,ownerQuestionSuffixV1}from"../../../🕸️graph/📥️load/🧩️owner-halves/🟦️.ts";
 import{createPackedRowStoreV1,packRowListV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1,sliceRecycleEnvironmentV1,sliceRecycleOfV1}from"../../../🧠️memory/♻️recycle/🟨️.mjs";
 const pagesV1={admit:()=>undefined,facts:(entry:{facts:unknown})=>entry.facts,release:()=>undefined};
@@ -48,7 +51,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
  const lines:string[]=[],writes:string[]=[],stack:Map<string,Row>[]=[],observed:Record<string,number>={},counts={closes:0,discovered:0,holds:0,memoWrites:0,memberships:0,memoReads:0,memoCloses:0,seeds:0},memo=new Map<string,{facts:unknown;rows:readonly unknown[]}>(),packedStore=createPackedRowStoreV1();
  let readingProof=false;
  const record=(path:string)=>{const row:Row={kind:"file",path,fact:{version:tree.get(path)??0}};for(const each of stack)each.set(path,row);};
-  const observation={
+  const observation={sourceAnalysisCountersV1:()=>({}),shareObservationRowsV1:(rows:unknown[])=>rows,
   observedFs:{readFileSync:(path:string|URL)=>{record(typeof path==="string"?path:path.pathname);return"";}},
   captureObservedSourceInputsV1:async(body:()=>Promise<unknown>,_failure?:unknown,authority=true)=>{const mine=new Map<string,Row>(),parent=stack.at(-1);stack.push(mine);try{const value=await body();return{value,observations:[...mine.values()],authorityObservations:authority?[]:[]};}catch(error){if(typeof _failure==="function")_failure([...mine.values()],[]);throw error;}finally{stack.pop();if(parent)for(const[path,row]of mine)parent.set(path,row);}},
   settleObservedComputationV1:async(body:()=>Promise<unknown>,options?:{onRound?:(round:{round:number})=>void})=>{for(let round=0;round<(scenario.settleRounds??0);round++){await body();options?.onRound?.({round});}return body();},
@@ -57,15 +60,15 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   shareObservationRowsV1:<Item>(rows:Item[])=>rows,
  };
  const registry={version:1,owners:names.map(name=>({name}))},admitted=()=>({owners:names,files:[],targets:{},catalogProviders:[],inputs:{}});
- const producer={
+ const producer={discoverOwnerOrderedV1,
   readBuildOwnerRegistrySourceV1:()=>JSON.stringify(registry),libraryBootstrap:Promise.resolve(),prepareSourceAnalysesV1:()=>{},
   ownerBoundaryFailureV1:()=>undefined,
   ownerFactsFarmV1:()=>scenario.farm,
-  discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
+  mergeOwnerAdmissionFactsV1:(base:unknown)=>base,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
  };
- const bindings={scopeBudgetGuardV1,distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
+ const bindings={...inertLoadPortsV1(),registryAskV1:()=>({registryDigest:"registry"}),scopeBudgetGuardV1,distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
   importMetaV1:{url:"file:///owned/graph.ts"},graphSelfUrlsV1:()=>[],physicalSourceOriginV1:(url:string)=>new URL(url),observationV1:observation,
-  importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:{},
+  importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:specifier==="../📥️inference/🗄️workspace-store/🟨️.mjs"?{useWorkspaceAnalysisStoreV1:()=>undefined}:{},
   requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
   process:{env:{SEMIO_GRAPH_PHASES:"1"},stderr:{write:(text:string)=>{lines.push(text);return true;}}},performance,JSON,Buffer,URL,join,dirname,
   buildGraphPathV1:()=>"/owned/cache/canonical.json",graphDeclarationV1:()=>({properties:{authority:{const:"authority.json"}}}),
@@ -87,7 +90,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
    if(readingProof)return JSON.stringify(path.endsWith(".authority.json")?{membership:"members",graph:scenario.authorityDigest??"digest",observations:JSON.parse(encodeAuthorityObservationsV1([{kind:"file",path:"owner-2/manifest",fact:{version:1}}],65536))}:{version:1,projects:{},dependencies:[],admission:{selection:{kind:"tasks",tasks:[{project:"owner-0",target:"build"}]}}});
    throw Object.assign(Error("absent"),{code:"ENOENT"});
   },lstat:async()=>({size:512,mtimeMs:1,ino:1}),
-  createStringSharingV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},references:()=>1,boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
+  createStringSharingV1,askOwnerHalvesV1,ownerQuestionSuffixV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},references:()=>1,boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
   buildGraphSourceFactsHoldV1:async(observations:Iterable<Row>,_invocation?:unknown,onStale?:(row:Row)=>void)=>{counts.holds++;const rows=[...observations],stale=rows.filter(row=>row.fact.version!==undefined&&(tree.get(row.path)??0)!==row.fact.version);for(const row of stale)onStale?.(row);return stale.length===0&&await originalObservation.observationsHold(rows.filter(row=>row.fact.sha256!==undefined),64,new Set(),new Set(),undefined,onStale===undefined?undefined:(row:originalObservation.SourceObservationV1)=>{const mapped=asRow(row);if(mapped!==undefined)onStale(mapped);});},
   mkdir:async()=>{},writeFile:async(_path:string,text:string)=>{writes.push(text);},sealVerdictV1,reportSealV1,sliceReadStepV1:(_id:string,run:()=>unknown)=>run(),rename:async()=>{},rm:async()=>{},createHash:()=>({update:()=>({digest:()=>"digest"})}),randomUUID:()=>"nonce",
   graphSnapshotPolicyV1:{maximumSnapshotBytes:1<<30},portableInputs:async(_root:string,value:unknown)=>value,readBuildGraphV1:(value:unknown)=>value,
@@ -408,7 +411,7 @@ test("a worker above the heap threshold hands the read over at each pass boundar
  const plain=world(4,{onDiscover:(_call,tree)=>{tree.set("owner-1/src",(tree.get("owner-1/src")??0)+1);}});
  const plainGraph=await plain.run(),recycled=await recycledRead({heapMegabytes:9000,shrinking:true});
  expect(plainGraph).toBeDefined();expect(recycled.graph).toEqual(plainGraph);
- expect(recycled.states).toEqual([1,2,3].map(recycles=>({recycles,round:recycles,passes:recycles,owners:0,heapMegabytes:Math.round(9000*0.8**(recycles-1))})));
+ expect(recycled.states).toEqual([1,2,3].map(recycles=>({recycles,round:recycles,passes:recycles,owners:0,heapMegabytes:Math.round(9000*0.8**(recycles-1)),limitMegabytes:SLICE_RECYCLE_POLICY_V1.heapMegabytes})));
  expect(recycled.workers).toBe(SLICE_RECYCLE_POLICY_V1.maximumRecycles+1);
  expect(recycled.state.counts.discovered).toBe(plain.counts.discovered);
  expect(recycled.state.counts.discovered).toBe(1+limits.definitions.Limits.const.repairRounds);

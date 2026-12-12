@@ -17,10 +17,6 @@
    "en": "The Git stage failed: {message}.",
    "de": "Die Git-Bühne ist fehlgeschlagen: {message}."
   },
-  "git.loose-drained": {
-   "en": "Drained {count} loose object(s) a kept pack holds ({done} so far, the witness packs hold {total}).",
-   "de": "{count} lose(s) Objekt(e) abgebaut, die ein behaltenes Pack enthält ({done} bisher, die Zeugenpacks enthalten {total})."
-  },
   "git.repaired": {
    "en": "Git was repaired ({reason}), {count} path(s) queued again.",
    "de": "Git wurde repariert ({reason}), {count} Pfad(e) neu eingereiht."

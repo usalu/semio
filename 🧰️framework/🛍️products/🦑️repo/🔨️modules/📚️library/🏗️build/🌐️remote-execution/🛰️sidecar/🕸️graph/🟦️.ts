@@ -1,4 +1,6 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {hostGrowthReachMegabytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {createHash} from "node:crypto";
 import {existsSync,readdirSync,statSync} from "node:fs";
 import {createNodeFilePortV1} from "../../../🕸️graph/🕰️generations/🟨️.mjs";
@@ -89,7 +91,7 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1):Promise<
    const view=await fleetGroupViewV1(context.root,environment),own=`${view?.id??environment.SEMIO_FLEET_GROUP??""}-`,peers=Object.keys(view?.peerStores??{}),names=(await readdir(join(store,"v1","origins"))).filter(name=>name!==origin&&(view===undefined||name.startsWith(own)||!peers.some(peer=>name.startsWith(`${peer}-`))));
    return view===undefined?names:[...names,...await forwardableRequestersV1({ownStore:store,peers:view.peerStores}).catch(()=>[])];
   },
-  async headroom(){return graphServerHeadroomV1((await readRemoteExecutionHostViewV1(environment)).host,policy.serveTotalMegabytes);},
+  async headroom(){const host=(await readRemoteExecutionHostViewV1(environment)).host;return{...graphServerHeadroomV1(host,policy.serveTotalMegabytes),reachMegabytes:hostGrowthReachMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,host)};},
   async mayServe(){return(await readRemoteExecutionHostViewV1(environment)).host.totalMegabytes>=policy.serveTotalMegabytes&&!readyForegroundBusyOfStoreV1(store,origin);},
    refreshDeferred:()=>generationsRoot!==undefined&&graphRefreshDeferredV1(peek,{generationsRoot,leaseDirectory,environment,signal:context.signal}),
   async mayRefresh(){if(readyForegroundBusyOfStoreV1(store,origin))return false;const key=createHash("sha256").update(JSON.stringify(["graph-refresh",graphPlatformV1()])).digest("hex");return(await client.claim(key,origin,policy.refreshIntervalMilliseconds).catch(()=>({state:"fault"}))).state==="granted";},

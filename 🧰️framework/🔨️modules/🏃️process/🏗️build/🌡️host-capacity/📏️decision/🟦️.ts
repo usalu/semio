@@ -11,7 +11,7 @@ const protocol=schema.definitions.Protocol.const;
 /** 🎚️ The authored constants of elastic reservations (`memory.elastic` of the schema). */
 export type HostElasticPolicyV1=Readonly<{warmupMilliseconds:number;convergeMilliseconds:number;minimumObservations:number;marginMinimumMegabytes:number;riseFactor:number;riseWindowMilliseconds:number;curveKeepBasisPoints:number;regrowBasisPoints:number;classKeepBasisPoints:number;planPeakKeepBasisPoints:number}>;
 /** 💤️ The authored safety net for a grant that outlives the work it funds (`memory.idle` of the schema). */
-export type HostIdlePolicyV1=Readonly<{afterMilliseconds:number;childlessAfterMilliseconds:number;observedBasisPoints:number;releaseBasisPoints?:number;keepMegabytes:number;keepBasisPoints:number;serviceKeepMegabytes?:number}>;
+export type HostIdlePolicyV1=Readonly<{afterMilliseconds:number;childlessAfterMilliseconds:number;observedBasisPoints:number;releaseBasisPoints?:number;ownBusyBasisPoints?:number;keepMegabytes:number;keepBasisPoints:number;serviceKeepMegabytes?:number}>;
 /** 📚️ The authored policy of the measured-demand estimates: decay half-life, the quantile of the learned peaks and the margin on it, how many effective samples earn full trust, the bounds of the store, the bounds of a learned size and the active time under which a class counts as a quick, interactive rebuild. */
 export type HostEstimatePolicyV1=Readonly<{halfLifeMilliseconds:number;quantileBasisPoints:number;marginBasisPoints:number;minimumSamples:number;maximumSamples:number;maximumClasses:number;minimumRatioBasisPoints:number;maximumRatioBasisPoints:number;minimumMegabytes:number;quickMilliseconds:number;maximumShareBasisPoints:number;fallbackCeilingMegabytes:number;defaultRampMilliseconds:number;maximumRampMilliseconds:number;phaseReferenceMegabytes:number;rebuildPriorMegabytes:number;rebuildShareBasisPoints:number;rebuildMinimumMegabytes?:number;nestedPlanFloorMegabytes?:number;maximumPhaseMegabytes?:number;rebuildQuantileBasisPoints?:number;maximumRebuildSlots:number;quietReferenceMegabytes:number;quietMaximumMegabytes:number;quietFollowUpMilliseconds:number;staleTrustBasisPoints?:number}>;
 /** 🚉️ The land gates whose reservation is learned per gate: the compiler of the typecheck, the test files and the cargo build. */
@@ -27,7 +27,7 @@ export type HostCeilingV1=Readonly<{name:string;pattern:string;megabytes:number}
 /** 🧭️ How one operation sizes its request: `tasks` multiplies per-job estimates by the job count, `fixed` reserves one block; `minimumMegabytes` (fixed shape) is the least memory the operation starts with when its fixed block does not fit in full (see `HostRequestV1`); `forecast` lets a run of the operation hold only a small quiet reservation until work has to run (only where the tool gates its executors). */
 export type HostOperationV1=Readonly<{name:string;shape:"tasks"|"fixed";kind?:HostActionKindV1;fixedMegabytes:number;cpu:number;priority:"batch"|"interactive";forecast?:boolean;prerequisite?:boolean;minimumMegabytes?:number;slotMegabytes?:number}>;
 /** 📜️ The authored host capacity policy (`Policy` of the schema). */
-export type HostCapacityPolicyV1=Readonly<{version:1;enabled:boolean;memory:Readonly<{unobserved?:Readonly<{afterMilliseconds:number;keepMegabytes:number;keepBasisPoints:number}>;floorBasisPoints:number;floorMinimumMegabytes:number;floorMaximumMegabytes:number;budgetBasisPoints:number;rampMilliseconds:number;maximumRamping:number;rampIdleAfterMilliseconds?:number;rampIdleObservedBasisPoints?:number;rampIdleKeepMegabytes?:number;rampIdleKeepBasisPoints?:number;settledAfterMilliseconds?:number;settledKeepBasisPoints?:number;retainedKeepMegabytes?:number;retainedKeepBasisPoints?:number;elastic?:HostElasticPolicyV1;childStartMegabytes?:number;rampLookaheadMilliseconds?:number;compressedReclaimBasisPoints?:number;pressureCharge?:Readonly<{compressedBasisPoints:number;swapBasisPoints:number;swapToleratedBasisPoints:number;maximumBasisPoints?:number}>;unitPeak?:Readonly<{marginBasisPoints:number}>;idle?:HostIdlePolicyV1;maximumQuiet:number;quietSoftStopGrants:number}>;swap:Readonly<{ceilingBasisPoints:number;activeBasisPointsPerSecond:number;outBasisPointsPerSecond:number;shortBasisPoints:number}>;pressure:Readonly<{psiWarnPercent:number;psiCriticalPercent:number;availableWarnBasisPoints:number;availableCriticalBasisPoints:number;compressedWarnBasisPoints:number;compressedCriticalBasisPoints:number;swapWarnBasisPoints?:number;swapCriticalBasisPoints?:number;backingWarnBasisPoints?:number;backingCriticalBasisPoints?:number}>;load:Readonly<{perCoreCeiling:number;overrideAfterMilliseconds:number}>;files:Readonly<{ceilingBasisPoints:number}>;attaches:Readonly<{maximum:number}>;wait:Readonly<{pollMilliseconds:number;progressMilliseconds:number;heartbeatMilliseconds:number;staleMilliseconds:number;lockStaleMilliseconds:number;custodyLostMilliseconds:number;sampleMaximumAgeMilliseconds:number;maximumWaiters:number;maximumWaitersPerSession:number;maximumSpawnedWaiters:number;bypassMilliseconds:number;headOfLineMilliseconds?:number;interactiveAhead?:boolean;maximumBypasses:number;agingMilliseconds:number;lendAfterMilliseconds:number;jitterBasisPoints:number;deadlineInteractiveMilliseconds?:number;deadlineBatchMilliseconds?:number;deadlockMilliseconds?:number;unreachableMilliseconds?:number;nestedLeaseBasisPoints?:number;starvedMilliseconds?:number;farHeadBasisPoints?:number;farHeadMilliseconds?:number;backfillMarginBasisPoints?:number;backfillAllowanceMilliseconds?:number;backfillAssumedMilliseconds?:number;backfillFreezeMilliseconds?:number;strayGrantMilliseconds?:number}>;kinds:Readonly<Record<HostActionKindV1,HostResourceV1>>;gates:Readonly<Record<HostGateV1,HostResourceV1>>;operations:readonly HostOperationV1[];estimates:HostEstimatePolicyV1;envelopes:readonly HostEnvelopeV1[];classCeilings:readonly HostCeilingV1[]}>;
+export type HostCapacityPolicyV1=Readonly<{version:1;enabled:boolean;memory:Readonly<{unobserved?:Readonly<{afterMilliseconds:number;keepMegabytes:number;keepBasisPoints:number}>;floorBasisPoints:number;floorMinimumMegabytes:number;floorMaximumMegabytes:number;budgetBasisPoints:number;rampMilliseconds:number;maximumRamping:number;rampIdleAfterMilliseconds?:number;rampIdleObservedBasisPoints?:number;rampIdleKeepMegabytes?:number;rampIdleKeepBasisPoints?:number;settledAfterMilliseconds?:number;settledKeepBasisPoints?:number;retainedKeepMegabytes?:number;retainedKeepBasisPoints?:number;elastic?:HostElasticPolicyV1;childStartMegabytes?:number;rampLookaheadMilliseconds?:number;compressedReclaimBasisPoints?:number;pressureCharge?:Readonly<{compressedBasisPoints:number;swapBasisPoints:number;swapToleratedBasisPoints:number;maximumBasisPoints?:number}>;unitPeak?:Readonly<{marginBasisPoints:number}>;idle?:HostIdlePolicyV1;maximumQuiet:number;quietSoftStopGrants:number}>;swap:Readonly<{ceilingBasisPoints:number;activeBasisPointsPerSecond:number;outBasisPointsPerSecond:number;shortBasisPoints:number}>;pressure:Readonly<{psiWarnPercent:number;psiCriticalPercent:number;availableWarnBasisPoints:number;availableCriticalBasisPoints:number;compressedWarnBasisPoints:number;compressedCriticalBasisPoints:number;swapWarnBasisPoints?:number;swapCriticalBasisPoints?:number;backingWarnBasisPoints?:number;backingCriticalBasisPoints?:number}>;load:Readonly<{perCoreCeiling:number;overrideAfterMilliseconds:number}>;files:Readonly<{ceilingBasisPoints:number}>;attaches:Readonly<{maximum:number}>;wait:Readonly<{pollMilliseconds:number;progressMilliseconds:number;heartbeatMilliseconds:number;staleMilliseconds:number;lockStaleMilliseconds:number;custodyLostMilliseconds:number;sampleMaximumAgeMilliseconds:number;maximumWaiters:number;maximumWaitersPerSession:number;maximumSpawnedWaiters:number;bypassMilliseconds:number;headOfLineMilliseconds?:number;interactiveAhead?:boolean;maximumBypasses:number;agingMilliseconds:number;lendAfterMilliseconds:number;jitterBasisPoints:number;deadlineInteractiveMilliseconds?:number;deadlineBatchMilliseconds?:number;deadlockMilliseconds?:number;unreachableMilliseconds?:number;nestedLeaseBasisPoints?:number;starvedMilliseconds?:number;farHeadBasisPoints?:number;farHeadMilliseconds?:number;backfillMarginBasisPoints?:number;backfillAllowanceMilliseconds?:number;backfillAssumedMilliseconds?:number;backfillFreezeMilliseconds?:number;strayGrantMilliseconds?:number;persistentOperations?:readonly string[]}>;kinds:Readonly<Record<HostActionKindV1,HostResourceV1>>;gates:Readonly<Record<HostGateV1,HostResourceV1>>;operations:readonly HostOperationV1[];estimates:HostEstimatePolicyV1;envelopes:readonly HostEnvelopeV1[];classCeilings:readonly HostCeilingV1[]}>;
 /** 🖥️ One sample of the host (`Host` of the schema); every platform reduces to these fields, `null` marking a counter the platform does not offer, `counters:"partial"` marking a sample whose platform probe failed (pressure and swap unknown; unknown is never read as pressure, the free memory of the operating system decides): the machine-wide open file table (used and maximum) and the number of attached disk images join memory, swap and load. */
 export type HostSampleV1=Readonly<{version:1;atMs:number;platform:"darwin"|"linux"|"win32";cores:number;totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;attachedImages:number|null;compressedMegabytes?:number|null;wardenHeldSubjects?:number;unmanagedMegabytes?:number;counters?:"partial"}>;
 /** 🎫️ What one operation asks for (`Request` of the schema); `label` names what it builds (the target of `repo run`), so the progress lines of others can say whom they stand behind; `minimumMegabytes` is the least memory a request that can run smaller still starts with: when its full reservation does not fit but the free memory covers this minimum it is admitted with what is free (`shrunk`), when this minimum can never fit the machine it is refused at once (`never`), and when nothing of ours runs and not even the minimum is free after `load.overrideAfterMilliseconds` it is refused (`starved`), because waiting for memory that no run of ours holds cannot help; `essential` (with `elastic`) marks the FIRST worker of a farm: it is admitted with its minimum jobs whatever the free memory and any soft stop say, as long as no grant of the same label, holder and session runs and no hard memory stop holds, because a farm without a child makes its parent run every owner itself, which is the largest process doing the slowest work; the floor applies to the additional children; `elastic` marks a supplementary request of a run that already holds a grant and goes on without it (the project farm): it is decided after every other request and never makes one wait; `envelopePerJobMegabytes` is the per-job memory a tool may use when it differs from the reserved `perJobMegabytes`; `rampMilliseconds` is how long the run needs to reach its peak (what its class learned, else the policy ramp) and `rampSlot` marks a reservation sized below the default, which may only ramp in a bounded number of slots at once; `quiet` marks the small forecast request of a run expected to execute nothing, which passes the queue barrier (within `memory.maximumQuiet` such grants) because it can starve nobody and is upgraded to its full request if work has to run. */
@@ -52,9 +52,9 @@ export type HostGrantStatsV1=Pick<HostGrantV1,"peakMegabytes"|"observations"|"de
 /** 🤝️ The offer a process makes while its grant waits for the command that replaces it: a one-time token and the identity (id and start time) of the offering process, so only its own replacement can take the grant over. */
 export type HostHandoverV1=Readonly<{token:string;fromPid:number;fromStarted:string;offeredAtMs:number}>;
 /** 🧾️ Why a request was admitted or kept waiting. */
-export type HostReasonV1="occupied"|"fits"|"reduced"|"override"|"memory"|"swap"|"swap-activity"|"pressure-critical"|"pressure-warn"|"files"|"attaches"|"load"|"queue-order"|"ramp"|"quiet-limit"|"shrunk"|"never"|"growth-exceeds-host"|"starved"|"lent"|"session-cap"|"run-slots"|"warden-held"|"light-lane";
+export type HostReasonV1="occupied"|"fits"|"reduced"|"override"|"memory"|"swap"|"swap-activity"|"pressure-critical"|"pressure-warn"|"files"|"attaches"|"load"|"queue-order"|"ramp"|"quiet-limit"|"shrunk"|"never"|"growth-exceeds-host"|"starved"|"lent"|"session-cap"|"run-slots"|"warden-held"|"light-lane"|"lane-loan";
 /** ⚖️ The verdict for one request. */
-export type HostAdmissionV1=Readonly<{reason:string;rule:"room"|"grow"|"rebuild"|"backfill"|"lent"|"lent-backfill"|"essential";availableMegabytes:number;spareMegabytes:number;ahead:number}>;
+export type HostAdmissionV1=Readonly<{reason:string;rule:"room"|"grow"|"rebuild"|"backfill"|"lent"|"lent-backfill"|"essential"|"lane-loan";availableMegabytes:number;spareMegabytes:number;ahead:number}>;
 export type HostDecisionTraceV1=Readonly<{rule:HostAdmissionV1["rule"];spareMegabytes:number;ahead:number}>;
 export type HostDecisionV1=Readonly<{id:string;verdict:"admit"|"wait";jobs:number;reservedMegabytes:number;reason:HostReasonV1;trace?:HostDecisionTraceV1}>;
 /** 📊️ The whole evaluation: the derived headroom and one decision per waiter in service order. */
@@ -470,7 +470,24 @@ export function evaluateHostCapacityV1(policy:HostCapacityPolicyV1,host:HostSamp
  if(lane===undefined)return evaluateWithoutLaneV1(policy,host,granted,waiters,nowMs);
  const started=lane.decisions.map(row=>({id:row.id,operation:"command",jobs:row.jobs,cpu:1,reservedMegabytes:row.reservedMegabytes,admittedAtMs:nowMs,observedMegabytes:row.reservedMegabytes,pid:0,startMs:0,bootAtMs:0}) as unknown as HostGrantV1),rest=evaluateWithoutLaneV1(policy,lane.host,[...granted,...started],lane.waiters,nowMs);
  const withheld=host.availableMegabytes-lane.host.availableMegabytes;
- return Object.freeze({...rest,...withheld>0?{laneMegabytes:withheld}:{},decisions:Object.freeze([...lane.decisions,...rest.decisions])});
+ return lendHostLaneV1(policy,host,granted,waiters,lane,Object.freeze({...rest,...withheld>0?{laneMegabytes:withheld}:{},decisions:Object.freeze([...lane.decisions,...rest.decisions])}),nowMs);
+}
+
+/** 🎟️ The loan of an idle light lane: while no small request waits and no small grant runs in the lane, the head of the line whose least need fits only with the lane borrows it (reason and rule `lane-loan`), once it waited `wait.headOfLineMilliseconds` or at once when nothing of ours runs, so a feasible heavy request never starves behind memory that nobody uses. One borrower at a time: its grant carries the rule `lane-loan`, so `hostLightLaneV1` books the whole lane as taken and a small request waits (reason `queue-order`) until the borrower ends. The pressure charge stays. The other requests keep the decision they had without the lane. Pure; mirrors `lend_lane` of the Rust decision library.
+ * @see ../🧪️tests/🎟️lane-loan/🟦️.ts
+ * @see ./🛤️light-lane/🦀️.rs (`lend_lane`) */
+function lendHostLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,granted:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],lane:NonNullable<ReturnType<typeof hostLightLaneV1>>,evaluation:HostEvaluationV1,nowMs:number):HostEvaluationV1{
+ const spec=(policy as HostCapacityPolicyV1&{lightLane:HostLightLaneV1}).lightLane,ledger=granted.filter(row=>row.nestedIn===undefined),small=new Set(waiters.filter(waiter=>hostLightSmallV1(spec,ledger,waiter)).map(waiter=>waiter.request.id));
+ if(ledger.some(grant=>grant.admission?.rule==="lane-loan"))return Object.freeze({...evaluation,decisions:Object.freeze(evaluation.decisions.map(row=>small.has(row.id)&&row.verdict==="admit"&&row.reason!=="light-lane"?Object.freeze({id:row.id,verdict:"wait" as const,jobs:0,reservedMegabytes:0,reason:"queue-order" as const}):row))});
+ if(small.size>0||lane.host.availableMegabytes>=host.availableMegabytes||ledger.some(grant=>grant.lentSinceMs===undefined&&grant.quiet!==true&&grant.reservedMegabytes<=spec.maximumRequestMegabytes))return evaluation;
+ const queued=(id:string)=>waiters.find(waiter=>waiter.request.id===id)!,head=evaluation.decisions.find(row=>row.verdict==="wait"&&row.reason==="memory"&&queued(row.id).request.priority!=="lent");
+ if(head===undefined)return evaluation;
+ const waiter=queued(head.id),alone=!ledger.some(grant=>grant.lentSinceMs===undefined),patient=policy.wait.headOfLineMilliseconds!==undefined&&nowMs-(waiter.request.queuedSinceMs??waiter.arrivedAtMs)>=policy.wait.headOfLineMilliseconds;
+ if(!alone&&!patient)return evaluation;
+ const full=evaluateWithoutLaneV1(policy,host,granted,waiters,nowMs),borrowed=full.decisions.find(row=>row.id===head.id);
+ if(borrowed===undefined||borrowed.verdict!=="admit")return evaluation;
+ const before=new Map(evaluation.decisions.map(row=>[row.id,row] as const));
+ return Object.freeze({...full,decisions:Object.freeze(full.decisions.map(row=>row.id===head.id?Object.freeze({...row,reason:"lane-loan" as const,trace:Object.freeze({spareMegabytes:row.trace?.spareMegabytes??0,ahead:row.trace?.ahead??0,rule:"lane-loan" as const})}):before.get(row.id)?.verdict==="admit"?before.get(row.id)!:row.verdict==="admit"?Object.freeze({id:row.id,verdict:"wait" as const,jobs:0,reservedMegabytes:0,reason:"queue-order" as const}):row))});
 }
 
 /** 🛠️ The install class: the waiters of the single-flight rebuild of the repo binary (`request.install`) get the priority `top` (head of the line, never overtaken), and the decision lets them count the reserved-but-unobserved memory of the ledger as reclaimable (`freeObserved`, `freeBudget` of the queue loop). Pure; mirrors `install_top` of the Rust decision library.
@@ -482,15 +499,27 @@ export function hostInstallTopV1(waiters:readonly HostWaiterV1[]):readonly HostW
 /** 🛤️ The declared light lane of the host policy (`lightLane`): the megabytes kept for small requests and the largest request that counts as small; `undefined` for a policy without one. */
 export type HostLightLaneV1=Readonly<{megabytes:number;maximumRequestMegabytes:number}>;
 
+/** 🛤️ The least memory a request needs to start: its minimum, never more than its fixed memory plus its least jobs.
+ * @see hostLightLaneV1 */
+const hostLeastNeedV1=(request:HostRequestV1):number=>Math.min(request.minimumMegabytes??Infinity,request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes);
+
+/** 🛤️ Whether a waiter is a small request of the light lane: no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request, no inherited grant, and a least need of at most `maximumRequestMegabytes`.
+ * @see hostLightLaneV1 */
+export function hostLightSmallV1(lane:HostLightLaneV1,ledger:readonly HostGrantV1[],waiter:HostWaiterV1):boolean{
+ const request=waiter.request;
+ return waiter.upgrade!==true&&waiter.grow!==true&&waiter.rebuild===undefined&&request.elastic!==true&&request.quiet!==true&&request.prerequisite!==true&&request.priority!=="lent"&&request.exclusiveKey===undefined&&request.inherit===undefined&&hostGrowthOfV1(ledger,waiter)===undefined&&hostLeastNeedV1(request)<=lane.maximumRequestMegabytes;
+}
+
 /** 🛤️ Admits the small requests of the queue at once against a lane of memory that the heavy requests cannot consume, and hands the rest of the queue a host without that lane. A request is small when it is no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request and its least need (`minimumMegabytes`, else its fixed memory plus the least jobs, measured or forecast by the estimate that sized it) is at most `maximumRequestMegabytes`. A small request is admitted (reason `light-lane`) in arrival order while the small grants the ledger already holds (grants of at most that size) plus the lane admissions of this round plus its need stay within `megabytes` and the pressure is not critical; it is never queued behind the head of the line, a barrier or a heavy wait, never beyond the machine ceiling (the lane shrinks to what the ceiling leaves after the grants that are not small), and it takes nothing from the memory of the heavy requests. The heavy requests see the host without the unused part of the lane, so no heavy grant ever consumes it. Grants that nest in a grant of an ancestor charge nothing and stay outside the lane, as they stay outside the budget. `undefined` only when the policy declares no lane (the lane is withheld from the heavy requests whether or not a small request asks). Pure; mirrors `light_lane` of the Rust decision library.
  * @see ../🧪️tests/🛤️light-lane/🟦️.ts */
 export function hostLightLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[]):Readonly<{decisions:readonly HostDecisionV1[];host:HostSampleV1;waiters:readonly HostWaiterV1[]}>|undefined{
  const lane=(policy as HostCapacityPolicyV1&{lightLane?:HostLightLaneV1}).lightLane;
  if(lane===undefined)return undefined;
- const need=(request:HostRequestV1):number=>Math.min(request.minimumMegabytes??Infinity,request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes);
- const small=(waiter:HostWaiterV1):boolean=>{const request=waiter.request;return waiter.upgrade!==true&&waiter.grow!==true&&waiter.rebuild===undefined&&request.elastic!==true&&request.quiet!==true&&request.prerequisite!==true&&request.operation!=="cargo-growth"&&request.priority!=="lent"&&request.exclusiveKey===undefined&&request.inherit===undefined&&hostGrowthOfV1(ledger,waiter)===undefined&&need(request)<=lane.maximumRequestMegabytes;};
- const held=ledger.filter(grant=>grant.lentSinceMs===undefined&&grant.quiet!==true&&grant.reservedMegabytes<=lane.maximumRequestMegabytes).reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
+ const need=hostLeastNeedV1;
+ const small=(waiter:HostWaiterV1):boolean=>hostLightSmallV1(lane,ledger,waiter);
+ const used=ledger.filter(grant=>grant.lentSinceMs===undefined&&grant.quiet!==true&&grant.reservedMegabytes<=lane.maximumRequestMegabytes).reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
  const ceiling=Math.floor(Math.max(0,host.totalMegabytes-hostFloorMegabytesV1(policy,host)-hostInteractiveReserveMegabytesV1(policy,host))*policy.memory.budgetBasisPoints/10000),others=ledger.filter(grant=>grant.lentSinceMs===undefined&&!(grant.quiet!==true&&grant.reservedMegabytes<=lane.maximumRequestMegabytes)).reduce((sum,grant)=>sum+grant.reservedMegabytes,0),room=Math.min(lane.megabytes,Math.max(0,ceiling-others));
+ const held=ledger.some(grant=>grant.admission?.rule==="lane-loan")?room:used;
  const candidates=waiters.filter(small).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs||(left.request.id<right.request.id?-1:left.request.id>right.request.id?1:0));
  const decisions:HostDecisionV1[]=[];let taken=0;
  for(const waiter of candidates){
@@ -502,9 +531,9 @@ export function hostLightLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,le
 }
 
 function evaluateWithoutLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,granted:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):HostEvaluationV1{
- const ledger=granted.filter(row=>row.nestedIn===undefined),plain=evaluateLentViewV1(policy,host,ledger,waiters,nowMs),loaned=lendIdleReservationsV1(policy,ledger,waiters,nowMs);
+ const ledger=granted.filter(row=>row.nestedIn===undefined),plain=evaluateLentViewV1(policy,host,ledger,waiters,nowMs),lentIdle=lendIdleReservationsV1(policy,ledger,waiters,nowMs),stalled=stalledHostGrowthsV1(policy,ledger,waiters,nowMs),loaned=lendIdleToStalledGrowthV1(policy,lentIdle??ledger,waiters,nowMs)??lentIdle;
  if(loaned===undefined)return plain;
- const asking=new Set(waiters.filter(waiter=>asksInteractiveV1(waiter)).map(waiter=>waiter.request.id));
+ const asking=new Set([...waiters.filter(waiter=>asksInteractiveV1(waiter)),...stalled].map(waiter=>waiter.request.id));
  if(!plain.decisions.some(row=>asking.has(row.id)&&row.verdict==="wait"))return plain;
  const second=evaluateLentViewV1(policy,host,loaned,waiters,nowMs),after=new Map(second.decisions.map(row=>[row.id,row] as const));
  const decisions=plain.decisions.map(row=>{const next=after.get(row.id)??row;return asking.has(row.id)?next:row.verdict==="admit"&&next.verdict!=="admit"?Object.freeze({id:row.id,verdict:"wait" as const,jobs:0,reservedMegabytes:0,reason:"queue-order" as const}):row.verdict==="admit"?next:row;});
@@ -539,6 +568,49 @@ export function lendIdleReservationsV1(policy:HostCapacityPolicyV1,ledger:readon
  return taken.size===0?undefined:Object.freeze(ledger.map(grant=>taken.has(grant.id)?Object.freeze({...grant,reservedMegabytes:grant.reservedMegabytes-taken.get(grant.id)!}):grant));
 }
 
+/** ⛓️ The growths of live parents that waited `wait.deadlockMilliseconds` for memory: the waiters that can close a wait-for cycle, because the parent they grow holds the locks (a shared build directory) that other grants of the ledger wait on while those still book memory they cannot use. `[]` without the rule.
+ * @see lendIdleToStalledGrowthV1
+ * @see ../🧪️tests/⛓️growth-loan/🟦️.ts */
+export function stalledHostGrowthsV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):readonly HostWaiterV1[]{
+ const limit=policy.wait.deadlockMilliseconds;
+ return limit===undefined?[]:waiters.filter(waiter=>hostGrowthOfV1(ledger,waiter)!==undefined&&nowMs-waiter.arrivedAtMs>=limit);
+}
+
+/** ⛓️ Whether a grant is blocked behind others: its tree held under `memory.idle.releaseBasisPoints` (else `observedBasisPoints`) of its reservation for `wait.deadlockMilliseconds` (its idle clock `lowSinceMs`), so nothing it runs grows, and it is neither a quiet grant, a graph plan, a farm member, a holder child nor lent. Such a grant is what a build blocked on a lock of another run looks like to the ledger: a cargo that waits on the shared build directory keeps its reservation, the measured unit peak included, and observes a few hundred MB. */
+export function blockedHostGrantV1(policy:HostCapacityPolicyV1,grant:HostGrantV1,nowMs:number):boolean{
+ const rules=policy.memory.idle,limit=policy.wait.deadlockMilliseconds,observed=grant.observedMegabytes;
+ return rules!==undefined&&limit!==undefined&&grant.lowSinceMs!==undefined&&typeof observed==="number"&&nowMs-grant.lowSinceMs>=limit&&observed*10000<grant.reservedMegabytes*(rules.releaseBasisPoints??rules.observedBasisPoints)
+  &&grant.lentSinceMs===undefined&&grant.quiet!==true&&grant.holder===undefined&&grant.operation!=="graph-plan"&&grant.label!=="graph-farm"&&hostGrowthParentV1(grant.label)===undefined;
+}
+
+/** ⛓️ Breaks a wait-for cycle from the charges of its blocked holders: while a growth of a live parent is stalled (`stalledHostGrowthsV1`), every blocked grant ({@link blockedHostGrantV1}) outside the family of the stalled parents is booked at what it measurably holds (rounded up) instead of its reservation and unit peak, because it cannot use more until the parent that holds its lock ends, and the parent ends only after its growth. Without it, nine cargos of one build directory deadlocked: the growth waited for 4974 MB, the eight others held 1.5 to 2.4 GB each at 300 MB observed, and the lock holder was the growth waiter. A pure view like {@link lendIdleReservationsV1}: the holder gets its booking back at the next round that has no stalled growth, or when its tree grows. `undefined` when nothing is lent.
+ * @see ../🧪️tests/⛓️growth-loan/🟦️.ts
+ * @see ./🤲️lend/🦀️.rs (`growth_loan`) */
+export function lendIdleToStalledGrowthV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):readonly HostGrantV1[]|undefined{
+ const stalled=stalledHostGrowthsV1(policy,ledger,waiters,nowMs);
+ if(stalled.length===0)return undefined;
+ const parents=new Set(stalled.map(waiter=>hostGrowthOfV1(ledger,waiter)!));
+ let lent=false;
+ const view=ledger.map(grant=>{
+  if(parents.has(grant.id)||!blockedHostGrantV1(policy,grant,nowMs)||Math.ceil(grant.observedMegabytes!)>=grant.reservedMegabytes)return grant;
+  lent=true;return Object.freeze({...grant,reservedMegabytes:Math.ceil(grant.observedMegabytes!)});
+ });
+ return lent?Object.freeze(view):undefined;
+}
+
+/** ⛓️ The wait-for cycles of the ledger, for `repo capacity status` and `repo doctor`: a growth of a live parent that waited `wait.deadlockMilliseconds` ({@link stalledHostGrowthsV1}) beside the blocked grants ({@link blockedHostGrantV1}) that book memory while they wait for the lock of that parent, with what each observes and is charged; `[]` when no growth is stalled or nothing is blocked behind it. The decision breaks every cycle it reports ({@link lendIdleToStalledGrowthV1}); a cycle that stays in the report for longer than a round means the break did not fit the memory the host has.
+ * @see ./🦀️.rs (`wait_for_cycles`) */
+export function hostWaitForCyclesV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):readonly HostWaitForCycleV1[]{
+ return stalledHostGrowthsV1(policy,ledger,waiters,nowMs).flatMap(waiter=>{
+  const parent=hostGrowthOfV1(ledger,waiter)!,blocked=ledger.filter(grant=>grant.id!==parent&&blockedHostGrantV1(policy,grant,nowMs)).map(grant=>Object.freeze({id:grant.id,pid:grant.pid,operation:grant.operation,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes!,chargedMegabytes:Math.floor(committedHostMegabytesV1(policy,grant,nowMs))}));
+  const request=waiter.request,sum=(field:"chargedMegabytes"|"observedMegabytes")=>blocked.reduce((total,grant)=>total+grant[field],0);
+  return blocked.length===0?[]:[Object.freeze({waiter:request.id,parent,waitedMilliseconds:nowMs-waiter.arrivedAtMs,needMegabytes:request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,blockedChargedMegabytes:sum("chargedMegabytes"),blockedObservedMegabytes:sum("observedMegabytes"),blocked:Object.freeze(blocked)})];
+ });
+}
+
+/** ⛓️ One wait-for cycle of {@link hostWaitForCyclesV1}. */
+export type HostWaitForCycleV1=Readonly<{waiter:string;parent:string;waitedMilliseconds:number;needMegabytes:number;blockedChargedMegabytes:number;blockedObservedMegabytes:number;blocked:readonly Readonly<{id:string;pid:number;operation:string;reservedMegabytes:number;observedMegabytes:number;chargedMegabytes:number}>[]}>;
+
 function evaluateLentViewV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):HostEvaluationV1{
  const view=lendHostHoldersV1(policy,ledger,waiters,nowMs);
  if(view.lentWaiters.length===0)return decideHostCapacityV1(policy,host,view.ledger,view.waiters,nowMs);
@@ -570,6 +642,15 @@ export function admissionHostV1(policy:HostCapacityPolicyV1,host:HostSampleV1):H
  return taken<=0?host:Object.freeze({...host,availableMegabytes:host.availableMegabytes-taken,...host.unmanagedMegabytes===undefined?{}:{unmanagedMegabytes:host.unmanagedMegabytes+taken}});
 }
 
+/** 🧾️ The two deductions between the sampled available memory and the spare memory besides the floor, as the decision takes them (and no print may hide): `laneMegabytes` kept free for the small requests of the light lane (`lightLane` of the policy, 0 without one) and `chargeMegabytes` the pressure charge takes for compressed and swapped pages (`memory.pressureCharge`, at most `maximumBasisPoints` of the memory). Neither is the floor: spare = available - floor - lane - charge - unrealized, or the managed budget when that is tighter. A pure function that every language ports as written.
+ * @see admissionHostV1
+ * @see hostLightLaneV1
+ * @see ../🧪️tests/💸️spare-arithmetic/🟦️.test.ts */
+export function hostSpareTermsV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger:readonly HostGrantV1[]):Readonly<{laneMegabytes:number;chargeMegabytes:number}>{
+ const laned=hostLightLaneV1(policy,host,ledger.filter(row=>row.nestedIn===undefined),[])?.host??host;
+ return Object.freeze({laneMegabytes:host.availableMegabytes-laned.availableMegabytes,chargeMegabytes:laned.availableMegabytes-admissionHostV1(policy,laned).availableMegabytes});
+}
+
 /** 🌊️ Whether the host's swap is a reason to wait: swap that is merely occupied never is (a long-running host parks cold pages there for days and a gate that refused on occupancy would never admit again), only swap that is worked while memory is short: the pages swapped in and out per second reach `activeBasisPointsPerSecond` of the host's memory while the occupied swap is above `ceilingBasisPoints` of it and the memory the host can still give out is below `shortBasisPoints` of it (`swap`), or the traffic alone exceeds `outBasisPointsPerSecond` of the memory per second (`swap-activity`: the disk is saturated whatever the free memory says). Every threshold is a share of the host's memory, so a 16 GB and a 64 GB host judge the same state alike.
  * @see decideHostCapacityV1 */
 export function hostSwapStopV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes"|"swapUsedMegabytes"|"swapOutMegabytesPerSecond">):"swap"|"swap-activity"|undefined{
@@ -577,6 +658,14 @@ export function hostSwapStopV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV
  if(rate===null)return undefined;
  const rules=policy.swap,total=host.totalMegabytes,swapping=rate*10000>=total*rules.activeBasisPointsPerSecond,short=host.availableMegabytes*10000<total*rules.shortBasisPoints,crowded=host.swapUsedMegabytes!==null&&host.swapUsedMegabytes*10000>total*rules.ceilingBasisPoints;
  return crowded&&swapping&&short?"swap":rate*10000>total*rules.outBasisPointsPerSecond?"swap-activity":undefined;
+}
+
+/** 🗿️ The memory that grants of persistent operations (`wait.persistentOperations`, a resident service) hold: such a grant never releases by design, so a head of the line cannot count it as reachable. The sum, over the live grants of those operations, of what their tree holds (their reservation while unobserved). `0` without the setting. A pure function that every language ports as written.
+ * @see ../🧪️tests/🗿️persistent-holder/🟦️.ts
+ * @see ./🎫️queue/🦀️.rs (`persistent_megabytes`) */
+export function hostPersistentMegabytesV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[]):number{
+ const names=policy.wait.persistentOperations;
+ return names===undefined?0:ledger.reduce((sum,grant)=>sum+(grant.lentSinceMs===undefined&&names.includes(grant.operation)?grant.observedMegabytes??grant.reservedMegabytes:0),0);
 }
 
 /** 🧮️ The decision proper on the view `evaluateHostCapacityV1` hands it: a pure function of its arguments that knows nothing of holders. With `wait.interactiveAhead` a request that asked as interactive (never a batch request that aged into the class) is not held behind the head of the line or the barrier of batch requests, aged or not (the readiness stage commands of a worker that is also a dev workstation waited for hours behind agent jobs that hold retained reservations): it needs only the memory to fit beside what runs, so nothing is overcommitted. A request of the `lent` class (the work of another machine) backfills: it waits behind the local queue only while it would take memory that the waiting local requests need once the host is drained (a local request that can never fit this host, its least need above the memory within the budget, does not count, so it never blocks lending), and it never takes more than that remainder in total.
@@ -607,7 +696,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
  const reportedLoadRoom=loadRoom===Infinity?null:loadRoom;
  const soft=softHostReasonV1(policy,host);
  const hard:HostReasonV1|undefined=host.pressure==="critical"?"pressure-critical":hostSwapStopV1(policy,host)??((host.wardenHeldSubjects??0)>0?"warden-held":undefined);
- const drainedRoom=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger),host.totalMegabytes)-floor,drainedBudget=Math.floor(share*policy.memory.budgetBasisPoints/10000);
+ const persistent=hostPersistentMegabytesV1(policy,ledger),drainedRoom=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger),host.totalMegabytes)-floor-persistent,drainedBudget=Math.floor(share*policy.memory.budgetBasisPoints/10000)-persistent;
  const promoted=new Set<string>(),aged=waiters.map(waiter=>waiter.request.priority==="batch"&&nowMs-waiter.arrivedAtMs>=policy.wait.agingMilliseconds&&promoted.add(waiter.request.id)?Object.freeze({...waiter,request:Object.freeze({...waiter.request,priority:"interactive" as const})}):waiter);
  const isGrowth=(waiter:HostWaiterV1):boolean=>hostGrowthOfV1(ledger,waiter)!==undefined,sessionOf=new Map(waiters.map(waiter=>[waiter.request.id,waiter.session] as const));
  const growing=new Set(waiters.filter(waiter=>waiter.upgrade===true).map(waiter=>waiter.request.id)),decisions:HostDecisionV1[]=[],heads:{bypasses:number}[]=[],sessions=new Set<string>();let blocked=false,reserved=false,planBarrier=false,planGrowthWaits=false,waits=false,localWaits=false,localNeed=0,lentTaken=0,admitted=0,own=ledgerCpu,softLeft=policy.memory.quietSoftStopGrants-active.filter(grant=>grant.quiet===true).length,rampers=active.filter(grant=>grant.rampSlot===true&&ramping(grant)&&!idleAtGate(grant)).length,quietLeft=policy.memory.maximumQuiet-active.filter(grant=>grant.quiet===true).length;
@@ -722,10 +811,11 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
   }
  }
  if(active.length===0&&(host.wardenHeldSubjects??0)<=0&&sampled.availableMegabytes>host.availableMegabytes&&!decisions.some(row=>row.verdict==="admit")){
-  const stuck=[...waiters].filter(row=>decisions.some(decision=>decision.id===row.request.id&&decision.verdict==="wait"&&decision.reason==="memory")).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs)[0];
+  const room=sampled.availableMegabytes-floor,needOf=(row:HostWaiterV1)=>row.request.fixedMegabytes+row.request.minimumJobs*row.request.perJobMegabytes;
+  const stuck=[...waiters].filter(row=>needOf(row)<=room&&decisions.some(decision=>decision.id===row.request.id&&decision.verdict==="wait"&&decision.reason==="memory")).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs)[0];
   if(stuck!==undefined){
-   const megabytes=stuck.request.fixedMegabytes+stuck.request.minimumJobs*stuck.request.perJobMegabytes,at=decisions.findIndex(row=>row.id===stuck.request.id);
-   if(megabytes<=sampled.availableMegabytes-floor)decisions[at]=Object.freeze({id:stuck.request.id,verdict:"admit",jobs:stuck.request.minimumJobs,reservedMegabytes:megabytes,reason:"fits" as const});
+   const megabytes=needOf(stuck),at=decisions.findIndex(row=>row.id===stuck.request.id);
+   decisions[at]=Object.freeze({id:stuck.request.id,verdict:"admit",jobs:stuck.request.minimumJobs,reservedMegabytes:megabytes,reason:"fits" as const,trace:Object.freeze({rule:"room" as const,spareMegabytes:room-megabytes,ahead:0})});
   }
  }
  const pressureCharge=sampled.availableMegabytes-host.availableMegabytes;
@@ -801,11 +891,11 @@ export function hostRequestNeverFitsV1(policy:HostCapacityPolicyV1,host:Pick<Hos
  return request.quiet!==true&&request.elastic!==true&&(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes)>limit;
 }
 
-/** 🪢️ Whether a request waits for itself: the grants of its own ancestors (the enclosing commands that wait for it, so never release before it ends) count as held for ever, hence the most any wait can give it is the budget of the machine less what they hold. It is deadlocked only when its least need exceeds that: contention that is transient (other grants, the floor, foreign memory) keeps it waiting, and a request that fits the reachable ceiling never waits for itself. A pure function the gate applies to every waiting request that has ancestors, so a nested request never queues behind the grant of the command it runs in.
+/** 🪢️ Whether a request waits for itself: the grants of its own ancestors (the enclosing commands that wait for it, so never release before it ends) count as held for ever, hence the most any wait can give it is the budget of the machine less what they hold. It is deadlocked when its least need exceeds that, or when nothing but its ancestors runs and it still waited the override time (the memory it waits for is then held by nobody who can let it go). A pure function the gate applies to every waiting request that has ancestors, so a nested request never queues behind the grant of the command it runs in.
  * @see ../🧪️tests/🪢️ancestors/🟦️.ts */
-export function hostAncestorDeadlockV1(policy:HostCapacityPolicyV1,facts:Readonly<{totalMegabytes:number;floorMegabytes:number;minimumMegabytes:number;ancestors:number;ancestorMegabytes:number}>):Readonly<{deadlocked:boolean;possibleMegabytes:number}>{
+export function hostAncestorDeadlockV1(policy:HostCapacityPolicyV1,facts:Readonly<{totalMegabytes:number;floorMegabytes:number;minimumMegabytes:number;ancestors:number;ancestorMegabytes:number;otherRunning:number;waitedMilliseconds:number}>):Readonly<{deadlocked:boolean;possibleMegabytes:number}>{
  const possible=Math.max(0,Math.floor(Math.max(0,facts.totalMegabytes-facts.floorMegabytes)*policy.memory.budgetBasisPoints/10000)-facts.ancestorMegabytes);
- return Object.freeze({deadlocked:facts.ancestors>0&&facts.minimumMegabytes>possible,possibleMegabytes:possible});
+ return Object.freeze({deadlocked:facts.ancestors>0&&(facts.minimumMegabytes>possible||facts.otherRunning===0&&facts.waitedMilliseconds>=policy.load.overrideAfterMilliseconds),possibleMegabytes:possible});
 }
 
 /** 🪆️ What a request that waits at the machine draws from the grant of an ancestor process instead: the ancestor with the most free memory in its grant (its reservation times `wait.nestedLeaseBasisPoints`, less the leases that rows with `nestedIn` of it already draw) lends the request the memory of its jobs, as many as fit up to the preferred count, when that covers the least the request needs. `undefined` when the policy lends nothing, no ancestor holds a live grant or the free part is too small, so the request keeps waiting at the machine. A pure function.
@@ -936,7 +1026,7 @@ export function resolveHostCapacityLanguageV1(environment:Readonly<Record<string
 }
 
 /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"blockerSelf"|"lent"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingCharge"|"waitingLane"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
+export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"blockerSelf"|"lent"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
 }
 

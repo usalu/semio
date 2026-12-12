@@ -112,17 +112,12 @@ export type SealedInstanceLedgerV1 = {
   readonly seal: (owner: object, pluginId: string, instanceId: number) => void;
   readonly unseal: (owner: object, pluginId: string, instanceId: number) => void;
   readonly sealed: (owner: object | null, pluginId: string, instanceId: number) => boolean;
-  readonly onSeal: (owner: object, pluginId: string, instanceId: number, cancel: () => void) => (() => void) | null;
   readonly forget: (owner: object) => void;
   readonly size: () => number;
 };
 
 export function createSealedInstanceLedgerV1(slots: number = SEALED_INSTANCE_LEDGER_SLOTS): SealedInstanceLedgerV1 {
   const entries: { owner: object; key: string }[] = [];
-  const pending = new WeakMap<object, Map<string, Set<() => void>>>();
-  const retiredOwners = new WeakSet<object>();
-  const sealed = (owner: object | null, pluginId: string, instanceId: number): boolean =>
-    entries.some(entry => entry.owner === owner && entry.key === sessionInstanceKeyV1(pluginId, instanceId));
   const remove = (owner: object, key?: string): void => {
     for (let index = entries.length - 1; index >= 0; index--) if (entries[index]!.owner === owner && (key === undefined || entries[index]!.key === key)) entries.splice(index, 1);
   };
@@ -132,39 +127,10 @@ export function createSealedInstanceLedgerV1(slots: number = SEALED_INSTANCE_LED
       if (entries.some(entry => entry.owner === owner && entry.key === key)) return;
       entries.push({ owner, key });
       while (entries.length > Math.max(0, slots)) entries.shift();
-      const registrations = pending.get(owner);
-      const callbacks = registrations?.get(key);
-      registrations?.delete(key);
-      for (const cancel of callbacks ?? []) cancel();
     },
     unseal: (owner, pluginId, instanceId) => remove(owner, sessionInstanceKeyV1(pluginId, instanceId)),
-    sealed,
-    onSeal: (owner, pluginId, instanceId, cancel) => {
-      if (retiredOwners.has(owner) || sealed(owner, pluginId, instanceId)) return null;
-      const key = sessionInstanceKeyV1(pluginId, instanceId);
-      let registrations = pending.get(owner);
-      if (!registrations) {
-        registrations = new Map();
-        pending.set(owner, registrations);
-      }
-      let callbacks = registrations.get(key);
-      if (!callbacks) {
-        callbacks = new Set();
-        registrations.set(key, callbacks);
-      }
-      callbacks.add(cancel);
-      return () => {
-        callbacks.delete(cancel);
-        if (callbacks.size === 0 && registrations.get(key) === callbacks) registrations.delete(key);
-      };
-    },
-    forget: owner => {
-      retiredOwners.add(owner);
-      const registrations = pending.get(owner);
-      pending.delete(owner);
-      remove(owner);
-      for (const callbacks of registrations?.values() ?? []) for (const cancel of callbacks) cancel();
-    },
+    sealed: (owner, pluginId, instanceId) => entries.some(entry => entry.owner === owner && entry.key === sessionInstanceKeyV1(pluginId, instanceId)),
+    forget: owner => remove(owner),
     size: () => entries.length,
   };
 }
@@ -209,7 +175,11 @@ export function surfaceSwitchBusyTextV1(locale: string): string {
 /** ⏳️ What the host's quiesce pass answers: whether the predecessor went quiet, and how much work was
  * still outstanding when the pass gave up. `settled === false` REFUSES the switch — a switch over a
  * busy instance is exactly the mid-chain tear-down this unit exists to prevent. */
-export type SessionAppSwitchQuiesceV1 = { readonly settled: boolean; readonly pending: number };
+export type SessionAppSwitchQuiesceV1 = {
+  readonly settled: boolean;
+  readonly pending: number;
+  readonly canSeal?: () => boolean;
+};
 
 /** ⏳️ The two kinds of guest-bound work a switch has to outlive. A typed operation is admitted on the
  * guest's first reactor turn and finishes turns later (`OperationCompleted`); an extension invocation
@@ -398,11 +368,15 @@ export async function runSessionAppSwitchV1<TApp, TViewState>(
     return { status: "republished", session: republished, pending: 0 };
   }
   if (current !== null) {
-    const quiet = await ports.quiesce(current);
-    trace("quiesce", `${quiet.settled ? "settled" : "pending"}:${quiet.pending}`);
-    if (!quiet.settled) return { status: "draining", session: current, pending: quiet.pending };
-    trace("seal", `${current.pluginId}#${current.instanceId}`);
-    ports.seal(current);
+    for (;;) {
+      const quiet = await ports.quiesce(current);
+      trace("quiesce", `${quiet.settled ? "settled" : "pending"}:${quiet.pending}`);
+      if (!quiet.settled) return { status: "draining", session: current, pending: quiet.pending };
+      if (quiet.canSeal?.() === false) continue;
+      ports.seal(current);
+      trace("seal", `${current.pluginId}#${current.instanceId}`);
+      break;
+    }
   }
   let instanceId: number;
   try {

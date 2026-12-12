@@ -1,0 +1,65 @@
+[
+  {
+    "platform": "darwin",
+    "root": "/cache/m/u",
+    "cwd": "/private/tmp",
+    "rootDev": 2,
+    "cwdDev": 1,
+    "allowed": true,
+    "mounted": true
+  },
+  {
+    "platform": "darwin",
+    "root": "/cache/m/u",
+    "cwd": "/cache/m/other",
+    "rootDev": 2,
+    "cwdDev": 2,
+    "allowed": false,
+    "mounted": true
+  },
+  {
+    "platform": "linux",
+    "root": "/cache/u",
+    "cwd": "/tmp",
+    "rootDev": 2,
+    "cwdDev": 2,
+    "allowed": true,
+    "mounted": true
+  },
+  {
+    "platform": "linux",
+    "root": "/cache/u",
+    "cwd": "/cache/u/child",
+    "rootDev": 2,
+    "cwdDev": 2,
+    "allowed": false,
+    "mounted": true
+  },
+  {
+    "platform": "win32",
+    "root": "C:\\Cache\\U",
+    "cwd": "c:\\cache\\u\\child",
+    "rootDev": 1,
+    "cwdDev": 1,
+    "allowed": false,
+    "mounted": true
+  },
+  {
+    "platform": "win32",
+    "root": "C:\\Cache\\U",
+    "cwd": "C:\\Temp",
+    "rootDev": 1,
+    "cwdDev": 1,
+    "allowed": true,
+    "mounted": true
+  },
+  {
+    "platform": "darwin",
+    "root": "/home/cache",
+    "cwd": "/tmp",
+    "rootDev": 1,
+    "cwdDev": 1,
+    "mounted": false,
+    "allowed": true
+  }
+]

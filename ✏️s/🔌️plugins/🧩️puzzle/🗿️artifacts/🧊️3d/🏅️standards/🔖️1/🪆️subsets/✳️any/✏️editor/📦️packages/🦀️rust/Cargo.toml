@@ -120,8 +120,16 @@ name = "editor-panels"
 path = "../../🧪️tests/🔬️panels/🦀️.rs"
 
 [[test]]
+name = "editor-panel-options"
+path = "../../🧪️tests/🔬️panel-options/🦀️.rs"
+
+[[test]]
 name = "editor-budgets"
 path = "../../🧪️tests/🔬️budgets/🦀️.rs"
+
+[[test]]
+name = "editor-snapshot-camera"
+path = "../../🧪️tests/🔬️snapshot-camera/🦀️.rs"
 
 [[test]]
 name = "editor-gestures"

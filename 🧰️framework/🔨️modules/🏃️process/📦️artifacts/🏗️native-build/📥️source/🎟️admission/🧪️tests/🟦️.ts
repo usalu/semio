@@ -6,6 +6,7 @@ import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import{admitCargoSourceBoundariesV1,cargoSourceBoundaryPressureV1,cargoSourceBoundaryWarningV1,effectiveCargoSourceBoundaryV1,type DeferredCargoSourcesV1}from"../🟦️.ts";
 import{readCargoCompilationGraphV1}from"../../../🕸️units/🟦️.ts";
+import{rustSourceCountsV1}from"../../🟦️.ts";
 import{receiveScriptProcessInvocation,createIssuedResourceControlV1}from"../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import graphSchema from"../../../🕸️units/🧬️schema/🔣️.json"with{type:"json"};
 import graphCorpus from"../../../🕸️units/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
@@ -117,4 +118,17 @@ test("source boundary pressure names only the counts between ninety percent and 
   expect(cargoSourceBoundaryPressureV1(limits,{files:33,bytes:1001,lines:4001})).toEqual([]);
   expect(cargoSourceBoundaryPressureV1(limits,{files:1,bytes:500,lines:1},0.4)).toEqual([{count:"bytes",observed:500,limit:1000}]);
   expect(cargoSourceBoundaryWarningV1("demo",{count:"bytes",observed:950,limit:1000})).toBe("warning: Rust crate demo uses 950 of 1000 bytes (95%); split it before it exceeds the limit");
+});
+
+test("embedded data counts toward the embedded ceiling, never toward the source boundary",async()=>{
+ const source=new TextEncoder().encode(corpus.source+'const _: &str = include_str!("schema.json");\n'),data=new Uint8Array(source.byteLength*4).fill(120);
+ const run=async(maxSourceBytes:number)=>{
+  const graph=progressGraph(1),unit=graph.units[0]!;unit.boundary={maxSourceBytes,maxSourceFiles:64,maxActiveLines:100};
+  await admitCargoSourceBoundariesV1(graph,"/repo",policy,progressControl(new AbortController().signal,()=>{}),{async recheck(){},async cfg(){return[];},async read(path,_control,request){const bytes=path.endsWith("schema.json")?data:source;if(bytes.byteLength>request.maximumBytes)throw refuseProcessV1("refused","source.read-bytes-exceeded",{file:path,observedBytes:String(bytes.byteLength),maximumBytes:request.maximumBytes});return bytes;}});
+  return graph.units[0]!.sourceInputs;
+ };
+ const inputs=await run(source.byteLength);
+ expect(inputs.map(input=>input.bytes).sort((a,b)=>a-b)).toEqual([source.byteLength,data.byteLength].sort((a,b)=>a-b));
+ expect(rustSourceCountsV1([{bytes:source.byteLength,activeLines:3,kind:"source"},{bytes:data.byteLength,activeLines:0,kind:"embedded"}])).toEqual({files:1,bytes:source.byteLength,lines:3,embedded:{files:1,bytes:data.byteLength}});
+ await expect(run(source.byteLength-1)).rejects.toMatchObject({key:"process.source.boundary-exceeded"});
 });

@@ -2,7 +2,6 @@
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireArray, normWireDefault, normWireInteger, normWireMap, normWireNullable, normWireObject, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
-import { parseType5Evidence, type Type5Evidence } from "../📸️snapshot/🟦️.ts";
 import { type CatalogueUnit, type CatalogueValue, type GeometryObject, type Iso16757Cardinality, type Iso16757ExchangeProcess, type Iso16757PropertyKind, type Iso16757SubjectKind, type LocalizedText, type Names, parseCatalogueUnit, parseCatalogueValue, parseGeometryObject, parseIso16757Cardinality, parseIso16757ExchangeProcess, parseIso16757PropertyKind, parseIso16757SubjectKind, parseLocalizedText, parseNames, parsePartNumberRule, parseProduct, parseProductClass, parseProductGroup, parseProductIndex, parseProductSeries, parsePropertyDefinition, parseSelectionConstraint, parseSubject, type PartNumberRule, type Product, type ProductClass, type ProductGroup, type ProductIndex, type ProductSeries, type PropertyDefinition, type SelectionConstraint, type Subject } from "../📸️snapshot/🟦️.ts";
 
 export interface Iso16757Diff {
@@ -10,8 +9,6 @@ export interface Iso16757Diff {
   catalogueName: string | null;
   /** @state artifact */
   manufacturerName: string | null;
-  /** @state artifact */
-  manufacturerId: string | null;
   /** @state artifact */
   productGroups: Iso16757ProductGroupsRows | null;
   /** @state artifact */
@@ -232,12 +229,7 @@ export interface Iso16757ProductsMoved {
 
 export interface Iso16757ProductsPatch {
   name: string | null;
-  type5: Iso16757Type5Update | null;
-  variantType5: Iso16757VariantType5Update[];
 }
-
-export interface Iso16757Type5Update { value: Type5Evidence | null; }
-export interface Iso16757VariantType5Update { id: string; evidence: Iso16757Type5Update; }
 
 export interface Iso16757ProductsRemoved {
   id: string;
@@ -355,7 +347,7 @@ export interface Iso16757SubjectsRows {
   modified: Iso16757SubjectsModified[];
 }
 
-export const parseIso16757Diff: NormWireReader<Iso16757Diff> = normWireObject<Iso16757Diff>({ catalogueName: normWireDefault(normWireNullable(normWireString), () => null), manufacturerName: normWireDefault(normWireNullable(normWireString), () => null), manufacturerId: normWireDefault(normWireNullable(normWireString), () => null), productGroups: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductGroupsRows)), () => null), productClasses: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductClassesRows)), () => null), productSeries: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductSeriesRows)), () => null), products: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductsRows)), () => null), productIndexes: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductIndexesRows)), () => null), propertyDefinitions: normWireDefault(normWireNullable(normWireRef(() => parseIso16757PropertyDefinitionsRows)), () => null), subjects: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SubjectsRows)), () => null), geometryObjects: normWireDefault(normWireNullable(normWireRef(() => parseIso16757GeometryObjectsRows)), () => null), selectionClassId: normWireDefault(normWireNullable(normWireString), () => null), selectionSeriesId: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SelectionSeriesIdValue)), () => null), selectionConstraints: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SelectionConstraintsRows)), () => null), partNumberRule: normWireDefault(normWireNullable(parsePartNumberRule), () => null), partNumberInputs: normWireDefault(normWireNullable(normWireRef(() => parseIso16757PartNumberInputsRows)), () => null), scriptLimits: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ScriptLimitsPatch)), () => null), exchangeProcess: normWireDefault(normWireNullable(parseIso16757ExchangeProcess), () => null) });
+export const parseIso16757Diff: NormWireReader<Iso16757Diff> = normWireObject<Iso16757Diff>({ catalogueName: normWireDefault(normWireNullable(normWireString), () => null), manufacturerName: normWireDefault(normWireNullable(normWireString), () => null), productGroups: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductGroupsRows)), () => null), productClasses: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductClassesRows)), () => null), productSeries: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductSeriesRows)), () => null), products: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductsRows)), () => null), productIndexes: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ProductIndexesRows)), () => null), propertyDefinitions: normWireDefault(normWireNullable(normWireRef(() => parseIso16757PropertyDefinitionsRows)), () => null), subjects: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SubjectsRows)), () => null), geometryObjects: normWireDefault(normWireNullable(normWireRef(() => parseIso16757GeometryObjectsRows)), () => null), selectionClassId: normWireDefault(normWireNullable(normWireString), () => null), selectionSeriesId: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SelectionSeriesIdValue)), () => null), selectionConstraints: normWireDefault(normWireNullable(normWireRef(() => parseIso16757SelectionConstraintsRows)), () => null), partNumberRule: normWireDefault(normWireNullable(parsePartNumberRule), () => null), partNumberInputs: normWireDefault(normWireNullable(normWireRef(() => parseIso16757PartNumberInputsRows)), () => null), scriptLimits: normWireDefault(normWireNullable(normWireRef(() => parseIso16757ScriptLimitsPatch)), () => null), exchangeProcess: normWireDefault(normWireNullable(parseIso16757ExchangeProcess), () => null) });
 export const parseIso16757GeometryObjectsEntry: NormWireReader<Iso16757GeometryObjectsEntry> = normWireObject<Iso16757GeometryObjectsEntry>({ key: normWireRequired(normWireString), value: normWireRequired(parseGeometryObject) });
 export const parseIso16757GeometryObjectsRows: NormWireReader<Iso16757GeometryObjectsRows> = normWireObject<Iso16757GeometryObjectsRows>({ added: normWireRequired(normWireArray(normWireRef(() => parseIso16757GeometryObjectsEntry))), removed: normWireRequired(normWireArray(normWireString)) });
 export const parseIso16757PartNumberInputsEntry: NormWireReader<Iso16757PartNumberInputsEntry> = normWireObject<Iso16757PartNumberInputsEntry>({ key: normWireRequired(normWireString), value: normWireRequired(parseCatalogueValue) });
@@ -390,9 +382,7 @@ export const parseIso16757ProductSeriesRows: NormWireReader<Iso16757ProductSerie
 export const parseIso16757ProductsInserted: NormWireReader<Iso16757ProductsInserted> = normWireObject<Iso16757ProductsInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseProduct) });
 export const parseIso16757ProductsModified: NormWireReader<Iso16757ProductsModified> = normWireObject<Iso16757ProductsModified>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseIso16757ProductsPatch)) });
 export const parseIso16757ProductsMoved: NormWireReader<Iso16757ProductsMoved> = normWireObject<Iso16757ProductsMoved>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
-export const parseIso16757Type5Update: NormWireReader<Iso16757Type5Update> = normWireObject<Iso16757Type5Update>({ value: normWireRequired(normWireNullable(parseType5Evidence)) });
-export const parseIso16757VariantType5Update: NormWireReader<Iso16757VariantType5Update> = normWireObject<Iso16757VariantType5Update>({ id: normWireRequired(normWireString), evidence: normWireRequired(parseIso16757Type5Update) });
-export const parseIso16757ProductsPatch: NormWireReader<Iso16757ProductsPatch> = normWireObject<Iso16757ProductsPatch>({ name: normWireRequired(normWireNullable(normWireString)), type5: normWireRequired(normWireNullable(parseIso16757Type5Update)), variantType5: normWireRequired(normWireArray(parseIso16757VariantType5Update)) });
+export const parseIso16757ProductsPatch: NormWireReader<Iso16757ProductsPatch> = normWireObject<Iso16757ProductsPatch>({ name: normWireRequired(normWireNullable(normWireString)) });
 export const parseIso16757ProductsRemoved: NormWireReader<Iso16757ProductsRemoved> = normWireObject<Iso16757ProductsRemoved>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
 export const parseIso16757ProductsRows: NormWireReader<Iso16757ProductsRows> = normWireObject<Iso16757ProductsRows>({ removed: normWireRequired(normWireArray(normWireRef(() => parseIso16757ProductsRemoved))), inserted: normWireRequired(normWireArray(normWireRef(() => parseIso16757ProductsInserted))), moved: normWireRequired(normWireArray(normWireRef(() => parseIso16757ProductsMoved))), modified: normWireRequired(normWireArray(normWireRef(() => parseIso16757ProductsModified))) });
 export const parseIso16757PropertyDefinitionsInserted: NormWireReader<Iso16757PropertyDefinitionsInserted> = normWireObject<Iso16757PropertyDefinitionsInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parsePropertyDefinition) });

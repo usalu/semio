@@ -101,3 +101,37 @@ pub fn remaining_plugin_turn_grant(turn:RetainedCloneGrant,spent:RetainedClonePr
 
 /// 🐞️ `[TRACE]` last maintenance stage entered — temporary, ticket 26/09/02/PUZZLE-3D-END-TO-END.
 pub static LAST_MAINTENANCE_STAGE: AtomicU64 = AtomicU64::new(0);
+
+/// 🔬️ What one maintenance ladder unit spent: steps taken and the retained copying they paid, summed per unit trace id.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MaintenanceUnitCost {
+    pub steps: u64,
+    pub copied_bytes: usize,
+    pub copied_items: usize,
+}
+
+const MAINTENANCE_UNIT_COST_SLOTS: usize = 128;
+
+thread_local! {
+    static MAINTENANCE_UNIT_COSTS: std::cell::RefCell<[MaintenanceUnitCost; MAINTENANCE_UNIT_COST_SLOTS]> = const { std::cell::RefCell::new([MaintenanceUnitCost { steps: 0, copied_bytes: 0, copied_items: 0 }; MAINTENANCE_UNIT_COST_SLOTS]) };
+}
+
+/// 🔬️ Books one maintenance unit step under its ladder trace id; a counter bump, no clock and no allocation.
+#[doc(hidden)]
+pub fn note_maintenance_unit(unit: u64, before: RetainedCloneProgress, after: RetainedCloneProgress) {
+    MAINTENANCE_UNIT_COSTS.with(|costs| {
+        let mut costs = costs.borrow_mut();
+        let slot = &mut costs[(unit as usize).min(MAINTENANCE_UNIT_COST_SLOTS - 1)];
+        slot.steps += 1;
+        slot.copied_bytes += after.copied_bytes.saturating_sub(before.copied_bytes);
+        slot.copied_items += after.copied_items.saturating_sub(before.copied_items);
+    });
+}
+
+/// 🔬️ Drains the per-unit maintenance cost table of this thread, busiest unit first.
+#[doc(hidden)]
+pub fn take_maintenance_unit_costs() -> Vec<(u64, MaintenanceUnitCost)> {
+    let mut taken: Vec<(u64, MaintenanceUnitCost)> = MAINTENANCE_UNIT_COSTS.with(|costs| std::mem::replace(&mut *costs.borrow_mut(), [MaintenanceUnitCost::default(); MAINTENANCE_UNIT_COST_SLOTS]).into_iter().enumerate().filter(|(_, cost)| cost.steps != 0).map(|(unit, cost)| (unit as u64, cost)).collect());
+    taken.sort_by_key(|(_, cost)| std::cmp::Reverse(cost.copied_bytes));
+    taken
+}

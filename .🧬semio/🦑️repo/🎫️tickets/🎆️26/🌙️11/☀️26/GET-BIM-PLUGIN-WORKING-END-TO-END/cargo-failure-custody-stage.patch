@@ -1,0 +1,367 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
+@@ -1,3 +1,5 @@
++import {runDirectoryV1} from "../../🏗️build/📜️run-record/🟦️.ts";
++import {CargoDiagnosticDrainV1} from "./📜️diagnostics/🟦️.ts";
+ import {cargoProvenanceAncestorRootsV1} from "./🧾️receipt/🧭️ancestor/🟦️.ts";
+ import {cargoSelectedWorkspaceLockV1,requireAdmittedCargoSelectionV1,type AdmittedCargoSelectionV1} from "./📥️source/🎟️admission/🟦️.ts";
+ import {machOSignatureDefectV1} from "./🔏️signature/🟦️.ts";
+@@ -542,7 +544,7 @@
+   }
+   finish(failed: boolean, logPath: string | null): string[] {
+     const rows: string[] = [];
+-    if (this.suppressed > 0) rows.push(...nativeBuildDiagnosticLinesV1(logPath && !this.logFailed ? "diagnosticsHiddenLogged" : "diagnosticsHidden", { count: this.suppressed, path: logPath ?? "" }));
++    if (this.suppressed > 0) rows.push(...nativeBuildDiagnosticLinesV1(logPath && !this.logFailed && this.logged < this.logLimitBytes ? "diagnosticsHiddenLogged" : "diagnosticsHidden", { count: this.suppressed, path: logPath ?? "" }));
+     if (failed) {
+       const newestStart = this.lines - this.newest.length + 1;
+       rows.push(...this.errors.filter(row => row.line < newestStart).map(row => row.text), ...this.newest);
+@@ -1351,6 +1353,7 @@
+     stdio: ["inherit", "pipe", "pipe"],
+   });
+   let launchFailed=false,exitCode:number|null=null,diagnostics:BoundedDiagnosticsV1=undefined as unknown as BoundedDiagnosticsV1,diagnosticsFailed=false,diagnosticsFailure:unknown;const builtUnits:string[][]=[];
++  const diagnosticDrain=new CargoDiagnosticDrainV1(owner,message=>diagnostics.compilerMessage(message),line=>diagnostics.line(line),id=>runDirectoryV1(options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd,id));
+   status=new Promise<number>(accept=>{child.once("error",error=>{launchFailed=true;console.error(error.message);});child.once("close",(code,signal)=>{exitCode=code;try{diagnostics?.processExit(code,signal);}catch(error){diagnosticsFailed=true;diagnosticsFailure=error;}finally{accept(code??1);}});});
+   if(pool)void status.finally(()=>pool.close());
+   try{
+@@ -1359,7 +1362,7 @@
+   const diagnosticsLog = openSync(diagnosticsPath, "w");
+   let diagnosticsOpen = true;
+   diagnostics = new BoundedDiagnosticsV1(diagnosticsLog, (line) => process.stderr.write(`${line}\n`));
+-  const diagnosticsDrained = new Promise<void>((accept) => { createInterface({ input: child.stderr!, crlfDelay: Infinity }).on("line", (line) => diagnostics.line(line)).once("close", accept); });
++  const diagnosticsDrained = new Promise<void>((accept) => { createInterface({ input: child.stderr!, crlfDelay: Infinity }).on("line", (line) => diagnosticDrain.stderr(line)).once("close", accept); });
+   let stopLiveSourceWatch:ReturnType<typeof watchCargoSourceDriftV1>|undefined;
+   const cancel = (): void => {
+     cancelled = true;
+@@ -1390,14 +1393,12 @@
+     try {
+       try {
+         for await (const line of createInterface({ input: child.stdout!, crlfDelay: Infinity })) {
+-          let message;
+-          try {
+-            message = JSON.parse(line);
+-          } catch {
++          const parsed = diagnosticDrain.stdout(line);
++          if (!parsed.parsed) {
+             writeCargoArtifactDiagnosticV1(options,line);
+             continue;
+           }
+-          diagnostics.compilerMessage(message);
++          const message = parsed.value;
+           if(options.liveSourceOrigin&&snapshotRows)recordFailedCargoPackageV1(message,admittedUnits,failedPackages);
+           if ((message.reason === "compiler-artifact" || message.reason === "build-script-executed") && (options.environment ?? process.env).SEMIO_TEST_ARTIFACT_DIR) writeCargoArtifactDiagnosticV1(options,line);
+           if (message.reason === "build-script-executed") buildScripts.push(message);
+@@ -1497,7 +1498,13 @@
+       options.control.signal?.removeEventListener("abort", cancel);
+       stopDeadline();
+     }
+-  }catch(error){terminateOwnedChildTree(child);await status;if(sourceDrift&&!options.control.signal.aborted)return sourceDrift;throw error;}finally{if(child.exitCode===null&&child.signalCode===null)terminateOwnedChildTree(child);await status;}
++  }catch(error){terminateOwnedChildTree(child);await status;if(sourceDrift&&!options.control.signal.aborted)return sourceDrift;throw error;}finally{
++   if(child.exitCode===null&&child.signalCode===null)terminateOwnedChildTree(child);
++   await status;
++   const custody=diagnosticDrain.finish(options.environment??process.env,exitCode,child.signalCode??(cancelled?"cancelled":null));
++   if(custody.kind==="saved")process.stderr.write(`[cargo-failure-custody] ${JSON.stringify(custody.receipt)}\n`);
++   else if(custody.kind==="refused")process.stderr.write(`[cargo-failure-custody] refused: ${custody.reason}\n`);
++  }
+   };
+   const targetIndex=cargoArgs.indexOf("--target"),target=cargoArgs.find(arg=>arg.startsWith("--target="))?.slice(9)??(targetIndex<0?undefined:cargoArgs[targetIndex+1])??"host";
+   return captureOptions.scheduler?withArtifactCompilerAdmissionV1({scheduler:captureOptions.scheduler,environment:baseEnvironment,parallelism:facts.parallelism,profile:policy.mode,target,control,leaseDirectory:policy.leaseDirectory},run):run(baseEnvironment);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📜️diagnostics/🟦️.ts
+@@ -0,0 +1,164 @@
++import { closeSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
++import { createHash } from "node:crypto";
++import { dirname, isAbsolute, join, relative, resolve } from "node:path";
++
++class CargoFailureCustodyV1 {
++  constructor(private readonly owner: string = "") {}
++  private records: CargoDiagnosticRecordV1[] = [];
++  private bytes = 0;
++  private dropped = 0;
++  private malformed = 0;
++  private stderr: string[] = [];
++  private stderrBytes = 0;
++  private droppedStderr = 0;
++  private clippedStderr = 0;
++  private capturingStderr = false;
++  /** 🧯️ Captures Cargo and linker error blocks that do not arrive as compiler-message JSON. */
++  observeStderr(line: string): void {
++    const plain = line.replace(/\x1b\[[0-9;]*m/gu, "");
++    if (/^(?:error(?:\[[A-Z0-9]+\])?:|fatal error:|Caused by:)/u.test(plain)) this.capturingStderr = true;
++    else if (/^(?:warning(?:\[[A-Z0-9]+\])?:|\s*(?:Compiling|Checking|Finished) )/u.test(plain)) this.capturingStderr = false;
++    if (!this.capturingStderr) return;
++    const text = line.slice(0, 4096);
++    if (text.length !== line.length) this.clippedStderr++;
++    const size = Buffer.byteLength(JSON.stringify(text));
++    if (this.stderr.length >= 128 || size > 32768 - this.stderrBytes) {
++      this.droppedStderr++;
++      return;
++    }
++    this.stderr.push(text);
++    this.stderrBytes += size;
++  }
++  observe(value: unknown): void {
++    if (!value || typeof value !== "object") return;
++    const row = value as { reason?: unknown; package_id?: unknown; message?: { level?: unknown; message?: unknown; rendered?: unknown } };
++    if (row.reason !== "compiler-message" || row.message?.level !== "error") return;
++    const p = typeof row.package_id === "string" ? row.package_id : "",
++      m = typeof row.message.message === "string" ? row.message.message : "",
++      r = typeof row.message.rendered === "string" ? row.message.rendered : "";
++    const record = { package: p.slice(0, 512), message: m.slice(0, 4096), rendered: r.slice(0, 8192), clipped: p.length > 512 || m.length > 4096 || r.length > 8192 };
++    const size = Buffer.byteLength(JSON.stringify(record));
++    if (this.records.length >= 32 || size > 90112 - this.bytes) {
++      this.dropped++;
++      return;
++    }
++    this.records.push(record);
++    this.bytes += size;
++  }
++  invalid(): void {
++    this.malformed++;
++  }
++  finish(environment: Readonly<Record<string, string | undefined>>, exitCode: number | null, signal: string | null, runDirectory: (id: string) => string): { path: string; sha256: string; bytes: number } | undefined {
++    if (exitCode === 0 && signal === null) return undefined;
++    const directory = environment.SEMIO_RUN_DIRECTORY,
++      id = environment.SEMIO_RUN_ID;
++    if (!directory || !id || !isAbsolute(directory)) throw Error("managed run directory required");
++    const expected = runDirectory(id);
++    if (!isAbsolute(expected) || resolve(directory) !== resolve(expected)) throw Error("canonical managed run directory required");
++    if (!lstatSync(directory).isDirectory() || lstatSync(directory).isSymbolicLink()) throw Error("physical managed run directory required");
++    const physicalParent = realpathSync(dirname(expected)),
++      physicalRun = realpathSync(directory),
++      distance = relative(physicalParent, physicalRun);
++    if (isAbsolute(distance) || distance !== id) throw Error("contained managed run directory required");
++    const run = JSON.parse(readFileSync(join(directory, "run.json"), "utf8"));
++    if (run.version !== 1 || run.id !== id || run.state !== "running") throw Error("running managed run record required");
++    const record: CargoFailureRecordV1 = {
++      version: 1,
++      run: id,
++      owner: this.owner.slice(0, 512),
++      exitCode,
++      signal,
++      records: this.records,
++      dropped: this.dropped,
++      malformed: this.malformed,
++      stderr: this.stderr,
++      droppedStderr: this.droppedStderr,
++      clippedStderr: this.clippedStderr,
++    };
++    const data = Buffer.from(JSON.stringify(record) + "\n");
++    let path = "",
++      fd: number | undefined;
++    for (let i = 0; i < 32; i++) {
++      path = join(directory, `cargo-failure-${i}.json`);
++      try {
++        fd = openSync(path, "wx", 0o600);
++        break;
++      } catch (error) {
++        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
++      }
++    }
++    if (fd === undefined) {
++      const overflow = join(directory, "cargo-failure-overflow");
++      try {
++        writeFileSync(overflow, "capacity exceeded\n", { flag: "wx", mode: 0o600 });
++      } catch (error) {
++        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
++      }
++      throw Error("managed run Cargo failure capacity exceeded");
++    }
++    try {
++      writeFileSync(fd, data);
++      fsyncSync(fd);
++    } finally {
++      closeSync(fd);
++    }
++    const sha256 = createHash("sha256").update(data).digest("hex");
++    return { path, sha256, bytes: data.length };
++  }
++}
++
++type CargoDiagnosticRecordV1 = Readonly<{ package: string; message: string; rendered: string; clipped: boolean }>;
++type CargoFailureRecordV1 = Readonly<{
++  version: 1;
++  run: string;
++  owner: string;
++  exitCode: number | null;
++  signal: string | null;
++  records: readonly CargoDiagnosticRecordV1[];
++  dropped: number;
++  malformed: number;
++  stderr: readonly string[];
++  droppedStderr: number;
++  clippedStderr: number;
++}>;
++type CargoFailureReceiptV1 = Readonly<{ path: string; sha256: string; bytes: number }>;
++type CargoDrainResultV1 = Readonly<{ kind: "success" }> | Readonly<{ kind: "saved"; receipt: CargoFailureReceiptV1 }> | Readonly<{ kind: "refused"; reason: string }>;
++
++/** 🔀️ Routes Cargo output and finalizes bounded failure evidence after the child closes. */
++export class CargoDiagnosticDrainV1 {
++  private readonly custody: CargoFailureCustodyV1;
++  constructor(
++    owner: string,
++    private readonly onCompilerMessage: (value: unknown) => void,
++    private readonly onStderr: (line: string) => void,
++    private readonly runDirectory: (id: string) => string,
++    private readonly persist?: (write: () => CargoFailureReceiptV1 | undefined) => CargoFailureReceiptV1 | undefined,
++  ) {
++    this.custody = new CargoFailureCustodyV1(owner);
++  }
++  stdout(line: string): { parsed: true; value: any } | { parsed: false } {
++    let value: unknown;
++    try {
++      value = JSON.parse(line);
++    } catch {
++      this.custody.invalid();
++      return { parsed: false };
++    }
++    this.custody.observe(value);
++    this.onCompilerMessage(value);
++    return { parsed: true, value };
++  }
++  stderr(line: string): void {
++    this.custody.observeStderr(line);
++    this.onStderr(line);
++  }
++  finish(environment: Readonly<Record<string, string | undefined>>, code: number | null, signal: string | null): CargoDrainResultV1 {
++    try {
++      const write = () => this.custody.finish(environment, code, signal, this.runDirectory);
++      const receipt = this.persist ? this.persist(write) : write();
++      return receipt ? { kind: "saved", receipt } : { kind: "success" };
++    } catch (error) {
++      return { kind: "refused", reason: String(error) };
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📜️diagnostics/🧬️schema/🔣️.json
+@@ -0,0 +1,99 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "Managed Cargo failure custody",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "run",
++    "owner",
++    "exitCode",
++    "signal",
++    "records",
++    "dropped",
++    "malformed",
++    "stderr",
++    "droppedStderr",
++    "clippedStderr"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "run": {
++      "type": "string",
++      "pattern": "^[0-9]{8}T[0-9]{9}Z-[1-9][0-9]{0,9}-[a-z0-9]{6}$"
++    },
++    "owner": {
++      "type": "string",
++      "maxLength": 512
++    },
++    "exitCode": {
++      "type": [
++        "integer",
++        "null"
++      ]
++    },
++    "signal": {
++      "type": [
++        "string",
++        "null"
++      ]
++    },
++    "dropped": {
++      "type": "integer",
++      "minimum": 0
++    },
++    "malformed": {
++      "type": "integer",
++      "minimum": 0
++    },
++    "records": {
++      "type": "array",
++      "maxItems": 32,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "package",
++          "message",
++          "rendered",
++          "clipped"
++        ],
++        "properties": {
++          "package": {
++            "type": "string",
++            "maxLength": 512
++          },
++          "message": {
++            "type": "string",
++            "maxLength": 4096
++          },
++          "rendered": {
++            "type": "string",
++            "maxLength": 8192
++          },
++          "clipped": {
++            "type": "boolean"
++          }
++        }
++      }
++    },
++    "stderr": {
++      "type": "array",
++      "maxItems": 128,
++      "items": {
++        "type": "string",
++        "maxLength": 4096
++      }
++    },
++    "droppedStderr": {
++      "type": "integer",
++      "minimum": 0
++    },
++    "clippedStderr": {
++      "type": "integer",
++      "minimum": 0
++    }
++  }
++}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧬️schema/📣️diagnostics.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧬️schema/📣️diagnostics.json
+@@ -6,7 +6,7 @@
+     "labels": {
+       "en": {
+         "diagnosticsHidden": "[cargo] {count} diagnostic line(s) not shown",
+-        "diagnosticsHiddenLogged": "[cargo] {count} diagnostic line(s) not shown; complete log: {path}",
++        "diagnosticsHiddenLogged": "[cargo] {count} diagnostic line(s) not shown; temporary lane log: {path}",
+         "staged": "[nx-native] staged {count} deliverable(s) in {directory}",
+         "repoCargoAdmittedShared": "[repo cargo] shared store, {tokens} of {cores} cores admitted, rustc memory budget {budget} GiB",
+         "repoCargoAdmittedIsolated": "[repo cargo] isolated store, {tokens} of {cores} cores admitted, rustc memory budget {budget} GiB",
+@@ -17,7 +17,7 @@
+       },
+       "de": {
+         "diagnosticsHidden": "[cargo] {count} Diagnosezeile(n) nicht angezeigt",
+-        "diagnosticsHiddenLogged": "[cargo] {count} Diagnosezeile(n) nicht angezeigt; vollständiges Protokoll: {path}",
++        "diagnosticsHiddenLogged": "[cargo] {count} Diagnosezeile(n) nicht angezeigt; temporäres Lane-Protokoll: {path}",
+         "staged": "[nx-native] {count} Ergebnisdatei(en) bereitgestellt in {directory}",
+         "repoCargoAdmittedShared": "[repo cargo] gemeinsamer Speicher, {tokens} von {cores} Kernen zugelassen, rustc-Speicherbudget {budget} GiB",
+         "repoCargoAdmittedIsolated": "[repo cargo] isolierter Speicher, {tokens} von {cores} Kernen zugelassen, rustc-Speicherbudget {budget} GiB",
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts
+@@ -445,7 +445,7 @@
+   expect(diagnostics.suppressed).toBe(spec.lines - spec.live);
+   expect(readFileSync(path, "utf8").split("\n").slice(0, spec.lines)).toEqual(rows);
+   const chosen = process.env.SEMIO_LANGUAGE; process.env.SEMIO_LANGUAGE = "en";
+-  try { expect(diagnostics.finish(false, path)).toEqual([`[cargo] ${spec.lines - spec.live} diagnostic line(s) not shown; complete log: ${path}`]); expect(diagnostics.finish(true, path).slice(1)).toEqual(rows.slice(-spec.newest)); } finally { if (chosen === undefined) delete process.env.SEMIO_LANGUAGE; else process.env.SEMIO_LANGUAGE = chosen; }
++  try { expect(diagnostics.finish(false, path)).toEqual([`[cargo] ${spec.lines - spec.live} diagnostic line(s) not shown; temporary lane log: ${path}`]); expect(diagnostics.finish(true, path).slice(1)).toEqual(rows.slice(-spec.newest)); } finally { if (chosen === undefined) delete process.env.SEMIO_LANGUAGE; else process.env.SEMIO_LANGUAGE = chosen; }
+   expect(new BoundedDiagnosticsV1(null, () => {}, spec.live, spec.newest).finish(true, null)).toEqual([]);
+ });
+ 

@@ -24,12 +24,6 @@
         outcome
     }
 
-    /// 🏠️ One host turn of the persistent job caller: the actor epoch and the one Source dispatch stay bound, every turn is issued fresh turn fuel and the caller's event stock, and the Source origin is refreshed for it by the resident birth driver, exactly as the host births one turn per native event.
-    fn host_job_turn<R>(caller: &mut semio_framework_job::OriginalJobFixtureCaller, decoder: &mut semio_framework_job::OriginalJobDecodeOwner, advance: impl FnOnce(&mut semio_framework_job::StepContext<'_>) -> Result<R, semio_framework_job::OriginalTurnFailure>) -> Result<R, semio_framework_job::OriginalTurnFailure> {
-        let grant = caller.within_stock(semio_plugin_testing_caller::OriginalFixtureCaller::event_stock());
-        caller.turn_with_decoder(grant, decoder, |cx| { cx.acknowledge_return_rows_locally()?; advance(cx) })
-    }
-
     /// 🧹️ Returns one job return origin to its caller under a funded turn.
     fn close_job_origin(origin: &mut semio_framework_job::OriginalJobReturnOrigin, caller: &mut semio_framework_job::OriginalJobFixtureCaller) {
         caller.turn(FIXTURE_ORIGIN_POLICY, |cx| {
@@ -205,7 +199,7 @@
         let operation = semio_framework_job::Operation::new(semio_framework_job::OperationId(41), semio_framework_job::RevisionId(2), semio_framework_job::Generation(3), 5);
         let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
         let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,crate::job_close_fixture::original_fixture_stock(),||Some(0),u64::MAX,1<<24);
-        let stock=crate::job_close_fixture::original_fixture_stock();caller.birth_returns(stock);let mut decoder=caller.receipted_decoder(stock);caller.renew_each_turn(semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),1<<24);caller.bind_source_epoch(1);caller.retain_dispatch().expect("the one Source dispatch every later host turn keeps");
+        let stock=crate::job_close_fixture::original_fixture_stock();caller.birth_returns(stock);let mut decoder=caller.receipted_decoder(stock);
         let original_completion = ArtifactToolCompletion::<TestApp>::new();
         let original_consumer = original_completion.clone();
         let (original_payload,original_issuer) = test_retained_command_payload(original_completion).await;
@@ -213,8 +207,8 @@
         let mut original=crate::job_close_fixture::admit_registered_fixture(&bus,&mut caller,&mut decoder,operation,action_bus::ToolFactoryKey::new(TEST_RETAINED_COMMAND_CONTROLLER,TEST_RETAINED_COMMAND_TOOL),TEST_RETAINED_COMMAND_SCHEMA.into(),original_payload,Some(original_input),None);
         let mut original_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
         let mut checkpoint_bytes = None;
-        for _ in 0..1024 {
-            match host_job_turn(&mut caller,&mut decoder,|cx|Ok(job_step(&mut original,&mut original_origin,cx))).unwrap() {
+        for _ in 0..64 {
+            match caller.turn(policy.maintenance,|cx|Ok(job_step(&mut original,&mut original_origin,cx))).unwrap() {
                 semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Preview(_) => {},
                 semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Checkpoint { state: bytes, .. } => {
                     if bytes.get(4) == Some(&3) && bytes.get(5) == Some(&1) && bytes.get(48) == Some(&1) {
@@ -248,8 +242,8 @@
         let mut resumed=crate::job_close_fixture::admit_registered_fixture(&bus,&mut caller,&mut decoder,operation,action_bus::ToolFactoryKey::new(TEST_RETAINED_COMMAND_CONTROLLER,TEST_RETAINED_COMMAND_TOOL),TEST_RETAINED_COMMAND_SCHEMA.into(),resumed_payload,Some(resumed_input),Some(resumed_checkpoint));
         let mut resumed_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
         let mut completed = false;
-        for _ in 0..1024 {
-            match host_job_turn(&mut caller,&mut decoder,|cx|Ok(job_step(&mut resumed,&mut resumed_origin,cx))).unwrap() {
+        for _ in 0..96 {
+            match caller.turn(policy.maintenance,|cx|Ok(job_step(&mut resumed,&mut resumed_origin,cx))).unwrap() {
                 semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Preview(_) => {},
                 semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Checkpoint { .. } => {},
                 semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Yield | semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Idle => {}
@@ -279,7 +273,7 @@
         let mut cancelled=crate::job_close_fixture::admit_registered_fixture(&bus,&mut caller,&mut decoder,operation,action_bus::ToolFactoryKey::new(TEST_RETAINED_COMMAND_CONTROLLER,TEST_RETAINED_COMMAND_TOOL),TEST_RETAINED_COMMAND_SCHEMA.into(),cancelled_payload,Some(cancelled_input),None);
         let mut cancelled_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
         caller.cancel().cancel_now();
-        assert!(matches!(host_job_turn(&mut caller,&mut decoder,|cx|Ok(job_step(&mut cancelled,&mut cancelled_origin,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Cancelled));
+        assert!(matches!(caller.turn(policy.maintenance,|cx|Ok(job_step(&mut cancelled,&mut cancelled_origin,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Cancelled));
         cancelled.begin_close();
         drive_job_close(&mut cancelled,&mut caller);close_job_origin(&mut cancelled_origin,&mut caller);
         assert!(cancelled.terminal_is_empty(), "cancelled retained command retires every owner incrementally");

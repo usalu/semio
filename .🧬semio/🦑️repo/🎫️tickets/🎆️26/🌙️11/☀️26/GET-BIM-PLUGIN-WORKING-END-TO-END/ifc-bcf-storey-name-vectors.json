@@ -1,0 +1,1 @@
+{"cases":[{"id":"ground","name":"storey:ground"},{"id":"é-房","name":"storey:é-房"},{"id":"","name":"storey:"},{"id":"x:y","name":"storey:x:y"}],"actions":["reserve-denied","append","cancel","foreign-close","owner-close"]}

@@ -6,11 +6,12 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{READY_TREE_POLICY_V1 as TREE,readyScaledTreePolicyV1,readyStaleWaitingV1,readyWaitLineV1,readyWaitingNowV1,readyWaitedMillisecondsV1}from"../../🌲️process-tree/🟦️.ts";
 import{READY_STAGES_V1 as STAGES,readyRefusalV1,readyReasonV1,runReadyStageV1}from"../../🟦️.ts";
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`stale-waiting-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds:600000});
 const policy={...TREE,staleWaitingMilliseconds:2500,stallStopMilliseconds:600000,holderWaitRestartMilliseconds:600000,staleStageMilliseconds:600000};
 const emit=(line:string,seconds:number)=>`#!/bin/sh\nexec "${process.execPath}" -e 'let i=0;const t=setInterval(()=>{i++;console.log(${line});if(i>=${Math.round(seconds*3)})clearInterval(t);},330);'\n`;

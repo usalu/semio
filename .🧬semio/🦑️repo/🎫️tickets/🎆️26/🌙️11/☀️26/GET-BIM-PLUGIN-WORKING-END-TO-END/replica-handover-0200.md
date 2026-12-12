@@ -1,0 +1,5 @@
+# Replica Handover at 02:00 UTC
+
+At 02:00:44 UTC the local health file was 4.9 seconds old and identified PID 81956, code `93105b7ab0b9b2b1d54de592b2d541b7061793566b8d81d0706e520e2eaf0fac`, store ok, and no pending generation or trust-loss marker. The daemon lock names that PID, start time 1796868008408 and boot time 1796085569214. This is evidence of a fresh active handover, not proof of receiver convergence: shared-source `verifiedMs` and `lostMs` are both null. The read-only `repo replica status --json` query did not promptly return, so no convergence counters or old-process disappearance were independently established. The prior overwrite risk therefore cannot yet be ruled out for resource-fix writes.
+
+The status query subsequently returned: incoming queue 65,183; server origin behind 92,376 events and 27,496,232 bytes; local g1-m15 explicitly retired by server for stale republish. Its `converged` record at 1796866721646 predates the new daemon start, so it does not prove current convergence. No old-PID disappearance was independently established.

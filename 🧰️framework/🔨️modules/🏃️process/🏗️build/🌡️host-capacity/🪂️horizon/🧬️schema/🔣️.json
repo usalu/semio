@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:host-capacity:backfill-horizon",
+  "title": "Backfill horizon of host memory admission",
+  "description": "Language-agnostic contract of the delay test that lets a later request run ahead of a head of the line that does not fit yet: the request must fit the spare memory (decided by the gate), must end before the head could start anyway (learned run times of the running grants and of the request's class), and the memory running ahead of the head stays bounded. The policy is `wait.backfill` of the host capacity schema.",
+  "definitions": {
+    "Running": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "megabytes",
+        "ageMilliseconds"
+      ],
+      "properties": {
+        "megabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ageMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "durationMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "needMegabytes",
+        "spareMegabytes",
+        "drainedMegabytes",
+        "backfilledMegabytes",
+        "candidateMegabytes",
+        "running"
+      ],
+      "properties": {
+        "needMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "What the head needs."
+        },
+        "spareMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The memory free for the head before any request ran ahead of it in this decision."
+        },
+        "drainedMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The memory the host could give out once everything running ended."
+        },
+        "backfilledMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "What was admitted since the head arrived and still runs, plus what this decision admitted so far."
+        },
+        "candidateMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidateDurationMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "running": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Running"
+          }
+        }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "admit",
+        "reason",
+        "headStartMilliseconds"
+      ],
+      "properties": {
+        "admit": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "horizon",
+            "head-fits",
+            "bound",
+            "unknown-duration",
+            "unknown-head",
+            "overlap"
+          ]
+        },
+        "headStartMilliseconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The time until the running grants have freed what the head lacks; null when the grants that carry a learned duration never free it."
+        }
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ pub struct SubSource<'a> {
 
 #[cfg(any(test, feature = "testkit"))]
 impl<'a> semio_framework_pack_source::PackSource for SubSource<'a> {
+    type Error = pack::PackRefusal;
     async fn len(&self) -> u64 {
         self.len
     }

@@ -15,7 +15,7 @@ fn label(grant: &Value) -> String {
     grant.named("label").map_or_else(|| format!("{} {}", grant.text("operation"), &grant.text("id")[..grant.text("id").len().min(6)]), str::to_owned)
 }
 
-/// ⏲️ When each live grant is expected to end and what its end frees: its learned duration stretched by the backfill margin, else the assumed duration; a grant past its end is assumed to end one assumed duration from now.
+/// ⏲️ When each live grant is expected to end and what its end frees: its learned duration stretched by the backfill margin, else the assumed duration; a grant past its end ends one assumed duration from now.
 fn schedule<'a>(policy: &Value, ledger: &'a [Value], id: &str, now: Number) -> Vec<Release<'a>> {
     let (wait, memory) = (&policy["wait"], &policy["memory"]);
     let assumed = wait.optional("backfillAssumedMilliseconds");

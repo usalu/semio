@@ -182,11 +182,19 @@ fn the_walk_enters_neither_hidden_folders_build_output_nor_fixtures() {
 #[test]
 fn graph_aliases_follow_manifest_ownership() {
     let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎮️registry/project-aliases.json")).unwrap();
-    let rows = |value: &serde_json::Value| -> Vec<[String; 2]> { value.as_array().unwrap().iter().map(|row| [row[0].as_str().unwrap().to_string(), row[1].as_str().unwrap().to_string()]).collect() };
+    let project = |row: &serde_json::Value| ProjectFacts {
+        name: row[0].as_str().unwrap().to_string(), root: row[1].as_str().unwrap().to_string(), ..Default::default()
+    };
     for case in contract["cases"].as_array().unwrap() {
-        let (projects, conflicts) = fold_projects(&rows(&contract["graph"]), &rows(&case["manifests"]));
-        assert_eq!(serde_json::json!(projects), case["expected"]);
-        assert_eq!(serde_json::json!(conflicts), case["conflicts"]);
+        let mut snapshot = Snapshot::default();
+        snapshot.graph.value = contract["graph"].as_array().unwrap().iter().map(project).collect();
+        for (index, row) in case["manifests"].as_array().unwrap().iter().enumerate() {
+            snapshot.manifests.insert(index.to_string(), Manifest { project: Some(project(row)), ..Default::default() });
+        }
+        let facts = snapshot.facts();
+        let actual: Vec<_> = facts.projects.into_iter().map(|project| [project.name, project.root]).collect();
+        assert_eq!(serde_json::json!(actual), case["expected"]);
+        assert_eq!(serde_json::json!(facts.problems.len()), case["conflicts"]);
     }
 }
 

@@ -25,6 +25,22 @@
       "en": "The running code {digest} is published to the store.",
       "de": "Der laufende Code {digest} ist im Speicher veröffentlicht."
     },
+    "supervise.code.shared": {
+      "en": "The code {digest} of the worktree is shared as a snapshot of the store.",
+      "de": "Der Code {digest} des Arbeitsverzeichnisses ist als Schnappschuss im Speicher geteilt."
+    },
+    "supervise.code.share.failed": {
+      "en": "Sharing the code of the worktree failed: {reason}",
+      "de": "Das Teilen des Codes des Arbeitsverzeichnisses ist fehlgeschlagen: {reason}"
+    },
+    "supervise.native.staged": {
+      "en": "The native binary {digest} of the store is staged; the daemon restarts onto it.",
+      "de": "Die native Binärdatei {digest} des Speichers ist bereitgestellt; der Daemon startet mit ihr neu."
+    },
+    "supervise.native.failed": {
+      "en": "Staging the native binary of the store failed: {reason}",
+      "de": "Das Bereitstellen der nativen Binärdatei des Speichers ist fehlgeschlagen: {reason}"
+    },
     "supervise.seal.failed": {
       "en": "Sealing or publishing the code failed: {reason}",
       "de": "Das Versiegeln oder Veröffentlichen des Codes ist fehlgeschlagen: {reason}"

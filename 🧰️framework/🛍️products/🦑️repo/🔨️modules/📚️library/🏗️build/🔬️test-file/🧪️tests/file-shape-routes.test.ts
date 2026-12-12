@@ -23,10 +23,6 @@ test("every file shape routes to the runner the table says, or is refused with t
  const result=spawnSync(requirePinnedTestToolV1("python"),[oracle,"resolution"],{encoding:"utf8",input:JSON.stringify({rules:policy,cases}),maxBuffer:1<<28});
  expect(result.status,result.stderr).toBe(0);
  const theirs=JSON.parse(result.stdout) as {rules:string[];declared:Record<string,unknown>|null}[];
- const imports=spawnSync(requirePinnedTestToolV1("python"),[oracle,"imports"],{encoding:"utf8",input:JSON.stringify({rules:policy,cases:table.shapes}),maxBuffer:1<<28});
- expect(imports.status,imports.stderr).toBe(0);
- const independentImports=JSON.parse(imports.stdout) as string[];
- for(const [at,row] of table.shapes.entries())expect(cases[at]!.facts.imported,row.id).toBe(independentImports[at] as never);
  for(const [at,row] of table.shapes.entries()){
   const declared=testFileDeclaredV1(row.file,cases[at]!.facts,rules)??null;
   expect(testFileRulesV1(row.file,cases[at]!.facts,rules).map(rule=>rule.id),row.id).toEqual(theirs[at]!.rules);

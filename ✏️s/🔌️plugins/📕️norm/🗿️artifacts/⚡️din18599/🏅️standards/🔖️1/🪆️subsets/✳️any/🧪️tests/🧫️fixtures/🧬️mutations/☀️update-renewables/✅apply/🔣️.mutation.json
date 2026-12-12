@@ -3,24 +3,6 @@
   "newRenewables": {
     "pvAreaM2": 19.8,
     "pvEfficiency": 0.18,
-    "solarThermalKwhA": 1200.0,
-    "pvMonthly": {
-      "meanPeakPowerKw": 5.75,
-      "performanceFactor": 0.82,
-      "planeIrradiationKwhM2": [
-        21,
-        35.25,
-        76,
-        108,
-        140.5,
-        145,
-        151,
-        134,
-        95,
-        58.5,
-        31,
-        16
-      ]
-    }
+    "solarThermalKwhA": 1200.0
   }
 }

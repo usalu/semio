@@ -1,4 +1,7 @@
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_framework_value::ByteReadSource;
+use semio_s_artifact_stdio_pdf_lexer::{CosGrant, CosLimits, CosReceipt, CosStatus};
+use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::io::error::PResult;
 
 const PDF: &[u8] = include_bytes!("../../../../../🧪️tests/🧫️fixtures/🔗️incremental-free/📑️table.pdf");
 const TURN: CosGrant = CosGrant { work: 1, allocation_bytes: 64 * 1024, release_bytes: 64 * 1024 };

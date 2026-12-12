@@ -62,39 +62,27 @@ pub fn ancestors(path: &str, depth: usize) -> Vec<String> {
     (1..parts.len()).take_while(|length| *length <= depth).map(|length| parts[..length].join("/")).collect()
 }
 
-/// 🕳️ Whether a publish is the wipe of an unmounted volume or an emptied directory and no intent: the worktree root is missing or not a directory, or the publish deletes all but at most `survivorBasisPoints` of `minimumTracked` or more tracked files, or every one of `minimumEmptyTracked` or more tracked files while the root holds nothing but the daemon's own entries.
-pub fn vacant(root_present: bool, root_empty: bool, tracked: u64, deleting: u64) -> bool {
+/// 🕳️ Whether a publish is the wipe of an unmounted volume or an emptied directory and no intent: the worktree root is missing or not a directory, or the publish deletes all but at most `survivorBasisPoints` of `minimumTracked` or more tracked files.
+pub fn vacant(root_present: bool, tracked: u64, deleting: u64) -> bool {
     if deleting == 0 { return false; }
     if !root_present { return true; }
-    if root_empty && tracked >= empty_minimum() && deleting >= tracked { return true; }
     tracked >= VACANT["minimumTracked"].as_u64().expect("minimumTracked") && tracked.saturating_sub(deleting) * 10000 <= VACANT["survivorBasisPoints"].as_u64().expect("survivorBasisPoints") * tracked
 }
-
-/// 🕳️ The tracked files from which an emptied worktree root counts as a wipe.
-pub fn empty_minimum() -> u64 { VACANT["minimumEmptyTracked"].as_u64().expect("minimumEmptyTracked") }
-
-/// 🕳️ The entries a worktree root may hold and still count as empty: the daemon's own directories.
-pub fn daemon_entries() -> Vec<String> { VACANT["daemonEntries"].as_array().expect("daemonEntries").iter().filter_map(|name| name.as_str().map(str::to_owned)).collect() }
 
 /// 🗑️ The files a vacant check needs to know of the rule: the tracked count from which a wipe counts and the share that may survive.
 pub fn vacant_rule() -> (u64, u64) { (VACANT["minimumTracked"].as_u64().expect("minimumTracked"), VACANT["survivorBasisPoints"].as_u64().expect("survivorBasisPoints")) }
 
 /// 🏷️ A declared large delete: the origin may delete up to `maximum` paths at or below `prefix` until `until_ms`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Intent { pub id: String, pub origin: String, pub prefix: String, pub maximum: u64, pub wall_ms: u64, pub until_ms: u64, pub reason: String, pub agent: Option<String>, pub revert: bool }
+pub struct Intent { pub id: String, pub origin: String, pub prefix: String, pub maximum: u64, pub wall_ms: u64, pub until_ms: u64, pub reason: String, pub agent: Option<String> }
 
 /// 🏷️ The paths an intent covers and the ones it does not, with the budget left per intent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cover { pub covered: Vec<String>, pub uncovered: Vec<String>, pub remaining: BTreeMap<String, u64> }
 
 /// 🏷️ Splits `paths` of `origin` into the ones the intents in force at `now_ms` cover and the rest: the first intent of the origin that is not expired, still has budget and whose prefix is the path or a directory above it covers a path; so a root manifest is covered only by an intent whose prefix is exactly its path. `used` holds the budget spent so far per intent.
-pub fn cover(intents: &[Intent], origin: &str, now_ms: u64, paths: &[String], used: &mut HashMap<String, u64>) -> Cover { cover_kind(false, intents, origin, now_ms, paths, used) }
-
-/// ↩️ Splits `paths` of `origin` into the ones a revert intent in force at `now_ms` covers and the rest: the rule of `cover` over the intents of kind `revert`; twin of `coverRevertsV1`.
-pub fn cover_reverts(intents: &[Intent], origin: &str, now_ms: u64, paths: &[String], used: &mut HashMap<String, u64>) -> Cover { cover_kind(true, intents, origin, now_ms, paths, used) }
-
-fn cover_kind(revert: bool, intents: &[Intent], origin: &str, now_ms: u64, paths: &[String], used: &mut HashMap<String, u64>) -> Cover {
-    let live: Vec<&Intent> = intents.iter().filter(|intent| intent.origin == origin && intent.until_ms > now_ms && intent.revert == revert).collect();
+pub fn cover(intents: &[Intent], origin: &str, now_ms: u64, paths: &[String], used: &mut HashMap<String, u64>) -> Cover {
+    let live: Vec<&Intent> = intents.iter().filter(|intent| intent.origin == origin && intent.until_ms > now_ms).collect();
     let (mut covered, mut uncovered) = (vec![], vec![]);
     for path in paths {
         let found = live.iter().find(|intent| used.get(&intent.id).copied().unwrap_or(0) < intent.maximum && (*path == intent.prefix || path.starts_with(&format!("{}/", intent.prefix))));

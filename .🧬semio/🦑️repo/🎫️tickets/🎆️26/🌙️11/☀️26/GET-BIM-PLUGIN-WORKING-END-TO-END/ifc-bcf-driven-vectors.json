@@ -1,0 +1,7 @@
+[
+  {"settled":"a","requested":"a","stale":false,"cancelled":false,"read":true},
+  {"settled":"a","requested":"b","stale":false,"cancelled":false,"read":false},
+  {"settled":"a","requested":"a","stale":true,"cancelled":false,"read":false},
+  {"settled":null,"requested":"a","stale":false,"cancelled":false,"read":false},
+  {"settled":"a","requested":"a","stale":false,"cancelled":true,"read":false}
+]

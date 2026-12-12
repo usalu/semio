@@ -29,9 +29,9 @@ mod tests {
 
         fn run(payload: &NewIoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> semio_framework::io_schema::IoResult<NewIoPayload> {
             let NewIoPayload::Text(json) = payload else {
-                return Err(semio_framework::io_schema::IoError { cause: semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected a text native payload"), diagnostics: Vec::new() });
+                return Err(semio_framework::io_schema::IoError { cause: semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected a text native payload").into(), diagnostics: Vec::new() });
             };
-            let value: Value = serde_json::from_str(json).map_err(|error| semio_framework::io_schema::IoError { cause: semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string()), diagnostics: Vec::new() })?;
+            let value: Value = serde_json::from_str(json).map_err(|error| semio_framework::io_schema::IoError { cause: semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string()).into(), diagnostics: Vec::new() })?;
             let raw = value["value"].as_str().unwrap_or_default().to_string();
             Ok(IoOutcome::clean(NewIoPayload::Binary(raw.into_bytes())))
         }

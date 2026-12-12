@@ -8,6 +8,7 @@ import{READY_CONTAINMENT_POLICY_V1 as CONTAIN,readyKillRecorderV1}from"../../�
 import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,runReadyStageV1}from"../../🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 /** 🛑️ Contract: a stage that ended by a signal names its sender from what the machine recorded BEFORE the signal was sent (the stop reason in the stage record, the wrapper's own deadline, the warden's cancel row, the kill record of the stage runner), a sender that left no record is named by what it was not, a stage stopped by another supervisor than the one that watches its end is classified by the recorded reason and not as an unknown SIGTERM, and a stage adopted without history is never stopped for the time before the adoption.
  * @see ../../🌲️process-tree/🟦️.ts */
@@ -85,7 +86,7 @@ posix("the wrapper records its own deadline before it sends the signal",async()=
  expect(row.signal).toBe("SIGTERM");expect(row.sent?.[0]?.reason).toBe("deadline");expect(row.sent?.[0]?.signal).toBe("SIGTERM");
 },60000);
 
-const fakeHome=(script:string):string=>{const home=scratch("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string):string=>{const home=scratch("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const stage=STAGES.find(row=>row.name==="tools")!;
 const recordFile=(root:string)=>join(root,...P.directory,P.inflightName);
 const start=(home:string,root:string,signal:AbortSignal)=>runReadyStageV1({home,root,environment:{},stage,signal,jobs:1,onLine:()=>undefined});

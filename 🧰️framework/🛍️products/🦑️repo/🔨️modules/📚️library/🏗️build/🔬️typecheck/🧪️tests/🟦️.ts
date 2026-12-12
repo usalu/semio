@@ -24,6 +24,7 @@ import {typecheckCompileV1,typecheckSplitFileListV1,importKeysV1,planTypecheckV1
 import {TYPECHECK_TEXTS_V1,typecheckTextV1} from "../📖️texts/🟦️.ts";
 import {produceTypecheckInputsV1,runTypecheckCliV1} from "../⌨️command/🟦️.ts";
 import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -717,7 +718,7 @@ test("typecheck shares generated owner settlements across frozen lanes of the sa
  const compilerCaches=row.lanes.map(lane=>typecheckCacheDirectoryV1(realpathSync(join(directory,lane)),environment));
  expect(new Set(compilerCaches.filter(dir=>existsSync(dir))).size).toBe(row.expectedCompilerCaches);
  const receipt=join(typecheckCacheDirectoryV1(realpathSync(live),environment),"generated-asked.sqlite");
- const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.dumps(dict(db.execute('select target, stamp from settled'))))",receipt],{encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sqlite3,sys; db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.dumps(dict(db.execute('select target, stamp from settled'))))",receipt],{encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual({[row.target]:row.changedInputModifiedMs});
 }));
@@ -730,7 +731,7 @@ test("generator settlement is monotonic across concurrent callers and late compl
  expect(await Promise.all(fixture.batches.map(run))).toEqual([0,0,0]);
  writeAskedOwnersV1(directory,fixture.batches[0]!);
  expect(readAskedOwnersV1(directory)).toEqual(fixture.expected);
- const oracle=spawnSync("python3",["-I","-c","import json,sys,sqlite3; db=sqlite3.connect(':memory:'); db.execute('create table events(target, stamp)'); db.executemany('insert into events values (?,?)',[(r['target'],r['newestInput']) for batch in json.load(sys.stdin) for r in batch]); print(json.dumps(dict(db.execute('select target,max(stamp) from events group by target'))))"],{input:JSON.stringify(fixture.batches),encoding:"utf8"});
+ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sys,sqlite3; db=sqlite3.connect(':memory:'); db.execute('create table events(target, stamp)'); db.executemany('insert into events values (?,?)',[(r['target'],r['newestInput']) for batch in json.load(sys.stdin) for r in batch]); print(json.dumps(dict(db.execute('select target,max(stamp) from events group by target'))))"],{input:JSON.stringify(fixture.batches),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual(fixture.expected);
 }));

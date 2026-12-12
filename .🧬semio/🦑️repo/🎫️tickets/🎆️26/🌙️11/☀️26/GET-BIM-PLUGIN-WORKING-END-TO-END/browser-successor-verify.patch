@@ -1,0 +1,32 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/✅️sourcing/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/✅️sourcing/🟦️.ts
+@@ -8,11 +8,13 @@
+ import {readActivationReceipt,type ActivationReceipt} from "../../🟦️.ts";
+ import type {ServeInstanceLayoutV1} from "../🟦️.ts";
+ 
+-/** ✅️ Verifies the exact Sourcing instance bytes and both distinct activation digest framings. */
+-export async function verifySourcingServeInstanceV1(layout:Pick<ServeInstanceLayoutV1,"variant"|"profile"|"modules"|"activation"|"extensions">,input:Readonly<{sourceModuleRoot:string;sourceExtensionsRoot:string;sourceReceipt:ActivationReceipt;directoryName:(pluginId:string)=>string;fontAsset:string;signal?:AbortSignal}>):Promise<void>{
+- const ids=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"],instance=readActivationReceipt(layout.activation),source=input.sourceReceipt,signal=input.signal;
+- const exact=(receipt:ActivationReceipt)=>receipt.variant==="sourcing"&&receipt.profile==="prototype"&&receipt.plugins.length===ids.length&&new Set(receipt.plugins.map(row=>row.pluginId)).size===ids.length&&ids.every(id=>receipt.plugins.some(row=>row.pluginId===id));
+- if(layout.variant!=="sourcing"||layout.profile!=="prototype"||!exact(source)||!exact(instance))throw Error("Exact Sourcing instance roster required");
++type InstanceInputV1=Readonly<{sourceModuleRoot:string;sourceExtensionsRoot:string;sourceReceipt:ActivationReceipt;directoryName:(pluginId:string)=>string;fontAsset:string;signal?:AbortSignal}>;
++type InstanceLayoutV1=Pick<ServeInstanceLayoutV1,"variant"|"profile"|"modules"|"activation"|"extensions">;
++/** ✅️ Verifies the exact selected instance bytes and both activation digest framings. */
++export async function verifyServeInstanceV1(layout:InstanceLayoutV1,input:InstanceInputV1):Promise<void>{
++ const source=input.sourceReceipt,ids=source.plugins.map(row=>row.pluginId),instance=readActivationReceipt(layout.activation),signal=input.signal;
++ const exact=(receipt:ActivationReceipt)=>receipt.variant===layout.variant&&receipt.profile===layout.profile&&ids.length>0&&receipt.plugins.length===ids.length&&new Set(receipt.plugins.map(row=>row.pluginId)).size===ids.length&&ids.every(id=>receipt.plugins.some(row=>row.pluginId===id));
++ if(!exact(source)||!exact(instance))throw Error("Exact serve instance roster required");
+  const support=new Map<string,string>();
+  for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY]){
+   signal?.throwIfAborted();const from=artifactFiles(join(input.sourceModuleRoot,directory)),to=artifactFiles(join(layout.modules,directory));if(!from.size||!to.size||await activationFilesDigest(from,signal)!==await activationFilesDigest(to,signal))throw Error("Sourcing instance support differs");for(const [name,path] of from)support.set(join(directory,name),path);
+@@ -25,3 +27,10 @@
+  const original=artifactFiles(input.sourceExtensionsRoot),installed=artifactFiles(layout.extensions);if(!original.size||!installed.size||await activationFilesDigest(original,signal)!==await activationFilesDigest(installed,signal))throw Error("Sourcing instance extensions differ");
+  signal?.throwIfAborted();
+ }
++
++/** 🧱️ Preserves the declared complete Sourcing roster before generic verification. */
++export function verifySourcingServeInstanceV1(layout:InstanceLayoutV1,input:InstanceInputV1):Promise<void>{
++ const ids=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"],rows=input.sourceReceipt.plugins;
++ if(layout.variant!=="sourcing"||layout.profile!=="prototype"||rows.length!==ids.length||new Set(rows.map(row=>row.pluginId)).size!==ids.length||!ids.every(id=>rows.some(row=>row.pluginId===id)))throw Error("Exact Sourcing instance roster required");
++ return verifyServeInstanceV1(layout,input);
++}

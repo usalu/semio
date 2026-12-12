@@ -11,7 +11,6 @@ import {fileURLToPath} from "node:url";
 import catalog from "../../../📖️texts/🔣️.json" with {type:"json"};
 import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
 import {accessDirectoryV1,consentIdentityV1,protectedFolderOfV1} from "../🟨️.mjs";
-import {identityDigestV1,signatureClassV1} from "../🔏️identity/🟨️.mjs";
 import {responsiblePidV1} from "../🧷️responsibility/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -74,7 +73,7 @@ export async function resolveResponsibleBinaryV1({pid=process.pid,platform=proce
 }
 
 const stampOfV1=path=>{try{const info=statSync(path);return`${info.size}:${Math.trunc(info.mtimeMs)}`;}catch{return undefined;}};
-const digestOfV1=path=>identityDigestV1(path);
+const digestOfV1=path=>{try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}};
 const grantFileV1=(root,options)=>join(accessDirectoryV1(root,options),policy.grantFile);
 const readGrantV1=(root,options)=>{try{const value=JSON.parse(readFileSync(grantFileV1(root,options),"utf8"));return value?.version===1&&typeof value.binary==="string"&&typeof value.sha256==="string"&&typeof value.stamp==="string"?value:undefined;}catch{return undefined;}};
 
@@ -105,12 +104,12 @@ export function consentIdentityStateV1(root,binary,{platform=process.platform,ho
 const fillV1=(key,fields,language)=>catalog.messages[key][language].replace(/\{(\w+)\}/gu,(_all,name)=>String(fields[name]??""));
 
 /** 🙋️ The typed fault `consent-blocked` of a blocked verdict: the door, the cause, the part that was refused or hung, the place, the binary and what the grant pin says about its identity, with the text and the one user step in English and German (the shape `🧬️schema` `Fault`). A verdict that is not blocked is no fault. */
-export function consentBlockedFaultV1(verdict,{root,binary,door,identity="unknown",signature=signatureClassV1(binary),now=Date.now,timeoutMilliseconds=consentBlockedWindowV1()}){
+export function consentBlockedFaultV1(verdict,{root,binary,door,identity="unknown",now=Date.now,timeoutMilliseconds=consentBlockedWindowV1()}){
  if(verdict.state!=="denied"&&verdict.state!=="waiting")throw refuseBuildV1("invalid","resident.a-denied-or-waiting-probe-is-required");
  const step=verdict.step??"start",key=verdict.cause==="denied"?"resident.consent-blocked-denied":"resident.consent-blocked-timeout";
  const text=language=>({binary,folder:verdict.folder,root,place:verdict.place??root,door,seconds:Math.ceil(timeoutMilliseconds/1000),step:fillV1(`resident.consent-blocked-part-${step}`,{},language)});
- const say=(name,language)=>fillV1(name,text(language),language),hint=language=>signature==="cdhash"?" "+fillV1("resident.consent-blocked-signature",{binary,script:policy.identityScript},language):"",stepOf=language=>say("resident.consent-blocked-step",language)+hint(language);
- return Object.freeze({version:1,fault:"consent-blocked",door,cause:verdict.cause,step,folder:verdict.folder,root,place:verdict.place??root,binary,identity,signature,atMs:now(),exit:policy.exit,en:say(key,"en"),de:say(key,"de"),userStep:Object.freeze({en:stepOf("en"),de:stepOf("de")})});
+ const say=(name,language)=>fillV1(name,text(language),language);
+ return Object.freeze({version:1,fault:"consent-blocked",door,cause:verdict.cause,step,folder:verdict.folder,root,place:verdict.place??root,binary,identity,atMs:now(),exit:policy.exit,en:say(key,"en"),de:say(key,"de"),userStep:Object.freeze({en:say("resident.consent-blocked-step","en"),de:say("resident.consent-blocked-step","de")})});
 }
 
 /** 🚨️ The fault as the typed refusal of the command line (code `consent`, exit status 4), rendered in the language of the caller. */
@@ -119,16 +118,15 @@ export function refuseConsentBlockedV1(fault){
  return fault.cause==="denied"?refuseBuildV1("consent","resident.consent-blocked-denied",values):refuseBuildV1("consent","resident.consent-blocked-timeout",{...values,seconds:Math.ceil(consentBlockedWindowV1()/1000)});
 }
 
-/** 🚪️ The gate of one door: probes the checkout and answers `{verdict,fault}`; a passing probe records the grant pin for the binary and answers no fault, a blocked one answers the fault with the identity state of the binary. The checkout is probed on every request: a consent can be withdrawn at any time, and only a door that opts in with `trustFreshGrant` skips the child while the grant pin is fresh, and a door that opts in with `commandTree` skips it when a parent of the same command tree (the native entry) already passed this checkout (`probedEnvironment`). `probe`, `binary`, `digest`, `now` replace the system in tests. */
-export async function gateConsentBlockedV1(root,{door,binary,trustFreshGrant=false,commandTree=false,probe=probeConsentBlockedV1,platform=process.platform,home=homedir(),environment=process.env,timeoutMilliseconds=consentBlockedWindowV1(),digest=digestOfV1,stamp=stampOfV1,now=Date.now}){
+/** 🚪️ The gate of one door: probes the checkout and answers `{verdict,fault}`; a passing probe records the grant pin for the binary and answers no fault, a blocked one answers the fault with the identity state of the binary. The checkout is probed on every request: a consent can be withdrawn at any time, and only a door that opts in with `trustFreshGrant` skips the child while the grant pin is fresh. `probe`, `binary`, `digest`, `now` replace the system in tests. */
+export async function gateConsentBlockedV1(root,{door,binary,trustFreshGrant=false,probe=probeConsentBlockedV1,platform=process.platform,home=homedir(),environment=process.env,timeoutMilliseconds=consentBlockedWindowV1(),digest=digestOfV1,stamp=stampOfV1,now=Date.now}){
  const folder=protectedFolderOfV1(root,{platform,home});
  if(folder===undefined)return{verdict:{state:"unprotected",folder:""},fault:undefined};
- if(commandTree&&environment[policy.probedEnvironment]===root)return{verdict:{state:"ok",folder},fault:undefined};
  if(trustFreshGrant&&consentGrantFreshV1(root,{platform,home,environment,stamp,now}))return{verdict:{state:"ok",folder},fault:undefined};
  const verdict=await probe(root,{platform,home,environment,timeoutMilliseconds});
  if(verdict.state==="unprotected")return{verdict,fault:undefined};
  const named=binary??await resolveResponsibleBinaryV1({platform,home,environment})??responsibleBinaryV1(process.execPath,{platform,home});
- if(verdict.state==="ok"){if(commandTree)environment[policy.probedEnvironment]=root;rememberConsentGrantV1(root,named,{platform,home,environment,digest,stamp,now});return{verdict,fault:undefined};}
+ if(verdict.state==="ok"){rememberConsentGrantV1(root,named,{platform,home,environment,digest,stamp,now});return{verdict,fault:undefined};}
  return{verdict,fault:consentBlockedFaultV1(verdict,{root,binary:named,door,identity:consentIdentityStateV1(root,named,{platform,home,environment,digest}),now,timeoutMilliseconds})};
 }
 

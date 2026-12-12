@@ -3,7 +3,10 @@
   "emoji": "🤖",
   "status": "closed",
   "description": "Create a new bilingual assignment for the architecture and technology course: Fingerübung Large-Language-Models. Students examine the thesis \"In Oulu (Finland) an energy-efficient massive single-family house of reinforced concrete without thermal insulation can be built\" with an LLM using a neutral, a positive and a negative prompt, each with a clean argument chain. Cover: modern asymmetric architectural building with cantilevers, massive walls, windows set inward, with staffage (3D modelled). Three pages for neutral, positive, negative, each with a prompt box and space for argumentation. Add a Logikexkurs (predicates, equivalence chains A1-A6, B1-B6, C1-C4, two insufficient sentences).",
-  "summary": "New bilingual course assignment \"Fingerübung Large-Language-Models\" (id llm, new topic ai) in 🎓️teaching/🏛️architecture/🤖️ai/📝️assignment: cover with a 3D-modelled asymmetric concrete house (cantilevers, massive walls, inner windows, staffage), task, thesis, three prompt pages (prompt box + chain-of-arguments box filling the page) and the full Logikexkurs (A1–A6, B1–B6, C1–C4, two insufficient sentences). Wired into course JSON, builder, script router, project targets build-llm-en|de, fixtures, tests and README. Logic test verifies all equivalences with an own evaluator and mathjs; course assignment tests 25/25 pass; native tsc 0 errors; both languages compile to 10 pages. Managed repo runs were capacity-blocked; build-llm-* managed targets not run. See summary.md, wiring.md, cover-model.md.",
+  "summary": "Goal numbers in the Logikexkurs (e.g. 5.4.3) are now fully bordered Print chips (\\semio@chip@pane{tblr}, same glass fill, neutral hairline edges and heading-bar font as the section number chips), centred on the first line with a matching hanging indent. Both PDFs rebuilt (13 pages, no errors/overfull), 21 tests pass. See proofreading.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2825"
+  },
   "goal": "updatedtutorials",
   "interactions": [
     {
@@ -94,6 +97,342 @@
         },
         {
           "path": "🎓️teaching/🏛️architecture/📚️course/README.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 12:17:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Remove the leftover coloured vertical lines inside the heading chips (e.g. \"Aufgabe\", \"1\", \"These\", \"1.1\") of the Print class and show the rebuilt LLM assignment PDF."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 12:33:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Removed the Print class heading ladder: chip inner edges are now always neutral (semio-chrome-border-normal), so the stray coloured vertical lines in heading chips are gone. Colour arguments dropped from chip/heading macros and all callers. Both LLM assignment PDFs rebuilt (10 pages, no errors/overfull boxes) and reviewed as images. See neutral-chip-edges.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-table.sty"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/neutral-chip-edges.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/neutral-chip-edges.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/build-pdfs.sh"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 12:59:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "In German \"Prompt\" is feminine: use \"die Prompt\" instead of \"der Prompt\" everywhere in the LLM assignment, rebuild and show the PDF."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 13:21:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "German now uses \"die Prompt\"; thesis without Zitat window directly under \"These\"; prompt boxes ask for platform, subscription, LLM/version/date, reasoning effort and proof target; assignment cover no longer emits an empty unframed logo/faculty band. Tests extended (21 pass), both PDFs rebuilt and reviewed. See prompt-fields-and-cover.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/sheet.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-assignment.sty"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/prompt-fields-and-cover.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 13:27:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "The text spacing of the Titel window on the assignment cover must match the other text windows such as Aufgabenblatt."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 14:35:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Cover title window matches the other text windows; prompt pages are exactly two per prompt (prompt box filling page one, argumentation filling page two); instructions reworded; Logikexkurs opens with 20 named general logical equivalences, verified by own evaluator and mathjs. 21 tests pass, both PDFs 14 pages without errors. See layout-and-laws.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-assignment.sty"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/sheet.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/logic.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧬️cases.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/layout-and-laws.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 15:41:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Remove the empty bordered band at the bottom of the prompt pages: windows must end exactly on the footer bar."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 15:41:19",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Prompt and argumentation windows now end exactly on the footer bar (overhead calibrated to 33 pt, field box measured), removing the empty bordered band at the bottom of the six prompt pages. 21 tests pass, both PDFs 14 pages without errors or overfull boxes. See layout-and-laws.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/sheet.tex"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/layout-and-laws.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 17:24:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Proofread both language versions and fix all grammar, spelling and wording mistakes (e.g. English \"massive\" for German \"massiv\" in the thesis)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 17:29:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Proofread both languages: English false friend \"massive\" → \"solid reinforced-concrete\" throughout (thesis included), hyphenation, commas, \"even if\", \"should\", De Morgan's laws, inclusive \"or\" fixes; German \"eignen sich\", \"offenlassen\", lower-case \"dich\", De-Morgan-Gesetze, \"weder … noch\", plain \"oder\" in A6. README and feature aligned. Both PDFs rebuilt (14 pages, no errors/overfull), 21 tests pass. See proofreading.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 17:42:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "The thesis must say \"gewöhnlicher Stahlbeton\" / \"ordinary reinforced concrete\" so special constructions stay out of scope; apply consistently to all equivalent sentences and domains."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 17:47:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Thesis and all equivalent sentences/domains now say \"aus gewöhnlichem Stahlbeton\" / \"of ordinary reinforced concrete\"; predicates section defines the term and excludes special constructions (insulating/infra-lightweight concrete). Tests require the new wording and forbid the old; 21 pass; both PDFs rebuilt (14 pages). See proofreading.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 18:10:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Revert \"gewöhnlicher Stahlbeton\" / \"ordinary reinforced concrete\": keep plain \"Stahlbeton\" / \"reinforced concrete\"."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 18:20:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Reverted \"gewöhnlicher Stahlbeton\" / \"ordinary reinforced concrete\": thesis and all sentences use plain Stahlbeton / reinforced concrete again, scope definition removed; tests forbid the reverted wording. 21 pass, both PDFs rebuilt. See proofreading.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-11 20:32:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "One sentence per proof target instead of a title plus a repeated full sentence; drop the A1/B3/... chips and refer to targets by their section numbers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-11 20:55:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Proof targets are printed once each as a full sentence numbered by section (e.g. 5.4.3) instead of A1/B3 chips plus a title; references (prompt field, contraposition note, laws intro, equivalent formulations) use the section numbers; duplicate example sentences and restatements removed. 21 tests pass; both PDFs 13 pages without errors or overfull boxes. See proofreading.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/logic.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-12 03:24:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Style the goal numbers in the Logikexkurs as proper bordered Print chips."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 03:24:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Goal numbers in the Logikexkurs (e.g. 5.4.3) are now fully bordered Print chips (\\semio@chip@pane{tblr}, same glass fill, neutral hairline edges and heading-bar font as the section number chips), centred on the first line with a matching hanging indent. Both PDFs rebuilt (13 pages, no errors/overfull), 21 tests pass. See proofreading.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/logic.tex"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
         }
       ]
     }

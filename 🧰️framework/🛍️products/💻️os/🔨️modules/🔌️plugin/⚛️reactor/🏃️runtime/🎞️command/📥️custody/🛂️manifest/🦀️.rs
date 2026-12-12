@@ -334,6 +334,10 @@ pub fn original_manifest_metadata_law(){metadata::tests::original_manifest_metad
 
 #[doc(hidden)]
 #[cfg(feature="original-actor-context-testing")]
+pub fn original_manifest_metadata_partly_spent_law(){metadata::tests::original_manifest_metadata_receives_under_a_partly_spent_turn_grant()}
+
+#[doc(hidden)]
+#[cfg(feature="original-actor-context-testing")]
 pub fn original_manifest_surface_refresh_law(){metadata::tests::original_manifest_surface_refresh_law()}
 
 #[doc(hidden)]

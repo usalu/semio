@@ -1,0 +1,8 @@
+[
+  {
+    "name": "boot the mounted Process Editor with the actual Demo workpiece",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>h.ready(),180000,'mounted Process Editor');await h.openActionsPane();const steps=await h.stepsNow(s=>s.k===4&&s.n===4&&Math.abs(s.vol-0.174)<0.000001,90000,'actual four-step Demo');h.ok(document.querySelector('[role=combobox]').innerText.trim()==='Demo','Demo must be the current example');return JSON.stringify(steps)})()",
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

@@ -31,8 +31,35 @@
 \LlmDefine{N2}{\exists h\in H:\;E(h)\land D(h)}
 \LlmDefine{Achain}{\begin{aligned}C&\equiv \exists h\in H:\;E(h)\land\neg D(h)\\&\equiv \neg\forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(\neg D(h)\rightarrow\neg E(h)\bigr)\\&\equiv \exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \neg\forall h\in H:\;\bigl(\neg E(h)\lor D(h)\bigr)\end{aligned}}
 \LlmDefine{Bchain}{\begin{aligned}\neg C&\equiv \neg\exists h\in H:\;E(h)\land\neg D(h)\\&\equiv \forall h\in H:\;\neg\bigl(E(h)\land\neg D(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(E(h)\rightarrow D(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(\neg D(h)\rightarrow\neg E(h)\bigr)\\&\equiv \forall h\in H:\;\bigl(\neg E(h)\lor D(h)\bigr)\\&\equiv \neg\exists h\in H:\;\neg\bigl(E(h)\rightarrow D(h)\bigr)\end{aligned}}
+\LlmDefine{L1}{\neg\neg P\;\equiv\;P}
+\LlmDefine{L2}{P\land Q\;\equiv\;Q\land P}
+\LlmDefine{L3}{P\lor Q\;\equiv\;Q\lor P}
+\LlmDefine{L4}{(P\land Q)\land R\;\equiv\;P\land(Q\land R)}
+\LlmDefine{L5}{(P\lor Q)\lor R\;\equiv\;P\lor(Q\lor R)}
+\LlmDefine{L6}{P\land(Q\lor R)\;\equiv\;(P\land Q)\lor(P\land R)}
+\LlmDefine{L7}{P\lor(Q\land R)\;\equiv\;(P\lor Q)\land(P\lor R)}
+\LlmDefine{L8}{P\land P\;\equiv\;P\;\equiv\;P\lor P}
+\LlmDefine{L9}{P\land(P\lor Q)\;\equiv\;P\;\equiv\;P\lor(P\land Q)}
+\LlmDefine{L10}{\neg(P\land Q)\;\equiv\;\neg P\lor\neg Q}
+\LlmDefine{L11}{\neg(P\lor Q)\;\equiv\;\neg P\land\neg Q}
+\LlmDefine{L12}{P\rightarrow Q\;\equiv\;\neg P\lor Q}
+\LlmDefine{L13}{\neg(P\rightarrow Q)\;\equiv\;P\land\neg Q}
+\LlmDefine{L14}{P\rightarrow Q\;\equiv\;\neg Q\rightarrow\neg P}
+\LlmDefine{L15}{(P\land Q)\rightarrow R\;\equiv\;P\rightarrow(Q\rightarrow R)}
+\LlmDefine{L16}{P\leftrightarrow Q\;\equiv\;(P\rightarrow Q)\land(Q\rightarrow P)}
+\LlmDefine{L17}{\neg\forall x\in M:\;\varphi(x)\;\equiv\;\exists x\in M:\;\neg\varphi(x)}
+\LlmDefine{L18}{\neg\exists x\in M:\;\varphi(x)\;\equiv\;\forall x\in M:\;\neg\varphi(x)}
+\LlmDefine{L19}{\forall x\in M:\;\varphi(x)\land\psi(x)\;\equiv\;(\forall x\in M:\;\varphi(x))\land(\forall x\in M:\;\psi(x))}
+\LlmDefine{L20}{\exists x\in M:\;\varphi(x)\lor\psi(x)\;\equiv\;(\exists x\in M:\;\varphi(x))\lor(\exists x\in M:\;\psi(x))}
+\newenvironment{LlmLaws}{\par\noindent\begin{tabular}{@{}p{.32\linewidth}@{\quad}l@{}}}{\end{tabular}\par}
+\newcommand{\LlmLaw}[2]{\parbox[t]{\linewidth}{\raggedright\hyphenpenalty=10000 #1}&$\LlmFormula{#2}$\\[.35em]}
 \newcommand{\LlmShow}[1]{\[\LlmFormula{#1}.\]}
 \newcommand{\LlmShowBoxed}[1]{\[\boxed{\LlmFormula{#1}.}\]}
 \newcommand{\LlmShowChain}[1]{\[\boxed{\LlmFormula{#1}}\]}
-\newcommand{\LlmTarget}[2]{\paragraph{#1}\textbf{#2}\par}
-\newcommand{\LlmSentence}[3]{\LlmTarget{#3}{#1}#2\LlmShow{#3}}
+\newsavebox{\LlmGoalChipBox}
+\makeatletter
+\newcommand{\LlmGoalItem}[2]{\par\addvspace{\medskipamount}\refstepcounter{subsubsection}\label{llm:#1}\sbox{\LlmGoalChipBox}{\semio@chip@pane{tblr}{\semio@kind@number@bare{\thesubsubsection}}}\noindent\hangindent=\dimexpr\wd\LlmGoalChipBox+0.6em\relax\hangafter=1\raisebox{\dimexpr0.5ex-0.5\ht\LlmGoalChipBox\relax}{\usebox{\LlmGoalChipBox}}\hspace{0.6em}#2\par}
+\makeatother
+\newcommand{\LlmSentence}[2]{\LlmGoalItem{#1}{#2}\LlmShow{#1}}
+\newcommand{\LlmSentenceBoxed}[2]{\LlmGoalItem{#1}{#2}\LlmShowBoxed{#1}}
+\newcommand{\LlmGoal}[1]{\ref{llm:#1}}

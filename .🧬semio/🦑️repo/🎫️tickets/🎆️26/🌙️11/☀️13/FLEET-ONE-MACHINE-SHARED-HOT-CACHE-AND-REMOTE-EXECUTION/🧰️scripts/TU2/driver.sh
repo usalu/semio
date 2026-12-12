@@ -11,9 +11,9 @@ echo "start $(date +%H:%M:%S)" > $G/driver.log
 bun test --timeout 120000 "$L/🚧️limits/🧪️tests/🟦️.ts" "$L/🚧️limits/🧪️tests/🦀️crates/🟦️.ts" "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🧪️tests/🟦️.ts" > $G/bun-test.log 2>&1
 echo "bun exit $? $(date +%H:%M:%S)" >> $G/driver.log
 cd $S/harness
-env PATH=$TC/bin:$PATH RUSTUP_TOOLCHAIN=nightly-2026-07-20-aarch64-apple-darwin CARGO_BUILD_RUSTC=$TC/bin/rustc RUSTC_WRAPPER= CARGO_TARGET_DIR=$S/target CARGO_INCREMENTAL=0 RUST_MIN_STACK=67108864 $TC/bin/cargo test --offline > $G/cargo-test.log 2>&1
+env PATH=$TC/bin:$PATH RUSTUP_TOOLCHAIN=nightly-2026-07-20-aarch64-apple-darwin CARGO_BUILD_RUSTC=$TC/bin/rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= CARGO_TARGET_DIR=$S/target CARGO_INCREMENTAL=0 RUST_MIN_STACK=67108864 $TC/bin/cargo test --offline > $G/cargo-test.log 2>&1
 echo "cargo test exit $? $(date +%H:%M:%S)" >> $G/driver.log
-env PATH=$TC/bin:$PATH RUSTUP_TOOLCHAIN=nightly-2026-07-20-aarch64-apple-darwin CARGO_BUILD_RUSTC=$TC/bin/rustc RUSTC_WRAPPER= CARGO_TARGET_DIR=$S/target CARGO_INCREMENTAL=0 $TC/bin/cargo build --offline > $G/cargo-build.log 2>&1
+env PATH=$TC/bin:$PATH RUSTUP_TOOLCHAIN=nightly-2026-07-20-aarch64-apple-darwin CARGO_BUILD_RUSTC=$TC/bin/rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= CARGO_TARGET_DIR=$S/target CARGO_INCREMENTAL=0 $TC/bin/cargo build --offline > $G/cargo-build.log 2>&1
 echo "cargo build exit $? $(date +%H:%M:%S)" >> $G/driver.log
 cd $S/ov
 bun run $T/🧰️scripts/TU2/parity.ts $S/harness/../target/debug/tu2-native-harness > $G/parity.log 2>&1

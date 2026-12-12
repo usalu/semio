@@ -202,7 +202,6 @@ pub fn root(mcp: Action) -> Command {
                 child_command("replica", "undo").raw().run(replica_verbs::undo),
                 child_command("replica", "confirm").raw().run(replica_verbs::confirm),
                 child_command("replica", "restore").raw().run(replica_verbs::restore),
-                child_command("replica", "quarantine").raw().run(replica_verbs::quarantine),
                 child_command("replica", "intend").raw().run(replica_verbs::intend),
                 child_command("replica", "status").raw().run(replica_verbs::status),
                 child_command("replica", "run").raw().run(replica_verbs::run),

@@ -34,15 +34,3 @@ impl<const N:usize>OwnedFieldReceiving<PagedUtf8<N>>for TextReceiving<N>{
  fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OwnedClose{if self.terminal_is_empty(){return idle(effect)}let d=match self.close_demands(effect.grant().maximum_copy_bytes){Ok(d)=>d,Err(error)=>return done(effect,Err(error.into()))};if !admits(effect,d){return idle(effect)}if !self.closing{return local_close(effect,d,||{self.closing=true;self.append.begin_close();Ok(())})}if !self.append.terminal_is_empty(){let poll=self.append.close_step(effect.grant().maximum_copy_bytes,effect);return settle(effect,physical(poll))}if !self.output.terminal_is_empty(){return self.output.close_step(effect)}self.source.close_step(effect)}
  fn terminal_is_empty(&self)->bool{self.append.terminal_is_empty()&&self.output.terminal_is_empty()&&self.source.terminal_is_empty()}
 }
-impl<const N:usize>crate::DslReceivingField for PagedUtf8<N>{
- fn receive_value(value:&FieldValue,output:&mut Option<Self>,owner:&mut super::super::NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<(),super::super::NativeSnapshotFailure>{
-  let FieldValue::Text(text)=value else{return RetainedWorkOutcome{result:Err(invalid().into()),work:0}};
-  owner.receive::<PagedUtf8<N>,PagedUtf8<N>,super::super::NativeSnapshotFailure>(output,&mut |slot,result,marker,failure,native,body|super::super::receiving_turn(|meter|{
-   *slot=Some(PagedUtf8::default());body.admit_frontier(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:text.len(),maximum_capacity_bytes:text.len(),maximum_depth:1,..Default::default()})?;
-   native.checkpoint()?;meter.performed();let mut offset=0;while offset<text.len(){let end=chunk_end(text,offset);slot.as_mut().ok_or_else(invariant)?.try_push_str_controlled(&text[offset..end],native)?;offset=end}
-   let quote=super::super::NativeSnapshotDecodeEffectQuote::decode(body,native,RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()})?;meter.take(quote.run(marker,failure,&mut |performed,physical|{*result=slot.take();*performed=true;*physical=RetainedCloneProgress{copied_items:1,..Default::default()};Ok(())}))?;Ok(())
-  }))
- }
-}
-/// ✂️ The next chunk never splits a character and never exceeds the paged chunk size.
-fn chunk_end(text:&str,offset:usize)->usize{let mut end=(offset+semio_framework_value::paged::PAGED_UTF8_CHUNK_BYTES).min(text.len());while !text.is_char_boundary(end){end-=1}end}

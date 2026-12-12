@@ -10,11 +10,11 @@ const SCHEMAS: [(&str, &str); 1] = [("daemon", include_str!("../🧬️schema/�
 const ENTRY_VARIABLES: [&str; 4] = ["SEMIO_FLEET_ENTRY", "SEMIO_FLEET_ENTRY_DIR", "SEMIO_FLEET_BOOT_ROOT", "SEMIO_FLEET_RESTART"];
 
 /// 📋️ What the check found: the members of the `SelfCheck` record.
-pub struct Report { pub ok: bool, pub modules: u64, pub schemas: u64, pub texts: u64, pub error: Option<String> }
+pub struct Report { pub ok: bool, pub digest: Option<String>, pub modules: u64, pub schemas: u64, pub texts: u64, pub error: Option<String> }
 
 impl Report {
     /// 📋️ The record as JSON.
-    pub fn to_value(&self) -> Value { json!({"version": 1, "ok": self.ok, "digest": null, "modules": self.modules, "schemas": self.schemas, "texts": self.texts, "error": self.error}) }
+    pub fn to_value(&self) -> Value { json!({"version": 1, "ok": self.ok, "digest": self.digest, "modules": self.modules, "schemas": self.schemas, "texts": self.texts, "error": self.error}) }
 }
 
 fn catalogue(name: &str, text: &str) -> Result<u64, String> {
@@ -88,7 +88,7 @@ pub fn check(boot: Duration, cancelled: &dyn Fn() -> bool) -> Report {
         for (name, text) in SCHEMAS { schemas += schema(name, text)?; }
         boot_proof(boot, cancelled)
     })();
-    match outcome { Ok(()) => Report { ok: true, modules: 1, schemas, texts, error: None }, Err(error) => Report { ok: false, modules: 1, schemas, texts, error: Some(error.chars().take(2048).collect()) } }
+    match outcome { Ok(()) => Report { ok: true, digest: semio_framework_replica_native::embedded_digest(), modules: 1, schemas, texts, error: None }, Err(error) => Report { ok: false, digest: semio_framework_replica_native::embedded_digest(), modules: 1, schemas, texts, error: Some(error.chars().take(2048).collect()) } }
 }
 
 #[cfg(test)]

@@ -35,7 +35,52 @@ export type CanvasPointerExtra = {
   readonly alt: boolean;
   readonly width: number;
   readonly height: number;
+  /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
+  readonly local?: boolean;
+  readonly path?: readonly (readonly [number, number])[];
 };
+
+/** 📏️ Points of a local drag one release carries; a longer lasso is decimated evenly, press and release kept. */
+export const CANVAS_LOCAL_DRAG_PATH_MAX = 512;
+
+/** ✂️ `points` reduced to at most `max`: evenly spaced, the first and the last always kept. */
+export function decimatePath<T>(points: readonly T[], max: number = CANVAS_LOCAL_DRAG_PATH_MAX): readonly T[] {
+  if (points.length <= max || max < 2) return points;
+  const last = points.length - 1;
+  return Array.from({ length: max }, (_, index) => points[Math.round((index * last) / (max - 1))]!);
+}
+
+/** 📦️ What a local drag of `shape` sends on release: a rectangle only its two corners, a lasso its (decimated) polyline. */
+export function localDragPath(shape: "rectangle" | "lasso", points: readonly (readonly [number, number])[]): readonly (readonly [number, number])[] {
+  if (shape === "lasso") return decimatePath(points);
+  const first = points[0];
+  const last = points[points.length - 1];
+  return first === undefined || last === undefined || points.length === 1 ? points : [first, last];
+}
+
+/** 🎞️ One run per animation frame however often it is asked: the pointer events of a frame collapse into one paint. `schedule`/`cancel` default to the page's `requestAnimationFrame`. */
+export function createFrameCoalescer(run: () => void, schedule: (callback: () => void) => number = (callback) => globalThis.requestAnimationFrame(callback), cancel: (handle: number) => void = (handle) => globalThis.cancelAnimationFrame(handle)): { readonly request: () => void; readonly flush: () => void; readonly cancel: () => void } {
+  let handle: number | null = null;
+  const fire = (): void => {
+    handle = null;
+    run();
+  };
+  return {
+    request() {
+      if (handle === null) handle = schedule(fire);
+    },
+    flush() {
+      if (handle === null) return;
+      cancel(handle);
+      fire();
+    },
+    cancel() {
+      if (handle === null) return;
+      cancel(handle);
+      handle = null;
+    },
+  };
+}
 
 /** 📤️ The host's action dispatcher as the lane needs it: RETURNS `onAction`'s promise, because the lane's
  * "at most one send in flight" gate is exactly that promise — a `void` dispatcher clears the gate on the
@@ -66,6 +111,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
       switch (item.phase) {
         case "begin": {
           const { sample, extra } = item;
+          if (extra.local) return undefined;
           return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height });
         }
         case "live": {
@@ -76,7 +122,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
         case "end": {
           const { sample, extra } = item;
-          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false });
+          return dispatch("canvasPointerUp", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, cancelled: false, ...(extra.path === undefined ? {} : { path: extra.path.map(([x, y]) => [x, y]) }) });
         }
         case "cancel": {
           const viewport = size();

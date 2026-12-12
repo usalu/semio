@@ -1,0 +1,14 @@
+import {formatHlcV1,parseHlcV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts";
+import {readRetirementV1,writeRetirementV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts";
+const [,, origin, mode, force] = process.argv, store=process.env.SEMIO_STORE??"S:/", by="g1-server", now=Date.now();
+const current=await readRetirementV1(store,origin!);
+const last=current===undefined?undefined:parseHlcV1(current.hlc);
+const hlc=last!==undefined&&last.ms>=now?formatHlcV1({ms:last.ms,counter:last.counter+1},by):formatHlcV1({ms:now,counter:0},by);
+const undo=mode==="undo";
+if(undo&&force!=="force"){
+ const attestation=JSON.parse(await Bun.file(`${store}/v1/origins/${origin}/attest.json`).text().catch(()=>"{}")) as {queue?:{incoming?:number};publishCode?:number};
+ const incoming=attestation.queue?.incoming;
+ if((attestation.publishCode??0)<2||incoming===undefined||incoming>200){console.error(`refused: ${origin} must attest publishCode 2 and an inbound queue of at most 200 paths before its retirement is lifted (incoming=${incoming}, publishCode=${attestation.publishCode}); its unapplied tree would publish old copies as blind puts (lane SWD, 12/11). Pass "force" as the third argument to override.`);process.exit(1);}
+}
+await writeRetirementV1(store,{version:1,originId:origin!,by,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":"stale-base-write: old publisher code with a snapshot-jumped, half-applied tree republishes old file contents over newer edits (lane SW); paused until it runs the stale-base guard (publish level 2). Undo: bun sw-retire.ts "+origin+" undo",retired:!undo});
+console.log(undo?"undone":"retired",origin);

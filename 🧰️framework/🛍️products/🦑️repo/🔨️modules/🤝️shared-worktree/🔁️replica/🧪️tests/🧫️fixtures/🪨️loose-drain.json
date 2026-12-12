@@ -1122,6 +1122,74 @@
    "witness": false
   }
  ],
+ "localWitnesses": [
+  {
+   "id": "kept-local-pack",
+   "facts": {
+    "packOnDisk": true,
+    "idxOnDisk": true,
+    "keepOnDisk": true,
+    "fleetHolds": false,
+    "retireAuthorised": false
+   },
+   "witness": true
+  },
+  {
+   "id": "without-packOnDisk",
+   "facts": {
+    "packOnDisk": false,
+    "idxOnDisk": true,
+    "keepOnDisk": true,
+    "fleetHolds": false,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-idxOnDisk",
+   "facts": {
+    "packOnDisk": true,
+    "idxOnDisk": false,
+    "keepOnDisk": true,
+    "fleetHolds": false,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "without-keepOnDisk",
+   "facts": {
+    "packOnDisk": true,
+    "idxOnDisk": true,
+    "keepOnDisk": false,
+    "fleetHolds": false,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "with-fleetHolds",
+   "facts": {
+    "packOnDisk": true,
+    "idxOnDisk": true,
+    "keepOnDisk": true,
+    "fleetHolds": true,
+    "retireAuthorised": false
+   },
+   "witness": false
+  },
+  {
+   "id": "with-retireAuthorised",
+   "facts": {
+    "packOnDisk": true,
+    "idxOnDisk": true,
+    "keepOnDisk": true,
+    "fleetHolds": false,
+    "retireAuthorised": true
+   },
+   "witness": false
+  }
+ ],
  "verdicts": [
   {
    "id": "old-witnessed-idle",

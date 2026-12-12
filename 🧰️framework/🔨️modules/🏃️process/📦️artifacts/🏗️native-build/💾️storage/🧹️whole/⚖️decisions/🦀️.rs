@@ -14,11 +14,11 @@ fn directory() -> &'static Value { &DIRECTORY["definitions"]["Protocol"]["const"
 
 /// 🧾️ Why a journal does or does not admit whole retirement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict { Admitted, Empty, PersistentState, ForeignCharge, IncompleteCharge }
+pub enum Verdict { Admitted, LaneCharges, Empty, PersistentState, ForeignCharge, IncompleteCharge }
 
 impl Verdict {
     pub fn name(self) -> &'static str {
-        match self { Self::Admitted => "admitted", Self::Empty => "empty", Self::PersistentState => "persistent-state", Self::ForeignCharge => "foreign-charge", Self::IncompleteCharge => "incomplete-charge" }
+        match self { Self::Admitted => "admitted", Self::LaneCharges => "lane-charges", Self::Empty => "empty", Self::PersistentState => "persistent-state", Self::ForeignCharge => "foreign-charge", Self::IncompleteCharge => "incomplete-charge" }
     }
 }
 
@@ -34,17 +34,26 @@ fn recomputable(row: &Value) -> bool {
         && object["phase"] == rule["properties"]["phase"]["const"]
 }
 
+/// 🛤️ Whether every row is a complete committed `compiler-workspace` lane charge with its own id and owner.
+fn lane_charges(rows: &[Value]) -> bool {
+    let unique = |key: &str| rows.iter().filter_map(|row| row[key].as_str()).collect::<std::collections::HashSet<_>>().len() == rows.len();
+    rows.iter().all(|row| recomputable(row) && row["kind"] == "compiler-workspace") && unique("id") && unique("owner")
+}
+
 /// 🧾️ Classifies the allocations of a journal.
 pub fn verdict(rows: &[Value]) -> Verdict {
     if rows.is_empty() { Verdict::Empty }
     else if rows.iter().any(|row| row["kind"] == "persistent-state") { Verdict::PersistentState }
-    else if rows.len() > 1 { Verdict::ForeignCharge }
+    else if rows.len() > 1 { if lane_charges(rows) { Verdict::LaneCharges } else { Verdict::ForeignCharge } }
     else if recomputable(&rows[0]) { Verdict::Admitted }
     else { Verdict::IncompleteCharge }
 }
 
 /// ✅️ Whether the journal holds exactly one committed recomputable charge.
 pub fn allocation_admitted(rows: &[Value]) -> bool { verdict(rows) == Verdict::Admitted }
+
+/// 🧱️ Whether the journal retires whole: its sole recomputable charge or every build lane charge together.
+pub fn whole_retirable(rows: &[Value]) -> bool { matches!(verdict(rows), Verdict::Admitted | Verdict::LaneCharges) }
 
 /// 🧮️ Whether `remaining` is an exact subset of `expected`: every remaining path appears once with the expected stamp, and the expected paths are unique.
 pub fn subset(expected: &[(String, String)], remaining: &[(String, String)]) -> bool {

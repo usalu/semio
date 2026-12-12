@@ -3,7 +3,7 @@
 use super::super::projection::{self, Entry, Kind};
 use super::super::{Context, DOMAIN};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, text_input_row, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, picked_ids, text_input_row, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
 
 fn indent(depth: usize) -> String {
@@ -51,22 +51,9 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = context.surface.body_key(super::super::CLASSES);
     let locale = context.locale;
     let entries = projection::hierarchy(context.document, locale);
-    let focus = projection::focus_from_picks(context.document, context.picked);
+    let focus = projection::focus(context.document, &picked_ids(context.picked));
     let heading = chrome("Text alternative", "Textalternative", locale);
     let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.text"), &heading, true, vec![info_row(&format!("{ns}.text.summary"), &summary(context, &entries, &focus), None)?])?;
-    let manufacturer = &context.document.catalogue.manufacturer;
-    let rows = if context.surface.editable() {
-        vec![
-            text_input_row(context.surface.controller(), &format!("{ns}.manufacturer.id"), &chrome("Manufacturer ID", "Hersteller-ID", locale), &manufacturer.id, "catalogue.manufacturer.id")?,
-            text_input_row(context.surface.controller(), &format!("{ns}.manufacturer.name"), &chrome("Manufacturer name", "Herstellername", locale), &manufacturer.names.preferred.text, "catalogue.manufacturer.names.preferred.text")?,
-        ]
-    } else {
-        vec![
-            info_row(&format!("{ns}.manufacturer.id"), &chrome("Manufacturer ID", "Hersteller-ID", locale), Some(manufacturer.id.clone()))?,
-            info_row(&format!("{ns}.manufacturer.name"), &chrome("Manufacturer name", "Herstellername", locale), Some(manufacturer.names.preferred.text.clone()))?,
-        ]
-    };
-    panel = panel.fixed(&format!("{ns}.manufacturer"), &chrome("Manufacturer", "Hersteller", locale), true, rows)?;
     if context.surface.editable() {
         panel = panel.fixed(&format!("{ns}.edit"), &chrome("Edit hierarchy", "Hierarchie bearbeiten", locale), true, edit_rows(context, &focus, &format!("{ns}.edit"))?)?;
     }

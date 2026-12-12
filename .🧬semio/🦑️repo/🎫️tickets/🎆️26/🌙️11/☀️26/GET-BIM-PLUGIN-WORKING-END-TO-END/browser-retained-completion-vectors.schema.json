@@ -1,0 +1,27 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "mode",
+      "ok"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "ok",
+          "model",
+          "browser",
+          "receipt",
+          "expired"
+        ]
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

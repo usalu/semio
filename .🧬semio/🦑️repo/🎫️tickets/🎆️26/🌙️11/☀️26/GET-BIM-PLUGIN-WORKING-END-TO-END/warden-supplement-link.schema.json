@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "physicalDescendant",
+    "parentLive",
+    "childLive",
+    "sameBoot",
+    "parentStartMatches",
+    "childStartMatches",
+    "receiptCurrent",
+    "parentEligible",
+    "parentReserved",
+    "growthReserved",
+    "parentId",
+    "claimedParentId"
+  ],
+  "properties": {
+    "physicalDescendant": {
+      "type": "boolean"
+    },
+    "parentLive": {
+      "type": "boolean"
+    },
+    "childLive": {
+      "type": "boolean"
+    },
+    "sameBoot": {
+      "type": "boolean"
+    },
+    "parentStartMatches": {
+      "type": "boolean"
+    },
+    "childStartMatches": {
+      "type": "boolean"
+    },
+    "receiptCurrent": {
+      "type": "boolean"
+    },
+    "parentEligible": {
+      "type": "boolean"
+    },
+    "parentReserved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "growthReserved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claimedParentId": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

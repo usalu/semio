@@ -1,0 +1,44 @@
+[
+  {
+    "hold": true,
+    "hostLevel": "soft",
+    "workLevel": "soft",
+    "pending": 0,
+    "defer": true
+  },
+  {
+    "hold": false,
+    "hostLevel": "soft",
+    "workLevel": "soft",
+    "pending": 0,
+    "defer": false
+  },
+  {
+    "hold": true,
+    "hostLevel": "hard",
+    "workLevel": "soft",
+    "pending": 0,
+    "defer": false
+  },
+  {
+    "hold": true,
+    "hostLevel": "soft",
+    "workLevel": "hard",
+    "pending": 0,
+    "defer": false
+  },
+  {
+    "hold": true,
+    "hostLevel": "soft",
+    "workLevel": "soft",
+    "pending": 1,
+    "defer": false
+  },
+  {
+    "hold": true,
+    "hostLevel": "ok",
+    "workLevel": "soft",
+    "pending": 0,
+    "defer": true
+  }
+]

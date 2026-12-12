@@ -28,7 +28,7 @@ pub(crate) fn execution_not_wired_error(item: &DeclaredInference) -> GatewayErro
         GatewayErrorCode::PluginUnavailable,
         match item.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()) {
             Some(binding) => format!(
-                "`{}/{}` is declared, executable and artifact-bound: run it with `inference_run {{ inferenceSchema, artifactId }}` — this gateway binds the artifact's document into `payload.{}` for you. A READ does not spend guest time on its own",
+                "`{}/{}` is declared, executable and artifact-bound: run it with `inference_run {{ artifactKind, inferenceSchema, artifactId }}` — this gateway binds the artifact's document into `payload.{}` for you. A READ does not spend guest time on its own",
                 item.artifact_kind, item.inference_schema, binding.field
             ),
             None => format!("`{}/{}` is declared and executable, but a bare read carries no canonical request payload to run it against — call `inference_run` with `payload` instead", item.artifact_kind, item.inference_schema),

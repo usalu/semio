@@ -147,47 +147,6 @@ pub fn write_peak_hint(directory:&std::path::Path,package:&str,megabytes:u64) {
         .and_then(|()|std::fs::rename(&temporary,&path));
 }
 
-/// 🔗 The dependency edges of a `Cargo.lock` text: package name to the names it depends on (versions and sources dropped).
-/// @see ../🧬️schema/🔣️.json (`Policy.peakHints.namedPackage`)
-pub fn lock_edges(lock:&str)->std::collections::BTreeMap<String,Vec<String>> {
-    let mut edges:std::collections::BTreeMap<String,Vec<String>>=Default::default();
-    let (mut name,mut inside)=(None::<String>,false);
-    for raw in lock.lines() {
-        let line=raw.trim();
-        if line=="[[package]]" {name=None;inside=false;continue;}
-        if let Some(found)=line.strip_prefix("name = \"").and_then(|rest|rest.strip_suffix('"')) {edges.entry(found.to_owned()).or_default();name=Some(found.to_owned());continue;}
-        if line.starts_with("dependencies = [") {inside=!line.ends_with(']');continue;}
-        if inside {
-            if line=="]" {inside=false;continue;}
-            if let (Some(owner),Some(rest))=(&name,line.strip_prefix('"')) {
-                let dependency=rest.split(|c|c==' '||c=='"').next().unwrap_or("");
-                if !dependency.is_empty() {edges.entry(owner.clone()).or_default().push(dependency.to_owned());}
-            }
-        }
-    }
-    edges
-}
-
-/// 🔗 The nearest `Cargo.lock` text at or above `directory`, `None` when there is none.
-pub fn read_lock(directory:&std::path::Path)->Option<String> {
-    directory.ancestors().find_map(|at|std::fs::read_to_string(at.join("Cargo.lock")).ok())
-}
-
-/// 🔎 The peak hint a Cargo class is priced at: for a named package the largest record over it and its dependency closure, else the largest record of the directory (a class naming no single package compiles units of any package).
-/// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
-pub fn peak_hint_of_lineage(directory:&std::path::Path,lineage:&[String],lock:Option<&str>)->Option<u64> {
-    let Some(package)=lineage_package(lineage) else {return largest_peak_hint(directory)};
-    let edges=lock.map(lock_edges).unwrap_or_default();
-    let mut seen=std::collections::BTreeSet::from([package.to_owned()]);
-    let mut queue=vec![package.to_owned()];
-    let mut best=None::<u64>;
-    while let Some(at)=queue.pop() {
-        best=best.max(read_peak_hint(directory,&at));
-        for next in edges.get(&at).into_iter().flatten() {if seen.insert(next.clone()) {queue.push(next.clone());}}
-    }
-    best
-}
-
 /// 🪦 A compiler unit the warden cancelled for using more than its grant: the package, the megabytes it used and the grant it ran under.
 #[derive(Debug,Clone,PartialEq,Eq)]
 pub struct CancelledUnit{pub package:String,pub megabytes:u64,pub grant_megabytes:u64}
@@ -223,7 +182,7 @@ pub fn learn_cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->V
 
 /// 🔎 The package a Cargo class lineage names (`cargo:<subcommand>:<package>`), `None` for a workspace or several packages.
 pub fn lineage_package(lineage:&[String])->Option<&str> {
-    lineage.get(2)?.strip_prefix(lineage.get(1)?.as_str())?.strip_prefix(':').filter(|name|!name.is_empty()&&Some(*name)!=POLICY["workspaceClass"].as_str())
+    lineage.get(2)?.strip_prefix(lineage.get(1)?.as_str())?.strip_prefix(':')
 }
 
 /// 💶 Returns what one compiler unit of the subcommand named by a Cargo class lineage (`cargo`, `cargo:<subcommand>`, ...) is charged: the learned `subcommandUnitMegabytes` of the subcommand, else the typical unit.
@@ -379,25 +338,6 @@ pub fn grant_check_floor(carried: Option<&str>, grant: Option<&str>, current: u6
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// 🏔️ A class naming no single package is priced at the largest measured unit, which may exceed the initial parent grant (vector shared with the TypeScript twin and the Python oracle).
-    /// @see ../🧪️tests/🦀️cargo-grant/🐍️oracle/peak-hint.py
-    #[test]
-    fn a_class_naming_no_single_package_is_priced_at_the_largest_measured_unit() {
-        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json")).unwrap();
-        let directory = std::env::temp_dir().join(format!("semio-lineage-hint-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&directory);
-        for row in fixture["records"].as_array().unwrap() { write_peak_hint(&directory, row["package"].as_str().unwrap(), row["megabytes"].as_u64().unwrap()); }
-        for row in fixture["cases"].as_array().unwrap() {
-            let lineage: Vec<String> = serde_json::from_value(row["lineage"].clone()).unwrap();
-            let hint = peak_hint_of_lineage(&directory, &lineage, fixture["lock"].as_str());
-            let per_job = row["declaredPerJobMegabytes"].as_u64().unwrap().max(row["subcommand"].as_str().map_or_else(typical_megabytes, |name| POLICY["subcommandUnitMegabytes"][name].as_u64().unwrap_or_else(typical_megabytes))).max(hint.unwrap_or(0));
-            let expected = &row["expected"];
-            assert_eq!(serde_json::json!({"hintMegabytes": hint, "perJobMegabytes": per_job, "minimumMegabytes": row["fixedMegabytes"].as_u64().unwrap() + per_job}), *expected, "{}", row["name"]);
-        }
-        assert!(peak_hint_of_lineage(&directory, &["cargo".into()], None).unwrap() > fixture["initialGrantMegabytes"].as_u64().unwrap());
-        let _ = std::fs::remove_dir_all(&directory);
-    }
 
     #[test]
     fn prepared_cargo_child_matches_the_portable_grant_cases() {

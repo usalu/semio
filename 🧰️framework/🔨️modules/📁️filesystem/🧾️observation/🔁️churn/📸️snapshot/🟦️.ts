@@ -1,7 +1,7 @@
 import snapshotSchema from "../🧬️schema/📸️snapshot.json" with {type:"json"};
-import {lstat,readdir} from "node:fs/promises";
+import {chmod,lstat,readdir} from "node:fs/promises";
 import type {BigIntStats} from "node:fs";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {churnLanguagesV1,churnProtocolV1,concurrentEditV1,retryOnConcurrentEditV1,type ChurnOptionsV1,type ConcurrentEditReasonV1} from "../🟦️.ts";
 
 const protocol=Object.freeze(JSON.parse(JSON.stringify(snapshotSchema.definitions.Protocol.const)) as Readonly<{version:1;concurrency:number;maximumEntries:number;maximumDepth:number;churnRounds:number;churnFileAttempts:number;texts:Readonly<Record<string,Readonly<{settle:string}>>>}>);
@@ -22,6 +22,32 @@ type WalkV1=Readonly<{files:Map<string,EntryV1>;directories:Map<string,Readonly<
 type WalkPortV1=Readonly<{root:string;options:StableTreeOptionsV1;leaf?:(path:string)=>boolean}>;
 const stampOf=(row:BigIntStats):EntryV1=>({kind:row.isFile()?"file":row.isSymbolicLink()?"link":row.isDirectory()?"directory":"other",bytes:Number(row.size),mode:Number(row.mode),links:Number(row.nlink),stamp:[row.dev,row.ino,row.mode,row.nlink,row.size,row.mtimeNs,row.ctimeNs].join(":"),newestMs:Number((row.mtimeNs>row.ctimeNs?row.mtimeNs:row.ctimeNs)/1000000n)});
 
+const accessRefusalCodes=new Set(["EACCES","EPERM"]);
+/** 🩹️ Gives the owner search and read access back to the nearest directory from `path` upward that this process owns and that lacks owner read or search, so a directory left without the owner bits by an interrupted tool or an earlier install never wedges the observation of the checkout again; `false` when no ancestor can be healed (foreign owner, a platform without owner bits). */
+export async function healDirectoryAccessV1(path:string):Promise<boolean>{
+ if(process.platform==="win32"||typeof process.getuid!=="function")return false;
+ for(let current=path;dirname(current)!==current;current=dirname(current)){
+  const row=await lstat(current).catch(()=>undefined);
+  if(row===undefined||!row.isDirectory())continue;
+  if((row.mode&0o500)===0o500)continue;
+  if(row.uid!==process.getuid())return false;
+  return chmod(current,(row.mode|0o500)&0o7777).then(()=>true,()=>false);
+ }
+ return false;
+}
+/** 🩹️ Runs one read of the walk; a refusal of access is healed once (see `healDirectoryAccessV1`) and the read retried, otherwise it is raised with the owner and mode of the directory that blocks it. */
+async function readHealingV1<T>(path:string,read:()=>Promise<T>):Promise<T>{
+ try{return await read();}
+ catch(error){
+  const code=(error as NodeJS.ErrnoException)?.code;
+  if(code===undefined||!accessRefusalCodes.has(code))throw error;
+  if(await healDirectoryAccessV1(path))return read();
+  const parent=await lstat(dirname(path)).catch(()=>undefined);
+  if(parent!==undefined)(error as Error).message+=` (directory ${dirname(path)} has mode ${(parent.mode&0o7777).toString(8)}, owner ${parent.uid}; this process runs as ${process.getuid?.()??"?"})`;
+  throw error;
+ }
+}
+
 async function finishBatch(work:readonly Promise<void>[]):Promise<void>{
  try{await Promise.all(work);}
  catch(error){await Promise.allSettled(work);throw error;}
@@ -35,7 +61,7 @@ async function walk(roots:readonly string[],options:StableTreeOptionsV1,concurre
   options.signal?.throwIfAborted();
   const next:{path:string;depth:number}[]=[];
   for(let at=0;at<level.length;at+=concurrency)await finishBatch(level.slice(at,at+concurrency).map(async({path,depth})=>{
-   const row=await lstat(path,{bigint:true});
+   const row=await readHealingV1(path,()=>lstat(path,{bigint:true}));
    if(!row.isDirectory()||leaf?.(path)){
     const entry=stampOf(row);
     fileCount++;
@@ -48,7 +74,7 @@ async function walk(roots:readonly string[],options:StableTreeOptionsV1,concurre
     return;
    }
    if(depth>=protocol.maximumDepth)throw Error("Bounded stable tree depth required");
-   const names=(await readdir(path)).sort(),entry={...stampOf(row),names:names.join("\0")};
+   const names=(await readHealingV1(path,()=>readdir(path))).sort(),entry={...stampOf(row),names:names.join("\0")};
    directoryCount++;
    if(expected){
     const prior=expected.directories.get(path);

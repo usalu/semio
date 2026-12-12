@@ -20,7 +20,7 @@ use infinite_world::world::{
     world3d_dynamic_retirement_terminal_is_empty, World3dBuildContext, World3dBuildRejected, World3dMeshAsset, World3dSceneBridgeStep, World3dSnapshotApplyStep, World3dState, WorldCursorWakeAuthority, WorldDrawRebuildStep,
 };
 
-use super::super::{icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderRequestFields};
+use crate::request::{icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderRequestFields};
 
 const PREVIEW_GENERATION: u64 = 1;
 

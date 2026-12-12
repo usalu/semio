@@ -248,4 +248,63 @@ describe("🖱️ Canvas2dHost gesture sample lane", () => {
       expect(receiver.sent.some(({ action }) => action === "canvasPointerDown"), mode).toBe(selecting);
     }
   });
+  describe("a utility that declares releaseAfterMove", () => {
+    const none = { shift: false, ctrl: false, meta: false, alt: false };
+    const declared = (dispatch: CanvasPointerDispatch): JsonLayersCanvasSession => {
+      const live = session(dispatch);
+      (live as any).releaseAfterMove = true;
+      return live;
+    };
+
+    it("dispatches only the press for a plain click, and the lane is free for the next gesture", async () => {
+      const receiver = manualReceiver();
+      const live = declared(receiver.dispatch);
+      live.pointerDown(10, 10, 0, false, none);
+      live.pointerMove(12, 11, none);
+      live.pointerUp(12, 11, none);
+      await receiver.settleAll();
+      expect(receiver.sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerMove"]);
+      expect(live.gestureLane()!.activeGesture()).toBeNull();
+      live.pointerDown(30, 30, 0, false, none);
+      live.pointerUp(30, 30, none);
+      await receiver.settleAll();
+      expect(receiver.sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerDown"]);
+    });
+
+    it("dispatches press, moves and release once the pointer travelled past the click threshold", async () => {
+      const receiver = manualReceiver();
+      const live = declared(receiver.dispatch);
+      const shift = { ...none, shift: true };
+      live.pointerDown(10, 10, 0, false, shift);
+      live.pointerMove(40, 40, shift);
+      live.pointerMove(11, 10, shift);
+      live.pointerUp(11, 10, shift);
+      await receiver.settleAll();
+      expect(receiver.sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
+      expect(receiver.sent[2]!.args).toMatchObject({ cancelled: false });
+    });
+
+    it("keeps the release of a gesture that never moved when the utility declares nothing", async () => {
+      const receiver = manualReceiver();
+      const live = session(receiver.dispatch);
+      live.pointerDown(10, 10, 0, false, none);
+      live.pointerUp(10, 10, none);
+      await receiver.settleAll();
+      expect(receiver.sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerUp"]);
+    });
+
+    it("still ends a tracked gesture with a cancelled release on pointercancel, moved or not", async () => {
+      for (const travel of [0, 30]) {
+        const receiver = manualReceiver();
+        const live = declared(receiver.dispatch);
+        live.pointerDown(10, 10, 0, false, none);
+        if (travel > 0) live.pointerMove(10 + travel, 10, none);
+        live.pointerCancel();
+        await receiver.settleAll();
+        expect(receiver.sent.map((entry) => entry.action), `${travel}`).toEqual(travel > 0 ? ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"] : ["canvasPointerDown", "canvasPointerUp"]);
+        expect(receiver.sent.at(-1)!.args, `${travel}`).toMatchObject({ cancelled: true });
+        expect(live.gestureLane()!.activeGesture()).toBeNull();
+      }
+    });
+  });
 });

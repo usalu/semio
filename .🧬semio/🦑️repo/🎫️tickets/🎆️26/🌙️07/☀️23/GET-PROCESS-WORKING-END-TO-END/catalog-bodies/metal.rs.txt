@@ -1,0 +1,156 @@
+const TOO_TALL: Text = ("The stock is taller than the maximum cutting depth.", "Das Werkstück ist höher als die maximale Schnitttiefe.");
+const TOO_WIDE: Text = ("The stock is wider than the machine capacity.", "Das Werkstück ist breiter als die Maschinenkapazität.");
+const TOO_DEEP: Text = ("The stock is deeper than the machine capacity.", "Das Werkstück ist tiefer als die Maschinenkapazität.");
+const TOO_THIN: Text = ("The stock is too thin for this operation.", "Das Werkstück ist für diesen Vorgang zu dünn.");
+const SMALL_PART: Text = ("The stock is too small to be clamped securely.", "Das Werkstück ist zu klein, um sicher gespannt zu werden.");
+const WEB: Text = ("The remaining thickness below the tool is too small.", "Die verbleibende Restdicke unter dem Werkzeug ist zu gering.");
+
+fn table_limits() -> Vec<CapabilityRule> {
+    vec![error("tableWidth", stock(Width), AtMost, param("tableWidth"), 1.0, TOO_WIDE), error("tableDepth", stock(Depth), AtMost, param("tableDepth"), 1.0, TOO_DEEP)]
+}
+
+fn table_parameters() -> Vec<CapabilityParameter> {
+    vec![length("tableWidth", ("Table Width", "Tischbreite"), 0.7, 0.2, 1.5, 0.05), length("tableDepth", ("Table Depth", "Tischtiefe"), 0.3, 0.1, 0.8, 0.05)]
+}
+
+fn bed_parameters() -> Vec<CapabilityParameter> {
+    vec![length("bedWidth", ("Bed Width", "Tischbreite"), 1.5, 0.5, 2.5, 0.1), length("bedDepth", ("Bed Depth", "Tischlänge"), 3.0, 1.0, 6.0, 0.5)]
+}
+
+fn bed_limits() -> Vec<CapabilityRule> {
+    vec![error("bedWidth", stock(Width), AtMost, param("bedWidth"), 1.0, TOO_WIDE), error("bedDepth", stock(Depth), AtMost, param("bedDepth"), 1.0, TOO_DEEP)]
+}
+
+fn machines() -> Vec<WorkshopMachine> {
+    vec![
+        machine("bandSaw", ("Band Saw", "Metallbandsäge"), ("Horizontal band saw for cutting bar, tube and profile stock to length.", "Horizontale Bandsäge zum Ablängen von Stangen, Rohren und Profilen."), "scissors", vec![capability(
+            "bandCut", ("Band Cut", "Bandsägeschnitt"), ("Straight cut with a bimetal band blade, coolant-lubricated.", "Gerader Schnitt mit Bimetall-Sägeband unter Kühlschmierung."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("throatDepth"), depth: s("maxCutHeight") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0013, 0.0008, 0.003, 0.0001), length("throatDepth", ("Throat Depth", "Ausladung"), 0.35, 0.1, 0.6, 0.01), length("maxCutHeight", ("Max Cut Height", "Maximale Schnitthöhe"), 0.25, 0.05, 0.4, 0.005)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutHeight"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("throatDepth"), 1.0, TOO_WIDE), warning("thinStock", stock(MinDimension), AtLeast, constant(0.01), 1.0, ("Very thin stock chatters in the band blade.", "Sehr dünnes Material flattert im Sägeband."))],
+            (60.0, 2.0e5))]),
+        machine("coldSaw", ("Cold Saw", "Kaltkreissäge"), ("Slow-running circular saw with a carbide or HSS blade for burr-free cuts in steel.", "Langsam laufende Kreissäge mit HM- oder HSS-Blatt für gratfreie Stahlschnitte."), "scissors", vec![capability(
+            "coldCut", ("Cold Cut", "Kaltschnitt"), ("Clean, cool miter or square cut through solid bar and profiles.", "Sauberer, kühler Gehrungs- oder Geradschnitt durch Vollmaterial und Profile."),
+            MeasureRecipe::DiscCut { diameter: s("bladeDiameter"), kerf: s("kerf") },
+            vec![length("bladeDiameter", ("Blade Diameter", "Sägeblattdurchmesser"), 0.285, 0.2, 0.5, 0.005), length("kerf", ("Kerf", "Schnittfuge"), 0.0025, 0.0015, 0.005, 0.0005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.095, 0.03, 0.2, 0.005), parameter("miterAngle", ("Miter Angle", "Gehrungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 1.0472, 0.0087266)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("bladeReach", param("maxCutDepth"), AtMost, param("bladeDiameter"), 0.4, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Sägeblattdurchmesser erreicht.")), warning("shortPart", stock(MinDimension), AtLeast, constant(0.02), 1.0, SMALL_PART)],
+            (30.0, 1.5e5))]),
+        machine("angleGrinder", ("Angle Grinder", "Winkelschleifer"), ("Handheld grinder for cutting off, grooving and weld preparation.", "Handwinkelschleifer zum Trennen, Nuten und Vorbereiten von Schweißnähten."), "scissors", vec![
+            capability("grindCut", ("Cut-Off", "Trennschnitt"), ("Cuts through plate and profile with a thin abrasive disc.", "Trennt Blech und Profile mit einer dünnen Trennscheibe."),
+                MeasureRecipe::DiscCut { diameter: s("discDiameter"), kerf: s("kerf") },
+                vec![length("discDiameter", ("Disc Diameter", "Scheibendurchmesser"), 0.125, 0.1, 0.23, 0.005), length("kerf", ("Kerf", "Schnittfuge"), 0.0025, 0.001, 0.004, 0.0005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.038, 0.02, 0.07, 0.001)],
+                vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("discReach", param("maxCutDepth"), AtMost, param("discDiameter"), 0.35, ("The cutting depth exceeds what the disc diameter can reach.", "Die Schnitttiefe übersteigt, was der Scheibendurchmesser erreicht.")), warning("shortPart", stock(MinDimension), AtLeast, constant(0.01), 1.0, SMALL_PART)],
+                (20.0, 2.5e5)),
+            capability("grindSlot", ("Groove", "Nut schleifen"), ("Grinds a shallow groove, e.g. for weld preparation or a flush cut.", "Schleift eine flache Nut, z. B. zur Nahtvorbereitung."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                vec![length("slotWidth", ("Groove Width", "Nutbreite"), 0.006, 0.002, 0.012, 0.001), length("slotLength", ("Groove Length", "Nutlänge"), 0.1, 0.02, 0.3, 0.01), length("slotDepth", ("Groove Depth", "Nuttiefe"), 0.004, 0.001, 0.01, 0.0005)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB)], edge_clearance("slotLength", 0.5, 0.75)].concat(),
+                (25.0, 4.0e6)),
+        ]),
+        machine("pillarDrill", ("Pillar Drill", "Säulenbohrmaschine"), ("Bench or floor drill press with machine vice for precise holes in metal.", "Tisch- oder Standbohrmaschine mit Maschinenschraubstock für präzise Bohrungen in Metall."), "circle-dot", vec![
+            capability("bore", ("Bore", "Bohren"), ("Twist-drill hole with controlled feed.", "Bohrung mit Spiralbohrer und kontrolliertem Vorschub."),
+                MeasureRecipe::BoreDrill { radius: s("bitRadius"), depth: s("strokeDepth") },
+                vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.008, 0.001, 0.0125, 0.0005), length("strokeDepth", ("Stroke Depth", "Bohrhub"), 0.08, 0.01, 0.12, 0.005)],
+                [vec![error("stockHeight", stock(Height), AtMost, param("strokeDepth"), 1.0, TOO_TALL)], slenderness("strokeDepth", "bitRadius", 20.0, 40.0), edge_clearance("bitRadius", 1.0, 3.0)].concat(),
+                (40.0, 1.2e6)),
+            capability("counterbore", ("Counterbore", "Senken"), ("Flat-bottomed counterbore for screw heads.", "Flacher Zylindersenker für Schraubenköpfe."),
+                MeasureRecipe::PocketCut { diameter: s("counterboreDiameter"), depth: s("counterboreDepth") },
+                vec![length("counterboreDiameter", ("Counterbore Diameter", "Senkdurchmesser"), 0.02, 0.008, 0.05, 0.001), length("counterboreDepth", ("Counterbore Depth", "Senktiefe"), 0.01, 0.002, 0.03, 0.001)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("counterboreDepth"), 1.5, WEB), warning("depthRatio", param("counterboreDepth"), AtMost, param("counterboreDiameter"), 0.75, ("The counterbore is deep relative to its diameter; chatter is likely.", "Die Senkung ist im Verhältnis zum Durchmesser tief; Rattern ist wahrscheinlich."))], edge_clearance("counterboreDiameter", 0.5, 1.0)].concat(),
+                (30.0, 3.0e6)),
+        ]),
+        machine("tappingMachine", ("Tapping Machine", "Gewindebohrmaschine"), ("Torque-limited tapping arm for internal threads.", "Gewindebohrmaschine mit Drehmomentbegrenzung für Innengewinde."), "circle-dot", vec![capability(
+            "tap", ("Tap Thread", "Gewinde schneiden"), ("Cuts an internal thread into a pre-drilled hole.", "Schneidet ein Innengewinde in eine vorgebohrte Bohrung."),
+            MeasureRecipe::BoreDrill { radius: s("tapRadius"), depth: s("tapDepth") },
+            vec![length("tapRadius", ("Thread Radius", "Gewinderadius"), 0.004, 0.0015, 0.012, 0.0005), length("tapDepth", ("Thread Depth", "Gewindetiefe"), 0.012, 0.004, 0.06, 0.002)],
+            [vec![error("remainingThickness", stock(Height), AtLeast, param("tapDepth"), 1.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("tapDepth"), 1.25, WEB)], slenderness("tapDepth", "tapRadius", 4.0, 6.0), edge_clearance("tapRadius", 2.0, 4.0)].concat(),
+            (35.0, 5.0e6))]),
+        machine("magDrill", ("Magnetic Drill", "Magnetbohrmaschine"), ("Portable magnetic-base drill for annular cutters on steel structures.", "Mobile Magnetkernbohrmaschine für Kernbohrer an Stahlkonstruktionen."), "magnet", vec![capability(
+            "annularCut", ("Annular Cut", "Kernbohren"), ("Cuts a hole with a hollow annular cutter, leaving a slug.", "Schneidet ein Loch mit einem Kernbohrer und lässt einen Butzen zurück."),
+            MeasureRecipe::BoreDrill { radius: s("cutterRadius"), depth: s("cutterLength") },
+            vec![length("cutterRadius", ("Cutter Radius", "Kernbohrerradius"), 0.017, 0.006, 0.0375, 0.0005), length("cutterLength", ("Cutter Length", "Schneidenlänge"), 0.05, 0.025, 0.1, 0.005)],
+            [vec![error("stockHeight", stock(Height), AtMost, param("cutterLength"), 1.0, TOO_TALL), error("magnetHold", stock(Height), AtLeast, constant(0.006), 1.0, ("The plate is too thin for a secure magnetic hold.", "Das Blech ist für einen sicheren Magnethalt zu dünn.")), warning("baseFootprint", stock(Width), AtLeast, constant(0.1), 1.0, ("The stock is narrower than the magnetic base.", "Das Werkstück ist schmaler als der Magnetfuß."))], slenderness("cutterLength", "cutterRadius", 6.0, 12.0), edge_clearance("cutterRadius", 1.5, 3.0)].concat(),
+            (90.0, 1.0e6))]),
+        machine("plasmaCutter", ("Plasma Cutter", "Plasmaschneider"), ("CNC or handheld plasma torch for fast cuts in conductive sheet and plate.", "CNC- oder Handplasmabrenner für schnelle Schnitte in leitfähigen Blechen und Platten."), "sparkles", vec![capability(
+            "plasmaCut", ("Plasma Cut", "Plasmaschnitt"), ("Cuts plate with an ionised gas arc; quality is best below half the severance rating.", "Trennt Blech mit einem ionisierten Gasbogen; die Qualität ist unter der halben Trennleistung am besten."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("cutLength"), depth: s("maxCutThickness") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0015, 0.001, 0.004, 0.0005), length("cutLength", ("Cut Length", "Schnittlänge"), 1.5, 0.1, 3.0, 0.1), length("maxCutThickness", ("Severance Thickness", "Trenndicke"), 0.02, 0.002, 0.05, 0.001), parameter("bevelAngle", ("Bevel Angle", "Fasenwinkel"), 0.0, ParameterUnit::Angle, 0.0, 0.7854, 0.0087266)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutThickness"), 1.0, TOO_TALL), warning("qualityThickness", stock(Height), AtMost, param("maxCutThickness"), 0.5, ("The plate exceeds the quality-cut thickness; expect dross and a bevelled edge.", "Das Blech überschreitet die Qualitätsschnittdicke; Schlacke und schräge Kanten sind zu erwarten.")), warning("edgeDistanceRecommended", edge(), AtLeast, constant(0.01), 1.0, ("The pierce point is closer than 10 mm to the edge.", "Der Einstechpunkt liegt weniger als 10 mm vom Rand entfernt."))],
+            (60.0, 3.0e5))]),
+        machine("fiberLaser", ("Fiber Laser", "Faserlaserschneidanlage"), ("Flat-bed fiber laser for precise sheet-metal contours.", "Flachbett-Faserlaser für präzise Blechkonturen."), "scan-line", vec![capability(
+            "laserCut", ("Laser Cut", "Laserschnitt"), ("Narrow-kerf contour cut in sheet and thin plate.", "Schnitt mit schmaler Fuge durch Blech und dünne Platten."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("cutLength"), depth: s("maxCutThickness") },
+            [vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0002, 0.0001, 0.001, 0.0001), length("cutLength", ("Cut Length", "Schnittlänge"), 1.5, 0.1, 3.0, 0.1), length("maxCutThickness", ("Max Cut Thickness", "Maximale Schnittdicke"), 0.025, 0.0005, 0.04, 0.0005)], bed_parameters()].concat(),
+            [vec![error("stockHeight", stock(Height), AtMost, param("maxCutThickness"), 1.0, TOO_TALL), warning("qualityThickness", stock(Height), AtMost, param("maxCutThickness"), 0.6, ("The sheet exceeds the thickness for a clean, oxide-free edge.", "Das Blech überschreitet die Dicke für eine saubere, oxidfreie Kante.")), error("minimumThickness", stock(Height), AtLeast, constant(0.0005), 1.0, TOO_THIN), warning("edgeDistanceRecommended", edge(), AtLeast, constant(0.005), 1.0, ("The pierce point is closer than 5 mm to the edge.", "Der Einstechpunkt liegt weniger als 5 mm vom Rand entfernt."))], bed_limits()].concat(),
+            (45.0, 4.0e6))]),
+        machine("oxyFuelTorch", ("Oxy-Fuel Torch", "Brennschneider"), ("Gas cutting torch for thick structural steel.", "Autogenbrenner für dicken Baustahl."), "sparkles", vec![capability(
+            "flameCut", ("Flame Cut", "Brennschnitt"), ("Burns through carbon steel with preheat flame and oxygen jet.", "Trennt Kohlenstoffstahl mit Heizflamme und Schneidsauerstoff."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("cutLength"), depth: s("maxCutThickness") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.002, 0.001, 0.005, 0.0005), length("cutLength", ("Cut Length", "Schnittlänge"), 1.0, 0.1, 3.0, 0.1), length("maxCutThickness", ("Max Cut Thickness", "Maximale Schnittdicke"), 0.3, 0.01, 0.5, 0.01)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutThickness"), 1.0, TOO_TALL), error("minimumThickness", stock(Height), AtLeast, constant(0.005), 1.0, TOO_THIN), warning("recommendedThickness", stock(Height), AtLeast, constant(0.01), 1.0, ("Plate below 10 mm warps under the preheat flame.", "Blech unter 10 mm verzieht sich unter der Heizflamme.")), warning("edgeDistanceRecommended", edge(), AtLeast, constant(0.02), 1.0, ("The preheat zone starts closer than 20 mm to the edge.", "Die Vorwärmzone beginnt weniger als 20 mm vom Rand entfernt."))],
+            (90.0, 5.0e5))]),
+        machine("migWelder", ("MIG/MAG Welder", "MIG/MAG-Schweißgerät"), ("Wire-feed gas-shielded welder for tacks, beads and welded-on plates.", "Schutzgas-Drahtschweißgerät für Heftpunkte, Raupen und angeschweißte Platten."), "combine", vec![
+            capability("weldBead", ("Weld Bead", "Schweißraupe"), ("Continuous fillet or butt weld bead.", "Durchgehende Kehl- oder Stumpfnahtraupe."),
+                MeasureRecipe::CylinderAttach { radius: s("beadRadius"), length: s("beadLength") },
+                vec![length("beadRadius", ("Bead Radius", "Raupenradius"), 0.004, 0.001, 0.008, 0.0005), length("beadLength", ("Bead Length", "Raupenlänge"), 0.05, 0.01, 0.5, 0.01)],
+                [vec![error("burnThrough", stock(Height), AtLeast, constant(0.0008), 1.0, ("The stock is thinner than 0.8 mm and would burn through.", "Das Werkstück ist dünner als 0,8 mm und würde durchbrennen.")), warning("heatInput", stock(Height), AtLeast, param("beadRadius"), 0.75, ("The bead is large for this thickness; distortion is likely.", "Die Raupe ist für diese Dicke groß; Verzug ist wahrscheinlich."))], edge_clearance("beadRadius", 1.0, 2.0)].concat(),
+                (25.0, 6.0e6)),
+            capability("weldPlate", ("Weld Plate", "Platte anschweißen"), ("Welds a flat plate onto the stock, e.g. a base or gusset plate.", "Schweißt eine Platte auf, z. B. eine Fuß- oder Knotenplatte."),
+                MeasureRecipe::BoxAttach { width: s("plateWidth"), depth: s("plateDepth"), height: s("plateThickness") },
+                vec![length("plateWidth", ("Plate Width", "Plattenbreite"), 0.1, 0.02, 0.5, 0.01), length("plateDepth", ("Plate Depth", "Plattentiefe"), 0.1, 0.02, 0.5, 0.01), length("plateThickness", ("Plate Thickness", "Plattendicke"), 0.008, 0.003, 0.03, 0.001)],
+                vec![error("burnThrough", stock(Height), AtLeast, constant(0.0008), 1.0, ("The stock is thinner than 0.8 mm and would burn through.", "Das Werkstück ist dünner als 0,8 mm und würde durchbrennen.")), warning("thicknessRatio", stock(Height), AtLeast, param("plateThickness"), 0.5, ("The base is less than half as thick as the plate; the weld will distort it.", "Das Grundmaterial ist weniger als halb so dick wie die Platte; die Naht verzieht es.")), error("edgeWidth", edge(), AtLeast, param("plateWidth"), 0.5, ("The plate would overhang the stock edge.", "Die Platte würde über den Werkstückrand ragen.")), error("edgeDepth", edge(), AtLeast, param("plateDepth"), 0.5, ("The plate would overhang the stock edge.", "Die Platte würde über den Werkstückrand ragen."))],
+                (60.0, 3.0e5)),
+            capability("tackWeld", ("Tack Weld", "Heftpunkt"), ("Small spot weld to hold parts in position.", "Kleiner Heftpunkt zum Fixieren von Teilen."),
+                MeasureRecipe::SphereAttach { radius: s("tackRadius") },
+                vec![length("tackRadius", ("Tack Radius", "Heftpunktradius"), 0.003, 0.001, 0.008, 0.0005)],
+                [vec![error("burnThrough", stock(Height), AtLeast, constant(0.0008), 1.0, ("The stock is thinner than 0.8 mm and would burn through.", "Das Werkstück ist dünner als 0,8 mm und würde durchbrennen.")), warning("heatInput", stock(Height), AtLeast, param("tackRadius"), 0.75, ("The tack is large for this thickness; distortion is likely.", "Der Heftpunkt ist für diese Dicke groß; Verzug ist wahrscheinlich."))], edge_clearance("tackRadius", 1.0, 3.0)].concat(),
+                (15.0, 3.0e7)),
+        ]),
+        machine("tigWelder", ("TIG Welder", "WIG-Schweißgerät"), ("Tungsten inert-gas welder for thin stock and stainless steel.", "Wolfram-Inertgas-Schweißgerät für dünnes Material und Edelstahl."), "combine", vec![
+            capability("tigBead", ("TIG Bead", "WIG-Naht"), ("Fine, clean weld bead without spatter.", "Feine, saubere Schweißnaht ohne Spritzer."),
+                MeasureRecipe::CylinderAttach { radius: s("beadRadius"), length: s("beadLength") },
+                vec![length("beadRadius", ("Bead Radius", "Raupenradius"), 0.0015, 0.0005, 0.004, 0.0005), length("beadLength", ("Bead Length", "Raupenlänge"), 0.03, 0.005, 0.3, 0.005)],
+                [vec![error("burnThrough", stock(Height), AtLeast, constant(0.0005), 1.0, ("The stock is thinner than 0.5 mm and would burn through.", "Das Werkstück ist dünner als 0,5 mm und würde durchbrennen.")), warning("heatSink", stock(Width), AtLeast, constant(0.02), 1.0, ("Small parts overheat; add a heat sink or clamp.", "Kleine Teile überhitzen; Kühlkörper oder Spannmittel verwenden."))], edge_clearance("beadRadius", 2.0, 4.0)].concat(),
+                (45.0, 1.5e7)),
+            capability("tigTack", ("TIG Tack", "WIG-Heftpunkt"), ("Precise tack to align thin parts before welding.", "Präziser Heftpunkt zum Ausrichten dünner Teile vor dem Schweißen."),
+                MeasureRecipe::SphereAttach { radius: s("tackRadius") },
+                vec![length("tackRadius", ("Tack Radius", "Heftpunktradius"), 0.0015, 0.0005, 0.004, 0.0005)],
+                [vec![error("burnThrough", stock(Height), AtLeast, constant(0.0005), 1.0, ("The stock is thinner than 0.5 mm and would burn through.", "Das Werkstück ist dünner als 0,5 mm und würde durchbrennen."))], edge_clearance("tackRadius", 2.0, 4.0)].concat(),
+                (30.0, 6.0e7)),
+        ]),
+        machine("studWelder", ("Stud Welder", "Bolzenschweißgerät"), ("Drawn-arc stud welding gun for threaded studs and shear connectors.", "Bolzenschweißpistole für Gewindebolzen und Kopfbolzendübel."), "plug", vec![capability(
+            "stud", ("Weld Stud", "Bolzen schweißen"), ("Welds a stud onto one side; the back face stays unmarked if the base is thick enough.", "Schweißt einen Bolzen einseitig auf; die Rückseite bleibt bei ausreichender Grundmaterialdicke unmarkiert."),
+            MeasureRecipe::CylinderAttach { radius: s("studRadius"), length: s("studLength") },
+            vec![length("studRadius", ("Stud Radius", "Bolzenradius"), 0.005, 0.0015, 0.0125, 0.0005), length("studLength", ("Stud Length", "Bolzenlänge"), 0.025, 0.01, 0.2, 0.005)],
+            [vec![error("baseThickness", stock(MinDimension), AtLeast, param("studRadius"), 0.5, ("The base material is thinner than a quarter of the stud diameter.", "Das Grundmaterial ist dünner als ein Viertel des Bolzendurchmessers.")), warning("baseThicknessRecommended", stock(MinDimension), AtLeast, param("studRadius"), 1.0, ("The base material is thinner than half the stud diameter; the back face may mark.", "Das Grundmaterial ist dünner als der halbe Bolzendurchmesser; die Rückseite kann Anlauffarben zeigen."))], edge_clearance("studRadius", 2.0, 3.0)].concat(),
+            (20.0, 5.0e6))]),
+        machine("millingMachine", ("Milling Machine", "Fräsmaschine"), ("Knee or bed mill for faces, slots and pockets in metal parts.", "Konsol- oder Bettfräsmaschine für Planflächen, Nuten und Taschen in Metallteilen."), "cpu", vec![
+            capability("faceMill", ("Face Mill", "Planfräsen"), ("Skims a flat face with a face-mill cutter.", "Fräst eine ebene Fläche mit einem Planfräser."),
+                MeasureRecipe::PocketCut { diameter: s("cutterDiameter"), depth: s("cutDepth") },
+                [vec![length("cutterDiameter", ("Cutter Diameter", "Fräserdurchmesser"), 0.08, 0.02, 0.2, 0.005), length("cutDepth", ("Cut Depth", "Schnitttiefe"), 0.003, 0.0005, 0.01, 0.0005)], table_parameters()].concat(),
+                [vec![error("clampable", stock(MinDimension), AtLeast, constant(0.02), 1.0, SMALL_PART), warning("clampableRecommended", stock(MinDimension), AtLeast, constant(0.04), 1.0, SMALL_PART), warning("depthRatio", param("cutDepth"), AtMost, param("cutterDiameter"), 0.1, ("The depth of cut is heavy for this cutter.", "Die Schnitttiefe ist für diesen Fräser hoch."))], table_limits(), edge_clearance("cutterDiameter", 0.5, 0.75)].concat(),
+                (120.0, 4.0e6)),
+            capability("slotMill", ("Slot Mill", "Nutenfräsen"), ("Mills a straight keyway or T-slot groove.", "Fräst eine gerade Passfeder- oder T-Nut."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                [vec![length("slotWidth", ("Slot Width", "Nutbreite"), 0.012, 0.003, 0.04, 0.001), length("slotLength", ("Slot Length", "Nutlänge"), 0.08, 0.02, 0.4, 0.01), length("slotDepth", ("Slot Depth", "Nuttiefe"), 0.01, 0.001, 0.05, 0.001)], table_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 1.5, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("depthRatio", param("slotDepth"), AtMost, param("slotWidth"), 1.5, ("The slot is deep for its width; the cutter may deflect.", "Die Nut ist für ihre Breite tief; der Fräser kann ausweichen.")), error("depthRatioLimit", param("slotDepth"), AtMost, param("slotWidth"), 3.0, ("The slot depth exceeds three times its width.", "Die Nuttiefe überschreitet das Dreifache der Nutbreite."))], table_limits(), edge_clearance("slotLength", 0.5, 0.75)].concat(),
+                (150.0, 6.0e6)),
+            capability("pocketMill", ("Pocket Mill", "Taschenfräsen"), ("Mills a round pocket or recess with an end mill.", "Fräst eine runde Tasche oder Vertiefung mit einem Schaftfräser."),
+                MeasureRecipe::PocketCut { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
+                [vec![length("endmillDiameter", ("End Mill Diameter", "Schaftfräserdurchmesser"), 0.016, 0.003, 0.05, 0.001), length("pocketDepth", ("Pocket Depth", "Taschentiefe"), 0.016, 0.001, 0.08, 0.001)], table_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("pocketDepth"), 1.5, WEB), warning("depthRatio", param("pocketDepth"), AtMost, param("endmillDiameter"), 2.0, ("The pocket is deeper than twice the cutter diameter.", "Die Tasche ist tiefer als der doppelte Fräserdurchmesser.")), error("depthRatioLimit", param("pocketDepth"), AtMost, param("endmillDiameter"), 4.0, ("The pocket is deeper than four times the cutter diameter.", "Die Tasche ist tiefer als der vierfache Fräserdurchmesser."))], table_limits(), edge_clearance("endmillDiameter", 0.5, 1.0)].concat(),
+                (120.0, 2.0e7)),
+            capability("ballMill", ("Ball Mill", "Kugelfräsen"), ("Mills a spherical dimple with a ball-nose cutter.", "Fräst eine kugelförmige Mulde mit einem Kugelfräser."),
+                MeasureRecipe::SphereCut { radius: s("ballRadius") },
+                [vec![length("ballRadius", ("Ball Radius", "Kugelradius"), 0.008, 0.001, 0.025, 0.001)], table_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("ballRadius"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("ballRadius"), 3.0, WEB)], table_limits(), edge_clearance("ballRadius", 1.0, 2.0)].concat(),
+                (120.0, 2.0e7)),
+        ]),
+        machine("rivetGun", ("Blind Rivet Gun", "Blindnietgerät"), ("Pneumatic or battery blind-rivet tool for sheet assemblies.", "Pneumatisches oder Akku-Blindnietgerät für Blechverbindungen."), "plus", vec![capability(
+            "blindRivet", ("Blind Rivet", "Blindniet setzen"), ("Sets a blind rivet that joins sheet from one side.", "Setzt einen Blindniet, der Bleche einseitig verbindet."),
+            MeasureRecipe::CylinderAttach { radius: s("rivetRadius"), length: s("rivetLength") },
+            vec![length("rivetRadius", ("Rivet Radius", "Nietradius"), 0.0024, 0.0012, 0.005, 0.0001), length("rivetLength", ("Rivet Length", "Nietlänge"), 0.012, 0.006, 0.03, 0.001)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.0005), 1.0, TOO_THIN), error("gripRange", stock(Height), AtMost, param("rivetLength"), 0.8, ("The stock exceeds the grip range of this rivet.", "Das Werkstück überschreitet den Klemmbereich dieses Niets."))], edge_clearance("rivetRadius", 3.0, 4.0)].concat(),
+            (15.0, 2.0e7))]),
+    ]
+}

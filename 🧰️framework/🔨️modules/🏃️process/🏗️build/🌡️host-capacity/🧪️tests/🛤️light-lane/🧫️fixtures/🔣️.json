@@ -173,11 +173,15 @@
    ]
   },
   {
-   "name": "heavy requests cannot consume the lane",
+   "name": "heavy requests cannot consume the lane (a young head behind a running heavy grant does not borrow it)",
    "lane": true,
    "availableMegabytes": 6500,
    "pressure": "normal",
-   "grants": [],
+   "grants": [
+    {
+     "reservedMegabytes": 1500
+    }
+   ],
    "waiters": [
     {
      "id": "heavy-b",

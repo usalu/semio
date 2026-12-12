@@ -2695,7 +2695,6 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
- "semio-framework-io-base64",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-intrinsic",
@@ -5831,7 +5830,6 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
- "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -7665,7 +7663,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
- "semio-os-store-engine-bundle",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -8193,48 +8190,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-norm-din4108-bonding-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-plugin-norm-compliance",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-norm-din4108-checks"
 version = "0.1.0"
 dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
- "semio-s-artifact-norm-din4108-bonding-cases",
- "semio-s-artifact-norm-din4108-connection-cases",
- "semio-s-artifact-norm-din4108-construction-rules",
- "semio-s-artifact-norm-din4108-detail-cases",
  "semio-s-artifact-norm-din4108-model",
- "semio-s-artifact-norm-din4108-mould-cases",
- "semio-s-artifact-norm-din4108-rain-cases",
- "semio-s-artifact-norm-din4108-roof-cases",
  "semio-s-plugin-norm-compliance",
  "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-connection-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-plugin-norm-compliance",
-]
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-construction-rules"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-detail-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -8380,13 +8344,6 @@ dependencies = [
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "serde",
-]
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-mould-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -8548,21 +8505,6 @@ dependencies = [
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
  "serde",
-]
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-rain-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-plugin-norm-compliance",
-]
-
-[[package]]
-name = "semio-s-artifact-norm-din4108-roof-cases"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-norm-din4108-construction-rules",
- "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]

@@ -1,0 +1,5 @@
+# SQ Cold-to-Warm Audit
+
+The staged cold flat-wall route excludes IFC4 even for a supported model with one valid flat wall and no openings or attachments. In `sq/input.patch`, `export-model/🦀️.rs` calls `cold_ifc_refusal(snapshot, format == "ifc2x3")`: IFC4 passes `allow_walls = false`. Independently, IFC `StagedExport::step_flat_wall_issued` and `finish_flat_walls_issued` require `Schema::Ifc2x3`. Warm export supports IFC4 through `schema_of` and `inferred_to_artifact`, so the same source and requested IFC4 format cannot have cold/warm route parity. This is a deliberate current eligibility limit, not a proven malformed IFC4 output.
+
+Action: make the funded wall route schema-aware for IFC4 and test identical source/geometry/quantity/identity behavior against the warm path for both schemas, including source lease and retirement. Do not remove the guards before verifying IFC4 emission semantics. Source inspection only; no build or runtime parity claim. Opening and attachment support are separate limitations. Managed inspection runs: `20261211T041110218Z-75508-tif3vf`, `20261211T041122226Z-75676-0wqack`, and `20261211T041131005Z-75800-63dj8n`.

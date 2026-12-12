@@ -1,0 +1,9 @@
+[
+  {"name":"complete custody with writer waiting","writer":true,"streams":0,"pins":"complete","mapping":"same","queue":"complete","park":true},
+  {"name":"upload still streaming","writer":true,"streams":1,"pins":"complete","mapping":"same","queue":"complete","park":false},
+  {"name":"pin publication failed","writer":true,"streams":0,"pins":"failed","mapping":"same","queue":"complete","park":false},
+  {"name":"pin set incomplete","writer":true,"streams":0,"pins":"partial","mapping":"same","queue":"complete","park":false},
+  {"name":"changed backing","writer":true,"streams":0,"pins":"complete","mapping":"changed","queue":"complete","park":false},
+  {"name":"incomplete queue census","writer":true,"streams":0,"pins":"complete","mapping":"same","queue":"partial","park":false},
+  {"name":"no writer waiting","writer":false,"streams":0,"pins":"complete","mapping":"same","queue":"complete","park":false}
+]

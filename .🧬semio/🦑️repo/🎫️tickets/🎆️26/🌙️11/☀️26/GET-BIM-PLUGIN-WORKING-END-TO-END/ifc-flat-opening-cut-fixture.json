@@ -1,0 +1,99 @@
+{
+  "host": {
+    "length": 8,
+    "trim": [
+      0.2,
+      7.8
+    ],
+    "height": 3
+  },
+  "cases": [
+    {
+      "id": "window",
+      "cut": [
+        1.4,
+        2.6,
+        0.9,
+        2.3
+      ],
+      "siblings": [
+        [
+          4.5,
+          6.5,
+          1.1,
+          2.1
+        ]
+      ],
+      "valid": true
+    },
+    {
+      "id": "threshold",
+      "cut": [
+        0.2,
+        1.2,
+        0.9,
+        2.3
+      ],
+      "siblings": [],
+      "valid": false
+    },
+    {
+      "id": "touching-top",
+      "cut": [
+        1.4,
+        2.6,
+        1.2,
+        3
+      ],
+      "siblings": [],
+      "valid": false
+    },
+    {
+      "id": "overlap",
+      "cut": [
+        1.4,
+        2.6,
+        0.9,
+        2.3
+      ],
+      "siblings": [
+        [
+          2.2,
+          3,
+          1,
+          2
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "id": "touching-sibling",
+      "cut": [
+        1.4,
+        2.6,
+        0.9,
+        2.3
+      ],
+      "siblings": [
+        [
+          2.6,
+          3,
+          1,
+          2
+        ]
+      ],
+      "valid": true
+    },
+    {
+      "id": "door-at-base",
+      "cut": [
+        3,
+        4,
+        0,
+        2.1
+      ],
+      "siblings": [],
+      "valid": true
+    }
+  ]
+}

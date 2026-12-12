@@ -318,11 +318,10 @@ pub fn fem3d_gumball_active(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionS
 
 /// 🕹️ The host's `WorldSelectionRecord` for a fem3d window: the framework-owned `fem3d` selection
 /// and hover projected onto the field names `World3dHost`'s `parseSelection` reads, plus — while the
-/// transform utility is armed — the gumball descriptor. `gumballLiveDispatch` asks the host to stream
-/// every drag step as an incremental `translateSelection`/`rotateSelection`/`scaleSelection` with
-/// `phase: "stream"`, then `phase: "commit"` on release (or `phase: "abort"` on blur or a lost capture),
-/// instead of previewing locally: the gumball tool's open transaction IS the preview, painted by both
-/// windows while the results window re-solves it, and the release commits it as ONE edit.
+/// transform utility is armed — the gumball descriptor. `gumballLiveDispatch: false` keeps the drag with the host:
+/// it previews the gizmo from its local pose with no app turn per pointer move, and the release dispatches ONE
+/// one-shot `translateSelection`/`rotateSelection`/`scaleSelection` (no `phase`) with the whole pose delta,
+/// which the gumball tool commits as one edit.
 pub fn fem3d_selection_json(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionSnapshot, transform_armed: bool, config: &Fem3dGumballConfig) -> String {
     let hovered = interaction.hovered_ids.first().map(String::as_str);
     let mut value: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&semio_plugin::world3d_selection_json_with_granularity("rectangle", &interaction.selected_ids, hovered, Some(FEM3D_GRANULARITY_NODE)), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework_pack_json::json!({}));
@@ -348,7 +347,7 @@ pub fn fem3d_selection_json(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionS
                     "scaleUniform": config.scale_uniform,
                 }),
             );
-            object.insert("gumballLiveDispatch", semio_framework_pack_json::json!(true));
+            object.insert("gumballLiveDispatch", semio_framework_pack_json::json!(false));
             object.insert("gumballCumulative", semio_framework_pack_json::json!(true));
             if active {
                 if let Some(pivot) = targets.as_ref().and_then(|targets| fem3d_transform_pivot(doc, targets)) {

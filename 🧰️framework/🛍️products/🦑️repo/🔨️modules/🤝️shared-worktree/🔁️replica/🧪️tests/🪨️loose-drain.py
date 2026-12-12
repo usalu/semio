@@ -81,6 +81,11 @@ def main(fixture_file, schema_file, idx_file=None):
         report["checked"] += 1
         if witness(case["facts"]) != case["witness"]:
             report["mismatches"].append({"kind": "witness", "id": case["id"]})
+    for case in fixture["localWitnesses"]:
+        report["checked"] += 1
+        facts = case["facts"]
+        if (facts["packOnDisk"] and facts["idxOnDisk"] and facts["keepOnDisk"] and not facts["fleetHolds"] and not facts["retireAuthorised"]) != case["witness"]:
+            report["mismatches"].append({"kind": "localWitness", "id": case["id"]})
     for case in fixture["verdicts"]:
         report["checked"] += 1
         if verdict(policy, case["facts"]) != case["verdict"]:

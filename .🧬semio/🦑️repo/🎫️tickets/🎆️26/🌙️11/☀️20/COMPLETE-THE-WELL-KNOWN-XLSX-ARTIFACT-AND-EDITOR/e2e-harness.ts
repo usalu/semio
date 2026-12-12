@@ -13,54 +13,24 @@ const {chromium} = createRequire(join(osDev, "📦️packages/🟦️typescript/
 export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
 
 /** 🧭 One headless shell session with notice capture, a scripted file picker, downloads and fault capture, shared by the probe and the end-to-end journey. */
-export async function session(locale: "en" | "de", serve: string, out: string, launch?: import("playwright").LaunchOptions, device?: Pick<import("playwright").BrowserContextOptions, "viewport" | "isMobile" | "hasTouch">) {
+export async function session(locale: "en" | "de", serve: string, out: string, launch?: import("playwright").LaunchOptions) {
   mkdirSync(out, {recursive: true});
   const {awaitBeacon, dismissIntroduction, seatLocale, windowIds, readShell, unfoldActionsRail, clickUncovered} = matrix;
   const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? "--experimental-wasm-jspi --liftoff-only --wasm-lazy-compilation" : "--experimental-wasm-jspi";
-  const browser = await chromium.launch({
-    ...launch,
-    args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas", ...(launch?.args ?? [])],
-    env: {...process.env, ...launch?.env},
-  });
-  const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, ...device, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
-  const diagnostics = process.env.SEMIO_XLSX_TEST_DIAGNOSTICS === "1";
-  await page.addInitScript(diagnostics => {
-    if (diagnostics && location.protocol.startsWith("http")) localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1");
+  const browser = await chromium.launch({args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
+  const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
+  await page.addInitScript(() => {
     const events: string[] = [];
     (window as unknown as {__notices: string[]}).__notices = events;
     const seen = new WeakMap<Element, string>();
     new MutationObserver(() => { for (const el of document.querySelectorAll("[data-semio-transient-notice]")) { const text = `${el.getAttribute("data-notice-code") ?? ""}|${(el.textContent ?? "").trim()}`; if (seen.get(el) !== text) { seen.set(el, text); events.push(text); } } }).observe(document, {childList: true, subtree: true, attributes: true, characterData: true});
-  }, diagnostics);
-  if (diagnostics) {
-    page.on("console", message => {
-      const line = message.text();
-      if (/xlsx-create-array|create-array-formula|command stalled|completion-unconfirmed|more-work streak|typed.operation|publication stall/iu.test(line)) {
-        console.log(`[e2e trace] ${line.slice(0, 1800)}`);
-      }
-    });
-  }
+  });
   page.setDefaultNavigationTimeout(180_000);
   const downloads: Download[] = [], faults: string[] = [], verdicts: Verdict[] = [];
   const picker: {next: Uint8Array | null; name: string} = {next: null, name: ""};
   page.on("download", d => downloads.push(d));
   page.on("console", async m => { if (m.type() === "error" && /\[os-shell\]/.test(m.text())) { const args = await Promise.all(m.args().map(a => a.evaluate((v: any) => (v instanceof Error ? v.name + ": " + v.message + " " + (v.stack ?? "").slice(0, 400) : String(v))).catch(() => "?"))); console.log(`[e2e ${locale}] shell-error ${m.text().slice(0, 200)} :: ${args.slice(1).join(" | ").slice(0, 700)}`); } });
-  page.on("pageerror", error => {
-    const diagnostic = "pageerror: " + error.message.slice(0, 600);
-    faults.push(diagnostic);
-    console.log(`[e2e ${locale}] ${diagnostic}`);
-  });
-  page.on("requestfailed", request => {
-    const url = new URL(request.url());
-    if (url.origin === new URL(serve).origin) {
-      console.log(`[e2e ${locale}] request failed ${url.pathname}: ${request.failure()?.errorText ?? "unknown"}`);
-    }
-  });
-  page.on("response", response => {
-    const url = new URL(response.url());
-    if (response.status() >= 400 && url.origin === new URL(serve).origin) {
-      console.log(`[e2e ${locale}] HTTP ${response.status()} ${url.pathname}`);
-    }
-  });
+  page.on("pageerror", e => faults.push("pageerror: " + e.message.slice(0, 300)));
   page.on("console", message => {
     if (/command stalled.*(?:ingress|stage|command)/iu.test(message.text())) console.log(`[e2e ${locale}] ${message.text().slice(0, 1200)}`);
   });
@@ -76,20 +46,8 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   }
   const commandPanelOpen = () => page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').first().isVisible().catch(() => false);
   const commandRow = (id: string) => page.locator(`[id^="command."][id$=".${id}"]:not([id^="command.category."])`).first();
-  const commandToggle = page.locator('[id="framework.category.command"]').first();
-  const mobilePanel = page.locator('[id="ui.mobilePanel.toggle"]');
-  let openedMobilePanel = false;
   async function findCommand(id: string) {
-    if (!(await commandPanelOpen())) {
-      if (device?.hasTouch && !(await commandToggle.isVisible()) && await mobilePanel.isVisible()) {
-        await mobilePanel.tap();
-        openedMobilePanel = true;
-      }
-      if (!(await commandToggle.isVisible())) return false;
-      if (device?.hasTouch) await commandToggle.tap();
-      else await clickUncovered(page, '[id="framework.category.command"]');
-      await page.waitForTimeout(1_200);
-    }
+    if (!(await commandPanelOpen())) { await clickUncovered(page, '[id="framework.category.command"]'); await page.waitForTimeout(1_200); }
     const categories = await page.evaluate(() => [...document.querySelectorAll('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])')].map(e => e.id));
     for (const category of categories) {
       if (await commandRow(id).isVisible().catch(() => false)) return true;
@@ -98,16 +56,7 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     }
     return commandRow(id).isVisible().catch(() => false);
   }
-  const closeCommandPanel = async () => {
-    if (await commandPanelOpen()) {
-      await page.evaluate(() => (document.getElementById("framework.category.command") as HTMLElement | null)?.click());
-      await page.waitForTimeout(500);
-    }
-    if (openedMobilePanel) {
-      openedMobilePanel = false;
-      if (await mobilePanel.getAttribute("aria-pressed") === "true") await mobilePanel.tap();
-    }
-  };
+  const closeCommandPanel = async () => { if (await commandPanelOpen()) { await page.evaluate(() => (document.getElementById("framework.category.command") as HTMLElement | null)?.click()); await page.waitForTimeout(500); } };
   const railHas = async (id: string) => {
     await unfoldActionsRail(page).catch(() => undefined);
     if ((await readShell(page)).actions.includes(`action.${id}`)) return true;
@@ -133,8 +82,7 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
       const notes = (await notices()).slice(seen);
       if (notes.some(n => n.startsWith("shell.documentTransfer.file-opened|"))) {
         const ids = [...new Set(await windowIds(page))];
-        const fresh = ids.filter(id => !before.includes(id));
-        const windows = primaryApp === undefined && fresh.length ? fresh : ids;
+        const windows = primaryApp === undefined ? ids.filter(id => !before.includes(id)) : ids;
         const correctApp = primaryApp === undefined
           || await page.locator(`[id="playground.navbar.roles.editor"][data-app-id=${JSON.stringify(primaryApp)}]`).isVisible();
         if (correctApp && windows.length >= minimumWindows) return {opened: windows as string[], notes};
@@ -164,25 +112,16 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     return fresh ?? [];
   }
   async function openViaPicker(bytes: Uint8Array, name: string, minimumWindows = 1, primaryApp?: string) {
-    const requestedAt = performance.now();
     let bootstrap: string[] = [];
     if (primaryApp === undefined && !(await railHas("openArtifactFile"))) {
       bootstrap = await spawnFromPalette("xlsx", "spawn.stdio-office.s.stdio.xlsx@ecma-376/transitional#editor");
     }
     const before = await windowIds(page), seen = (await notices()).length;
     picker.next = bytes; picker.name = name;
-    const pickedAt = performance.now();
     if (primaryApp === undefined) await clickAction("openArtifactFile");
     else if (!(await clickAppCommand("openArtifactFile"))) throw new Error("Open File is missing from the app command panel.");
-    const dispatchedAt = performance.now();
     const result = await settleOpen(before, seen, minimumWindows, primaryApp);
-    const settledAt = performance.now();
-    const timing = {
-      preparation: Math.round(pickedAt - requestedAt),
-      dispatch: Math.round(dispatchedAt - pickedAt),
-      settlement: Math.round(settledAt - dispatchedAt),
-    };
-    return {...result, bootstrap, timing};
+    return {...result, bootstrap};
   }
   async function closeWindows(ids: string[]) {
     for (const id of ids) {
@@ -207,20 +146,10 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   }
   const settingsOpen = () => page.evaluate(() => [...document.querySelectorAll('[id^="framework.settings.driver"]')].some(e => (e as HTMLElement).offsetParent !== null));
   async function boot() {
-    let bootFault: ((error: Error) => void) | undefined;
-    const failure = new Promise<string>(resolve => {
-      bootFault = error => resolve(`error: ${error.message.slice(0, 600)}`);
-      page.on("pageerror", bootFault);
-    });
-    let beacon: string | null;
-    try {
-      await page.goto(serve, {waitUntil: "commit"});
-      beacon = await Promise.race([awaitBeacon(page, Date.now() + 300_000), failure]);
-    } finally {
-      if (bootFault) page.off("pageerror", bootFault);
-    }
+    await page.goto(serve, {waitUntil: "commit"});
+    const beacon = await awaitBeacon(page, Date.now() + 300_000);
     record("boot", !!beacon?.startsWith("ready"), String(beacon));
-    if (!beacon?.startsWith("ready")) throw new Error(`Shell not ready (${beacon ?? "no beacon"})${faults.length ? `: ${faults.join(" | ")}` : ""}`);
+    if (!beacon?.startsWith("ready")) throw new Error("shell not ready");
     await dismissIntroduction(page);
     if (!(await page.evaluate(() => document.documentElement.lang)).startsWith(locale)) await seatLocale(page, locale);
     await page.waitForTimeout(500);

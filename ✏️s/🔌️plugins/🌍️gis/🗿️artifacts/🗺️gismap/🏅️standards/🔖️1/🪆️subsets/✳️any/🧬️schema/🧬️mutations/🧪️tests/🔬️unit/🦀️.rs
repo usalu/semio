@@ -117,13 +117,16 @@ async fn gis_map_document_vcs_replays_operations() {
     use semio_plugin::ArtifactOwnedDisposer;
     let mut disposer = semio_plugin::ArtifactDocumentStoreDisposer::<GisMapSnapshot, GisMapMutation>::new();
     let page = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
+    let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
     for _ in 0..100_000 {
         let demand = disposer.retirement_demands(&store, page).expect("GIS document store quotes its close turn");
         let close = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes.max(page), maximum_depth: demand.depth.max(1) };
-        if matches!(disposer.close_step(&mut store, close).expect("GIS document store close step"), semio_plugin::PluginLifecycleStep::Complete(_)) {
+        let step = caller.with_effect(close, |effect| disposer.close_step(&mut store, effect)).expect("GIS close turn funds its quote").expect("GIS document store close step");
+        if matches!(step, semio_plugin::PluginLifecycleStep::Complete(_)) {
             break;
         }
     }
+    caller.finish();
     assert!(disposer.terminal_is_empty(&store));
     drop(disposer);
     drop(store);

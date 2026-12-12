@@ -30,8 +30,6 @@ export function fleetArgumentsV1(args:readonly string[]):FleetArgumentsV1{
   else if(name==="--section"){section=value!;const known=schema.definitions.Policy.const.summary.sections;if(!known.includes(section))throw Error(both("error.section",{section,list:known.join(", ")}));}
   else{const rows=Number(value),maximum=schema.definitions.Policy.const.runs.maximumRows;if(!Number.isSafeInteger(rows)||rows<1||rows>maximum)throw Error(both("error.limit",{maximum}));limit=rows;}
  }
- const allowed=schema.definitions.Policy.const.summary.originSections as readonly string[];
- if(origin!==undefined&&section!==undefined&&!allowed.includes(section))throw Error(both("error.originSection",{section,list:allowed.join(", ")}));
  return Object.freeze({json,limit,detail,...origin===undefined?{}:{origin},...section===undefined?{}:{section}});
 }
 
@@ -85,7 +83,7 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   }
   return 0;
  }
- const view=parsed.origin===undefined?report:filterFleetReportV1(report,parsed.origin),sections=parsed.section===undefined?(parsed.origin===undefined?undefined:new Set<string>(schema.definitions.Policy.const.summary.originSections)):new Set([parsed.section]);
+ const view=parsed.origin===undefined?report:filterFleetReportV1(report,parsed.origin),sections=parsed.section===undefined?undefined:new Set([parsed.section]);
  const failed=parsed.section===undefined?undefined:report.sources.find(source=>!source.ok&&(sectionReaders??[parsed.section]).includes(source.id)),absent=failed===undefined||(report as Record<string,unknown>)[parsed.section!]!==undefined?undefined:failed;
  if(failed!==undefined)(ports.refuse??console.error)(fleetTextV1(language,absent===undefined?"error.partial":"error.absent",{section:parsed.section!,reason:failed.error??"?"}));
  if(parsed.json&&parsed.origin===undefined&&parsed.section===undefined)write(JSON.stringify(report,null,2));

@@ -1,0 +1,31 @@
+{
+  "wall": {
+    "length": 5,
+    "thickness": 0.3,
+    "height": 2.5,
+    "layers": [
+      0.2,
+      0.1
+    ]
+  },
+  "cuts": [
+    [
+      0.9,
+      2.1,
+      0.9,
+      1.9
+    ],
+    [
+      3.35,
+      4.25,
+      0,
+      2.1
+    ]
+  ],
+  "expected": {
+    "grossArea": 1.5,
+    "openingArea": 3.09,
+    "grossVolume": 3.75,
+    "netVolume": 2.823
+  }
+}

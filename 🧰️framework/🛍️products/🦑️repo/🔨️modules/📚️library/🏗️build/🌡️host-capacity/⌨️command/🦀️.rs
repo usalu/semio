@@ -42,19 +42,19 @@ pub fn inherited_graph_read<T>(root:&Path,env:version::Environment<'_>,grant:&st
     use semio_framework_capacity_ledger::Stop;
     let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting=|key:&str|protocol[key].as_str().and_then(env);
-    let host=checkout::served(root)?;
+    let host=checkout::of(root)?;
     if setting("switchEnvironment").as_deref()==Some("off")
         || setting("handoverEnvironment").is_some_and(|value|!value.is_empty()){return None;}
     let directory=host_capacity::directory(env)?;
     let policy=GatePolicy::from_document(host.as_ref().clone()).ok()?;
     Some(with_inherited_observation(&directory,&policy,grant,plan,&||cancelled().then_some(Stop::Interrupt),|scope|{
-        body(&||scope.stop().is_some(),&||checkout::served(root).is_some()&&scope.reserved_megabytes().is_ok())
+        body(&||scope.stop().is_some(),&||checkout::of(root).is_some()&&scope.reserved_megabytes().is_ok())
     }))
 }
 
 /// 🐹️ Holds the exact native reader's proof for a registered Go test child.
 pub fn verify_test_file_parent(root:&Path)->Option<()> {
-    let policy=checkout::served(root).or_else(||scheduled_run::deny("contractChanged",root,"capacity policy"))?;
+    let policy=checkout::of(root).or_else(||scheduled_run::deny("contractChanged",root,"capacity policy"))?;
     host_capacity::parent_test_file_grant(&*policy,&|name|std::env::var(name).ok(),session_store::now()).or_else(||scheduled_run::deny("testFileParentUnverified",root,"parent test-file grant"))
 }
 
@@ -69,14 +69,11 @@ fn platform_query(binary:&str,args:&[&str],interrupted:&dyn Fn(i32))->Option<Str
     (result.exit==Some(0)&&!result.overflow).then(||String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
-/// 🩹 Whether the checkout's capacity contract is one this binary does not read (it then serves with the contract it embeds).
-pub fn contract_stale(root:&Path)->bool{checkout::stale(root)}
-
-pub fn idle(root:&Path,grant:&Value,now:u64)->Option<Value>{host_capacity::idle_report(&*checkout::served(root)?,grant,now)}
+pub fn idle(root:&Path,grant:&Value,now:u64)->Option<Value>{host_capacity::idle_report(&*checkout::of(root)?,grant,now)}
 
 /// 🩺️ Reads the machine admission snapshot for the doctor.
 pub fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
-    let Some(policy)=checkout::served(root) else{return Ok(None)};
+    let Some(policy)=checkout::of(root) else{return Ok(None)};
     let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
     let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
     let deadline=Instant::now()+Duration::from_millis(limits["commandTimeoutMilliseconds"].as_u64().unwrap());
@@ -252,7 +249,7 @@ pub fn try_run(args:&[String])->Option<i32> {
     let source=match observe(root,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
     let now=session_store::now();
     let render=||->Option<Vec<u8>>{
-        let report=status::model(source,&directory,root,&*checkout::served(root)?,&env,now,&cancelled)?;
+        let report=status::model(source,&directory,root,&*checkout::of(root)?,&env,now,&cancelled)?;
         let mut bytes=if json{serde_json::to_vec_pretty(&report).ok()?}else{status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes()};
         if bytes.len()>=contract()["maximumResponseBytes"].as_u64()? as usize||cancelled(){return None;}
         bytes.push(b'\n');
@@ -267,7 +264,7 @@ pub fn try_run(args:&[String])->Option<i32> {
 
 #[path="🏃️run/🦀️.rs"]
 mod scheduled_run;
-pub use scheduled_run::{clear_refusal,deny as refuse,deny_stale_binary_contract,refusal_is_stale_binary_contract,stale_binary_contract_marker,take_refusal,unrecorded_refusal,tool_admission,ToolAdmission};
+pub use scheduled_run::{clear_refusal,deny as refuse,deny_stale_binary_contract,policy_admitted,refusal_is_stale_binary_contract,stale_binary_contract_marker,take_refusal,unrecorded_refusal,tool_admission,ToolAdmission};
 
 #[path="🏃️run/inherited.rs"]
 mod inherited;

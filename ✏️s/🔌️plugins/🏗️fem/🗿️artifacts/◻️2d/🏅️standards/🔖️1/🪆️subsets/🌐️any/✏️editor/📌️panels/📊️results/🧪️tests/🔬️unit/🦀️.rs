@@ -120,10 +120,8 @@ fn many_sources() -> semio_s_artifact_fem_2d_model::standards::v1::subsets::any:
   }}
   false
 ")).collect();
-    let mut text = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::FEM2D_EXAMPLE_TEXT.to_owned();
-    let close = text[..text.find("combinations [").expect("the demo declares combinations")].rfind('}').expect("the load-case block closes");
-    text.insert_str(close, &extra);
-    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&text).expect("many-sources demo parses"))
+    let text = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::FEM2D_EXAMPLE_TEXT.replacen("combinations [", &format!("{extra}combinations ["), 1);
+    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(<Fem2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("many-sources demo parses"))
 }
 
 fn find<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {

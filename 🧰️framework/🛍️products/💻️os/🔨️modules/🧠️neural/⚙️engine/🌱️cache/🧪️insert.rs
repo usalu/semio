@@ -15,5 +15,5 @@ fn concurrent_original_cache_admissions_revalidate_before_commit(){
  assert!(!callers[1].turn(grant,|cx|inserts[1].step(&cache,cx)).unwrap());assert_eq!(inserts[1].phase,0);
  for turn in 0..10000{if inserts[1].terminal_is_empty(){break}callers[1].turn(grant,|cx|inserts[1].step(&cache,cx)).unwrap();assert!(turn<9999)}
  assert_eq!(cache.len(),law["expectedEntries"].as_u64().unwrap() as usize);for hash in hashes{assert!(cache.contains(hash));}
- cache.retire_cold();for caller in callers{caller.retire(stock)}
+ cache.retire_cold();for caller in callers{caller.retire(stock);}
 }

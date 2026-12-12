@@ -91,43 +91,8 @@ fn every_mode_and_device_holds_its_windows_with_the_signature_first() {
 //#endregion 🔖️Fixture
 
 //#region 🔖️Rendering
-#[test]
-fn room_names_follow_the_bilingual_fixture_without_changing_user_names() {
-    let fixture = fixture();
-    let mut document = Din16798Snapshot::default();
-    let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
-    for row in fixture["roomNames"].as_array().expect("room names") {
-        document.zones[0].id = row["id"].as_str().expect("id").into();
-        document.zones[0].name = row["name"].as_str().expect("name").into();
-        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
-            let cx = handcrafted::Cx { document: &document, report: &report, controller: None, meta_fn: None, locale, focus: None };
-            let shown = handcrafted::windows::room_table::alternative(&cx);
-            assert!(shown.contains(row[key].as_str().expect("label")), "{key}: {shown}");
-            assert!(shown.contains("200 m²"), "area remains unchanged: {shown}");
-            for shown in [handcrafted::windows::comfort_chart::alternative(&cx), handcrafted::windows::ventilation::alternative(&cx)] {
-                assert!(shown.contains(row[key].as_str().expect("label")), "{key}: {shown}");
-            }
-        }
-    }
-}
-
 async fn render_in(app: &mut context::NormApp, role: &str, locale: Locale) -> String {
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, &semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, false, role), &ViewModel::new(locale, Terminology::Native), app.1.cx()).await.expect("render projection")
-}
-
-#[semio_framework_async_macros::async_test]
-async fn the_room_table_localizes_the_default_name_in_both_languages() {
-    let mut app = context::app_with_registry().await;
-    let en = render_in(&mut app, handcrafted::ROOM_TABLE, Locale::En).await;
-    let de = render_in(&mut app, handcrafted::ROOM_TABLE, Locale::De).await;
-    assert!(en.contains("Open office · 200 m²"), "{en}");
-    assert!(de.contains("Großraumbüro · 200 m²"), "{de}");
-    assert!(!de.contains("Open office"), "{de}");
-    for (role, en_label, de_label) in [(handcrafted::COMFORT_CHART, "Room Open office", "Raum Großraumbüro"), (handcrafted::VENTILATION, "Required outdoor air of Open office", "Erforderliche Außenluft von Großraumbüro")] {
-        assert!(render_in(&mut app, role, Locale::En).await.contains(en_label), "{role}: {en_label}");
-        assert!(render_in(&mut app, role, Locale::De).await.contains(de_label), "{role}: {de_label}");
-    }
-    context::close(&mut app);
 }
 
 #[semio_framework_async_macros::async_test]

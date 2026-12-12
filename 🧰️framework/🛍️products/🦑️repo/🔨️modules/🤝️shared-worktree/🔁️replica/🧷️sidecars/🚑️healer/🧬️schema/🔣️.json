@@ -5,7 +5,7 @@
   "description": "EN: The self-healing of a fleet group: every machine watches the peers assigned to it (rendezvous hashing, `assignees` per peer), probes them over the mesh and repairs what the policy allows, one action per peer and round, each under a lease in the store so two healers never act on one peer at once, each bounded (cool-down per peer and action, actions per hour per healer) and audited (jsonl). DE: Die Selbstheilung einer Flottengruppe: jede Maschine beobachtet die ihr zugewiesenen Peers, prüft sie über das Netz und repariert, was die Richtlinie erlaubt, je Peer und Runde eine Aktion, jede unter einer Lease im Speicher, begrenzt und protokolliert.",
   "definitions": {
     "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
-    "Action": {"enum": ["resume-agents", "reap-zombies", "restart-replica", "adopt-code", "collect-disk", "wake"]},
+    "Action": {"enum": ["resume-agents", "reap-zombies", "restart-replica", "adopt-code", "collect-disk", "wake", "direct-restart"]},
     "Policy": {
       "description": "EN: `roundMilliseconds` between rounds (plus up to `jitterMilliseconds`), `assignees` healers per peer, `leaseMilliseconds` of one action, `maximumPerHour` actions of one healer, and per action whether it is allowed, its cool-down per peer and its threshold: a replica whose attestation is older than `attestStaleMilliseconds` is restarted; a daemon that runs other code than the pinned snapshot while its own upgrade has been stuck for `stuckMilliseconds` (or that attests no daemon digest at all) adopts the pinned snapshot; a disk with less than `floorBytes` free is collected; `minimum` zombies of one parent are reaped; an unreachable peer whose attestation is older than `attestStaleMilliseconds` is woken (wake-on-LAN). DE: Rundenabstand, Healer je Peer, Lease-Dauer, Aktionen je Stunde und je Aktion Erlaubnis, Abkühlzeit und Schwelle.",
       "const": {
@@ -21,7 +21,8 @@
           "restart-replica": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000},
           "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000},
           "collect-disk": {"enabled": true, "cooldownMilliseconds": 3600000, "floorBytes": 25769803776},
-          "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000}
+          "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000},
+          "direct-restart": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000, "hlcStaleMilliseconds": 3600000, "entryStaleMilliseconds": 1800000, "drainMilliseconds": 5000}
         }
       }
     },
@@ -62,6 +63,7 @@
         "heal.adopt-code": {"en": "{peer}: runs code {running} instead of the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Code {running} statt dem festgelegten {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
         "heal.collect-disk": {"en": "{peer}: {free} GiB free, below the floor of {floor} GiB; collecting caches.", "de": "{peer}: {free} GiB frei, unter der Grenze von {floor} GiB; Caches werden eingesammelt."},
         "heal.wake": {"en": "{peer}: unreachable and silent for {minutes} min; sending wake-on-LAN.", "de": "{peer}: unerreichbar und seit {minutes} min still; Wake-on-LAN wird gesendet."},
+        "heal.direct-restart": {"en": "{peer}: enrolled but not in the mesh ({why}) and without progress for {minutes} min; ordering a restart of its boot stage through the store.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}) und seit {minutes} min ohne Fortschritt; ein Neustart der Boot-Stufe wird über den Store angewiesen."},
         "heal.done": {"en": "{peer}: {action} done.", "de": "{peer}: {action} erledigt."},
         "heal.failed": {"en": "{peer}: {action} failed: {error}", "de": "{peer}: {action} fehlgeschlagen: {error}"},
         "heal.held": {"en": "{peer}: {action} skipped, {holder} holds the lease.", "de": "{peer}: {action} übersprungen, {holder} hält die Lease."},

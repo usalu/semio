@@ -1,0 +1,27 @@
+[
+  {
+    "name": "unknown",
+    "logicalBytes": null,
+    "oversized": false
+  },
+  {
+    "name": "observed-dependency-backing",
+    "logicalBytes": 31625093120,
+    "oversized": false
+  },
+  {
+    "name": "at-limit",
+    "logicalBytes": 34359738368,
+    "oversized": false
+  },
+  {
+    "name": "above-limit",
+    "logicalBytes": 34359738369,
+    "oversized": true
+  },
+  {
+    "name": "measured-failed-oversize",
+    "logicalBytes": 35433480192,
+    "oversized": true
+  }
+]

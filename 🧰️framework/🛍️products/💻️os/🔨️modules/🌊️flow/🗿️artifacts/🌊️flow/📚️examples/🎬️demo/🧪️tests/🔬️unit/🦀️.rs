@@ -7,5 +7,5 @@ fn the_demo_text_is_the_printed_flow_document() {
 
 #[test]
 fn the_demo_wires_the_slider_through_the_adder_into_the_preview() {
-    assert!(FLOW_DEMO_TEXT.contains("s1 slider@number->add@a") && FLOW_DEMO_TEXT.contains("s2 add@sum->preview"));
+    assert!(FLOW_DEMO_TEXT.contains("s1 slider add number a") && FLOW_DEMO_TEXT.contains("s2 add preview sum"));
 }

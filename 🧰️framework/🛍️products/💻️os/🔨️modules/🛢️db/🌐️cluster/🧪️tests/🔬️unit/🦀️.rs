@@ -170,8 +170,8 @@ async fn sample_envelope(id: &str, seq: u64) -> protocol::MutationEnvelope {
         dependencies: Vec::new(),
         observed: None,
         target: Vec::new(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("diff.v1".to_string()), payload: seq.to_le_bytes().to_vec() },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId("diff.v1".to_string()), payload: Vec::new() },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("diff.v1".to_string()), payload: protocol::CausalPayload::try_from_slice(&seq.to_le_bytes()).unwrap() },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId("diff.v1".to_string()), payload: Default::default() },
         timestamp: protocol::HybridLogicalTimestamp::new(1, seq),
         transaction: None, verb: None, line: None,
     }

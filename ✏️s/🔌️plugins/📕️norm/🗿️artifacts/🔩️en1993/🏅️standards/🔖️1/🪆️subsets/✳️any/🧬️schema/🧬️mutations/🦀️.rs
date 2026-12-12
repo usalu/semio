@@ -27,6 +27,7 @@ pub use crate::edit_rules::{resolve, EDIT_RULES};
 #[value(grouped)]
 pub enum En1993Mutation {
     General(semio_s_artifact_norm_en1993_mut_general::GeneralMutation),
+    GeneralCases(semio_s_artifact_norm_en1993_mut_general_cases::GeneralCasesMutation),
     GeneralMaterials(semio_s_artifact_norm_en1993_mut_general_materials::GeneralMaterialsMutation),
     Connections(semio_s_artifact_norm_en1993_mut_connections::ConnectionsMutation),
     FireFatigue(semio_s_artifact_norm_en1993_mut_fire_fatigue::FireFatigueMutation),

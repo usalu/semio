@@ -12,7 +12,7 @@ static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_TE
 /// 📜 The shipped compatibility policy.
 pub(super) fn policy() -> &'static Value { &POLICY }
 
-struct Facts { facts: BTreeSet<String>, optional: BTreeSet<String>, required: BTreeSet<String> }
+struct Facts { facts: BTreeSet<String>, optional: BTreeSet<String> }
 
 fn listed(policy: &Value, key: &str) -> BTreeSet<String> {
     policy[key].as_array().map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_owned)).collect()).unwrap_or_default()
@@ -28,7 +28,6 @@ fn walk(policy: &Value, value: &Value, path: &str, opaque: bool, names: bool, ou
                 if let Some(properties) = map.get("properties").and_then(Value::as_object) {
                     let required: BTreeSet<&str> = map.get("required").and_then(Value::as_array).map(|rows| rows.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
                     for name in properties.keys().filter(|name| !required.contains(name.as_str())) { out.optional.insert(format!("{path}/properties/{}", pointer(name))); }
-                    for name in properties.keys().filter(|name| required.contains(name.as_str())) { out.required.insert(format!("{path}/properties/{}", pointer(name))); }
                 }
             }
             let ignored = listed(policy, "ignoredKeywords");
@@ -52,28 +51,19 @@ fn walk(policy: &Value, value: &Value, path: &str, opaque: bool, names: bool, ou
 }
 
 fn facts(policy: &Value, contract: &Value) -> Facts {
-    let mut out = Facts { facts: BTreeSet::new(), optional: BTreeSet::new(), required: BTreeSet::new() };
+    let mut out = Facts { facts: BTreeSet::new(), optional: BTreeSet::new() };
     walk(policy, contract, "", false, false, &mut out);
     out
 }
 
 fn delimited(fact: &str, root: &str) -> bool { fact.strip_prefix(root).is_some_and(|rest| rest.starts_with(['/', '=', '[', '#'])) }
 
-/// ⚖ Whether a binary embedding `embedded` keeps working against `live`: nothing it knows disappeared or changed, and what appeared is only optional properties it did not have, or (below the pointers `additiveRequiredUnder` lists: documents the binary only reads) properties that are newly required.
+/// ⚖ Whether a binary embedding `embedded` keeps working against `live`: nothing it knows disappeared or changed, and what appeared is only optional properties it did not have.
 pub(super) fn compatible_with(policy: &Value, embedded: &Value, live: &Value) -> bool {
     let (known, now) = (facts(policy, embedded), facts(policy, live));
     if !known.facts.is_subset(&now.facts) { return false; }
     let additive = policy["additiveOptionalProperties"].as_bool().unwrap_or(false);
-    let reads_only = listed(policy, "additiveRequiredUnder");
-    let new_property = |root: &str| !known.facts.contains(&format!("{root}#object"));
-    let new_required_array = |fact: &str| fact.rsplit_once("/required[").is_some_and(|(parent, rest)| {
-        let name = rest.strip_suffix(']').and_then(|name| serde_json::from_str::<String>(name).ok());
-        name.is_some_and(|name| { let root = format!("{parent}/properties/{}", pointer(&name)); now.required.contains(&root) && new_property(&root) })
-    });
-    now.facts.difference(&known.facts).all(|fact| additive && (
-        now.optional.iter().any(|root| delimited(fact, root) && !known.facts.iter().any(|old| delimited(old, root)))
-        || reads_only.iter().any(|under| delimited(fact, under) && (new_required_array(fact) || now.required.iter().any(|root| delimited(fact, root) && new_property(root))))
-    ))
+    now.facts.difference(&known.facts).all(|fact| additive && now.optional.iter().any(|root| delimited(fact, root) && !known.facts.iter().any(|old| delimited(old, root))))
 }
 
 fn repeats_a_key(text: &str) -> bool {

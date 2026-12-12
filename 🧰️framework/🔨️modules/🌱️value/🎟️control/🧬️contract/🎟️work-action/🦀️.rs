@@ -80,6 +80,10 @@ impl OriginalWorkActionIssuer{
  pub fn cancel(&mut self,scope:&mut OriginalWorkScope,mut action:OriginalWorkActionReservation)->Result<(),(ValueError,OriginalWorkActionReservation)>{
   if !self.owns_reservation(scope,&action)||action.observed.is_some()||action.partial_seen||action.performed_issued.is_some()||action.quote_reply.is_some(){return Err((refused(),action))}self.reserved-=1;scope.open-=1;action.live=false;Ok(())
  }
+ /// 🪦️ Closes a reservation whose recipient refused its commit, so the refusal never leaves an open action behind; returns the dead reservation for the caller's error path.
+ pub fn abandon(&mut self,scope:&mut OriginalWorkScope,mut action:OriginalWorkActionReservation)->OriginalWorkActionReservation{
+  if self.owns_reservation(scope,&action){self.reserved-=1;scope.open-=1;action.live=false}action
+ }
  pub fn commit(&mut self,scope:&mut OriginalWorkScope,mut action:OriginalWorkActionReservation,actual:u128,output:&mut Option<OriginalWorkActionProof>)->Result<bool,(ValueError,OriginalWorkActionReservation)>{
   if !self.owns_reservation(scope,&action)||action.quote_reply.is_some()||action.partial.is_some()||action.performed_issued.is_some()||actual<action.paid||action.observed.is_some_and(|observed|observed!=actual){return Err((refused(),action))}
   if action.observed.is_none(){let Some(total)=scope.actual.checked_add(actual-action.paid)else{return Err((ValueError::literal(ValueRefusalKind::WorkLimit,"original actual work counter overflow"),action))};scope.actual=total;action.observed=Some(actual)}

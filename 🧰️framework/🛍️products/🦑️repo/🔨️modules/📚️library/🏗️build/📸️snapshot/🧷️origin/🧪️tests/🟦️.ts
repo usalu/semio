@@ -5,7 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} fr
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
-import {snapshotAdoptOriginV1,snapshotHeldViewV1,snapshotOriginOfRootV1,snapshotReceiptFileOfLaneV1,snapshotReceiptFileV1,snapshotViewBindingV1,snapshotViewEnvironmentV1} from "../🟨️.mjs";
+import {snapshotAdoptOriginV1,snapshotHeldViewV1,snapshotOriginOfRootV1,snapshotReceiptFileOfLaneV1,snapshotReceiptFileV1,snapshotRootOfEnvironmentV1,snapshotViewBindingV1,snapshotViewEnvironmentV1} from "../🟨️.mjs";
 import policy from "../../🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -50,4 +50,15 @@ test("a live checkout, a command that is bound already and a digest receipt are 
  const bound:Record<string,string|undefined>={[policy.environment.liveRoot]:"/elsewhere"};
  expect(snapshotAdoptOriginV1(lane,bound)).toBeUndefined();expect(bound).toEqual({[policy.environment.liveRoot]:"/elsewhere"});
  expect(()=>snapshotHeldViewV1({digest,liveRoot:live,snapshotRoot:lane,mode:"digest"},base,"lane")).toThrow();
+}));
+
+test("the snapshot a command stands in is named by the receipt of its environment, whatever its own workspace variable says",()=>scratch(directory=>{
+ const base=join(directory,"s"),lane=join(base,"lane"),live=join(directory,"live");
+ mkdirSync(lane,{recursive:true});mkdirSync(live);
+ const held=snapshotHeldViewV1({digest,liveRoot:live,snapshotRoot:lane,mode:"root"},base,"lane",{});
+ const receipt=held.environment[policy.environment.receipt]!;
+ expect(snapshotRootOfEnvironmentV1({[policy.environment.receipt]:receipt,SEMIO_WORKSPACE_ROOT:live})).toBe(lane);
+ expect(snapshotRootOfEnvironmentV1({SEMIO_WORKSPACE_ROOT:live})).toBeUndefined();
+ expect(snapshotRootOfEnvironmentV1({[policy.environment.receipt]:join(directory,"missing.json")})).toBeUndefined();
+ expect(snapshotRootOfEnvironmentV1({[policy.environment.receipt]:"relative.json"})).toBeUndefined();
 }));

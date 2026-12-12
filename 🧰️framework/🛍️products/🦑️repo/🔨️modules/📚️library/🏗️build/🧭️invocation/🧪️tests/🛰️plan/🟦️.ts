@@ -32,6 +32,7 @@ import {isRepoErrorV1,renderRepoErrorV1,repoErrorDataV1} from "../../../../../..
 import repoErrorSchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json" with {type:"json"};
 import {reportRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import {PLAN_HANDOFF_V1,invocationPlanRequestV1,planHandoffEnvironmentV1,readSliceV1,planPriorityV1,requestInvocationPlanV1,scopedPlanOfReplyV1,takePlannedGraphV1} from "../../🛰️plan/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const here=fileURLToPath(new URL(".",import.meta.url)),root=realpathSync(fileURLToPath(new URL("../../../../../../../../../",import.meta.url))),fixture=JSON.parse(readFileSync(join(here,"🔣️.json"),"utf8"));
 const base=mkdtempSync(join(tmpdir(),"semio-client-plan-"));
@@ -40,7 +41,7 @@ afterAll(()=>{rmSync(base,{recursive:true,force:true});rmSync(runBase,{recursive
 const pair=(id:string)=>{const split=id.lastIndexOf(":");return{project:id.slice(0,split),target:id.slice(split+1)};};
 
 test("a reply means the scoped plan the fixture and the independent Python oracle state",()=>{
- const oracle=JSON.parse(spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",join(here,"🐍️oracle.py"),join(here,"🔣️.json")],{encoding:"utf8"}).stdout) as unknown[];
+ const oracle=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(here,"🐍️oracle.py"),join(here,"🔣️.json")],{encoding:"utf8"}).stdout) as unknown[];
  const ajv=new Ajv({strict:false}),validate=ajv.compile({...scopeSchema,$ref:"#/definitions/ScopedPlan"});
  fixture.scoped.forEach((row:any,index:number)=>{
   expect(oracle[index],row.name).toEqual(row.expected);

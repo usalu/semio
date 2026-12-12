@@ -1,0 +1,1010 @@
+{
+  "capacity": [
+    {
+      "name": "fits the want",
+      "input": {
+        "wantedBytes": 17179869184,
+        "hostFreeBytes": 42949672960,
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100
+      },
+      "expected": {
+        "kind": "fit",
+        "capacityBytes": 17179869184
+      }
+    },
+    {
+      "name": "cut to host room",
+      "input": {
+        "wantedBytes": 34359738368,
+        "hostFreeBytes": 21474848825,
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100
+      },
+      "expected": {
+        "kind": "fit",
+        "capacityBytes": 12884901888
+      }
+    },
+    {
+      "name": "below the smallest birth",
+      "input": {
+        "wantedBytes": 17179869184,
+        "hostFreeBytes": 10737418240,
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100
+      },
+      "expected": {
+        "kind": "short",
+        "availableBytes": 2147483648
+      }
+    },
+    {
+      "name": "small want fits its own size",
+      "input": {
+        "wantedBytes": 2147483648,
+        "hostFreeBytes": 12884901888,
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100
+      },
+      "expected": {
+        "kind": "fit",
+        "capacityBytes": 2147483648
+      }
+    },
+    {
+      "name": "keep above free",
+      "input": {
+        "wantedBytes": 8589934592,
+        "hostFreeBytes": 1073741824,
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100
+      },
+      "expected": {
+        "kind": "short",
+        "availableBytes": 0
+      }
+    },
+    {
+      "name": "cut to the reserve share",
+      "input": {
+        "wantedBytes": 17179869184,
+        "hostFreeBytes": 10737418240,
+        "hostKeepBytes": 0,
+        "reservePercent": 66,
+        "alignBytes": 67108864
+      },
+      "expected": {
+        "kind": "fit",
+        "capacityBytes": 7046430720
+      }
+    },
+    {
+      "name": "cut below the learned need is short, not an undersized lane",
+      "input": {
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100,
+        "wantedBytes": 25769803776,
+        "hostFreeBytes": 26843545600,
+        "requiredBytes": 21474836480
+      },
+      "expected": {
+        "kind": "short",
+        "availableBytes": 18253611008
+      }
+    },
+    {
+      "name": "cut at the learned need still fits",
+      "input": {
+        "hostKeepBytes": 8589934592,
+        "alignBytes": 67108864,
+        "reservePercent": 100,
+        "wantedBytes": 25769803776,
+        "hostFreeBytes": 31138512896,
+        "requiredBytes": 21474836480
+      },
+      "expected": {
+        "kind": "fit",
+        "capacityBytes": 22548578304
+      }
+    }
+  ],
+  "verdict": [
+    {
+      "name": "fresh refused waits",
+      "input": {
+        "outcome": "refused",
+        "fresh": true,
+        "waitedMilliseconds": 0
+      },
+      "expected": "wait"
+    },
+    {
+      "name": "fresh failed waits",
+      "input": {
+        "outcome": "failed",
+        "fresh": true,
+        "waitedMilliseconds": 1799999
+      },
+      "expected": "wait"
+    },
+    {
+      "name": "a refused birth waits however long it waited",
+      "input": {
+        "outcome": "refused",
+        "fresh": true,
+        "waitedMilliseconds": 36000000
+      },
+      "expected": "wait"
+    },
+    {
+      "name": "an image that keeps failing past the wait bound fails",
+      "input": {
+        "outcome": "failed",
+        "fresh": true,
+        "waitedMilliseconds": 1800000
+      },
+      "expected": "fail"
+    },
+    {
+      "name": "lane with files enters",
+      "input": {
+        "outcome": "refused",
+        "fresh": false,
+        "waitedMilliseconds": 99999999
+      },
+      "expected": "enter"
+    },
+    {
+      "name": "born enters",
+      "input": {
+        "outcome": "birth",
+        "fresh": true,
+        "waitedMilliseconds": 0
+      },
+      "expected": "enter"
+    },
+    {
+      "name": "no platform support enters",
+      "input": {
+        "outcome": "off",
+        "fresh": true,
+        "waitedMilliseconds": 0
+      },
+      "expected": "enter"
+    }
+  ],
+  "aside": [
+    {
+      "name": "nothing pending",
+      "input": {
+        "asideExists": false,
+        "imageReady": true
+      },
+      "expected": "none"
+    },
+    {
+      "name": "image ready completes",
+      "input": {
+        "asideExists": true,
+        "imageReady": true
+      },
+      "expected": "complete"
+    },
+    {
+      "name": "no image restores",
+      "input": {
+        "asideExists": true,
+        "imageReady": false
+      },
+      "expected": "restore"
+    },
+    {
+      "name": "nothing pending without image",
+      "input": {
+        "asideExists": false,
+        "imageReady": false
+      },
+      "expected": "none"
+    }
+  ],
+  "pick": [
+    {
+      "name": "largest idle first within room",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 21474836480,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pc",
+            "bytes": 5368709120,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 42949672960,
+        "hostKeepBytes": 8589934592
+      },
+      "expected": [
+        "pb"
+      ]
+    },
+    {
+      "name": "skips what does not fit room",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 32212254720,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 25769803776,
+        "hostKeepBytes": 8589934592
+      },
+      "expected": [
+        "pa"
+      ]
+    },
+    {
+      "name": "quiet lanes only",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": true,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": true,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pc",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": true,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pd",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": true,
+            "aside": false
+          },
+          {
+            "id": "pe",
+            "bytes": 10737418240,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": true
+          },
+          {
+            "id": "pf",
+            "bytes": 10737418240,
+            "lastUsedMs": 9999000,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0
+      },
+      "expected": []
+    },
+    {
+      "name": "too small",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 0,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0
+      },
+      "expected": []
+    },
+    {
+      "name": "idle boundary",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 2147483648,
+            "lastUsedMs": 9400000,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 3221225472,
+            "lastUsedMs": 9400001,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0
+      },
+      "expected": [
+        "pa"
+      ]
+    },
+    {
+      "name": "tie by id",
+      "input": {
+        "lanes": [
+          {
+            "id": "pb",
+            "bytes": 4294967296,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pa",
+            "bytes": 4294967296,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0
+      },
+      "expected": [
+        "pa"
+      ]
+    },
+    {
+      "name": "own queued young small lane goes first",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 1073741824,
+            "lastUsedMs": 9999995,
+            "live": false,
+            "claimed": false,
+            "queued": true,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 21474836480,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0,
+        "own": "pa"
+      },
+      "expected": [
+        "pa",
+        "pb"
+      ]
+    },
+    {
+      "name": "own lane held by another is never picked",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 5368709120,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": true,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 5368709120,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0,
+        "own": "pa"
+      },
+      "expected": [
+        "pb"
+      ]
+    },
+    {
+      "name": "own lane of unknown size needs the minimum room",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 0,
+            "lastUsedMs": 10000000,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 2147483648,
+        "hostKeepBytes": 1073741824,
+        "own": "pa"
+      },
+      "expected": []
+    },
+    {
+      "name": "pressure frees queued lanes of other workspaces",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 9663676416,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": true,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 5368709120,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0,
+        "pressure": true
+      },
+      "expected": [
+        "pa"
+      ]
+    },
+    {
+      "name": "queued lanes stay without pressure",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "bytes": 9663676416,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": true,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0
+      },
+      "expected": []
+    },
+    {
+      "name": "own never counts against the pass limit",
+      "input": {
+        "lanes": [
+          {
+            "id": "po",
+            "bytes": 3221225472,
+            "lastUsedMs": 10000000,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pa",
+            "bytes": 9663676416,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pb",
+            "bytes": 8589934592,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 107374182400,
+        "hostKeepBytes": 0,
+        "own": "po",
+        "pressure": true
+      },
+      "expected": [
+        "po",
+        "pa"
+      ]
+    },
+    {
+      "name": "own too large for the host room is skipped",
+      "input": {
+        "lanes": [
+          {
+            "id": "po",
+            "bytes": 32212254720,
+            "lastUsedMs": 10000000,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          },
+          {
+            "id": "pa",
+            "bytes": 4294967296,
+            "lastUsedMs": 0,
+            "live": false,
+            "claimed": false,
+            "queued": false,
+            "inShard": false,
+            "aside": false
+          }
+        ],
+        "nowMs": 10000000,
+        "hostFreeBytes": 32212254720,
+        "hostKeepBytes": 0,
+        "own": "po"
+      },
+      "expected": [
+        "pa"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "warm lane with own image",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "workspace": "w1",
+            "lastUsedMs": 5,
+            "claimed": false,
+            "inShard": true
+          },
+          {
+            "id": "pb",
+            "workspace": "w1",
+            "lastUsedMs": 9,
+            "claimed": false,
+            "inShard": true
+          }
+        ],
+        "workspace": "w1"
+      },
+      "expected": "rust/pb"
+    },
+    {
+      "name": "warm lane in the home image",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "workspace": "w1",
+            "lastUsedMs": 9,
+            "claimed": false,
+            "inShard": false
+          }
+        ],
+        "workspace": "w1"
+      },
+      "expected": "rust"
+    },
+    {
+      "name": "all lanes of the workspace busy",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "workspace": "w1",
+            "lastUsedMs": 9,
+            "claimed": true,
+            "inShard": true
+          }
+        ],
+        "workspace": "w1"
+      },
+      "expected": "host"
+    },
+    {
+      "name": "other workspace only",
+      "input": {
+        "lanes": [
+          {
+            "id": "pa",
+            "workspace": "w2",
+            "lastUsedMs": 9,
+            "claimed": false,
+            "inShard": true
+          }
+        ],
+        "workspace": "w1"
+      },
+      "expected": "host"
+    },
+    {
+      "name": "no lanes",
+      "input": {
+        "lanes": [],
+        "workspace": "w1"
+      },
+      "expected": "host"
+    }
+  ],
+  "home": [
+    {
+      "name": "the deadlock of the live image",
+      "input": {
+        "freeBytes": 3811783475,
+        "aheadBytes": 0,
+        "hardBytes": 6710886400,
+        "needBytes": 4294967296
+      },
+      "expected": {
+        "short": true,
+        "missingBytes": 7194070221
+      }
+    },
+    {
+      "name": "room enough",
+      "input": {
+        "freeBytes": 21474836480,
+        "aheadBytes": 2147483648,
+        "hardBytes": 6442450944,
+        "needBytes": 4294967296
+      },
+      "expected": {
+        "short": false,
+        "missingBytes": 0
+      }
+    },
+    {
+      "name": "commands ahead make it short",
+      "input": {
+        "freeBytes": 12884901888,
+        "aheadBytes": 4294967296,
+        "hardBytes": 6442450944,
+        "needBytes": 4294967296
+      },
+      "expected": {
+        "short": true,
+        "missingBytes": 2147483648
+      }
+    },
+    {
+      "name": "exactly enough",
+      "input": {
+        "freeBytes": 10737418240,
+        "aheadBytes": 0,
+        "hardBytes": 6442450944,
+        "needBytes": 4294967296
+      },
+      "expected": {
+        "short": false,
+        "missingBytes": 0
+      }
+    }
+  ],
+  "projected": [
+    {
+      "name": "projection with headroom",
+      "input": {
+        "projectedBytes": 21474836480
+      },
+      "expected": 26843545600
+    },
+    {
+      "name": "minimum larger than the projection",
+      "input": {
+        "minimumFreeBytes": 32212254720,
+        "projectedBytes": 21474836480
+      },
+      "expected": 32212254720
+    },
+    {
+      "name": "nothing known",
+      "input": {},
+      "expected": null
+    },
+    {
+      "name": "rounds up",
+      "input": {
+        "projectedBytes": 3
+      },
+      "expected": 4
+    }
+  ],
+  "hostAhead": [
+    {
+      "name": "rows of other images ahead count, less their growth",
+      "input": {
+        "rows": [
+          {
+            "id": "a",
+            "image": "rust/p1",
+            "atMs": 1,
+            "projectedBytes": 21474836480,
+            "observedBytes": 5368709120
+          },
+          {
+            "id": "b",
+            "image": "rust/p2",
+            "atMs": 2,
+            "projectedBytes": 8589934592
+          }
+        ],
+        "self": {
+          "id": "s",
+          "image": "rust/p3",
+          "atMs": 3
+        }
+      },
+      "expected": 24696061952
+    },
+    {
+      "name": "same image is the image ledger's business",
+      "input": {
+        "rows": [
+          {
+            "id": "a",
+            "image": "rust/p3",
+            "atMs": 1,
+            "projectedBytes": 21474836480
+          }
+        ],
+        "self": {
+          "id": "s",
+          "image": "rust/p3",
+          "atMs": 3
+        }
+      },
+      "expected": 0
+    },
+    {
+      "name": "later rows never count",
+      "input": {
+        "rows": [
+          {
+            "id": "a",
+            "image": "host",
+            "atMs": 9,
+            "projectedBytes": 21474836480
+          }
+        ],
+        "self": {
+          "id": "s",
+          "image": "rust/p3",
+          "atMs": 3
+        }
+      },
+      "expected": 0
+    },
+    {
+      "name": "grown beyond projection counts nothing",
+      "input": {
+        "rows": [
+          {
+            "id": "a",
+            "image": "host",
+            "atMs": 1,
+            "projectedBytes": 4294967296,
+            "observedBytes": 6442450944
+          }
+        ],
+        "self": {
+          "id": "s",
+          "image": "rust/p3",
+          "atMs": 3
+        }
+      },
+      "expected": 0
+    },
+    {
+      "name": "tie by id",
+      "input": {
+        "rows": [
+          {
+            "id": "a",
+            "image": "host",
+            "atMs": 3,
+            "projectedBytes": 1073741824
+          },
+          {
+            "id": "z",
+            "image": "host",
+            "atMs": 3,
+            "projectedBytes": 2147483648
+          }
+        ],
+        "self": {
+          "id": "m",
+          "image": "rust",
+          "atMs": 3
+        }
+      },
+      "expected": 1073741824
+    }
+  ],
+  "fit": [
+    {
+      "name": "room enough: the build starts",
+      "input": {
+        "needBytes": 10737418240,
+        "freeBytes": 12884901888,
+        "maximumBytes": 34359738368
+      },
+      "expected": "fit"
+    },
+    {
+      "name": "the lane lacks room but an emptier or larger image holds it: move",
+      "input": {
+        "needBytes": 21474836480,
+        "freeBytes": 5368709120,
+        "maximumBytes": 34359738368
+      },
+      "expected": "move"
+    },
+    {
+      "name": "os-hub: 40 GiB learned, no 32 GiB image can hold it: refused before it starts",
+      "input": {
+        "needBytes": 42949672960,
+        "freeBytes": 13958643712,
+        "maximumBytes": 34359738368
+      },
+      "expected": "oversize"
+    },
+    {
+      "name": "exactly the usable bytes still fits an emptier image",
+      "input": {
+        "needBytes": 30601641984,
+        "freeBytes": 2147483648,
+        "maximumBytes": 34359738368
+      },
+      "expected": "move"
+    },
+    {
+      "name": "one byte beyond the usable bytes is oversize",
+      "input": {
+        "needBytes": 30601641985,
+        "freeBytes": 2147483648,
+        "maximumBytes": 34359738368
+      },
+      "expected": "oversize"
+    },
+    {
+      "name": "need equal to free is fit",
+      "input": {
+        "needBytes": 5368709120,
+        "freeBytes": 5368709120,
+        "maximumBytes": 34359738368
+      },
+      "expected": "fit"
+    }
+  ]
+}

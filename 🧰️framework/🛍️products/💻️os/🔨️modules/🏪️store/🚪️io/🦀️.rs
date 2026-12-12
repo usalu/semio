@@ -195,9 +195,9 @@ pub struct ArtifactSqliteSnapshotCodec {
 }
 
 impl ArtifactSqliteSnapshotCodec {
-    /// 🧬️ Compares the explicit schema and concrete native conversion ownership.
+    /// 🧬️ Compares the explicit schema, native type and file capabilities, never function addresses, which differ per codegen unit in optimized builds.
     pub fn identical_to(&self, other: &Self) -> bool {
-        self.schema == other.schema && self.snapshot_type == other.snapshot_type && std::ptr::fn_addr_eq(self.export, other.export) && std::ptr::fn_addr_eq(self.import, other.import)&&match(self.export_file,other.export_file){(Some(left),Some(right))=>std::ptr::fn_addr_eq(left,right),(None,None)=>true,_=>false}&&match(self.import_file,other.import_file){(Some(left),Some(right))=>std::ptr::fn_addr_eq(left,right),(None,None)=>true,_=>false}
+        self.schema == other.schema && self.snapshot_type == other.snapshot_type && self.export_file.is_some() == other.export_file.is_some() && self.import_file.is_some() == other.import_file.is_some()
     }
 }
 

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio.repo.contract-compatibility/v1",
-  "description": "What makes a checkout's contract schema incompatible with the contract an installed `repo` embeds. The contract is flattened into facts (a JSON pointer path and a leaf, set members of scalar arrays keyed by value); the installed binary keeps working when every fact it embeds is still present and every added fact belongs to an optional property it never knew. Everything else (required fields, enum and const values, types, bounds, patterns, references, argument grammar) is behavioural, so a changed, removed or added fact there is incompatible. Below the pointers of additiveRequiredUnder (documents the binary only reads, such as the host capacity policy schema) a property that is newly required also stays compatible: a tuning knob the binary does not know cannot change what it reads.",
+  "description": "What makes a checkout's contract schema incompatible with the contract an installed `repo` embeds. The contract is flattened into facts (a JSON pointer path and a leaf, set members of scalar arrays keyed by value); the installed binary keeps working when every fact it embeds is still present and every added fact belongs to an optional property it never knew. Everything else (required fields, enum and const values, types, bounds, patterns, references, argument grammar) is behavioural, so a changed, removed or added fact there is incompatible.",
   "version": 1,
   "ignoredKeywords": [
     "description",
@@ -18,8 +18,5 @@
     "enum",
     "default"
   ],
-  "additiveOptionalProperties": true,
-  "additiveRequiredUnder": [
-    "/parts/~1definitions~1Policy"
-  ]
+  "additiveOptionalProperties": true
 }

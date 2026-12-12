@@ -118,7 +118,7 @@ impl std::error::Error for ClipboardError {}
 
 /// 🗂️ Identifies the artifact document an instance opens.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
 pub struct PluginDocumentTarget {
@@ -131,7 +131,7 @@ pub struct PluginDocumentTarget {
 
 /// 🪪️ Original result identity; decimal strings preserve 64-bit values across JSON hosts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HostEffectOrigin {
     pub receiver: u32,

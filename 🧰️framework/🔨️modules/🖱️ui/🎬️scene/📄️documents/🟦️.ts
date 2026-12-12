@@ -10,6 +10,9 @@ export type Canvas2dScene = {
   readonly framing?: import("../📷️framing/🟦️.ts").Canvas2dFraming | null;
   /** ⏯️ The base64url `ToolRunTraceDelta` paged to this window — see `World3dScene.toolRunTrace`. */
   readonly toolRunTrace?: string | null;
+  readonly rasterSourcesJson?: string | null;
+  /** 🫧️ Ephemeral local layers drawn on top of `layersJson` — the OVERLAY lane `overlayLayers`; `canvas2dSceneFromLanes` folds it into `layersJson` and never leaves it on an assembled scene. */
+  readonly overlayLayersJson?: string | null;
   /** 🚚️ The spine's lane manifest — see `CANVAS2D_SCENE_LANES`. */
   readonly lanes?: readonly SceneLaneRef[];
 };

@@ -28,6 +28,7 @@ import {projectIndexedUnitSourcesV1} from "../../../📁️inventory/🟦️.ts"
 import inventoryContract from "../../../📁️inventory/🔣️.json" with {type:"json"};
 import {readCanonicalGoLayoutV1} from "../../../../../🔍️discovery/🐹️go-layout/🟦️.ts";
 import {bazelUnitsV1,nxUnitTargetsV1,UNITS_BZL_V1,unitSpecsV1,type NxUnitTargetV1} from "../../../🏗️emit/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const binary=process.env.SEMIO_UNITS_TEST_REPO,artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return realpathSync(directory);})();
@@ -296,7 +297,7 @@ test.skipIf(!binary||!artifacts)("native indexed WIT emission publishes exact Ba
   }));
   expect(readFileSync(join(out,"units.bzl"),"utf8")).toBe(UNITS_BZL_V1);
   for(const [path,text] of Object.entries(unitSpecsV1(plan,"specs")))expect(readFileSync(join(out,path),"utf8")).toBe(text);
-  const parsed=Bun.spawnSync(["python3","-c","import ast,pathlib,sys\nprint(len(ast.parse(pathlib.Path(sys.argv[1]).read_text()).body))",join(out,"BUILD.bazel")],{
+  const parsed=Bun.spawnSync([requireTestToolV1("python"),"-c","import ast,pathlib,sys\nprint(len(ast.parse(pathlib.Path(sys.argv[1]).read_text()).body))",join(out,"BUILD.bazel")],{
    cwd:root,env,stdout:"pipe",stderr:"pipe",timeout:10000,
   });
   expect(parsed.exitCode,parsed.stderr.toString()).toBe(0);

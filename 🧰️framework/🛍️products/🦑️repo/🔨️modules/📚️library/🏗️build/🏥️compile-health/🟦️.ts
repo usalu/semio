@@ -83,8 +83,12 @@ export function healthLandingsReadV1(source:Readonly<{landings:string;rollbacks?
  return [...byId.values()].sort((a,b)=>a.atMs-b.atMs||compare(a.id,b.id)).slice(-limits.limits.maximumLandings);
 }
 
-/** 🏷️ The revision of a tree: the newest landing; a tree without landings is revision `none`. */
-export const healthRevisionV1=(landings:readonly HealthLandingV1[]):HealthRevisionV1=>landings.length===0?{id:"none",atMs:0,landings:0}:{id:landings[landings.length-1]!.id,atMs:landings[landings.length-1]!.atMs,landings:landings.length};
+/** 🏷️ The revision of a tree: the newest landing, or, when a clock is given and no landing is younger than the current `revisionHours` window of the shared UTC day, that window (`tree-<UTC window start>`), so every machine agrees without coordination and the board re-verifies the live tree at least that often even when nobody lands; a tree without landings and without a clock is revision `none`. */
+export const healthRevisionV1=(landings:readonly HealthLandingV1[],nowMs?:number,limits:HealthPolicyV1=rules):HealthRevisionV1=>{
+ const newest=landings[landings.length-1],span=limits.schedule.revisionHours*3_600_000,window=nowMs===undefined?undefined:Math.floor(nowMs/span)*span;
+ if(window!==undefined&&(newest===undefined||newest.atMs<window))return {id:"tree-"+new Date(window).toISOString().replace(/[-:]/gu,"").slice(0,13),atMs:window,landings:landings.length};
+ return newest===undefined?{id:"none",atMs:0,landings:0}:{id:newest.id,atMs:newest.atMs,landings:landings.length};
+};
 
 /** 🧱️ The jobs that compile everything: per family pass (`tests`: every crate with its tests for the host; `wasm`: every crate that ships as wasm or has wasm-gated code, for the wasm target) and Cargo workspace, the crates by directory in groups of at most `groupCrates`; a job is named by family, workspace and a digest of its crates. */
 export function healthPlanV1(graph:RustGraphV1,source:(crate:string)=>string,limits:HealthPolicyV1=rules,gate:RustPolicyV1=rust):readonly HealthJobV1[]{

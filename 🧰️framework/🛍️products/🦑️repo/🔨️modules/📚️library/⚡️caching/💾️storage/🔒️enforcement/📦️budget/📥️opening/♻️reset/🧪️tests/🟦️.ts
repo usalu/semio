@@ -89,8 +89,8 @@ test("recovery reaches the Original repository root or a native cache root insid
 test("elastic regrow resumes an interrupted retirement first and never resets a journal that refuses it, agreeing with an independent Python state machine",()=>{
  expect(new Ajv({strict:true}).validate({$defs:schema.$defs,$ref:"#/$defs/RegrowPlanCases"},fixture.regrowPlans)).toBe(true);
  for(const row of fixture.regrowPlans)expect(planElasticRegrowV1(row),row.name).toBe(row.plan as ReturnType<typeof planElasticRegrowV1>);
- const verdicts=["admitted","empty","persistent-state","foreign-charge","incomplete-charge","unreadable"],table=[false,true].flatMap(record=>[false,true].flatMap(due=>verdicts.map(verdict=>({record,due,verdict,plan:planElasticRegrowV1({record,due,verdict})})))),run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(table),encoding:"utf8"});
- expect(run.status,run.stderr).toBe(0);const report=JSON.parse(run.stdout);expect(report.mismatches).toEqual([]);expect(report.violations).toEqual([]);expect(report.combinations).toBe(table.length);expect(report.states).toBe(14);
+ const verdicts=["admitted","lane-charges","empty","persistent-state","foreign-charge","incomplete-charge","unreadable"],table=[false,true].flatMap(record=>[false,true].flatMap(due=>verdicts.map(verdict=>({record,due,verdict,plan:planElasticRegrowV1({record,due,verdict})})))),run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(table),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);const report=JSON.parse(run.stdout);expect(report.mismatches).toEqual([]);expect(report.violations).toEqual([]);expect(report.combinations).toBe(table.length);expect(report.states).toBe(16);
 });
 
 test("cold directory partitions never enter mounted-image recovery of their retained lease parent",async()=>{

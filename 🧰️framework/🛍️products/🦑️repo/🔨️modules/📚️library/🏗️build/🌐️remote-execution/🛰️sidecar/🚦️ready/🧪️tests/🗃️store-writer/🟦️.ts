@@ -16,6 +16,8 @@ const scratch=():string=>mkdtempSync(join(tmpdir(),"ready-store-writer-"));
 const gate=():{opened:Promise<void>;open():void}=>{let open!:()=>void;const opened=new Promise<void>(done=>{open=done;});return{opened,open};};
 const python=withProvisionedPythonV1(process.env,import.meta.dir).SEMIO_PYTHON??"python3";
 
+function latestText(query:{values():unknown[][]}):string{const value=query.values()[0]?.[0];if(typeof value!=="string")throw Error("A stored text is required");return value;}
+
 test("only the newest pending text of a file is written, the one in flight finishes first, and the order of the texts is kept",async()=>{
  const root=scratch(),file=join(root,"a","status.json"),other=join(root,"b","memory.json"),renames:string[]=[],hold=gate();
  try{
@@ -116,7 +118,7 @@ test("an expired private write cannot hold newer readiness records behind its cl
  try{
   db.run("CREATE TABLE ready (sequence INTEGER, text TEXT)");
   db.query("INSERT INTO ready VALUES (1,?),(2,?)").run(earlier,later);
-  const expected=db.query("SELECT text FROM ready ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+  const expected=latestText(db.query("SELECT text FROM ready ORDER BY sequence DESC LIMIT 1"));
   const writer=createReadyStoreWriterV1({
    deadlineMilliseconds:60,
    write:async(path,text)=>{
@@ -148,7 +150,7 @@ test("a late store rename or refusal cannot replace a newer readiness record",as
   for(const row of latePublications){
    db.run("DELETE FROM published");
    db.query("INSERT INTO published VALUES (1,?),(2,?)").run(row.earlier,row.later);
-   const expected=db.query("SELECT text FROM published ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+   const expected=latestText(db.query("SELECT text FROM published ORDER BY sequence DESC LIMIT 1"));
    const file=join(root,row.publication+".json"),hold=gate(),began=gate(),ended=gate();
    let calls=0;
    const writer=createReadyStoreWriterV1({deadlineMilliseconds:60,rename:async(from,to)=>{
@@ -195,7 +197,7 @@ test("repeated private write timeouts keep bounded custody across deadlines and 
  try{
   db.run("CREATE TABLE edits (sequence INTEGER, text TEXT)");
   for(const [index,text] of [...blockedPreparations.blocked,...blockedPreparations.pending].entries())db.query("INSERT INTO edits VALUES (?,?)").run(index,text);
-  const expected=db.query("SELECT text FROM edits ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+  const expected=latestText(db.query("SELECT text FROM edits ORDER BY sequence DESC LIMIT 1"));
   for(const [index,text] of blockedPreparations.blocked.entries()){
    writer.write(file,text);
    await started[index]!.opened;

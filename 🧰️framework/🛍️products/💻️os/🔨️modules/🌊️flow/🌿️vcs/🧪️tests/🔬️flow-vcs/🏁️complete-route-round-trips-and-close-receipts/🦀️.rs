@@ -2,10 +2,13 @@
 
 #[test]
 fn retained_vcs_complete_route_rejects_hidden_scans_whole_apply_combined_publish_and_partial_grants() {
-    let source = read_node("🦀️.rs");
-    let start = source.find("//#region 🌊️RetainedVcs").expect("retained route start");
-    let end = source.find("//#endregion 🌊️RetainedVcs").expect("retained route end");
-    let cursor = &source[start..end];
+    let cursor = ["🧮️cursor-steps", "🪜️action-cursor-impl", "🏁️close-protocol", "📄️poll-pages-cancel-and-fault", "🎟️admission-and-slots"].map(|member| {
+        let source = read_node(&format!("{member}/🦀️.rs"));
+        let start = source.find("//#region 🌊️RetainedVcs").expect("retained route start");
+        let end = source.find("//#endregion 🌊️RetainedVcs").expect("retained route end");
+        &source[start..end]
+    }).join("\n");
+    let cursor = cursor.as_str();
     let forbidden = [
         "apply_action",
         "flow_vcs_apply_action",
@@ -51,7 +54,7 @@ fn retained_vcs_complete_route_rejects_hidden_scans_whole_apply_combined_publish
         "visibility_published",
         "redo_retired > 0",
     ] {
-        assert!(cursor.contains(required), "complete retained route lacks bounded contract: {required}");
+        assert!(cursor.contains(required) || ["🔤️vocabulary-census-and-digest", "🎛️retained-vcs-state-and-begin"].iter().any(|member| read_node(&format!("{member}/🦀️.rs")).contains(required)), "complete retained route lacks bounded contract: {required}");
     }
     assert!(cursor.matches("!grant.permits_work()").count() >= 4, "every mutating control and close must validate the complete grant");
 }
@@ -106,15 +109,14 @@ async fn a_streamed_layout_drag_produces_one_edit() {
     semio_os_kernel::os_store::install_funded_member_store_owners(&mut store,&semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer).expect("flow history owners");
     let transaction = semio_os_kernel::os_spr::TransactionRef { id: "tx-00000000000000f1".into(), tool: "s.flow@1/*#editor#drag".into() };
     for y in [10.0, 20.0, 30.0] {
-        history_identity!(|identity| store
-            .dispatch(ArtifactCommand::AppendTransaction {
-                mutations: vec![FlowMutation::ChangeLayout(ChangeLayout { entries: vec![FlowLayoutEntry { id: "slider".into(), layout: Some(WidgetLayout { x: 0.0, y }) }] })],
-                transaction: transaction.clone(),
-            }, &mut identity)
-            .await)
-            .expect("drag tick");
+        semio_os_store_test_support::dispatch_test_command(&mut store, ArtifactCommand::AppendTransaction {
+            mutations: vec![FlowMutation::ChangeLayout(ChangeLayout { entries: vec![FlowLayoutEntry { id: "slider".into(), layout: Some(WidgetLayout { x: 0.0, y }) }] })],
+            transaction: transaction.clone(),
+        })
+        .await
+        .expect("drag tick");
     }
-    history_identity!(|identity| store.dispatch(ArtifactCommand::CommitTransaction { transaction_id: transaction.id }, &mut identity).await).expect("drag commit");
+    semio_os_store_test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitTransaction { transaction_id: transaction.id }).await.expect("drag commit");
     assert_eq!(store.envelope().vcs.edits.len(), 1, "a streamed drag must produce exactly one edit");
     let snapshot = store.snapshot().expect("projection");
     assert_eq!(snapshot.layout.get("slider"), Some(&WidgetLayout { x: 0.0, y: 30.0 }));
@@ -199,7 +201,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
     let mut store = ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, semio_os_kernel::os_spr::ActorId(semio_os_kernel::os_spr::LOCAL_ACTOR_ID.into())).await.expect("valid artifact store fixture");
     semio_os_kernel::os_store::install_funded_member_store_owners(&mut store,&semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer).expect("flow history owners");
     let operation = FlowMutation::AddWidget(AddWidget { index: 0, widget: sample_widget("w1") });
-    history_identity!(|identity| store.dispatch(ArtifactCommand::Apply { mutations: vec![operation], transaction: None }, &mut identity).await).expect("apply");
+    semio_os_store_test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![operation], transaction: None }).await.expect("apply");
     let envelope = store.envelope();
     let edit: &Edit<FlowMutation> = envelope.vcs.edits.last().expect("dispatch must have recorded an edit");
     semio_os_store_test_support::assert_command_envelope_round_trip::<FlowHostSnapshot, FlowMutation>(edit, &ArtifactId(envelope.id.clone()), &SchemaId(envelope.schema.clone()));
@@ -209,7 +211,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
 /// 📜️ The handcrafted default Flow DSL preserves typed slider content, both synapses, and canonical pack parity.
 #[test]
 fn default_flow_example_dsl_round_trips() {
-    let text = read_node("../📚️examples/🗣️.dsl.semio");
+    let text = read_node("../🗿️artifacts/🌊️flow/📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio");
     let host_snapshot = <FlowHostSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).expect("🌊️default.flow must parse");
     semio_os_store_test_support::assert_dsl_round_trip(&host_snapshot);
     semio_os_store_test_support::assert_dsl_pack_equivalence(&host_snapshot);
@@ -234,7 +236,7 @@ fn original_vcs_close_preserves_source_and_full_physical_receipt(){
   while !vcs.terminal_is_empty(){
    turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let copy=copy.as_u64().unwrap()as usize;
    let (demands,heap)=observe(||vcs.next_close_retired_demands(copy).unwrap());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-   let grant=FlowVcsGrant{retained:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:demands.capacity_bytes,maximum_release_bytes:demands.release_bytes,maximum_depth:demands.depth},..retained_grant()};
+   let grant=FlowVcsGrant{retained:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.max(demands.copy_bytes),maximum_capacity_bytes:demands.capacity_bytes,maximum_release_bytes:demands.release_bytes,maximum_depth:demands.depth},..retained_grant()};
    let(step,heap)=observe(||vcs.close_retired_step(FlowVcsGrant{retained:RetainedCloneGrant{maximum_items:0,..grant.retained},..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
    if demands.capacity_bytes>0{let(step,heap)=observe(||vcs.close_retired_step(FlowVcsGrant{retained:RetainedCloneGrant{maximum_capacity_bytes:demands.capacity_bytes-1,..grant.retained},..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}
    if demands.release_bytes>0{let(step,heap)=observe(||vcs.close_retired_step(FlowVcsGrant{retained:RetainedCloneGrant{maximum_release_bytes:demands.release_bytes-1,..grant.retained},..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}

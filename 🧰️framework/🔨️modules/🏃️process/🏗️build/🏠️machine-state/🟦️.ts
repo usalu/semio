@@ -1,7 +1,7 @@
-import {spawn,spawnSync} from "node:child_process";
+import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
-import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
-import {homedir,tmpdir} from "node:os";
+import {lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {homedir} from "node:os";
 import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -15,13 +15,6 @@ export function machineStateDirectoryV1(environment:Readonly<Record<string,strin
  return named!==undefined&&named!==""&&isAbsolute(named)&&named.length<=P.maximumDirectoryCharacters?normalize(named):undefined;
 }
 
-/** 🪪️ The machine state of a service identity: the declared directory, `undefined` when none is declared or when the declaration names the checkout's own `.cache` (the state then lives exactly where an absent declaration puts it), so one state is never spelled two ways into two graph services that each wait for the other's start. @see ./🧬️schema/🔣️.json */
-export function machineStateIdentityV1(root:string,environment:Readonly<Record<string,string|undefined>>=process.env):string|undefined{
- const declared=machineStateDirectoryV1(environment);
- if(declared===undefined)return undefined;
- const own=join(root,".cache"),physical=(path:string):string=>{try{return realpathSync(path);}catch{const parent=dirname(path);return parent===path?path:join(physical(parent),basename(path));}};
- return physical(declared)===physical(own)?undefined:declared;
-}
 /** 🏛️ The root a machine-wide store lives under: inside a snapshot lane (a link farm whose stores are symbolic links) the live root it was cut from (`shared.liveRootEnvironment`, absolute and canonical) for a path below one of the `shared.prefixes` (the lease store), else `root` itself, so every nested command shares the one machine-wide store and the symbolic-link refusal of the stores never has to relax. @see ./🧬️schema/🔣️.json */
 export function machineSharedRootV1(root:string,segments:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):string{
  const live=environment[P.shared.liveRootEnvironment],path=join(".",...segments).split(sep).join("/");
@@ -35,46 +28,16 @@ export function machinePathV1(root:string,...segments:string[]):string{
  return path;
 }
 
-/** 🔌️ What the on-demand opener asks of the host, injectable for a test: whether the mount point is a mounted volume (its own device) and the attach of one partition of a checkout, which answers whether the opener ended without a failure. */
-export type MachineImagePortsV1=Readonly<{mounted(mount:string,directory:string):boolean;writable?(mount:string):boolean;attach(root:string,partition:string):boolean}>;
-const repairedV1=new Set<string>();
-const systemMachineImagePortsV1:MachineImagePortsV1={
- mounted:(mount,directory)=>{try{const row=lstatSync(mount);return row.isDirectory()&&row.dev!==lstatSync(directory).dev;}catch{return false;}},
-
- writable:mount=>{try{accessSync(mount,constants.W_OK);return true;}catch(error){return (error as NodeJS.ErrnoException).code!=="EROFS";}},
- attach:(root,partition)=>{
-  const file=join(root,...P.opener.file);
-  if(!existsSync(file))return false;
-  return spawnSync(process.execPath,[file,root,partition],{cwd:tmpdir(),stdio:["ignore",2,2],timeout:P.opener.timeoutMilliseconds,killSignal:"SIGKILL"}).status===0;
- }
-};
-
-/** 🚧️ Opens a path below the mount point of a cache image (`.cache/b/<partition>/m/<more>`): while the image is not mounted there (the partition directory holds its `fixed.dmg` but the mount point is missing or on the device of its parent, as after a reboot) the one opener of the fixed images attaches that partition first, with its own checks (the image is the recorded one, the mount directory is empty), and says so in both languages on the error stream; a write would otherwise land on the host volume under a bare mount point and be hidden by the next mount. Only a checkout whose state is not moved attaches (the opener finds the images below `<root>/.cache`). The mount point itself, partitions without an image and every other path pass. When the image is still not mounted after that, the refusal carries the code `image-not-mounted` and a bilingual message.
- * @see ../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts
- * @see ../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs */
-export function requireMachineImageMountedBelowV1(path:string,segments:readonly string[],ports:MachineImagePortsV1=systemMachineImagePortsV1):void{
+/** 🚧️ Refuses a path below the mount point of a cache image (`.cache/b/<partition>/m/<more>`) while the image is not mounted there: the partition directory holds its `fixed.dmg` but the mount point is missing or on the device of its parent, so a write would land on the host volume under a bare mount point and be hidden by the next mount. The mount point itself, partitions without an image and every other path pass. The refusal carries the code `image-not-mounted` and a bilingual message.
+ * @see ../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts */
+export function requireMachineImageMountedBelowV1(path:string,segments:readonly string[]):void{
  const parts=join(".",...segments).split(sep);
  if(parts[0]!==".cache"||parts[1]!=="b"||parts[3]!=="m"||parts.length<=4)return;
  let mount=path;for(let index=4;index<parts.length;index++)mount=dirname(mount);
  const directory=dirname(mount);
  try{lstatSync(join(directory,"fixed.dmg"));}catch{return;}
- const cache=dirname(dirname(directory)),own=basename(cache)===".cache"&&basename(dirname(directory))==="b";
- if(ports.mounted(mount,directory)){
-  if(own&&ports.writable?.(mount)===false&&!repairedV1.has(mount)){
-   repairedV1.add(mount);
-   const partition=basename(directory),texts=schema.definitions.Texts.const;
-   for(const language of ["en","de"] as const)process.stderr.write(texts[language].readOnly.replace("{partition}",partition).replace("{mount}",mount)+(language==="en"?" / ":"\n"));
-   ports.attach(dirname(cache),partition);
-  }
-  return;
- }
- if(own){
-  const partition=basename(directory),texts=schema.definitions.Texts.const;
-  for(const language of ["en","de"] as const)process.stderr.write(texts[language].attaching.replace("{partition}",partition).replace("{mount}",mount)+(language==="en"?" / ":"\n"));
-  ports.attach(dirname(cache),partition);
-  if(ports.mounted(mount,directory))return;
- }
- throw Object.assign(new Error(`Refusing to write below ${mount}: the image is not mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ist dort nicht eingehängt`),{code:"image-not-mounted",mountPoint:mount});
+ let mounted=false;try{const row=lstatSync(mount);mounted=row.isDirectory()&&row.dev!==lstatSync(directory).dev;}catch{mounted=false;}
+ if(!mounted)throw Object.assign(new Error(`Refusing to write below ${mount}: the image is not mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ist dort nicht eingehängt`),{code:"image-not-mounted",mountPoint:mount});
 }
 
 function machineResolvedPathV1(root:string,segments:string[]):string{
@@ -112,24 +75,6 @@ export function machineStateDefaultDirectoryV1(root:string,platform:string=proce
  return machineStateProtectedV1(canonical,platform,home)?join(home,Q.stateFolder,createHash("sha256").update(canonical).digest("hex").slice(0,Q.identityCharacters)):undefined;
 }
 
-/** 🎚️ The authored placement selection. @see ./🧬️schema/🔣️.json */
-export const MACHINE_STATE_PLACEMENT_V1=schema.definitions.Placement.const;
-export type MachineStatePlacementV1="auto"|"checkout"|"library";
-
-/** 🎚️ Which placement is selected: the environment value when it is one of the values, else the policy value when it is, else `auto`. Pure. */
-export function machineStatePlacementV1(environment:Readonly<Record<string,string|undefined>>=process.env,policy?:string):MachineStatePlacementV1{
- const W=MACHINE_STATE_PLACEMENT_V1,known=(value:string|undefined):value is MachineStatePlacementV1=>value!==undefined&&(W.values as readonly string[]).includes(value);
- const named=environment[W.environment];
- return known(named)?named:known(policy)?policy:W.default as MachineStatePlacementV1;
-}
-
-/** 📚️ The state directory below the user cache of the operating system (`library` placement): `<cache home>/semio/state/<hash of the canonical checkout>`, the cache home being `~/Library/Caches` on macOS, `$XDG_CACHE_HOME` (else `~/.cache`) on Linux and `%LOCALAPPDATA%` (else `~/AppData/Local`) on Windows. Pure and deterministic. */
-export function machineStateLibraryDirectoryV1(root:string,platform:string=process.platform,home:string=homedir(),environment:Readonly<Record<string,string|undefined>>=process.env):string{
- const W=MACHINE_STATE_PLACEMENT_V1.library,row=(W as Record<string,{folder:readonly string[];environment?:string;environmentFolder?:readonly string[]}>)[platform]??W.linux,named=row.environment===undefined?undefined:environment[row.environment];
- const base=named!==undefined&&named!==""&&isAbsolute(named)?join(named,...row.environmentFolder!):join(home,...row.folder);
- return join(base,createHash("sha256").update(normalize(root)).digest("hex").slice(0,Q.identityCharacters));
-}
-
 /** 🧱️ Whether the checkout already holds provisioned state of its own (the directory `Protection.provisioned` below the root, `<checkout>/.cache/b`): such a machine keeps it, since nothing moves images, stores and leases and a second copy would not fit. @see ./🧬️schema/🔣️.json */
 export function machineStateProvisionedV1(root:string):boolean{
  try{const row=lstatSync(join(root,...Q.provisioned));return row.isDirectory()&&!row.isSymbolicLink();}catch{return false;}
@@ -155,7 +100,7 @@ export function machineStateProbeProgramV1(state:string,platform:string=process.
 export type MachineStateProbeV1=Readonly<{ok:true}|{ok:false;reason:"hung"|"failed";message:string}>;
 
 /** 🗨️ One probe text of the protocol in `language` (both languages, English first, when unspecified) with its `{name}` placeholders filled. */
-export function machineStateProbeTextV1(key:"hung"|"failed"|"switched"|"tooLong",values:Readonly<Record<string,string>>,language?:"en"|"de"|"both"):string{
+export function machineStateProbeTextV1(key:"hung"|"failed"|"switched",values:Readonly<Record<string,string>>,language?:"en"|"de"|"both"):string{
  const texts=schema.definitions.ProbeTexts.const;
  return (language==="en"?["en"]:language==="de"?["de"]:["en","de"] as const).map(lang=>texts[lang as "en"|"de"][key].replace(/\{(\w+)\}/gu,(_,name:string)=>values[name]??"")).join("\n");
 }
@@ -210,18 +155,11 @@ export function machineStateMarkerReadV1(path:string,now:number=Date.now()):"non
 
 /** 🚦️ Resolves, once per launch, where this machine keeps its state and declares it in `environment` for this and every child process: see `machineStateChooseV1`. On `hung` it neither moves nor detaches anything of the checkout's state; it declares the default directory, remembers that in the marker so the next launches skip the probe, and re-probes once the marker is a day old. Returns the notice to show (both languages) or the failure of a broken program; never throws.
  * @see https://developer.apple.com/documentation/bundleresources/protecting-the-user-s-privacy */
-export async function machineStateResolveV1(root:string,options:Readonly<{environment?:Record<string,string|undefined>;platform?:string;home?:string;now?:number;language?:"en"|"de"|"both";probe?:typeof machineStateExecProbeV1;placement?:string}>={}):Promise<Readonly<{directory:string|undefined;notice?:string;failure?:string}>>{
+export async function machineStateResolveV1(root:string,options:Readonly<{environment?:Record<string,string|undefined>;platform?:string;home?:string;now?:number;language?:"en"|"de"|"both";probe?:typeof machineStateExecProbeV1}>={}):Promise<Readonly<{directory:string|undefined;notice?:string;failure?:string}>>{
  const environment=options.environment??process.env,platform=options.platform??process.platform,home=options.home??homedir(),now=options.now??Date.now(),language=options.language??"both";
  let canonical=root;try{canonical=realpathSync(root);}catch{canonical=root;}
  const declared=machineStateDirectoryV1(environment);
  if(declared!==undefined)return {directory:declared};
- const placement=machineStatePlacementV1(environment,options.placement);
- if(placement==="checkout")return {directory:undefined};
- if(placement==="library"){
-  const library=machineStateLibraryDirectoryV1(canonical,platform,home,environment);
-  if(library.length>P.maximumDirectoryCharacters)return {directory:undefined,notice:machineStateProbeTextV1("tooLong",{directory:library,limit:String(P.maximumDirectoryCharacters)},language)};
-  environment[P.environment]=library;return {directory:library};
- }
  const chosen=machineStateDefaultDirectoryV1(canonical,platform,home),marker=machineStateMarkerPathV1(canonical,platform,home),provisioned=machineStateProvisionedV1(canonical),known=marker===undefined?"none":machineStateMarkerReadV1(marker,now);
  const facts={declared:false,protected:chosen!==undefined,provisioned,marker:known,probe:"unprobed"} as {-readonly [K in keyof MachineStateFactsV1]:MachineStateFactsV1[K]};
  let plan=machineStateChooseV1(facts),failure:string|undefined;

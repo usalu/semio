@@ -7,22 +7,67 @@ import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
 import type {TestFileEnvironmentV1} from "../🧭️runner/🟦️.ts";
 import {cachedTestFileVitestLoadV1} from "./🧠️selection-cache/🟦️.ts";
-import {exactTestFileVitestOwnerV1,testFileVitestDeclarationsV1,testFileVitestReasonV1,type TestFileVitestOwnerV1,type VitestDeclarationCacheV1} from "./📍️declarations/🟦️.ts";
-
-/** 📍️ The declaration scan lives in the declarations module so build snapshots may depend on it alone; the Vitest module exports it as well for every importer of either.
- * @see ./📍️declarations/🟦️.ts */
-export {exactTestFileVitestOwnerV1,testFileVitestDeclarationsV1,testFileVitestReasonV1,type TestFileVitestOwnerV1,type VitestDeclarationCacheV1};
-
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧪️ The Vitest configuration that owns a file: the project directory (checkout-relative) and the declared config module below it (project-relative) and the environment the config runs its files in.
  * @see ../🧬️schema/🔣️.json */
+export type TestFileVitestOwnerV1=Readonly<{root:string;config:string;environment:TestFileEnvironmentV1}>;
 /** 📥️ Checkout-relative search directory, regular and in-source include patterns, exclusions, and the environment selected by the Vitest configuration. */
 export type TestFileVitestSelectionV1=Readonly<{root:string;include:readonly string[];includeSource?:readonly string[];exclude:readonly string[];environment:TestFileEnvironmentV1}>;
 /** 🎛️ How a declared config is read; tests replace it. */
 export type TestFileVitestLoadV1=(checkout:string,project:string,config:string)=>Promise<TestFileVitestSelectionV1>;
 
-const posix=(path:string)=>path.split(sep).join("/");
+const placeholder="{projectRoot}/",posix=(path:string)=>path.split(sep).join("/");
+
+type ExactSelectionV1=Readonly<{environment:TestFileEnvironmentV1;files:ReadonlySet<string>}>;
+type DeclarationV1=Readonly<{project:string;configs:readonly string[];exact?:ReadonlyMap<string,ExactSelectionV1>}>;
+/** 🗂️ Project declarations observed during one selection. */
+export type VitestDeclarationCacheV1=Map<string,DeclarationV1|null>;
+
+/** 📍️ Lists the projects that declare Vitest configs and may own a file, nearest first: at each directory from the file upward the project sitting there and the project at each declared location below it (a module whose TypeScript package holds the config of the tests beside the module tree), each with its declared configs (project-relative). A project that declares none is not listed.
+ * @see ../../../🧬️schema/📋️project/🔣️.json */
+export function testFileVitestDeclarationsV1(root:string,file:string,rules:Pick<TestFilePolicyV1,"vitest">,cache:VitestDeclarationCacheV1=new Map(),foreign:boolean=true):readonly DeclarationV1[]{
+ const found:DeclarationV1[]=[],visited=new Set<string>();
+ const declare=(project:string)=>{
+  if(visited.has(project))return;
+  visited.add(project);
+  if(cache.has(project)){const cached=cache.get(project);if(cached)found.push(cached);return;}
+  const path=resolve(root,project,rules.vitest.projectFile);
+  if(!existsSync(path)){cache.set(project,null);return;}
+  let declared:unknown;
+  try{declared=(JSON.parse(readFileSync(path,"utf8")) as {metadata?:{semio?:Record<string,unknown>}}).metadata?.semio?.[rules.vitest.declaration];}catch(error){throw refuseTestFileV1("invalid","vitest.project-invalid",{project:posix(relative(root,path)),reason:testFileVitestReasonV1(error)});}
+  if(!Array.isArray(declared)||!declared.length){cache.set(project,null);return;}
+  const configs:string[]=[],exact=new Map<string,ExactSelectionV1>();
+  for(const entry of declared){
+   const raw=typeof entry==="string"?entry:entry?.config;
+   const config=typeof raw==="string"?raw.replace(placeholder,""):undefined;
+   if(typeof config!=="string"||!config||configs.includes(config))throw refuseTestFileV1("invalid","vitest.project-invalid",{project:posix(relative(root,path)),reason:"vitestConfigs"});
+   configs.push(config);
+   if(typeof entry==="string")continue;
+   if(!["node","jsdom","happy-dom"].includes(entry.environment)||!Array.isArray(entry.files)||!entry.files.length||!entry.files.every((file:unknown)=>typeof file==="string"&&file.length>0&&!unix.isAbsolute(file)&&!/[?*{}\[\]\\]/u.test(file)))throw refuseTestFileV1("invalid","vitest.project-invalid",{project:posix(relative(root,path)),reason:"vitestConfigs"});
+   exact.set(config,{environment:entry.environment==="node"?"node":"dom",files:new Set(entry.files.map((file:string)=>unix.normalize(unix.join(project,file))))});
+  }
+  const declaration={project,configs:Object.freeze(configs),...(exact.size?{exact}:{})};
+  cache.set(project,declaration);found.push(declaration);
+ };
+ for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
+  for(const location of rules.vitest.projectLocations)declare(unix.normalize(unix.join(directory,location)));
+  if(directory==="."||directory==="/")break;
+ }
+ if(foreign)for(const project of (rules.vitest as {foreignProjects?:readonly string[]}).foreignProjects??[])declare(unix.normalize(project));
+ return Object.freeze(found);
+}
+
+/** 🧪️ Finds ownership proved by explicit file declarations before an executable config needs evaluation. */
+export function exactTestFileVitestOwnerV1(root:string,file:string,rules:Pick<TestFilePolicyV1,"vitest">,cache:VitestDeclarationCacheV1):TestFileVitestOwnerV1|undefined{
+ for(const declaration of testFileVitestDeclarationsV1(root,file,rules,cache))for(const config of declaration.configs){
+  const exact=declaration.exact?.get(config);
+  if(!exact)return undefined;
+  if(!existsSync(resolve(root,declaration.project,config)))throw refuseTestFileV1("invalid","vitest.config-missing",{project:declaration.project,config});
+  if(exact.files.has(file))return {root:declaration.project,config,environment:exact.environment};
+ }
+ return undefined;
+}
 
 /** 🧩️ Maps optional literal extension groups in Vitest globs to portable brace alternatives. */
 function selectionGlob(pattern:string):string{
@@ -44,7 +89,7 @@ const evaluateSelection:TestFileVitestLoadV1=async(checkout,project,config)=>{
  process.env.SEMIO_VITEST_POLICY=JSON.stringify(repositoryVitestPolicyV1(directory));process.env.SEMIO_TEST_LEVEL??="long";
  try{
   const child=spawnSync(process.execPath,[fileURLToPath(new URL("./📜️load/🟦️.ts",import.meta.url)),path,directory],{cwd:directory,env:process.env,encoding:"utf8",maxBuffer:67108864});
-  if(child.status!==0)throw Error((lines=>lines.find(line=>/^error:/u.test(line.trim()))??lines.find(line=>line.trim()!==""))(child.stderr.split("\n"))??"exit "+String(child.status),{cause:child.error});
+  if(child.status!==0)throw Error(child.stderr.split("\n").find(line=>line.trim()!=="")??"exit "+String(child.status),{cause:child.error});
   const loaded=JSON.parse(child.stdout.trim().split("\n").at(-1)??"null") as object|null;
   if(loaded===null)throw refuseBuildV1("invalid","test-file.vitest-configuration-was-not-loaded");
   const resolved=loaded as {root?:string;test?:{root?:string;dir?:string;include?:readonly string[];includeSource?:readonly string[];exclude?:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
@@ -79,10 +124,7 @@ export async function readTestFileVitestOwnersV1(root:string,files:readonly stri
  for(const file of files){
   if(!sources.some(extension=>file.endsWith(extension)))continue;
   let source:string|undefined;
-  const unloadable:unknown[]=[];
-  const searchForeign=!testFileBunSourceV1(source??=readFileSync(resolve(root,file),"utf8"),rules),near=new Set(testFileVitestDeclarationsV1(root,file,rules,declarations,false).map(declaration=>declaration.project));
-  search:for(const declaration of testFileVitestDeclarationsV1(root,file,rules,declarations,searchForeign))for(const config of declaration.configs){
-   const foreign=!near.has(declaration.project);
+  search:for(const declaration of testFileVitestDeclarationsV1(root,file,rules,declarations,!testFileBunSourceV1(source??=readFileSync(resolve(root,file),"utf8"),rules)))for(const config of declaration.configs){
    if(!existsSync(resolve(root,declaration.project,config)))throw refuseTestFileV1("invalid","vitest.config-missing",{project:declaration.project,config});
    const exact=declaration.exact?.get(config);
    if(exact){
@@ -91,11 +133,18 @@ export async function readTestFileVitestOwnersV1(root:string,files:readonly stri
    }
    const key=declaration.project+"\0"+config;
    if(!selections.has(key))selections.set(key,load(root,declaration.project,config).catch((error:unknown)=>{throw refuseTestFileV1("invalid","vitest.config-invalid",{project:declaration.project,config,reason:testFileVitestReasonV1(error)});}));
-   const selection=await selections.get(key)!.catch((error:unknown)=>{if(foreign){unloadable.push(error);return undefined;}throw error;});
-   if(selection===undefined)continue;
-   if(testFileVitestSelectsV1(selection,file,()=>source??=readFileSync(resolve(root,file),"utf8"))){owners.set(file,Object.freeze({root:declaration.project,config,environment:selection.environment}));break search;}
+   const selection=await selections.get(key)!;if(testFileVitestSelectsV1(selection,file,()=>source??=readFileSync(resolve(root,file),"utf8"))){owners.set(file,Object.freeze({root:declaration.project,config,environment:selection.environment}));break search;}
   }
-  if(!owners.has(file)&&unloadable.length)throw refuseTestFileV1("invalid","vitest.config-invalid",{project:file,config:"foreignProjects",reason:unloadable.map(testFileVitestReasonV1).join(" | ")});
  }
  return owners;
+}
+
+/** 🔎️ The first line of a refusal and of each cause beneath it (`a <- b`), so a loader that wraps the real fault still names it. */
+export function testFileVitestReasonV1(error:unknown):string{
+ const lines:string[]=[];
+ for(let current=error,depth=0;current!==undefined&&current!==null&&depth<4;depth++){
+  lines.push(String(current instanceof Error?current.message:current).split("\n",1)[0]!);
+  current=current instanceof Error?current.cause:undefined;
+ }
+ return lines.join(" <- ").slice(0,600);
 }

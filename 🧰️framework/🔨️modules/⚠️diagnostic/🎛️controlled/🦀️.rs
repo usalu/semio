@@ -77,7 +77,8 @@ pub(super) fn retire<T: semio_framework_value::retirement::RetireOwned>(value: T
     use semio_framework_value::native_encoding::OriginalWorkAuthority;
     let mut cursor = semio_framework_value::retirement::controlled::ControlledRetirement::new(value).unwrap_or_else(|_| panic!("diagnostic owner requires controlled retirement"));
     while !cursor.terminal_is_empty() {
-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65536, maximum_capacity_bytes: cursor.next_capacity_byte_demand(65536).expect("diagnostic retirement capacity"), maximum_release_bytes: cursor.next_release_byte_demand().expect("diagnostic retirement release"), maximum_depth: cursor.next_depth_demand().expect("diagnostic retirement depth") };
+        let demand = cursor.next_demand(65536).expect("diagnostic retirement demand");
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65536, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
         let maximum = cursor.next_computational_work(0).expect("diagnostic retirement work quote");
         let mut authority = OriginalWorkAuthority::new(StandaloneWork);
         let mut actual = None;

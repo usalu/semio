@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "observed",
+          "uncertain",
+          "sidecar",
+          "expectUncertain",
+          "expectSidecar"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "observed": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "uncertain": {
+            "type": "boolean"
+          },
+          "sidecar": {
+            "type": "boolean"
+          },
+          "expectUncertain": {
+            "type": "boolean"
+          },
+          "expectSidecar": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

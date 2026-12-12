@@ -1,0 +1,46 @@
+[
+  {
+    "name": "stable",
+    "presentBefore": true,
+    "presentAfter": true,
+    "stable": true,
+    "allowed": true,
+    "mountStable": true
+  },
+  {
+    "name": "missing before pin",
+    "presentBefore": false,
+    "presentAfter": true,
+    "stable": true,
+    "allowed": false,
+    "error": "queued object has no host CAS custody",
+    "mountStable": true
+  },
+  {
+    "name": "replaced queue generation",
+    "presentBefore": true,
+    "presentAfter": true,
+    "stable": false,
+    "allowed": false,
+    "error": "spool membership changed before handoff",
+    "mountStable": true
+  },
+  {
+    "name": "lost object after pin",
+    "presentBefore": true,
+    "presentAfter": false,
+    "stable": true,
+    "allowed": false,
+    "error": "queued object has no host CAS custody",
+    "mountStable": true
+  },
+  {
+    "name": "mount replacement after pin",
+    "presentBefore": true,
+    "presentAfter": true,
+    "stable": true,
+    "mountStable": false,
+    "allowed": false,
+    "error": "Mounted image changed"
+  }
+]

@@ -1,0 +1,68 @@
+
+/// 🧱️ The geometry of a wall body supplied by its inference owner.
+pub enum WallBody<'a> {
+    Inferred(&'a WallLayout),
+    Plan { shape: &'a WallShape, base_z: f64, height: f64 },
+}
+
+/// 🏗️ Emits only the body and axis of one wall, leaving its product and relationships to the caller.
+pub fn wall_body(ifc: &mut Ifc, wall: &Wall, storey: StoreyRef, body: WallBody<'_>) -> Result<(u64, u64, &'static str, u64, bool), &'static str> {
+    let (thickness, length, left, right, base_z, height, standard, layout, ring) = match body {
+        WallBody::Inferred(layout) => {
+            let (standard, _) = wall_form(wall, layout);
+            (layout.thickness, layout.length, layout.offset_left, layout.offset_right, layout.base_z, layout.height, standard, Some(layout), None)
+        }
+        WallBody::Plan { shape, base_z, height } => {
+            if wall.base_slab.is_some() || matches!(wall.top, TopConstraint::Roof { .. } | TopConstraint::Slab { .. } | TopConstraint::Ceiling { .. }) {
+                return Err("its attached body requires the inferred envelope");
+            }
+            let standard = matches!(wall.axis, Axis::Line { .. }) && !shape.has_joins;
+            if !standard && shape.plan.is_none() {
+                return Err("its footprint collapses");
+            }
+            let ring = shape.plan.as_ref().map(|plan| plan.outline.iter().map(|(point, bulge)| ([point.x, point.y], *bulge)).collect::<Vec<_>>());
+            (shape.thickness, shape.length, shape.offset_left, shape.offset_right, base_z, height, standard, None, ring)
+        }
+    };
+    if thickness <= 0.0 || height <= 0.0 || length <= 0.0 {
+        return Err("it has no thickness, height or length");
+    }
+    let segment = segment_of(&wall.axis);
+    let z = base_z - storey.elevation;
+    let tessellated = layout.is_some_and(|layout| !layout.top_profile.is_empty() || !layout.base_profile.is_empty());
+    let axis_curve = |ifc: &mut Ifc, axis: &Axis| {
+        let (start, end, bulge) = match axis {
+            Axis::Line { start, end } => (start, end, 0.0),
+            Axis::Arc { start, end, bulge } => (start, end, *bulge),
+        };
+        ifc.edge_curve([start.x, start.y], [end.x, end.y], bulge)
+    };
+    let (placement, item, kind, curve) = match (&wall.axis, standard, tessellated) {
+        (Axis::Line { start, end }, true, _) => {
+            let angle = (end.y - start.y).atan2(end.x - start.x);
+            let axis = ifc.axis3([start.x, start.y, z], None, Some([angle.cos(), angle.sin(), 0.0]));
+            let placement = ifc.place(Some(storey.placement), axis);
+            let profile = ifc.rectangle([length / 2.0, (left - right) / 2.0], length, thickness);
+            let solid = ifc.extrusion(profile, ifc.origin, [0.0, 0.0, 1.0], height);
+            let (from, to) = (ifc.point2([0.0, 0.0]), ifc.point2([length, 0.0]));
+            (placement, solid, "SweptSolid", ifc.add("IFCPOLYLINE", vec![refs(&[from, to])]))
+        }
+        (axis, _, true) => {
+            let layout = layout.ok_or("its attached body requires the inferred envelope")?;
+            let item = mesh_item(ifc, &envelope(wall, layout, storey.elevation)).ok_or("its attached body is empty")?;
+            let origin = ifc.axis3([0.0, 0.0, 0.0], None, None);
+            let placement = ifc.place(Some(storey.placement), origin);
+            (placement, item, body_kind(ifc), axis_curve(ifc, axis))
+        }
+        (axis, _, false) => {
+            let ring = match layout { Some(layout) => footprint(layout, &segment), None => ring }.ok_or("its footprint collapses")?;
+            let outline = ifc.loop_curve(&ring);
+            let profile = ifc.curve_profile(outline, &[]);
+            let origin = ifc.axis3([0.0, 0.0, z], None, None);
+            let placement = ifc.place(Some(storey.placement), origin);
+            let solid = ifc.extrusion(profile, ifc.origin, [0.0, 0.0, 1.0], height);
+            (placement, solid, "SweptSolid", axis_curve(ifc, axis))
+        }
+    };
+    Ok((placement, item, kind, curve, standard))
+}

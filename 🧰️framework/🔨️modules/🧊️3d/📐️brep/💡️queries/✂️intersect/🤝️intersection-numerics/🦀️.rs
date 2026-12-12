@@ -475,7 +475,5 @@ pub(super) fn curve_to_bezier_segments(curve: &Curve3, domain: (f64, f64)) -> Re
 // #endregion 🔖️Bezier
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 // #endregion 🔖️Tests

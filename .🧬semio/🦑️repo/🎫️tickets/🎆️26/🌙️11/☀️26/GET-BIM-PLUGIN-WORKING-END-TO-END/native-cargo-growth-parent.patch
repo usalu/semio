@@ -1,0 +1,50 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🦀️.rs
+@@ -133,7 +133,13 @@
+     /// 🏃 Runs one configured child with the current grant and propagates the owner's stop reason.
+-    pub fn run_configured(&self, mut command: Command, configure: impl FnOnce(&mut Command,u64)->io::Result<()>) -> Result<i32,ScopeError> {
++    pub fn run_configured(&self, command: Command, configure: impl FnOnce(&mut Command,u64)->io::Result<()>) -> Result<i32,ScopeError> {
++        self.run_configured_with_start(command,configure,&||Ok(()))
++    }
++
++    /// 📣 Configures a child under verified custody and announces its imminent launch.
++    pub fn run_configured_with_start(&self, mut command: Command, configure: impl FnOnce(&mut Command,u64)->io::Result<()>, start:&dyn Fn()->io::Result<()>) -> Result<i32,ScopeError> {
+         let jobs = self.prepare(&mut command)?;
+         configure(&mut command,jobs).map_err(|error| ScopeError::Child(Error::Process(error)))?;
+         self.checked()?;
++        start().map_err(|error| ScopeError::Child(Error::Process(error)))?;
+         run_admitted(command,&||self.stop()).map(status).map_err(|error| ScopeError::Child(Error::Process(error)))
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+@@ -495,14 +495,22 @@
+     let scheduled=matches!(&launch,Launch::Scheduled{..});
+     if let Some(message)=granted.admission_message(&prepared.request.operation,language){eprintln!("{message}");}
+     let command=match launch{
+-        Launch::Cargo{mut command,arguments,base,lineage}=>{
+-            if let Err(error)=arguments.configure(&mut command,granted.plan.jobs,granted.compiler_megabytes()) {
+-                if !granted.receipt.retire(&monitor).map_err(|reason|reason.to_string())? {
+-                    return Err(format!("{error}; Cargo capacity ownership changed during retirement"));
+-                }
+-                return Err(error.to_string());
+-            }
++        Launch::Cargo{command,arguments,base,lineage}=>{
++            let memory=granted.compiler_megabytes();
+             granted.cargo_history(lineage,&base);
+-            command
++            let mut child_result=None;
++            let (code,learned)=profile::phase("capacity.native.child",None,||granted.run_scope_learning(directory,gate,&monitor,&admission::observe_holder,&pressure,&stop,|scope|{
++                let result=scope.run_configured_with_start(command,|command,jobs|arguments.configure(command,jobs,memory),started);
++                let status=match &result {Ok(code)=>*code,Err(error)=>error.stopped_status().unwrap_or(2)};
++                child_result=Some(result);
++                status
++            })).map_err(|error|format!("{error:?}"))?;
++            if learned {profile::mark("capacity.native.estimate-recorded",Some("run"));}
++            if code!=0{return Ok(code);}
++            return match child_result {
++                Some(Ok(code))=>Ok(code),
++                Some(Err(error))=>error.stopped_status().map_or_else(||Err(format!("{error:?}")),Ok),
++                None=>Err("Cargo scope completed without a child result".to_string()),
++            };
+         }
+         Launch::Tool(command)=>{

@@ -55,14 +55,6 @@ export function sealConcurrentPointerV1(previous:ConcurrentPointerV1|null,scope:
  const kept=retired.sort((left,right)=>left.atMs-right.atMs||Buffer.compare(Buffer.from(left.generation),Buffer.from(right.generation))).slice(-protocol.pointer.maximumRetired);
  return sealPointer({version:1,purpose:"dependency-generation-pointer",scope,generation,epoch:(previous?.epoch??0)+1,publishedAtMs:at,bytes,retired:Object.freeze(kept.map(row=>Object.freeze({...row})))});
 }
-/** 🔄️ Seals the pointer that re-affirms the generation `previous` already publishes: its inputs were touched (a checkout, a merge, a formatter) without their bytes changing and the receipt was verified against them again, so the publication moves to `nowMs` while the generation, the epoch and the retirements stay; the clock never moves backwards and a pointer that is already as new is returned unchanged. A pointer older than the newest input is what `repo doctor` reports as `dependencies.inputs-newer`.
- * @see ./🧪️tests/🟦️.ts */
-export function restampConcurrentPointerV1(previous:ConcurrentPointerV1,nowMs:number):ConcurrentPointerV1{
- if(!Number.isSafeInteger(nowMs)||nowMs<0)throw Error("Complete clock required");
- if(nowMs<=previous.publishedAtMs)return previous;
- const{sha256:_sealed,...body}=previous;
- return sealPointer({...body,publishedAtMs:nowMs});
-}
 /** 🔓️ Admits only a bounded, schema-valid, correctly sealed pointer. */
 export function parseConcurrentPointerV1(bytes:Uint8Array):ConcurrentPointerV1{
  if(bytes.length>protocol.pointer.maximumBytes)throw Error("Bounded dependency pointer required");

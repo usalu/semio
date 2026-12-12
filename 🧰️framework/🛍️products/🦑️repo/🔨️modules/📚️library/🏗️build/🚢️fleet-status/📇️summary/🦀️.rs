@@ -46,7 +46,7 @@ fn rate_rank(left: &(&String, &Json), right: &(&String, &Json)) -> Ordering {
 }
 
 fn needs(row: &Json) -> bool {
-    row.at("liveness").text() != "ready" || !row.at("refusal").is_null() || !row.at("fault").is_null()
+    row.at("liveness").text() != "ready" || !row.at("refusal").is_null()
         || (row.has("tree") && row.at("tree").at("verdict").text() != "ok")
         || (!row.at("memory").is_null() && !row.at("memory").at("absent").flag() && row.at("memory").at("level").text() != "calm")
         || matches!(disk_level(row.at("disk")), "low" | "critical")
@@ -148,7 +148,6 @@ pub fn summarize_report(report: &Json, rows: usize) -> Json {
                 "origin" => row.at("origin").clone(), "liveness" => row.at("liveness").clone(), "stage" => row.at("stage").clone(), "stageIndex" => row.at("stageIndex").clone(), "stageCount" => row.at("stageCount").clone(),
                 "attempts" => row.at("attempts").clone(), "recordAgeSeconds" => row.at("recordAgeSeconds").clone(),
                 "refusal" => if row.at("refusal").is_null() { Json::Null } else { row.at("refusal").at("code").clone() },
-                "fault" => row.at("fault").clone(),
                 "tree" => if row.has("tree") { row.at("tree").at("verdict").clone() } else { Json::Null },
                 "level" => if seen { memory.at("level").clone() } else { Json::Null },
                 "availableMegabytes" => if seen { memory.at("availableMegabytes").clone() } else { Json::Null },

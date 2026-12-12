@@ -8,6 +8,7 @@ import { chooseLanguageV1, languageFlagV1, languageRefusalV1, languageSubtagV1, 
 import protocol from "../🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
+import {requireTestToolV1} from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 type Row = Readonly<{ name: string; args: string[]; environment: Record<string, string>; os: string[]; expected?: { language: string; source: string }; refusal?: "none" | "flag" | "variable" }>;
 type OracleRow = Readonly<{ name: string; choice: { language?: string; source?: string; refusal?: string }; notices: string[]; ok: boolean }>;
@@ -43,7 +44,7 @@ for (const row of rows) {
 }
 
 test("the independent Python oracle reads the same protocol and resolves every vector the same way", () => {
-  const python = Bun.which("python3") ?? Bun.which("python") ?? "python3";
+  const python = requireTestToolV1("python");
   const run = spawnSync(python, ["-I", join(here, "🐍️.py"), join(here, "..", "🔣️.json"), join(here, "🔣️.json")], { encoding: "utf8" });
   expect(run.status, run.stderr).toBe(0);
   const oracle = run.stdout.trim().split("\n").map((line) => JSON.parse(line) as OracleRow);

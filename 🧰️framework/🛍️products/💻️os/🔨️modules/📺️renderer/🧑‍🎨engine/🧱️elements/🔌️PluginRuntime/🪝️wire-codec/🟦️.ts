@@ -69,6 +69,7 @@ export function coerceTurnResult(raw: unknown): WireTurnResult {
   const record = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const uiPatches = Array.isArray(record.uiPatches) ? (record.uiPatches as WireUiPatch[]) : [];
   const effects = Array.isArray(record.effects) ? record.effects.map(wireHostEffect) : [];
+  if (effects.length) console.warn("[g3d-probe turn-effects]", effects.map((e) => (e as { tag?: string }).tag ?? typeof e).join(","));
   const presence = Array.isArray(record.presence) ? (record.presence as { readonly update?: unknown }[]) : [];
   const nextWake = typeof record.nextWake === "number" ? record.nextWake : null;
   const status = record.status;

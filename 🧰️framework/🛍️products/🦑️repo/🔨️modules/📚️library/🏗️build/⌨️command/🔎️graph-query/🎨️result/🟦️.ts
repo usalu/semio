@@ -33,10 +33,8 @@ export async function renderAdmittedBuildGraphQueryV1(root:string,args:readonly 
     }
     else if(subject==="projects"||subject==="targets"){
       const {nativeCatalogueNamesV1}=await import("../../../🕸️graph/🔍️projection/👓️reader/🟦️.ts");
-      const asked=subject==="targets"&&args[2]!==undefined&&!args[2].startsWith("-")?args[2]:undefined;
-      if(asked!==undefined&&!Object.hasOwn(graph.projects,asked)){const withheld=graph.unavailable?.find(row=>row.project===asked);throw new Error(withheld?describe!(withheld):`Unknown build project: ${asked}`);}
-      const projects=Object.entries(graph.projects).filter(([name])=>asked===undefined||name===asked).map(([name,project])=>({name,targets:subject==="targets"?Object.keys(project.targets):[]}));
-      const names=asked===undefined?await nativeCatalogueNamesV1(root,subject,projects,invocation,phaseControl):undefined;
+      const projects=Object.entries(graph.projects).map(([name,project])=>({name,targets:subject==="targets"?Object.keys(project.targets):[]}));
+      const names=await nativeCatalogueNamesV1(root,subject,projects,invocation,phaseControl);
       invocation.control.signal.throwIfAborted();
       result=names??(subject==="projects"?projects.map(row=>row.name):[...new Set(projects.flatMap(row=>row.targets))]).sort();
     }

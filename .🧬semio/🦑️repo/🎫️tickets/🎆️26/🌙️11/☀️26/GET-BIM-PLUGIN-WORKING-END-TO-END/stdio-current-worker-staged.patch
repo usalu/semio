@@ -1,0 +1,125 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs
+@@ -148,8 +148,17 @@
+         let cargo = args.get(prefix.len()..)?;
+         let separator = cargo.iter().position(|word| *word == "--").unwrap_or(cargo.len());
+         let selection = &cargo[..separator];
+-        let exact = matches!(selection, ["test", "-p", _, "--lib", "--message-format=json-render-diagnostics"]
+-            | ["test", "-p", _, "--test", _, "--message-format=json-render-diagnostics"]);
++        let word = |s: &str| !s.is_empty() && !s.starts_with('-');
++        let manifest = |s: &str| !s.starts_with('-') && !s.contains(['\\', ':'])
++            && s.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
++            && s.rsplit('/').next() == Some("Cargo.toml");
++        let exact = match selection {
++            ["test", "-p", _, "--lib", "--message-format=json-render-diagnostics"]
++            | ["test", "-p", _, "--test", _, "--message-format=json-render-diagnostics"] => true,
++            ["test", "--manifest-path", file, "-p", package, "--lib", "--message-format=json-render-diagnostics"] => manifest(file) && word(package),
++            ["test", "--manifest-path", file, "-p", package, "--test", target, "--message-format=json-render-diagnostics"] => manifest(file) && word(package) && word(target),
++            _ => false,
++        };
+         (request.version == 1 && args.len() as u64 <= SCHEMA["properties"]["arguments"]["maxItems"].as_u64()?
+             && args.starts_with(&prefix) && exact
+             && bounds("preparationMs", request.preparation_ms)? && bounds("executionMs", request.execution_ms)?).then_some(request)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs
+@@ -54,6 +54,18 @@
+     let mut unbounded = wire;
+     unbounded["executionMs"] = json!(0);
+     assert!(input(&unbounded).is_none());
++}
++
++#[test]
++fn cargo_manifest_selections_match_shared_vectors() {
++    let vectors: Value = serde_json::from_str(include_str!("../../🧪️tests/cargo-request-vectors.json")).unwrap();
++    for row in vectors.as_array().unwrap() {
++        if row["name"] == "missing manifest" { continue; }
++        let mut arguments = crate::direct_test_file::cargo_test_ingress_arguments().map(str::to_owned).collect::<Vec<_>>();
++        arguments.extend(row["selection"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()));
++        let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50});
++        assert_eq!(Request::open(&wire.to_string()).is_some(), row["valid"].as_bool().unwrap(), "{}", row["name"]);
++    }
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🔣️.json
+@@ -11,6 +11,79 @@
+     "verdict": { "type": "string", "minLength": 1, "maxLength": 256 }
+   },
+   "definitions": {
++    "ManifestSelection": {
++      "oneOf": [
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "--manifest-path"
++            },
++            {
++              "type": "string",
++              "pattern": "^(?!-)(?!/)(?!.*[\\\\:])(?!.*//)(?!.*(?:^|/)\\.{1,2}/)(?:[^/]+/)*Cargo\\.toml$"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--lib"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 7,
++          "maxItems": 7
++        },
++        {
++          "type": "array",
++          "items": [
++            {
++              "const": "test"
++            },
++            {
++              "const": "--manifest-path"
++            },
++            {
++              "type": "string",
++              "pattern": "^(?!-)(?!/)(?!.*[\\\\:])(?!.*//)(?!.*(?:^|/)\\.{1,2}/)(?:[^/]+/)*Cargo\\.toml$"
++            },
++            {
++              "const": "-p"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--test"
++            },
++            {
++              "type": "string",
++              "minLength": 1,
++              "pattern": "^[^-]"
++            },
++            {
++              "const": "--message-format=json-render-diagnostics"
++            }
++          ],
++          "additionalItems": false,
++          "minItems": 8,
++          "maxItems": 8
++        }
++      ]
++    },
+     "Verdict": {
+       "type": "object",
+       "additionalProperties": false,

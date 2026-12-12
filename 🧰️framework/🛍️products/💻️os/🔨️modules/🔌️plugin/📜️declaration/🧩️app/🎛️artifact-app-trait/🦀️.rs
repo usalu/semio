@@ -211,6 +211,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn build_tool_job(_request:&mut Option<ArtifactOwnedToolJobRequest<Self>>,_output:&mut Option<semio_framework::ErasedToolJob>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered app tool lacks its original source-preserving producer").into())
     }
+    /// 🎯️ The one reducer pass of every tool declared `ToolExecutionShape::BoundedOneShot`; an app that declares no such tool never receives the call, so the default refuses.
+    fn bounded_one_shot_reduce(_input:&crate::tool_contract::ArtifactBoundedOneShotInputs<'_,Self>)->ArtifactMutationOutcome<Self::Mutation,Self::ConfigMutation,Self::DraftMutation>{
+        Err(plugin_sdk_fault("app declares no bounded one-shot reducer"))
+    }
     /// 🧭️ Builds a persistent producer/import job for one explicitly registered reserved route.
     /// The empty default grants no route authority and never calls legacy monolithic hooks.
     fn build_reserved_tool_job(_request:&mut Option<ArtifactReservedToolJobRequest<Self>>,_body:&mut Option<Box<dyn crate::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

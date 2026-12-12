@@ -4,7 +4,7 @@
 
 #[path = "../../📐️math/🦀️.rs"]
 pub mod math;
-pub use semio_ui_scene_doc::{scene_lane_hash, SceneDoc, SceneLanePayload, SceneLaneRef};
+pub use semio_ui_scene_doc::{scene_lane_hash, scene_overlay_unwire, scene_overlay_wire, SceneDoc, SceneLanePayload, SceneLaneRef};
 pub use semio_ui_scene_modelling::{
     format_world3d_legend_value, project_world3d_annotations, world3d_modelling_from_lane_text, world3d_modelling_lane_text, world3d_modelling_strings, world3d_sub_element_paint, World3dAngle, World3dAnnotation, World3dAnnotationLayer,
     World3dColorRamp, World3dDimension, World3dHighlight, World3dLabelAlign, World3dLeader, World3dLegendLine, World3dLegendLines, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dModellingStrings,
@@ -24,7 +24,7 @@ pub use semio_ui_scene_plane::{
     tiled_map_default_selection_mode, tiled_map_default_tile_url_template, tiled_map_default_vector_style, tiled_map_default_vector_tile_url_template, Board2dScene, Board2dSceneLane, Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming,
     Canvas2dRejectedSnapshotPage, Canvas2dScene, Canvas2dSceneLane, Canvas2dSnapshotDescriptor, Canvas2dSnapshotFault, Canvas2dSnapshotLease, Canvas2dSnapshotPage, Canvas2dSnapshotWriteToken, InkCanvasInteractionDomain, InkCanvasScene, Paint2dScene,
     Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, Paint2dSceneLane, TiledMapScene, TiledMapSceneLane, BOARD2D_SCENE_LANE_BODY_KEYS, BOARD2D_SCENE_LANE_FIELDS, BOARD2D_SCENE_LANE_KEY_PREFIX, BOARD2D_SCENE_LANE_NAMES, BOARD2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_BODY_KEYS,
-    CANVAS2D_SCENE_LANE_FIELDS, CANVAS2D_SCENE_LANE_KEY_PREFIX, CANVAS2D_SCENE_LANE_NAMES, CANVAS2D_SCENE_LANE_OPTIONAL, CANVAS2D_SNAPSHOT_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_BYTE_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_CAPACITY, PAINT2D_SCENE_LANE_BODY_KEYS,
+    CANVAS2D_SCENE_LANE_FIELDS, CANVAS2D_SCENE_LANE_KEY_PREFIX, CANVAS2D_SCENE_LANE_NAMES, CANVAS2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_OVERLAY, CANVAS2D_SNAPSHOT_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_BYTE_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_CAPACITY, PAINT2D_SCENE_LANE_BODY_KEYS,
     PAINT2D_SCENE_LANE_FIELDS, PAINT2D_SCENE_LANE_KEY_PREFIX, PAINT2D_SCENE_LANE_NAMES, PAINT2D_SCENE_LANE_OPTIONAL, TILEDMAP_SCENE_LANE_BODY_KEYS, TILEDMAP_SCENE_LANE_FIELDS, TILEDMAP_SCENE_LANE_KEY_PREFIX, TILEDMAP_SCENE_LANE_NAMES,
     TILEDMAP_SCENE_LANE_OPTIONAL,
 };
@@ -39,7 +39,7 @@ pub use semio_ui_scene_world3d::{
     world3d_snapshot_close_step, world3d_snapshot_recover_lease, world3d_snapshot_recover_page, world3d_snapshot_recover_write, world3d_snapshot_recovery_close_step, world3d_snapshot_recovery_pending, world3d_snapshot_seal, world3d_snapshot_terminal_is_empty,
     world3d_snapshot_with_page, world3d_snapshot_write_terminal_is_empty, World3dPresentation, World3dPresentationClear, World3dRejectedSnapshotPage, World3dScene, World3dSceneLane, World3dSnapshotDescriptor, World3dSnapshotDrawPermit,
     World3dSnapshotFault, World3dSnapshotItem, World3dSnapshotLease, World3dSnapshotPage, World3dSnapshotPageKind, World3dSnapshotSpan, World3dSnapshotWriteToken, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS,
-    WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL, WORLD3D_SNAPSHOT_CAPACITY, WORLD3D_SNAPSHOT_DRAW_BYTE_CAPACITY, WORLD3D_SNAPSHOT_DRAW_CAPACITY, WORLD3D_SNAPSHOT_DRAW_INSTANCE_CAPACITY,
+    WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL, WORLD3D_SCENE_LANE_OVERLAY, WORLD3D_SNAPSHOT_CAPACITY, WORLD3D_SNAPSHOT_DRAW_BYTE_CAPACITY, WORLD3D_SNAPSHOT_DRAW_CAPACITY, WORLD3D_SNAPSHOT_DRAW_INSTANCE_CAPACITY,
     WORLD3D_SNAPSHOT_PAGE_BYTE_CAPACITY, WORLD3D_SNAPSHOT_PAGE_CAPACITY, WORLD3D_SNAPSHOT_PAGE_ITEM_CAPACITY,
 };
 

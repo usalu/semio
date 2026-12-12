@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
+import { type TreeRowReuseV1 } from "../♻️tree-row-reuse/🟦️.ts";
 import {
   createContext,
   useContext,
@@ -549,6 +550,8 @@ export type TreeWalkContextV1 = {
   readonly pick?: { readonly record: UiNodeRecord; readonly binding: ActionBinding };
   /** 🕹️ Filled while walking: DOM id → the interaction target that row stands for. */
   readonly pickTargets?: Map<string, { readonly key: string; readonly granularity: string }>;
+  /** ♻️ The cache that hands an unchanged row or section back as the same object; absent for a one-shot conversion. */
+  readonly reuse?: TreeRowReuseV1;
 };
 
 /** 🕹️ The interaction targets one pick dispatches. A plain pick is the clicked row alone; a `range`

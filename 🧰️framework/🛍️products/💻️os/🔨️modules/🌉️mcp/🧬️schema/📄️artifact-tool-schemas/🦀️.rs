@@ -4,8 +4,30 @@ use super::*;
 
 //#region 🔖️ToolSchemas
 //#region 🔖️ArtifactToolSchemas
+/// 🆔️ The one artifact id grammar every gateway input and resource uri enforces; the language-agnostic fixture and the AJV oracle live under `🧪️tests/🆔️artifact-id`.
+pub const ARTIFACT_ID_PATTERN: &str = "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$";
+pub const ARTIFACT_ID_MAX_LENGTH: usize = 128;
+
+pub fn artifact_id_shape() -> serde_json::Value {
+    serde_json::json!({ "type": "string", "minLength": 1, "maxLength": ARTIFACT_ID_MAX_LENGTH, "pattern": ARTIFACT_ID_PATTERN })
+}
+
+pub fn is_artifact_id(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    let (Some(&first), Some(&last)) = (bytes.first(), bytes.last()) else { return false };
+    bytes.len() <= ARTIFACT_ID_MAX_LENGTH
+        && first.is_ascii_alphanumeric()
+        && (last.is_ascii_alphanumeric() || last == b'_' || last == b'-')
+        && bytes.iter().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+}
+
+/// 🚫️ The refusal for an id outside [`ARTIFACT_ID_PATTERN`]; it never echoes the id, which may be a stringified reply.
+pub fn invalid_artifact_id(_id: &str) -> GatewayError {
+    GatewayError::new(GatewayErrorCode::InputInvalid, format!("artifact id must match {ARTIFACT_ID_PATTERN} and be at most {ARTIFACT_ID_MAX_LENGTH} characters"))
+}
+
 pub fn artifact_open_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": { "type": "string" } }, "required": ["artifactId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape() }, "required": ["artifactId"], "additionalProperties": false })
 }
 
 pub fn artifact_open_input_schema() -> serde_json::Value {
@@ -57,7 +79,7 @@ pub fn artifact_open_output_schema() -> serde_json::Value {
 /// [`artifact_create_template_input_shape`] — the catalog-compiled `artifact.create` capability that
 /// enumerates every plugin's declared example templates.
 pub fn artifact_create_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": { "type": "string" }, "kind": { "type": "string" }, "initial": {} }, "required": ["artifactId", "kind"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "kind": { "type": "string" }, "initial": {} }, "required": ["artifactId", "kind"], "additionalProperties": false })
 }
 
 pub fn artifact_create_input_schema() -> serde_json::Value {
@@ -76,7 +98,7 @@ pub fn artifact_create_output_schema() -> serde_json::Value {
 }
 
 pub fn artifact_validate_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": { "type": "string" } }, "required": ["artifactId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape() }, "required": ["artifactId"], "additionalProperties": false })
 }
 
 pub fn artifact_validate_input_schema() -> serde_json::Value {
@@ -103,7 +125,7 @@ pub fn artifact_validate_output_schema() -> serde_json::Value {
 }
 
 pub fn artifact_snapshot_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": { "type": "string" }, "revision": nullable_revision_stamp_shape() }, "required": ["artifactId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "revision": nullable_revision_stamp_shape() }, "required": ["artifactId"], "additionalProperties": false })
 }
 
 pub fn artifact_snapshot_input_schema() -> serde_json::Value {
@@ -124,7 +146,7 @@ pub fn artifact_snapshot_output_schema() -> serde_json::Value {
 }
 
 pub fn artifact_export_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": { "type": "string" }, "format": { "type": "string" } }, "required": ["artifactId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "format": { "type": "string" } }, "required": ["artifactId"], "additionalProperties": false })
 }
 
 pub fn artifact_export_input_schema() -> serde_json::Value {

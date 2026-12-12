@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
 import {attestPathV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
@@ -22,10 +22,8 @@ import conflictTexts from "../📣️conflicts/📖️texts/🔣️.json" with {
 import breakerTexts from "../🧯️delete-breaker/📖️texts/🔣️.json" with {type:"json"};
 import undoTexts from "../↩️undo/📖️texts/🔣️.json" with {type:"json"};
 import {DELETE_TRASH_RETENTION_MILLISECONDS_V1,writeDeleteConfirmV1} from "../🧯️delete-breaker/🟦️.ts";
-import {listDeleteBatchesV1,readDeleteDecisionsV1,writeDeleteIntentV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
+import {listDeleteBatchesV1,writeDeleteIntentV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {restoreDeletedV1,undoDeletesV1} from "../↩️undo/🟦️.ts";
-import quarantineTexts from "../🚧️quarantine/📖️texts/🔣️.json" with {type:"json"};
-import {gitHeadHashV1,quarantineStalePutsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
 import {adoptV1,AdoptRefusedV1,type AdoptCategoryV1,type AdoptPlanV1} from "../🧲️adopt/🟦️.ts";
@@ -43,7 +41,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
 /** 🗣️ The languages of all messages; there is no default among them. */
 export type ReplicaLanguageV1="en"|"de";
 
-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
+type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore";
 type Variables=Readonly<Record<string,string|number>>;
 
 const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
@@ -72,15 +70,14 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out"],plain:["--json","--ack"]},
   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
-  intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
-  quarantine:{valued:["--worktree","--store","--origin","--since","--language"],plain:["--dry-run","--json","--release"]},
-  restore:{valued:["--worktree","--store","--path","--batch","--language"],plain:["--audit","--dry-run","--json"]},
+  intend:{valued:["--worktree","--store","--origin","--prefix","--max","--minutes","--reason","--agent","--language"],plain:[]},
+  restore:{valued:["--worktree","--store","--path","--batch","--language"],plain:["--dry-run","--json"]},
   "self-check":{valued:["--language","--boot-seconds"],plain:[]}
  };
 
 /** 💬️ Renders one catalogue message in one language. */
 export function replicaTextV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
- const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages,...quarantineTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
+ const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
  if(!message)throw Error(`Declared replica message required: ${key}`);
  return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Replica message variable missing: ${name}`);return String(value);});
 }
@@ -376,33 +373,14 @@ async function undo(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,sa
 }
 
 async function intend(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
- const revert=parsed.flags.has("--revert"),prefix=(parsed.values["--path"]??parsed.values["--prefix"])?.replace(/^\.\//u,"").replace(/\/+$/u,""),maximum=Number(parsed.values["--max"]??(revert?"1":"")),minutes=Number(parsed.values["--minutes"]??"60");
- if(prefix===undefined||prefix===""||isAbsolute(prefix)||prefix.includes("\\")||prefix.split("/").some(part=>part===""||part==="."||part==="..")){say(revert?"intend.path":"intend.prefix");return {exitCode:1};}
+ const prefix=parsed.values["--prefix"]?.replace(/^\.\//u,"").replace(/\/+$/u,""),maximum=Number(parsed.values["--max"]),minutes=Number(parsed.values["--minutes"]??"60");
+ if(prefix===undefined||prefix===""||isAbsolute(prefix)||prefix.includes("\\")||prefix.split("/").some(part=>part===""||part==="."||part==="..")){say("intend.prefix");return {exitCode:1};}
  if(!Number.isSafeInteger(maximum)||maximum<1||maximum>10_000_000||!Number.isSafeInteger(minutes)||minutes<1||minutes>240){say("intend.maximum");return {exitCode:1};}
  const {worktree,storeRoot}=await storeOf(parsed,context),origin=parsed.values["--origin"]??(await machineOf(worktree))?.originId;
  if(origin===undefined){say("intend.origin");return {exitCode:1};}
  const now=Date.now(),id=`${now.toString(36)}-${randomBytes(3).toString("hex")}`,agent=parsed.values["--agent"];
- await writeDeleteIntentV1(storeRoot,{version:1,id,origin,prefix,maximum,wallMs:now,untilMs:now+minutes*60_000,reason:parsed.values["--reason"]??"",...agent===undefined?{}:{agent},...revert?{kind:"revert" as const}:{}});
- say(revert?"intend.recorded.revert":"intend.recorded",{id,origin,maximum,prefix,until:new Date(now+minutes*60_000).toISOString()});
- return {exitCode:0};
-}
-
-async function quarantine(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
- const origin=parsed.values["--origin"],since=parsed.values["--since"];
- if(origin===undefined){say("quarantine.origin");return {exitCode:1};}
- if(since===undefined){say("quarantine.window");return {exitCode:1};}
- const {worktree,storeRoot}=await storeOf(parsed,context),origins=origin.split(",").filter(name=>name!==""),dryRun=parsed.flags.has("--dry-run");
- if(parsed.flags.has("--release")){
-  const released=await releaseHeldPutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun},{signal:context.signal});
-  if(parsed.flags.has("--json"))context.write(JSON.stringify(released));
-  for(const row of released.rows)say("quarantine.release.row",{path:row.path,origin:row.origin,hlc:row.hlc,outcome:row.outcome});
-  say("quarantine.release.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",origins:origins.join(", "),released:released.released,stale:released.stale,applied:released.applied,deletes:released.deletes,scanned:released.scanned});
-  return {exitCode:0};
- }
- const report=await quarantineStalePutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun,headSha256:gitHeadHashV1(worktree)},{signal:context.signal});
- if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
- for(const row of report.rows)say("quarantine.row",{path:row.path,stale:row.stale.slice(0,8),restored:row.restored.slice(0,8),origin:row.origin,hlc:row.hlc,outcome:row.outcome});
- say("quarantine.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",candidates:report.candidates,origins:origins.join(", "),restored:report.restored,changed:report.changed,missing:report.missing,scanned:report.scanned});
+ await writeDeleteIntentV1(storeRoot,{version:1,id,origin,prefix,maximum,wallMs:now,untilMs:now+minutes*60_000,reason:parsed.values["--reason"]??"",...agent===undefined?{}:{agent}});
+ say("intend.recorded",{id,origin,maximum,prefix,until:new Date(now+minutes*60_000).toISOString()});
  return {exitCode:0};
 }
 
@@ -410,18 +388,11 @@ async function restore(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  const path=parsed.values["--path"],batch=parsed.values["--batch"];
  if(path!==undefined&&batch!==undefined){say("restore.target");return {exitCode:1};}
  const {worktree,storeRoot}=await storeOf(parsed,context);
- if(parsed.flags.has("--audit")){
-  const rows=await readDeleteDecisionsV1(join(worktree,".cache","f"),200);
-  if(parsed.flags.has("--json"))context.write(JSON.stringify(rows));
-  if(rows.length===0)say("restore.audit.none");
-  for(const row of rows)say("restore.audit.row",{time:new Date(row.wallMs).toISOString(),kind:row.kind,count:row.count,origin:row.origin,machine:row.machine,pid:row.pid,reason:row.reason,paths:row.sample.join(", ")});
-  return {exitCode:0};
- }
  if(path===undefined&&batch===undefined){
   const rows=await listDeleteBatchesV1(storeRoot,Date.now()-DELETE_TRASH_RETENTION_MILLISECONDS_V1);
   if(parsed.flags.has("--json"))context.write(JSON.stringify(rows));
   if(rows.length===0)say("restore.none",{hours:DELETE_TRASH_RETENTION_MILLISECONDS_V1/3_600_000});
-  for(const row of rows)say("restore.row",{id:row.id,count:row.count,origin:row.origin,machine:row.machine,pid:row.pid,reason:row.reason,time:new Date(row.wallMs).toISOString(),process:row.process??"@restore.unknown",intent:row.intent??"@restore.nointent",paths:row.sample.join(", ")});
+  for(const row of rows)say("restore.row",{id:row.id,count:row.count,origin:row.origin,time:new Date(row.wallMs).toISOString(),process:row.process??"@restore.unknown",intent:row.intent??"@restore.nointent",paths:row.sample.join(", ")});
   return {exitCode:0};
  }
  let last=0;
@@ -588,7 +559,6 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="undo")return undo(parsed,context,say);
  if(parsed.operation==="intend")return intend(parsed,context,say);
  if(parsed.operation==="restore")return restore(parsed,context,say);
- if(parsed.operation==="quarantine")return quarantine(parsed,context,say);
  const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;
  if(parsed.operation==="sync"){
   const on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
@@ -661,8 +631,6 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
    if(event.event==="code-reverted")say("event.code-reverted",{digest:(event.reason??"").slice(0,12),reason:event.message??"-"});
    if(event.event==="retired")say("event.retired",{origin:options.originId,by:event.origin??"-",reason:event.message===""?"-":event.message??"-"});
    if(event.event==="superseded")say("event.superseded",{path:event.path??"",winner:event.winner??"",reason:event.reason??"-"});
-   if(event.event==="stale-put-held")say("event.stale-put-held",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),base:(event.message??"").split("base=")[1]?.split(" ")[0]??"-"});
-   if(event.event==="stale-base-write")say("event.stale-base-write",{path:event.path??"",sha:(event.loser??"").slice(0,12),base:event.hlc??"-"});
    if(event.event==="stale-republish")say("event.stale-republish",{path:event.path??""});
    if(event.event==="conflict")say("event.conflict",{path:event.path??"",winner:event.winner??"-",sha:(event.loser??"").slice(0,12)});
    if(event.event==="merged")say("event.merged",{path:event.path??"",lost:event.lost??""});
@@ -695,7 +663,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
 
  if(parsed.operation==="consolidate"){
   const result=await consolidateGitV1({worktree:options.worktree,apply:parsed.flags.has("--apply"),storeRoot,signal,sink:event=>sink(event)});
-  say(`consolidate.${result.outcome}`,{packs:result.packsBefore,bytes:formatReplicaBytesV1(result.bytesBefore),retired:result.retired,freed:formatReplicaBytesV1(result.bytesFreed),objects:result.objects??0});
+  say(`consolidate.${result.outcome}`,{packs:result.packsBefore,bytes:formatReplicaBytesV1(result.bytesBefore),retired:result.retired,freed:formatReplicaBytesV1(result.bytesFreed)});
   return {exitCode:["failed","unpublished","space","locked"].includes(result.outcome)?1:0};
  }
  if(parsed.operation==="compaction"){
@@ -735,7 +703,6 @@ export async function runReplicaCommandV1(args:readonly string[],context:Replica
  try{return await execute(parsed,context,say);}
  catch(error){
   if(error instanceof ReplicaBusyV1){say("error.busy",{pid:error.pid});return {exitCode:parsed.operation==="run"?75:1};}
-  if(error instanceof StateKeptV1){say("error.state.kept",{reason:error.reason});return {exitCode:1};}
   if(error instanceof OriginTakenV1){say("error.origin.taken",{origin:error.originId});return {exitCode:parsed.operation==="run"?75:1};}
   if(context.signal.aborted)return {exitCode:130};
   throw error;

@@ -1,0 +1,34 @@
+{
+  "unitMetres": 1,
+  "coordinateToleranceMetres": 0.01,
+  "wall": {
+    "name": "Basement South",
+    "min": [
+      5.815,
+      8.815,
+      -2.3
+    ],
+    "max": [
+      16.185,
+      9.185,
+      0.3
+    ]
+  },
+  "stair": {
+    "name": "Main Stair",
+    "parts": {
+      "IfcStairFlight": 2,
+      "IfcMember": 1
+    },
+    "min": [
+      6.16,
+      10.67,
+      0.3
+    ],
+    "max": [
+      8.14,
+      13.42,
+      3.1
+    ]
+  }
+}

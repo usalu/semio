@@ -3,13 +3,13 @@
  * @see ./🧫️fixtures/🔣️.json */
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
-import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {evaluateHostCapacityV1,hostEnvironmentPriorityV1,hostStageAncestryV1,hostStageRequestV1,lendIdleReservationsV1,readHostCapacityPolicyV1,sizeHostRequestV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import base from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 type Row={verdict:"admit"|"wait";reserved:number;loan?:number;small?:string|null;spare?:number;head?:boolean};
-const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
+const python=requireTestToolV1("python"),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {cases:Record<string,Row>;environments:("batch"|"interactive"|null)[]};})();
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory},wait:{...base.policy.wait,...fixture.wait}} as never),now=fixture.nowMs;
 type Case=(typeof fixture.cases)[number];

@@ -316,6 +316,8 @@ pub struct InputProps {
     pub draft_target: Option<semio_ui_contract::UiText>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub publication_revision: Option<UiPublicationRevision>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<semio_ui_contract::UiText>,
 }
 }
 semio_framework_value::native_json_codec!{

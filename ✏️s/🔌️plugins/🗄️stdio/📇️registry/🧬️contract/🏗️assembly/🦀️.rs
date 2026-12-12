@@ -49,17 +49,18 @@ impl ArtifactAssembly {
     }
 }
 
-/// ⚙️ One schema capability bound to its explicit executable id.
+/// ⚙️ One schema capability bound to the executable identity derived from its explicit id.
 pub struct ArtifactExecutable {
     pub identity: String,
     pub executable: ArtifactExecutableIdentity,
 }
 
 impl ArtifactExecutable {
-    /// 🧷 Binds the schema capability to the executable of the same explicit id.
+    /// 🧷 Names an artifact executable by its explicit capability id, equal in every build profile and process.
     pub fn named(identity: impl Into<String>) -> Self {
         let identity = identity.into();
-        Self { executable: ArtifactExecutableIdentity::named(&identity), identity }
+        let executable = ArtifactExecutableIdentity::named(&identity);
+        Self { identity, executable }
     }
 }
 

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Managed Cargo failure custody",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "run",
+    "owner",
+    "exitCode",
+    "signal",
+    "records",
+    "dropped",
+    "malformed",
+    "stderr",
+    "droppedStderr",
+    "clippedStderr"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^[0-9]{8}T[0-9]{9}Z-[1-9][0-9]{0,9}-[a-z0-9]{6}$"
+    },
+    "owner": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "exitCode": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "signal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dropped": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "malformed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "package",
+          "message",
+          "rendered",
+          "clipped"
+        ],
+        "properties": {
+          "package": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "rendered": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "clipped": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "stderr": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    },
+    "droppedStderr": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "clippedStderr": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

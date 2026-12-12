@@ -1,0 +1,201 @@
+{
+ "version": 1,
+ "description": "Apply class of a queued path: 0 manifests and source of the working tree and the files of .git/objects/pack (a kept pack applied here lets the replica absorb the loose objects it holds without a store read), 1 other working-tree paths, 2 other .git paths (refs, HEAD), 3 .git/objects. Newest first inside a class: milliseconds, then hlc counter, then path ascending.",
+ "cases": [
+  {
+   "path": "Cargo.toml",
+   "class": 0
+  },
+  {
+   "path": "a/b/Cargo.toml",
+   "class": 0
+  },
+  {
+   "path": "a/b/Cargo.lock",
+   "class": 0
+  },
+  {
+   "path": "a/b/package.json",
+   "class": 0
+  },
+  {
+   "path": "✏️s/🔌️plugins/📕️norm/🧩️catalogue-model/🦀️.rs",
+   "class": 0
+  },
+  {
+   "path": "a/b/🟦️.ts",
+   "class": 0
+  },
+  {
+   "path": "a/b/schema/🔣️.json",
+   "class": 0
+  },
+  {
+   "path": "a/b/README.md",
+   "class": 1
+  },
+  {
+   "path": "a/b/image.png",
+   "class": 1
+  },
+  {
+   "path": "a/b/LICENSE",
+   "class": 1
+  },
+  {
+   "path": ".gitignore",
+   "class": 1
+  },
+  {
+   "path": ".git/refs/heads/main",
+   "class": 2
+  },
+  {
+   "path": ".git/HEAD",
+   "class": 2
+  },
+  {
+   "path": ".git/packed-refs",
+   "class": 2
+  },
+  {
+   "path": ".git/objects/ab/cdef",
+   "class": 3
+  },
+  {
+   "path": ".git/objects/pack/pack-1.pack",
+   "class": 0
+  },
+  {
+   "path": ".git/objects/pack/pack-1.idx",
+   "class": 0
+  },
+  {
+   "path": ".git/objects/pack/pack-1.keep",
+   "class": 0
+  }
+ ],
+ "orders": [
+  {
+   "name": "newest first inside every class, also the .git refs and objects",
+   "entries": [
+    {
+     "path": ".git/objects/aa/1",
+     "ms": 10
+    },
+    {
+     "path": ".git/objects/aa/2",
+     "ms": 30
+    },
+    {
+     "path": ".git/objects/aa/3",
+     "ms": 20
+    },
+    {
+     "path": ".git/refs/heads/r1",
+     "ms": 1
+    },
+    {
+     "path": ".git/refs/heads/r2",
+     "ms": 2
+    },
+    {
+     "path": "n1.md",
+     "ms": 5
+    },
+    {
+     "path": "n2.md",
+     "ms": 6
+    },
+    {
+     "path": "a/Cargo.toml",
+     "ms": 3
+    },
+    {
+     "path": "b/Cargo.toml",
+     "ms": 4
+    }
+   ],
+   "expected": [
+    "b/Cargo.toml",
+    "a/Cargo.toml",
+    "n2.md",
+    "n1.md",
+    ".git/refs/heads/r2",
+    ".git/refs/heads/r1",
+    ".git/objects/aa/2",
+    ".git/objects/aa/3",
+    ".git/objects/aa/1"
+   ]
+  },
+  {
+   "name": "equal milliseconds: the higher hlc counter first, then the path",
+   "entries": [
+    {
+     "path": "t/b.md",
+     "ms": 7,
+     "counter": 1
+    },
+    {
+     "path": "t/a.md",
+     "ms": 7,
+     "counter": 1
+    },
+    {
+     "path": "t/c.md",
+     "ms": 7,
+     "counter": 2
+    },
+    {
+     "path": "t/d.md",
+     "ms": 8,
+     "counter": 0
+    },
+    {
+     "path": "t/z.rs",
+     "ms": 7,
+     "counter": 9
+    }
+   ],
+   "expected": [
+    "t/z.rs",
+    "t/d.md",
+    "t/c.md",
+    "t/a.md",
+    "t/b.md"
+   ]
+  },
+  {
+   "name": "the files of a kept pack come before every source file and every object, newest pack first",
+   "entries": [
+    {
+     "path": "src/a/🟦️.ts",
+     "ms": 9000
+    },
+    {
+     "path": ".git/objects/ab/cdef",
+     "ms": 8000
+    },
+    {
+     "path": ".git/objects/pack/pack-1.pack",
+     "ms": 10
+    },
+    {
+     "path": ".git/objects/pack/pack-1.idx",
+     "ms": 20
+    },
+    {
+     "path": "docs/readme.md",
+     "ms": 7000
+    }
+   ],
+   "expected": [
+    ".git/objects/pack/pack-1.idx",
+    ".git/objects/pack/pack-1.pack",
+    "src/a/🟦️.ts",
+    "docs/readme.md",
+    ".git/objects/ab/cdef"
+   ]
+  }
+ ]
+}

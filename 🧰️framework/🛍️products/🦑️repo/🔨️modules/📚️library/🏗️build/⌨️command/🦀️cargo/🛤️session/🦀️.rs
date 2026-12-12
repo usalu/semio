@@ -337,7 +337,12 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
         lanes::Report::Pool { text } => eprintln!("{text}"),
     };
-    match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
+    let platform = if cfg!(windows) { "win32" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
+    let mut prepare = |id: &str| {
+        let outcome = semio_framework_repo_cargo_image_shards::lane_growth::ensure_lane_image(&cache, id, platform, 15_000, &mut semio_framework_repo_cargo_image_shards::lane_growth::Host { cancelled });
+        if let Some(text) = semio_framework_repo_cargo_image_shards::lane_growth::report_text(id, &outcome) { eprintln!("{text}"); }
+    };
+    match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
         Ok(Some(lane)) => Some(LaneHold { lane, root: cache, fresh }),
         Ok(None) => None,
         Err(error) => { eprintln!("{}", message("laneUnavailable", &[("root", cache.display().to_string()), ("reason", error.to_string())])); None }

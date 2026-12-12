@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import assert from "node:assert/strict";
+const root=process.cwd(),d="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark",b="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget",files=[d+"/🔌️real/🟦️.ts",d+"/🎛️controller/🟦️.ts",d+"/🟦️.ts",d+"/🔣️.json",d+"/🧬️schema/🔣️.json",b+"/🟦️.ts",b+"/🔣️policy.json",b+"/🧬️schema/🔣️.json",b+"/📐️elastic/🟦️.ts"];
+const witness=()=>Object.fromEntries(files.map(path=>[path,createHash("sha256").update(readFileSync(path)).digest("hex")]));const before=witness();
+const real=await import(pathToFileURL(resolve(root,d,"🔌️real/🟦️.ts")).href),controllerModule=await import(pathToFileURL(resolve(root,d,"🎛️controller/🟦️.ts")).href),contract=await import(pathToFileURL(resolve(root,d,"🟦️.ts")).href);
+const facts=real.measureDiskWatermarkFactsV1([root]);assert.ok(facts&&facts.totalBytes>0&&facts.freeBytes>=0);let imageReads=0,published:any[]=[];let reclaim=0;
+const controller=controllerModule.createDiskWatermarkV1({platform:process.platform,pid:process.pid,facts:()=>facts,images:()=>{imageReads++;return real.measureDiskImageFactsV1(root);},now:()=>Date.now(),override:()=>({source:"default"}),lease:()=>undefined,write:()=>{},publish:(state:any)=>published.push(state),run:async()=>{reclaim++;throw Error("isolated check must not start reclaim");}});
+controller.tick("observe");assert.equal(imageReads,1);assert.equal(published.length,1);assert.equal(reclaim,0);assert.equal(published[0].mode,"observe");assert.equal(contract.isDiskWatermarkStateV1(published[0]),true);const count=published[0].images?.length??0;await controller.stop();assert.deepEqual(witness(),before);console.log(JSON.stringify({mode:published[0].mode,validState:true,images:count,imageReads,reclaims:reclaim,witness:before}));

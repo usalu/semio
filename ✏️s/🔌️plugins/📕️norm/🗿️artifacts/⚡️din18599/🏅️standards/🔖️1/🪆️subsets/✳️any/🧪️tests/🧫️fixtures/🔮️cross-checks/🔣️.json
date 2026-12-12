@@ -303,7 +303,6 @@
     "heatedVolumeM3": 450.0
   },
   "deltaUWbWM2k": 0.05,
-  "thermalBridgeCorrection": null,
   "climate": {
     "thetaEC": [
       -0.4,

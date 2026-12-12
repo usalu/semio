@@ -1,0 +1,7 @@
+# Canonical IFC Stage Patch
+
+The ticket candidate generator now emits each `diff --git` header from its own relative `Path` before its existing unified section. It rejects absolute, empty, dot, parent, whitespace, colon or backslash path components, invalid UTF-8 input, carriage returns and missing final newlines. It does not convert an untrusted incoming patch.
+
+The new patch SHA-256 is `d1d36b2064686370a004de026803a612ddfae4140a39c100725f952d987e751e`. Generation run `20261210T223927149Z-25513-m4stxy` independently compared the old and new hash manifests and preserved all 22 preimage/postimage pairs. First-party `applyToolingPatchImagesV1` in-memory verification `20261210T223956842Z-25882-7ebv95` checked the exact live preimages and expected postimage digests for every file and refused a changed preimage. Independent `git apply --check` `20261210T223956816Z-25881-0ekwh1` passed. No source was applied or copied and no stage, build or compiler was started.
+
+This resolves the parser format mismatch only. A complete patch-backed stage owner still needs bounded schema, exact owner-authorized paths, original source and toolchain custody, post-synchronization drift checks, safe warm overlay and cancellation, and pre-write storage admission. The current ordinary stage reports stale bases without refusal and prepares its overlay before Cargo admission; these gaps cannot be solved by a parser alone. The target parity test remains uncompiled and must run through the genuine managed owner once those conditions hold.

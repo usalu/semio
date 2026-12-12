@@ -3,7 +3,7 @@ import { expect,it } from "vitest";
 import { applyPatch } from "fast-json-patch";
 import fixture from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🧪️tests/🧫️fixtures/🔣️.json";
 import { runSessionAppSwitchV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
-import { prepareDocumentSurfaceV1, restoreDocumentSurfaceV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🟦️.ts";
+import { prepareDocumentSurfaceV1, restoreDocumentSurfaceV1, transferDocumentSurfaceV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🟦️.ts";
 for (const law of fixture.cases) it(law.name,async () => {
   const events: string[] = [];
   let current = !("initiallyCurrent" in law) || law.initiallyCurrent === true;
@@ -153,4 +153,36 @@ it("ends the task row when the load completes", async () => {
   const task = { signal: new AbortController().signal, progress: () => {}, finish: () => { finished += 1; } };
   await restoreDocumentSurfaceV1(task, async () => {}, fixture.archive);
   expect(finished).toBe(1);
+});
+
+type TransferLaw = (typeof fixture.transfer)[number] & { failure?: string; staleAfter?: string; cancelAfter?: string; cancelled?: boolean };
+for (const law of fixture.transfer as TransferLaw[]) it(`transfer: ${law.name}`,async () => {
+  const events: string[] = [];
+  const abort = new AbortController();
+  let current = true;
+  let progressed = 0;
+  const step = async (name: string) => {
+    events.push(name);
+    if (law.failure === name) throw new Error(name);
+    if (law.staleAfter === name) current = false;
+    if (law.cancelAfter === name) abort.abort();
+  };
+  const result = transferDocumentSurfaceV1(() => {
+    events.push("open");
+    return { signal: abort.signal,progress: () => { progressed += 1; },finish: () => { events.push("finish"); } };
+  },{
+    current: () => current,
+    capture: async () => { await step("capture"); return fixture.archive; },
+    create: async () => { await step("create"); return 17; },
+    load: async (id,archive,signal,progress) => { expect(id).toBe(17); expect(signal).toBe(abort.signal); expect(archive).toBe(fixture.archive); await step("restore"); progress({ completed: 1,total: 2 }); },
+    attach: async id => { expect(id).toBe(17); await step("attach"); },
+    release: async id => { expect(id).toBe(17); events.push("release"); },
+  });
+  if (law.ready) {
+    expect(await result).toBe(17);
+    expect(progressed).toBe(1);
+  } else {
+    await expect(result).rejects.toMatchObject({ name: law.cancelled === true ? "AbortError" : "Error" });
+  }
+  expect(events).toEqual(law.events);
 });

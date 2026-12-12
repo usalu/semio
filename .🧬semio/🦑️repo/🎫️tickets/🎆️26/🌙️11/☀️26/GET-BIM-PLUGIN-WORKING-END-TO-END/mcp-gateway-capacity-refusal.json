@@ -1,0 +1,18 @@
+{
+  "required": {
+    "refusal": 75,
+    "stageCalls": 1,
+    "changeChecks": 0,
+    "spawned": 1,
+    "settled": 1,
+    "exit": 0
+  },
+  "sameServingProcess": [
+    "before",
+    "after"
+  ],
+  "distinctProcesses": [
+    "after",
+    "refusedPid"
+  ]
+}

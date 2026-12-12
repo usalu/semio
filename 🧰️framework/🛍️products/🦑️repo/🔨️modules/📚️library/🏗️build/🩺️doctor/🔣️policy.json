@@ -60,6 +60,30 @@
     "cpuWarnPercent": 90,
     "recoveryCommand": "sudo killall"
   },
+  "diskArbitration": {
+    "listProbeSeconds": 10,
+    "inventorySeconds": 5,
+    "hungAgeSeconds": 120,
+    "hungProcessesWarn": 1,
+    "orphanImageHelpersWarn": 2,
+    "hungPrograms": [
+      "diskutil",
+      "hdiutil"
+    ],
+    "helperProgram": "diskimagesiod",
+    "recoveryCommand": "sudo killall diskarbitrationd"
+  },
+  "eventDaemons": {
+    "programs": [
+      "fseventsd",
+      "mds",
+      "mds_stores"
+    ],
+    "rssWarnMegabytes": 2048,
+    "rssErrorMegabytes": 8192,
+    "cpuWarnPercent": 90,
+    "recoveryCommand": "sudo killall"
+  },
   "storage": {
     "freePercentWarn": 15,
     "freePercentError": 5,

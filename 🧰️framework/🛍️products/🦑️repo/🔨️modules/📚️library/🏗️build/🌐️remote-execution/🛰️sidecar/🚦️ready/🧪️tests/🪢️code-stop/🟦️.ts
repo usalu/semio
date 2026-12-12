@@ -5,6 +5,7 @@ import{join}from"node:path";
 import{spawnSync}from"node:child_process";
 import{READY_TREE_POLICY_V1 as TREE,readyCodeStopV1}from"../../🌲️process-tree/🟦️.ts";
 import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,runReadyStageV1}from"../../🟦️.ts";
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 /** 🪢️ Contract: a landing never costs a running stage its progress. A restart of the supervisor detaches and a new one adopts the same process; new code stops a stage only when it waits for a holder or has gone quiet while it only reads, otherwise the new code applies to the next attempt.
  * @see ../../🌲️process-tree/🟦️.ts */
@@ -12,7 +13,7 @@ const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{r
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`codestop-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
 const schemaFile=join(import.meta.dir,"..","..","🌲️process-tree","🧬️schema","🔣️.json");
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string,timeoutMilliseconds:number)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds});
 const moving=(steps:number)=>`#!/bin/sh\ni=0\nwhile [ $i -lt ${steps} ]; do i=$((i+1)); echo "Reading the project graph slice ($i s): taken $i of 4455."; sleep 0.3; done\nexit 0\n`;
 const standing=`#!/bin/sh\necho "Reading the project graph slice (1 s): taken 1 of 4455."\nsleep 40\n`;

@@ -94,7 +94,7 @@ export async function recoverBuildGraphImageHeadroomHeldV1(image:NativeImageStor
    const remove=async(rows:readonly LeafV1[])=>{checkResourceLeaseControl(control);await image.recheck();for(const row of rows)unchanged(image,row);for(const row of rows){unlinkSync(row.path);retiredBytes+=row.allocated;retiredFiles++;}await control.publish({resource:"repository:graph-headroom-retirement",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();};
    const modified=(rows:readonly LeafV1[])=>rows.reduce((latest,row)=>row.modified>latest?row.modified:latest,0n);
    for(const rows of publications.sort((a,b)=>modified(a)<modified(b)?-1:modified(a)>modified(b)?1:Buffer.compare(Buffer.from(a[0]!.path),Buffer.from(b[0]!.path)))){if(await enough())break;await remove(rows);}
-   if(!await refresh())throw refuseCachingV1("failed","storage.graph-headroom-unfunded",{availableBytes,minimumAvailableBytes:request.minimumAvailableBytes,retiredBytes,retiredFiles});return result();
+   if(!await refresh())throw Error("Authenticated graph cache cannot fund required physical headroom: "+JSON.stringify({availableBytes,minimumAvailableBytes:request.minimumAvailableBytes,retiredBytes,retiredFiles}));return result();
   
 }
 

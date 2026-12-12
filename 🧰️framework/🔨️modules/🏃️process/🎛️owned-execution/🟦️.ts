@@ -25,8 +25,7 @@ import outputSchema from "./🧬️schema/📬️output.json" with { type: "json
 import heartbeat from "./🧬️schema/📣️heartbeat.json" with { type: "json" };
 import processBudgetSchema from "../⏱️budget/🧬️schema/🔣️.json" with { type: "json" };
 import {Transform} from "node:stream";
-import {CONSENT_STALL_POLICY_V1,consentStallRefusalV1,nativeStepV1,startConsentStallWatchV1,startNativeStallWatchV1,consentStallDefaultV1,type ConsentStallCheckV1} from "./🔐️consent-stall/🟦️.ts";
-export {registerConsentStallDefaultV1,type ConsentStallDefaultV1} from "./🔐️consent-stall/🟦️.ts";
+import {CONSENT_STALL_POLICY_V1,consentStallRefusalV1,nativeStepV1,startConsentStallWatchV1,startNativeStallWatchV1,type ConsentStallCheckV1} from "./🔐️consent-stall/🟦️.ts";
 export {consentStallDueV1,consentStallRefusalV1,consentStallWindowV1,nativeStallWindowV1,nativeStepV1,processStateV1,startNativeStallWatchV1,type ConsentStallCheckV1,type ConsentStallVerdictV1} from "./🔐️consent-stall/🟦️.ts";
 import{requireIssuedResourceControlV1,ResourceLoanDeadlineExhaustedV1}from"../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import{noteScriptProcessActivityV1,admissionWaitRelayEnvironmentV1,createAdmissionWaitRelayV1,createAdmissionWaitFilterV1}from"../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
@@ -231,8 +230,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   };
   const stopProgress = startNativeProgress(label, options.progressIntervalMs ?? 10_000, publish);
   let abandon!:()=>void;const abandoned=new Promise<"abandoned">(accept=>{abandon=()=>accept("abandoned");});
-  const consentStall:NonNullable<typeof options.consentStall>|undefined=options.consentStall??(nativeStepV1(command)?consentStallDefaultV1(cwd):undefined);
-  const stopConsentWatch=consentStall===undefined||child.pid===undefined?undefined:startConsentStallWatchV1({pid:child.pid,check:consentStall.check,activityAt:()=>outputAt,noProgressMilliseconds:consentStall.noProgressMilliseconds,sampleMilliseconds:consentStall.sampleMilliseconds,checkCooldownMilliseconds:consentStall.checkCooldownMilliseconds,onVerdict:verdict=>{terminate("consent "+verdict.state,consentStallRefusalV1(label,consentStall.root,verdict));const grace=setTimeout(abandon,CONSENT_STALL_POLICY_V1.abandonGraceMilliseconds);grace.unref();}});
+  const stopConsentWatch=options.consentStall===undefined||child.pid===undefined?undefined:startConsentStallWatchV1({pid:child.pid,check:options.consentStall.check,activityAt:()=>outputAt,noProgressMilliseconds:options.consentStall.noProgressMilliseconds,sampleMilliseconds:options.consentStall.sampleMilliseconds,checkCooldownMilliseconds:options.consentStall.checkCooldownMilliseconds,onVerdict:verdict=>{terminate("consent "+verdict.state,consentStallRefusalV1(label,options.consentStall!.root,verdict));const grace=setTimeout(abandon,CONSENT_STALL_POLICY_V1.abandonGraceMilliseconds);grace.unref();}});
   const stallOptions=options.stall===false?undefined:options.stall;const stopNativeStall=options.stall===false||child.pid===undefined||!nativeStepV1(command)?undefined:startNativeStallWatchV1({pid:child.pid,activityAt:()=>outputAt,noProgressMilliseconds:stallOptions?.noProgressMilliseconds,sampleMilliseconds:stallOptions?.sampleMilliseconds,onVerdict:verdict=>{terminate("stalled",consentStallRefusalV1(label,cwd,verdict,stallOptions?.noProgressMilliseconds));const grace=setTimeout(abandon,CONSENT_STALL_POLICY_V1.abandonGraceMilliseconds);grace.unref();}});
   const pauseStarted=Date.now(),pauseClock=performance.now();let observePause:((at:number)=>OwnedCommandPauseV1|undefined)|undefined;
   try{if(child.pid!==undefined){options.onSpawn?.(child.pid);observePause=options.pauseObservation?.start(child.pid);}}catch{}

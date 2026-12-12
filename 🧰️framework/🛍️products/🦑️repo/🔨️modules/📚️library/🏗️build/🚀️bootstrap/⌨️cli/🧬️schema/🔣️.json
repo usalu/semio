@@ -14,7 +14,6 @@
           "target": "build",
           "mode": "release"
         },
-        "nativeDependencies": {"project": "workspace", "target": "deps-cargo", "kind": "cargo"},
         "terminalHooks": {
           "project": "workspace",
           "targets": {
@@ -166,7 +165,6 @@
     "FrontendMode": {
       "enum": ["prototype", "release"]
     },
-    "NativeDependenciesTarget": {"type":"object","additionalProperties":false,"required":["executor","cache","outputs","options","metadata","inputs"],"properties":{"executor":{"const":"repo:script"},"cache":{"const":false},"dependsOn":{"const":[]},"outputs":{"const":[]},"options":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"const":"repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync cargo"}}},"metadata":{"const":{"semio":{"execution":{"version":1,"kind":"orchestration"},"cache":{"version":1,"class":"side-effecting","reason":"mutates-host-store"}}}},"inputs":{"const":["rootFiles"]}}},
     "TerminalHookTarget": {
       "type": "object",
       "additionalProperties": false,

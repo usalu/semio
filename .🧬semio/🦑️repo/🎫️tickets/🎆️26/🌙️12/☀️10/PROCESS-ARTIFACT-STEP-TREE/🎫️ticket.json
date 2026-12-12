@@ -1,0 +1,19 @@
+{
+  "title": "Process Artifact and Step Tree",
+  "emoji": "🌳",
+  "status": "open",
+  "description": "Replace the ad hoc linear process timeline with a derivation tree: every step consumes one piece and yields child pieces (cut splits into lumps, attach fuses a component), every child can be processed again. The UI shows the piece/step tree with per-node interaction, hover highlighting and context menus, end to end.",
+  "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings🎯runningplugins🎯runningprocess",
+  "sessions": [],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-10 14:20:32",
+      "author": "Ueli Saluz",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "The current processing logic is ad hoc. When something is cut, it yields multiple new objects which can be processed again individually. This yields a tree. The UI should show it and let you interact with the pieces individually, same for attachments, with proper hover and context menus. The artifact tree shows the steps that yield the children; children can have steps again. End to end."
+    }
+  ]
+}

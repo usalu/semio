@@ -1,0 +1,43 @@
+[
+  {
+    "name": "admitted",
+    "disk": "ready",
+    "memory": "ready",
+    "expected": [
+      "disk",
+      "memory",
+      "build",
+      "relief"
+    ],
+    "result": "built"
+  },
+  {
+    "name": "disk refusal",
+    "disk": "refuse",
+    "memory": "ready",
+    "expected": [
+      "disk"
+    ],
+    "result": "disk refused"
+  },
+  {
+    "name": "cancellation at disk",
+    "disk": "cancel",
+    "memory": "ready",
+    "expected": [
+      "disk"
+    ],
+    "result": "cancelled"
+  },
+  {
+    "name": "memory refusal after disk admission",
+    "disk": "ready",
+    "memory": "refuse",
+    "expected": [
+      "disk",
+      "memory",
+      "relief"
+    ],
+    "result": "memory refused"
+  }
+]

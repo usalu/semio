@@ -10,7 +10,7 @@ import {repositoryCargoSnapshotEnvironmentV1} from "../../../../../../../../🦑
 import {withRepositoryCompilerStoreV1,withRepositoryCompilerStoreProductV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {withRepositoryCacheStoreV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {repositoryCargoCompilerInputsV1,repositoryCargoNetworkV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
-import {repositoryWasmBuildPolicyV1,prepareRepositoryWasmAdmissionV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔣️policy/🟦️.ts";
+import {repositoryWasmBuildPolicyV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔣️policy/🟦️.ts";
 import {wasmPackageCargoConsumptionV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {withRetainedRepositoryWasmPackageV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts";
 import {repositoryWasmPackageRequestV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/📋️contract/🟦️.ts";
@@ -53,8 +53,7 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
    await withRepositoryCompilerStoreProductV1(store,phase,preparedCutRendererProductRequestV1(row,cut),async(lane,actual)=>{
     const rsDir=join(cut.sourceRoot,row.sourceOwner),componentDir=dirname(join(cut.sourceRoot,row.manifest)),base=package_.wasmBaseName,selected=repositoryWasmBuildPolicyV1(rsDir,lane.environment,cut.sourceRoot),policy={...selected,artifactDirectory:lane.captureDirectory,buildDirectory:lane.buildDirectory,sourceBoundary:lane.sourceBoundary};
     await lane.storage.recheck();
-    const postLink=await prepareRepositoryWasmAdmissionV1(invocation,actual,workspace,lane,cut.sourceRoot,policy);
-    await buildWasmWebV1({postLink,rsDir,componentDir,logPrefix:row.id,wasmBaseName:base,pkg:{name:package_.packageName,files:[base+"_bg.wasm",base+".js",base+".d.ts",base+"_bg.wasm.d.ts"],main:base+".js",module:base+".js",types:base+".d.ts"},storage:lane.storage,environment:lane.environment,control:actual,cargoConfigurationSelectors:[],withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:cut.sourceRoot,invocation,consumption:wasmPackageCargoConsumptionV1(row.producer),network:repositoryCargoNetworkV1(invocation,workspace),control:actual,storage:lane.storage}),consume:token=>withProducedWasmPackageTaskV1(token,async view=>{
+    await buildWasmWebV1({rsDir,componentDir,logPrefix:row.id,wasmBaseName:base,pkg:{name:package_.packageName,files:[base+"_bg.wasm",base+".js",base+".d.ts",base+"_bg.wasm.d.ts"],main:base+".js",module:base+".js",types:base+".d.ts"},storage:lane.storage,environment:lane.environment,control:actual,cargoConfigurationSelectors:[],withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:cut.sourceRoot,invocation,consumption:wasmPackageCargoConsumptionV1(row.producer),network:repositoryCargoNetworkV1(invocation,workspace),control:actual,storage:lane.storage}),consume:token=>withProducedWasmPackageTaskV1(token,async view=>{
      requirePreparedRendererCutV1(proof,invocation,view.control);
      if(view.owner.sourceOwner!==row.sourceOwner||view.owner.mode!=="prototype"||view.sources.deferred.length)throw Error("Exact stable renderer package provenance required");
      if(row.id==="surface"){

@@ -81,9 +81,7 @@ pub use face_samples_and_closest_point::{closest_point_on_face, face_sample_poin
 
 // #region 🔖️Tests
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 
 // #endregion 🔖️Tests
 

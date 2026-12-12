@@ -285,7 +285,7 @@ async function snapshotTree(who:ChaosMachineV1):Promise<Map<string,string>>{
 const viewOf=(who:ChaosMachineV1):string=>gitV1(who,["--no-optional-locks","status","--porcelain=v2","-z","--untracked-files=all","--no-renames"]).out;
 const same=<T>(values:readonly T[]):boolean=>values.every(value=>JSON.stringify(value)===JSON.stringify(values[0]));
 
-/** 🔎️ Asserts the fleet invariants after quiescence and returns every violation as `category: detail` (empty = converged): shared trees, HEAD, write-tree, stage listing, git status (v2 and `gitViewV1`), linear history with every message once, fsck, `verifyV1`, empty queues, no error events, and the fleet verdict. */
+/** 🔎️ Asserts the fleet invariants after quiescence and returns every violation as `category: detail` (empty = converged): shared trees, HEAD, write-tree, stage listing, git status (v2 and `gitViewV1`), linear history with every message once, fsck, `verifyV1`, empty queues, no error events, and the fleet verdict (a `code`-only divergence is ignored: every machine of the fleet runs this one process, and the digest reads the live source that other developers edit during the run). */
 export async function checkFleetV1(fleet:ChaosFleetV1):Promise<string[]>{
  const bad:string[]=[],{machines}=fleet;
  const compare=<T>(category:string,read:(who:ChaosMachineV1)=>T,show:(left:T,right:T)=>string=(left,right)=>`${JSON.stringify(left)} != ${JSON.stringify(right)}`):void=>{
@@ -339,7 +339,8 @@ export async function checkFleetV1(fleet:ChaosFleetV1):Promise<string[]>{
   else if(!complete)bad.push(`attest: ${who.name}: checkpoints never complete`);
  }
  const report=await fleetReportV1(fleet.real);
- if(!report.ok)bad.push(`verdict: ${JSON.stringify(report.rows.filter(row=>row.verdict!=="ok").map(row=>[row.originId,row.verdict,row.differs]))} ${JSON.stringify(report.differing).slice(0,400)}`);
+ const refused=report.rows.filter(row=>row.verdict!=="ok"&&!(row.verdict==="diverged"&&row.differs.length>0&&row.differs.every(field=>field==="code")));
+ if(refused.length>0)bad.push(`verdict: ${JSON.stringify(refused.map(row=>[row.originId,row.verdict,row.differs]))} ${JSON.stringify(report.differing).slice(0,400)}`);
  return bad;
 }
 

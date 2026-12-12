@@ -1,0 +1,22 @@
+[
+  {
+    "existing": false,
+    "cold": false,
+    "allow": true
+  },
+  {
+    "existing": true,
+    "cold": false,
+    "allow": false
+  },
+  {
+    "existing": false,
+    "cold": true,
+    "allow": false
+  },
+  {
+    "existing": true,
+    "cold": true,
+    "allow": false
+  }
+]

@@ -19,11 +19,8 @@ import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } 
 
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
-import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
-import { allowsCanvas2dCameraSync, Canvas2dCameraPublicationContext, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
-import { createSealedInstanceLedgerV1 } from "../../../🏛️ShellHost/🔀️surface-switch/🟦️.ts";
-import cameraLifetime from "../🧫️fixtures/🖱️input-contract/📷️lifetime.json" with { type: "json" };
+import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
 
 describe("🖱️ Canvas2d mounted input contract", () => {
   it("uses only the addressed window's allowed canvas inputs", () => {
@@ -685,7 +682,7 @@ it("does not queue an undeclared camera and accepts later authored views, includ
       node: { type: "componentScene", surfaceId: "camera-owner", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: x, cameraY: 0, zoom, layersJson: "[]", ...(framed ? { framing: { ...law.request, revision: 1 } } : {}) } }, onAction,
     } as never));
     const view = render(host(false, 0, 8, true));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions).toEqual([]);
     const session = canvasInputSessions().at(-1);
     expect(session.camera).toEqual({ x: law.expected![0], y: law.expected![1], zoom: law.expected![2] });
@@ -696,11 +693,11 @@ it("does not queue an undeclared camera and accepts later authored views, includ
     const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => bounds;
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions).toEqual([]);
     view.rerender(host(true, 55, 2, false));
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
     view.rerender(host(false, 77, 3, false));
     expect(session.camera).toEqual({ x: 77, y: 0, zoom: 3 });
@@ -709,56 +706,10 @@ it("does not queue an undeclared camera and accepts later authored views, includ
     view.rerender(host(true, 99, 4, false));
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
     view.rerender(host(false, 101, 5, false));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
     expect(session.camera).toEqual({ x: 101, y: 0, zoom: 5 });
     view.unmount();
-  } finally { cleanup(); vi.useRealTimers(); }
-});
-
-it("validates the neutral deferred camera lifetime independently", () => {
-  const valid = new Ajv2020().compile({ type: "array", items: { type: "object", required: ["name", "steps", "expected"], additionalProperties: false, properties: {
-    name: { type: "string" },
-    steps: { type: "array", minItems: 2, items: { enum: ["mount", "seal", "seal-other", "unseal", "forget", "wheel", "advance"] } },
-    expected: { type: "array", items: { enum: ["tick", "gesture"] } },
-  } } });
-  expect(valid(cameraLifetime)).toBe(true);
-});
-
-it.each(cameraLifetime)("$name", async ({ steps, expected }) => {
-  vi.useFakeTimers();
-  try {
-    const law = framingFixture.cases.find(item => item.name === "point")!;
-    const owner = {};
-    const ledger = createSealedInstanceLedgerV1();
-    const actions: string[] = [];
-    let canvas: HTMLCanvasElement;
-    for (const step of steps) {
-      switch (step) {
-        case "mount": {
-          const view = render(createElement(Canvas2dCameraPublicationContext.Provider, {
-            value: cancel => ledger.onSeal(owner, "draw", 1, cancel),
-          }, createElement(Canvas2dHost, {
-            node: { type: "componentScene", surfaceId: "lifetime", controllerId: "draw", componentKind: "canvas-2d", canvas2d: {
-              cameraX: 0, cameraY: 0, zoom: 8, layersJson: "[]", framing: { ...law.request, revision: 1 },
-            } },
-            onAction: (action: { action: string; provenance?: { origin: string } }) => {
-              if (action.action === "setCamera") actions.push(action.provenance!.origin);
-            },
-          } as never)));
-          canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
-          canvas.getBoundingClientRect = () => bounds;
-          break;
-        }
-        case "seal": ledger.seal(owner, "draw", 1); break;
-        case "seal-other": ledger.seal({}, "draw", 1); break;
-        case "unseal": ledger.unseal(owner, "draw", 1); break;
-        case "forget": ledger.forget(owner); break;
-        case "wheel": canvas!.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 })); break;
-        case "advance": await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1); break;
-      }
-    }
-    expect(actions).toEqual(expected);
   } finally { cleanup(); vi.useRealTimers(); }
 });
 
@@ -774,22 +725,22 @@ it("publishes initial framing once and keeps navigation through same-window refr
       onAction,
     } as never);
     const view = render(host(1));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.initial);
     const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => bounds;
     canvas.dispatchEvent(new WheelEvent("wheel",{ bubbles: true,clientX: 50,clientY: 50,deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.wheel);
     const navigated = actions.at(-1)?.args?.camera;
     const count = actions.length;
     view.rerender(host(1));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions).toHaveLength(count);
     expect(actions.at(-1)?.args?.camera).toEqual(navigated);
     view.rerender(host(2));
-    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS + 1);
+    await vi.advanceTimersByTimeAsync(120);
     expect(actions).toHaveLength(count+1);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.revision);

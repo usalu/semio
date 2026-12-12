@@ -82,21 +82,3 @@ fn the_cause_of_an_offline_worker_is_the_one_of_the_shared_vectors() {
         assert_eq!(crate::aggregate::offline_cause(row.at("worker"), Some(row.at("memory"))), row.at("cause").text(), "{}", row.at("name").text());
     }
 }
-
-#[test]
-fn the_first_error_of_a_worker_reaches_the_summary_row_and_both_languages_of_the_text() {
-    let (corpus, nothing) = (corpus(), |_: &str, _: &Json, _: &str, _: usize| Vec::<String>::new());
-    let around = Surroundings { clock: &utc, section: &nothing };
-    let case = corpus.at("cases").list().iter().find(|row| row.at("facts").compact().contains("\"fault\":null")).expect("a case with a worker row");
-    let facts = Json::parse(&case.at("facts").compact().replacen("\"fault\":null", "\"fault\":\"error: Cannot find module x\"", 1)).expect("facts");
-    for (language, summary_text, row_text) in [("en", ", first error: error: Cannot find module x", "first error: error: Cannot find module x"), ("de", ", erster Fehler: error: Cannot find module x", "erster Fehler: error: Cannot find module x")] {
-        let report = summarize(&facts, language);
-        let rows = report.at("workers").at("rows").list();
-        assert_eq!(rows.iter().filter(|row| row.at("fault").text() == "error: Cannot find module x").count(), 1);
-        assert!(format_report(language, &report, 20, None, &around).iter().any(|line| line.contains(summary_text)), "detail {language}");
-        let summary = summarize_report(&report, 20);
-        let listed = summary.at("workers").at("rows").list();
-        assert!(listed.iter().any(|row| row.at("fault").text() == "error: Cannot find module x"), "summary row {language}");
-        assert!(format_summary(language, &summary, &around).iter().any(|line| line.contains(row_text)), "summary text {language}");
-    }
-}

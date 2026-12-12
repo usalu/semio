@@ -4,11 +4,6 @@
     "callerEnvironment": {"SEMIO_BUILD_MODE": "prototype", "SEMIO_TASK_CONFIGURATION": "prototype"},
     "removedEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"]
   },
-  "sourceRootCases": [
-    {"name":"nested cwd without git", "start":"first/nested", "root":"first"},
-    {"name":"explicitly selected other workspace", "start":"second", "root":"second"},
-    {"name":"no paired workspace", "start":"unpaired", "root":null}
-  ],
   "cases": [
     {"name": "an install that completes while the waiter waits releases it at once into the new generation", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 10, "active": "g1"}, {"elapsed": 20, "active": "g2"}], "step": "handoff", "at": 2},
     {"name": "another caller's install that activates a generation hands off while the own child still waits", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 1200, "active": "g1"}, {"elapsed": 1210, "active": "g2"}], "step": "handoff", "at": 2},

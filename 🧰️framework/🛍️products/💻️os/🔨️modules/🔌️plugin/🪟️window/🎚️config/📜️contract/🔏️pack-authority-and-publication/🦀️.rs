@@ -44,6 +44,7 @@ pub trait ErasedWindowConfigPublication: Send {
     fn phase(&self) -> store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase;
     fn store_batch_phase(&self) -> Option<store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase>;
     fn accepted_receipt(&self)->Option<store::os_store::one_item::LaneItemReceipt>;
+    fn last_turn_work(&self)->u64;
     fn fault(&self) -> Option<&str>;
     fn preparation_refusal(&self) -> Option<&ValueError>;
     fn preparation_refusal_progress(&self) -> Option<semio_framework_value::RetainedCloneProgress>;
@@ -119,6 +120,8 @@ impl<O: WindowConfigOwner> ErasedWindowConfigPublication for TypedWindowConfigPu
     }
 
     fn accepted_receipt(&self)->Option<store::os_store::one_item::LaneItemReceipt>{self.publication.as_ref().and_then(|publication|publication.accepted_receipt())}
+
+    fn last_turn_work(&self)->u64{self.publication.as_ref().map_or(0,|publication|publication.last_turn_work())}
 
     fn fault(&self) -> Option<&str> {
         self.publication.as_ref().and_then(|publication|publication.fault())

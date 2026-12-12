@@ -10,16 +10,21 @@ def plan(state):
     builds=sorted(state["builds"],reverse=True)
     if percent<policy["fillPercent"]:
         return {"kind":"below","fillPercent":percent,"builds":len(builds),"superseded":[]}
-    if len(builds)<policy["referenceBuilds"]:
+    pressure=percent>=policy["pressureFillPercent"]
+    reference=min(policy["referenceBuilds"],len(builds)) if pressure else policy["referenceBuilds"]
+    if len(builds)<max(1,reference):
         return {"kind":"no-evidence","fillPercent":percent,"builds":len(builds),"superseded":[]}
-    since=builds[policy["referenceBuilds"]-1]
+    since=builds[reference-1]
     def referenced(unit):
         return unit["lastUsedMs"]>=since or state["nowMs"]-unit["lastUsedMs"]<policy["graceMilliseconds"]
     replaced={(unit["crate"],unit["kind"]) for unit in state["units"] if referenced(unit)}
-    gone=[unit for unit in state["units"] if not referenced(unit) and (unit["crate"],unit["kind"]) in replaced]
+    gone=[unit for unit in state["units"] if not referenced(unit) and (pressure or (unit["crate"],unit["kind"]) in replaced)]
     gone.sort(key=lambda unit:(unit["lastUsedMs"],unit["path"]))
     paths=[unit["path"] for unit in gone]
-    return {"kind":"plan" if paths else "clean","fillPercent":percent,"builds":len(builds),"superseded":paths}
+    answer={"kind":"plan" if paths else "clean","fillPercent":percent,"builds":len(builds),"superseded":paths}
+    if pressure:
+        answer["pressure"]=True
+    return answer
 
 def counted(row):
     skipped=set(row["interruptedMs"])

@@ -38,32 +38,21 @@ struct AuditContext<'a> {
     raw_input: &'a serde_json::Value,
 }
 
-/// 🧭️ A gateway-owned capability has no artifact channel behind it: preparing it would route its baseline read to
-/// whichever plugin happens to be first. A directly exposed one (`ui.dialog.open` is the tool `ui_dialog_open`, run through the
-/// shell bridge) is refused naming the tool to call; a catalog-only one names that no action path exists for it. Neither involves a plugin.
+/// 🧭️ A directly exposed gateway tool has no artifact channel behind it: preparing it would route its baseline read to
+/// whichever plugin happens to be first. The refusal names the tool to call directly and involves no plugin.
 fn require_artifact_routable(capability: &CapabilityDefinition) -> Result<(), GatewayError> {
-    use semio_os_mcp_catalog::catalog::{CapabilityOwner, ToolExposure};
-    if !matches!(capability.owner, CapabilityOwner::Gateway) {
+    let (semio_os_mcp_catalog::catalog::CapabilityOwner::Gateway, semio_os_mcp_catalog::catalog::ToolExposure::Direct { tool_name }) = (&capability.owner, &capability.exposure) else {
         return Ok(());
-    }
+    };
     let id = capability.id.as_str();
-    Err(match &capability.exposure {
-        ToolExposure::Direct { tool_name } => GatewayError::new(GatewayErrorCode::InputInvalid, format!("`{id}` is a gateway tool, not an artifact action — call `{tool_name}` directly instead of action_prepare/action_invoke")).with_details(serde_json::json!({
-            "capabilityId": id,
-            "tool": tool_name,
-            "remedy": {
-                "en": "Call the named gateway tool directly; action_prepare and action_invoke only run plugin-owned artifact actions.",
-                "de": "Das genannte Gateway-Werkzeug direkt aufrufen; action_prepare und action_invoke führen nur Artefakt-Aktionen von Plugins aus.",
-            },
-        })),
-        _ => GatewayError::new(GatewayErrorCode::InputInvalid, format!("`{id}` is a gateway capability with no artifact behind it — action_prepare and action_invoke only run plugin-owned artifact actions")).with_details(serde_json::json!({
-            "capabilityId": id,
-            "remedy": {
-                "en": "Use a plugin-owned capability, or the gateway's ui_focus, ui_reveal and ui_dialog_open tools to drive the shell.",
-                "de": "Eine Plugin-Fähigkeit verwenden oder die Gateway-Werkzeuge ui_focus, ui_reveal und ui_dialog_open zur Steuerung der Shell nutzen.",
-            },
-        })),
-    })
+    Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("`{id}` is a gateway tool, not an artifact action — call `{tool_name}` directly instead of action_prepare/action_invoke")).with_details(serde_json::json!({
+        "capabilityId": id,
+        "tool": tool_name,
+        "remedy": {
+            "en": "Call the named gateway tool directly; action_prepare and action_invoke only run plugin-owned artifact actions.",
+            "de": "Das genannte Gateway-Werkzeug direkt aufrufen; action_prepare und action_invoke führen nur Artefakt-Aktionen von Plugins aus.",
+        },
+    })))
 }
 
 /// 🎬️ The mutation protocol's home — `📋️master.md` §3.3's Observe→Prepare→Preview→Approve→

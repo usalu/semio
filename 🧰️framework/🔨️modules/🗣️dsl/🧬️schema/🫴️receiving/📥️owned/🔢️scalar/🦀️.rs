@@ -33,18 +33,4 @@ copied!(bool,Bool);copied!(f64,Float);
 impl scalar_sealed::Sealed for f32{}impl OwnedScalar for f32{fn creation_bytes()->usize{std::mem::size_of::<Self>()}fn take_source(source:&mut Option<FieldValue>)->Result<Self,ValueError>{let Some(FieldValue::Float(value))=source.as_ref()else{return Err(invalid())};let bits=value.to_bits();let output=if bits&0x7ff0000000000000==0x7ff0000000000000&&bits&0xfffffffffffff!=0{if bits&0x1fffffff!=0{return Err(invalid())}Self::from_bits(((bits>>32)as u32&0x80000000)|0x7f800000|((bits>>29)as u32&0x7fffff))}else{*value as Self};source.take();Ok(output)}}
 impl DslOwnedReceivingField for f32{type Cursor=ScalarReceiving<Self>;fn receiving_cursor()->Self::Cursor{ScalarReceiving::default()}}
 macro_rules! moved{($ty:ty,$variant:ident)=>{impl scalar_sealed::Sealed for $ty{}impl OwnedScalar for $ty{fn creation_bytes()->usize{0}fn take_source(source:&mut Option<FieldValue>)->Result<Self,ValueError>{if !matches!(source,Some(FieldValue::$variant(_))){return Err(invalid())}let Some(FieldValue::$variant(value))=source.take()else{unreachable!()};Ok(value)}}impl DslOwnedReceivingField for $ty{type Cursor=ScalarReceiving<Self>;fn receiving_cursor()->Self::Cursor{ScalarReceiving::default()}}};}
-moved!(crate::RecordBytes,Bytes64);moved!(String,Text);moved!(semio_framework_value::DslValue,Value);moved!(crate::WireValue,Wire);moved!(crate::ExprValue,Expr);moved!(RecordValue,Record);
-
-/// 🧬️ One declaration gives a tuple newtype over a first-party scalar both receiving families; see [`OwnedScalar`].
-#[macro_export]
-macro_rules! dsl_scalar_newtype_receiving{
- ($name:ty,$inner:ty)=>{
-  impl $crate::receiving::owned::scalar_sealed::Sealed for $name{}
-  impl $crate::receiving::owned::OwnedScalar for $name{
-   fn creation_bytes()->usize{<$inner as $crate::receiving::owned::OwnedScalar>::creation_bytes()}
-   fn take_source(source:&mut Option<$crate::FieldValue>)->Result<Self,$crate::receiving::owned::ValueError>{<$inner as $crate::receiving::owned::OwnedScalar>::take_source(source).map(Self)}
-  }
-  impl $crate::receiving::owned::DslOwnedReceivingField for $name{type Cursor=$crate::receiving::owned::ScalarReceiving<Self>;fn receiving_cursor()->Self::Cursor{::core::default::Default::default()}}
-  impl $crate::DslReceivingField for $name{fn receive_value(value:&$crate::FieldValue,output:&mut Option<Self>,owner:&mut $crate::receiving::NativeSnapshotDecodeOwner<'_,'_>)->$crate::receiving::owned::RetainedWorkOutcome<(),$crate::receiving::NativeSnapshotFailure>{$crate::receiving::receive_wrapped::<$inner,Self>(value,output,owner,|_|Ok(()),Self)}}
- };
-}
+moved!(semio_framework_dsl_record_ownership::RecordBytes,Bytes64);moved!(String,Text);moved!(semio_framework_value::DslValue,Value);moved!(semio_framework_dsl_record_ownership::WireValue,Wire);moved!(semio_framework_dsl_record_ownership::ExprValue,Expr);moved!(RecordValue,Record);

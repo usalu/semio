@@ -32,6 +32,9 @@ pub struct CanvasPointerUp {
     /// capture lost): the in-flight marquee/lasso is dropped and NOTHING is selected or picked.
     #[value(default)]
     pub cancelled: bool,
+    /// 📦️ The whole marquee/lasso path (canvas pixels, press first) of a drag the shell kept to itself; empty when the guest tracked the gesture from press and moves.
+    #[value(default)]
+    pub path: Vec<[f64; 2]>,
 }
 
 pub fn handle(_payload: &CanvasPointerUp, _doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
@@ -43,6 +46,10 @@ pub fn handle(_payload: &CanvasPointerUp, _doc: &ArtifactView<'_, Fem2dSnapshot>
 pub fn handle_window(payload: &CanvasPointerUp, doc: &ArtifactView<'_, Fem2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view: &semio_plugin::ViewModel) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let camera = fem2d_addressed_camera(cfg, view, "fem2d.canvas-pointer-up")?;
     let merge = selection_merge_mode(payload.shift, payload.ctrl, payload.meta);
+    if !payload.path.is_empty() && !payload.cancelled {
+        let path = payload.path.iter().map(|[x, y]| (*x, *y)).collect::<Vec<_>>();
+        return canvas_gesture::pointer_release(doc.snapshot, &camera, view, &path, payload.x, payload.y, payload.width, payload.height, merge);
+    }
     canvas_gesture::pointer_up(doc.snapshot, &camera, view, fem2d_addressed_body_key(view, "fem2d.canvas-pointer-up")?, payload.x, payload.y, payload.width, payload.height, merge, payload.cancelled)
 }
 //#endregion 🔖️CanvasPointerUp

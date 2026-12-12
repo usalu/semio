@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "workspace",
+    "projected": true
+  },
+  {
+    "kind": "build",
+    "projected": true
+  },
+  {
+    "kind": "script",
+    "projected": false
+  },
+  {
+    "kind": "domain",
+    "projected": false
+  }
+]
+

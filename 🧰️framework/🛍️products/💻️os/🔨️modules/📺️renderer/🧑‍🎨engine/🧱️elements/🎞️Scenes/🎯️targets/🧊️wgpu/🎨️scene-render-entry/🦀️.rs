@@ -469,7 +469,7 @@ fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
 /// 🧾️ The retained-item grant one canvas-2d paint needs: grid + checkerboard ladder, plus a fixed
 /// per-layer worst case (fill, outline, selection glow/ring, label).
 fn canvas_2d_reserve_items(scene: &UiComponentSceneNode) -> usize {
-    let layers = scene.canvas_2d.as_ref().map_or(0, |canvas| canvas.layers_json.len() / 64);
+    let layers = scene.canvas_2d.as_ref().map_or(0, |canvas| (canvas.layers_json.len() + canvas.overlay_layers_json.as_ref().map_or(0, String::len)) / 64);
     CANVAS_2D_CHROME_ITEMS.saturating_add(layers.saturating_mul(CANVAS_2D_ITEMS_PER_LAYER))
 }
 

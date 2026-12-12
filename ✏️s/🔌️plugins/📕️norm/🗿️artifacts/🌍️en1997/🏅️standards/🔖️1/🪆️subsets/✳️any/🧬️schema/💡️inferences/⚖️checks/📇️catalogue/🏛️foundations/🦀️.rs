@@ -2,8 +2,6 @@
 
 use super::*;
 
-pub mod eccentricity;
-
 /// 📥️ Geometry, actions and design soil parameters of one Annex D bearing verification (SI units, degrees).
 #[derive(Clone, Copy, Debug)]
 pub struct BearingIn {
@@ -182,8 +180,9 @@ fn bearing_outcomes(i: &BearingIn, o: &BearingOut, v_d: f64, g_rv: f64) -> Vec<O
         Outcome::metre("l_eff", "Effective length L′", "Wirksame Länge L′", o.l_eff),
         Outcome::pascal("r_over_a", "Resistance per effective area R/A′", "Widerstand je wirksamer Fläche R/A′", o.r_over_a),
         Outcome::newton("r_k", "Characteristic resistance R_k", "Charakteristischer Widerstand R_k", o.r),
-        Outcome::length("eccentricity_b", "Special precautions required if |e_B| exceeds B/3 (EN 1997-1 6.5.4)", "Besondere Maßnahmen bei |e_B| größer B/3 erforderlich (EN 1997-1 6.5.4)", i.e_b.abs(), i.b / 3.0),
-        Outcome::length("eccentricity_l", "Special precautions required if |e_L| exceeds L/3 (EN 1997-1 6.5.4)", "Besondere Maßnahmen bei |e_L| größer L/3 erforderlich (EN 1997-1 6.5.4)", i.e_l.abs(), i.l / 3.0),
+        Outcome::length("eccentricity_b", "Eccentricity e_B vs B/3", "Ausmitte e_B gegen B/3", i.e_b.abs(), i.b / 3.0),
+        Outcome::length("eccentricity_l", "Eccentricity e_L vs L/3", "Ausmitte e_L gegen L/3", i.e_l.abs(), i.l / 3.0),
+        Outcome::ratio("eccentricity_ellipse", "Core ellipse (e_B/B)² + (e_L/L)² vs 1/9", "Kernellipse (e_B/B)² + (e_L/L)² gegen 1/9", (i.e_b / i.b).powi(2) + (i.e_l / i.l).powi(2), 1.0 / 9.0),
     ]
 }
 
@@ -214,11 +213,7 @@ fn geo_f04(c: &Case) -> R {
     let h_d = p.gamma_g * c.n("h_g")? + p.gamma_q * c.o("h_q", 0.0);
     let r_t_k = match c.opt("cu_k") {
         Some(cu) => c.positive("a_eff")? * cu / p.gamma_cu,
-        None => {
-            let delta = c.n("delta_deg")?;
-            if !delta.is_finite() || !(0.0..90.0).contains(&delta) { return Err("input delta_deg must be finite and in [0, 90)".into()); }
-            c.positive("v_k")? * (rad(delta).tan() / p.gamma_phi)
-        },
+        None => c.positive("v_k")? * (rad(c.positive("delta_deg")?).tan() / p.gamma_phi),
     };
     let passive = c.o("e_p_k", 0.0) * c.o("passive_share", 0.5) / p.gamma_r_e;
     let r_d = r_t_k / p.gamma_r_h + passive;
@@ -271,9 +266,9 @@ fn hyd_01(c: &Case) -> R {
 }
 
 pub const ENTRIES: &[Entry] = &[
-    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f01 },
-    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f02 },
-    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f03 },
+    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation"], eval: geo_f01 },
+    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation"], eval: geo_f02 },
+    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation"], eval: geo_f03 },
     Entry { id: "GEO-F04", part: "EN 1997-1", clause: "6.5.3", en: "Sliding resistance", de: "Gleitwiderstand", inputs: &["h_g", "h_q", "v_k", "delta_deg", "cu_k", "a_eff", "e_p_k", "passive_share", "approach", "situation"], eval: geo_f04 },
     Entry { id: "EQU-01", part: "EN 1997-1", clause: "2.4.7.2", en: "Overturning, loss of static equilibrium (EQU)", de: "Kippen, Lagesicherheit (EQU)", inputs: &["m_dst_g", "m_dst_q", "m_stb_g", "m_tension", "situation"], eval: equ_01 },
     Entry { id: "UPL-01", part: "EN 1997-1", clause: "10.2", en: "Uplift by water pressure (UPL)", de: "Auftrieb (UPL)", inputs: &["g_dst", "q_dst", "g_stb", "r_d", "head", "area", "gamma_w", "situation"], eval: upl_01 },

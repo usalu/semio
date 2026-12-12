@@ -1,14 +1,11 @@
 {
-  "worksheetXml": "<s:worksheet xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:foreign\"><s:sheetData><s:row r=\"953\"><s:c r=\"A953\"/><f:c r=\"B953\" s=\"7\"/><s:c t=\"s\" s=\"4\"><s:v>0</s:v></s:c><s:c r=\"D953\" f:s=\"7\"/><s:c r=\"B953\" s=\"5\"><s:v>12</s:v></s:c></s:row><s:row><s:c r=\"C954\" s=\"1\"/></s:row><s:row r=\"952\"><s:c r=\"B952\"/></s:row><s:row r=\"953\"><s:c r=\"C953\" s=\"invalid\"/></s:row></s:sheetData></s:worksheet>",
+  "worksheetXml": "<s:worksheet xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:foreign\"><s:sheetData><s:row r=\"953\"><s:c r=\"A953\"/><f:c r=\"B953\"/><s:c t=\"s\"><s:v>0</s:v></s:c><s:c r=\"D953\"/><s:c r=\"B953\"><s:v>12</s:v></s:c></s:row><s:row><s:c r=\"C954\"/></s:row><s:row r=\"952\"><s:c r=\"B952\"/></s:row><s:row r=\"953\"><s:c r=\"C953\"/></s:row></s:sheetData></s:worksheet>",
   "rows": [952, 954],
   "columns": [1, 4],
-  "sharedStrings": ["Viewport"],
-  "firstDuplicate": [953, 1, "Viewport"],
-  "changedSharedString": "Viewport Changed",
   "cells": [
-    {"row": 953, "column": 1, "path": [0, 0, 2], "style": 4},
-    {"row": 953, "column": 2, "path": [0, 3, 0], "style": null},
-    {"row": 953, "column": 3, "path": [0, 0, 3], "style": 0},
-    {"row": 954, "column": 2, "path": [0, 1, 0], "style": 1}
+    { "row": 953, "column": 1, "path": [0, 0, 2] },
+    { "row": 953, "column": 2, "path": [0, 3, 0] },
+    { "row": 953, "column": 3, "path": [0, 0, 3] },
+    { "row": 954, "column": 2, "path": [0, 1, 0] }
   ]
 }

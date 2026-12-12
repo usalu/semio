@@ -7,8 +7,6 @@ import {publishConflictsV1,recordConflictV1} from "../📣️conflicts/🟦️.t
 import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
 import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
 import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
-import {STALE_BASE_POLICY_V1,staleBaseVerdictV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
-import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
 import {packPartsV1} from "../🧷️packgate/🟦️.ts";
 import {readOthersWantsV1,wantsLimitV1,wantsQueueLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
 import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,type TornFindingV1,type TornLedgerV1} from "../⚓️durable/🟦️.ts";
@@ -16,8 +14,7 @@ import {createHash} from "node:crypto";
 import {type Stats} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
-import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
-import {replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
+import {absolute,ancestryOf,capable,code,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
 
 const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
 
@@ -76,7 +73,7 @@ const displacedPrefix="displaced-",accessRefused=(nativeCode:TargetSharingCodeV1
 const writable=(target:string,mode:number):Promise<boolean>=>chmod(target,mode|0o200).then(()=>true,()=>false);
 
 /** 🧹️ Removes the files that earlier replaces moved aside: a file that was a running image or held open cannot be deleted at that moment, so it waits in the private directory until a later replace finds it released. */
-export async function sweepDisplaced(directory:string):Promise<void>{
+async function sweepDisplaced(directory:string):Promise<void>{
  for(const name of await readdir(directory).catch(()=>[] as string[])){
   if(!name.startsWith(displacedPrefix))continue;
   const file=join(directory,name);
@@ -129,12 +126,6 @@ export async function differs(target:string,here:Stats,known:StateEntry|undefine
  if(!here.isFile()||here.size!==known.bytes)return true;
  if(here.mtimeMs===known.mtimeMs&&!racy(known))return false;
  return (await hashFileV1(target)).sha256!==known.sha256;
-}
-
-/** 🧓️ Whether the file at `here` is an older copy that the inbound entry (`hlc`) has moved past, not an edit on top of it: its modification time lies more than the stale-base slack before the time of the entry and within the stale-base horizon of now (the Rust `is_older_copy`). Such a file is never kept as the local edit: the entry replaces it and the old bytes go to `lost/`, so the record never claims content the disk does not hold.
- * @see ../🧪️tests/🧫️fixtures/🧓️older-copy.json */
-export function olderCopyV1(replica:ReplicaV1,here:Stats,hlc:string):boolean{
- return here.isFile()&&staleBaseVerdictV1(parseHlcV1(hlc).ms,here.mtimeMs,replica.settings.now(),STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.horizonSeconds)==="stale";
 }
 
 /** 🛡️ Keeps the local edit of `path` over the inbound `entry` that the replica last applied or that merely repeats it: the inbound event becomes the known state with an unknown stamp, so that the edit is hashed, found different and published on top of it. */
@@ -249,16 +240,6 @@ function refusalOf(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,know
  return undefined;
 }
 
-/** 🔠️ Makes the disk spell the directories and the file of a put the way the head does (a decomposed disk name is never renamed: it is a variant that the apply keeps under lost, NFC is canonical): a component the disk holds under another spelling of its fold (a directory the retired spelling left behind with files nothing shares, an ignored build output) is renamed, a directory in one step with its whole subtree, unless a live path of the store still has the old spelling (a real collision the structure rule settles). */
-async function alignSpellingV1(replica:ReplicaV1,path:string):Promise<void>{
- const root=replica.settings.worktree,listing=(directory:string)=>readdir(join(root,...directory.split("/").filter(part=>part!==""))).catch(()=>[] as string[]);
- const plan=await caseRenamePlanV1(path,listing);
- if(plan.length===0||plan.some(step=>step.from!==step.from.normalize("NFC")))return;
- const {book,manifest}=replica,held=(old:string):boolean=>{for(const id of manifest.ids())if(manifest.operationAt(id)!=="delete"&&manifest.live(id)){const name=book.name(id);if(name===old||name.startsWith(`${old}/`))return true;}return false;};
- for(const step of plan)if(held(step.directory===""?step.from:`${step.directory}/${step.from}`))return;
- try{await renameCaseV1(root,path);verifiedDirectories(replica).clear();}catch{}
-}
-
 export type Outcome="applied"|"queued"|"dropped"|"kept";
 const objectId=/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/u;
 
@@ -309,15 +290,13 @@ export async function materialise(replica:ReplicaV1,path:string,entry:FleetManif
 }
 
 async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,stages:ReturnType<typeof createStagedPutsV1>,incomingWorktree:boolean,signal?:AbortSignal):Promise<Outcome>{
- const {worktree,storeRoot}=replica.settings,target=absolute(worktree,path),seenMs=replica.settings.now();
- const known=replica.files.get(path),refusal=refusalOf(replica,path,entry,known);
+ const {worktree,storeRoot}=replica.settings,target=absolute(worktree,path),known=replica.files.get(path),seenMs=replica.settings.now();
+ const refusal=refusalOf(replica,path,entry,known);
  if(refusal!==undefined){noteOnce(replica,`refused:${path}:${refusal}`,{event:"refused",path,reason:refusal,hlc:entry.hlc});return refusal==="case-collision"?"queued":"dropped";}
  let here:Stats|undefined;
- if(entry.operation==="put")await alignSpellingV1(replica,path);
  const ancestry=await ancestryOf(worktree,path,verifiedDirectories(replica));
  if(ancestry==="symlink-in-the-way"&&entry.operation!=="delete"){noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:ancestry});return "queued";}
  if(ancestry==="ok"){try{here=await lstat(target);}catch(error){if(!gone(error))throw error;}}
- if(entry.operation==="put"&&here===undefined&&await absorbLooseV1(replica,path,signal))return "applied";
  if(entry.operation==="put"&&here?.isFile()&&branchRefV1(path)){
   const forked=await linearise(replica,path,entry,known,target,here);
   if(forked==="again")here=await lstat(target).catch(()=>undefined);
@@ -344,8 +323,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
    if(here!==undefined){noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"directory-in-the-way"});return "queued";}
   }
  }
- let same=false,lose=false,older=false;
- const restoring=entry.operation==="put"&&echoRestores.get(replica)?.has(path)===true;
+ let same=false,lose=false;
  if(here!==undefined){
   same=entry.operation==="put"?here.isFile()&&here.size===entry.bytes&&(await hashFileV1(target)).sha256===entry.sha256:here.isSymbolicLink()&&await readlink(target)===entry.target;
   if(!same){
@@ -355,9 +333,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
     await keepLost(replica,path,aliased,here,entry.hlc,entry);
     await retrying(()=>unlink(aliased).catch(error=>{if(!gone(error))throw error;}));
     here=undefined;
-   }else lose=await differs(target,here,known)&&!(known===undefined&&entry.operation==="put"&&here.isFile()&&replacedByHeadV1(replica,path,(await hashFileV1(target)).sha256));
-   if(lose&&entry.operation==="put"&&olderCopyV1(replica,here,entry.hlc)){lose=false;older=true;}
-   if(restoring)lose=false;
+   }else lose=await differs(target,here,known);
   }
  }
  if(lose&&(entry.operation!=="put"||known?.operation==="put"&&known.sha256===entry.sha256))return keepNewer(replica,path,entry,here!);
@@ -445,7 +421,6 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   }
   const image=original!==undefined&&cached===undefined?await stagedPutStampV1(temporary,put.bytes):undefined;
   stamp=(await lstat(temporary)).mtimeMs;
-  if(older)await keepLost(replica,path,target,here!,entry.hlc,entry);
   if(lose){
    merged=await mergeLocal(replica,target,here!,known,temporary);
    if(merged===undefined)return await holdBack(replica,path,entry,here!,known);
@@ -479,14 +454,6 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   else if(!installed&&!kept)await rm(temporary,{force:true});
  }
  durabilityOf(replica).note(dirname(target));
- if(restoring){
-  echoRecords.get(replica)?.delete(path);echoHeld.get(replica)?.delete(path);echoRestores.get(replica)?.delete(path);
-  replica.say({event:"echo-restored",path,hlc:entry.hlc});
- }else if(merged===undefined&&known?.operation==="put"&&known.sha256!==undefined&&known.sha256!==entry.sha256){
-  const records=echoRecords.get(replica)??new Map<string,EchoRecordV1>();
-  echoRecords.set(replica,records);
-  records.set(path,{replacedSha256:known.sha256,appliedSha256:entry.sha256!,atMs:seenMs});
- }
  setFile(replica,path,{...plain(entry),mtimeMs:stamp,seenMs:stamp%1000===0?seenMs:Math.max(seenMs,stamp+racyMilliseconds)});
  releaseBlob(replica,path,entry.sha256!);
  if(merged!==undefined)await installMerged(replica,path,target,merged,entry,here!);

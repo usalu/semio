@@ -12,7 +12,7 @@
 - New test `🏥️compile-health/🧪️tests/⏱️wait-clock/🟦️.ts` (6 tests, shell-child oracle).
 
 ## Verified by
-- `repo test-file .../⏱️wait-clock/🟦️.ts`: 6 pass, 0 fail (queued 1.8+ s does not count against a 1.2 s limit; no wait budget keeps wall semantics; compile past limit is stopped; queue-stuck stopped at wait budget). Existing compile-health tests/🟦️.ts was started together; see coordination line for its result.
+- `repo test-file .../⏱️wait-clock/🟦️.ts`: 6 pass, 0 fail (queued 1.8+ s does not count against a 1.2 s limit; no wait budget keeps wall semantics; compile past limit is stopped; queue-stuck stopped at wait budget). Existing `🏥️compile-health/🧪️tests/🟦️.ts` in the foreground: 9 pass, 0 fail (snapshot ff38fcdfcd2f, run 20261211T121038215Z-37341-ckp42c); no failure caused by this change. Both suites were also re-run after dropping the lease-row wait rule (cargo/capacity lines only).
 
 ## Not done
 - No full real wfc/root-wasm job run (exceeds the narrow-run rule on a load-28 host). A timed-out job still discards its partial cargo JSON; per-crate rows would need job splitting below `groupCrates` (24) if jobs still exceed 2400 s of pure compile; the new fault text will show that after the next round.

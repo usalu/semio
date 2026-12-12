@@ -1,0 +1,18 @@
+import {CargoFailureCustodyV1,readCargoFailuresV1,replayCargoFailuresV1} from "./cargo-failure-custody.ts";
+import {spawn} from "node:child_process";
+import {createInterface} from "node:readline";
+import {mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+import {createHash} from "node:crypto";
+import assert from "node:assert/strict";
+const id=process.env.SEMIO_RUN_ID!,directory=process.env.SEMIO_RUN_DIRECTORY!,root=resolve(process.argv[2]),lane=join(root,"lane");
+assert.ok(id&&directory);mkdirSync(lane,{recursive:true});writeFileSync(join(lane,"volatile.log"),"lane data");
+const fake=String.raw`const m={reason:"compiler-message",package_id:"fixture",message:{level:"error",message:"structured error",rendered:"error[E0123]: structured error"}};process.stdout.write(JSON.stringify(m)+"\n");for(let i=0;i<250;i++)process.stderr.write("warning: noise "+i+"\n");process.stderr.write("error: linker failed\n  = note: undefined symbol: model_export\n");process.exitCode=19;`;
+const child=spawn(process.execPath,["-e",fake],{stdio:["ignore","pipe","pipe"]}),custody=new CargoFailureCustodyV1("fixture-owner");
+const stdout=(async()=>{for await(const line of createInterface({input:child.stdout!,crlfDelay:Infinity})){try{custody.observe(JSON.parse(line));}catch{custody.invalid();}}})();
+const stderr=(async()=>{for await(const line of createInterface({input:child.stderr!,crlfDelay:Infinity}))custody.observeStderr(line);})();
+const closed=new Promise<{code:number|null;signal:NodeJS.Signals|null}>(resolve=>child.once("close",(code,signal)=>resolve({code,signal})));
+const [{code,signal}]=await Promise.all([closed,stdout,stderr]);assert.equal(code,19);const receipt=custody.finish(process.env,code,signal)!;
+rmSync(lane,{recursive:true});const found=readCargoFailuresV1(directory),record=found.records.find((row:any)=>row.owner==="fixture-owner") as any;
+assert.equal(found.incomplete.length,0);assert.equal(found.overflow,false);assert.equal(record.exitCode,19);assert.equal(record.records[0].message,"structured error");assert.match(replayCargoFailuresV1(record),/undefined symbol: model_export/);assert.equal(createHash("sha256").update(readFileSync(receipt.path)).digest("hex"),receipt.sha256);
+console.log(JSON.stringify({run:id,receipt:receipt.path,bytes:receipt.bytes,sha256:receipt.sha256,replayed:true,laneRemoved:true}));

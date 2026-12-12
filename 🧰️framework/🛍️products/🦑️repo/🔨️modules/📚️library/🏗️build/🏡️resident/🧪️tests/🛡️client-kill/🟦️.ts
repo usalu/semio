@@ -36,7 +36,7 @@ test("a service started by a client does not take the client as its owner: killi
  const client=spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{stdio:"ignore"});
  await waitFor(()=>client.pid!==undefined&&alive(client.pid),5000,20);
  const start=spawnHostServiceV1({command:[process.execPath,WATCH,watched,lost],environment:{PATH:process.env.PATH??"",SEMIO_SERVICE_LAUNCHD:"off",[OWNER]:String(client.pid),SEMIO_SCRIPT_PROCESS_INVOCATION:"{}"}});
- const handle=start({runtime:{directory,log:join(base,"service.log")}}) as {pid:number}|undefined;
+ const handle=start({runtime:{directory,log:join(base,"service.log"),exits:join(base,"exits"),tag:"ck"}}) as {pid:number}|undefined;
  try{
   expect(await waitFor(()=>existsSync(watched),15000,50)).toBe(true);
   expect(readFileSync(watched,"utf8"),"the service carries no owner of its starter").toBe("");
@@ -50,4 +50,9 @@ test("a service started by a client does not take the client as its owner: killi
 test("the launchd job and its consent probe carry no owner, no deadline and no secret of the client that asked for them",()=>{
  const allowed=allowedEnvironmentV1({[OWNER]:"4711",SEMIO_SCRIPT_PROCESS_INVOCATION:"{}",SEMIO_LANGUAGE:"en",HOME:"/h",PATH:"/p",SEMIO_X_TOKEN:"t"});
  expect(Object.keys(allowed).sort()).toEqual(["HOME","PATH","SEMIO_LANGUAGE"]);
+});
+
+test("the launchd job carries no partition pin of the client that asked for it: the pin ends with its door and the service would refuse to start",()=>{
+ const allowed=allowedEnvironmentV1({SEMIO_SEALED_PARTITION_PIN:"p",SEMIO_SEALED_PARTITION_ROOT:"/r",SEMIO_SEALED_PARTITION_DIGEST:"d",SEMIO_SEALED_DOOR_DIGEST:"d",SEMIO_LANGUAGE:"en"});
+ expect(Object.keys(allowed)).toEqual(["SEMIO_LANGUAGE"]);
 });

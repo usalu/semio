@@ -59,5 +59,38 @@ The selection settle after the store-publication batching and the owned authorin
 ### Extra files changed this round
 `🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs`, `🚦️actions/🦀️.rs` (identity parameter removed), `🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🖱️inline-interaction-and-latest-wins/🦀️.rs` (refusal mount), both `⏱️command-cost` test files.
 
+## Round 3 (2026-12-11): refusals invisible in the browser (wasm 05:44), found in the browser first
+
+### Reproduction (real browser, live 6087 server)
+`node matrix-v3/run.mjs 3d --only act.unknown-reference-refusals` fails ("no effect before timeout", alerts `[]`). Probe `matrix-v3/rf-probe.mjs` (init-script tap on `Worker.postMessage` and worker `message` events, decoding typed-operation pages inside `send-message:shell` effects; outputs under `🗑️generated/rf/probe/tap.txt`, `all.txt`):
+- The guest publishes the refusal correctly: one `PAGE lane=11 (Fault) op=960 seq=0 {"origin":"app","code":"fem3d.reference.node-unknown","message":"'ghost' is not in this document",...}` in the very turn whose ingress status is `command-complete`, then goes idle. The guest-side native law through the shard entry (below) agrees.
+- So the refusal is lost in the shell, not the guest.
+
+### Root cause 1 (shell, TypeScript): two tellings of one fault
+A refusal page that arrives after the owning call returned (the worker route) goes through the fault fan-out and `settledFaultNoticeV1` (declared notice, else "The operation was refused (code): cause"). The inline one-shot publishes its page inside the dispatch call's own turn, so `consumeTypedOperationEffects` throws it to the dispatch, whose `catch` told it with `appFaultNoticeV1` only: `null` for a code the app declares no notice for, so only the generic refusal (no id) showed and the harness found no alert.
+Fix: `typedOperationFaultError` now returns a `TypedOperationFaultError` (subclass of `SemioFaultError`, same `name`), `isTypedOperationFault` tells it apart, and `dispatchFaultNoticeV1(fault, app, terminology, typedOperation)` (route-and-chrome) tells a typed-operation refusal exactly as `settledFaultNoticeV1`, anything else as `appFaultNoticeV1`. Both dispatch `catch` sites in `program-dispatch` use it. Law (bun): `fault-notices.test.ts`, 17 pass (new: a refusal page inside the owning call arrives tagged, and the dispatch notice contains the code and `'ghost'` in en and de where `appFaultNoticeV1` is `null`).
+Browser after this fix: `act.addSolid-unknown-material` PASS (177 ms), `act.unknown-reference-refusals` PASS in 3D and 2D, text "The operation was refused (fem3d.reference.node-unknown): 'ghost' is not in this document".
+
+### Root cause 2 (Rust): the inline mount paged a lossy fault
+`del.inspection-loadCase/section/material` expect the app's declared notice ("Nothing was removed: the material 'steel' is still used by ..."), which fills `{id}` and `{referrers}` from `Fault.params`. The page the inline mount published had no `params` (and no `causes`): `ArtifactCompletionFault::new` builds its report with `borrowed_report(origin, code, severity, message, retryable)`, while the worker route pages `ArtifactBoundedToolFault::from_fault` (the canonical fault encoding). Seen in the tap: the page ends `...,"scope":{},"retainedProgress":{...},"retryable":false}` with nothing between message and scope, and the browser told the undeclared fallback.
+Fix: `run_bounded_one_shot` keeps the reducer's `Fault`, computes `ArtifactBoundedToolFault::from_fault(&fault)` and carries it in `PendingBoundedEmission.refusal`; the refusal mount uses it as `terminal_fault`.
+Laws: 3D `a_refused_one_shot_reports_its_refusal_and_files_no_command_row` now asserts the referenced-material refusal carries `referrers`; the 2D twin does the same for its referenced-material refusal (added to the 2D law; the 2D unit test I also edited lives in a crate the agent route cannot run, so it is unverified).
+
+### Native law through the shard host path
+`🌎️hub/🧩️compositions/🏗️fem/🧪️tests/🔬️page-ingress/🦀️.rs`: `a_refused_one_shot_publishes_its_fault_page_through_the_shard_entry` drives `poll_kernel_owned` with real command pages (typed `CommandInvocation`, app owner), decodes every typed-operation page the guest sends the shell (`SendMessage` to `Shell`, magic, lane tag 11) and acknowledges each as the shard does. Accepted `addNode`: pages artifact (0), ui (8), terminal (10), settles in 90 turns, no fault page. Refused `addSupport ghost`: exactly one Fault page naming `fem3d.reference.node-unknown`, settles in 5 turns. Run: `ia-hub.sh page_ingress` (package `semio-hub-fem`, `--lib`). The shell side (which the guest law cannot see) is the bun law above.
+
+### Test status (final tree, lane `C:\t\ia`, `-j 3`)
+- 3D `editor_app`: **130 passed, 0 failed** (includes the refusal law with the `referrers` assertion).
+- 2D `editor_app`: **150 passed, 2 failed**, neither from this work: `command_cost::a_plain_click_costs_one_pick_and_its_release_is_a_no_op` (a peer's new law: `canvasPointerDown` is a host-only worker-route command, 18 turns and 815 items against the peer's ceiling of 430; it is not in the one-shot list because the registry admits only the document, config, draft and window config lanes for `BoundedOneShot`, and its design is the peer's) and `model_window::the_model_body_draws_the_gumball_its_window_config_describes` (failing before this work). All 2D `command_cost` laws of this work pass, including the 2D refusal law with the new referenced-material block.
+- Hub `semio-hub-fem --lib page_ingress`: my law passes (the refused page now carries `params`, `{"id":"ghost"...}`); 2 peer tests of the same file fail (`a_2d_click_through_the_command_page_shares_the_host_view_and_its_release_is_a_no_op`, `click_route_profile_2d`, a peer's in-flight 2D click additions at the file's line 244).
+- Bun `fault-notices.test.ts`: 17 pass.
+- Matrix (browser, TS live, wasm 05:44): `act.addSolid-unknown-material` and `act.unknown-reference-refusals` PASS in 3D, `act.unknown-reference-refusals` PASS in 2D. `del.inspection-loadCase/section/material` still fail in the 05:44 wasm because they need the Rust fix of root cause 2 (page params): re-run after the next wasm: `run.mjs 3d --only del.inspection-loadCase,del.inspection-section,del.inspection-material` and the same on `2d`.
+
+### Files changed this round
+- TypeScript (live): `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts` and `fault-notices.test.ts`; `🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx`; `🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts`.
+- Rust (needs wasm): `🔌️plugin/🎮️command/📥️admission/🦀️.rs` (`PendingBoundedEmission.refusal`), `🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs`, `🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🖱️inline-interaction-and-latest-wins/🦀️.rs`.
+- Tests: `🌎️hub/🧩️compositions/🏗️fem/🧪️tests/🔬️page-ingress/🦀️.rs`; both `⏱️command-cost` files; the 2D remove-selection unit test (unverified: its crate is not reachable by the agent route).
+- Ticket inputs: `ia-hub.sh`, `matrix-v3/rf-probe.mjs`, `matrix-v3/rf-probe-del.mjs`.
+
 READY FOR WASM
 

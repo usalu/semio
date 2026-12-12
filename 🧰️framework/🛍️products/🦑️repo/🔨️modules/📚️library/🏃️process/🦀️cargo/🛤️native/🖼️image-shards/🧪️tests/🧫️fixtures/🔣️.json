@@ -118,11 +118,10 @@
       "error": "Closed image shard rule required"
     },
     {
-      "name": "a volume of zero bytes",
+      "name": "a reserve of zero",
       "rule": {
         "enabled": true,
         "headroomPercent": 25,
-        "volumeBytes": 0,
         "roots": [
           {
             "prefix": "u/l",

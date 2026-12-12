@@ -1,0 +1,9 @@
+# Mounted IFC-family snapshot read
+
+The rb candidate uses the retained-command job's issued snapshot read for mounted IFC2x3, IFC4 and BCF. Work transfers the read under its retained award, fixes the format for the lifetime of that read, and rejects a different format, revision, business snapshot or physical caller before emission. After writer and artifact retirement, the read returns through the existing controlled close path. Other codecs keep their existing route.
+
+The retained command owner supplies the same read slot to all formats. It stores the issued read separately from the captured snapshot reference, so it can keep providing a snapshot reference after work transfers the lease. This was verified in the production retained-command constructor and work dispatch. The mounted test fixtures now issue real reads, check denial before transfer, preserve both cold IFC byte comparisons, and close the read after cancellation and rejected tilted-column output. Additional assertions reject all three formats when no read was provided, plus format and revision drift during warm mounted IFC without retained progress. The Rust fixtures have not executed.
+
+Descriptor `938a353d5ef94d400e17229de3db098e00e8b14d5827b356166897fa6e4de4ec` and patch `05525b0eaf4f8313f03ada1abd2252004d8f2f7bb2a8405f92b2c61239fb0507` passed the 28-write, two-pin repository stage reader `20261211T030315454Z-13758-iotqkk`, read-only apply `20261211T030315442Z-13759-5iqjac`, and the mounted writer and test Rust syntax parser `20261211T030315454Z-13760-hwfedf`. The Storeys owner has a separate proposed exact lease and revision change, with integration still pending. The stage does not yet wire source-owned wall geometry or attachments into mounted output.
+
+Memory was in warning with 3542 MiB available and 2175 MiB below the target at the start of the pass. No compiler, mounted export, browser, native GUI or Stdio acceptance ran.

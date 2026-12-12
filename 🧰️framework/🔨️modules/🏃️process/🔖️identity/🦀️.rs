@@ -232,6 +232,29 @@ pub fn uptime()->Option<u64>{
     Some(unsafe{GetTickCount64()})
 }
 
+/// ⚙️ The user and system CPU time this process has used so far, in microseconds, from the operating system's own accounting.
+#[cfg(unix)]
+pub fn cpu_microseconds()->Option<u64>{
+    unsafe extern "C"{fn getrusage(who:i32,usage:*mut [i64;18])->i32;}
+    let mut usage=[0i64;18];
+    if unsafe{getrusage(0,&mut usage)}!=0{return None;}
+    let micros=|seconds:i64,fraction:i64|u64::try_from(seconds).ok()?.checked_mul(1_000_000)?.checked_add(u64::try_from(fraction&0xFFFF_FFFF).ok()?);
+    micros(usage[0],usage[1])?.checked_add(micros(usage[2],usage[3])?)
+}
+/// ⚙️ The user and system CPU time this process has used so far, in microseconds, from the operating system's own accounting.
+#[cfg(windows)]
+pub fn cpu_microseconds()->Option<u64>{
+    #[repr(C)]
+    #[derive(Default)]
+    struct Time{low:u32,high:u32}
+    #[link(name="kernel32")]
+    unsafe extern "system"{fn GetCurrentProcess()->isize;fn GetProcessTimes(process:isize,creation:*mut Time,exit:*mut Time,kernel:*mut Time,user:*mut Time)->i32;}
+    let (mut creation,mut exit,mut kernel,mut user)=(Time::default(),Time::default(),Time::default(),Time::default());
+    if unsafe{GetProcessTimes(GetCurrentProcess(),&mut creation,&mut exit,&mut kernel,&mut user)}==0{return None;}
+    let ticks=|time:&Time|u64::from(time.high)<<32|u64::from(time.low);
+    Some((ticks(&kernel)+ticks(&user))/10)
+}
+
 #[path = "🌿️lineage/🦀️.rs"]
 mod lineage;
 pub use lineage::{ProcessTreeRelation, process_tree_relation};

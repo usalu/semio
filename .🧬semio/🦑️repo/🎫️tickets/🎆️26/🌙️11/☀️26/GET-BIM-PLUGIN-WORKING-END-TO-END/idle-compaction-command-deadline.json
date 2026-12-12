@@ -1,0 +1,16 @@
+{
+  "verdicts": [
+    [
+      "rust",
+      "failed"
+    ],
+    [
+      "dependencies",
+      "busy"
+    ]
+  ],
+  "started": [
+    "rust"
+  ],
+  "stamped": []
+}

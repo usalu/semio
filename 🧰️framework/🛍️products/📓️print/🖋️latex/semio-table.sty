@@ -1149,7 +1149,7 @@
 % path ? consumed by the register ? is re-established explicitly afterwards.
 \newcommand{\SemioProjectHeadingSilent}[2]{%
   \begingroup
-    \long\def\semio@heading@frame##1##2##3{}%
+    \long\def\semio@heading@frame##1##2{}%
     \subsection{#1}\label{#2}%
   \endgroup
   \@ifundefined{semio@hierarchy@path@set}{}{\semio@hierarchy@path@set{\thesubsection}}%

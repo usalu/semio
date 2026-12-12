@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "name": "ascii",
+      "input": "schema:wall",
+      "accepted": true
+    },
+    {
+      "name": "unicode and escaped text",
+      "input": "actor:🧬️ \"\\\"",
+      "accepted": true
+    },
+    {
+      "name": "empty string",
+      "input": "",
+      "accepted": true
+    },
+    {
+      "name": "number",
+      "input": 7,
+      "accepted": false
+    },
+    {
+      "name": "null",
+      "input": null,
+      "accepted": false
+    },
+    {
+      "name": "array",
+      "input": [
+        "schema:wall"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "object",
+      "input": {
+        "value": "schema:wall"
+      },
+      "accepted": false
+    }
+  ]
+}

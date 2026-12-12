@@ -18,6 +18,7 @@ members = [
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/📦️packages/🦀️rust",
     "⚖️compliance/📦️packages/🦀️rust",
+    "⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "⚖️compliance/🧰️design-case/📦️packages/🦀️rust",
     "⚖️compliance/🧱️core/📦️packages/🦀️rust",
     "🎬️structural-scene/📦️packages/🦀️rust",

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "sourceSha256": "a3e46d39a85c2b683e7167572165d74b4ff6f8ef7e7c1e7f314a4980a63c9edb",
+  "boundary": 262144,
+  "files": [
+    {
+      "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📚️catalog/🧩️components/🏢️entities/04/🦀️.rs",
+      "beforeSha256": "711965a9e5ec1c17750262be3d49d8cf994c079c1b3506dca99f2b14c24cbd29",
+      "afterSha256": "e6f6f25d371e1aba027e330c5b9e465912f24429fd21df796e4f51bfc2af5f10",
+      "changes": [
+        {
+          "line": 25,
+          "key": "IFCMIRROREDPROFILEDEF",
+          "oldSha256": "ee09e720a73708924d936dfb75baa4fa1ff834cc4c3d6150396b71eae5d8139d",
+          "newSha256": "d308ce430a889a8f69648c333413b233caf19485a9dddcbc88a20a7400f26126",
+          "old": "entities.insert(\"IFCMIRROREDPROFILEDEF\".into(),IfcEntityDeclaration{name:\"IfcMirroredProfileDef\".into(),abstract_entity:false,supertype:Some(\"IFCDERIVEDPROFILEDEF\".into()),supertype_expression:\"SUBTYPE OF (IfcDerivedProfileDef)\".into(),attributes:vec![],all_attributes:vec![IfcAttributeDeclaration{name:\"ProfileType\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCPROFILETYPEENUM\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:false,declared_by:\"IfcProfileDef\".into()},IfcAttributeDeclaration{name:\"ProfileName\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCLABEL\".into()),width:None,fixed:false,..Default::default()},optional:true,derived:false,declared_by:\"IfcProfileDef\".into()},IfcAttributeDeclaration{name:\"ParentProfile\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCPROFILEDEF\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:false,declared_by:\"IfcDerivedProfileDef\".into()},IfcAttributeDeclaration{name:\"Operator\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCCARTESIANTRANSFORMATIONOPERATOR2D\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:true,declared_by:\"IfcDerivedProfileDef\".into()},IfcAttributeDeclaration{name:\"Label\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCLABEL\".into()),width:None,fixed:false,..Default::default()},optional:true,derived:false,declared_by:\"IfcDerivedProfileDef\".into()}],derived:vec![IfcDerivedDeclaration{name:\"Operator\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCCARTESIANTRANSFORMATIONOPERATOR2D\".into()),width:None,fixed:false,..Default::default()},redeclares:Some(\"SELF\\\\IfcDerivedProfileDef\".into()),expression:\"IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\nIfcCartesianTransformationOperator(\\n            \\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcDirection([-1., 0.]),\\n            \\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcDirection([ 0., 1.]),\\n                  \\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcPoint() || IfcCartesianPoint([0., 0.]),\\n            \\n    1.) ||\\nIfcCartesianTransformationOperator2D()\".into()}],inverse:vec![],where_rules:vec![],unique_rules:vec![]});",
+          "new": "entities.insert(\"IFCMIRROREDPROFILEDEF\".into(),IfcEntityDeclaration{name:\"IfcMirroredProfileDef\".into(),abstract_entity:false,supertype:Some(\"IFCDERIVEDPROFILEDEF\".into()),supertype_expression:\"SUBTYPE OF (IfcDerivedProfileDef)\".into(),attributes:vec![],all_attributes:vec![IfcAttributeDeclaration{name:\"ProfileType\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCPROFILETYPEENUM\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:false,declared_by:\"IfcProfileDef\".into()},IfcAttributeDeclaration{name:\"ProfileName\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCLABEL\".into()),width:None,fixed:false,..Default::default()},optional:true,derived:false,declared_by:\"IfcProfileDef\".into()},IfcAttributeDeclaration{name:\"ParentProfile\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCPROFILEDEF\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:false,declared_by:\"IfcDerivedProfileDef\".into()},IfcAttributeDeclaration{name:\"Operator\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCCARTESIANTRANSFORMATIONOPERATOR2D\".into()),width:None,fixed:false,..Default::default()},optional:false,derived:true,declared_by:\"IfcDerivedProfileDef\".into()},IfcAttributeDeclaration{name:\"Label\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCLABEL\".into()),width:None,fixed:false,..Default::default()},optional:true,derived:false,declared_by:\"IfcDerivedProfileDef\".into()}],derived:vec![IfcDerivedDeclaration{name:\"Operator\".into(),type_expr:IfcTypeExpression{kind:\"named\".into(),name:Some(\"IFCCARTESIANTRANSFORMATIONOPERATOR2D\".into()),width:None,fixed:false,..Default::default()},redeclares:Some(\"SELF\\\\IfcDerivedProfileDef\".into()),expression:\"IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\nIfcCartesianTransformationOperator(\\n    -- Axis1\\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcDirection([-1., 0.]),\\n    -- Axis2\\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcDirection([ 0., 1.]),\\n    -- LocalOrigin\\n    IfcRepresentationItem() || IfcGeometricRepresentationItem() ||\\n    IfcPoint() || IfcCartesianPoint([0., 0.]),\\n    -- Scale\\n    1.) ||\\nIfcCartesianTransformationOperator2D()\".into()}],inverse:vec![],where_rules:vec![],unique_rules:vec![]});"
+        }
+      ]
+    },
+    {
+      "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📚️catalog/🧩️components/⚙️functions/00/🦀️.rs",
+      "beforeSha256": "997006483c0b7cfab9b7a925ce81576c46b8bcd88f34387ef32295d386001678",
+      "afterSha256": "3b502f581d1e22d0a90f3aea6edbc3fb0e912b716db0edfbe3fcce5f00339d7f",
+      "changes": [
+        {
+          "line": 8,
+          "key": "IFCCONSTRAINTSPARAMBSPLINE",
+          "oldSha256": "500227b02a55d31f15d7686755ce087007a6ba48cf5529d1a70e403a5d0fc71f",
+          "newSha256": "5aa22b24a1fdd773f98c4ebac868170ead7b743bb697d2668abb026d1a08a8b9",
+          "old": "functions.insert(\"IFCCONSTRAINTSPARAMBSPLINE\".into(),\"( Degree, UpKnots, UpCp : INTEGER;\\n  KnotMult : LIST OF INTEGER;\\n  Knots : LIST OF IfcParameterValue ) \\n: BOOLEAN;\\n\\n\\n  LOCAL\\n    Result : BOOLEAN := TRUE;\\n    K, Sum : INTEGER;\\n  END_LOCAL;\\n\\n                                        \\n  Sum := KnotMult[1];\\n  REPEAT i := 2 TO UpKnots;\\n    Sum := Sum + KnotMult[i];\\n  END_REPEAT;\\n\\n                                                              \\n  IF (Degree < 1) OR (UpKnots < 2) OR (UpCp < Degree) OR\\n    (Sum <> (Degree + UpCp + 2)) THEN\\n    Result := FALSE;\\n    RETURN(Result);\\n  END_IF;\\n\\n  K := KnotMult[1];\\n  IF (K < 1) OR (K > Degree + 1) THEN\\n    Result := FALSE;\\n    RETURN(Result);\\n  END_IF;\\n\\n  REPEAT i := 2 TO UpKnots;\\n    IF (KnotMult[i] < 1) OR (Knots[i] <= Knots[i-1]) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n    K := KnotMult[i];\\n    IF (i < UpKnots) AND (K > Degree) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n    IF (i = UpKnots) AND (K > Degree + 1) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n  END_REPEAT;\\n\\n  RETURN(result);\".into());",
+          "new": "functions.insert(\"IFCCONSTRAINTSPARAMBSPLINE\".into(),\"( Degree, UpKnots, UpCp : INTEGER;\\n  KnotMult : LIST OF INTEGER;\\n  Knots : LIST OF IfcParameterValue ) \\n: BOOLEAN;\\n\\n\\n  LOCAL\\n    Result : BOOLEAN := TRUE;\\n    K, Sum : INTEGER;\\n  END_LOCAL;\\n\\n  \\n  Sum := KnotMult[1];\\n  REPEAT i := 2 TO UpKnots;\\n    Sum := Sum + KnotMult[i];\\n  END_REPEAT;\\n\\n  \\n  IF (Degree < 1) OR (UpKnots < 2) OR (UpCp < Degree) OR\\n    (Sum <> (Degree + UpCp + 2)) THEN\\n    Result := FALSE;\\n    RETURN(Result);\\n  END_IF;\\n\\n  K := KnotMult[1];\\n  IF (K < 1) OR (K > Degree + 1) THEN\\n    Result := FALSE;\\n    RETURN(Result);\\n  END_IF;\\n\\n  REPEAT i := 2 TO UpKnots;\\n    IF (KnotMult[i] < 1) OR (Knots[i] <= Knots[i-1]) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n    K := KnotMult[i];\\n    IF (i < UpKnots) AND (K > Degree) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n    IF (i = UpKnots) AND (K > Degree + 1) THEN\\n      Result := FALSE;\\n      RETURN(Result);\\n    END_IF;\\n  END_REPEAT;\\n\\n  RETURN(result);\".into());"
+        },
+        {
+          "line": 22,
+          "key": "IFCGETBASISSURFACE",
+          "oldSha256": "21c16d2e6663f47456e03f5eb139fc3ffaf7039d6053dbb36967915d7b7e5768",
+          "newSha256": "63dd27df857d190fb8bbb5ab10ec23037a25c42cd26c1eb3f38e2a9df55a8764",
+          "old": "functions.insert(\"IFCGETBASISSURFACE\".into(),\"(C : IfcCurveOnSurface) : SET[0:2] OF IfcSurface;\\n\\n  LOCAL\\n    Surfs : SET[0:2] OF IfcSurface;\\n    N : INTEGER;\\n  END_LOCAL;\\n\\n  Surfs := [];\\n  IF 'IFC4.IFCPCURVE' IN TYPEOF (C) THEN\\n    Surfs := [C\\\\IfcPCurve.BasisSurface];\\n  ELSE\\n    IF 'IFC4.IFCSURFACECURVE' IN TYPEOF (C) THEN\\n      N := SIZEOF(C\\\\IfcSurfaceCurve.AssociatedGeometry);\\n      REPEAT i := 1 TO N;\\n      Surfs := Surfs + IfcAssociatedSurface(C\\\\IfcSurfaceCurve.AssociatedGeometry[i]);\\n      END_REPEAT;\\n    END_IF;\\n  END_IF;\\n  IF 'IFC4.IFCCOMPOSITECURVEONSURFACE' IN TYPEOF (C) THEN\\n\\n                                                                                                                         \\n\\n    N := SIZEOF(C\\\\IfcCompositeCurve.Segments);\\n    Surfs := IfcGetBasisSurface(C\\\\IfcCompositeCurve.Segments[1].ParentCurve);\\n    IF N > 1 THEN\\n      REPEAT i := 2 TO N;\\n        Surfs := Surfs * IfcGetBasisSurface(C\\\\IfcCompositeCurve.Segments[1].ParentCurve);\\n      END_REPEAT;\\n    END_IF;\\n  END_IF;\\n  RETURN(Surfs);\".into());",
+          "new": "functions.insert(\"IFCGETBASISSURFACE\".into(),\"(C : IfcCurveOnSurface) : SET[0:2] OF IfcSurface;\\n\\n  LOCAL\\n    Surfs : SET[0:2] OF IfcSurface;\\n    N : INTEGER;\\n  END_LOCAL;\\n\\n  Surfs := [];\\n  IF 'IFC4.IFCPCURVE' IN TYPEOF (C) THEN\\n    Surfs := [C\\\\IfcPCurve.BasisSurface];\\n  ELSE\\n    IF 'IFC4.IFCSURFACECURVE' IN TYPEOF (C) THEN\\n      N := SIZEOF(C\\\\IfcSurfaceCurve.AssociatedGeometry);\\n      REPEAT i := 1 TO N;\\n      Surfs := Surfs + IfcAssociatedSurface(C\\\\IfcSurfaceCurve.AssociatedGeometry[i]);\\n      END_REPEAT;\\n    END_IF;\\n  END_IF;\\n  IF 'IFC4.IFCCOMPOSITECURVEONSURFACE' IN TYPEOF (C) THEN\\n\\n    \\n\\n    N := SIZEOF(C\\\\IfcCompositeCurve.Segments);\\n    Surfs := IfcGetBasisSurface(C\\\\IfcCompositeCurve.Segments[1].ParentCurve);\\n    IF N > 1 THEN\\n      REPEAT i := 2 TO N;\\n        Surfs := Surfs * IfcGetBasisSurface(C\\\\IfcCompositeCurve.Segments[1].ParentCurve);\\n      END_REPEAT;\\n    END_IF;\\n  END_IF;\\n  RETURN(Surfs);\".into());"
+        },
+        {
+          "line": 25,
+          "key": "IFCMAKEARRAYOFARRAY",
+          "oldSha256": "7196a08908d5054f8f0453ce7f277e487094b4690c022bc53fabbd68d7448337",
+          "newSha256": "e0d8dd0c75bf071f1727c4b2ca62aae827c4248d0ab275b102970cbb371e0d2a",
+          "old": "functions.insert(\"IFCMAKEARRAYOFARRAY\".into(),\"(Lis : LIST[1:?] OF LIST [1:?] OF GENERIC : T;\\n Low1, U1, Low2, U2 : INTEGER):\\nARRAY [Low1:U1] OF ARRAY [Low2:U2] OF GENERIC : T;\\n\\n  LOCAL\\n    Res : ARRAY[Low1:U1] OF ARRAY [Low2:U2] OF GENERIC : T;\\n  END_LOCAL;\\n\\n                                              \\n  IF (U1-Low1+1) <> SIZEOF(Lis) THEN\\n    RETURN (?);\\n  END_IF;\\n  IF (U2 - Low2 + 1 ) <> SIZEOF(Lis[1]) THEN\\n    RETURN (?) ;\\n  END_IF;\\n\\n                                              \\n  Res := [IfcListToArray(Lis[1], Low2, U2) : (U1-Low1 + 1)];\\n  REPEAT i := 2 TO HIINDEX(Lis);\\n    IF (U2-Low2+1) <> SIZEOF(Lis[i]) THEN\\n      RETURN (?);\\n    END_IF;\\n    Res[Low1+i-1] := IfcListToArray(Lis[i], Low2, U2);\\n  END_REPEAT;\\n  RETURN (Res);\".into());",
+          "new": "functions.insert(\"IFCMAKEARRAYOFARRAY\".into(),\"(Lis : LIST[1:?] OF LIST [1:?] OF GENERIC : T;\\n Low1, U1, Low2, U2 : INTEGER):\\nARRAY [Low1:U1] OF ARRAY [Low2:U2] OF GENERIC : T;\\n\\n  LOCAL\\n    Res : ARRAY[Low1:U1] OF ARRAY [Low2:U2] OF GENERIC : T;\\n  END_LOCAL;\\n\\n  \\n  IF (U1-Low1+1) <> SIZEOF(Lis) THEN\\n    RETURN (?);\\n  END_IF;\\n  IF (U2 - Low2 + 1 ) <> SIZEOF(Lis[1]) THEN\\n    RETURN (?) ;\\n  END_IF;\\n\\n  \\n  Res := [IfcListToArray(Lis[1], Low2, U2) : (U1-Low1 + 1)];\\n  REPEAT i := 2 TO HIINDEX(Lis);\\n    IF (U2-Low2+1) <> SIZEOF(Lis[i]) THEN\\n      RETURN (?);\\n    END_IF;\\n    Res[Low1+i-1] := IfcListToArray(Lis[i], Low2, U2);\\n  END_REPEAT;\\n  RETURN (Res);\".into());"
+        }
+      ]
+    }
+  ],
+  "fixture": {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📚️catalog/🛠️extract/🧪️tests/🦀️native/🔣️.json",
+    "beforeSha256": "df69b4f445d606eb17a5c0ea8b062c669b6b34dcc6d78a1293db69e4006c69f1",
+    "afterSha256": "a3db55b8311ed0ff07544f9ab3f43a91fcf3b2652d35d3ca485a5e51f5d32d1b",
+    "changes": [
+      {
+        "key": "IFCMIRROREDPROFILEDEF",
+        "oldSha256": "ee09e720a73708924d936dfb75baa4fa1ff834cc4c3d6150396b71eae5d8139d",
+        "newSha256": "d308ce430a889a8f69648c333413b233caf19485a9dddcbc88a20a7400f26126"
+      },
+      {
+        "key": "IFCCONSTRAINTSPARAMBSPLINE",
+        "oldSha256": "500227b02a55d31f15d7686755ce087007a6ba48cf5529d1a70e403a5d0fc71f",
+        "newSha256": "5aa22b24a1fdd773f98c4ebac868170ead7b743bb697d2668abb026d1a08a8b9"
+      },
+      {
+        "key": "IFCGETBASISSURFACE",
+        "oldSha256": "21c16d2e6663f47456e03f5eb139fc3ffaf7039d6053dbb36967915d7b7e5768",
+        "newSha256": "63dd27df857d190fb8bbb5ab10ec23037a25c42cd26c1eb3f38e2a9df55a8764"
+      },
+      {
+        "key": "IFCMAKEARRAYOFARRAY",
+        "oldSha256": "7196a08908d5054f8f0453ce7f277e487094b4690c022bc53fabbd68d7448337",
+        "newSha256": "e0d8dd0c75bf071f1727c4b2ca62aae827c4248d0ab275b102970cbb371e0d2a"
+      }
+    ]
+  },
+  "declarations": 1222
+}

@@ -1,0 +1,63 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts
+@@ -65,7 +65,7 @@
+  try{
+   const scope=diskReliefScopeV1(input),state=readDiskWatermarkStateV1(input.wardenDirectory),target=input.targetFreeBytes;
+   const authority=readBounded(join(input.wardenDirectory,authorityFile),maximumBytes);
+-  if(scope===undefined||state?.mode!=="enforce"||!state.enabled||state.volume?.partition!==input.facts.partition||
++  if(scope===undefined||state?.mode!=="enforce"||!state.enabled||state.atMs>Date.now()||state.volume?.partition!==input.facts.partition||
+      state.volume.totalBytes!==input.facts.totalBytes||!isDiskReliefAuthorityV1(authority)||authority.scope!==scope||
+      state.pid!==authority.pid||state.atMs!==authority.atMs||state.thresholds?.targetBytes!==authority.targetBytes||
+      !processRecordAliveV1(authority.pid,authority.birthMs)||target>authority.targetBytes||target>input.facts.totalBytes)return false;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/📬️clock/🟦️.test.ts
+@@ -0,0 +1,21 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {ownProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {diskReliefScopeV1,enableDiskReliefV1,handOffDiskReliefV1,publishDiskReliefAuthorityV1} from "../../📬️relief/🟦️.ts";
++import {DISK_WATERMARK_POLICY_V1,diskWatermarkStatePathV1,isDiskWatermarkStateV1} from "../../🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
++test.skipIf(!artifacts)("a future authority never receives deferred relief",()=>{
++ const db=new Database(":memory:"),oracle=db.query("select case when ?1<=0 and ?1>=-?2 then 1 else 0 end as accepted");
++ expect(DISK_WATERMARK_POLICY_V1.state.staleMilliseconds).toBe(fixture.staleMs);
++ try{for(const row of fixture.cases){const directory=mkdtempSync(join(artifacts!,"relief-clock-")),workspace=join(directory,"workspace"),cas=join(directory,"cas"),wardenDirectory=join(directory,"warden");
++  try{for(const path of [workspace,cas,wardenDirectory])mkdirSync(path);const facts={partition:"fixture",totalBytes:1000,freeBytes:100},scope=diskReliefScopeV1({workspace,root:cas,facts});expect(scope,row.id).toBeDefined();expect(enableDiskReliefV1(wardenDirectory,scope!),row.id).toBe(true);
++   const self=ownProcessIdentityV1(),atMs=Date.now()+row.offsetMs,state={version:1,atMs,pid:self.pid,mode:"enforce",enabled:true,platform:process.platform,source:"default",level:"soft",volume:facts,thresholds:{softBytes:200,hardBytes:100,targetBytes:300},gc:{state:"idle"},counters:{started:0,escalated:0,cancelled:0,failed:0,futile:0}};expect(isDiskWatermarkStateV1(state),row.id).toBe(true);
++   writeFileSync(diskWatermarkStatePathV1(wardenDirectory),JSON.stringify(state));publishDiskReliefAuthorityV1(wardenDirectory,{version:1,scope:scope!,pid:self.pid,birthMs:self.startMs,atMs,targetBytes:300});
++   const expected=(oracle.get(row.offsetMs,fixture.staleMs) as {accepted:number}).accepted===1;expect(expected,row.id).toBe(row.expected);const accepted=handOffDiskReliefV1({wardenDirectory,workspace,root:cas,facts,targetFreeBytes:250});expect(accepted,row.id).toBe(expected);expect(readdirSync(join(wardenDirectory,"disk-relief",scope!)).filter(x=>x.endsWith(".json")).length,row.id).toBe(expected?1:0);
++  }finally{rmSync(directory,{recursive:true,force:true});}}
++ }finally{db.close();}
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/📬️clock/🔣️.json
+@@ -0,0 +1,25 @@
++{
++  "staleMs": 30000,
++  "cases": [
++    {
++      "id": "current",
++      "offsetMs": 0,
++      "expected": true
++    },
++    {
++      "id": "recent",
++      "offsetMs": -1000,
++      "expected": true
++    },
++    {
++      "id": "stale",
++      "offsetMs": -31000,
++      "expected": false
++    },
++    {
++      "id": "future",
++      "offsetMs": 60000,
++      "expected": false
++    }
++  ]
++}

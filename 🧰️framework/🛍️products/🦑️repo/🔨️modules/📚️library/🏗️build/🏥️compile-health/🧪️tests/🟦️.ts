@@ -39,6 +39,9 @@ test("the landing entries of landings.md are read like the fixture and the oracl
  expect(got).toEqual(oracle.landings as never);
  expect(healthRevisionV1(got)).toEqual({id:"stage-two-20261201T000000-aaaaaa",atMs:1796083200000,landings:2});
  expect(healthRevisionV1([])).toEqual({id:"none",atMs:0,landings:0});
+ expect(healthRevisionV1(got,1796083200000+60_000)).toEqual({id:"stage-two-20261201T000000-aaaaaa",atMs:1796083200000,landings:2});
+ expect(healthRevisionV1(got,1796083200000+3*86_400_000+5*3_600_000)).toEqual({id:"tree-20261204T0000",atMs:1796083200000+3*86_400_000,landings:2});
+ expect(healthRevisionV1([],1796083200000+13*3_600_000)).toEqual({id:"tree-20261201T1200",atMs:1796083200000+12*3_600_000,landings:0});
 });
 
 test("the landings that probably broke a crate equal the fixture and the oracle: nearest dependency first, then the longer path match (a complete path beats a suffix), then the newer landing; a lock file last; only the window counts",()=>{

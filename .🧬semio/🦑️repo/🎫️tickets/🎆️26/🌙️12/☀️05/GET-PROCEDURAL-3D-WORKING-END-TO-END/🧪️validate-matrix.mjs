@@ -1,0 +1,13 @@
+import Ajv2020 from "/Users/ueli/Documents/semio/node_modules/ajv/dist/2020.js";
+import {readFileSync} from "node:fs";
+const R="/Users/ueli/Documents/semio/";
+const schema=JSON.parse(readFileSync(R+"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json","utf8"));
+const J=R+"✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/";
+const matrix=JSON.parse(readFileSync(J+"🧮️matrix/🔣️.json","utf8"));
+const v=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});
+console.log("matrix valid:",v(matrix),v.errors?.slice(0,3));
+const suite=JSON.parse(readFileSync(J+"🔣️.json","utf8"));
+const ids=suite.journeys.map(j=>j.id).filter(i=>i!=="mount").sort(),rows=matrix.rows.map(r=>r.id).sort();
+console.log("journeys==rows:",JSON.stringify(ids)===JSON.stringify(rows));
+const {existsSync}=await import("node:fs");
+console.log("files exist:",suite.journeys.every(j=>existsSync(R+j.file)));

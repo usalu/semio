@@ -1,0 +1,5 @@
+# Browser 5f47 Publisher Observation
+
+Run `20261210T035120288Z-57795-flz44p` was admitted for retained cut `5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32`, port 16309. Its log advanced from `playground:overlay-copy` to `playground:overlay-proof`; the last sampled proof activity was 49 seconds. The scoped publication probe associated with this exact run and cut returned `awaiting-publication` in managed runs `20261210T042551430Z-6639-6kiv3n` and `20261210T042637754Z-9846-chdsvi`. These observations do not establish a package, compiler receipt, server or browser result. No terminal failure was observed in the sampled tail.
+
+The probe and required source/input checks are documented in [the provenance preflight](browser-5f47-provenance-preflight.md), with this new publisher run ID substituted for the earlier waiting owner. The two exporter bytes were independently verified against the complete held cut receipt in `20261210T033720005Z-16883-b2ui3q`; the producing compiler receipt must still verify both before acceptance. No duplicate build, browser or runner was started.

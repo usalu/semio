@@ -1,0 +1,23 @@
+# Result PS2: image retirement stages (lane-charges, state partition, rotation wiring)
+
+## Done
+Stage 1, multi-lane retirement of the rust home:
+- Whole-retirement schema (`💾️storage/🧹️whole/🧬️schema/🔣️.json`): `Intent.allocation` became `allocations` (array of Allocation).
+- Verdict `lane-charges` in `🧹️whole/🟦️.ts`, the Rust twin `⚖️decisions/🦀️.rs` (`Verdict::LaneCharges`, `whole_retirable`) and the Python SQLite oracle: two or more rows, each a complete committed `compiler-workspace` allocation, distinct ids and owners, no child or namespace custody. Mixed, uncommitted, duplicate or child rows stay `foreign-charge`; persistent state still wins.
+- `captureNativeRecomputableRetirementV1` / platform wrapper now take `reservations[]` (one per row); capture, state check, intent and continuation compare the whole journal (ordered by id) instead of `allocations[0]`. Callers and tests updated.
+- `repositoryCacheLaneReservationsV1` (store reservation module) recovers one reservation per lane row; `resetRepositoryCacheNamespaceV1` uses it for verdict `lane-charges` (text key `storage.original-lane-charges-required`, en+de).
+- Rotation wiring: `lane-charges` is rotatable in the rotation schema/TS/Python oracle/fixture (rust 72 GiB with lane charges: host low -> `drain`, host with room -> `rotate`; mixed foreign charge -> `blocked/release-foreign-charge`). `planElasticRegrowV1` now decides through `nativeImageRotatableV1` (one source of truth), the regrow state machine oracle covers 7 verdicts (16 states). The existing collection path (`cache gc` -> `retireOversizeImagesV1` -> `regrowElasticImageOutcomeV1`, which takes the exclusive `native-fixed-image:` lease, nonwaiting unless the host is below its reserve) therefore now rotates an oversize rotatable image; a declined image prints its blocker bilingually. A live build holding the lease still ends in `held`.
+Stage 2, `state` partition:
+- Policy/schema/types: top-level partition `state` (`.cache/b/s`, 2 GiB + 1 MiB, artifact budget 1071644672 = filesystem minus the 1 GiB state charge, not essential, not elastic, never in any retire candidate list; host share 1 taken from diagnostics 2->1). `RepositoryCachePartitionIdV1` gained `state`; image-guard name map gained `s`.
+- `withRepositoryDevelopmentStatePartitionV1` opens `state`, parent policy = `stateChargePolicyV1` (new slim `📐️layout`). Removed the products split: `productsChargePolicyV1`, `reconcileProductsChargeV1`, `openRepositoryProductsLayoutV1`, receipt reader and their tests/fixtures; products and tools/store reservation now use `declaration.maximumArtifactBytes` (whole filesystem). Products journal is a single `artifact-publication` row -> `admitted`. Rust budget twin is policy-driven (no code change besides a doc line).
+
+## Verified-by (repo test-file / typecheck)
+- whole 13 pass (verdict corpus incl. 8 lane rows vs SQLite + Rust-twin assertion text), rotation 17 pass, sibling 8, regrow 4, reset base 14, reset profiles 18 (test ports repaired: `callerOriginalRootV1`, `repositoryResetMaintenanceRequestV1`), budget 28, opening 17, new layout/state law 3, images and state suites run.
+- Real temp macOS images (artifact dir, nothing live): `📎️existing` test retires an image holding 1, 2 and 3 `compiler-workspace` lane charges through capture + retire (6 pass incl. 3 negatives); reservations passed in reversed order.
+- `repo typecheck --local` of the 9 edited source files: no diagnostics in them (PST's two files included); remaining diagnostics are in unrelated test files; I fixed the two in rotation tests and the asset-publication script.
+
+## Not done / risks
+- No relocation of existing machine state: images on workers that still hold `persistent-state` in the products journal stay `persistent-state` (blocker `relocate-state`), and the new policy means their products receipt/journal no longer match (artifact bytes). Greenfield, no migration written: operator step `repo-cache-reset:cache-reset-products` (the state is development state) before/after the install on m07/m11/m12. Not run anywhere.
+- Existing oversize images (this host rust 72 GiB, m11 61.6 GiB) were not touched; the first `cache gc` after install on a host with `lane-charges` will rotate them (drain only when the host is below its reserve). Not run live by design.
+- Pre-existing failures seen, not mine: budgets `🧩️images` tests (rust elastic max 128 GiB vs 32 GiB), reservation owner test (peer diag file), several test-only type errors.
+- INSTALL REQUEST (PS2): TS + JSON policy via replica and sealed implementation promote; no native binary/daemon change; Rust twin edits (`🧹️whole/⚖️decisions/🦀️.rs`) written, `cargo` not run.

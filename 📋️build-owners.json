@@ -2,12 +2,6 @@
   "version": 1,
   "owners": [
     {
-      "name": "@semio-tech/agent-sessions-rs",
-      "root": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/dsl-record-ownership-rs",
       "root": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/🧳️ownership/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/🧳️ownership/📦️packages/🦀️rust/📋️project.json",
@@ -29,12 +23,6 @@
       "name": "@semio-tech/framework-pack-json-canonical-rs",
       "root": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/framework-pack-json-core-rs",
-      "root": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -83,12 +71,6 @@
       "name": "@semio-tech/framework-plugin-transient-publication",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/host-capacity-growth-tests-rs",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️growth-companion/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️growth-companion/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -3372,6 +3354,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/manifest-app-surface-tests-rs",
+      "root": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/manifest-arg-schema-rs",
       "root": "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📦️packages/🦀️rust/📋️project.json",
@@ -4050,12 +4038,6 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/os-db-storage-log-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/os-db-storage-sqlite-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust/📋️project.json",
@@ -4596,6 +4578,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/os-renderer-wgpu-icon-export-rs",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/os-renderer-wgpu-icon-host-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/💠️icon-host/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/💠️icon-host/📦️packages/🦀️rust/📋️project.json",
@@ -4653,6 +4641,12 @@
       "name": "@semio-tech/os-renderer-wgpu-native-probe-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔬️native-probe/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔬️native-probe/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/os-renderer-wgpu-program-exchange-rs",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -5142,12 +5136,6 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/os-store-durable-group-commit-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/os-store-durable-group-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust/📋️project.json",
@@ -5157,12 +5145,6 @@
       "name": "@semio-tech/os-store-durable-group-tests-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/os-store-durable-group-testing-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️testing/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️testing/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -5624,6 +5606,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/pack-record-encode-cursor-tests-rs",
+      "root": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/pack-record-encode-rs",
       "root": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/📦️packages/🦀️rust/📋️project.json",
@@ -5639,6 +5627,12 @@
       "name": "@semio-tech/pack-record-retained-rs",
       "root": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/pack-record-retained-tests-rs",
+      "root": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -5802,12 +5796,6 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/plugin-build-driver-stages-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/plugin-builder-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📦️packages/🦀️rust/📋️project.json",
@@ -5922,15 +5910,9 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/plugin-describe-emitter-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/plugin-describe-stage-rs",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧩️component-stage/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧩️component-stage/📦️packages/🦀️rust/📋️project.json",
+      "name": "@semio-tech/plugin-declared-capture-command-tests-rs",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -6770,12 +6752,6 @@
       ]
     },
     {
-      "name": "@semio-tech/process-machine-state-rs",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/process-metrics-rs",
       "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust/📋️project.json",
@@ -7020,6 +6996,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/replication-mutation-messages-tests-rs",
+      "root": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📨️messages/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📨️messages/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/replication-mutation-rs",
       "root": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust/📋️project.json",
@@ -7053,12 +7035,6 @@
       "name": "@semio-tech/replication-wire-core-rs",
       "root": "🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/repo-agent-clients-rs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🤖️agent-clients/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🤖️agent-clients/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -7171,12 +7147,6 @@
       "name": "@semio-tech/repo-dashboard-core-rs",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/repo-dashboard-daemon-laws-rs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🏛️laws/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🏛️laws/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -7567,12 +7537,6 @@
       "name": "@semio-tech/repo-tree-rs",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/repo-workspace-cleanup-rs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -9122,6 +9086,18 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/ui-retained-tree-reveal-grace-rs",
+      "root": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/⏳️reveal-grace/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/⏳️reveal-grace/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/ui-retained-tree-tree-laws-rs",
+      "root": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/ui-retained-tree-tree-rs",
       "root": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust/📋️project.json",
@@ -9313,6 +9289,12 @@
       "name": "@semio-tech/ui-theme-rs",
       "root": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎭️theme/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/ui-tui-charts-laws-rs",
+      "root": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🔬️charts/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🔬️charts/🥣️companion/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -9670,6 +9652,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/value-factory-tests-rs",
+      "root": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/value-intrinsic-rs",
       "root": "🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust/📋️project.json",
@@ -9697,6 +9685,12 @@
       "name": "@semio-tech/value-native-encoding-rs",
       "root": "🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/value-native-encoding-tests-rs",
+      "root": "🧰️framework/🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -9805,6 +9799,12 @@
       "name": "@semio-tech/value-retained-clone-rs",
       "root": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/value-retained-clone-tests-rs",
+      "root": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -10526,9 +10526,9 @@
       "packages": []
     },
     {
-      "name": "semio-dashboard-journey-driver",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-dashboard-journeys",
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -10690,15 +10690,33 @@
       "packages": []
     },
     {
+      "name": "semio-framework-3d-brep-curve-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-3d-brep-engine",
       "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
+      "name": "semio-framework-3d-brep-engine-unit-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-3d-brep-intersect",
       "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-brep-intersect-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -10717,6 +10735,12 @@
       "name": "semio-framework-3d-brep-queries",
       "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-brep-queries-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -10786,6 +10810,12 @@
       "packages": []
     },
     {
+      "name": "semio-framework-3d-mesh-clipping-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-3d-mesh-contract",
       "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust/Cargo.toml",
@@ -10795,6 +10825,12 @@
       "name": "semio-framework-3d-mesh-document",
       "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-mesh-document-tests",
+      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -10858,18 +10894,6 @@
       "packages": []
     },
     {
-      "name": "semio-framework-attest",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-canary",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚦️canary/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚦️canary/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-canvas",
       "root": "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust/📋️project.json",
@@ -10881,72 +10905,6 @@
       "name": "semio-framework-canvas-font-assets",
       "root": "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-decision",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-estimates",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-growth-client",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-lanes",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-ledger",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-run-admission",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-run-child",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-run-request",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-sampling",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-capacity-schema",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-compaction",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -10968,21 +10926,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-event-log",
-      "root": "🧰️framework/🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-expression",
       "root": "🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-filesystem-folder-watch",
-      "root": "🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11049,12 +10995,6 @@
       "name": "semio-framework-io-failure-owner",
       "root": "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🚪️io/⏱️failure-owner/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-io-ordered-json",
-      "root": "🧰️framework/🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11184,153 +11124,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-native-directory-grow",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-image-attach",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-image-grow",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-image-shard-growth",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-backend-selection",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-birth",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-borrower",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📥️borrower/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📥️borrower/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-cleanup-state",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-native-storage-contract",
       "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-extent",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪶️extent/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪶️extent/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-journal",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-mapping",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-measurement",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📏️measurement/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📏️measurement/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-metadata",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-mount-directory",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-owner",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🎟️owner/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🎟️owner/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-platform-contract",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-port",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-retirement-backend",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️retirement-backend/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️retirement-backend/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-retirement-contract",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-retirement-file",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-root-capability",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-sibling",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-verification",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-native-storage-whole-decisions",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/⚖️decisions/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/⚖️decisions/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11343,6 +11139,12 @@
       "name": "semio-framework-pack-gzip",
       "root": "🧰️framework/🔨️modules/🎒️pack/🗜️gzip/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🎒️pack/🗜️gzip/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-pack-json-core",
+      "root": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11364,498 +11166,6 @@
       "packages": []
     },
     {
-      "name": "semio-framework-physical-lock",
-      "root": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-filesystem-file-claims",
-      "root": "🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-print-tectonic-custody",
-      "root": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-apply",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-book",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📇️book/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📇️book/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-boundary",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-conflict-verbs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📣️replica-conflict-verbs/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📣️replica-conflict-verbs/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-converge",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-daemon",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-delete-breaker",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-engine",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-entry",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-git",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-join-verbs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-journal",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-lock",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-native",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-operations",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-packgate",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-sidecars",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-state",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-store-verbs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🗜️replica-store-verbs/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🗜️replica-store-verbs/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-supervisor",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-tiers",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-undo",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-verify-verbs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-replica-watcher",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-build-reporting",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cache-elastic",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-base",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-broker",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-capture",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-gc-once",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-generated-sources",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-growth",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-image-shards",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-jobserver",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-lanes",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-ledger",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/⏱️ledger/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/⏱️ledger/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-lock",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-receipts",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-seeded-lane",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-spill",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧽️spill/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧽️spill/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-test-policy",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎚️test-policy/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎚️test-policy/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-unit-hashes-policy",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-unit-hashes-kick",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/👟️kick/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/👟️kick/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-unit-hashes-relief",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🪫️relief/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🪫️relief/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-unit-hashes-headroom",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏦️headroom/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏦️headroom/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cargo-unit-hashes",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cas-reclaim",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cli-replica-verbs-conformance",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-consent-door",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-native-tools",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-remote-cache-staleness",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-run-record",
-      "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-compiler-scheduler",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-tool-process",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-typecheck-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-scheduler-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-claim-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-land-stage-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-land-status-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-rust-change-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cli-launcher-context",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-cli-replica-verbs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-build",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-code-style",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧹️code-style/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧹️code-style/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-context",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧰️context/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧰️context/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-cpp",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️cpp/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️cpp/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-examples",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📚️examples/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📚️examples/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-generate",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🏭️generate/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🏭️generate/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-new",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-os",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-release",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-scale-fixture",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧱️scale-fixture/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧱️scale-fixture/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-schema",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-setup",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-command-stdio",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗄️stdio/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗄️stdio/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-commit",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-commit-core",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧱️core/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧱️core/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-dashboard-plane-read",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🗂️plane/📥️read/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🗂️plane/📥️read/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-process-lease-status",
-      "root": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-pixels-codecs",
       "root": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust/Cargo.toml",
@@ -11868,21 +11178,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-process-identity",
-      "root": "🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-process-lease-transaction",
       "root": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-process-owned-child",
-      "root": "🧰️framework/🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11946,15 +11244,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-repo-cache-custody",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-repo-cargo-request",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust/Cargo.toml",
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/📥️request/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/📥️request/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11970,24 +11262,6 @@
       "packages": []
     },
     {
-      "name": "semio-framework-repo-dashboard-terminal-keys",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/⌨️keys/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/⌨️keys/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-dashboard-terminal-core",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧱️core/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧱️core/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-dashboard-terminal-fleet-view",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/👁️fleet-view/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/👁️fleet-view/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-repo-dependency-facts",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/📦️packages/🦀️rust/Cargo.toml",
@@ -12000,42 +11274,6 @@
       "packages": []
     },
     {
-      "name": "semio-framework-repo-js-regex",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🔡️js-regex/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🔡️js-regex/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-ecma-command-routes",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🛣️ecma-command-routes/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🛣️ecma-command-routes/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-discovery",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-doctor",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-http",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-identity",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-repo-fleet-output",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust/Cargo.toml",
@@ -12045,72 +11283,6 @@
       "name": "semio-framework-repo-fleet-readiness",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-sealed",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-build-state",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🏗️build-state/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🏗️build-state/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-context",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-fleet",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-fleet-contract",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📜️contract/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📜️contract/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-replica",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌊️backlog/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌊️backlog/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-signals",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📊️signals/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📊️signals/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-reader-workers",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-status-readers",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-fleet-tls",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12132,33 +11304,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-repo-suites-aggregate",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-graph-tree-epoch",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🌳️tree-epoch/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🌳️tree-epoch/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-graph-pinned-snapshot",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-repo-graph-generation-reader",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-graph-producer",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12210,57 +11358,9 @@
       "packages": []
     },
     {
-      "name": "semio-framework-repo-library-build-unit-inventory",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📁️inventory/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📁️inventory/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-repo-library-build-unit-planner",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-sealed-status",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-disk-admission",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-capacity-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-limits-command",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-limits-inventory",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-mcp-wire",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🪢️wire/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🪢️wire/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-mcp-front",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12285,54 +11385,6 @@
       "name": "semio-framework-repo-remote-execution-status",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📊️status/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📊️status/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-scheduler-identity",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-scheduler-ticket",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-schema-catalog",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-schema-json-text",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🔡️json-text/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🔡️json-text/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-schema-parsers",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-schema-parsers-unowned",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🧱️unowned/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🧱️unowned/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-schema-twins",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-semantic-census",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧩️semantic-census/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧩️semantic-census/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12363,12 +11415,6 @@
       "name": "semio-framework-repo-test-file-plan",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-repo-tickets-core",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧱️core/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧱️core/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12414,18 +11460,6 @@
       "packages": []
     },
     {
-      "name": "semio-framework-tool-registry",
-      "root": "🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-trust",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-framework-value-retirement-recipient",
       "root": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust/Cargo.toml",
@@ -12447,12 +11481,6 @@
       "name": "@semio-tech/host-capacity-tests-rs",
       "root": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "semio-framework-watch-policy",
-      "root": "🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -13146,306 +12174,6 @@
       "packages": []
     },
     {
-      "name": "semio-hub-stdio-bmp-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🪟️bmp/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🪟️bmp/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-bmp-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🪟️bmp/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🪟️bmp/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-gif-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎞️gif/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎞️gif/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-gif-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎞️gif/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎞️gif/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-jpg-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📸️jpg/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📸️jpg/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-jpg-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📸️jpg/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📸️jpg/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-png-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📷️png/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📷️png/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-png-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📷️png/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📷️png/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-animation-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎞️animation/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎞️animation/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-animation-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎞️animation/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎞️animation/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-any-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌐️any/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌐️any/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-any-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌐️any/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌐️any/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-audio-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔊️audio/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔊️audio/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-audio-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔊️audio/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔊️audio/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-brep-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧊️brep/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧊️brep/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-brep-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧊️brep/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧊️brep/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-cad-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📐️cad/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📐️cad/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-cad-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📐️cad/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📐️cad/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-document-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📑️document/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📑️document/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-document-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📑️document/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📑️document/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-drawing-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖊️drawing/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖊️drawing/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-drawing-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖊️drawing/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖊️drawing/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-flow-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌊️flow/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌊️flow/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-flow-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌊️flow/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🌊️flow/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-graph-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🕸️graph/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🕸️graph/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-graph-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🕸️graph/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🕸️graph/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-image-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖼️image/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖼️image/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-image-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖼️image/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🖼️image/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-kit-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧰️kit/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧰️kit/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-kit-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧰️kit/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🧰️kit/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-mesh-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔺️mesh/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔺️mesh/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-mesh-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔺️mesh/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔺️mesh/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-model-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🏛️model/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🏛️model/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-model-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🏛️model/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🏛️model/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-object-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📦️object/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📦️object/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-object-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📦️object/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📦️object/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-presentation-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📽️presentation/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📽️presentation/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-presentation-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📽️presentation/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📽️presentation/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-table-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📊️table/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📊️table/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-table-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📊️table/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/📊️table/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-text-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔤️text/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔤️text/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-text-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔤️text/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔤️text/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-value-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔢️value/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔢️value/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-value-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔢️value/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🔢️value/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-video-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎬️video/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎬️video/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-semio-video-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎬️video/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧿️semio/🎬️video/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-svg-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎨️svg/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎨️svg/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-svg-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎨️svg/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🎨️svg/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-tiff-apps",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🖼️tiff/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🖼️tiff/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-stdio-tiff-registration",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🖼️tiff/🪪️registration/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🖼️tiff/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-hub-stdio-xml-any-editor-apps",
       "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/✏️editor/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🏷️xml/🌐️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
@@ -13515,18 +12243,6 @@
       "name": "semio-os-store-replay-post",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-os-vcs-history-page-stack",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-os-vcs-owned-apply",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚚️owned-apply/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚚️owned-apply/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14072,21 +12788,9 @@
       "packages": []
     },
     {
-      "name": "semio-renderer-wgpu-browser-output",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/📤️output/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/📤️output/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-renderer-wgpu-component",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧩️component/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧩️component/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-renderer-wgpu-deadlines",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏰️deadlines/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏰️deadlines/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14236,18 +12940,6 @@
       "packages": []
     },
     {
-      "name": "semio-renderer-wgpu-render-snapshot",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📸️render-snapshot/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📸️render-snapshot/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-renderer-wgpu-surface-lane",
-      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📐️surface-lane/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📐️surface-lane/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-bim-model-construction-records",
       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🏗️construction/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️entities/🏗️construction/📦️packages/🦀️rust/Cargo.toml",
@@ -14281,12 +12973,6 @@
       "name": "semio-s-artifact-bim-model-geometry-values",
       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️geometry-values/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️geometry-values/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-bim-model-gestures-latency-tests",
-      "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/⏱️latency/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/⏱️latency/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14404,12 +13090,6 @@
       "packages": []
     },
     {
-      "name": "semio-s-artifact-fem-2d-editor-result-commands",
-      "root": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🎞️results/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🎞️results/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-fem-2d-guards",
       "root": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🛡️guards/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🛡️guards/📦️packages/🦀️rust/Cargo.toml",
@@ -14464,51 +13144,15 @@
       "packages": []
     },
     {
-      "name": "semio-s-artifact-layout-layout-clipboard-core",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧠️core/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧠️core/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-layout-layout-clipboard-job",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/⚙️job/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/⚙️job/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-layout-layout-clipboard-wire",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-layout-layout-editor-commands-3",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️commands-3/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️commands-3/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-layout-layout-engine-export-primitives",
       "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧱️primitives/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/🧱️primitives/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
-      "name": "semio-s-artifact-layout-layout-export-sources",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export-tool-job/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-layout-layout-mutations-fields",
       "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🏗️fields/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🏗️fields/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-layout-layout-text-engine",
-      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️text-engine/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️text-engine/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14551,12 +13195,6 @@
       "name": "semio-s-artifact-norm-din18599-scene",
       "root": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-norm-din4108-construction-rules",
-      "root": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/💧️part-3-moisture/📐️cases/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/💧️part-3-moisture/📐️cases/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -15322,6 +13960,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-pdf-xref-stream-tests",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-semio-animation-member",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🎞️animation/👥️member/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🎞️animation/👥️member/📦️packages/🦀️rust/Cargo.toml",
@@ -15505,12 +14149,6 @@
       "name": "semio-s-artifact-stdio-xlsx-base-worksheet-source",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧵️retained-source/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧵️retained-source/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-stdio-xlsx-worksheet-pin",
-      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -16441,12 +15079,6 @@
       "name": "semio-s-artifact-bim-model-ifc-2",
       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-bim-model-ifc-2x3-stdio",
-      "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -19918,6 +18550,18 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-layout-layout-editor-commands-3",
+      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️commands-3/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️commands-3/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-layout-layout-editor-commands-4",
+      "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪢️commands-4/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪢️commands-4/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-layout-layout-editor-commands-tests",
       "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
@@ -21925,6 +20569,12 @@
       "name": "semio-s-artifact-norm-en1993-editor",
       "root": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-norm-en1993-editor-tests",
+      "root": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -27412,18 +26062,6 @@
       "packages": []
     },
     {
-      "name": "semio-s-artifact-raster-raster-host-navigation",
-      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧭️navigation/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧭️navigation/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-raster-raster-host-pixel-pipeline",
-      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-s-artifact-raster-raster-host-retirement-bounds",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️retirement-bounds/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️retirement-bounds/📦️packages/🦀️rust/Cargo.toml",
@@ -27979,12 +26617,6 @@
       "name": "semio-s-artifact-shooting-shooting-tests-dims-sun",
       "root": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💡️change-scene-sun-intensity/🧪️tests/💡️dims/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💡️change-scene-sun-intensity/🧪️tests/💡️dims/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-sourcing-curation-catalog",
-      "root": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📚️catalog/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📚️catalog/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -29608,6 +28240,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-ifc4x3-evaluator-tests",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🧮️evaluator/🧪️tests/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🧮️evaluator/🧪️tests/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-ifc4x3-exchange",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🌉️exchange/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🌉️exchange/📦️packages/🦀️rust/Cargo.toml",
@@ -29638,6 +28276,18 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-ifc4x3-mvd-alignment",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-ifc4x3-mvd-body",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/🧱️body/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/🧱️body/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-ifc4x3-mvd-catalog",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/📖️catalog/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/📖️catalog/📦️packages/🦀️rust/Cargo.toml",
@@ -29653,6 +28303,12 @@
       "name": "semio-s-artifact-stdio-ifc4x3-rules",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-ifc4x3-rules-tests",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/🧪️tests/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/🧪️tests/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -29713,12 +28369,6 @@
       "name": "semio-s-artifact-stdio-jpg-test-oracle",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🔮️oracles/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🔮️oracles/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-s-artifact-stdio-json-io",
-      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🚪️io/📦️packages/🦀️rust",
-      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🚪️io/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -32026,6 +30676,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-xlsx-base-snapshot-model",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-xlsx-base-mutations",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
@@ -33340,6 +31996,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-plugin-norm-compliance-tests",
+      "root": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-plugin-norm-compliance-core",
       "root": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧱️core/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧱️core/📦️packages/🦀️rust/Cargo.toml",
@@ -33760,18 +32422,6 @@
       "packages": [
         "workspace"
       ]
-    },
-    {
-      "name": "@semio-tech/native-build-component-pass-rs",
-      "root": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
-      "name": "@semio-tech/repo-build-profile-rs",
-      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
     }
   ],
   "catalogProviders": [

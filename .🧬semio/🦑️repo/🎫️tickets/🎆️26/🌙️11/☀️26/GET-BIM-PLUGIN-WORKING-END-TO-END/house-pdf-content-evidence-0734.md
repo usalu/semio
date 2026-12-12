@@ -1,0 +1,9 @@
+# House PDF export acceptance
+
+The browser acceptance oracle now checks the authored House plan, section and elevation sheets in order. Each page must have a positive page box, the expected project and sheet labels, representative drawing labels, and at least 48 vector paint operations. This is a conservative drawing-content floor for this fixture. It does not assert pixel equality or validate every individual line. Both isolated PDF and combined BCF/PDF acceptance go through the same existing `inspect_pdf` function.
+
+The retained historical House PDF was rendered into three previews with Poppler and visually inspected. The plan sheet depicts four levels. The section sheet contains two building sections, and the elevation sheet contains four directional views. This is historic reference evidence, separate from the current browser execution. Pypdf parsed the three sheets and observed vector paint counts comfortably above the threshold. Fixture content is in `house-pdf-sheets.json` and is bound by `house-pdf-sheets.schema.json`.
+
+Original test `20261210T073404367Z-90150-jmkcdm` accepted a three-page blank control. After the change, `20261210T073439220Z-11868-i2oj2f` accepted the retained real export and rejected blank, reordered and text-only pages. The normal isolated entry point passed independently in `20261210T073439240Z-11870-jcuohr`; strict Ajv validated the expected sheets and rejected an invalid page extent in `20261210T073439234Z-11869-1kowsy`. This gate still requires the pending browser acceptance to generate files from the exact current workload.
+
+The browser audit also identified semantic gaps in BCF comment/viewpoint content, cross-format spatial equivalence and camera/render evidence. Those checks remain separate. No live browser phase or publisher was restarted by the oracle edit.

@@ -2,12 +2,12 @@ import {repositoryTestArtifactEnvironmentV1} from "../../💾️storage/🟦️.
 import { testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { REPO_TEST_DOMAIN_REL, REPO_TEST_RUST_PACKAGE_REL, REPO_TEST_PYTHON_HOST_REL, REPO_TEST_DOTNET_PACKAGE_REL, type MaterializedHost } from "../../🧱️contract/🟦️.ts";
 import { type Implementation, type TestRole } from "@semio-tech/framework/test/adapter";
-import { type DiscoveredCase, type OracleHostPackage, agentCacheRoot, loadOracleRegistry, markOutputDir, markRunComplete, oracleHostModule, oracleHostPackagesFor, subjectHostPackagesFor, testCacheDir, testTaxonomy } from "../../📦️packages/🟦️typescript/🟦️.ts";
-import { provisionedPythonV1, pythonEnvironmentMissingV1, pythonOracleEnvironmentV1, toolchainRootsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+import { type DiscoveredCase, type OracleHostPackage, agentCacheRoot, digest, loadOracleRegistry, markOutputDir, markRunComplete, oracleHostModule, oracleHostPackagesFor, subjectHostPackagesFor, testCacheDir, testTaxonomy } from "../../📦️packages/🟦️typescript/🟦️.ts";
+import { provisionedPythonV1, pythonEnvironmentMissingV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import { runProbe } from "@semio-tech/repo-lib/process";
 import { writeCanonicalGoWorkspaceOverlay } from "@semio-tech/repo-lib/testing";
 import { cargoLibraryIdentifier, rustIdentifiersOf, rustPackageReferenced, rustSubjectPackage } from "../../🕸️dependencies/🟨️.mjs";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, join, relative, sep } from "node:path";
 import { createRequire } from "node:module";
 import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -217,20 +217,6 @@ export function pythonSiteDirectories(repoRoot: string, interpreter: string): st
   return Array.isArray(sites) && sites.length > 0 && sites.every((site) => typeof site === "string") ? (sites as string[]) : null;
 }
 
-/**
- * 🧮️ The one pip invocation that installs every missing requirement together, with every declared requirement as a
- * constraint: the resolver reconciles exact pins with the transitive needs of the others in a single pass, and a
- * dependency pulled in for one package can never replace the pinned release of another (installing them one by one
- * left two releases of the same distribution in one environment).
- * @see https://pip.pypa.io/en/stable/user_guide/#constraints-files
- */
-export function pythonInstallPlan(missing: readonly string[], declared: readonly string[], constraintsPath: string): { arguments: string[]; constraints: string } {
-  return {
-    arguments: ["-m", "pip", "install", "--disable-pip-version-check", "--ignore-installed", "--constraint", constraintsPath, ...missing],
-    constraints: `${[...declared].sort().join("\n")}\n`,
-  };
-}
-
 /** 🔖️ The pip requirement one declared distribution installs as: a bare version is an exact pin, a range stays a range. */
 export function pythonRequirement(entry: Pick<OracleHostPackage, "package" | "version">): string {
   return entry.version === undefined ? entry.package : `${entry.package}${/^\d/.test(entry.version) ? "==" : ""}${entry.version}`;
@@ -265,30 +251,6 @@ export function pythonVersionSatisfies(actual: string, pin: string | undefined):
 }
 
 /**
- * 🔒️ Takes an exclusive, cross-process build lock as a directory that records its owner process, waiting for a live
- * owner and reclaiming the lock of a dead one, and returns the release. Directory creation is atomic on every platform.
- * @see https://nodejs.org/api/fs.html#fsmkdirsyncpath-options
- */
-export function lockDirectory(lock: string, waitMs = 1_800_000): () => void {
-  const pause = new Int32Array(new SharedArrayBuffer(4));
-  const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; } };
-  mkdirSync(join(lock, ".."), { recursive: true });
-  for (const deadline = Date.now() + waitMs; ; Atomics.wait(pause, 0, 0, 200)) {
-    try {
-      mkdirSync(lock);
-      writeFileSync(join(lock, "pid"), String(process.pid));
-      return () => rmSync(lock, { recursive: true, force: true });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    }
-    const owner = Number.parseInt(((): string => { try { return readFileSync(join(lock, "pid"), "utf8"); } catch { return ""; } })(), 10);
-    const orphaned = !Number.isInteger(owner) && Date.now() - (((): number => { try { return statSync(lock).mtimeMs; } catch { return Date.now(); } })()) > 60_000;
-    if ((Number.isInteger(owner) && !alive(owner)) || orphaned) rmSync(lock, { recursive: true, force: true });
-    else if (Date.now() > deadline) throw new Error(`timed out waiting for the build lock ${lock} held by pid ${owner}`);
-  }
-}
-
-/**
  * 🫙️ The cache-local interpreter the Python host runs under, carrying exactly the external
  * distributions the owners' registered oracles declare (plus any explicit host-only package).
  *
@@ -301,11 +263,9 @@ export function lockDirectory(lock: string, waitMs = 1_800_000): () => void {
  * BASE installation and hides every package of that environment. Anything still missing — or provided by
  * the base but not importable at the declared version, like a platform-less wheel — is installed INTO
  * the environment with `--ignore-installed` (so the base's copy cannot satisfy pip's own check),
- * where it stays isolated and shadows the base. The environment is content-addressed by the base and
- * the declared package set and lives in the dependencies partition beside the locked environments,
- * with one pip cache shared by every build (`pythonOracleEnvironmentV1`): it is built once under an
- * exclusive build lock and reused by every run, agent and case that declares the same set, and a
- * changed declaration addresses a new environment. A run's own evidence never holds either.
+ * where it stays isolated and shadows the base. The environment is keyed by the
+ * base and the declared package set, so it is built once and reused by every run and every case that
+ * declares the same set, and rebuilt the moment the declaration changes.
  * @see https://docs.python.org/3/library/site.html
  */
 export function provisionPythonInterpreter(repoRoot: string, base: string, declared: readonly OracleHostPackage[]): { interpreter: string; problems: string[] } {
@@ -315,24 +275,17 @@ export function provisionPythonInterpreter(repoRoot: string, base: string, decla
     .map((entry) => ({ spec: pythonRequirement(entry), module: oracleHostModule(entry), package: entry.package, version: entry.version }))
     .sort((a, b) => a.spec.localeCompare(b.spec));
   const signature = specs.map((entry) => entry.spec).join(" ");
-  const plan = pythonOracleEnvironmentV1(toolchainRootsV1(repoRoot), base, specs.map((entry) => entry.spec));
-  const dir = plan.directory;
-  const environment = (): NodeJS.ProcessEnv => ({ ...repositoryTestArtifactEnvironmentV1(repoRoot), PIP_CACHE_DIR: plan.cache });
+  const dir = join(testCacheDir(repoRoot, "hosts"), `python-env-${digest(`${base}\n${signature}`)}`);
   const interpreter = join(dir, process.platform === "win32" ? "Scripts" : "bin", process.platform === "win32" ? "python.exe" : "python3");
   const stampPath = join(dir, "🧾️packages.json");
   const stamp = existsSync(stampPath) ? (JSON.parse(readFileSync(stampPath, "utf8")) as { signature?: string; baseSites?: string[] }) : null;
   if (stamp?.signature === signature && Array.isArray(stamp.baseSites) && existsSync(interpreter)) return { interpreter, problems: [] };
 
+  markOutputDir(repoRoot, dir, { testId: "hosts::python-env", cacheKey: `python-env:${signature}` });
   const problems: string[] = [];
-  mkdirSync(plan.cache, { recursive: true });
-  const unlock = lockDirectory(`${dir}.lock`);
-  try {
-  const built = existsSync(stampPath) ? (JSON.parse(readFileSync(stampPath, "utf8")) as { signature?: string; baseSites?: string[] }) : null;
-  if (built?.signature === signature && Array.isArray(built.baseSites) && existsSync(interpreter)) return { interpreter, problems };
   const shown = relative(repoRoot, dir).split(sep).join("/");
-  rmSync(dir, { recursive: true, force: true });
-  {
-    const created = runProbe(base, ["-m", "venv", dir], { cwd: repoRoot, env: environment(), budgetMs: testLevelBudgetMs("long") });
+  if (!existsSync(interpreter)) {
+    const created = runProbe(base, ["-m", "venv", dir], { cwd: repoRoot, env: repositoryTestArtifactEnvironmentV1(repoRoot), budgetMs: testLevelBudgetMs("long") });
     if ((created.status ?? 1) !== 0 || !existsSync(interpreter)) {
       problems.push(`python oracle host: cannot create the cache-local environment at ${shown} with \`${base} -m venv\` — ${created.stderr.trim() || `exit ${created.status}`}`);
       return { interpreter: base, problems };
@@ -346,25 +299,23 @@ export function provisionPythonInterpreter(repoRoot: string, base: string, decla
   }
   writeFileSync(join(ownSites[0]!, "semio-base-interpreter.pth"), baseSites.map((site) => `import site; site.addsitedir(${JSON.stringify(site)})\n`).join(""));
   const present = (entry: { spec: string; module: string; package: string; version?: string }): boolean => {
-    const probe = runProbe(interpreter, ["-c", `import ${entry.module}, importlib.metadata as meta; print(meta.version(${JSON.stringify(entry.package)}))`], { cwd: repoRoot, env: environment(), budgetMs: testLevelBudgetMs("quick") });
+    const probe = runProbe(interpreter, ["-c", `import ${entry.module}, importlib.metadata as meta; print(meta.version(${JSON.stringify(entry.package)}))`], { cwd: repoRoot, env: repositoryTestArtifactEnvironmentV1(repoRoot), budgetMs: testLevelBudgetMs("quick") });
     return (probe.status ?? 1) === 0 && pythonVersionSatisfies(probe.stdout.trim(), entry.version);
   };
-  const missing = specs.filter((entry) => !present(entry));
-  if (missing.length > 0) {
-    const constraints = join(dir, "🧾️constraints.txt");
-    const plan = pythonInstallPlan(missing.map((entry) => entry.spec), specs.map((entry) => entry.spec), constraints);
-    writeFileSync(constraints, plan.constraints);
-    const installed = runProbe(interpreter, plan.arguments, { cwd: repoRoot, env: environment(), budgetMs: testLevelBudgetMs("exhaustive") });
-    if ((installed.status ?? 1) !== 0) problems.push(`python oracle host: ${missing.map((entry) => entry.spec).join(" ")} are neither importable nor installable into ${shown} — ${installed.stderr.trim().split("\n").slice(-3).join(" ") || `pip exited ${installed.status}`}`);
-    else for (const entry of missing) if (!present(entry)) problems.push(`python oracle host: ${entry.spec} installed but \`import ${entry.module}\` at that version still fails — declare the import name with "module" if it differs from the distribution name`);
+  for (const entry of specs) {
+    if (present(entry)) continue;
+    const installed = runProbe(interpreter, ["-m", "pip", "install", "--disable-pip-version-check", "--ignore-installed", entry.spec], { cwd: repoRoot, env: repositoryTestArtifactEnvironmentV1(repoRoot), budgetMs: testLevelBudgetMs("exhaustive") });
+    if ((installed.status ?? 1) !== 0) {
+      problems.push(`python oracle host: ${entry.spec} is neither importable nor installable into ${shown} — ${installed.stderr.trim().split("\n").slice(-3).join(" ") || `pip exited ${installed.status}`}`);
+      continue;
+    }
+    if (!present(entry)) problems.push(`python oracle host: ${entry.spec} installed but \`import ${entry.module}\` at that version still fails — declare the import name with "module" if it differs from the distribution name`);
   }
   if (problems.length === 0) {
     writeFileSync(stampPath, `${JSON.stringify({ interpreter: base, signature, baseSites, packages: specs }, null, 2)}\n`);
+    markRunComplete(dir);
   }
   return { interpreter, problems };
-  } finally {
-    unlock();
-  }
 }
 
 /** 🧭️ Projects the explicit Python host protocol, preserving manifest order for local source roots. */

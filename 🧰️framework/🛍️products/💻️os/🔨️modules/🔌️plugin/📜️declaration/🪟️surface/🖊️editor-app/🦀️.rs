@@ -80,6 +80,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         E::register_tool_job_factories(registry)
     }
+    fn bounded_one_shot_reduce(input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, Self>) -> ArtifactMutationOutcome<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
+        E::bounded_one_shot_reduce(input)
+    }
     fn build_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<ToolRunJob>, Fault> {
         E::build_tool_run_job(request)
     }

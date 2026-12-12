@@ -17838,7 +17838,7 @@
      "stopped": false,
      "elapsedSeconds": 60,
      "start": "Tue Nov 24 02:30:00 2026",
-     "command": "/work/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun /work/semio/🛍️products/🦑️repo/🔨️modules/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x"
+     "command": "/work/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun /work/semio/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x"
     },
     {
      "pid": 31,
@@ -17875,7 +17875,7 @@
      "canSuspend": true,
      "canCancel": true,
      "start": "Tue Nov 24 02:31:00 2026",
-     "owner": "bun /work/semio/🛍️products/🦑️repo/🔨️modules/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x",
+     "owner": "bun /work/semio/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x",
      "scope": "tree",
      "signal": "SIGTERM",
      "capMegabytes": 10240,
@@ -17901,7 +17901,7 @@
      "canSuspend": true,
      "canCancel": true,
      "start": "Tue Nov 24 02:32:00 2026",
-     "owner": "bun /work/semio/🛍️products/🦑️repo/🔨️modules/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x",
+     "owner": "bun /work/semio/🌐️remote-execution/👷️worker/🟦️.ts --work-directory x",
      "scope": "tree",
      "signal": "SIGTERM",
      "capMegabytes": 10240,
@@ -20124,26 +20124,6 @@
    ],
    "expect": [
     {
-     "id": "10.4b08349d",
-     "pid": 10,
-     "parent": 1,
-     "kind": "script",
-     "rank": 57,
-     "elapsedSeconds": 60,
-     "megabytes": 146,
-     "suspended": false,
-     "suspendedSeconds": 0,
-     "canSuspend": false,
-     "canCancel": true,
-     "start": "Tue Nov 24 07:10:00 2026",
-     "owner": "bun /work/semio/x/probe.ts",
-     "scope": "tree",
-     "signal": "SIGTERM",
-     "capMegabytes": 4096,
-     "capBasisPoints": 2500,
-     "admission": 512
-    },
-    {
      "id": "11.921218c0",
      "pid": 11,
      "parent": 10,
@@ -21554,26 +21534,6 @@
      "owner": "bun --eval import('/w/probe.ts')",
      "scope": "tree",
      "signal": "SIGKILL",
-     "admission": 512
-    },
-    {
-     "id": "35.c9e636fa",
-     "pid": 35,
-     "parent": 1,
-     "kind": "script",
-     "rank": 57,
-     "elapsedSeconds": 60,
-     "megabytes": 292,
-     "suspended": false,
-     "suspendedSeconds": 0,
-     "canSuspend": false,
-     "canCancel": true,
-     "start": "Sun Nov 29 15:35:00 2026",
-     "owner": "bun run /w/tool.ts -p 8080",
-     "scope": "tree",
-     "signal": "SIGTERM",
-     "capMegabytes": 4096,
-     "capBasisPoints": 2500,
      "admission": 512
     }
    ]

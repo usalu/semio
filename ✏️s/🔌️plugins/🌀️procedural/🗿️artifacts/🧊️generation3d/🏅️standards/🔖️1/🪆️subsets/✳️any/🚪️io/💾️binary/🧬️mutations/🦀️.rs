@@ -17,7 +17,6 @@ pub const COMPONENT_PROTOCOL_PATH: &str = concat!(module_path!(), "::📡️.pro
 #[cfg(test)] use semio_s_artifact_procedural_3d_mut_widgets::move_widget::MoveWidget;
 use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
 #[cfg(test)] use semio_s_artifact_procedural_3d_mut_document::update_camera::UpdateCamera;
-#[cfg(test)] use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use protocol::OpBinary;
 
 //#region 🔖️OpTextMirror

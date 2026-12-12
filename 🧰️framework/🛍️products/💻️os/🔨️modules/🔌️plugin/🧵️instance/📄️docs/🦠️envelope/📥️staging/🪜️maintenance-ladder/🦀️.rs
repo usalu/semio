@@ -288,23 +288,18 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         }
                         let history = active.decoded_history.as_ref().ok_or_else(|| missing("paged archive parent history was not decoded"))?;
                         let current = stores.store.envelope();
-                        if history.schema != A::DOCUMENT_SCHEMA || (parent.require_current_document && history.doc_id != current.id) {
+                        if history.doc_id != current.id || history.schema != A::DOCUMENT_SCHEMA {
                             return Err(missing("paged folder archive history changed its document or schema").into());
                         }
                         let (owners, built) = A::persisted_document_store_owners(grant).ok_or_else(|| missing("paged archive requires the app's exact Store owner catalog"))?.map_err(owners_admission_fault)?;
                         let mut initial = None;
-                        let moved = if parent.has_receiver() {
-                            let moved = parent.take_initial(&mut initial, grant)?;
-                            if initial.is_none() { return Ok(PluginLifecycleStep::Progress(built)); }
-                            moved
-                        } else {
-                            RetainedCloneProgress::default()
-                        };
+                        let moved = parent.take_initial(&mut initial, grant)?;
+                        let Some(initial) = initial else { return Ok(PluginLifecycleStep::Progress(built)); };
                         let pages = parent.pages.as_mut().ok_or_else(|| missing("verified Pack owner is absent"))?;
                         let pack = std::mem::take(&mut pages.pack);
                         let history = active.decoded_history.take().expect("checked original paged archive History");
                         let expected = store::PersistedDocumentHydrationIdentity { id: history.doc_id.clone(), dialect: Some(A::DIALECT.into()) };
-                        active.hydration = Some(store::RetainedPersistedDocumentHydration::from_verified_pack(
+                        active.hydration = Some(store::RetainedPersistedDocumentHydration::from_decoded_pack(
                             initial, pack, parent.digest(), history, expected, current.owner.clone(),
                             A::DOCUMENT_SCHEMA.to_string(), owners, cx.operation(), cx.generation(),
                             u64::MAX, store::PersistedDocumentHydrationTarget::Envelope, stores.store.local_actor_id().clone(),
@@ -353,17 +348,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 owner.operation=cx.operation();
                 owner.generation=cx.generation();
                 let phase=owner.phase;
-                let work_before=cx.original_work_units_spent();
                 let step=owner.step(cx,grant);
                 let spent=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
                 let item=RetainedCloneProgress{copied_items:spent.copied_items.max(1),..spent};
                 let envelope = match step {
                     store::PersistedDocumentHydrationStep::Pending(progress) => {
                         active.fold = (progress.completed, active.fold.1.max(progress.total));
-                        if spent == empty && work_before == cx.original_work_units_spent() && phase == owner.phase {
-                            return Ok(PluginLifecycleStep::Progress(empty));
-                        }
-                        active.note_hydration_work();
                         return Ok(PluginLifecycleStep::Progress(item));
                     }
                     store::PersistedDocumentHydrationStep::Rejected(diagnostic) => {

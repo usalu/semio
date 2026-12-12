@@ -23,13 +23,6 @@ const KINDS: &[&str] = &[
     "remove-section",
     "insert-member",
     "remove-member",
-    "insert-case",
-    "remove-case",
-    "change-case-number",
-    "change-case-text",
-    "change-case-label-en",
-    "change-case-label-de",
-    "change-case-entry-id",
     "insert-load-case",
     "remove-load-case",
     "insert-member-action",
@@ -1740,13 +1733,6 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
     ("change-fastened-joint-head-thickness", fixture!("🧱️change-fastened-joint-head-thickness")),
     ("change-fastened-joint-washer-diameter", fixture!("🧱️change-fastened-joint-washer-diameter")),
     ("change-fastened-joint-diameter", fixture!("🧱️change-fastened-joint-diameter")),
-    ("insert-case", fixture!("➕️insert-case")),
-    ("remove-case", fixture!("➖️remove-case")),
-    ("change-case-number", fixture!("🔢️change-case-number")),
-    ("change-case-text", fixture!("🔤️change-case-text")),
-    ("change-case-label-en", fixture!("🏷️change-case-label-en")),
-    ("change-case-label-de", fixture!("🏷️change-case-label-de")),
-    ("change-case-entry-id", fixture!("📇️change-case-entry-id")),
 ];
 
 /// 🧫️ The committed `(before, mutation, after, outcome)` specification vector for one kind, read

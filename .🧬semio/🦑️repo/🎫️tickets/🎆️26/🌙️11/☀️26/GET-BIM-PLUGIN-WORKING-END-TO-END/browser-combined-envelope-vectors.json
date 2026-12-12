@@ -1,0 +1,95 @@
+{
+  "base": {
+    "parent": true,
+    "ancestry": true,
+    "receipt": true,
+    "live": true,
+    "reserved": 5760,
+    "service": 2560,
+    "smoke": 3072,
+    "margin": 128,
+    "requiredDemand": 0,
+    "publisherReady": true,
+    "runnerLive": false,
+    "cancelled": false,
+    "demandGrant": 0
+  },
+  "cases": [
+    {
+      "id": "allow",
+      "change": {},
+      "expect": "accept"
+    },
+    {
+      "id": "stale parent",
+      "change": {
+        "parent": false
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "wrong ancestor",
+      "change": {
+        "ancestry": false
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "wrong receipt",
+      "change": {
+        "receipt": false
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "dead publisher",
+      "change": {
+        "live": false
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "underfunded",
+      "change": {
+        "reserved": 5500
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "extra unfunded demand",
+      "change": {
+        "requiredDemand": 256
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "already running",
+      "change": {
+        "runnerLive": true
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "not ready",
+      "change": {
+        "publisherReady": false
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "cancelled",
+      "change": {
+        "cancelled": true
+      },
+      "expect": "stop"
+    },
+    {
+      "id": "funded demand",
+      "change": {
+        "requiredDemand": 256,
+        "demandGrant": 256
+      },
+      "expect": "accept"
+    }
+  ]
+}

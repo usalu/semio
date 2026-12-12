@@ -1,5 +1,5 @@
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
-import{nativeImageShardCapBytesV1}from"../🧩️shard/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeScaledBytesV1}from"../🧩️shard/🟦️.ts";
 /** 🔄️ The authored rotation rule: the slack worth a rotation, the drain bound and the alignment of a split.
  * @see ./🧬️schema/🔣️.json */
 export const NATIVE_IMAGE_ROTATION_V1=Object.freeze({...schema.definitions.Rule.const});
@@ -24,4 +24,25 @@ export function nativeImageRotationSplitV1(platform:string,wantBytes:number):rea
  if(cap<align||wantBytes<=0)return[];
  const count=Math.ceil(wantBytes/cap),share=Math.min(cap,Math.ceil(wantBytes/count/align)*align);
  return Object.freeze(Array.from({length:count},()=>share));
+}
+/** 📖️ What the journal of an image says about retiring it whole: the verdict of the whole-retirement rule plus `unreadable` for a journal that cannot be read. */
+export type NativeImageJournalVerdictV1="admitted"|"lane-charges"|"empty"|"persistent-state"|"foreign-charge"|"incomplete-charge"|"unreadable";
+/** 🧱️ The step that makes a blocked image rotatable again (`none` when nothing blocks it). */
+export type NativeImageRotationBlockerV1=(typeof NATIVE_IMAGE_ROTATION_V1.blockers)[keyof typeof NATIVE_IMAGE_ROTATION_V1.blockers];
+/** 🔓️ Whether an image with this journal can be rotated: only a journal that admits whole retirement can (its sole charge, or one lane charge per build lane). A machine-state image, a foreign charge or an unsettled charge keeps its image alive for good, so such an image must never grow beyond what its platform returns freed blocks from. Pure and language-agnostic. */
+export function nativeImageRotatableV1(verdict:NativeImageJournalVerdictV1):boolean{return(NATIVE_IMAGE_ROTATION_V1.rotatableVerdicts as readonly string[]).includes(verdict);}
+/** 🧱️ Names why a journal verdict blocks rotation: the step that unblocks it. Pure and language-agnostic. */
+export function nativeImageRotationBlockerV1(verdict:NativeImageJournalVerdictV1):NativeImageRotationBlockerV1{return NATIVE_IMAGE_ROTATION_V1.blockers[verdict==="admitted"||verdict==="lane-charges"?"empty":verdict];}
+/** 📏️ The most bytes an image may be stretched to at growth time: for a rotatable image the host-derived ceiling above the cap (it is retired and born again within the cap at the first quiescent moment), for every other image exactly the cap its platform returns freed blocks from (it could never be rotated, so growth above would be permanent). `Infinity` for a platform without a cap. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️.py */
+export function nativeImageGrowCeilingBytesV1(platform:string,verdict:NativeImageJournalVerdictV1,volumeBytes?:number):number{
+ const base=nativeImageShardCapBytesV1(platform,volumeBytes===undefined?undefined:{volumeBytes});
+ if(base===0)return Infinity;
+ return nativeImageRotatableV1(verdict)?Math.max(base,Math.min(NATIVE_IMAGE_SHARD_V1.volume.hostGrowth.imageMaximumBytes,nativeImageVolumeScaledBytesV1(NATIVE_IMAGE_SHARD_V1.volume.imageMaximum,volumeBytes))):base;
+}
+/** 🧭️ The plan for one oversize or bloated image: the rotation verdict of its numbers, `blocked` when the verdict would rotate or drain an image whose journal does not admit whole retirement (the plan then names the unblocking step instead of waiting for a quiet moment that never retires it). Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️.py */
+export function nativeImageRotationPlanV1(platform:string,facts:NativeImageRotationFactsV1,verdict:NativeImageJournalVerdictV1):Readonly<{action:NativeImageRotationV1|"blocked";blocker:NativeImageRotationBlockerV1}>{
+ const action=nativeImageRotationV1(platform,facts);
+ return Object.freeze(action!=="rotate"&&action!=="drain"||nativeImageRotatableV1(verdict)?{action,blocker:"none"as const}:{action:"blocked"as const,blocker:nativeImageRotationBlockerV1(verdict)});
 }

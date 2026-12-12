@@ -22,7 +22,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, ToValue, Deserialize, FromValue)]
 #[serde(deny_unknown_fields)]
-#[value(deny_unknown_fields)]
 pub struct InstanceCheckpoint {
     pub id: u32,
     pub app_id: String,
@@ -37,7 +36,6 @@ pub struct InstanceCheckpoint {
 /// the first `poll` after `restore`.
 #[derive(Clone, Serialize, ToValue, Deserialize, FromValue)]
 #[serde(deny_unknown_fields)]
-#[value(deny_unknown_fields)]
 pub struct TaskRestart {
     pub instance: u32,
     pub command: Vec<u8>,
@@ -45,7 +43,6 @@ pub struct TaskRestart {
 
 #[derive(Serialize, ToValue, Deserialize, FromValue)]
 #[serde(deny_unknown_fields)]
-#[value(deny_unknown_fields)]
 pub struct CheckpointPack {
     pub instances: Vec<InstanceCheckpoint>,
     pub timers: Vec<u64>,

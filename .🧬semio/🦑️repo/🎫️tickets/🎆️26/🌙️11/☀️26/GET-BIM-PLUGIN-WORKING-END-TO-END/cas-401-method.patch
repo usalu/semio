@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
+@@ -147,13 +147,14 @@
+  const settle=async(instance:string,response:Response,what:string,signal?:AbortSignal):Promise<void>=>{
+   if(response.status===507)options.onWriteRefused?.(instance);
+   if(response.status===200){await response.body?.cancel();return;}
++  if(response.status===401){await response.body?.cancel();refuse(response,what,"",true,"PUT");}
+   const preview=await refusalPreview(response,signal);
+-  refuse(response,what,preview.text,preview.complete);
+- };
+- const refuse=(response:Response,what:string,reason="",complete=true):never=>{
++  refuse(response,what,preview.text,preview.complete,"PUT");
++ };
++ const refuse=(response:Response,what:string,reason="",complete=true,method:"HEAD"|"GET"|"PUT"="GET"):never=>{
+   const code=CONTENT_REFUSAL_CODES.get(response.status)??GRPC_CODES_V1.UNAVAILABLE;
+   const missingOutput=complete&&response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
+-  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason});
++  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${response.status===401?` (${method})`:reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason});
+  };
+  const download=async(response:Response,what:string):Promise<Uint8Array|undefined>=>{
+   if(response.status===200)return new Uint8Array(await response.arrayBuffer());
+@@ -167,7 +168,7 @@
+     await response.body?.cancel();
+     if(response.status===200)return true;
+     if(response.status===404)return false;
+-    return refuse(response,`cas/${hash}`);
++    return refuse(response,`cas/${hash}`,"",true,"HEAD");
+    });
+   },
+   async missing(instance,digests,signal,intent){

@@ -5,11 +5,12 @@ import{dirname,join}from"node:path";
 import{READY_TREE_POLICY_V1 as TREE,readyScaledTreePolicyV1,readyStaleRestartV1,readyStagePhaseV1,readyStaleStopV1}from"../../🌲️process-tree/🟦️.ts";
 import{READY_STAGES_V1 as STAGES,runReadyStageV1}from"../../🟦️.ts";
 import treeSchema from"../../🌲️process-tree/🧬️schema/🔣️.json"with{type:"json"};
+import{currentLauncherScriptV1}from"../🧫️fixtures/🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`stale-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string,timeoutMilliseconds:number)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds});
 const working=(seconds:number)=>`#!/bin/sh\ni=0\nwhile [ $i -lt ${seconds} ]; do i=$((i+1)); echo "Reading the project graph slice ($i s): taken $i of 4455."; sleep 0.3; done\nexit 0\n`;
 const executing=(reads:number,tasks:number)=>`#!/bin/sh\ni=0\nwhile [ $i -lt ${reads} ]; do i=$((i+1)); echo "Reading the project graph slice ($i s): taken $i of 590."; sleep 0.3; done\necho "NX   Running target build for project x and 2 tasks they depend on:"\nj=0\nwhile [ $j -lt ${tasks} ]; do j=$((j+1)); echo "built unit $j"; sleep 0.3; done\nexit 0\n`;

@@ -1,0 +1,344 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+@@ -1,8 +1,11 @@
++import {namedSnapshotBudgetV1,type NamedSnapshotBudgetV1} from "../📌️named/🟦️.ts";
++import namedPolicy from "../📌️named/🔣️.json" with {type:"json"};
+ import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+ import {snapshotFillHashesV1} from "../🧮️digest/📁️files/🟦️.ts";
+ import {createHash,randomBytes} from "node:crypto";
+-import {appendFileSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {appendFileSync,chmodSync,closeSync,constants,copyFileSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,rmSync,statfsSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {rm as removeSnapshotDirectory} from "node:fs/promises";
++import type {BigIntStats} from "node:fs";
+ import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+ import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
+ import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
+@@ -253,6 +256,49 @@
+  }
+  return from;
+ };
++
++/** 📌️ Advances only explicitly hash-pinned regular sources while preserving the journal cursor and making no whole-tree consistency claim. */
++export async function snapshotRefreshNamedV1(request:Readonly<{root:string;base:string;expectedBaseDigest:string;files:readonly Readonly<{path:string;sha256:string}>[];budget:NamedSnapshotBudgetV1}>,ports:Pick<SnapshotAdvancePortsV1,"signal"|"phase"|"heavyMembers">&Readonly<{beforePublish?:()=>void;afterStage?:(path:string)=>void}>={},limits:SnapshotPolicyV1=rules):Promise<Readonly<{kind:"partial";generation:number;digest:string;paths:readonly string[];budgetedBytes:number}>>{
++ const root=resolve(request.root),base=resolve(request.base),paths=snapshotBasePathsV1(base,limits),signal=ports.signal;
++ const overlaps=(left:string,right:string)=>{const part=relative(left,right);return part===""||!isAbsolute(part)&&part!==".."&&!part.startsWith(".."+sep);};
++ if(realpathSync(root)!==root||realpathSync(base)!==base||overlaps(root,base)||overlaps(base,root)||!request.files.length||request.files.length>Math.min(namedPolicy.maxPaths,limits.incremental.fullChangelogThreshold))throw Error("Bounded physical named snapshot required");
++ return snapshotWithBaseLockV1(base,async()=>{
++  await snapshotBaseReadersDrainV1(base,{signal});signal?.throwIfAborted();
++  const state=readState(paths.state);if(!state||state.updating||state.digest!==request.expectedBaseDigest||!/^sha256:[a-f0-9]{64}$/u.test(request.expectedBaseDigest)||!existsSync(paths.directory)||!existsSync(paths.manifest))throw Error("Exact closed incremental snapshot base required");
++  const heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers,selected={...limits,roots:[...new Set([...limits.roots,...state.workspaceRoots??[]])]} as SnapshotPolicyV1,manifest=snapshotRequireManifestV1(paths.manifest);
++  if((await snapshotSealedDigestV1(paths.manifest,manifest.entries,signal)).digest!==state.digest)throw Error("Exact named snapshot base digest required");
++  const unique=new Set<string>(),data:{path:string;bytes:Buffer;print:string;sha256:string;mode:number;identity:string}[]=[];
++  const identity=(stat:BigIntStats)=>[stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs,stat.mode,stat.nlink].join(":");
++  const physical=(base:string,path:string,source:boolean)=>{let current=base;const parts=path.split("/");for(let i=0;i<parts.length;i++){current=join(current,parts[i]!);let stat;try{stat=lstatSync(current);}catch(error){if(!source&&(error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(stat.isSymbolicLink()||(i<parts.length-1?!stat.isDirectory():!stat.isFile()))throw Error("Regular named snapshot path required");}};
++  const reserve=(sizes:readonly number[],metadata:number)=>{const stat=statfsSync(base,{bigint:true}),value=stat.bavail*stat.bsize;if(value>BigInt(Number.MAX_SAFE_INTEGER)||stat.bsize<1n||stat.bsize>BigInt(Number.MAX_SAFE_INTEGER))throw Error("Bounded volume capacity required");const block=Number(stat.bsize),round=(size:number)=>Math.ceil(size/block)*block;return namedSnapshotBudgetV1(sizes.map(round),round(metadata),Number(value),request.budget);};
++  const stateBytes=statSync(paths.state).size,manifestBytes=statSync(paths.manifest).size,logBytes=existsSync(paths.changelog)?statSync(paths.changelog).size:0;
++  const metadata=manifestBytes*2+stateBytes*4+logBytes*2+namedPolicy.safetyBytes;
++  const sizes:number[]=[];
++  for(const row of request.files){
++   const path=row.path;if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part==="..")||unique.has(path)||!/^[a-f0-9]{64}$/u.test(row.sha256)||join(root,path).length>namedPolicy.maxPathCharacters||join(paths.directory,path).length>namedPolicy.maxPathCharacters||!snapshotInClosureV1(path,heavy,selected)||hasAncestorV1(path,prefix=>Object.hasOwn(manifest.entries,prefix))||Object.keys(manifest.entries).some(existing=>existing.startsWith(path+"/")))throw Error("Closed named snapshot source required");
++   unique.add(path);physical(root,path,true);physical(paths.directory,path,false);const stat=lstatSync(join(root,path),{bigint:true});if(!stat.isFile()||stat.nlink!==1n||stat.size>BigInt(Number.MAX_SAFE_INTEGER))throw Error("Regular named snapshot source required");sizes.push(Number(stat.size));
++  }
++  let reserved=reserve(sizes,metadata);
++  for(const [index,row] of request.files.entries()){
++   signal?.throwIfAborted();const source=join(root,row.path),before=lstatSync(source,{bigint:true}),fd=openSync(source,constants.O_RDONLY|(constants.O_NOFOLLOW??0));let bytes:Buffer;
++   try{const opened=fstatSync(fd,{bigint:true});if(identity(before)!==identity(opened)||opened.size!==BigInt(sizes[index]!))throw Error("Named source changed before read");bytes=Buffer.alloc(Number(opened.size));for(let at=0;at<bytes.length;){const count=readSync(fd,bytes,at,Math.min(65536,bytes.length-at),at);if(!count)throw Error("Named source shortened");at+=count;}if(readSync(fd,Buffer.alloc(1),0,1,bytes.length)!==0||identity(opened)!==identity(fstatSync(fd,{bigint:true}))||identity(opened)!==identity(lstatSync(source,{bigint:true})))throw Error("Named source changed during read");}finally{closeSync(fd);}
++   const sha256=createHash("sha256").update(bytes).digest("hex"),stat=snapshotStatV1(source);if(sha256!==row.sha256||!stat)throw Error("Exact named source digest required");data.push({path:row.path,bytes,print:snapshotFingerprintV1(stat),sha256,mode:Number(before.mode),identity:identity(before)});
++  }
++  ports.beforePublish?.();
++  for(const row of data){physical(root,row.path,true);physical(paths.directory,row.path,false);if(identity(lstatSync(join(root,row.path),{bigint:true}))!==row.identity)throw Error("Named source changed before publication");}
++  const entries={...manifest.entries};for(const row of data)entries[row.path]=[row.print,row.sha256];
++  const encoded=JSON.stringify({version:1,open:false,entries}),actualMetadata=manifestBytes+Buffer.byteLength(encoded)+stateBytes*4+logBytes*2+namedPolicy.safetyBytes;
++  reserved=reserve(sizes,actualMetadata);signal?.throwIfAborted();
++  const generation=state.generation+1,intent=JSON.stringify({g:state.generation,paths:data.map(row=>row.path)})+"\n",backup=paths.backup+"."+process.pid+".tmp";
++  try{copyFileSync(paths.manifest,backup,constants.COPYFILE_FICLONE);renameSync(backup,paths.backup);}finally{rmSync(backup,{force:true});}
++  snapshotWriteAtomicV1(paths.intent,intent);snapshotWriteAtomicV1(paths.state,JSON.stringify({...state,updating:true}));ports.phase?.("updating");
++  for(const row of data){signal?.throwIfAborted();const target=join(paths.directory,row.path),temporary=join(base,".named-stage-"+process.pid+"-"+randomBytes(8).toString("hex"));try{writeFileSync(temporary,row.bytes,{flag:"wx"});if(process.platform!=="win32")chmodSync(temporary,row.mode&0o777);ports.afterStage?.(temporary);mkdirSync(dirname(target),{recursive:true});renameSync(temporary,target);}finally{rmSync(temporary,{force:true});}}
++  ports.phase?.("mutated");snapshotWriteAtomicV1(paths.manifest,encoded);const sealed=await snapshotSealedDigestV1(paths.manifest,entries,signal),from=appendChangelog(paths,generation,data.map(row=>row.path),false,state,limits);
++  const {advancedAtMs:_advancedAtMs,...partial}=state;
++  snapshotWriteAtomicV1(paths.state,JSON.stringify({...partial,generation,digest:sealed.digest,files:sealed.files,changelogFrom:from}));rmSync(paths.intent,{force:true});rmSync(paths.backup,{force:true});
++  return Object.freeze({kind:"partial" as const,generation,digest:sealed.digest,paths:Object.freeze(data.map(row=>row.path)),budgetedBytes:reserved});
++ },{signal});
++}
+ 
+ /** ⏩️ Advances the persistent snapshot to the present: with a fleet store only the paths the replica journal names since the saved cursor (plus the paths the caller names) are looked at, copied or removed, in rounds until a read of the journal brings nothing new (the cut is then consistent with the journal); without a journal, without a base, after the declared seconds without a full check (the journal is only a shortcut: a replica daemon that stopped publishing without ending must never freeze the snapshot) or when asked (`fresh`) the whole closure is listed and verified. A change gives a new generation, a line in the generation log and a new digest; no change costs one journal read. Returns what happened; the caller holds the lock. */
+ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:string}>,ports:SnapshotAdvancePortsV1={},declared:SnapshotPolicyV1=rules):Promise<SnapshotAdvanceV1>{
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🔣️.json
+@@ -0,0 +1,6 @@
++{
++  "version": 1,
++  "maxPaths": 2,
++  "maxPathCharacters": 256,
++  "safetyBytes": 1048576
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🟦️.ts
+@@ -0,0 +1,12 @@
++import policy from "./🔣️.json" with {type:"json"};
++
++export type NamedSnapshotBudgetV1=Readonly<{maximumEntries:number;maximumBytes:number;minimumFreeBytes:number}>;
++
++/** 🧮️ Admits a finite named refresh including source and metadata staging, without a full-copy fallback. */
++export function namedSnapshotBudgetV1(sizes:readonly number[],metadataBytes:number,freeBytes:number,budget:NamedSnapshotBudgetV1):number{
++ const integers=[...sizes,metadataBytes,freeBytes,budget.maximumEntries,budget.maximumBytes,budget.minimumFreeBytes];
++ if(integers.some(value=>!Number.isSafeInteger(value)||value<0)||budget.maximumEntries<1||budget.maximumEntries>policy.maxPaths||!sizes.length||sizes.length>budget.maximumEntries)throw Error("Bounded named snapshot entries required");
++ const bytes=sizes.reduce((sum,size)=>sum+size,metadataBytes);
++ if(!Number.isSafeInteger(bytes)||bytes>budget.maximumBytes||freeBytes<budget.minimumFreeBytes||bytes>freeBytes-budget.minimumFreeBytes)throw Error("Bounded named snapshot disk margin required");
++ return bytes;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🧪️tests/fixture.ts
+@@ -0,0 +1,38 @@
++import {strict as assert} from "node:assert";
++import {createHash} from "node:crypto";
++import {mkdir,readFile,rm,writeFile} from "node:fs/promises";
++import {writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {snapshotRefreshNamedV1,snapshotAdvanceV1} from "../../⏩️advance/🟦️.ts";
++import {snapshotSealedDigestV1} from "../../🧮️digest/🟦️.ts";
++
++/** 🧪️ Exercises partial publication, admission refusal and existing crash recovery in an isolated tree. */
++export async function runNamedSnapshotFixtureV1(area:string):Promise<void>{
++
++ const live=join(area,"root"),base=join(area,"base"),main=join(base,"main"),path="🧰️framework/example.txt",source=join(live,path),entries={};
++ await mkdir(join(live,"🧰️framework"),{recursive:true});await mkdir(main,{recursive:true});await writeFile(source,"named source\n");
++ const manifest=join(base,"main.manifest.json");await writeFile(manifest,JSON.stringify({version:1,open:false,entries}));const sealed=await snapshotSealedDigestV1(manifest,entries);
++ const state={version:1,generation:1,digest:sealed.digest,files:sealed.files,cursor:{fixture:{segment:1,offset:2}},verifiedAtMs:1,advancedAtMs:123,changelogFrom:1,workspaceRoots:[],pending:{"pending/file":{operation:"retry"}}};
++ await writeFile(join(base,"main.state.json"),JSON.stringify(state));await writeFile(join(base,"main.changelog.jsonl"),"");
++ const sha256=createHash("sha256").update("named source\n").digest("hex"),request={root:live,base,expectedBaseDigest:sealed.digest,files:[{path,sha256}],budget:{maximumEntries:2,maximumBytes:8*1024*1024,minimumFreeBytes:0}},ports={heavyMembers:[]};
++ const before=await readFile(join(base,"main.state.json"),"utf8");
++ await assert.rejects(snapshotRefreshNamedV1({...request,expectedBaseDigest:"sha256:"+"0".repeat(64)},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);
++ await assert.rejects(snapshotRefreshNamedV1({...request,budget:{...request.budget,maximumBytes:1}},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);
++ await assert.rejects(snapshotRefreshNamedV1({...request,files:[{path,sha256:"0".repeat(64)}]},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);
++ await assert.rejects(snapshotRefreshNamedV1({...request,files:[{path:"🧰️framework",sha256}]},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);
++ await assert.rejects(snapshotRefreshNamedV1({...request,budget:{...request.budget,minimumFreeBytes:Number.MAX_SAFE_INTEGER}},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);
++ await mkdir(join(main,path),{recursive:true});await assert.rejects(snapshotRefreshNamedV1(request,ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);await rm(join(main,"🧰️framework"),{recursive:true,force:true});
++ await assert.rejects(snapshotRefreshNamedV1(request,{...ports,beforePublish:()=>writeFileSync(source,"raced\n")}));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),before);await writeFile(source,"named source\n");
++ const result=await snapshotRefreshNamedV1(request,ports);assert.equal(result.kind,"partial");assert.equal(result.generation,2);assert.equal(await readFile(join(main,path),"utf8"),"named source\n");
++ const after=JSON.parse(await readFile(join(base,"main.state.json"),"utf8"));assert.deepEqual(after.cursor,state.cursor);assert.deepEqual(after.pending,state.pending);assert.equal(after.verifiedAtMs,state.verifiedAtMs);assert.equal(after.advancedAtMs,undefined);assert.equal(after.digest,result.digest);
++ const savedManifest=await readFile(manifest,"utf8"),savedState=await readFile(join(base,"main.state.json"),"utf8"),phantom="🧰️framework/phantom.txt",phantomSource=join(live,phantom);
++ await writeFile(phantomSource,"phantom\n");const conflict=JSON.parse(savedManifest);conflict.entries[phantom+"/child"]=["0:0:0:0", "0".repeat(64)];await writeFile(manifest,JSON.stringify(conflict));const conflictDigest=await snapshotSealedDigestV1(manifest,conflict.entries),conflictState={...after,digest:conflictDigest.digest,files:conflictDigest.files};await writeFile(join(base,"main.state.json"),JSON.stringify(conflictState));
++ const beforeConflict=await readFile(join(base,"main.state.json"),"utf8");await assert.rejects(snapshotRefreshNamedV1({...request,expectedBaseDigest:conflictDigest.digest,files:[{path:phantom,sha256:createHash("sha256").update("phantom\n").digest("hex")}]},ports));assert.equal(await readFile(join(base,"main.state.json"),"utf8"),beforeConflict);await writeFile(manifest,savedManifest);await writeFile(join(base,"main.state.json"),savedState);await rm(phantomSource);
++ await writeFile(source,"changed\n");const next={...request,expectedBaseDigest:after.digest,files:[{path,sha256:createHash("sha256").update("changed\n").digest("hex")}]};
++ let staged="";await assert.rejects(snapshotRefreshNamedV1(next,{...ports,afterStage:(name:string)=>{staged=name;assert.ok(!name.startsWith(main+"/"));throw Error("pre-rename");}}),/pre-rename/);assert.ok(staged);assert.equal(await readFile(join(main,path),"utf8"),"named source\n");
++ await snapshotAdvanceV1({root:live,base},{store:area,heavyMembers:[],journal:()=>({events:[],cursor:state.cursor,fresh:[]})});
++ await writeFile(source,"changed again\n");const final={...request,expectedBaseDigest:JSON.parse(await readFile(join(base,"main.state.json"),"utf8")).digest,files:[{path,sha256:createHash("sha256").update("changed again\n").digest("hex")} ]};
++ await assert.rejects(snapshotRefreshNamedV1(final,{...ports,phase:(name:string)=>{if(name==="mutated")throw Error("injected");}}),/injected/);const interrupted=JSON.parse(await readFile(join(base,"main.state.json"),"utf8"));assert.equal(interrupted.updating,true);assert.ok((await readFile(join(base,"main.intent.jsonl"),"utf8")).includes(path));assert.ok((await readFile(join(base,"main.previous.manifest.json"),"utf8")).length>0);
++ const recovered=await snapshotAdvanceV1({root:live,base},{store:area,heavyMembers:[],journal:()=>({events:[],cursor:state.cursor,fresh:[]})});assert.equal(recovered.consistent,true);assert.equal(await readFile(join(main,path),"utf8"),"changed again\n");assert.equal(Boolean(JSON.parse(await readFile(join(base,"main.state.json"),"utf8")).updating),false);
++
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🧪️tests/🔣️.json
+@@ -0,0 +1,56 @@
++{
++  "cases": [
++    {
++      "name": "fits",
++      "sizes": [
++        4,
++        7
++      ],
++      "metadata": 10,
++      "maxEntries": 2,
++      "maxBytes": 40,
++      "free": 100,
++      "floor": 50,
++      "accepted": true
++    },
++    {
++      "name": "entries",
++      "sizes": [
++        4,
++        7
++      ],
++      "metadata": 10,
++      "maxEntries": 1,
++      "maxBytes": 40,
++      "free": 100,
++      "floor": 50,
++      "accepted": false
++    },
++    {
++      "name": "budget",
++      "sizes": [
++        4,
++        7
++      ],
++      "metadata": 10,
++      "maxEntries": 2,
++      "maxBytes": 20,
++      "free": 100,
++      "floor": 50,
++      "accepted": false
++    },
++    {
++      "name": "floor",
++      "sizes": [
++        4,
++        7
++      ],
++      "metadata": 10,
++      "maxEntries": 2,
++      "maxBytes": 40,
++      "free": 70,
++      "floor": 50,
++      "accepted": false
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,26 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {mkdtemp,rm} from "node:fs/promises";
++import {join} from "node:path";
++import {tmpdir} from "node:os";
++import {runNamedSnapshotFixtureV1} from "./fixture.ts";
++import Ajv from "ajv";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import vectors from "./🔣️.json" with {type:"json"};
++import {namedSnapshotBudgetV1} from "../🟦️.ts";
++
++test("bounded named source admission matches SQLite",()=>{
++ const db=new Database(":memory:"),ajv=new Ajv({strict:true});
++ try{for(const row of vectors.cases){
++  const oracle=db.query("select ?1<=?2 and ?3<=?4 and ?3<=?5-?6 as ok").get(row.sizes.length,row.maxEntries,row.sizes.reduce((a,b)=>a+b,row.metadata),row.maxBytes,row.free,row.floor) as {ok:number};
++  expect(Boolean(oracle.ok)).toBe(row.accepted);
++  expect(ajv.validate(schema.$defs.Budget,{maximumEntries:row.maxEntries,maximumBytes:row.maxBytes,minimumFreeBytes:row.floor})).toBe(true);
++  const call=()=>namedSnapshotBudgetV1(row.sizes,row.metadata,row.free,{maximumEntries:row.maxEntries,maximumBytes:row.maxBytes,minimumFreeBytes:row.floor});
++  if(row.accepted)expect(call()).toBe(row.metadata+row.sizes.reduce((a,b)=>a+b,0));else expect(call).toThrow();
++ }}finally{db.close();}
++});
++
++test("bounded named publication preserves authority and recovers interrupted writes",async()=>{
++ const area=await mkdtemp(join(process.env.SEMIO_TEST_NAMED_SCRATCH??tmpdir(),"named-snapshot-"));
++ try{await runNamedSnapshotFixtureV1(area);}finally{await rm(area,{recursive:true,force:true});}
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️named/🧬️schema/🔣️.json
+@@ -0,0 +1,123 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$defs": {
++    "Budget": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "maximumEntries",
++        "maximumBytes",
++        "minimumFreeBytes"
++      ],
++      "properties": {
++        "maximumEntries": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 2
++        },
++        "maximumBytes": {
++          "type": "integer",
++          "minimum": 0
++        },
++        "minimumFreeBytes": {
++          "type": "integer",
++          "minimum": 0
++        }
++      }
++    },
++    "Source": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "path",
++        "sha256"
++      ],
++      "properties": {
++        "path": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 256
++        },
++        "sha256": {
++          "type": "string",
++          "pattern": "^[a-f0-9]{64}$"
++        }
++      }
++    },
++    "Result": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "kind",
++        "generation",
++        "digest",
++        "paths",
++        "budgetedBytes"
++      ],
++      "properties": {
++        "kind": {
++          "const": "partial"
++        },
++        "generation": {
++          "type": "integer",
++          "minimum": 1
++        },
++        "digest": {
++          "type": "string",
++          "pattern": "^sha256:[a-f0-9]{64}$"
++        },
++        "paths": {
++          "type": "array",
++          "minItems": 1,
++          "maxItems": 2,
++          "uniqueItems": true,
++          "items": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 256
++          }
++        },
++        "budgetedBytes": {
++          "type": "integer",
++          "minimum": 0
++        }
++      }
++    },
++    "Request": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "root",
++        "base",
++        "expectedBaseDigest",
++        "files",
++        "budget"
++      ],
++      "properties": {
++        "root": {
++          "type": "string",
++          "minLength": 1
++        },
++        "base": {
++          "type": "string",
++          "minLength": 1
++        },
++        "expectedBaseDigest": {
++          "type": "string",
++          "pattern": "^sha256:[a-f0-9]{64}$"
++        },
++        "files": {
++          "type": "array",
++          "minItems": 1,
++          "maxItems": 2,
++          "items": {
++            "$ref": "#/$defs/Source"
++          }
++        },
++        "budget": {
++          "$ref": "#/$defs/Budget"
++        }
++      }
++    }
++  }
++}

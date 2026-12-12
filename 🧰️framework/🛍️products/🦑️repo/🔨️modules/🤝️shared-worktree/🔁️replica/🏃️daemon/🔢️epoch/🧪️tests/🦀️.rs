@@ -7,7 +7,7 @@ use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
 
 fn scratch(label: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("epoch-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+    let root = std::env::temp_dir().join(format!("epoch-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
     fs::create_dir_all(root.join(".cache").join("f")).unwrap();
     root
 }

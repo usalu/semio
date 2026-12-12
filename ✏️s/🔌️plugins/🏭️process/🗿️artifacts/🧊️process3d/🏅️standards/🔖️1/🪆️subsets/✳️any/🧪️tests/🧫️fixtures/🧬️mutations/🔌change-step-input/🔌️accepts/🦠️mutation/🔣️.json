@@ -1,0 +1,5 @@
+{
+  "mutation": "changeStepInput",
+  "id": "step-3",
+  "newInput": "step-2#0"
+}

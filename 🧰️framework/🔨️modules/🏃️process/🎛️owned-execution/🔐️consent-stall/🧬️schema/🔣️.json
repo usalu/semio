@@ -6,9 +6,9 @@
     "Policy": {
       "const": {
         "version": 1,
-        "noProgressMilliseconds": 30000,
+        "noProgressMilliseconds": 90000,
         "noProgressEnvironment": "SEMIO_CONSENT_STALL_MS",
-        "sampleMilliseconds": 5000,
+        "sampleMilliseconds": 10000,
         "checkCooldownMilliseconds": 60000,
         "abandonGraceMilliseconds": 3000,
         "accessProbeMilliseconds": 5000,

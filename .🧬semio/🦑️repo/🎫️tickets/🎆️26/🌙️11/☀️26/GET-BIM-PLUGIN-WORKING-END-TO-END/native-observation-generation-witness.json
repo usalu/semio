@@ -1,0 +1,19 @@
+{
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udcdc\ufe0freceipt/\ud83e\udd80\ufe0f.rs": {
+    "before": "7d1eaaf7d2bfe003371993c6f5b4be5dc16af8f6b086b17c974f1eccdb6bb587",
+    "after": "eeeb45010759ded4a161b9e55d00468b391eebb9cbe66663784c5610b8a92ce5"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udcd6\ufe0fstatus/\ud83e\udd80\ufe0f.rs": {
+    "before": "5727adeea06283cc79944f6394c95bc71673866294ea5ce74430999c357f6600",
+    "after": "34fa5bc0941daafe41281bac8f0542c98c3e43916a78cfd0ecadffbe132e9e74"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udccf\ufe0fdecision/\ud83d\udcb3\ufe0fcharge/\ud83e\udd80\ufe0f.rs": {
+    "before": "02f8300ccdbce4d26752f8c94669d042465aa45a4bab2d93db7c86a2b21d3e28",
+    "after": "31d0e4ef0cea59cc6878ccbc20c09d789790e261fbe54f9051fe457034e1470b"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udccb\ufe0frows/\ud83e\udd80\ufe0f.rs": {
+    "before": "2165caec799a06226df9b3c873b0fe32709d64c97bef68b4ff59bf3ec2094410",
+    "after": "953811fa91c21c51e4dcd68bed3e1005cd12766dba1ac59006c3f38ee198a823"
+  },
+  "patchSha256": "e2d073d397afa17c2c08c126640f4b9f4e98a90500be403fe84fc9629974ff33"
+}

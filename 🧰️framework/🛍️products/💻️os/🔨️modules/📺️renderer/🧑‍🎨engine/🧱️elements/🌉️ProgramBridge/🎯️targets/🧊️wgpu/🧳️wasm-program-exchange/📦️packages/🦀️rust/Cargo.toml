@@ -1,0 +1,49 @@
+[package]
+workspace = "../../../../../../../../../../../../.."
+name = "semio-renderer-wgpu-program-exchange"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Retained program exchange of the program bridge: the native wasm exchange, save and handle doors"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-renderer-wgpu-program-exchange"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+flow = { path = "../../../../../../../../../🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
+semio-framework-async = { workspace = true }
+semio-renderer-wgpu-contracts = { path = "../../../../../../../🎯️targets/🧊️wgpu/🤝️contracts/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../../../../../📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../../../../../../🔌️plugin/📦️packages/🦀️rust" }
+replication = { path = "../../../../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+semio-framework-value = { path = "../../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+serde_json = "1.0.140"
+ui_contract = { path = "../../../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+semio-ui-declaration = { path = "../../../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-renderer-wgpu-kernel-pool = { path = "../../../../../../../🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust" }
+semio-renderer-wgpu-kernel-protocol = { path = "../../../../../../../🎯️targets/🧊️wgpu/📡️kernel-protocol/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["sync"] }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-trace = { workspace = true }
+semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }

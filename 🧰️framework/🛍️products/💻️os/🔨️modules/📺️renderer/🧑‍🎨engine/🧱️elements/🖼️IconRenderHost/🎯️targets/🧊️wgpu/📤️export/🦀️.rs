@@ -1,4 +1,12 @@
-//! 📤️ Request-owned icon export operations.
+//! 📤️ Request-owned icon export operations and the icon render request model they are built from.
+
+extern crate infinite_canvas as infinite_world;
+extern crate semio_renderer_wgpu_asset_authority as asset_authority;
+extern crate semio_renderer_wgpu_contracts as element_contracts;
+pub use semio_renderer_wgpu_host_base::mesh_assets;
+
+#[path = "../../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs"]
+pub mod request;
 #[path = "📷️png/🦀️.rs"]
 mod png;
 #[path = "🧊️gpu/🦀️.rs"]

@@ -1,0 +1,75 @@
+
+#[semio_framework_async_macros::async_test]
+async fn issued_flat_opening_cut_matches_frame_validity_and_sibling_rules() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{SnapshotRead, SnapshotReadRegistryAliasRetirement, snapshot_registry_alias_demands, snapshot_registry_alias_close_step}};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::{opening_frames::OriginalFlatOpeningCut, wall_layout::OriginalWallShapes};
+    use std::sync::Arc;
+    use protocol::Inference;
+
+    let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let revision = [47; 32];
+    let mut valid = 0;
+    let mut rejected = 0;
+    for model in [placed(), invalid()] {
+        let snapshot = Arc::new(model);
+        let inferred = ModelInference::infer(snapshot.as_ref()).expect("warm opening frames");
+        let registry = SnapshotReadRegistryHandle::new();
+        assert!(registry.publish_authority(1, revision));
+        let read = SnapshotRead::new(snapshot.clone(), registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("flat cut fixture lease")));
+        let (_, lease_index, lease_generation) = read.lease_identity().expect("flat cut lease");
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), grant, || Some(1), 1000, 1 << 24);
+        let mut shapes = OriginalWallShapes::default();
+        assert!((0..(1 << 16)).any(|_| caller.turn(grant, |cx| Ok(shapes.step(&read, revision, cx))).expect("shape turn").expect("shape result")));
+        for (ordinal, (id, opening)) in snapshot.openings.iter().enumerate() {
+            let Some(host) = snapshot.walls.iter().position(|(id, _)| id == &opening.host) else { continue; };
+            let height = inferred.wall_layout[&opening.host].height;
+            let make = |cx: &mut semio_framework_job::StepContext<'_>| OriginalFlatOpeningCut::new(
+                &read, revision, ordinal, host, &shapes, height, cx);
+            let mut work = caller.turn(grant, |cx| Ok(make(cx))).expect("flat cut cursor turn").expect("flat cut owner");
+            let cursor = work.as_mut().expect("funded flat cut cursor");
+            assert!(caller.turn(grant, |cx| Ok(cursor.step_for(&read, ordinal + 1, cx))).expect("wrong opening turn").is_err());
+            let cut = (0..=snapshot.openings.len()).find_map(|_| caller.turn(grant, |cx| Ok(cursor.step_for(&read, ordinal, cx))).expect("flat cut step").expect("flat cut progress")).expect("finished flat cut");
+            let frame = &inferred.opening_frames[id];
+            assert_eq!(cut, frame.valid.then_some(frame.cut), "opening {id}");
+            if cut.is_some() { valid += 1; } else { rejected += 1; }
+            caller.retirement_turn(grant, |cx| {
+                assert!(cx.charge_retained_item(OriginalFlatOpeningCut::retirement_demand().copy_bytes, 0, 0)?);
+                work = None;
+                Ok(())
+            }).expect("retire original flat cut");
+            assert!(work.is_none());
+        }
+        while !shapes.terminal_is_empty() {
+            caller.retirement_turn(grant, |cx| Ok(shapes.close_step(cx))).expect("shape retirement").expect("retire shapes");
+        }
+        let mut owner = ControlledRetirement::retain(read);
+        while !owner.terminal_is_empty() {
+            caller.retirement_turn(grant, |cx| {
+                let bytes = cx.retained_grant().maximum_copy_bytes;
+                let demand = owner.selected_demand(bytes)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(bytes, effect))
+            }).expect("read retirement");
+        }
+        if registry.contains(lease_index, lease_generation) {
+            caller.turn(grant, |cx| {
+                drop(registry.try_take(lease_index, lease_generation)?);
+                cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Arc<dyn std::any::Any + Send + Sync>>(), ..Default::default() })?;
+                cx.consume_fuel(1);
+                Ok(())
+            }).expect("issuer takes read");
+        }
+        assert!(registry.terminal_is_empty());
+        let mut issuer = Some(SnapshotReadRegistryAliasRetirement::new(registry));
+        while issuer.is_some() {
+            caller.retirement_turn(grant, |cx| {
+                let demand = snapshot_registry_alias_demands(&issuer)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| snapshot_registry_alias_close_step(&mut issuer, effect))
+            }).expect("issuer retirement");
+        }
+        caller.retire(grant);
+    }
+    assert!(valid > 0 && rejected > 0, "fixtures must exercise both kept and omitted cuts");
+}

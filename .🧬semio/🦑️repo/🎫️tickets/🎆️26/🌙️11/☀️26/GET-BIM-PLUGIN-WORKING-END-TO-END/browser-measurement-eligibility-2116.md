@@ -1,0 +1,3 @@
+# Browser measurement eligibility at 21:16 UTC
+
+`repo capacity status` reported disk level OK, 28.27 GiB free, normal memory pressure and Warden calm, but ordinary spare only 403 MiB. A separate 2048 MiB, eight-job request was already waiting under PID 49365. The authorized 2048 MiB cold publisher measurement was not queued because immediate admission was not reachable and another request was waiting. No endpoint, browser phase or new grant was started; therefore this is not a footprint or readiness result. Fresh disk, capacity, hold, launcher and guarded pins must be checked again before an eligible attempt.

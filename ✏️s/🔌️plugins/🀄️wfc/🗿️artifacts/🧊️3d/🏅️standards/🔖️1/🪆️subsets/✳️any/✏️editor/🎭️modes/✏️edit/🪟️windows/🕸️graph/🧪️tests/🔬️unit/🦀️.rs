@@ -1,8 +1,7 @@
 //! 🧪️ The reusable `wfc-graph` window — projection, ports and the copy contract `wfc3d` depends on.
 
 use semio_framework::InteractiveJobClassification;
-use crate::editor::wfc3d::modes::edit::windows::graph::{action};
-use crate::editor::wfc3d::modes::edit::windows::graph::{definition, graph_records, render, GraphCamera, GraphEdgeView, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
+use crate::editor::wfc3d::modes::edit::windows::graph::{commands, definition, graph_records, render, GraphCamera, GraphEdgeView, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
 
 /// 🧩️ A local view with no artifact behind it at all — the point of the trait is that this compiles.
 struct TwoSlots;
@@ -58,5 +57,5 @@ fn projection_is_one_node_per_slot() {
 /// 🖼️ The surface renders non-empty for a real view.
 #[test]
 fn render_produces_a_surface() {
-    render(&TwoSlots, GraphCamera::default(), &["a".into()]).expect("the graph window renders");
+    render(&TwoSlots, GraphCamera::default(), &["a".into()], semio_ui_locale::Locale::En).expect("the graph window renders");
 }

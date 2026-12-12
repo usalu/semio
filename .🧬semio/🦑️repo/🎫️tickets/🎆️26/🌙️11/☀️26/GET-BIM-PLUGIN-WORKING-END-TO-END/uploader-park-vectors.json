@@ -1,0 +1,42 @@
+[
+  {
+    "name": "matching-outage",
+    "identity": "a",
+    "record": {
+      "version": 1,
+      "identity": "a",
+      "untilMs": 2000
+    },
+    "nowMs": 1000,
+    "blocked": true
+  },
+  {
+    "name": "expiry",
+    "identity": "a",
+    "record": {
+      "version": 1,
+      "identity": "a",
+      "untilMs": 1000
+    },
+    "nowMs": 1000,
+    "blocked": false
+  },
+  {
+    "name": "new-identity",
+    "identity": "b",
+    "record": {
+      "version": 1,
+      "identity": "a",
+      "untilMs": 2000
+    },
+    "nowMs": 1000,
+    "blocked": false
+  },
+  {
+    "name": "no-record",
+    "identity": "a",
+    "record": null,
+    "nowMs": 1000,
+    "blocked": false
+  }
+]

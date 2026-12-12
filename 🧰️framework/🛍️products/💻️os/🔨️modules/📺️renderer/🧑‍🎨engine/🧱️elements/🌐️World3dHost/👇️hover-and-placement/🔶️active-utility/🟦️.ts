@@ -4,7 +4,7 @@ import { isContextMenuPointerTarget } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, world3dSuggestionsRightDownRoutes } from "../../🔗️instance-selection/🟦️.ts";
 import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️.ts";
-import { resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
+import { mergeMarqueeInstanceIds, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { world3dHoverActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import type { WorldCore3 } from "../../🏗️brush-mesh-and-menus/🟦️.ts";
 
@@ -18,7 +18,7 @@ type WorldHoverPublication = {
 
 /** 🔷 Builds activeUtility, altHeldRef, brushMode, cameraRef of useWorldHoverAndPlacement. */
 export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
-  const { activeUtility, altHeldRef, brushMode, cameraRef, connectDropConsumedRef, dispatch, dispatchSettled, geometryRevisionRef, gridFactor, hostRef, hoveredInstanceInteractionTargetRef, hoveredVortexFullIdRef, instances, instancesRef, interactionDomainId, interactionGranularity, meshesRef, persistentSelectionMode, selection, selectionMode, setConnectDragHoverPosition, setConnectDragSource, setVortexPointerArm, setVoxelHoverOrigin, suggestionMenuOpen, suggestionMenuOwnsThisWindow, volumeBrushMode, vortices, vorticesRef, windowInstanceId } = core;
+  const { activeUtility, altHeldRef, brushMode, cameraRef, connectDropConsumedRef, dispatch, dispatchSettled, geometryRevisionRef, gridFactor, hostRef, hoveredInstanceInteractionTargetRef, hoveredVortexFullIdRef, instances, instancesRef, interactionDomainId, interactionGranularity, marqueeDown, meshesRef, setMarqueeCommitHold, persistentSelectionMode, selection, selectionMode, setConnectDragHoverPosition, setConnectDragSource, setVortexPointerArm, setVoxelHoverOrigin, suggestionMenuOpen, suggestionMenuOwnsThisWindow, volumeBrushMode, vortices, vorticesRef, windowInstanceId } = core;
   const handleWorldOrbitRightPointerDown = useCallback(
     (event: PointerEvent) => {
       const alt = world3dSuggestionsAltHeld(event.altKey, altHeldRef.current);
@@ -85,7 +85,11 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
         return;
       }
       if (interactionDomainId) {
-        dispatch("interactionSelect", world3dSelectionTargetsActionArgs(interactionDomainId, [world3dInstanceInteractionTarget(instances, id, interactionGranularity)], merge));
+        const held = mergeMarqueeInstanceIds(merge, instances, selection.ids ?? [], [id]);
+        setMarqueeCommitHold({ mergedComponentIds: null, mergedInstanceIds: held });
+        void Promise.resolve(dispatch("interactionSelect", world3dSelectionTargetsActionArgs(interactionDomainId, [world3dInstanceInteractionTarget(instances, id, interactionGranularity)], merge))).finally(() => {
+          window.setTimeout(() => setMarqueeCommitHold((hold) => (hold?.mergedInstanceIds === held ? null : hold)), 250);
+        });
         return;
       }
       if (selectionMode === "mesh" || selectionMode === "object") {
@@ -97,7 +101,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
         merge,
       });
     },
-    [dispatch, instances, interactionDomainId, interactionGranularity, persistentSelectionMode, selection.selectionMergeMode, selectionMode],
+    [dispatch, instances, interactionDomainId, interactionGranularity, persistentSelectionMode, selection.ids, selection.selectionMergeMode, selectionMode, setMarqueeCommitHold],
   );
 
   const retainGuestHover = useCallback(() => Boolean(interactionDomainId) && leftoverBrushRetainGuestHoverV1(activeUtility, leftoverWorldWindowOverlayV1(windowInstanceId)), [activeUtility, interactionDomainId, windowInstanceId]);
@@ -117,7 +121,10 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
   useLayoutEffect(() => () => { localPointerHover.current = null; }, [interactionDomainId, windowInstanceId]);
   useLayoutEffect(() => () => publishHover.clearPending(), [publishHover, windowInstanceId, interactionGranularity, geometryRevisionRef.current.revision]);
 
+  const marqueeDownRef = useRef(marqueeDown);
+  marqueeDownRef.current = marqueeDown;
   const offerHover = useCallback((mark: WorldHoverPublication) => {
+    if (marqueeDownRef.current) return;
     localPointerHover.current = mark.id === null ? null : mark;
     publishHover(mark);
   }, [publishHover]);

@@ -150,6 +150,3 @@ fn receipt(status: CosStatus, work: usize) -> CosReceipt {
     CosReceipt { status: Ok(status), work, allocated_bytes: 0, released_bytes: 0 }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

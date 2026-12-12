@@ -14,6 +14,8 @@ use semio_os_kernel::os_directory::io::text::directory_command_sha256;
 use semio_os_config::io::text::mutations::{decode_ui_preferences_config_mutation_json};
 #[path = "../../../🏛️ShellHost/🔀️surface-switch/📄️document/🦀️.rs"]
 mod document_surface_preparation;
+#[path = "../../../🏛️ShellHost/🔀️surface-switch/🔁️role-residency/🦀️.rs"]
+mod role_residency;
 
 use semio_ui_wgpu_layout::chrome::push_chrome_group_border;
 // 🧾️ Un-gated with the shell-owned panel builders themselves: the Command dock, the five Settings

@@ -20,14 +20,18 @@ impl Lineage {
     }
 
     pub fn knows(&self, path: &str, sha256: &str) -> bool { self.ancestors.get(path).is_some_and(|row| row.iter().any(|each| each == sha256)) }
-
-    pub fn forget(&mut self, path: &str) { self.ancestors.remove(path); }
 }
 
 /// 🚫️ Whether a put of `sha256` derived from `base` is a stale re-publication: the current version is another content, the put is not derived from it, and the content is the base of the current version or a version it superseded.
 pub fn stale(lineage: &Lineage, path: &str, current: Option<&Entry>, current_base: Option<&str>, sha256: &str, base: Option<&str>) -> bool {
     let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = current else { return false };
     head != sha256 && base != Some(head.as_str()) && (current_base == Some(sha256) || lineage.knows(path, sha256))
+}
+
+/// 🪦️ Whether a put of `sha256` over a head that is a delete is a stale re-publication: its content is one the path held before (the lineage keeps the content a delete removed), it names no base, it is not from the origin that authored the delete and it carries no `reassert` marker. A put of new content or one derived from a base applies on top of the delete.
+/// @see ../../🎣️tiers/🟦️.ts `deletedPutVerdictV1`
+pub fn stale_over_delete(lineage: &Lineage, path: &str, sha256: &str, base: Option<&str>, authored_delete: bool, reassert: bool) -> bool {
+    base.is_none() && !authored_delete && !reassert && lineage.knows(path, sha256)
 }
 
 /// 🧹️ The events of a batch that are not stale, in hlc order, and the lineage and the current versions advanced by every kept event. `manifest` and `bases` are the current state before the batch.
@@ -48,11 +52,35 @@ pub fn admit(lineage: &mut Lineage, manifest: &HashMap<String, Entry>, bases: &H
                 if let Some(base) = &event.base { lineage.supersede(path, base); }
                 now.insert(path, (Some(event.entry()), event.base.clone()));
             }
-            Operation::Delete => { lineage.forget(path); now.insert(path, (Some(event.entry()), None)); }
+            Operation::Delete => { if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = &current { lineage.supersede(path, head); } now.insert(path, (Some(event.entry()), None)); }
             _ => { now.insert(path, (Some(event.entry()), None)); }
         }
     }
     let (mut kept, mut dropped) = (Vec::new(), Vec::new());
     for (event, refuse) in events.into_iter().zip(refused) { if refuse { dropped.push(event); } else { kept.push(event); } }
     (kept, dropped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semio_framework_replica_journal::event::Kind;
+
+    fn put(hlc: &str, sha: &str, base: Option<&str>) -> Event { Event { hlc: hlc.into(), path: "x.txt".into(), operation: Operation::Put { sha256: sha.into(), bytes: 1, executable: false }, base: base.map(str::to_owned), kind: Some(Kind::File { executable: None }) } }
+    fn delete(hlc: &str, base: &str) -> Event { Event { hlc: hlc.into(), path: "x.txt".into(), operation: Operation::Delete, base: Some(base.into()), kind: None } }
+
+    #[test]
+    fn a_delete_keeps_the_content_it_removed_so_a_blind_republication_is_stale() {
+        let mut lineage = Lineage::default();
+        let manifest: HashMap<String, Entry> = HashMap::new();
+        let (kept, refused) = admit(&mut lineage, &manifest, &HashMap::new(), vec![put("1000-000000-g1-a", "v1", None), put("2000-000000-g1-a", "v2", Some("v1")), delete("3000-000000-g1-a", "v2")]);
+        assert_eq!((kept.len(), refused.len()), (3, 0));
+        assert!(lineage.knows("x.txt", "v1") && lineage.knows("x.txt", "v2"));
+        assert!(stale_over_delete(&lineage, "x.txt", "v1", None, false, false));
+        assert!(stale_over_delete(&lineage, "x.txt", "v2", None, false, false));
+        assert!(!stale_over_delete(&lineage, "x.txt", "brand-new", None, false, false));
+        assert!(!stale_over_delete(&lineage, "x.txt", "v1", Some("v2"), false, false));
+        assert!(!stale_over_delete(&lineage, "x.txt", "v1", None, true, false));
+        assert!(!stale_over_delete(&lineage, "x.txt", "v1", None, false, true));
+    }
 }

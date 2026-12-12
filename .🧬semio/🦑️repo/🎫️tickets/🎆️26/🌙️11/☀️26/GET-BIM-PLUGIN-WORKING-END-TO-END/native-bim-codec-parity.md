@@ -1,0 +1,13 @@
+# Native BIM codec parity preflight
+
+The exact held cut is `/Users/ueli/.lv/o/3f08/c/84f2c8c39e3f`. The live and held bytes of the three named source files and shared derive expansion matched at examination. The compile-time guard in `🧰️framework/🔨️modules/🌱️value/✨️derive/⚙️expansion/🦀️.rs:380` compares Serde container strictness and casing to the first-party `#[value]` attributes. Its `apply_case` explicitly supports `lowercase`; none of the cases below rely on an unsupported casing exception.
+
+Ticket-only `native-bim-codec-parity.patch` SHA-256 `a3221225a5064eaad8ed553f47400db22f8456c833c6b5b931690f88df12d3e3` adds matching `#[value(deny_unknown_fields)]` to SQLite `SnapshotLimits`, `SnapshotGrant`, `SnapshotInput`, `SnapshotRejection`, and guest `GuestRelayRootPolicy`, `GuestRelayDriverPolicy`, `GuestRelayOperationCaps`, `GuestRelayOperationRequest`, `GuestRelayOperationReserve`, `GuestRelayOperationTransit`, `GuestRelayOperationInfrastructure`. Existing guest `rename_all="camelCase"` values are preserved. `SnapshotEncoding` gets `#[value(rename_all="lowercase")]` to match Serde's binary/text enum names. These twelve derive-bearing definitions are definite guard mismatches in both examined trees; this is not a claim that the entire native closure has no other failures.
+
+| Relative to plugin owner | Held/live before SHA-256 | Staged after SHA-256 |
+| --- | --- | --- |
+| `🧬️schema/🪶️sqlite/🦀️.rs` | `b68e4a59c946c5020a2c5305e63ffe68c3d85ee597f8de3e4193d2cbfa3a25f1` | `d43b6d70c09ed95fff18ec6370ebe09fdea3d2da6542bd2a80fca4de3a00d25a` |
+| `🖥️host/🔔️wake/🎟️root/📃️policy/🦀️.rs` | `b5a164373655edb63c62c9117a982f5747d2c23e0f46448f92454b374a4d37ba` | `1cf5fc51fc5157ba825033f36e8ff5401246d61a137f7153aa8f4371b9d2345c` |
+| `🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs` | `5d1da21fbfee551407f123a78ce4d5851b8025eae1ac1c6fba828f588343ce90` | `2273ef3355a6f967ada1550a24ba87fc9ffd7d76a4f428c24365f250f5838a7e` |
+
+`native-bim-codec-check.py` applies hunks in memory, checks their exact context and verifies the twelve intended attributes. It passed against held cut `20261210T022440668Z-88373-25yyyb` and live `20261210T022446271Z-88468-613iy6`. `native-bim-codec-oracle.ts` uses third-party Ajv independently to check a language-neutral representative closed object and lowercase enum, run `20261210T022440674Z-88372-lg2wiu`. The latter is a contract example, not a test of the actual Rust codecs. No Cargo compile, Rust derive invocation, or real Serde/first-party round trip was run; those remain necessary before integration. Before applying the patch, re-read each live file and preserve any peer changes; regenerate a held cut for an actual native build, rather than altering the immutable 84f2 cut.

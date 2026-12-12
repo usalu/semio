@@ -75,6 +75,7 @@ test("the native owner returns the same admission without a writable shared grap
  }finally{database.close();}
  expect(pid).toBeDefined();
  expect(readdirSync(scratchHomeV1({root})).filter(name=>name.startsWith(`${pid}-${nativeCase.scratchPrefix}-`))).toEqual([]);
+ closeOwnerHeavyFarmV1(root);
 },240000);
 
 test("the child answers the same facts and the same rows as the parent, and is gone once its farm is closed",async()=>{

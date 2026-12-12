@@ -1,0 +1,17 @@
+{
+  "first": [1, 2, 3],
+  "last": [1, 2, 3, 4],
+  "cases": [
+    { "name": "quiet-predecessor-commits-without-reconcile", "events": ["capture", "create", "restore", "recapture", "attach"], "ready": true },
+    { "name": "edited-predecessor-reconciles-only-the-delta", "edited": true, "events": ["capture", "create", "restore", "recapture", "reconcile", "attach"], "ready": true },
+    { "name": "capture-failure-retains-predecessor", "failure": "capture", "events": ["capture"], "prepared": false, "ready": false },
+    { "name": "create-failure-retains-predecessor", "failure": "create", "events": ["capture", "create"], "prepared": false, "ready": false },
+    { "name": "restore-failure-releases-the-successor", "failure": "restore", "events": ["capture", "create", "restore", "release"], "prepared": false, "ready": false },
+    { "name": "stale-after-restore-releases-the-successor", "staleAfter": "restore", "events": ["capture", "create", "restore", "release"], "prepared": false, "ready": false },
+    { "name": "recapture-failure-releases-the-successor", "failure": "recapture", "events": ["capture", "create", "restore", "recapture", "release"], "ready": false },
+    { "name": "reconcile-failure-releases-the-successor", "edited": true, "failure": "reconcile", "events": ["capture", "create", "restore", "recapture", "reconcile", "release"], "ready": false },
+    { "name": "attach-failure-releases-the-successor", "failure": "attach", "events": ["capture", "create", "restore", "recapture", "attach", "release"], "ready": false },
+    { "name": "stale-after-recapture-releases-the-successor", "staleAfter": "recapture", "events": ["capture", "create", "restore", "recapture", "release"], "ready": false },
+    { "name": "abort-before-commit-releases-the-successor", "abort": true, "events": ["capture", "create", "restore", "release"], "ready": false }
+  ]
+}

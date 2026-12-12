@@ -8,7 +8,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFi
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
@@ -48,7 +48,7 @@ class Memory implements RemoteExecutionContentV1{
 }
 
 const python=(input:unknown):{cover:{covered:boolean;behind:string[]}[];path:boolean[];gate:{offload:boolean;reason:string;asked:string[]}[];load:string[]}=>{
- const result=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:1<<26});
+ const result=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:1<<26});
  expect(result.status,result.stderr).toBe(0);
  return JSON.parse(result.stdout);
 };

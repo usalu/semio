@@ -6797,11 +6797,8 @@
     ],
     "namespaceContract": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⚙️browser-build/🔣️.json",
     "requiredNamespaces": [
-      "@semio-tech/framework",
-      "@semio-tech/framework-canvas-ts",
-      "@semio-tech/framework-os",
-      "@semio-tech/plugin-registry",
-      "@semio-tech/ui-locale-rs"
+      "ajv",
+      "typescript"
     ],
     "revisionFiles": [
       "🏗️build/🕸️graph/🚪️admission/🟦️.ts",

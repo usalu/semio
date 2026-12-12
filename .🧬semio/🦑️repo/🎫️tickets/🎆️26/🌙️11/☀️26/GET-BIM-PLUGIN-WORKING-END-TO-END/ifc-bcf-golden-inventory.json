@@ -1,0 +1,89 @@
+{
+  "scope": "BIM fixture tree: candidates for identity-sensitive regeneration; no claim that every file is an exporter golden",
+  "files": [
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🏗️frame/🏗️frame.ifc",
+      "sha256": "b036f2044367ef239a20f59c48ab84571876f0987ac0b502ff494252f715102a"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🏘️zoned/🏘️zoned.ifc",
+      "sha256": "ba95b72c0c5b9e3282a0df89708fa263653dbaef2d580db271068e722b8b5ad7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/🏠️house.ifc",
+      "sha256": "6c22313bf019b6efe3dcabc4504e7c212637dc040ccf048e6ef7f09affd18eb4"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🏷️psets/🏷️psets.ifc",
+      "sha256": "9ac9f4e3cdcd2984c3ae10a5588dba847f3f060be70e909c79029410db46de69"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🏷️psets/📚️library.ifc",
+      "sha256": "0f33629d54ffb66f099dae5f7810861312978f3be782a96fe743ce29589f885e"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🔥️energy/energy-2x3.ifc",
+      "sha256": "41c2cddd912c24fcf11ca8f6b0547a94c30e1e25c9e21473f9ec4b09da37fda1"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🔥️energy/energy-4.ifc",
+      "sha256": "4401af796738d5ce86306e6a844e510fefb476e72486e647e1ab0aedf6f89cf7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🔲️ceilings/🔲️ceilings.ifc",
+      "sha256": "0c7254756673a0d234d9c25bf170b7185ae980dfd1c95016f48ff2094bb94a97"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🛝️ramps/🛝️ramps.ifc",
+      "sha256": "8db8a49035951f5e50a3354714271c0c95eda7d90be90ff3103b7c96f3cc3de1"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🧗️wall-depth/🧗️wall-depth.ifc",
+      "sha256": "430eda03310ea4ae1411e6be7626ee4b7f5bffbbfcc30c58361703bb7f23e8e6"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🪑️components/🪑️components.ifc",
+      "sha256": "6ba371a6ca613aa06d61057cd3d46efa15ede7572c188aa1a1d190a152f25ff1"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🪧️notated/🪧️notated.ifc",
+      "sha256": "cd58c372ab9ab05b01cdf175755a6659c48668089c90c8deaea19b2215496672"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏠️house/🏠️house.ifc",
+      "sha256": "16abc9b1c517fb9e742cf734f4f5069cc62bf60c33ea88f43bc7c0ab3dfc4fc9"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏡️example-house/🏡️example-house.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏢️example-office/🏢️example-office.ifc",
+      "sha256": "609072a42d56577d8961b4866094908695eba4147cfa88dba790e99121c38650"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏷️psets/🏷️psets.ifc",
+      "sha256": "619034070c56a5cb4d7d14c78f1d808faad1e05c57324f45299d0502e3ba2667"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🔲️ceilings/🔲️ceilings.ifc",
+      "sha256": "2395638fdfba7a35a1468dc1206aec440e521d6368a3c0e320b5807d0c7103db"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🛝️ramps/🛝️ramps.ifc",
+      "sha256": "9203c01c5a478b228fc757e404f707413bb706924fab26d394a90c1cb061f8da"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🧗️wall-depth/🧗️wall-depth.ifc",
+      "sha256": "a21dde3ccf1a1a5903cd5fa2b89cd6cce9df823f2641d1e40c886b67bf19cd51"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🪧️notated/🪧️notated.ifc",
+      "sha256": "82712d7e404961056a6b865fcec3070e776d438458978d9c003351324ee4ac70"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️bcf/🏢️frame/issues.bcf",
+      "sha256": "1f44451b745911b508be260bb37ac74d75d931b072d4f3ca255631e7b4f16174"
+    }
+  ]
+}

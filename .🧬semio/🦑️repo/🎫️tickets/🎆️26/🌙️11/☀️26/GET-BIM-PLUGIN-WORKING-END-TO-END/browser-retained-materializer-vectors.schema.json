@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "mutation",
+      "allowed"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "mutation": {
+        "type": "string",
+        "enum": [
+          "none",
+          "expired",
+          "foreign",
+          "mixed",
+          "mode",
+          "package",
+          "manifest",
+          "job"
+        ]
+      },
+      "allowed": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

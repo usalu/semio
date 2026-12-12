@@ -19,33 +19,14 @@ fn funded<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationE
 fn polled<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<T,E>)->Result<T,E>{
  match bank_run(&mut bank(),grant,1<<16,run).0{RetainedWorkPoll::Complete(turn)=>turn.result,RetainedWorkPoll::Pending{..}=>panic!("funded window turn stayed pending")}
 }
-/// 🧵️ Runs one owner turn as the original effect of a fresh original caller turn quoted exactly `grant`, so its retirement fields carry their producer invocation.
-fn original_turn<T>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->(T,u128))->T{
-    let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096};
-    let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(9),semio_framework_job::Generation(1),stock,||Some(1),u64::MAX,1<<24);
-    let mut decoder=semio_framework_job::OriginalJobDecodeOwner::empty();
-    let (mut out,mut run)=(None,Some(run));
-    let demand=semio_framework_value::RetirementDemand{copy_bytes:grant.maximum_copy_bytes,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth};
-    caller.turn_with_decoder(grant,&mut decoder,|cx|{cx.with_original_retirement(|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|{let(value,work)=(run.take().unwrap())(effect);out=Some(value);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())),work})}))?;Ok(())}).unwrap();
-    caller.retire(stock);
-    out.expect("the original turn admitted the quoted grant")
-}
-/// 🏦️ [`funded`] under an original caller turn.
-fn funded_original<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<T,E>)->Result<T,E>{
-    original_turn(grant,|effect|{let before=effect.performed_work();let result=run(effect);(result,effect.performed_work()-before)})
-}
-/// 🏦️ [`polled`] under an original caller turn.
-fn polled_original<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<T,E>)->Result<T,E>{
-    original_turn(grant,|effect|match run(effect){RetainedWorkPoll::Complete(turn)=>(turn.result,turn.work),RetainedWorkPoll::Pending{..}=>panic!("original window turn stayed pending")})
-}
 fn admit_actor(original:String,grant:RetainedCloneGrant)->(semio_framework_value::SharedUtf8,RetainedCloneProgress){let mut actual=None;semio_framework_value::SharedUtf8::admit(original,grant,&mut actual).result.unwrap_or_else(|(error,_)|panic!("{error:?}"))}
 use crate::window_config_tests::{pack_identity_tests, retained_pack_load_tests};
 use semio_os_kernel as protocol;
 use semio_os_kernel as store;
 
 macro_rules! drain_returned_read{($owner:expr,$read:expr)=>{{
- if $read.is_some(){let demand=store::os_store::snapshot_read::artifact_retirement_box_demands($read.as_ref().unwrap(),4096).unwrap();let grant=retained_pack_load_tests::quoted(demand,4096);polled_original(grant,|effect|store::os_store::snapshot_read::artifact_retirement_box_close_step($read,grant.maximum_copy_bytes,effect)).unwrap();}
- else{let demand=$owner.returned_snapshot_read_retirement_demand().unwrap();let grant=retained_pack_load_tests::quoted(demand,4096);let(child,_)=funded_original(grant,|effect|$owner.take_returned_snapshot_read_retirement(effect)).unwrap();*$read=child;}
+ if $read.is_some(){let demand=store::os_store::snapshot_read::artifact_retirement_box_demands($read.as_ref().unwrap(),4096).unwrap();let grant=retained_pack_load_tests::quoted(demand,4096);polled(grant,|effect|store::os_store::snapshot_read::artifact_retirement_box_close_step($read,grant.maximum_copy_bytes,effect)).unwrap();}
+ else{let demand=$owner.returned_snapshot_read_retirement_demand().unwrap();let grant=retained_pack_load_tests::quoted(demand,4096);let(child,_)=funded(grant,|effect|$owner.take_returned_snapshot_read_retirement(effect)).unwrap();*$read=child;}
 }}}
 #[semio_framework_async_macros::async_test]
 async fn original_window_constructor_cancellation_preserves_carriers_and_full_physical_receipts(){
@@ -57,8 +38,6 @@ async fn original_window_constructor_cancellation_preserves_carriers_and_full_ph
     let grant=RetainedCloneGrant{maximum_items:original[0].as_u64().unwrap()as usize,maximum_copy_bytes:original[1].as_u64().unwrap()as usize,maximum_capacity_bytes:original[2].as_u64().unwrap()as usize,maximum_release_bytes:original[3].as_u64().unwrap()as usize,maximum_depth:original[4].as_u64().unwrap()as usize};
     for capacity in [1usize,257,4096]{
         let mut owner=TypedWindowConfigStoreOwner::<Owner>::new(protocol::ActorId("window-test".into()));
-        let mut fixture=semio_plugin_window_config::FixtureLifetime::new();
-        drop(fixture.open_partition(&mut owner,"original-window").await.unwrap());
         let mut authority=owner.capture("original-window").await.unwrap();
         let mut inputs=Vec::with_capacity(1);
         let((mutation,mut actor),source_heap)=observe_heap_allocations_on_this_thread(||{
@@ -104,7 +83,7 @@ async fn original_window_constructor_cancellation_preserves_carriers_and_full_ph
         let(_,heap)=observe_heap_allocations_on_this_thread(||drop(publication));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,released_frame));releases+=released_frame;
         assert_eq!(releases,source_heap.requested_bytes+births);
         drop(authority);
-        fixture.close(|turn,cx|{if owner.terminal_is_empty(){return Ok(true)}owner.close_step_context(turn,cx).map_err(|error|format!("{error:?}"))?;Ok(owner.terminal_is_empty())});
+        for _ in 0..65536{if matches!(funded(grant,|effect|owner.close_step(effect)).unwrap(),PluginLifecycleStep::Complete(_))&&owner.terminal_is_empty(){break;}}
         assert!(owner.terminal_is_empty());
     }
 }

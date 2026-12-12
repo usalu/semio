@@ -11,7 +11,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 
 declareBuildTestEnvelopeV1({owner:"test:existing-native-maintenance",maximumElapsedMilliseconds:180000,capabilities:{artifacts:true}});
 
-test.skipIf(process.platform!=="darwin")("existing Native maintenance keeps the exact remounted image through authorized final retirement",()=>withBuildTestInvocationV1(async original=>{
+for(const lanes of[1,2,3])test.skipIf(process.platform!=="darwin")("existing Native maintenance keeps the exact remounted image through authorized final retirement of "+(lanes===1?"its sole charge":lanes+" lane charges"),()=>withBuildTestInvocationV1(async original=>{
  const scratch=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"er-"))),directory=join(scratch,"i"),leaseDirectory=join(scratch,"l"),root=join(directory,"m"),file=join(directory,"fixed.dmg");
  mkdirSync(leaseDirectory);
  const control=createIssuedResourceControlV1(original,"cache:existing-retirement",120000);
@@ -20,10 +20,9 @@ test.skipIf(process.platform!=="darwin")("existing Native maintenance keeps the 
  const detach=()=>spawnSync("repo",["tools","exec","--light","hdiutil","--","detach",root],{encoding:"utf8"});
  try{
   const born=await openNativePlatformStorageV1(options);
-  let allocationId:string;
+  let allocationIds:string[]=[];
   try{
-   const charge=await acquireNativeStorageOwnerV1({policy,control,port:born.port,owner:fixture.owner,kind:"artifact-publication",bytes:fixture.bytes});
-   allocationId=charge.allocation.id;
+   for(let lane=0;lane<lanes;lane++){const charge=await acquireNativeStorageOwnerV1({policy,control,port:born.port,owner:lanes===1?fixture.owner:fixture.owner+":lane"+lane,kind:lanes===1?"artifact-publication":"compiler-workspace",bytes:fixture.bytes});allocationIds.push(charge.allocation.id);}
    writeFileSync(join(root,"owned"),fixture.witness);
   }finally{await born.close();}
   const oracle=()=>spawnSync("repo",["tools","exec","--light","python","--","-c","import json,os,sys; s=os.stat(sys.argv[1]); print(json.dumps([s.st_dev,s.st_ino,s.st_size]))",file],{encoding:"utf8"});
@@ -41,9 +40,9 @@ test.skipIf(process.platform!=="darwin")("existing Native maintenance keeps the 
    const journal=readFileSync(join(root,"storage-events.jsonl"));
    const exact=await reopened.withExclusiveMaintenance({version:1,wait:false},async(port,custody)=>{
     if(custody.kind!=="kernel-ex")throw Error("Actual kernel EX custody required");
-    const charge=await recoverNativeStorageReservationV1({policy,control:custody.control,port,id:allocationId});
-    expect(charge.allocation.id).toBe(allocationId);
-    return captureNativePlatformRecomputableRetirementV1(reopened,custody,charge,custody.control);
+    const charges=[];
+    for(const id of allocationIds){const charge=await recoverNativeStorageReservationV1({policy,control:custody.control,port,id});expect(charge.allocation.id).toBe(id);charges.push(charge);}
+    return captureNativePlatformRecomputableRetirementV1(reopened,custody,charges.reverse(),custody.control);
    });
    if(!exact.acquired)throw Error("Fixture owns the exact maintenance writer");
    expect(readFileSync(join(root,"storage-events.jsonl"))).toEqual(journal);

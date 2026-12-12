@@ -1,0 +1,5 @@
+# Native Release Disk Observation at 05:49 UTC
+
+Native run `20261210T032117573Z-2795-d72ech` (PID 2795) finished at 05:48:32 UTC with exit 1. At 05:49:52 the Warden reported host free 15,229,304,832 bytes, 1,862,033,408 above the hard host GC start sample of 13,367,271,424 bytes at 05:48:43, and above physical hard 14,495,514,624. Concurrent writes and collection prevent attributing the net rise to the released native run or collector. The host GC remained active under PID 21603/21619, reporting CAS adoption, 291,584 files and 0 MiB shared; previous dependency compaction was futile with zero bytes freed.
+
+Browser PID 95138 holds the Rust, dependencies and tools image leases and exclusive Cargo custody for its active run; the other live reader PID 17272 holds products. The ledger reports 9,124,842,437 bytes of dependency quota excess, an aggregate accounting figure, not evidence that any exact native output is unleased or that this amount can be returned to the host. No specific safely reclaimable released-native output or additional safe relief route was established. No cleanup or process change was started.

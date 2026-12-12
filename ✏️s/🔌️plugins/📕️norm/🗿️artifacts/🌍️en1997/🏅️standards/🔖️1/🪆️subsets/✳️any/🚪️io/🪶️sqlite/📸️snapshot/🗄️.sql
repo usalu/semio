@@ -22,17 +22,16 @@ CREATE TABLE en1997_soil_layer (
 );
 CREATE TABLE en1997_footing (
  id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES en1997_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), logical_id TEXT NOT NULL,
- width REAL, length REAL, embedment REAL, base_inclination_deg REAL, settlement_limit REAL, base_interface_friction_deg REAL, base_interface_reference TEXT,
+ width REAL, length REAL, embedment REAL, base_inclination_deg REAL, settlement_limit REAL,
  width_ieee754_bits INTEGER NOT NULL, width_ieee754_class TEXT NOT NULL,
  length_ieee754_bits INTEGER NOT NULL, length_ieee754_class TEXT NOT NULL,
  embedment_ieee754_bits INTEGER NOT NULL, embedment_ieee754_class TEXT NOT NULL,
  base_inclination_deg_ieee754_bits INTEGER NOT NULL, base_inclination_deg_ieee754_class TEXT NOT NULL,
- settlement_limit_ieee754_bits INTEGER NOT NULL, settlement_limit_ieee754_class TEXT NOT NULL,
- base_interface_friction_deg_ieee754_bits INTEGER, base_interface_friction_deg_ieee754_class TEXT
+ settlement_limit_ieee754_bits INTEGER NOT NULL, settlement_limit_ieee754_class TEXT NOT NULL
 );
 CREATE TABLE en1997_foundation_load_case (
  id INTEGER PRIMARY KEY, footing_id INTEGER NOT NULL REFERENCES en1997_footing(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), logical_id TEXT NOT NULL, design_situation TEXT NOT NULL CHECK(design_situation IN ('persistent','transient','accidental')),
- vertical_permanent REAL, vertical_variable REAL, horizontal_permanent REAL, horizontal_variable REAL, moment_permanent REAL, moment_variable REAL, precaution_reference TEXT, precaution_assessment TEXT, precaution_conclusion TEXT,
+ vertical_permanent REAL, vertical_variable REAL, horizontal_permanent REAL, horizontal_variable REAL, moment_permanent REAL, moment_variable REAL,
  vertical_permanent_ieee754_bits INTEGER NOT NULL, vertical_permanent_ieee754_class TEXT NOT NULL,
  vertical_variable_ieee754_bits INTEGER NOT NULL, vertical_variable_ieee754_class TEXT NOT NULL,
  horizontal_permanent_ieee754_bits INTEGER NOT NULL, horizontal_permanent_ieee754_class TEXT NOT NULL,

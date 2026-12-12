@@ -28,6 +28,10 @@ name = "sqlite_snapshot_native_admission"
 path = "../../🔨️modules/🏪️store/📦️codec/🪶️snapshot-capability/🪶️native-decoding/🧪️tests/🚪️public/🦀️.rs"
 
 [[test]]
+name = "sqlite_snapshot_native_encoding"
+path = "../../🔨️modules/🏪️store/📦️codec/🪶️snapshot-capability/🪶️native-encoding/🧪️tests/🚪️public/🦀️.rs"
+
+[[test]]
 name = "artifact_command_retirement"
 path = "../../🔨️modules/🏪️store/📬️command/♻️retirement/🧪️tests/🚪️public/🦀️.rs"
 

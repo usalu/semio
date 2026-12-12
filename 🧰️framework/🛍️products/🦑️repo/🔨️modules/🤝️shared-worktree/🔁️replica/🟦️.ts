@@ -1,13 +1,13 @@
-import {createHash,randomBytes,randomUUID} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {createReplicaProgressWatchV1,replicaProgressRestartDueV1,type ReplicaProgressScopeV1} from "./💓️progress/🟦️.ts";
 import {createStorageKitWatchV1,probeStorageKitV1,storageKitRunnerV1,STORAGEKIT_FAILURE_V1,type StorageKitVerdictV1} from "../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🟦️.ts";
-import {type StepSchedulerV1,APPLY_STALL_POLICY_V1,ApplyStepTimeoutV1,applyStallReportableV1,applyStallTokenV1,boundApplyStepV1,createApplyPhaseV1,createApplyStallWatchV1,readApplyStallV1,withinApplyStallProbeV1,writeApplyStallV1,type ApplyPhaseV1,type ApplyStallPolicyV1} from "./🐕️apply-stall/🟦️.ts";
+import {APPLY_STALL_POLICY_V1,ApplyStepTimeoutV1,applyStallReportableV1,applyStallTokenV1,boundApplyStepV1,createApplyPhaseV1,createApplyStallWatchV1,readApplyStallV1,withinApplyStallProbeV1,writeApplyStallV1,type ApplyPhaseV1,type ApplyStallPolicyV1} from "./🐕️apply-stall/🟦️.ts";
 
 import {createApplyGuardV1,type ApplySpaceV1} from "./🛑️apply-guard/🟦️.ts";
 import {bootModuleRelativeV1} from "./🧭️boot-path/🟦️.ts";
 import {ignoreWatchEventV1} from "./👁️watch-ignore/🟦️.ts";
 import {StatBudgetV1,isStatsV1,type StatResultV1} from "./🐌️slow-fs/🟦️.ts";
-import {appendFileSync,existsSync,mkdirSync,readFileSync,readlinkSync,renameSync,rmSync,watch,writeFileSync,type BigIntStats,type Stats} from "node:fs";
+import {existsSync,readFileSync,readlinkSync,watch,type BigIntStats,type Stats} from "node:fs";
 import {chmod,link,lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symlink,truncate,unlink,utimes,writeFile} from "node:fs/promises";
 import {homedir,uptime,userInfo} from "node:os";
 import {spawnSync} from "node:child_process";
@@ -15,69 +15,62 @@ import {fileURLToPath} from "node:url";
 import {basename,dirname,join,relative,sep} from "node:path";
 
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,expiredHorizonV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+import {lineStartV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,expiredHorizonV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
 import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
 import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
-import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
+import {createAttesterV1,fleetReportV1,readAttestationsV1,readRetirementV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
 import {boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
 import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
 import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
-import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
-import {fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+import {type EventSourcePolicyV1,decodeScanCursorV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
 import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
-import {clashKeyV1,clashV1,outranksV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
+import {clashKeyV1,clashV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
 
 import {createChurnGateV1,type ChurnGateV1} from "../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {awaitWorktreeAccessV1,type AccessRecordV1} from "../🔐️access/🟦️.ts";
 import {openWatchSetV1,watchLayoutV1,type WatchSetV1} from "../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
-import {codeDigestV1,codeRootV1,readPublishObservationV1,type RestartCheckV1} from "../🩺️attest/🟦️.ts";
+import {codeDigestV1,codeRootV1,type RestartCheckV1} from "../🩺️attest/🟦️.ts";
 import {entryDirectoryV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
 import {ensureLauncherConsentV1} from "../../📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 import {packLocalV1,packPartsV1,prepareStagePackedObjectsV1,readPackAuthorisationV1,rescueLocalPacksV1} from "./🧷️packgate/🟦️.ts";
-import {looseObjectIdV1} from "./🧷️packgate/🪨️loose/🟦️.ts";
-import {caseCollisionFindingV1,caseTwinV1,foldedIndexV1,foldPathV1,renameCaseV1} from "./🔠️case-guard/🟦️.ts";
-import {coverRevertsV1} from "./🧯️delete-breaker/🟦️.ts";
-import {readDeleteIntentsV1} from "./🧯️delete-breaker/🗑️ledger/🟦️.ts";
-import {absorbLooseV1,drainLooseStepV1} from "./🪨️loose-drain/🟦️.ts";
 import {createSidecarsV1,sidecarGateOpenV1,sidecarProtocolV1,type SidecarSettingsV1} from "./🧷️sidecars/🟦️.ts";
 import {probeStoreAccessV1,type StoreAccessV1} from "../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts";
 import {observeTreeMegabytesV1,runHostCommandV1,type HostCommandRunnerV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {WINDOWS_PROCESS_LISTING_V1} from "../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
-import {type StoreTurnV1,CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1,yieldingV1,activityV1,memoryV1,createFailuresV1,progressV1,createStoreGuardV1,createBoundedReadV1,installBootStageV1,pruneLostV1,pruneStoreCodeV1,publishCodeSnapshotV1,codeSharingQuietV1,codeSnapshotStaleV1,codeSharingFirstAtV1,CODE_RESTART_POLICY_V1,readBeatV1,readBlockedRestartV1,StoreStalledV1,withinDeadlineV1,readRefusedPathsV1,readRunHistoryV1,recordRefusedV1,withdrawRefusedV1,recordRunV1,rotateLogV1,runSelfCheckV1,sealCodeV1,suspectCodeV1,writeHealthV1,healthPulseV1,writeRefusedPathsV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,type MemorySampleV1,type FailuresV1,type HealthV1,type RefusedPathsV1,type RenameEpermTargetV1,type TargetSharingCodeV1,type TargetSharingOperationV1} from "../🛡️resilience/🟦️.ts";
+import {type StoreTurnV1,CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1,yieldingV1,activityV1,memoryV1,createFailuresV1,progressV1,createStoreGuardV1,installBootStageV1,pruneLostV1,pruneStoreCodeV1,publishCodeSnapshotV1,readBeatV1,readBlockedRestartV1,StoreStalledV1,withinDeadlineV1,readRefusedPathsV1,readRunHistoryV1,recordRefusedV1,withdrawRefusedV1,recordRunV1,rotateLogV1,runSelfCheckV1,sealCodeV1,suspectCodeV1,writeHealthV1,writeRefusedPathsV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,type MemorySampleV1,type FailuresV1,type HealthV1,type RefusedPathsV1,type RenameEpermTargetV1,type TargetSharingCodeV1,type TargetSharingOperationV1} from "../🛡️resilience/🟦️.ts";
 import {maintainKitV1} from "../🗺️topology/🥾️provision/🟦️.ts";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
 import {maintainServiceDefinitionV1,realServiceDefinitionPortsV1,serviceDefinitionTextV1,takeReloadOutcomeV1} from "../🗺️topology/🛠️service/🟦️.ts";
-import {classifyFailureV1,createTrustTrackerV1,driftVerdictV1,sourcePathV1,trustPolicyV1,type TrustTrackerV1} from "../🔏️trust/🟦️.ts";
+import {createTrustTrackerV1,trustPolicyV1,type TrustTrackerV1} from "../🔏️trust/🟦️.ts";
 import {blamesCheckV1,blamesStartV1,blamesWatchdogV1,judgedByV1,transientStartV1,publishRefusalV1,refusalProofMsV1,watchdogWindowMsV1,withdrawRefusalV1} from "../🚦️canary/🟦️.ts";
 
 import {sampleMemoryV1,type MemoryVerdictV1} from "./🧠️memory/🟦️.ts";
 import {createReplicaClaimNotifierV1,type ReplicaClaimNotifierV1} from "./🏷️claims/🟦️.ts";
-import {type HeldFoldV1,storeHeldFoldV1,foldInto,foldStoreV1,autoCompactV1,verifyV1,statusV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
-export {seedV1,foldInto,foldStoreV1,storeHeldFoldV1,type HeldFoldV1,joinV1,JoinRefusedV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,verifyV1,statusV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
+import {foldInto,foldStoreV1,autoCompactV1,verifyV1,statusV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
+export {seedV1,foldInto,foldStoreV1,joinV1,JoinRefusedV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,verifyV1,statusV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
 import {retrying,differs,keepLost,tendConflictsV1,structural,prune,stagedPuts,stagedPutCurrent,materialise,wanted,tendBlobsV1,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
 import {tornVerdictV1,zeroFileV1} from "./⚓️durable/🟦️.ts";
 export {tendConflictsV1,tendBlobsV1} from "./🛬️materialise/🟦️.ts";
 import {attachEditHealthV1,detachEditHealthV1,noteEditHealthV1,type EditHealthOptionsV1} from "./🚒️edit-health/🔗️replica/🟦️.ts";
-import {attachModuleHoldV1,moduleDeleteHeldV1,moduleFindingsV1,moduleHeldV1,moduleWarmV1,type ModuleHoldOptionsV1} from "./🧵️module-hold/🔗️replica/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,encoder,hashText,localPathsV1,pageBytes,racyMilliseconds,settleHeap,widen,type LocalPathsV1,type ReplicaStateEntryV1} from "./📇️book/🟦️.ts";
 export {CompactTableV1,ReplicaBookV1,localPathsV1,type LocalPathsV1} from "./📇️book/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
-import {fleetReadsKindV1,fleetReadsReassertCachedV1,fleetReadsReassertV1} from "./📶️protocol/🟦️.ts";
+import {fleetReadsKindV1} from "./📶️protocol/🟦️.ts";
 import {admitOwnDeletesV1,deleteFindingsV1,deleteKindV1,liftPublishPauseV1,quarantineFullV1,quarantineIncomingV1,recordDeleteBatchV1,settleQuarantineV1} from "./🧯️delete-breaker/🔗️replica/🟦️.ts";
-import {followAbort,openDeadline,sleepUnlessAborted} from "../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import {followAbort,sleepUnlessAborted} from "../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🎚️ The explicit inputs of every replica operation: both directories, the identity of this machine and the tunables that default to the topology's `replica` block. `modeless` (default: Windows) says that the volume cannot represent the executable bit: such a replica never reads the bit from disk, keeps the bit of the manifest entry when a file changes, takes it from the staged index entry for a new file and never writes it. */
-export type ReplicaOptionsV1=Readonly<{echoRevertSeconds?:number;stepScheduler?:StepSchedulerV1;applyMilliseconds?:number;roundMilliseconds?:number;resubscribeMilliseconds?:number;eventDaemon?:(signal:AbortSignal)=>Promise<string>;observeMilliseconds?:number;eventSource?:EventSourcePolicyV1;recentMilliseconds?:number;storageKit?:()=>Promise<StorageKitVerdictV1>;applyStall?:ApplyStallPolicyV1;newerCode?:boolean;editHealth?:EditHealthOptionsV1;moduleHold?:ModuleHoldOptionsV1;openStoreMilliseconds?:number;openNoticeMilliseconds?:number;concurrentEditMilliseconds?:number;catchUpProbeEvents?:number;catchUpMilliseconds?:number;storeStuckRestartMilliseconds?:number;rescueMilliseconds?:number;rescueAgeMilliseconds?:number;gitCheckMilliseconds?:number;gitHealMilliseconds?:number;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds?:number;scanSeconds?:number;debounceMilliseconds?:number;retentionDays?:number;concurrency?:number;persistMilliseconds?:number;modeless?:boolean;symlinks?:boolean;caseInsensitive?:boolean;lock?:boolean;now?:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;attestMilliseconds?:number;restartStableMilliseconds?:number;restartDeferLimitMilliseconds?:number;fullWalkAfterGapMilliseconds?:number;codeRoot?:string;gitState?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterGitV1>;gitGuards?:(worktree:string,signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number;gitView?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterViewV1|null>;viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;watch?:boolean;watchImpl?:typeof watch;bookCompaction?:BookCompactionRuleV1&Readonly<{checkMilliseconds:number}>;hintMilliseconds?:number;hotMilliseconds?:number;sweepMilliseconds?:number;walkSeconds?:number;watchRoot?:string;selfCheck?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;selfCheckMilliseconds?:number;restartJitterMilliseconds?:number;minimumUptimeMilliseconds?:number;storeDeadlineMilliseconds?:number;storeProbe?:(storeRoot:string)=>Promise<boolean>;storeGate?:()=>Promise<void>;logFiles?:readonly string[];compaction?:CompactionSettingsV1;fallback?:FleetFallbackV1;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;publishCodeMilliseconds?:number;entryDirectory?:string;entryMilliseconds?:number;codeKeep?:number;returnMilliseconds?:number;driftMilliseconds?:number;opened?:(replica:ReplicaV1)=>void;sidecars?:SidecarSettingsV1}>;
+export type ReplicaOptionsV1=Readonly<{roundMilliseconds?:number;resubscribeMilliseconds?:number;observeMilliseconds?:number;eventSource?:EventSourcePolicyV1;recentMilliseconds?:number;storageKit?:()=>Promise<StorageKitVerdictV1>;applyStall?:ApplyStallPolicyV1;newerCode?:boolean;editHealth?:EditHealthOptionsV1;openStoreMilliseconds?:number;openNoticeMilliseconds?:number;concurrentEditMilliseconds?:number;catchUpProbeEvents?:number;catchUpMilliseconds?:number;storeStuckRestartMilliseconds?:number;rescueMilliseconds?:number;rescueAgeMilliseconds?:number;gitCheckMilliseconds?:number;gitHealMilliseconds?:number;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds?:number;scanSeconds?:number;debounceMilliseconds?:number;retentionDays?:number;concurrency?:number;persistMilliseconds?:number;modeless?:boolean;symlinks?:boolean;caseInsensitive?:boolean;lock?:boolean;now?:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;attestMilliseconds?:number;restartStableMilliseconds?:number;restartDeferLimitMilliseconds?:number;fullWalkAfterGapMilliseconds?:number;codeRoot?:string;gitState?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterGitV1>;gitGuards?:(worktree:string,signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number;gitView?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterViewV1|null>;viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;watch?:boolean;watchImpl?:typeof watch;bookCompaction?:BookCompactionRuleV1&Readonly<{checkMilliseconds:number}>;hintMilliseconds?:number;hotMilliseconds?:number;sweepMilliseconds?:number;walkSeconds?:number;watchRoot?:string;selfCheck?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;selfCheckMilliseconds?:number;restartJitterMilliseconds?:number;minimumUptimeMilliseconds?:number;storeDeadlineMilliseconds?:number;storeProbe?:(storeRoot:string)=>Promise<boolean>;storeGate?:()=>Promise<void>;logFiles?:readonly string[];compaction?:CompactionSettingsV1;fallback?:FleetFallbackV1;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;publishCodeMilliseconds?:number;entryDirectory?:string;entryMilliseconds?:number;codeKeep?:number;returnMilliseconds?:number;driftMilliseconds?:number;opened?:(replica:ReplicaV1)=>void;sidecars?:SidecarSettingsV1}>;
 
 /** 📡️ One NDJSON progress line, shaped by `ProgressEvent` of the schema. */
-export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"held-back"|"fence-open"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"drift"|"blob-repaired"|"torn-restored"|"error"|"claimed"|"edit-health"|"memory"|"conflict"|"resubscribed"|"echo-revert"|"echo-restored"|"stale-base-write"|"stale-put-held"|"publish-held"|"module-held"|"module-forced";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
+export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"held-back"|"fence-open"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"drift"|"blob-repaired"|"torn-restored"|"error"|"claimed"|"edit-health"|"memory"|"conflict"|"resubscribed";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
 
 /** 🚰️ Receives progress events; it must not throw. */
 export type ReplicaSinkV1=(event:ReplicaEventV1)=>void;
 
 type Say=(event:Omit<ReplicaEventV1,"version">)=>void;
-type Settings=Readonly<{echoRevertSeconds:number;applyMilliseconds:number;roundMilliseconds:number;observeMilliseconds:number;newerCode:boolean;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds:number;scanSeconds:number;debounceMilliseconds:number;retentionDays:number;concurrency:number;persistMilliseconds:number;modeless:boolean;symlinks:boolean|undefined;caseInsensitive:boolean|undefined;now:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;concurrentEditMilliseconds:number;catchUpProbeEvents:number;catchUpMilliseconds:number;compaction:CompactionSettingsV1}>;
+type Settings=Readonly<{roundMilliseconds:number;observeMilliseconds:number;newerCode:boolean;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds:number;scanSeconds:number;debounceMilliseconds:number;retentionDays:number;concurrency:number;persistMilliseconds:number;modeless:boolean;symlinks:boolean|undefined;caseInsensitive:boolean|undefined;now:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;concurrentEditMilliseconds:number;catchUpProbeEvents:number;catchUpMilliseconds:number;compaction:CompactionSettingsV1}>;
 export type StateEntry=ReplicaStateEntryV1;
 export type Machine=Readonly<{version:1;originId:string;groupId:string;storeRoot:string;key?:string}>;
 export type Drift=Readonly<{path:string;kind:"missing-local"|"extra-local"|"content"|"torn"|"target"|"state";expected?:string;actual?:string}>;
@@ -143,7 +136,7 @@ export type StoreFoldV1=Readonly<{manifest:CompactTableV1;cursors:Record<string,
 export type DriftV1=Drift;
 
 /** 📋️ The report of `verifyV1`, shaped by `VerifyReport` of the schema. */
-export type VerifyReportV1=Readonly<{version:1;ok:boolean;checked:number;total:number;truncated:boolean;drift:readonly Drift[];summary:readonly Readonly<{kind:string;prefix:string;count:number}>[];refusedTotal:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
+export type VerifyReportV1=Readonly<{version:1;ok:boolean;checked:number;total:number;truncated:boolean;drift:readonly Drift[];refusedTotal:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
 
 /** 📊️ The report of `statusV1`, shaped by `Status` of the schema. */
 export type StatusReportV1=Readonly<{access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number;memory?:MemorySampleV1}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;disk?:Readonly<{freeBytes:number;reserveBytes:number;short:boolean}>|null;lost:number;refused:number|null;refusedPaths:RefusedPathsV1;git:Readonly<{shared:boolean;reason:"shared"|"no-git"|"no-repository"|StageReasonV1;indexTree:string|null;waitingFor?:readonly string[]}>;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
@@ -154,7 +147,7 @@ export type SnapshotResultV1=Readonly<{file:string;hlc:string;entries:number;cre
 /** 🧹️ What a compaction removed. */
 export type CompactResultV1=Readonly<{snapshot:SnapshotResultV1|undefined;segments:number;blobs:number;snapshots:number;staging:number;bytes:number}>;
 
-const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,chunkSize=256,futureMilliseconds=60_000,walLimitBytes=8*1024*1024,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,heapRounds=20,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=20_000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
+const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,chunkSize=256,futureMilliseconds=60_000,walLimitBytes=8*1024*1024,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,heapRounds=20,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=2000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
 export const paceEntries=2000;
 export const code=(error:unknown):string|undefined=>(error as {code?:string}).code;
 export const gone=(error:unknown):boolean=>code(error)==="ENOENT"||code(error)==="ENOTDIR";
@@ -176,63 +169,6 @@ export const token=():string=>randomBytes(8).toString("hex");
 export const capable=new WeakMap<object,boolean>(),caseless=new WeakMap<object,boolean>(),unicode=new WeakMap<object,boolean>(),churn=new WeakMap<ReplicaV1,ChurnGateV1>();
 
 /** 🌀️ Tells whether the watch policy holds a changed path back because it is rewritten again and again (a growing log shipped 340 times as 11.6 MB blobs on 2026-11-28): the newest state ships once the path was quiet or its hold ran out, the retry brings it back. */
-/** 🪞️ The echo-revert verdict on one local write: holds the path while the replaced content comes back inside the window, asks for a restore once the window expired with it still on disk, and forgets the hold for any other content.
- * @see ../🎣️tiers/🧬️schema/🔣️.json */
-function echoVerdictOf(replica:ReplicaV1,path:string,sha256:string,nowMs:number):"publish"|"hold"|"restore"{
- const record=echoRecords.get(replica)?.get(path)??null,held=echoHeld.get(replica)??new Map<string,string>();
- echoHeld.set(replica,held);
- const verdict=echoRevertVerdictV1(record,sha256,nowMs,replica.settings.echoRevertSeconds,held.get(path)===sha256);
- if(verdict==="hold")held.set(path,sha256);
- else if(verdict==="publish")held.delete(path);
- return verdict;
-}
-
-/** 🧾️ The newest entries of the HEAD reflog of the local Git without identity (old and new commit, unix time, message), newest last: names the local writer when stale content is written back over an applied file.
- * @see ../🩺️attest/🧬️schema/🔣️.json */
-export function reflogOf(worktree:string,limit:number=8):readonly string[]{
- try{return reflogEntriesV1(readFileSync(join(worktree,".git","logs","HEAD"),"utf8").split("\n").slice(-limit-1).join("\n"),limit);}
- catch{return [];}
-}
-
-/** 🪞️ The HEAD commit of the Git repository of the worktree (twelve characters, `unknown` when it cannot be read), named in the echo-revert finding. */
-async function gitHeadOf(worktree:string):Promise<string>{
- try{
-  const head=(await readFile(join(worktree,".git","HEAD"),"utf8")).trim();
-  if(!head.startsWith("ref: "))return head.slice(0,12);
-  return (await readFile(join(worktree,".git",head.slice(5)),"utf8")).trim().slice(0,12);
- }catch{return "unknown";}
-}
-
-/** 🧓️ Answers a local write that predates its base (`staleBaseVerdictV1`): keeps the stale bytes under `lost/`, raises the `stale-base-write` finding (path, hash of the stale content, hlc of the base) and applies the fleet content over the disk. */
-async function staleBaseActOn(replica:ReplicaV1,path:string,sha256:string,base:string):Promise<void>{
- const target=absolute(replica.settings.worktree,path);
- try{const here=await lstat(target);if(here.isFile())await keepLost(replica,path,target,here,base);}catch(error){if(!gone(error))throw error;}
- noteOnce(replica,`stale-base-write:${path}:${sha256}`,{event:"stale-base-write",path,reason:"stale-base-write",hlc:base,loser:sha256,message:`stale=${shortSha(sha256)} base=${base}`});
- const id=replica.book.find(path);
- if(id===undefined)return;
- const restores=echoRestores.get(replica)??new Set<string>();
- echoRestores.set(replica,restores);
- restores.add(path);
- enqueueId(replica,id);
-}
-
-/** 🪞️ Raises the echo-revert finding of a held write (path, replaced and applied hash, the HEAD of the local Git) or queues the applied content to be written back over the disk once the window expired. */
-async function echoActOn(replica:ReplicaV1,path:string,verdict:"hold"|"restore",sha256:string):Promise<void>{
- const record=echoRecords.get(replica)?.get(path);
- if(record===undefined)return;
- if(verdict==="hold"){
-  const head=await gitHeadOf(replica.settings.worktree);
-  noteOnce(replica,`echo-revert:${path}:${sha256}`,{event:"echo-revert",path,reason:"echo-revert",message:`replaced=${shortSha(record.replacedSha256)} applied=${shortSha(record.appliedSha256)} head=${head}`,lost:record.replacedSha256,winner:record.appliedSha256});
-  return;
- }
- const id=replica.book.find(path);
- if(id===undefined)return;
- const restores=echoRestores.get(replica)??new Set<string>();
- echoRestores.set(replica,restores);
- restores.add(path);
- enqueueId(replica,id);
-}
-
 const heldBack=(replica:ReplicaV1,entry:FleetScanEntryV1):boolean=>{
  let gate=churn.get(replica);
  if(gate===undefined){gate=createChurnGateV1(replica.settings.now);churn.set(replica,gate);}
@@ -294,19 +230,6 @@ export async function linksWork(directory:string):Promise<boolean>{
 const linkless=(replica:ReplicaV1,id:number):boolean=>capable.get(replica)===false&&replica.files.operationAt(id)==="link";
 export const sleep=(milliseconds:number):Promise<void>=>new Promise(done=>{setTimeout(done,milliseconds);});
 export const absolute=(root:string,path:string):string=>join(root,...path.split("/"));
-/** 🔠️ Tells whether the directory of `path` lists a name that differs from its basename only by letter case: on a case-insensitive volume `lstat` then succeeds for a spelling that is not on the disk. */
-const caseVariantListed=async(root:string,path:string):Promise<boolean>=>{
- const wanted=foldPathV1(basename(path)),own=basename(path);
- return (await readdir(dirname(absolute(root,path))).catch(()=>[] as string[])).some(name=>name.normalize("NFC")!==own&&foldPathV1(name)===wanted);
-};
-const listedExact=async(root:string,path:string):Promise<boolean>=>{
- let directory=root;
- for(const component of path.split("/")){
-  if(!(await readdir(directory).catch(()=>[] as string[])).some(name=>name.normalize("NFC")===component))return false;
-  directory=join(directory,component);
- }
- return true;
-};
 const listed=async(root:string,path:string):Promise<boolean>=>(await readdir(dirname(absolute(root,path))).catch(()=>[] as string[])).some(name=>name.normalize("NFC")===basename(path));
 const asciiOnly=/^[\u0000-\u007f]*$/u;
 export const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.jsonl`;
@@ -601,11 +524,6 @@ export async function readIgnoreText(paths:LocalPathsV1):Promise<string>{
 export class ReplicaBusyV1 extends Error{
  readonly pid:number;
  constructor(pid:number,file:string){super(`Another replica daemon (pid ${pid}) holds ${file}`);this.name="ReplicaBusyV1";this.pid=pid;}
-}
-
-/** 🛑️ Raised when code that runs only because the worktree code failed to start (a fallback of the boot stage) finds the local state unreadable: it keeps the state as it is instead of rebuilding it, because an older code reads a newer state as damaged. */
-export class StateKeptV1 extends Error{
- constructor(readonly reason:string){super(`The code started as a fallback does not rebuild the state: ${reason}`);this.name="StateKeptV1";}
 }
 
 /** 🪪️ Raised when the origin id of this machine is already owned by another machine: `origins/<origin>/home.json` carries the key of the machine that published first. Two machines for one origin would truncate each other's journal, so the second one is refused instead. */
@@ -926,7 +844,7 @@ export async function loadLocal(paths:LocalPathsV1,tables:Tables,mode:LoadMode="
 export function settle(options:ReplicaOptionsV1):Settings{
  requireOriginIdV1(options.originId);
  if(!originPattern.test(options.groupId))throw Error(`Closed replica group id required: ${options.groupId}`);
- return {echoRevertSeconds:options.echoRevertSeconds??ECHO_REVERT_POLICY_V1.windowSeconds,applyMilliseconds:options.applyMilliseconds??APPLY_BUDGET_MILLISECONDS_V1,roundMilliseconds:options.roundMilliseconds??ROUND_BUDGET_MILLISECONDS_V1,observeMilliseconds:options.observeMilliseconds??OBSERVE_BUDGET_MILLISECONDS_V1,newerCode:options.newerCode===true,worktree:options.worktree,storeRoot:options.storeRoot,originId:options.originId,groupId:options.groupId,pollMilliseconds:options.pollMilliseconds??250,scanSeconds:options.scanSeconds??90,debounceMilliseconds:options.debounceMilliseconds??150,retentionDays:options.retentionDays??14,concurrency:options.concurrency??8,persistMilliseconds:options.persistMilliseconds??5000,modeless:options.modeless??process.platform==="win32",symlinks:options.symlinks,caseInsensitive:options.caseInsensitive,now:options.now??Date.now,...options.space===undefined?{}:{space:options.space},concurrentEditMilliseconds:options.concurrentEditMilliseconds??concurrentEditMillisecondsV1,catchUpProbeEvents:options.catchUpProbeEvents??catchUpProbeEventsV1,catchUpMilliseconds:options.catchUpMilliseconds??catchUpMillisecondsV1,compaction:options.compaction??compactionDefaultsV1};
+ return {roundMilliseconds:options.roundMilliseconds??ROUND_BUDGET_MILLISECONDS_V1,observeMilliseconds:options.observeMilliseconds??OBSERVE_BUDGET_MILLISECONDS_V1,newerCode:options.newerCode===true,worktree:options.worktree,storeRoot:options.storeRoot,originId:options.originId,groupId:options.groupId,pollMilliseconds:options.pollMilliseconds??250,scanSeconds:options.scanSeconds??90,debounceMilliseconds:options.debounceMilliseconds??150,retentionDays:options.retentionDays??14,concurrency:options.concurrency??8,persistMilliseconds:options.persistMilliseconds??5000,modeless:options.modeless??process.platform==="win32",symlinks:options.symlinks,caseInsensitive:options.caseInsensitive,now:options.now??Date.now,...options.space===undefined?{}:{space:options.space},concurrentEditMilliseconds:options.concurrentEditMilliseconds??concurrentEditMillisecondsV1,catchUpProbeEvents:options.catchUpProbeEvents??catchUpProbeEventsV1,catchUpMilliseconds:options.catchUpMilliseconds??catchUpMillisecondsV1,compaction:options.compaction??compactionDefaultsV1};
 }
 
 export const filesKey=(id:number):number=>id*2,queueKey=(id:number):number=>id*2+1;
@@ -945,75 +863,11 @@ function forget(replica:ReplicaV1,path:string):void{
  replica.changed.add(filesKey(id));replica.dirty=true;
 }
 
-const foldedLive=new WeakMap<ReplicaV1,{at:number;index:Map<string,string>}>();
-function liveFoldedV1(replica:ReplicaV1):Map<string,string>{
- const now=replica.settings.now(),held=foldedLive.get(replica);
- if(held!==undefined&&now-held.at<30_000)return held.index;
- const index=foldedIndexV1((function*(){for(const id of replica.manifest.ids())if(replica.manifest.operationAt(id)!=="delete"&&replica.manifest.live(id))yield replica.book.name(id);})());
- foldedLive.set(replica,{at:now,index});
- return index;
-}
-
 const repairRequest=(worktree:string):string=>join(worktree,".cache","f","repair");
 
 /** 🩹 Tells whether this machine was asked to repair its worktree (`.cache/f/repair` exists). */
 export async function repairRequestedV1(worktree:string):Promise<boolean>{
  try{await lstat(repairRequest(worktree));return true;}catch{return false;}
-}
-
-/** 🔁️ The nonce of the restart directive this machine handled last (`null` when none): kept in the worktree so that a respawned daemon does not run the same order again.
- * @see ../🩺️attest/🧬️schema/🔣️.json */
-export function handledRestart(worktree:string):string|null{
- try{const value=JSON.parse(readFileSync(join(worktree,".cache","f","restart-handled.json"),"utf8")) as {nonce?:unknown};return typeof value.nonce==="string"?value.nonce:null;}catch{return null;}
-}
-
-/** 🔁️ Records the nonce of a restart directive before the daemon exits for it. */
-export function noteRestartHandled(worktree:string,nonce:string):void{
- mkdirSync(join(worktree,".cache","f"),{recursive:true});
- writeFileSync(join(worktree,".cache","f","restart-handled.json"),JSON.stringify({version:1,nonce}));
-}
-
-const verifyRequestPath=(worktree:string):string=>join(worktree,".cache","f","verify-request.json"),verifyReportPath=(worktree:string):string=>join(worktree,".cache","f","verify-report.json");
-
-/** 🔍️ Takes the verify request a client left for the running daemon (`.cache/f/verify-request.json`) and returns its nonce; `undefined` while none waits. */
-export async function takeVerifyRequestV1(worktree:string):Promise<string|undefined>{
- try{
-  const value=JSON.parse(await readFile(verifyRequestPath(worktree),"utf8")) as {nonce?:unknown};
-  await rm(verifyRequestPath(worktree),{force:true});
-  return typeof value.nonce==="string"?value.nonce:undefined;
- }catch{return undefined;}
-}
-
-/** 🔍️ Leaves the answer of a daemon verify (`.cache/f/verify-report.json`): the closed `VerifyReport`, or the error text when the verify failed. */
-export async function answerVerifyV1(worktree:string,nonce:string,answer:Readonly<{report:VerifyReportV1}|{error:string}>):Promise<void>{
- const file=verifyReportPath(worktree),temporary=`${file}.${process.pid}.tmp`;
- await writeFile(temporary,JSON.stringify({version:1,nonce,...answer}));
- await rename(temporary,file);
-}
-
-/** 🔍️ The identity (pid and start time) of the daemon that holds the lock of this machine, so that a request can follow a restart: a daemon that took the request and went away leaves it unanswered. */
-const daemonOfV1=async(worktree:string):Promise<string|undefined>=>{
- try{const value=JSON.parse(await readFile(join(worktree,".cache","f","daemon.lock"),"utf8")) as {pid?:unknown;startMs?:unknown};return `${String(value.pid)}:${String(value.startMs)}`;}catch{return undefined;}
-};
-
-/** 🔍️ Asks the running daemon of this machine to verify through its control channel and waits for the answer: the `VerifyReport` it computed, or an error when it failed, when none came within `limitMilliseconds` or when the signal fired. */
-export async function askDaemonVerifyV1(worktree:string,signal:AbortSignal,limitMilliseconds:number,pollMilliseconds=500):Promise<VerifyReportV1>{
- const nonce=randomUUID();
- await mkdir(join(worktree,".cache","f"),{recursive:true});
- const post=():Promise<void>=>writeFile(verifyRequestPath(worktree),JSON.stringify({version:1,nonce}));
- await post();
- let daemon=await daemonOfV1(worktree);
- const until=Date.now()+limitMilliseconds;
- while(Date.now()<until){
-  if(signal.aborted)throw Error("Replica verify cancelled");
-  const now=await daemonOfV1(worktree);
-  if(now!==undefined&&now!==daemon){daemon=now;await post();}
-  const value=await readFile(verifyReportPath(worktree),"utf8").then(text=>JSON.parse(text) as {nonce?:unknown;report?:VerifyReportV1;error?:string},()=>undefined);
-  if(value?.nonce===nonce){if(value.report!==undefined)return value.report;throw Error(value.error??"Replica verify failed");}
-  await new Promise(resolve=>setTimeout(resolve,pollMilliseconds));
- }
- await rm(verifyRequestPath(worktree),{force:true});
- throw Error("Replica verify timed out waiting for the daemon");
 }
 
 /** 🧯 Asks the running replica of this machine to repair its worktree on its next pass. */
@@ -1026,7 +880,7 @@ export async function requestRepairV1(worktree:string):Promise<void>{
 export async function takeOverRegistersV1(replica:ReplicaV1,signal?:AbortSignal):Promise<number>{
  const {manifest,queue,book,settings}=replica;
  let count=0,complete=true;
- const folded=await foldStoreV1(settings.storeRoot,heldFoldV1(replica),signal,event=>{if(event.event==="rejoin-required"||event.event==="clock-skew")complete=false;}),turn=yieldingV1();
+ const folded=await foldStoreV1(settings.storeRoot,signal,event=>{if(event.event==="rejoin-required"||event.event==="clock-skew")complete=false;}),turn=yieldingV1();
  for(const [path,entry] of folded.manifest.entries()){
   await turn();
   const known=manifest.get(path);
@@ -1183,13 +1037,13 @@ function noteClaimsV1(replica:ReplicaV1,direction:"applied"|"published",paths:re
 export function noteOnce(replica:ReplicaV1,key:string,event:Omit<ReplicaEventV1,"version">,incomingWorktree?:boolean,nativeCode?:TargetSharingCodeV1,operation?:TargetSharingOperationV1,target?:RenameEpermTargetV1):void{
  if(event.event==="refused"&&event.path!==undefined){replica.refusedPaths.record=noteRefusedPathV1(replica.refusedPaths.record,event.path,event.reason??"-",replica.settings.now());replica.refusedPaths.dirty=true;}
  const {announce,count}=replica.failures.note(key,event.reason==="disk-short"||event.reason==="publish-lag"?event.reason:event.message??event.reason??key,incomingWorktree,nativeCode,operation,target);
- if(replica.trust.failure(key)&&classifyFailureV1(key)==="wait")noteOnce(replica,`blocked-long:${key.slice("blocked:".length)}`,{event:"error",message:`The wait ${key} lasts past ${trustPolicyV1.waitBoundMilliseconds/1000} s and the manifest can no longer be trusted. / Das Warten ${key} dauert länger als ${trustPolicyV1.waitBoundMilliseconds/1000} s und dem Manifest kann nicht mehr vertraut werden.`});
+ replica.trust.failure(key);
  if(replica.noted.size>=noteCapacity)replica.noted.clear();
  replica.noted.add(key);
  if(announce)replica.say(count>1?{...event,count}:event);
 }
 
-export function resolved(replica:ReplicaV1,key:string):void{replica.noted.delete(key);replica.failures.clear(key);replica.trust.resolved(key);}
+export function resolved(replica:ReplicaV1,key:string):void{replica.noted.delete(key);replica.failures.clear(key);}
 
 /** 🧵️ After a crash the own journal can be ahead of the persisted state (events appended, state not yet written): the events after the persisted own cursor are replayed into the state with an unknown modification time, so that the next scan rehashes those files and publishes a delete for each one that left the disk meanwhile. */
 async function replayOwnTail(replica:ReplicaV1,store:<T>(step:string,work:()=>Promise<T>)=>Promise<T>,later:ReplicaCatchUpV1[]):Promise<void>{
@@ -1269,7 +1123,7 @@ export async function openReplicaV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1=
   signal?.throwIfAborted();
   let tables=tablesV1(),local:Local,corrupt:string|undefined;
   try{local=await loadLocal(paths,tables,"open");}
-  catch(error){if(!(error instanceof StateCorruptV1))throw error;if(["last-good","snapshot","store"].includes(process.env.SEMIO_FLEET_BOOT_SOURCE??""))throw new StateKeptV1(error.message);corrupt=error.message;tables=tablesV1();local=await loadLocal(paths,tables,"ignore");}
+  catch(error){if(!(error instanceof StateCorruptV1))throw error;corrupt=error.message;tables=tablesV1();local=await loadLocal(paths,tables,"ignore");}
   if(local.log.size!==local.log.good)await truncate(paths.wal,local.log.good);
   const compacted=corrupt===undefined?compactTablesV1(tables,options.bookCompaction):undefined;
   if(local.machine!==undefined&&local.machine.originId!==settings.originId)throw Error(`This worktree belongs to origin ${local.machine.originId}, not ${settings.originId}`);
@@ -1286,14 +1140,12 @@ export async function openReplicaV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1=
   const replica:ReplicaV1={settings,paths,book:tables.book,files:tables.files,queue:tables.queue,manifest:tables.manifest,cursors:local.cursors,folds:tables.folds,noted:new Set(),refusedPaths:{record:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,dirty:false},failures:createFailuresV1({now:settings.now}),trust:createTrustTrackerV1(settings.now),beat:()=>{},key,applying:0,changed:new Set(),held:new Map(),hot:new HotSetV1(),warm:new HotSetV1(5000),dirs:tables.dirs,latency:new LatencyV1(100,600_000,3_600_000,settings.now),startedMs:settings.now(),memo:local.memo,memoDirty:new Set(),say:event=>sink({version:1,...event}),release,clock,ignore:guarded(compileIgnoreV1(text)),ignoreHash:digest(text),dirty:false,persistedAt:settings.now(),homeWritten:false,generation:local.generation,logBytes:local.log.good,activity:0,viewDirt:{paths:new Set(),overflow:false},checkpointBytes:local.checkpointBytes,joined:local.machine!==undefined};
   replica.ignore=guarded(compileIgnoreV1(text),packLocalOf(replica));
   attachEditHealthV1(replica,options.editHealth);
-  attachModuleHoldV1(replica,options.moduleHold);
-  await loadKeptCorruptLinesV1(join(settings.worktree,".cache","f","quarantine"));
   if(corrupt!==undefined){
    replica.say({event:"state-rebuilt",reason:corrupt.includes("missing")?"missing":"corrupt",message:corrupt});
    await rebuildFromStore(replica,sink);
   }
   if(compacted!==undefined)replica.say({event:"compacted",stage:"book",count:compacted.before-compacted.after,total:compacted.before});
-  restoreHistory(replica);restoreRing(replica);
+  restoreHistory(replica);
   capable.set(replica,settings.symlinks??await linksWork(paths.tmp));
   caseless.set(replica,settings.caseInsensitive??await caseIgnored(paths.tmp));
   unicode.set(replica,await normalisationIgnored(paths.tmp));
@@ -1322,7 +1174,7 @@ export async function openReplicaV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1=
 async function rebuildFromStore(replica:ReplicaV1,sink:ReplicaSinkV1):Promise<"rebuilt"|"empty"|"failed">{
  try{
   if(!await storeReachableV1(replica.settings.storeRoot))return "failed";
-  const folded=await foldInto(replica.settings.storeRoot,replica.manifest,undefined,sink,replica.settings.now,heldFoldV1(replica));
+  const folded=await foldInto(replica.settings.storeRoot,replica.manifest,undefined,sink,replica.settings.now);
   for(const key of Object.keys(replica.cursors))delete replica.cursors[key];
   Object.assign(replica.cursors,folded.cursors);
   if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,replica.settings.now());}catch{}}
@@ -1419,7 +1271,7 @@ export async function persist(replica:ReplicaV1,force:boolean):Promise<void>{
  const keys=[...replica.changed];
  replica.dirty=false;replica.persistedAt=now;replica.changed.clear();
  try{
-  keepState(replica);keepHistory(replica,force);keepRing(replica,force);
+  keepState(replica);keepHistory(replica,force);
   if(roll)await checkpointReplicaV1(replica);
   else if(keys.length>0||replica.memoDirty.size>0){await appendLog(replica,keys);if(replica.logBytes>limit)await checkpointReplicaV1(replica);}
  }catch(error){
@@ -1709,15 +1561,6 @@ export const BULK_OBJECTS_PER_ROUND_V1=256;
 /** ⏱️ How long one publish round works before it hands the rest of its entries back as retry: no turn of the daemon is unbounded, the first one after a start included. */
 export const ROUND_BUDGET_MILLISECONDS_V1=20_000;
 
-/** ⏱️ How long one apply of the incoming queue works before it leaves the rest queued for the next follow: a backlog of hundreds of thousands of entries never holds the daemon's first turn, so local edits publish meanwhile. */
-export const APPLY_BUDGET_MILLISECONDS_V1=15_000;
-
-/** 🥇️ How many queued entries one apply looks at: worktree paths first, bulk `.git/objects/` last, so a backlog of hundreds of thousands costs one bounded slice per follow instead of a pass over all of it. */
-export const APPLY_TAKE_V1=4000;
-
-/** 🧭️ How often the daemon publishes the awaits it has open right now (`phase.json` of its origin), so a turn that does not end is named long before the stall watchdog fires. */
-export const PHASE_RECORD_MILLISECONDS_V1=15_000;
-
 /** 🔁️ How long a dead event source waits between two attempts to subscribe to the file events again (without restarting the daemon). */
 export const RESUBSCRIBE_MILLISECONDS_V1=60_000;
 
@@ -1903,47 +1746,18 @@ async function unpublishedPacks(replica:ReplicaV1):Promise<string[]>{
  return names.filter(name=>name.endsWith(".pack")).map(name=>`${packPrefix}${name}`).filter(path=>sharedV1(path,false,replica.ignore)&&replica.files.get(path)?.operation!=="put");
 }
 
-/** 🔏️ What a complete walk says about the manifest: each path the manifest holds and the tree lacks, and each file that differs, is judged by `driftVerdictV1` (live edits, git and cache churn and the missing member of a case pair are no drift); only real drift loses the trust, and the first paths of it are named in a `sweep-drift` error event; a walk without drift verifies the manifest. */
+/** 🔏️ What a complete walk says about the manifest: a path the manifest holds and the tree lacks, or a file that differs and has been older than the drift grace when the walk began, without the hot set knowing it, is drift (the faster tiers should have found it) and loses the trust; a walk without drift verifies the manifest from the time it began. */
 export function trustWalkV1(replica:ReplicaV1,startedMs:number,found:ReplicaFoundV1,missing:readonly string[]):void{
- const twin=manifestCaseTwinV1(replica),drifted:string[]=[];
- for(const path of missing)if(!replica.ignore.ignores(path,false)&&driftVerdictV1(path,null,replica.hot.has(path),twin(path))==="drift")drifted.push(path);
- for(let index=0;index<found.length;index++){
-  const name=replica.book.name(found.ids[index]!);
-  if(driftVerdictV1(name,startedMs-found.mtime[index]!,replica.hot.has(name),twin(name))==="drift")drifted.push(name);
- }
- if(drifted.length>0){noteDriftV1(replica,drifted);replica.trust.lost("sweep-drift");}else{drifts.delete(replica);replica.trust.verified("walk",startedMs);}
+ const limit=startedMs-trustPolicyV1.driftGraceMilliseconds;
+ let drift=missing.some(path=>!replica.hot.has(path));
+ for(let index=0;!drift&&index<found.length;index++)drift=found.mtime[index]!<=limit&&!replica.hot.has(replica.book.name(found.ids[index]!));
+ if(drift)replica.trust.lost("sweep-drift");else replica.trust.verified("walk",startedMs);
 }
 
-/** 🔏️ Whether a file the file sweep found different is drift: judged by `driftVerdictV1`, so it is not when the hot set knows it, it is younger than the drift grace, it lies outside the shared source or it has a case twin. */
+/** 🔏️ Whether a file the file sweep found different is drift: the hot set does not know it and it is older than the drift grace (or gone). */
 export function sweptDriftV1(replica:ReplicaV1,name:string,startedMs:number,found:StatResultV1):boolean{
- const drift=driftVerdictV1(name,isStatsV1(found)?startedMs-found.mtimeMs:null,replica.hot.has(name),manifestCaseTwinV1(replica)(name))==="drift";
- if(drift)noteDriftV1(replica,[name]);
- return drift;
-}
-
-/** 🔠️ Whether the manifest holds a second path that differs from `path` only by case (the guard's folded index of the live manifest paths is built when the first path asks). */
-function manifestCaseTwinV1(replica:ReplicaV1):(path:string)=>boolean{
- let count:Map<string,number>|undefined;
- return path=>{
-  if(count===undefined){count=new Map();for(const id of replica.files.ids()){if(replica.files.operationAt(id)==="delete")continue;const key=foldPathV1(replica.book.name(id));count.set(key,(count.get(key)??0)+1);}}
-  return (count.get(foldPathV1(path))??0)>1;
- };
-}
-
-const drifts=new WeakMap<ReplicaV1,Readonly<{sinceMs:number;paths:Set<string>}>>();
-
-/** 🧭️ The finding of the drift the sweeps judged real: the first paths (at most 8) kept since the first one, in both languages, until a sweep finds none; `undefined` while there is none. It makes the loss of trust named in the health record, not only in the short list of recent errors. */
-export function driftFindingsV1(replica:ReplicaV1):readonly HealthFindingV1[]{
- const seen=drifts.get(replica);
- if(seen===undefined||seen.paths.size===0)return [];
- const sample=[...seen.paths].slice(0,8),origin=replica.settings.originId;
- return [{version:1,kind:"sweep-drift",origin,reason:"drift",count:seen.paths.size,sinceMs:seen.sinceMs,sample,en:`${seen.paths.size} source paths differ between the manifest and the tree without a live edit: ${sample.join(", ")}. Publish, restore or retire them.`,de:`${seen.paths.size} Quellpfade weichen zwischen Manifest und Baum ab, ohne dass jemand daran arbeitet: ${sample.join(", ")}. Veröffentlichen, wiederherstellen oder ausmustern.`}];
-}
-
-/** 📣️ Names the first paths a sweep judged real drift, once per path, as a failure and an event, so the loss of trust is explainable from `replica-errors.json` and the health record. */
-function noteDriftV1(replica:ReplicaV1,paths:readonly string[]):void{
- {const seen=drifts.get(replica)??{sinceMs:replica.settings.now(),paths:new Set<string>()};drifts.set(replica,seen);for(const path of paths)if(seen.paths.size<64)seen.paths.add(path);}
- for(const path of paths.slice(0,4))if(!replica.noted.has(`sweep-drift:${path}`))noteOnce(replica,`sweep-drift:${path}`,{event:"error",path,reason:"sweep-drift",message:`sweep-drift ${path}`});
+ if(replica.hot.has(name))return false;
+ return !isStatsV1(found)||found.mtimeMs<=startedMs-trustPolicyV1.driftGraceMilliseconds;
 }
 
 const catchUpMillisecondsV1=1000;
@@ -2015,23 +1829,6 @@ async function catchUpV1(replica:ReplicaV1,signal?:AbortSignal):Promise<CatchUpV
 }
 
 /** 🧹️ Reconciles a stale leftover with the fleet: a file the fleet deleted that sits there again untouched since the delete and with exactly the bytes the path held before (a restored backup, an extracted archive, a replica that lost its state) is not an edit and never a put; its bytes go to `lost/<hlc of the delete>/<path>` and it leaves the tree, so a view that missed the delete converges instead of resurrecting the path for every machine. Other content, or a write after the delete, stays an ordinary put. True when the file was removed. */
-/** 🚧️ Whether a queued path keeps its local file out of the publish (twin of `Replica::publish_paths` in the Rust engine): a tracked file, a path whose queued head is a delete, and an untracked copy older than the queued head wait for the apply; any other untracked file is a concurrent edit that publishes on top. */
-function queuedHoldsV1(replica:ReplicaV1,entry:Readonly<{path:string;mtimeMs:number}>):boolean{
- if(replica.files.get(entry.path)!==undefined)return true;
- const head=replica.manifest.get(entry.path);
- if(head===undefined||head.operation==="delete")return true;
- return staleBaseVerdictV1(parseHlcV1(head.hlc).ms,entry.mtimeMs,replica.settings.now(),STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.horizonSeconds)==="stale";
-}
-
-/** 🚧️ Whether an untracked file of a queued path holds a content its queued head replaced (`ringVerdictV1` without a base): it waits for the apply instead of publishing the older content again. */
-function queuedUntrackedOlderV1(replica:ReplicaV1,path:string,sha256:string):boolean{
- const id=replica.book.find(path);
- if(id===undefined||!replica.queue.has(path)||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||sealed(path)||path.startsWith(".git/"))return false;
- const head=replica.manifest.shaAt(id);
- if(head===sha256)return false;
- return ringVerdictV1(replacedContents(replica,id,ringOf(replica,path,head).ring),shortSha(head)!,shortSha(sha256)!,null,true)==="hold";
-}
-
 async function staleLeftover(replica:ReplicaV1,entry:Readonly<{path:string;kind:string;mtimeMs:number}>):Promise<boolean>{
  const folded=replica.manifest.get(entry.path),held=replica.files.get(entry.path),current=folded?.operation==="delete"?folded:held?.operation==="delete"?held:undefined;
  if(current===undefined||entry.kind!=="file"||entry.mtimeMs>parseHlcV1(current.hlc).ms)return false;
@@ -2047,7 +1844,7 @@ async function staleLeftover(replica:ReplicaV1,entry:Readonly<{path:string;kind:
  return true;
 }
 
-const publishRounds=new WeakMap<ReplicaV1,number>(),revertBudgets=new WeakMap<ReplicaV1,Map<string,number>>();
+const publishRounds=new WeakMap<ReplicaV1,number>();
 
 /** 🔢️ How many publish rounds of this replica published or deleted something: part of the apply-stall token, so publishing work is never counted as a stall. */
 export const publishRoundsV1=(replica:ReplicaV1):number=>publishRounds.get(replica)??0;
@@ -2062,10 +1859,9 @@ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?
 async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false):Promise<PublishResultV1>{
  if(replica.settings.modeless&&(paths===undefined||paths.includes(".git/index")))await publishStage(replica,signal);
  const {worktree,concurrency,storeRoot,originId}=replica.settings;
- const kinds=await phased(replica,"publish:kinds",()=>fleetReadsKindV1(storeRoot,originId)),marks=kinds&&(reassertions.get(replica)?.size??0)>0&&await fleetReadsReassertV1(storeRoot,originId);
+ const kinds=await phased(replica,"publish:kinds",()=>fleetReadsKindV1(storeRoot,originId));
  await phased(replica,"publish:ignore",()=>refreshIgnore(replica));
  if(!await phased(replica,"publish:state",()=>stateReady(replica)))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:durableHint&&paths!==undefined?paths:[]};
- await phased(replica,"publish:modules",()=>moduleWarmV1(replica));
  const retireLarge=large?.retireAfter(paths);
  const stagePriority=paths===undefined||paths.includes(".git/index")?await publishPriorityStage(replica,signal):undefined,stageWork=stagePriority?.work;
  const combined=(result:PublishResultV1):PublishResultV1=>stageWork===undefined?result:{
@@ -2080,11 +1876,6 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
   for(const refusal of walk.refused)noteOnce(replica,`refused:${refusal.path}:${refusal.reason}`,{event:"refused",path:refusal.path,reason:refusal.reason});
   found=walk.changed;scanned=walk.scanned;candidates=[];
   for(const id of replica.files.ids())if(id<walk.universe&&!walk.seen.has(id)&&replica.files.operationAt(id)!=="delete"&&!replica.queue.hasId(id)&&!indexRealmV1(replica.book.name(id))&&!linkless(replica,id))candidates.push(replica.book.name(id));
-  if(candidates.length>CANDIDATES_PER_ROUND_V1){
-   const start=candidateOffsets.get(replica)??0,from=start%candidates.length;
-   candidateOffsets.set(replica,from+CANDIDATES_PER_ROUND_V1);
-   candidates=[...candidates.slice(from,from+CANDIDATES_PER_ROUND_V1),...candidates.slice(0,Math.max(0,from+CANDIDATES_PER_ROUND_V1-candidates.length))];
-  }
   replica.say({event:"scan",count:scanned,total:candidates.length});
   trustWalkV1(replica,walk.startedMs,found,candidates);
  }else{
@@ -2097,29 +1888,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
   found=new ReplicaFoundV1(replica.book);for(const entry of seen.entries)found.push(entry);scanned=found.length;candidates=[...new Set(seen.missing)].filter(path=>{const state=replica.files.get(path);return state!==undefined&&state.operation!=="delete"&&!replica.queue.has(path)&&!(state.operation==="link"&&capable.get(replica)===false);});
  }
  if(paths===undefined&&!await stormChecked(replica,found,signal))return combined({scanned,published:0,deleted:0,touched:0,bytes:0,retry:[]});
- const deletions:string[]=[],declared=await readDeleteIntentsV1(storeRoot,originId,replica.settings.now()).catch(()=>[]),intents=declared.filter(intent=>(intent.kind??"delete")==="delete"),reverts=declared.filter(intent=>intent.kind==="revert"),covered=(path:string):boolean=>intents.some(intent=>path===intent.prefix||path.startsWith(`${intent.prefix}/`)),reverting=(path:string):boolean=>{
-  if(reverts.length===0)return false;
-  const used=revertBudgets.get(replica)??new Map<string,number>();revertBudgets.set(replica,used);
-  return coverRevertsV1(reverts,originId,replica.settings.now(),[path],used).covered.length>0;
- };
- let fresh:Map<string,string>|undefined;
- if(intents.length>0)for(const id of replica.manifest.ids()){
-  const path=replica.book.name(id);
-  if(replica.manifest.operationAt(id)!=="put"||!replica.manifest.live(id)||!covered(path))continue;
-  const twin=caseTwinV1(path,fresh??=foldedIndexV1((function*(){for(const other of replica.manifest.ids())if(replica.manifest.operationAt(other)!=="delete"&&replica.manifest.live(other)&&!covered(replica.book.name(other)))yield replica.book.name(other);})()));
-  if(twin!==undefined){
-   if(await listedExact(worktree,path))try{await renameCaseV1(worktree,twin);}catch{continue;}
-   setFile(replica,path,{...plain(replica.manifest.get(path)!),mtimeMs:0});
-   replica.queue.parkId(id);
-   deletions.push(path);
-   continue;
-  }
-  if(replica.files.get(path)!==undefined||await listed(worktree,path)||!await caseVariantListed(worktree,path))continue;
-  const entry=replica.manifest.get(path)!;
-  setFile(replica,path,{...plain(entry),mtimeMs:0});
-  replica.queue.parkId(id);
-  candidates.push(path);
- }
+ const deletions:string[]=[];
  await pool(candidates,concurrency,async path=>{
   if(!sharedV1(path,false,replica.ignore)){forget(replica,path);return;}
   try{
@@ -2139,8 +1908,6 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
  }
  let touched=0,published=0,bytes=0,deleted=0,cursor=0,rounds=0;
  const retry:string[]=[...deferredPaths],noted:string[]=[];
- for(let index=deletions.length-1;index>=0;index--)if(await moduleDeleteHeldV1(replica,deletions[index]!)){retry.push(deletions[index]!);deletions.splice(index,1);}
- const deleting=new Set(deletions);
  let fenced:Promise<CatchUpV1>|undefined;
  const fence=():Promise<CatchUpV1>=>fenced??=catchUpV1(replica,signal),guarded=(path:string,_current:StateEntry|undefined):boolean=>!path.startsWith(".git/");
  const order=Array.from({length:found.length},(_,index)=>index).sort((left,right)=>publishClassV1(replica.book.name(found.ids[left]!))-publishClassV1(replica.book.name(found.ids[right]!))||left-right);
@@ -2152,17 +1919,12 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
   const slice:Job[]=[];
   while(cursor<order.length&&slice.length<chunkSize){
    const entry=found.at(order[cursor++]!);
-   if(replica.queue.has(entry.path)&&queuedHoldsV1(replica,entry)){retry.push(entry.path);continue;}
-   if(replica.files.get(entry.path)===undefined&&replica.manifest.get(entry.path)?.operation!=="put"){
-    const twin=caseTwinV1(entry.path,liveFoldedV1(replica));
-    if(twin!==undefined&&!deleting.has(twin)){const finding=caseCollisionFindingV1(entry.path,twin);noteOnce(replica,`blocked:${entry.path}:case-collision`,{event:"blocked",path:entry.path,reason:"case-collision",message:`${finding.en} / ${finding.de}`});continue;}
-   }
+   if(replica.queue.has(entry.path))continue;
    if(publishClassV1(entry.path)===1&&++bulkTaken>BULK_OBJECTS_PER_ROUND_V1){retry.push(entry.path);continue;}
    const current=replica.files.get(entry.path);
    if(entry.kind==="link"){if(current?.operation==="link"&&current.target===entry.target)continue;}
    else if(current?.operation==="put"&&current.bytes===entry.bytes&&current.mtimeMs===entry.mtimeMs&&!racy(current)&&(replica.settings.modeless||current.executable===entry.executable))continue;
    if(heldBack(replica,entry)){retry.push(entry.path);continue;}
-   if(await moduleHeldV1(replica,entry)){retry.push(entry.path);continue;}
    slice.push({entry,current});
   }
   if(slice.length>0&&slice.some(job=>guarded(job.entry.path,job.current))){
@@ -2171,7 +1933,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
     const {entry,current}=slice[index]!;
     if(!guarded(entry.path,current))continue;
     if(!caught.level&&(caught.touched.has(entry.path)||current?.operation!=="put")){retry.push(entry.path);slice.splice(index,1);noteOnce(replica,`blocked:${entry.path}:store-ahead`,{event:"blocked",path:entry.path,reason:"store-ahead"});}
-    else if(replica.queue.has(entry.path)&&queuedHoldsV1(replica,entry)){retry.push(entry.path);slice.splice(index,1);}
+    else if(replica.queue.has(entry.path))slice.splice(index,1);
     else if(await staleLeftover(replica,entry))slice.splice(index,1);
    }
   }
@@ -2181,30 +1943,12 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
   activityV1("hash");
   await pool(slice,concurrency,async (job,index)=>{prepared[index]=await(large===undefined?prepare(replica,job,signal):large.prepare(job,signal));},signal);
   activityV1("publish");
-  const events:FleetEventV1[]=[],updates:[string,StateEntry,boolean][]=[],chmods:string[]=[],echoActs:[string,"hold"|"restore",string][]=[],staleActs:[string,string,string][]=[];
+  const events:FleetEventV1[]=[],updates:[string,StateEntry,boolean][]=[],chmods:string[]=[];
   const packsHere=new Set(slice.filter((job,index)=>prepared[index]!==undefined&&!prepared[index]!.touch&&job.entry.path.startsWith(packPrefix)&&job.entry.path.endsWith(".pack")).map(job=>job.entry.path)),openPacks=slice.some(job=>job.entry.path===midxPath)?(await unpublishedPacks(replica)).filter(path=>!packsHere.has(path)):[];
   prepared.forEach((item,index)=>{
    const job=slice[index]!,{entry,current}=job;
    if(item===undefined){retry.push(entry.path);return;}
    if(item.touch){updates.push([entry.path,{...plain(current!),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;return;}
-   const revert=entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&reverting(entry.path);
-   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined){
-    if(current===undefined&&queuedUntrackedOlderV1(replica,entry.path,item.sha256)){retry.push(entry.path);return;}
-    const echo=echoVerdictOf(replica,entry.path,item.sha256,seenMs);
-    if(echo!=="publish"){retry.push(entry.path);echoActs.push([entry.path,echo,item.sha256]);return;}
-   }
-   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&jumpPublishVerdictV1(jumps.get(replica)??null,entry.mtimeMs)==="leftover"){
-    updates.push([entry.path,{...plain(current),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
-    staleActs.push([entry.path,item.sha256,current.hlc]);return;
-   }
-   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&(echoRecords.get(replica)?.get(entry.path)?.appliedSha256===item.sha256||staleBaseVerdictV1(parseHlcV1(current.hlc).ms,entry.mtimeMs,seenMs,STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.horizonSeconds)==="stale")){
-    updates.push([entry.path,{...plain(current),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
-    staleActs.push([entry.path,item.sha256,current.hlc]);return;
-   }
-   if(entry.kind!=="link"&&item.sha256!==undefined&&looseObjectIdV1(entry.path)!==undefined){
-    const held=replica.manifest.get(entry.path);
-    if(held?.operation==="put"&&held.sha256===item.sha256&&held.bytes===item.bytes){updates.push([entry.path,{hlc:held.hlc,operation:"put",sha256:item.sha256,bytes:item.bytes!,executable:item.executable!,mtimeMs:entry.mtimeMs,seenMs},false]);touched++;return;}
-   }
    const companion=packCompanion.exec(entry.path),owner=companion===null?undefined:`${packPrefix}${companion[1]}.pack`;
    if(owner!==undefined&&!packsHere.has(owner)&&replica.files.get(owner)?.operation!=="put"||entry.path===midxPath&&openPacks.length>0){retry.push(entry.path);noteOnce(replica,`blocked:${entry.path}:pack-unpublished`,{event:"blocked",path:entry.path,reason:"pack-unpublished"});return;}
    const hlc=mint(replica),base=current?.operation==="put"?current.sha256!:null;
@@ -2215,16 +1959,11 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
     updates.push([entry.path,{hlc,operation:"link",target:entry.target!,mtimeMs:entry.mtimeMs},true]);
    }else{
     if(!replica.settings.modeless&&item.executable===true&&!entry.executable)chmods.push(entry.path);
-    if(current?.operation==="put"&&current.sha256!==item.sha256&&!sealed(entry.path)&&!entry.path.startsWith(".git/")){ringOf(replica,entry.path,current.sha256!);ringOf(replica,entry.path,item.sha256!);}
-    events.push({version:1,hlc,operation:"put",path:entry.path,sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,...(kinds?{kind:"file" as const}:{}),...(marks&&reassertions.get(replica)?.delete(entry.path)===true?{reassert:true as const}:{}),base});
+    events.push({version:1,hlc,operation:"put",path:entry.path,sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,...(kinds?{kind:"file" as const}:{}),base});
     updates.push([entry.path,{hlc,operation:"put",sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,mtimeMs:entry.mtimeMs,seenMs},true]);
     bytes+=item.bytes!;
    }
   });
-  for(const [path,verdict,sha] of echoActs)await echoActOn(replica,path,verdict,sha);
-  echoActs.length=0;
-  for(const [path,sha,base] of staleActs)await staleBaseActOn(replica,path,sha,base);
-  staleActs.length=0;
   if(events.length>0){
    try{
     await phased(replica,"publish:home",()=>ensureHome(replica));
@@ -2421,12 +2160,11 @@ async function settleClashes(replica:ReplicaV1,items:Int32Array<ArrayBuffer>):Pr
   rivals.set(id,list);
   return list;
  };
- const ranked=(id:number)=>({path:book.name(id),hlc:manifest.hlcAt(id)});
  const winnerOf=(id:number):number|undefined=>{
   if(beaten.has(id))return beaten.get(id);
-  const mine=ranked(id);
+  const hlc=manifest.hlcAt(id);
   let winner:number|undefined;
-  for(const other of rivalsOf(id))if(outranksV1(ranked(other),mine)&&winnerOf(other)===undefined){winner=other;break;}
+  for(const other of rivalsOf(id))if(manifest.hlcAt(other)>hlc&&winnerOf(other)===undefined){winner=other;break;}
   beaten.set(id,winner);
   return winner;
  };
@@ -2438,7 +2176,7 @@ async function settleClashes(replica:ReplicaV1,items:Int32Array<ArrayBuffer>):Pr
   const winner=winnerOf(id);
   if(winner!==undefined){await retire(replica,id,winner);continue;}
   remaining.push(id);
-  for(const other of rivalsOf(id))if(holds(replica,other)&&!retired.has(other)&&outranksV1(ranked(id),ranked(other)))await retire(replica,other,id);
+  for(const other of rivalsOf(id))if(holds(replica,other)&&!retired.has(other)&&manifest.hlcAt(other)<manifest.hlcAt(id))await retire(replica,other,id);
  }
  for(const id of former){
   await turn();
@@ -2500,7 +2238,7 @@ async function healGitPathV1(replica:ReplicaV1,id:number,path:string,signal?:Abo
  const target=absolute(settings.worktree,path),info=await metadata(()=>lstat(target).catch(()=>undefined));
  signal?.throwIfAborted();
  const entry=manifest.entryAt(id);
- let bad=info===undefined&&!await absorbLooseV1(replica,path,signal);
+ let bad=info===undefined;
  if(info!==undefined&&info.isFile()){
   if(path.startsWith(packPrefix))bad=info.size!==entry.bytes;
   else if(!path.startsWith(objectsPrefix)&&info.size<=smallSharedBytes&&files.live(id)&&entry.sha256!==undefined){
@@ -2564,26 +2302,13 @@ async function applyStage(replica:ReplicaV1,signal:AbortSignal|undefined,hydrate
 }
 
 /** 🧬️ Applies the queue in this order: the files of the daemon's own module first (a backlog of ten thousand entries must never hold back the code that repairs the backlog), then the Git stage inputs, then the rest of the worktree. */
-/** 🔀️ The Git stage apply that runs behind the turn that started it: on a repository of hundreds of thousands of files it takes minutes, and no local edit may wait for it. */
-const candidateOffsets=new WeakMap<ReplicaV1,number>();
-
-/** 🔁️ How many vanished-file candidates one publish round checks with `lstat` (a rotating window): a walk that did not see hundreds of thousands of known files does not hold the round for all of them. */
-export const CANDIDATES_PER_ROUND_V1=2000;
-
-const stageApplies=new WeakMap<ReplicaV1,Promise<void>>(),stageDetached=new WeakSet<ReplicaV1>();
-
 async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,stage?:string):Promise<Applied>{
  const waiting=packWaits.get(replica),paused=waiting!==undefined&&replica.settings.now()<waiting.until&&replica.queue.size===waiting.size;
  let items=replica.queue.snapshot().filter(id=>!indexRealmV1(replica.book.name(id))&&!(paused&&replica.manifest.operationAt(id)==="delete"&&replica.book.name(id).startsWith(objectsPrefix)));
  if(paused&&items.length===0){await applyStage(replica,signal);return {applied:0,dropped:0,kept:[]};}
- if(stage===undefined&&items.length>APPLY_TAKE_V1){
-  const bulk:number[]=[],hot:number[]=[];
-  for(const id of items)(publishClassV1(replica.book.name(id))===1?bulk:hot).push(id);
-  items=[...hot,...bulk].slice(0,APPLY_TAKE_V1);
- }
  verifiedDirectories(replica).clear();
  const kept:string[]=[],appliedPaths:string[]=[];
- try{items=await phased(replica,"apply:clashes",()=>settleClashes(replica,items));}
+ try{items=await settleClashes(replica,items);}
  catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:clash:${messageOf(error)}`,{event:"error",stage:"clash",message:messageOf(error)});}
  const stageInputs={removals:[] as number[],creations:[] as number[]},worktree={removals:[] as number[],creations:[] as number[]},later:number[]=[],otherObjects:number[]=[];
  const worktreeRetries:{id:number;due:number;deleted:boolean}[]=[];
@@ -2610,9 +2335,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
  for(const {id,deleted} of worktreeRetries)(deleted?worktree.removals:worktree.creations).push(id);
  let applied=0,dropped=0,done=0;
  const turnStarted=performance.now(),hold=inboundHolds.get(replica);
- let begun=0;
  const attempt=(incomingWorktree:boolean)=>async(id:number):Promise<void>=>{
-  if(stage===undefined&&begun++>0&&performance.now()-turnStarted>replica.settings.applyMilliseconds)return;
   if(incomingWorktree&&hold!==undefined&&inboundYieldsV1(performance.now()-turnStarted,hold.sliceMilliseconds,hold.pending()))return;
   const path=replica.book.name(id),entry=replica.manifest.entryAt(id),cool=cooling.get(replica)??new Map<string,QueueCooldown>(),prior=cool.get(path),wait=prior?.hlc===entry.hlc&&prior.operation===entry.operation?prior:undefined;
   cooling.set(replica,cool);
@@ -2647,18 +2370,13 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
  };
  const codePrefix=`${bootModuleRelativeV1}/`,codeIds=(ids:number[]):number[]=>{const code:number[]=[];let kept=0;for(const id of ids){if(replica.book.name(id).startsWith(codePrefix))code.push(id);else ids[kept++]=id;}ids.length=kept;return code;};
  const codeRemovals=codeIds(worktree.removals),codeCreations=codeIds(worktree.creations);
- await phased(replica,"apply:code",async()=>{await pool(codeRemovals,replica.settings.concurrency,worktreeWork,signal);await pool(codeCreations,replica.settings.concurrency,worktreeWork,signal);});
- await phased(replica,"apply:stage-inputs",async()=>{await pool(stageInputs.removals,replica.settings.concurrency,work,signal);await pool(stageInputs.creations,replica.settings.concurrency,work,signal);});
- const stageApply=async():Promise<void>=>{
-  await phased(replica,"apply:stage",()=>applyStage(replica,signal,otherObjects.length===0?undefined:hydrateOtherObjects));
-  await phased(replica,"apply:objects",()=>hydrateOtherObjects());
- };
- if(stage!==undefined||!stageDetached.has(replica))await stageApply();
- else if(!stageApplies.has(replica)){
-  const running=stageApply().catch(error=>{if(!signal?.aborted)noteOnce(replica,`error:stage-apply:${messageOf(error)}`,{event:"error",stage:"git",message:messageOf(error)});}).finally(()=>{stageApplies.delete(replica);replica.activity++;});
-  stageApplies.set(replica,running);
- }
- await phased(replica,"apply:removals",()=>pool(worktree.removals,replica.settings.concurrency,worktreeWork,signal));
+ await pool(codeRemovals,replica.settings.concurrency,worktreeWork,signal);
+ await pool(codeCreations,replica.settings.concurrency,worktreeWork,signal);
+ await pool(stageInputs.removals,replica.settings.concurrency,work,signal);
+ await pool(stageInputs.creations,replica.settings.concurrency,work,signal);
+ await applyStage(replica,signal,otherObjects.length===0?undefined:hydrateOtherObjects);
+ await hydrateOtherObjects();
+ await pool(worktree.removals,replica.settings.concurrency,worktreeWork,signal);
  const diskGuard=applyGuards.get(replica)??createApplyGuardV1({directory:replica.settings.worktree,now:replica.settings.now,...replica.settings.space===undefined?{}:{read:replica.settings.space}});
  applyGuards.set(replica,diskGuard);
  const guardedWork=async(id:number):Promise<void>=>{
@@ -2667,7 +2385,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
   resolved(replica,"blocked:disk-short");
   await worktreeWork(id);
  };
- if(worktree.creations.length===0||!(await phased(replica,"apply:disk",()=>diskGuard.check())).short)await phased(replica,"apply:creations",()=>pool(worktree.creations,replica.settings.concurrency,guardedWork,signal));
+ if(worktree.creations.length===0||!(await diskGuard.check()).short)await pool(worktree.creations,replica.settings.concurrency,guardedWork,signal);
  else noteOnce(replica,"blocked:disk-short",{event:"blocked",reason:"disk-short",message:(await diskGuard.check()).message,count:worktree.creations.length});
  if(later.length>0){
   if(packsComplete(replica)){packWaits.delete(replica);await pool(later,replica.settings.concurrency,work,signal);}
@@ -2682,204 +2400,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
  return {applied,dropped,kept};
 }
 
-/** 🪞️ What the last apply of each path replaced and applied (the echo-revert hold reads it), the paths whose publish is held and the paths whose applied content is written back over the disk.
- * @see ../🎣️tiers/🧬️schema/🔣️.json */
-export const echoRecords=new WeakMap<ReplicaV1,Map<string,EchoRecordV1>>(),echoHeld=new WeakMap<ReplicaV1,Map<string,string>>(),echoRestores=new WeakMap<ReplicaV1,Set<string>>();
-
 export const histories=new WeakMap<ReplicaV1,Map<number,ContentEventV1[]>>(),stales=new WeakMap<ReplicaV1,Map<number,string>>(),savedHistory=new WeakMap<ReplicaV1,{dirty:boolean;at:number}>(),historyDepth=6,historyPaths=20_000,historySaved=1000,historySaveMilliseconds=30_000,historyMemo="stale.history";
-
-type PathRingV1={head:string|null;ring:string[];vouched:string[]};
-export const rings=new WeakMap<ReplicaV1,Map<string,PathRingV1>>(),savedRing=new WeakMap<ReplicaV1,{dirty:boolean;at:number}>(),jumps=new WeakMap<ReplicaV1,number|null>(),ringMemo="recent.hashes";
-
-/** 🗃️ The recent-hash ring of one path: the contents its head replaced, oldest first, bounded by the schema policy (newest `paths` paths in memory, `depth` contents each) and kept in the replica state. A path whose head moved since the last look (an apply, an own publish) pushes the content it replaced.
- * @see ../🎣️tiers/🧬️schema/🔣️.json `RecentHashRingPolicy` */
-function ringOf(replica:ReplicaV1,path:string,head:string|null):PathRingV1{
- let table=rings.get(replica);
- if(table===undefined){table=new Map();rings.set(replica,table);}
- const found=table.get(path)??{head:null,ring:[],vouched:[]};
- if(head!==null&&found.head!==null&&found.head!==head){found.ring=ringPushV1(found.ring,found.head,RECENT_HASH_RING_POLICY_V1.depth);markRing(replica);}
- if(head!==null&&found.head!==head){found.head=head;found.vouched=[];markRing(replica);}
- table.delete(path);table.set(path,found);
- if(table.size>RECENT_HASH_RING_POLICY_V1.paths)table.delete(table.keys().next().value!);
- return found;
-}
-function markRing(replica:ReplicaV1):void{
- const saved=savedRing.get(replica);
- savedRing.set(replica,{dirty:true,at:saved?.at??0});
-}
-
-/** 🗃️ The contents the head of a path replaced, oldest first, as short hashes: the ring (learned only when an incoming event looked at the path) followed by every content the history of the path saw before the head, own publishes and applies included, so a head that moved several times between two looks still has every content it left behind in the evidence. */
-function replacedContents(replica:ReplicaV1,id:number,ring:readonly string[]):string[]{
- const seen=ring.map(item=>shortSha(item)!),headAt=replica.manifest.hlcAt(id),head=shortSha(replica.manifest.shaAt(id));
- for(const item of histories.get(replica)?.get(id)??[])if(item.hlc<headAt&&item.sha256!==null&&!item.sha256.startsWith("link ")&&item.sha256!==head&&seen.at(-1)!==item.sha256)seen.push(item.sha256);
- return seen;
-}
-
-/** 🧬️ Whether `sha256` is a content the head of `path` replaced (ring and history, `replacedContents`): an untracked local file of such a content is an old copy of the head's ancestry, not an edit, so an apply overwrites it (twin of `is_base` in the Rust `put`). */
-export function replacedByHeadV1(replica:ReplicaV1,path:string,sha256:string):boolean{
- const id=replica.book.find(path);
- if(id===undefined||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||sealed(path)||path.startsWith(".git/"))return false;
- return replacedContents(replica,id,ringOf(replica,path,replica.manifest.shaAt(id)).ring).includes(shortSha(sha256)!);
-}
-
-/** 👁️ Whether `origin` saw the head of the path (twin of `vouched` in the Rust engine): it authored the head, or an earlier put of its own is the head or was written on it. A put of an older content on the head itself is a deliberate revert only then; a blind re-put on a head the origin never held is a stale tree. */
-function sawHeadV1(replica:ReplicaV1,id:number,origin:string,hlc:string,head:string):boolean{
- const by=(stamp:string):string=>stamp.split("-").slice(2).join("-"),short=shortSha(head);
-const vouched=(rings.get(replica)?.get(replica.book.name(id))?.vouched??[]).includes(origin);
- if(vouched||by(replica.manifest.hlcAt(id))===origin)return true;
- return (histories.get(replica)?.get(id)??[]).some(item=>by(item.hlc)===origin&&item.hlc<hlc&&(shortSha(item.sha256)===short||shortSha(item.base)===short));
-}
-
-/** 🗃️ Holds the incoming puts that republish an older content of their path on an older base (`ringVerdictV1`): they are not applied, their audit row (origin, hlc, path, content, base, head) is appended to `.cache/f/held-stale.jsonl` and a `stale-put-held` finding names the path. Nothing is dropped: the content stays in the store. */
-function holdStalePuts(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):FleetEventV1[]{
- const kept:FleetEventV1[]=[];
- for(const event of events){
-  const id=event.operation==="put"&&event.sha256!==undefined&&!sealed(event.path)&&!event.path.startsWith(".git/")?replica.book.find(event.path):undefined;
-  if(id===undefined||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||replica.manifest.hlcAt(id)>=event.hlc){kept.push(event);continue;}
-  const head=replica.manifest.shaAt(id),state=ringOf(replica,event.path,head),seen=replacedContents(replica,id,state.ring);
-  if(ringVerdictV1(seen,shortSha(head)!,shortSha(event.sha256)!,shortSha(event.base),sawHeadV1(replica,id,origin,event.hlc,head),event.reassert===true)!=="hold"){kept.push(event);continue;}
-  try{
-   mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});
-   appendFileSync(join(replica.settings.worktree,".cache","f","held-stale.jsonl"),`${JSON.stringify({version:1,wallMs:replica.settings.now(),origin,hlc:event.hlc,path:event.path,sha256:event.sha256,base:event.base??null,head})}\n`);
-  }catch{}
-  noteOnce(replica,`stale-put-held:${event.path}:${event.hlc}`,{event:"stale-put-held",path:event.path,origin,hlc:event.hlc,reason:"stale-put-held",loser:event.sha256,message:`held=${shortSha(event.sha256)} base=${shortSha(event.base)} head=${shortSha(head)}`});
-  reassertHead(replica,origin,event,head);
- }
- return kept;
-}
-
-const reasserted=new WeakMap<ReplicaV1,Set<string>>(),reassertions=new WeakMap<ReplicaV1,Set<string>>(),priors=new WeakMap<ReplicaV1,Map<number,Readonly<{prior:StateEntry;held:string}>>>();
-
-/** 🧲️ Makes the fleet converge on the head after a stale put was held: the holder whose tree is in sync with the head takes the content of the held put as its known state, under the hlc of the head and with an unknown stamp (so the head is not queued and the file reads as an edit on top of the held put) and merges the clock with the held hlc, so its next publish writes the head again with a newer hlc on top of the held put and every origin, the stale publisher included, folds back to it. Once per held put and path on a machine; a put of another origin that wins the path before the republish went out gives the known state back (`ingest`), so it applies as on any synced tree; the republished head never holds (its content is the head), and once it is folded the held put is older than the head and no other holder meets it, so two holders cannot ping-pong. Twin of `reassert_head` in the Rust engine. */
-function reassertHead(replica:ReplicaV1,origin:string,event:FleetEventV1,head:string):void{
- const key=`${event.path}\0${event.hlc}`;
- let done=reasserted.get(replica);
- if(done===undefined){done=new Set();reasserted.set(replica,done);}
- if(done.has(key)||!fleetReadsReassertCachedV1(replica.settings.storeRoot,replica.settings.originId))return;
- const known=replica.files.get(event.path);
- if(known?.operation!=="put"||known.sha256!==head||replica.queue.has(event.path))return;
- done.add(key);
- const at=replica.book.find(event.path)!;
- let before=priors.get(replica);
- if(before===undefined){before=new Map();priors.set(replica,before);}
- before.set(at,{prior:{...known},held:event.sha256!});
- try{replica.clock=mergeClockV1(replica.clock,event.hlc,replica.settings.now());}catch{return;}
- setFile(replica,event.path,{hlc:replica.manifest.hlcAt(replica.book.find(event.path)!),operation:"put",sha256:event.sha256!,bytes:event.bytes!,executable:event.executable!,mtimeMs:0});
- replica.hot.noteMany([event.path],2,replica.settings.now());
- let marked=reassertions.get(replica);
- if(marked===undefined){marked=new Set();reassertions.set(replica,marked);}
- marked.add(event.path);
- replica.say({event:"stale-republish",path:event.path,hlc:event.hlc,origin,winner:head,loser:event.sha256,reason:"stale-put-held"});
-}
-
-function auditHeld(replica:ReplicaV1,row:Readonly<Record<string,unknown>>):void{
- try{
-  mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});
-  appendFileSync(join(replica.settings.worktree,".cache","f","held-stale.jsonl"),`${JSON.stringify({version:1,wallMs:replica.settings.now(),...row})}\n`);
- }catch{}
-}
-
-/** 🔓️ Splits the events of an origin the publish gate holds into what stays held and what is released (`heldReleaseVerdictV1`): a put that is not a stale tree (unique content, content first seen after the head, an unknown or absent base) is released and applied like any other put, the stale puts and every delete, link and Git object stay held and are audited in `.cache/f/held-stale.jsonl` (reason `publish-held`); the genuine work of a level-0 worker is not lost. */
-/** 🔓️ The held-origin rule of a fold of the whole store (a rebuild of a corrupt or missing state, a join): see `HeldFoldV1`. */
-export function heldFoldV1(replica:ReplicaV1):HeldFoldV1{
- return {isHeld:async origin=>origin!==replica.settings.originId&&!(await publishGateOf(replica,origin)).verdict.admit,release:(origin,events)=>partitionHeldV1(replica,origin,events).release};
-}
-
-function partitionHeldV1(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):Readonly<{release:FleetEventV1[];held:number}>{
- const release:FleetEventV1[]=[];
- let held=0;
- for(const event of events){
-  const plain=event.operation==="put"&&event.sha256!==undefined&&!sealed(event.path)&&!event.path.startsWith(".git/");
-  const id=plain?replica.book.find(event.path):undefined,head=id!==undefined&&replica.manifest.live(id)&&replica.manifest.operationAt(id)==="put"?replica.manifest.shaAt(id):null;
-  const ring=plain&&head!==null?ringOf(replica,event.path,head).ring:[];
-  if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null)==="release"){release.push(event);continue;}
-  held++;
-  if(!event.path.startsWith(".git/"))auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head,reason:"publish-held"});
- }
- return {release,held};
-}
-
-/** 🔓️ Applies the puts a release sweep queued in `.cache/f/release-queue.jsonl` (one `{origin,event}` row per line, written by the quarantine tool for events the publish gate had held): they enter like any other event of that origin (conflict-aware, the older-copy and ring rules still apply) and every row is audited as `released`. */
-const absentAt=new WeakMap<ReplicaV1,number>(),absentOffset=new WeakMap<ReplicaV1,number>();
-
-/** 🕳️ Looks after the live manifest puts the tree lacks and the local state never held (`absentHeadVerdictV1`): those of a held origin are counted (neutral, the publish-held finding names them), those with their blob are queued through the normal apply path, those without a blob raise a bilingual `manifest-absent` finding; a delete is never published for them. At most `limit` paths per call (a rotating window), at most once a minute. */
-export async function reconcileAbsentV1(replica:ReplicaV1,limit:number=256,everyMilliseconds:number=60_000):Promise<Readonly<{held:number;materialised:number;missing:number}>>{
- const now=replica.settings.now(),report={held:0,materialised:0,missing:0};
- if(now-(absentAt.get(replica)??-Infinity)<everyMilliseconds)return report;
- absentAt.set(replica,now);
- const ids:number[]=[];
- for(const id of replica.manifest.ids()){
-  if(replica.manifest.operationAt(id)!=="put"||!replica.manifest.live(id)||replica.queue.hasId(id))continue;
-  const path=replica.book.name(id);
-  if(replica.files.get(path)===undefined&&sourcePathV1(path)&&!indexRealmV1(path))ids.push(id);
- }
- if(ids.length===0)return report;
- const from=(absentOffset.get(replica)??0)%ids.length,window=ids.length<=limit?ids:[...ids.slice(from,from+limit),...ids.slice(0,Math.max(0,from+limit-ids.length))];
- absentOffset.set(replica,from+limit);
- for(const id of window){
-  const path=replica.book.name(id),entry=replica.manifest.get(path);
-  if(entry===undefined||await lstat(absolute(replica.settings.worktree,path)).then(()=>true,()=>false))continue;
-  const origin=entry.hlc.split("-").slice(2).join("-");
-  if(origin===replica.settings.originId)continue;
-  const admitted=(await publishGateOf(replica,origin)).verdict.admit,blobPresent=entry.sha256!==undefined&&await stat(blobPathV1(replica.settings.storeRoot,entry.sha256)).then(()=>true,()=>false),verdict=absentHeadVerdictV1(entry.operation,admitted,blobPresent);
-  if(verdict==="held")report.held++;
-  else if(verdict==="materialise"){enqueueId(replica,id);report.materialised++;}
-  else if(verdict==="finding"){report.missing++;noteOnce(replica,`manifest-absent:${path}`,{event:"error",origin,path,message:`The manifest holds ${path} (${origin}) but the tree lacks it and its blob ${entry.sha256?.slice(0,12)} is not in the store. / Das Manifest enthält ${path} (${origin}), der Baum nicht, und der Blob ${entry.sha256?.slice(0,12)} liegt nicht im Store.`});}
- }
- return report;
-}
-
-async function drainReleases(replica:ReplicaV1):Promise<void>{
- const file=join(replica.settings.worktree,".cache","f","release-queue.jsonl"),taking=`${file}.${process.pid}.taking`;
- try{renameSync(file,taking);}catch{return;}
- const byOrigin=new Map<string,FleetEventV1[]>();
- for(const line of readFileSync(taking,"utf8").split("\n")){
-  if(line==="")continue;
-  try{
-   const row=JSON.parse(line) as {origin?:unknown;event?:unknown};
-   if(typeof row.origin!=="string"||!isEventV1(row.event)||(row.event as FleetEventV1).operation!=="put")continue;
-   const list=byOrigin.get(row.origin)??[];list.push(row.event as FleetEventV1);byOrigin.set(row.origin,list);
-  }catch{}
- }
- for(const [origin,events] of byOrigin){
-  ingest(replica,origin,await quarantineIncomingV1(replica,origin,events));
-  for(const event of events)auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,reason:"released"});
- }
- rmSync(taking,{force:true});
-}
-
-/** 🪢 Writes the recent-hash ring into the local state memo, at most every `saveSeconds` unless `force`: the newest `saved` paths. */
-function keepRing(replica:ReplicaV1,force:boolean):void{
- const saved=savedRing.get(replica),table=rings.get(replica);
- if(saved===undefined||!saved.dirty||table===undefined)return;
- const now=replica.settings.now();
- if(!force&&now-saved.at<RECENT_HASH_RING_POLICY_V1.saveSeconds*1000)return;
- const rows:[string,string|null,string[],string[]][]=[];
- for(const [path,state] of [...table].slice(-RECENT_HASH_RING_POLICY_V1.saved))rows.push([path,state.head,state.ring,state.vouched]);
- replica.memo.set(ringMemo,encoder.encode(JSON.stringify({version:1,paths:rows})));replica.memoDirty.add(ringMemo);
- if(force)replica.dirty=true;
- savedRing.set(replica,{dirty:false,at:now});
-}
-
-function restoreRing(replica:ReplicaV1):void{
- const raw=replica.memo.get(ringMemo);
- if(raw!==undefined)try{
-  const value=JSON.parse(Buffer.from(raw).toString("utf8")) as {version:number;paths:[string,string|null,string[],string[]?][]};
-  if(value.version===1&&Array.isArray(value.paths)){
-   const table=new Map<string,PathRingV1>();
-   for(const [path,head,ring,vouched] of value.paths)if(typeof path==="string"&&path.isWellFormed()&&(head===null||typeof head==="string")&&Array.isArray(ring)&&ring.every(item=>typeof item==="string"))table.set(path,{head,ring:ring.slice(-RECENT_HASH_RING_POLICY_V1.depth),vouched:Array.isArray(vouched)?vouched.filter(item=>typeof item==="string"):[]});
-   rings.set(replica,table);savedRing.set(replica,{dirty:false,at:replica.settings.now()});
-  }
- }catch{}
- const jump=replica.memo.get(JUMP_POLICY_V1.memo);
- if(jump!==undefined){const at=Number(Buffer.from(jump).toString("utf8"));jumps.set(replica,Number.isSafeInteger(at)?at:null);}
-}
-
-/** 🧳️ Remembers that the replica adopted a snapshot now: files written before it are leftovers of the old tree and are never published (`jumpPublishVerdictV1`). */
-function noteJump(replica:ReplicaV1):void{
- const at=replica.settings.now();
- jumps.set(replica,at);replica.memo.set(JUMP_POLICY_V1.memo,encoder.encode(String(at)));replica.memoDirty.add(JUMP_POLICY_V1.memo);
-}
 
 export const shortSha=(value:string|null|undefined):string|null=>value==null?null:value.slice(0,32);
 const contentOf=(event:FleetEventV1):string|null=>event.operation==="put"?shortSha(event.sha256):event.operation==="link"?`link ${event.target}`:null;
@@ -2928,34 +2449,16 @@ function restoreHistory(replica:ReplicaV1):void {
  }catch{}
 }
 
-/** 👁️ Notes that the origin of a put saw the head of its path: the put is the head's content again or was written on it (twin of `vouched` in the Rust engine); persisted with the ring, so a restart keeps the evidence. */
-function vouchHead(replica:ReplicaV1,event:FleetEventV1):void{
- if(event.operation!=="put"||event.sha256===undefined||sealed(event.path)||event.path.startsWith(".git/"))return;
- const id=replica.book.find(event.path);
- if(id===undefined||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||replica.manifest.hlcAt(id)>=event.hlc)return;
- const head=replica.manifest.shaAt(id);
- if(event.sha256!==head&&event.base!==head)return;
- const by=event.hlc.split("-").slice(2).join("-"),state=ringOf(replica,event.path,head);
- if(!state.vouched.includes(by)){state.vouched.push(by);markRing(replica);}
-}
-
 function ingest(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):void{
  const wall=replica.settings.now(),accepted:FleetEventV1[]=[];
- for(const event of origin===replica.settings.originId?events:holdStalePuts(replica,origin,events)){
+ for(const event of events){
   try{replica.clock=mergeClockV1(replica.clock,event.hlc,wall);accepted.push(event);}
   catch{replica.say({event:"clock-refused",origin,hlc:event.hlc,path:event.path});}
  }
-for(const event of accepted)vouchHead(replica,event);
  for(const event of accepted)track(replica,event);
  for(const event of foldEventsV1(replica.manifest,accepted)){
   const id=replica.book.intern(event.path);
   stales.get(replica)?.delete(id);
-  const pending=priors.get(replica)?.get(id);
-  if(pending!==undefined){
-   priors.get(replica)!.delete(id);
-   const current=replica.files.get(event.path);
-   if(origin!==replica.settings.originId&&current?.sha256===pending.held&&current.mtimeMs===0)setFile(replica,event.path,pending.prior);
-  }
   const stale=event.operation==="put"&&!event.path.startsWith(".git/")?staleRepublishV1(histories.get(replica)?.get(id)??[],event.hlc):undefined;
   if(stale?.winner!=null){
    let marks=stales.get(replica);
@@ -2987,7 +2490,7 @@ async function adoptSnapshot(replica:ReplicaV1,origin:string|undefined,heads?:Re
   if(!replica.files.live(id)||!replica.files.sameHlcAs(replica.manifest,id))enqueueId(replica,id);
  }
  for(const [other,cursor] of Object.entries(snapshot.cursors))if(other!==originId&&cursorAheadV1(cursor,replica.cursors[other]))replica.cursors[other]=cursor;
- replica.dirty=true;noteJump(replica);
+ replica.dirty=true;
  replica.say({event:"progress",stage:origin===undefined?"jump":"rejoin",origin:origin??"",done:staged.size,total:staged.size});
  return true;
 }
@@ -3060,7 +2563,8 @@ function upgradeToSnapshot(replica:ReplicaV1,runningDigest:string):void{
   if(candidate===undefined){upgrading.delete(replica);return;}
   const options={worktree,storeRoot,originId,groupId},paths={worktree,storeRoot};
   let adopted:string|null=null;
-  await module.recoverNewerCodeV1({originId,reason:`snapshot-upgrade: ${runningDigest.slice(0,12)} -> ${candidate.digest.slice(0,12)}`,snapshot:()=>adopted,record:record=>module.writeNewerCodeRecordV1(paths,record),steps:module.stagedUpgradeStepsV1(options,async()=>{process.exit(75);},digest=>{adopted=digest;})});
+  const agrees=(path:string,sha256:string):boolean=>{const entry=replica.manifest.get(path);return entry===undefined||entry.sha256===sha256;};
+  await module.recoverNewerCodeV1({originId,reason:`snapshot-upgrade: ${runningDigest.slice(0,12)} -> ${candidate.digest.slice(0,12)}`,snapshot:()=>adopted,record:record=>module.writeNewerCodeRecordV1(paths,record),steps:module.upgradeStepsV1(options,async()=>{process.exit(75);},agrees,digest=>{adopted=digest;})});
  }).catch(()=>{upgrading.delete(replica);});
 }
 
@@ -3080,7 +2584,7 @@ function recoverNewerCode(replica:ReplicaV1,message:string):void{
 
 const corruptSince=new WeakMap<ReplicaV1,Map<string,Readonly<{key:string;sinceMs:number;turns:number}>>>();
 
-/** 🚧️ A corrupt line of one origin (for example a torn append that a later append continued on the same line) stays in front of the cursor of that origin for ever and every later event of it would never be applied. After `quarantineCorruptAfterMilliseconds` and `quarantineCorruptAfterTurns` of the same line the bytes are kept in `.cache/f/quarantine/<origin>.corrupt.jsonl` and every read of the store skips that line, still returning the complete events glued into it (the cursor stays in front of the line and the next read moves over it); a line of an unsupported event version is never skipped.
+/** 🚧️ A corrupt line of one origin (for example a torn append that a later append continued on the same line) stays in front of the cursor of that origin for ever and every later event of it would never be applied. After `quarantineCorruptAfterMilliseconds` and `quarantineCorruptAfterTurns` of the same line the bytes are kept in `.cache/f/quarantine/<origin>.corrupt.jsonl` and the cursor moves over the line; a line of an unsupported event version is never skipped.
  * @see ../📒️journal/🟦️.ts `quarantineCorruptLineV1` */
 async function quarantineCorruptLine(replica:ReplicaV1,origin:string,message:string):Promise<void>{
  const found=/Fleet segment (\d+)\.jsonl of .* is corrupt at byte (\d+):/u.exec(message);
@@ -3100,30 +2604,9 @@ async function quarantineCorruptLine(replica:ReplicaV1,origin:string,message:str
  if(wall-next.sinceMs<600_000||next.turns<20)return;
  try{
   const kept=await quarantineCorruptLineV1(replica.settings.storeRoot,origin,segment,byte,join(replica.settings.worktree,".cache","f","quarantine",`${origin}.corrupt.jsonl`));
-  table.delete(origin);
+  replica.cursors[origin]=kept.cursor;table.delete(origin);
   noteOnce(replica,`quarantined:${origin}:${key}`,{event:"error",origin,message:`Corrupt line ${key} of ${origin} (${kept.bytes} bytes, sha256 ${kept.sha256}) is kept in .cache/f/quarantine and skipped. / Defekte Zeile ${key} von ${origin} (${kept.bytes} Bytes, sha256 ${kept.sha256}) liegt in .cache/f/quarantine und wird übersprungen.`});
  }catch(error){noteOnce(replica,`quarantine-failed:${origin}:${key}`,{event:"error",origin,message:`quarantine failed: ${messageOf(error)}`});}
-}
-
-const publishGates=new WeakMap<ReplicaV1,Map<string,Readonly<{at:number;verdict:PublishGateVerdictV1;level:number|null}>>>();
-
-/** 🚪️ Whether the events of `origin` are applied: its attestation says the level of the publish guards its code has (read at most every `checkSeconds`); below the fleet floor its events are held back, because an old build can write stale content over newer content and cannot be asked to stop. Never throws: a store that cannot be read holds nothing.
- * @see ../🎣️tiers/🧬️schema/🔣️.json `PublishFloorPolicy` */
-async function publishGateOf(replica:ReplicaV1,origin:string):Promise<Readonly<{verdict:PublishGateVerdictV1;level:number|null}>>{
- const table=publishGates.get(replica)??new Map(),now=replica.settings.now(),known=table.get(origin);
- publishGates.set(replica,table);
- if(known!==undefined&&now-known.at<PUBLISH_FLOOR_POLICY_V1.checkSeconds*1000)return known;
- const observation=await readPublishObservationV1(replica.settings.storeRoot,origin).catch(():PublishObservationV1=>({state:"unreadable"}));
- const found={at:now,verdict:publishGateVerdictV1(observation,PUBLISH_FLOOR_POLICY_V1.minimumPublishCode,known!==undefined&&!known.verdict.admit,fallbackCodeV1()),level:observation.state==="attested"?observation.level??null:known?.level??null};
- table.set(origin,found);
- return found;
-}
-
-/** 🔄️ Folds what the other origins published into the manifest and the queue without applying anything to the tree (twin of `Replica::refresh` of the Rust engine): the history and the ring learn every content the heads replace, the paths wait in the apply queue. */
-export async function refreshV1(replica:ReplicaV1,signal?:AbortSignal):Promise<number>{
- const origins=(await originsOf(replica)).filter(origin=>origin!==replica.settings.originId),heads=await followHeads(replica,origins,signal);
- let events=0;
- for(;;){const slice=await ingestFollowSlice(replica,origins,heads,signal);events+=slice.events;if(!slice.more)return events;}
 }
 
 async function ingestFollowSlice(replica:ReplicaV1,origins:readonly string[],heads:ReadonlyMap<string,FleetHeadV1|undefined>,signal?:AbortSignal):Promise<Readonly<{events:number;more:boolean}>>{
@@ -3157,15 +2640,7 @@ async function ingestFollowSlice(replica:ReplicaV1,origins:readonly string[],hea
   const after=replica.cursors[origin],taken=admit(read,after,wall);
   if(taken.late===undefined){replica.held.delete(origin);resolved(replica,`skew:${origin}`);}
   else{replica.held.set(origin,parseHlcV1(taken.late.hlc).ms-futureMilliseconds);noteOnce(replica,`skew:${origin}`,skew(taken.late,origin,wall));}
-  const gate=taken.events.length===0?undefined:await publishGateOf(replica,origin);
-  if(gate!==undefined&&!gate.verdict.admit){
-   const split=partitionHeldV1(replica,origin,taken.events);
-   if(split.release.length>0)ingest(replica,origin,await quarantineIncomingV1(replica,origin,split.release));
-   noteOnce(replica,`publish-held:${origin}`,{event:"publish-held",origin,message:`${split.held} of the ${taken.events.length} newest events of ${origin} are not applied (${split.release.length} genuine puts are released): its code attests publish level ${gate.level??0}, below the floor ${PUBLISH_FLOOR_POLICY_V1.minimumPublishCode}, and an old build can write stale content over newer content (${gate.verdict.reason}). / ${split.held} der ${taken.events.length} neuesten Ereignisse von ${origin} werden nicht angewendet (${split.release.length} echte Puts werden freigegeben): sein Code attestiert die Veröffentlichungsstufe ${gate.level??0}, unter der Untergrenze ${PUBLISH_FLOOR_POLICY_V1.minimumPublishCode}, und ein alter Build kann veralteten Inhalt über neueren zurückschreiben (${gate.verdict.reason}).`});
-  }else{
-   if(gate!==undefined)resolved(replica,`publish-held:${origin}`);
-   ingest(replica,origin,await quarantineIncomingV1(replica,origin,taken.events));
-  }
+  ingest(replica,origin,await quarantineIncomingV1(replica,origin,taken.events));
   const advanced=taken.cursor!==undefined&&(cursor===undefined||taken.cursor.segment!==cursor.segment||taken.cursor.bytes!==cursor.bytes);
   if(taken.cursor!==undefined){
    replica.cursors[origin]=taken.cursor;
@@ -3187,37 +2662,24 @@ function pinAuthorHead(replica:ReplicaV1,heads:Map<string,FleetHeadV1|undefined>
  authorHeads.set(replica,head===undefined||cursor!==undefined&&cursorAheadV1(cursor,head)?null:head);
 }
 
-/** 🌊️ Whether the follow turn runs another ingest and apply round: only while it made progress in the last round, events are unread or the last apply round took its full `APPLY_TAKE_V1` (otherwise what is queued is blocked or cooling and waits for the next follow), local work (`holdInboundForPublishV1`) is not waiting and the drain budget of the schema is not spent. The rule behind a backlog of hundreds of thousands of paths draining within minutes instead of one bounded round per publish turn.
- * @see ./🧪️tests/🌊️drain.ts */
-export const followDrainDueV1=(input:Readonly<{elapsedMilliseconds:number;saturated:boolean;moreEvents:boolean;progressed:boolean;localPending:boolean}>):boolean=>input.progressed&&!input.localPending&&input.elapsedMilliseconds<schema.definitions.Drain.const.budgetMilliseconds&&(input.saturated||input.moreEvents);
-
-/** 📥️ Folds bounded journal slices before materialising their winners. The author head stays fixed across passes, and an ignore-file change settles before the next pass. Local edits that an inbound change was kept away from publish at the end of the turn unless `publishKept` is false (the shared scenarios of the engine drive inbound and outbound turns apart, like the Rust engine does). */
-export async function followOnceV1(replica:ReplicaV1,signal?:AbortSignal,reuse:boolean=false,publishKept:boolean=true):Promise<FollowResultV1>{
- const {storeRoot,originId}=replica.settings;
+/** 📥️ Folds bounded journal slices before materialising their winners. The author head stays fixed across passes, and an ignore-file change settles before the next pass. */
+export async function followOnceV1(replica:ReplicaV1,signal?:AbortSignal,reuse:boolean=false):Promise<FollowResultV1>{
+ const started=Date.now(),{storeRoot,originId}=replica.settings;
  try{
   signal?.throwIfAborted();
   await phased(replica,"follow:ignore",()=>refreshIgnore(replica));
   const origins=(await phased(replica,"follow:origins",()=>reuse?originsOf(replica):listOriginsV1(storeRoot))).filter(origin=>origin!==originId),heads=await phased(replica,"follow:heads",()=>followHeads(replica,origins,signal));
   pinAuthorHead(replica,heads);
   await phased(replica,"follow:jump",()=>jumpIfFar(replica,heads));
-  await phased(replica,"follow:release",()=>drainReleases(replica));
-  await phased(replica,"follow:absent",()=>reconcileAbsentV1(replica));
   while(await phased(replica,"follow:quarantine",()=>settleQuarantineV1(replica,(origin,held)=>{ingest(replica,origin,held);})));
-  let events=0,applied=0,dropped=0,more=false;
-  const kept:string[]=[],drainFrom=Date.now(),hold=inboundHolds.get(replica);
-  for(let round=Date.now();;round=Date.now()){
-   let sliced=0;
-   for(;;){
-    const slice=await phased(replica,"follow:ingest",()=>ingestFollowSlice(replica,origins,heads,signal));
-    sliced+=slice.events;more=slice.more;
-    if(!slice.more||replica.queue.has(".gitignore")||Date.now()-round>=followBudgetMilliseconds)break;
-   }
-   events+=sliced;
-   const result=await phased(replica,"follow:apply",()=>applyQueue(replica,signal));
-   applied+=result.applied;dropped+=result.dropped;kept.push(...result.kept);
-   if(!followDrainDueV1({elapsedMilliseconds:Date.now()-drainFrom,saturated:result.applied+result.dropped>=APPLY_TAKE_V1,moreEvents:more,progressed:sliced+result.applied+result.dropped>0,localPending:hold?.pending()===true}))break;
+  let events=0;
+  for(;;){
+   const slice=await phased(replica,"follow:ingest",()=>ingestFollowSlice(replica,origins,heads,signal));
+   events+=slice.events;
+   if(!slice.more||replica.queue.has(".gitignore")||Date.now()-started>=followBudgetMilliseconds)break;
   }
-  if(publishKept&&kept.length>0)await phased(replica,"follow:publish-kept",()=>publishOnceV1(replica,signal,kept));
+  const {applied,dropped,kept}=await phased(replica,"follow:apply",()=>applyQueue(replica,signal));
+  if(kept.length>0)await phased(replica,"follow:publish-kept",()=>publishOnceV1(replica,signal,kept));
   await phased(replica,"follow:persist",()=>persist(replica,false));
   return {events,applied,dropped,kept:kept.length,queued:replica.queue.size};
  }catch(error){if(signal?.aborted)await stagedPuts.get(replica)?.clear();throw error;}
@@ -3363,13 +2825,12 @@ export async function reviewMemoryV1(replica:ReplicaV1,state:{over:boolean},obse
 /** 🏃️ The long-running daemon. Changes are found by four tiers that never depend on operating-system file events: a durable drop directory of hints (`.cache/f/hints/`, polled every 50 ms and acknowledged after scoped publication), the hot set (every path published, applied, hinted or seen by the watcher in the last ten minutes, re-`lstat`ed about every 300 ms together with the directories that contain them and the stat signature of `.git/index`), the directory sweep (a duty-limited `lstat` of every known shared directory, about 12 % of one core at most and never more often than every 2 s, which re-lists only directories whose modification time moved and so finds creates, deletes and atomic-rename saves anywhere within seconds) and the full file sweep every `scanSeconds` (jittered, in the background; in-place edits of cold files), which also runs at start, after an outage, after `.gitignore` changes and after a watcher or large-ready overflow. The recursive native watch (when the platform has it and `watch` is not `false`) with a 150 ms debounce stays an accelerator. The other discovery tiers share a publish step, so a path found twice is published once, and each tier works in slices of a few milliseconds so follow and apply never wait for it. Follow runs every `pollMilliseconds`; the sync switch, the retirement record, repair requests, store reachability and the origin list are read at slower cadences; an unreachable store is reported once per outage while local work continues; every 5 s (and at most once a second when a value changed) it writes its attestation into the store, also while sync is off, and when the code on disk has differed from the code at start for 5 s it persists, reports `restarting` and returns so that the service manager starts the new code; while the own origin carries a retirement record with `retired: true` it reports one `retired` event, publishes and applies nothing and keeps attesting with sync off, until `retire --undo` re-admits it; `.gitignore` changes reload the matcher; `.cache/f/sync.json` with `enabled: false` holds publish and apply until the file is removed; cancelling the signal persists state and releases the lock.  Every store turn runs under a deadline guard: a store call that a hard mount blocks cannot be cancelled, so when the store has not answered a probe within `storeDeadlineMilliseconds` (10 s) the round is abandoned and aborted, `store-unreachable` is reported (reason `stalled`), no further store call is issued while one is outstanding, the loop, the hint channel, the attestation to memory and the state persistence keep running, and the daemon resumes by itself when the store answers again. New code is adopted only after a fresh process proved that it starts (`restart-refused` otherwise), after a deterministic per-origin delay of 0 to 60 s and while the incoming queue is empty. Recurring failures are counted per kind, announced at most once a minute and shown in `status`, the health file and the attestation. */
 export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<void>{
  const restartSignal=new AbortController(),signal=AbortSignal.any([outer,restartSignal.signal]);
- const stateGap=withinDeadlineV1(()=>stateIdleMillisecondsV1(options.worktree),options.openStoreMilliseconds??openStoreMillisecondsV1,outer).catch(()=>Infinity),walkGap=options.fullWalkAfterGapMilliseconds??900_000;
+ const stateGap=await stateIdleMillisecondsV1(options.worktree),walkGap=options.fullWalkAfterGapMilliseconds??900_000;
  await awaitWorktreeAccessV1({worktree:options.worktree,storeRoot:options.storeRoot,originId:options.originId},signal,(state,error)=>{sink({version:1,event:"blocked",reason:"worktree-access-denied",path:options.worktree,message:`${state} ${error}`});});
  const replica=await openWatchedV1(options,sink,signal),settings=replica.settings,touched=new Set<string>(),largeReady=new Set<string>(),deferredHints=new Map<string,number>();
  const hintCursor:HintReadCursorV1={};
  let hintBatch:readonly HintReceiptV1[]=[],hintPaths=new Set<string>();
  const hintEvery=options.hintMilliseconds??hintMilliseconds,hotEvery=options.hotMilliseconds??hotMilliseconds,sweepEvery=options.sweepMilliseconds??sweepMilliseconds,slow=Math.max(settings.pollMilliseconds,Math.min(1000,settings.pollMilliseconds*4));
- stageDetached.add(replica);
  let fullDeferrals=0,rounds=0,walk:Promise<void>|undefined,walked:WalkV1|undefined,wake:(()=>void)|undefined,lastTouch=0,full=false,nextWalk=0,outage=false,outageSince=0,recovering=true,watcher:WatchSetV1|undefined,suspended=false,ignoreSeen=replica.ignoreHash,hinting=false,settledAt=-1,failed=0,healthAt=-Infinity,maintainedAt=-Infinity,tendedAt=-Infinity,fsmonitorAt=-Infinity,compactionAt=Date.now();
  const stageWatch={signature:undefined as string|undefined,pollAt:0,retryAt:Infinity,attempts:0},memoryState={at:-Infinity,over:false,sampling:false};
 
@@ -3414,7 +2875,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   if(sweep.active)keepDirectoryScanV1(replica,sweep.startedMs,false);
  };
  const walkDone=Number(Buffer.from(recallV1(replica,"walk-done")??new Uint8Array(0)).toString("utf8"));
- if(!fullWalkDueV1(replica.dirs.size,await stateGap,walkGap))nextWalk=Math.max(settings.now(),Number.isFinite(walkDone)&&walkDone>0&&walkDone<=settings.now()?walkDone+scanDelayV1(walkEvery):settings.now()+scanDelayV1(walkEvery));
+ if(!fullWalkDueV1(replica.dirs.size,stateGap,walkGap))nextWalk=Math.max(settings.now(),Number.isFinite(walkDone)&&walkDone>0&&walkDone<=settings.now()?walkDone+scanDelayV1(walkEvery):settings.now()+scanDelayV1(walkEvery));
  const large=largePublishV1(replica,signal,path=>{if(largeReady.size<hotLimit)largeReady.add(path);else full=true;wake?.();});
  const loopStepMilliseconds=Math.min((options.applyStall??APPLY_STALL_POLICY_V1).stepMs,60_000);
  const named=<T,>(label:string,work:()=>Promise<T>):Promise<T>=>phased(replica,label,work);
@@ -3453,7 +2914,6 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  const watchGit=async(signal:AbortSignal):Promise<void>=>{
   const now=settings.now(),id=replica.manifest.idOf(".git/HEAD");
   if(id===undefined||replica.manifest.operationAt(id)!=="put"){gitHeal=undefined;return;}
-  await drainLooseStepV1(replica,now,signal);
   if(now<sound.at)return;
   sound.at=now+(options.gitCheckMilliseconds??30_000);
   if(now>=rescueAt){
@@ -3497,7 +2957,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   const now=settings.now();
   if(now<drift.at)return [];
   act("drift");
-  const report=await bounded(()=>fleetReportV1(settings.storeRoot,now,signal));boundedReads.reset();
+  const report=await bounded(()=>fleetReportV1(settings.storeRoot,now,signal));
   void converge.judge(convergeJudgementOfV1(report,settings.originId,attester.pending())).catch(()=>{});
   const fields=repairableDriftV1(report,settings.originId);
   if(fields.length>0&&drift.attempts>=3){drift.at=now+3_600_000;return [];}
@@ -3506,10 +2966,9 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   drift.at=now+drift.wait;
   return fields;
  };
- const switchOn=cached(slow,()=>syncEnabledV1(settings.worktree)),reachable=cached(slow,()=>guard.reachable()),retirement=cached(slow*2,()=>readRetirementV1(settings.storeRoot,settings.originId)),restartAsked=cached(slow,()=>readRestartV1(settings.storeRoot,settings.originId)),repairAsked=cached(slow,()=>repairRequestedV1(settings.worktree));
+ const switchOn=cached(slow,()=>syncEnabledV1(settings.worktree)),reachable=cached(slow,()=>guard.reachable()),retirement=cached(slow*2,()=>readRetirementV1(settings.storeRoot,settings.originId)),repairAsked=cached(slow,()=>repairRequestedV1(settings.worktree));
  let everUp=false;
  const down=()=>{large.reset();if(!outage){outage=true;outageSince=settings.now();replica.say({event:"store-unreachable",path:settings.storeRoot,reason:everUp?guard.state():"waiting-for-mount",...storeAccessSeenV1(settings.storeRoot)===undefined?{}:{message:storeAccessSeenV1(settings.storeRoot)}});}};
- let verifying:Promise<void>|undefined;
  let syncOn=true,restart=false,parked=false,sidecarsAdmitted=false,busySince:number|undefined,abandonTurn:(()=>void)|undefined;
  const abandonable=<T,>(work:Promise<StoreTurnV1<T>>):Promise<StoreTurnV1<T>|Readonly<{status:"busy"}>>=>new Promise((resolve,reject)=>{
   const leave=applyPhaseOf(replica).enter("turn:store");
@@ -3541,7 +3000,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  const kitKey=`${STORAGEKIT_FAILURE_V1.kind}:host`,kitWatch=process.platform==="darwin"&&(options.lock!==false||options.storageKit!==undefined)?createStorageKitWatchV1({probe:options.storageKit??(()=>probeStorageKitV1(storageKitRunnerV1)),report:verdict=>{if(verdict==="wedged")noteOnce(replica,kitKey,{event:"error",message:"The StorageKit daemon did not answer: diskutil image calls would hang, UDRW images attach through hdiutil. / Der StorageKit-Daemon antwortete nicht: diskutil-image-Aufrufe würden hängen, UDRW-Images hängen über hdiutil an."});else resolved(replica,kitKey);}}):undefined;
  stallWatch?.start(signal);kitWatch?.start(signal);
  const history={current:await readRunHistoryV1(settings.worktree)};
- const running=options.codeRoot??codeRootV1,runningRoot=running,watching=options.watchRoot??running;
+ const running=options.codeRoot??codeRootV1,watching=options.watchRoot??running;
  const checks=new Map<string,number>();
  const checkCode=async(digest:string,aborted?:AbortSignal):Promise<RestartCheckV1>=>{
   const attempt=checks.get(digest)??0,base=options.selfCheckMilliseconds??180_000;
@@ -3555,11 +3014,15 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   if(sealed.reason!==null)noteOnce(replica,`seal:${sealed.reason}`,{event:"error",stage:"seal",message:sealed.reason});
   return {ok:true};
  };
- const boundedReads=createBoundedReadV1({...options.storeDeadlineMilliseconds===undefined?{}:{deadline:options.storeDeadlineMilliseconds},usable:async deadline=>guard.state()==="ok"||await storeReachableV1(settings.storeRoot,deadline).catch(()=>false)});
- const bounded=<T,>(work:()=>Promise<T>):Promise<T>=>boundedReads.run(work);
+ const bounded=async<T>(work:()=>Promise<T>):Promise<T>=>{
+  if(guard.state()!=="ok"&&!await storeReachableV1(settings.storeRoot,options.storeDeadlineMilliseconds??10_000).catch(()=>false))throw new StoreStalledV1();
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{return await Promise.race([work(),new Promise<never>((_,fail)=>{timer=setTimeout(()=>{fail(new StoreStalledV1());},options.storeDeadlineMilliseconds??10_000);timer.unref?.();})]);}
+  finally{clearTimeout(timer);}
+ };
  const admission=createAdmissionStateV1();
  const adoptedSnapshot=():string|null=>{try{const record=JSON.parse(readFileSync(join(settings.worktree,".cache","f","newer-code.json"),"utf8")) as {snapshot?:string|null};return typeof record.snapshot==="string"&&record.snapshot===attester.running()?record.snapshot:null;}catch{return null;}};
- const attester=createAttesterV1({reflog:()=>reflogOf(settings.worktree),eventSource:()=>probe.ready?{state:probe.state.state,sinceMs:probe.state.sinceMs,misses:probe.state.misses}:undefined,snapshot:adoptedSnapshot,storeRoot:settings.storeRoot,originId:settings.originId,groupId:settings.groupId,now:settings.now,heartbeatMilliseconds:options.attestMilliseconds,stableMilliseconds:options.restartStableMilliseconds??CODE_RESTART_POLICY_V1.stableMilliseconds,deferLimitMilliseconds:options.restartDeferLimitMilliseconds??CODE_RESTART_POLICY_V1.deferLimitMilliseconds,codeRoot:options.codeRoot,watchRoot:options.watchRoot,check:options.selfCheck??checkCode,admit:options.admit??(options.selfCheck===undefined?(digest,aborted)=>admitCodeV1(replica,{digest,running:attester.running(),moduleRoot:watching,bounded,signal:aborted,state:admission}).then(result=>{boundedReads.reset();return result;}):undefined),fallback:options.fallback,returnMilliseconds:options.returnMilliseconds,busy:()=>replica.queue.size>0||replica.applying>0||pendingLocal(),jitterSpanMilliseconds:options.restartJitterMilliseconds,minimumUptimeMilliseconds:options.minimumUptimeMilliseconds,refused:(digest,reason)=>{replica.say({event:"restart-refused",reason:digest,message:reason});if(blamesCheckV1(reason))void recordRefusedV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});if(blamesCheckV1(reason))void publishRefusalV1(settings.storeRoot,settings.originId,{digest,reason},settings.now()).catch(()=>{});},suspect:(digest,runningDigest)=>suspectCodeV1(history.current,runningDigest,digest),suspicious:(digest,reason)=>{replica.say({event:"code-reverted",reason:digest,message:reason});},ran:digest=>{void recordRunV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});},failures:()=>{const stage=stageRecordedV1(settings.worktree);return stage===null||stage.state==='shared'||stage.reason===null?replica.failures.diagnostics():[...replica.failures.diagnostics(7),{kind:`stage-${stage.reason}`,count:1,lastMs:settings.now()}];},store:work=>attestStore.call(work),git:signal=>options.gitState===undefined?gitStateV1(settings.worktree,signal,indexHost(replica).server?undefined:observeTreeV1):options.gitState(settings.worktree,signal),gitObservationFailed:reason=>{replica.failures.note(`stage-observe-${reason}`,reason);},view:async(signal,request)=>{if(request!==undefined&&options.gitView===undefined){const next=await gitViewDeltaV1(settings.worktree,request.previous as GitViewV1,{paths:request.paths,restage:request.restage},signal);if(next!==null)return next;}return (options.gitView??gitViewV1)(settings.worktree,signal);},changes:()=>takeViewDirtV1(replica),unsettled:()=>[...touched,...largeReady,...hintPaths,...(full?[".gitignore"]:[])],viewMilliseconds:options.viewMilliseconds,viewDebounceMilliseconds:options.viewDebounceMilliseconds,deltaDebounceMilliseconds:options.deltaDebounceMilliseconds,deltaLimit:options.deltaLimit,guards:async signal=>{if(options.gitGuards!==undefined)return options.gitGuards(settings.worktree,signal);const found=await gitGuardsV1(settings.worktree,{signal,modeless:settings.modeless});if(found===null)return null;const {samples:_,...guards}=found;return guards;},guardsMilliseconds:options.guardsMilliseconds,guardsMinimumMilliseconds:options.guardsMinimumMilliseconds,reachable:()=>attestStore.reachable(),prepare:()=>ensureHome(replica),latency:()=>replica.latency.report(),timed:(name,cost,delay)=>{replica.latency.tiers.record(name,cost,delay);},viewSeed:()=>seedView(replica),onView:view=>{rememberV1(replica,"view",encoder.encode(JSON.stringify(view)));}});
+ const attester=createAttesterV1({eventSource:()=>probe.ready?{state:probe.state.state,sinceMs:probe.state.sinceMs,misses:probe.state.misses}:undefined,snapshot:adoptedSnapshot,storeRoot:settings.storeRoot,originId:settings.originId,groupId:settings.groupId,now:settings.now,heartbeatMilliseconds:options.attestMilliseconds,stableMilliseconds:options.restartStableMilliseconds,deferLimitMilliseconds:options.restartDeferLimitMilliseconds,codeRoot:options.codeRoot,watchRoot:options.watchRoot,check:options.selfCheck??checkCode,admit:options.admit??(options.selfCheck===undefined?(digest,aborted)=>admitCodeV1(replica,{digest,running:attester.running(),moduleRoot:watching,bounded,signal:aborted,state:admission}):undefined),fallback:options.fallback,returnMilliseconds:options.returnMilliseconds,busy:()=>replica.queue.size>0||replica.applying>0||pendingLocal(),jitterSpanMilliseconds:options.restartJitterMilliseconds,minimumUptimeMilliseconds:options.minimumUptimeMilliseconds,refused:(digest,reason)=>{replica.say({event:"restart-refused",reason:digest,message:reason});if(blamesCheckV1(reason))void recordRefusedV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});if(blamesCheckV1(reason))void publishRefusalV1(settings.storeRoot,settings.originId,{digest,reason},settings.now()).catch(()=>{});},suspect:(digest,runningDigest)=>suspectCodeV1(history.current,runningDigest,digest),suspicious:(digest,reason)=>{replica.say({event:"code-reverted",reason:digest,message:reason});},ran:digest=>{void recordRunV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});},failures:()=>{const stage=stageRecordedV1(settings.worktree);return stage===null||stage.state==='shared'||stage.reason===null?replica.failures.diagnostics():[...replica.failures.diagnostics(7),{kind:`stage-${stage.reason}`,count:1,lastMs:settings.now()}];},store:work=>attestStore.call(work),git:signal=>options.gitState===undefined?gitStateV1(settings.worktree,signal,indexHost(replica).server?undefined:observeTreeV1):options.gitState(settings.worktree,signal),gitObservationFailed:reason=>{replica.failures.note(`stage-observe-${reason}`,reason);},view:async(signal,request)=>{if(request!==undefined&&options.gitView===undefined){const next=await gitViewDeltaV1(settings.worktree,request.previous as GitViewV1,{paths:request.paths,restage:request.restage},signal);if(next!==null)return next;}return (options.gitView??gitViewV1)(settings.worktree,signal);},changes:()=>takeViewDirtV1(replica),unsettled:()=>[...touched,...largeReady,...hintPaths,...(full?[".gitignore"]:[])],viewMilliseconds:options.viewMilliseconds,viewDebounceMilliseconds:options.viewDebounceMilliseconds,deltaDebounceMilliseconds:options.deltaDebounceMilliseconds,deltaLimit:options.deltaLimit,guards:async signal=>{if(options.gitGuards!==undefined)return options.gitGuards(settings.worktree,signal);const found=await gitGuardsV1(settings.worktree,{signal,modeless:settings.modeless});if(found===null)return null;const {samples:_,...guards}=found;return guards;},guardsMilliseconds:options.guardsMilliseconds,guardsMinimumMilliseconds:options.guardsMinimumMilliseconds,reachable:()=>attestStore.reachable(),prepare:()=>ensureHome(replica),latency:()=>replica.latency.report(),timed:(name,cost,delay)=>{replica.latency.tiers.record(name,cost,delay);},viewSeed:()=>seedView(replica),onView:view=>{rememberV1(replica,"view",encoder.encode(JSON.stringify(view)));}});
  options.opened?.(replica);
  replica.say({event:"started",originId:settings.originId,groupId:settings.groupId});
  const booted=attester.start(signal).catch(()=>{});
@@ -3577,7 +3040,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     await publishRefusalV1(settings.storeRoot,settings.originId,{digest:failed,reason:options.fallback.reason},settings.now());
     return;
    }
-   const first=history.current.runs.find(run=>run.digest===running)?.firstMs,restart=await readBlockedRestartV1(settings.worktree),supervisor=await readFile(join(runningRoot,"🔁️replica","🛟️supervisor","🟦️.ts")).catch(()=>undefined);
+   const first=history.current.runs.find(run=>run.digest===running)?.firstMs,restart=await readBlockedRestartV1(settings.worktree),supervisor=await readFile(join(running,"🔁️replica","🛟️supervisor","🟦️.ts")).catch(()=>undefined);
    if(!blamesWatchdogV1({firstRunMs:first,endedMs:restart?.wallMs,windowMs:watchdogWindowMsV1,judged:judgedByV1(restart?.judge,supervisor)}))return;
    const ended="the watchdog ended this code while it was new / der Wächter hat diesen Code beendet, als er neu war";
    if(!transientStartV1(ended))history.current=await recordRefusedV1(settings.worktree,running);
@@ -3610,7 +3073,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  const entryTimer=setInterval(()=>{void keepEntry().catch(()=>{});},options.entryMilliseconds??3_600_000);entryTimer.unref?.();
  const bootWall=Date.now(),publishAfter=options.publishCodeMilliseconds??600_000;
  const shareRetry=Math.max(settings.pollMilliseconds,Math.min(publishAfter,CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1));
- let shared=false,sharing=false,nextShareAt=codeSharingFirstAtV1(bootWall,publishAfter),lastShareRefusal:string|null=null;
+ let shared=false,sharing=false,nextShareAt=bootWall+publishAfter,lastShareRefusal:string|null=null;
  const shareStore=storeGuard();
  const shareCode=async():Promise<boolean>=>{
   const digest=attester.running();
@@ -3624,8 +3087,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
    return null;
   },signal);
   const reason=turn.status==="done"?turn.value:turn.status;
-  if(reason===null){if(lastShareRefusal!=="published"){replica.say({event:"sync",stage:"code-snapshot",result:`code ${digest.slice(0,12)} is in the store / der Code ${digest.slice(0,12)} liegt im Store`});lastShareRefusal="published";}return true;}
-  if(!signal.aborted&&(reason==="aborted"||reason==="stalled"||reason==="busy")&&lastShareRefusal!==reason)noteOnce(replica,`code-snapshot:${reason}`,{event:"error",stage:"code-snapshot",message:`sharing the code ${digest.slice(0,12)} did not finish (${reason}), it is tried again / das Teilen des Codes ${digest.slice(0,12)} wurde nicht beendet (${reason}), es wird erneut versucht`});
+  if(reason===null)return true;
   if(!signal.aborted&&reason!=="aborted"&&reason!=="stalled"&&reason!=="busy"&&lastShareRefusal!==reason)replica.say({event:"error",stage:"code-snapshot",message:reason});
   lastShareRefusal=reason;
   return false;
@@ -3671,63 +3133,41 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  };
  const attest=():void=>{
   publishSidecars();
-  if(!attestSignal.aborted&&!restart&&!disowned&&sidecarGateOpenV1(attesterReady,daemonStartedMs,settings.now()))sidecars?.tick(sidecarsAdmitted&&guard.state()==="ok",parked);
+  if(!attestSignal.aborted&&!restart&&!disowned&&sidecarGateOpenV1(attesterReady,daemonStartedMs,settings.now()))sidecars?.tick(sidecarsAdmitted&&!parked&&guard.state()==="ok");
   if(attester.running()===""||attestSignal.aborted||restart)return;
   if(disowned){restart=true;wake?.();return;}
   if(attesting!==undefined||guard.state()!=="ok")return;
-  attesting=attester.tick({sync:syncOn,files:replica.files.shared,manifest:replica.files.manifestHex(),buckets:replica.files.bucketsHex(),cursors:{...replica.cursors},incoming:replica.queue.size,busy:replica.applying>0,hlc:formatHlcV1(replica.clock,settings.originId),activity:replica.activity},attestSignal).then(result=>{
+  attesting=attester.tick({sync:syncOn&&!parked,files:replica.files.shared,manifest:replica.files.manifestHex(),buckets:replica.files.bucketsHex(),cursors:{...replica.cursors},incoming:replica.queue.size,busy:replica.applying>0,hlc:formatHlcV1(replica.clock,settings.originId),activity:replica.activity},attestSignal).then(result=>{
    if(result==="written")progress?.attested();
    if(result==="restart"&&!attestSignal.aborted){restart=true;wake?.();}
   }).catch(error=>{if(!attestSignal.aborted)noteOnce(replica,`attest:${messageOf(error)}`,{event:"error",message:messageOf(error)});}).finally(()=>{attesting=undefined;});
  };
  let resubscribedMs=-Infinity;
- const resubscribeNow=(reason:"event-source-dead"|"event-daemon-restarted",count:number):void=>{resubscribedMs=settings.now();watcher?.close();watcher=undefined;subscribe();replica.say({event:"resubscribed",reason,count});};
- const daemonPolicy=EVENT_DAEMON_POLICY_V1,daemon={known:null as EventDaemonGenerationV1|null,nextMs:settings.now(),reading:false};
- const readDaemon=options.eventDaemon??(daemonPolicy.platforms.includes(process.platform)?(aborted:AbortSignal)=>runHostCommandV1(daemonPolicy.listing[0]!,daemonPolicy.listing.slice(1),aborted):undefined);
- const daemonProbe=():void=>{
-  if(readDaemon===undefined||options.watch===false||daemon.reading||settings.now()<daemon.nextMs)return;
-  daemon.reading=true;daemon.nextMs=settings.now()+daemonPolicy.checkEveryMs;
-  const deadline=openDeadline(daemonPolicy.timeoutMs,signal);
-  void readDaemon(deadline.signal).catch(()=>"").finally(deadline.release).then(listing=>{
-   const moved=eventDaemonStepV1(daemon.known,eventDaemonGenerationV1(listing,daemonPolicy.program));
-   daemon.known=moved.next;
-   if(!moved.restarted||signal.aborted)return;
-   probe.state=eventSourceStartV1(settings.now());
-   resubscribeNow("event-daemon-restarted",0);
-   void stopFsmonitorV1(settings.worktree).then(stopped=>{if(stopped)replica.say({event:"repaired",stage:"git",reason:"fsmonitor-stale-stream"});}).catch(()=>{});
-  }).finally(()=>{daemon.reading=false;});
- };
  const eventProbe=():void=>{
   if(!probe.ready)return;
   const before=probe.state.state,moved=eventSourceStepV1(probe.state,settings.now(),probe.seenMs,probe.policy);
   probe.state=moved.next;
-  if(probe.state.state==="dead"&&options.watch!==false&&settings.now()-resubscribedMs>=(options.resubscribeMilliseconds??RESUBSCRIBE_MILLISECONDS_V1))resubscribeNow("event-source-dead",probe.state.misses);
+  if(probe.state.state==="dead"&&options.watch!==false&&settings.now()-resubscribedMs>=(options.resubscribeMilliseconds??RESUBSCRIBE_MILLISECONDS_V1)){
+   resubscribedMs=settings.now();
+   watcher?.close();watcher=undefined;
+   subscribe();
+   replica.say({event:"resubscribed",reason:"event-source-dead",count:probe.state.misses});
+  }
   if(moved.probe)void writeFile(join(settings.worktree,...canaryName.split("/")),String(settings.now())).catch(()=>{});
   if(before===probe.state.state)return;
   if(probe.state.state==="dead")noteOnce(replica,"blocked:event-source-dead",{event:"blocked",reason:"event-source-dead",message:`The file event source delivered no event for ${probe.state.misses} canary probes: edits are found by the recency-first scans only. / Die Dateiereignisquelle lieferte zu ${probe.state.misses} Kanarienvogel-Sonden kein Ereignis: Änderungen finden nur die Aktualitäts-Scans.`});
   else resolved(replica,"blocked:event-source-dead");
  };
- let phaseWrittenMs=-Infinity;
- const writePhase=():void=>{
-  const now=settings.now();
-  if(now-phaseWrittenMs<PHASE_RECORD_MILLISECONDS_V1)return;
-  phaseWrittenMs=now;
-  const open=applyPhaseOf(replica).open();
-  void replaceOriginFileV1(settings.storeRoot,settings.originId,"phase.json",JSON.stringify({version:1,originId:settings.originId,pid:process.pid,atMs:now,turns:rounds,queued:replica.queue.size,phase:open[open.length-1]?.label??null,open})).catch(()=>{});
- };
- const heartbeat=setInterval(()=>{eventProbe();daemonProbe();writePhase();attest();},options.attestMilliseconds??healthMilliseconds);
- let lastHealth:HealthV1|undefined;
- const pulseMilliseconds=Math.max(1000,Math.floor((options.attestMilliseconds??healthMilliseconds)/3));
- const pulse=setInterval(()=>{const last=lastHealth,next=last===undefined?undefined:healthPulseV1(last,Date.now(),holding,pulseMilliseconds);if(next===undefined)return;lastHealth=next;void writeHealthV1(settings.worktree,lastHealth).catch(()=>{});},pulseMilliseconds);
+ const heartbeat=setInterval(()=>{eventProbe();attest();},options.attestMilliseconds??healthMilliseconds);
  heartbeat.unref?.();
  try{
   while(!signal.aborted&&!restart){
    try{
-    const enabled=await boundApplyStepV1(applyPhaseOf(replica),"loop:switch",()=>switchOn.get(),loopStepMilliseconds,options.stepScheduler);syncOn=enabled;
+    const enabled=await boundApplyStepV1(applyPhaseOf(replica),"loop:switch",()=>switchOn.get(),loopStepMilliseconds);syncOn=enabled;
     if(!enabled){large.reset();sidecarsAdmitted=true;if(!suspended){suspended=true;replica.say({event:"sync",reason:"off"});}}
     else{
     if(suspended){suspended=false;full=true;replica.say({event:"sync",reason:"on"});}
-    if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(outage),loopStepMilliseconds,options.stepScheduler))down();
+    if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(outage),loopStepMilliseconds))down();
     else{
      everUp=true;
      if(outage){outage=false;replica.say({event:"store-reachable"});if(fullWalkDueV1(replica.dirs.size,settings.now()-outageSince,walkGap)){full=true;nextWalk=0;}}
@@ -3735,22 +3175,8 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
      await phased(replica,"turn:gate",async()=>options.storeGate?.());
      await named("turn:catch-up",()=>catchUpReplicaV1(replica)).catch(error=>{if(error instanceof OriginTakenV1)throw error;if(!signal.aborted&&!(error instanceof StoreStalledV1))noteOnce(replica,`catch-up:${messageOf(error)}`,{event:"error",stage:"open",message:messageOf(error)});});
      const stopped=await named("turn:retirement",()=>retirement.get());
-     const ordered=await named("turn:restart-directive",()=>restartAsked.get()).catch(()=>undefined);
-     if(!restart&&restartDueV1(ordered,handledRestart(settings.worktree))){
-      const refusal=await dryImportRefusalV1(supervisorEntryOfV1(settings.worktree));
-      try{
-       noteRestartHandled(settings.worktree,ordered!.nonce);
-       if(refusal!==undefined)replica.say({event:"refused",reason:"swap-refused",originId:ordered!.by,message:swapRefusedMessageV1(refusal)});
-       else{restart=true;replica.say({event:"restarting",reason:"directive",originId:ordered!.by,message:ordered!.reason});wake?.();}
-      }catch{}
-     }
      sidecarsAdmitted=true;
-     if(stopped?.retired===true){
-      large.reset();
-      if(!parked){parked=true;replica.say({event:"retired",originId:settings.originId,origin:stopped.by,reason:"retired",message:stopped.reason});}
-      try{act("follow");await named("turn:follow-retired",()=>followOnceV1(replica,signal,true));}
-      catch(inbound){if(inbound instanceof OriginTakenV1)throw inbound;if(!signal.aborted)noteOnce(replica,`follow:${messageOf(inbound)}`,{event:"error",stage:"follow",message:messageOf(inbound)});}
-     }
+     if(stopped?.retired===true){large.reset();if(!parked){parked=true;replica.say({event:"retired",originId:settings.originId,origin:stopped.by,reason:"retired",message:stopped.reason});}}
      else{
      if(parked){parked=false;full=true;replica.say({event:"sync",reason:"on"});}
      const retry:string[]=[];
@@ -3824,10 +3250,6 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
         if(sweep.queued>0){replica.say({event:"repaired",stage:"git",count:sweep.queued});full=true;}
        }
       }catch(error){if(!signal.aborted)gitHeal=undefined;throw error;}
-     }
-     if(verifying===undefined){
-      const nonce=await named("turn:verify-request",()=>takeVerifyRequestV1(settings.worktree));
-      if(nonce!==undefined)verifying=verifyV1(options,signal).then(report=>answerVerifyV1(settings.worktree,nonce,{report}),error=>answerVerifyV1(settings.worktree,nonce,{error:messageOf(error)})).catch(()=>{}).finally(()=>{verifying=undefined;});
      }
      const asked=await named("turn:repair-request",()=>repairAsked.get()),apart=asked?[]:await named("turn:drift",()=>drifted(signal));
      if(asked||apart.length>0){
@@ -3943,18 +3365,17 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     if(signal.aborted)break;
     if(error instanceof OriginTakenV1)throw error;
     reachable.expire();
-    if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(),loopStepMilliseconds,options.stepScheduler).catch(()=>false))down();
+    if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(),loopStepMilliseconds).catch(()=>false))down();
     else{failed++;noteOnce(replica,`round:${messageOf(error)}`,{event:"error",message:messageOf(error)});}
    }
    if(!signal.aborted){
     eventProbe();attest();
     const stuckLimit=options.storeStuckRestartMilliseconds??storeStuckRestartMillisecondsV1,stuckAt=Date.now();
-    const latchedAt=guard.latchedSince();
-    if(!restart&&(latchedAt!==undefined&&stuckAt-latchedAt>=stuckLimit||busySince!==undefined&&stuckAt-busySince>=stuckLimit)){restart=true;replica.say({event:"store-stuck",reason:guard.state()==="ok"?"latched":guard.state(),seconds:Math.round(stuckLimit/1000)});}
+    if(!restart&&(guard.state()!=="ok"&&stuckAt-guard.since()>=stuckLimit||busySince!==undefined&&stuckAt-busySince>=stuckLimit)){restart=true;replica.say({event:"store-stuck",reason:guard.state(),seconds:Math.round(stuckLimit/1000)});}
     if(restart)break;
     const wall=Date.now();
     act("health");
-    if(wall-healthAt>=(options.attestMilliseconds??healthMilliseconds)){healthAt=wall;if(await named("health:lift-pause",()=>liftPublishPauseV1(replica))){full=true;nextWalk=0;}const findings=[...deleteFindingsV1(replica),...tornFindingsV1(replica),...moduleFindingsV1(replica),...driftFindingsV1(replica)].slice(0,8);lastHealth=({version:1,wallMs:wall,pid:process.pid,code:attester.running()===""?"0".repeat(64):attester.running(),store:guard.state(),storeSinceMs:guard.since(),pending:attester.pending(),failures:replica.failures.diagnostics(),trust:replica.trust.record(),...sidecars===undefined?{}:{sidecars:sidecars.report()},...findings.length===0?{}:{findings}}) as HealthV1;await writeHealthV1(settings.worktree,lastHealth).catch(()=>{});await replaceOriginFileV1(settings.storeRoot,settings.originId,"replica-errors.json",JSON.stringify({version:1,originId:settings.originId,wallMs:wall,errors:replica.failures.recent(16)})).catch(()=>{});if(attester.running()!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,attester.running());await flushRefusalsV1(replica);status.note(JSON.stringify([guard.state(),syncOn&&!parked,attester.pending(),replica.failures.size(),converge.record()?.status??null,replica.queue.size>0,findings.length]));}
+    if(wall-healthAt>=(options.attestMilliseconds??healthMilliseconds)){healthAt=wall;if(await named("health:lift-pause",()=>liftPublishPauseV1(replica))){full=true;nextWalk=0;}const findings=[...deleteFindingsV1(replica),...tornFindingsV1(replica)].slice(0,8);await writeHealthV1(settings.worktree,{version:1,wallMs:wall,pid:process.pid,code:attester.running()===""?"0".repeat(64):attester.running(),store:guard.state(),storeSinceMs:guard.since(),pending:attester.pending(),failures:replica.failures.diagnostics(),trust:replica.trust.record(),...sidecars===undefined?{}:{sidecars:sidecars.report()},...findings.length===0?{}:{findings}}).catch(()=>{});await replaceOriginFileV1(settings.storeRoot,settings.originId,"replica-errors.json",JSON.stringify({version:1,originId:settings.originId,wallMs:wall,errors:replica.failures.recent(16)})).catch(()=>{});if(attester.running()!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,attester.running());await flushRefusalsV1(replica);status.note(JSON.stringify([guard.state(),syncOn&&!parked,attester.pending(),replica.failures.size(),converge.record()?.status??null,replica.queue.size>0,findings.length]));}
     void status.tick(signal);
     act("tend");
     if(wall-tendedAt>=tendMilliseconds&&syncOn&&!parked){tendedAt=wall;await publishWhile(async()=>{await tendBlobsV1(replica,signal).catch(()=>{});await tendConflictsV1(replica,signal).catch(()=>{});});}
@@ -3964,7 +3385,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     if(wall-fsmonitorAt>=schema.definitions.Fsmonitor.const.checkMilliseconds&&(process.platform==="darwin"||process.platform==="win32")){fsmonitorAt=wall;void boundFsmonitorV1(settings.worktree,schema.definitions.Fsmonitor.const.maximumBytes,systemFsmonitorPortsV1()).then(found=>{if(found?.stopped===true)replica.say({event:"repaired",stage:"git",reason:"fsmonitor-bound",bytes:found.bytes});});}
     if(wall-memoryState.at>=schema.definitions.MemoryBudget.const.sampleMilliseconds&&!memoryState.sampling){memoryState.at=wall;memoryState.sampling=true;void reviewMemoryV1(replica,memoryState).finally(()=>{memoryState.sampling=false;});}
     if(wall-maintainedAt>=maintenanceMilliseconds){maintainedAt=wall;await publishWhile(()=>maintain(replica,options).catch(()=>{}));}
-    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&shareStore.state()==="ok"&&attester.running()!==""&&!parked&&(codeSharingQuietV1(replica.failures.summary(),wall,publishAfter)||wall-bootWall>=120_000&&await codeSnapshotStaleV1(settings.storeRoot,wall).catch(()=>false))){
+    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&shareStore.state()==="ok"&&attester.running()!==""&&!parked&&replica.failures.summary().every(item=>wall-item.lastMs>=publishAfter)){
      sharing=true;
      void shareCode().then(complete=>{shared=complete;},()=>{}).finally(()=>{sharing=false;nextShareAt=Date.now()+shareRetry;});
     }
@@ -3989,7 +3410,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   if(restart)await flushBeforeRestart();
   await progress?.close();
   stallWatch?.close();kitWatch?.close();
-  clearInterval(heartbeat);clearInterval(pulse);
+  clearInterval(heartbeat);
   large.reset();
   attestController.abort();
   await attesting;

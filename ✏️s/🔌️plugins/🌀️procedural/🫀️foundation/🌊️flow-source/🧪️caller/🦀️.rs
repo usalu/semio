@@ -25,3 +25,11 @@ impl ScratchCaller{
  }
 }
 impl Drop for ScratchCaller{fn drop(&mut self){assert!(self.caller.terminal_is_empty()&&self.decoder.terminal_is_empty(),"scratch law retains original caller or decoder")}}
+/// 🔬️ Observes only the heap one effect-shaped step moves, never the wallet's own turn machinery.
+pub fn observed_in<R>(grant:semio_framework_value::RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->(R,semio_framework_trace::HeapAllocationObservation){effected(grant,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||run(effect))).expect("fixture wallet opens its effect")}
+/// 🧾️ The heap one effect-shaped step moved as `(output, requested, released)`.
+pub fn observed_effect<R>(grant:semio_framework_value::RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->(R,usize,usize){let(value,heap)=observed_in(grant,run);assert!(!heap.overflowed);(value,heap.requested_bytes,heap.released_bytes)}
+/// ⏳️ Settles one retirement poll into its performed work and step; a pending turn retries as zero progress and a settled failure panics with its cause.
+pub fn settled<E:std::fmt::Debug>(poll:semio_framework_value::RetainedWorkPoll<semio_framework_value::RetainedCloneStep,E>)->(u128,semio_framework_value::RetainedCloneStep){let work=poll.work();match poll{semio_framework_value::RetainedWorkPoll::Pending{..}=>(work,semio_framework_value::RetainedCloneStep::Progress(Default::default())),semio_framework_value::RetainedWorkPoll::Complete(turn)=>(work,turn.result.unwrap_or_else(|error|panic!("retirement step faulted: {error:?}")))}}
+/// 🪙️ Runs one effect-shaped retained step inside a finite wallet of exactly `grant`; `None` means the work quote was not admitted and nothing ran.
+pub fn effected<R>(grant:semio_framework_value::RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->Option<R>{semio_framework_value::AuthoringWallet::new(grant,1<<16).run(grant,1<<16,run).expect("fixture wallet admits its finite step stock").map(|authored|authored.output)}

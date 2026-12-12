@@ -16,17 +16,6 @@ struct ProgramPackageIdentityV1 {
     component_sha256: String,
 }
 
-/// 👥️ One guest instance's last published ephemeral state (`AppFrame::Ephemeral`), decoded for the presence
-/// wire: the app-owned presence pack (absent while the guest never published one), its declared-broadcast
-/// selection and hover, and its tool run summary.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ProgramEphemeralSnapshot {
-    pub presence: Option<Vec<u8>>,
-    pub interaction: Option<protocol::PresenceInteraction>,
-    pub tool_run: Option<protocol::PresenceToolRun>,
-    pub history_edit: Option<protocol::PresenceHistoryEdit>,
-}
-
 enum ProgramBridgeBackend {
     #[cfg(target_arch = "wasm32")]
     Js(Rc<JsValue>),

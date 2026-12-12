@@ -1,0 +1,13 @@
+# Browser Session Recovery Preflight
+
+The original publisher was managed run `20261210T035120288Z-57795-flz44p`, source cut `5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32`, source root `/Users/ueli/.lv/o/3f08/c/5f47d07cc8c2`, port 16309. At this preflight an HTTP request to that port failed with ECONNREFUSED. The source directory, cut-scoped browser module directory and original compiler provenance receipt remain present; their existence does not establish a live hold or current served package. The last documented exact source hold expired around 10:34 UTC.
+
+The original acceptance directory `🗑️generated/acceptance-1796883323589-b8a2d2b8` retains publication-before evidence for 23,124 source rows current at the time and raw component SHA-256 `97e3a50642a38ee5c3c4f60660eccf80dc07dc22778ba5ea13ce536bcd914ac9`. House gbXML and IFC logs terminate with 3,072 MB effective-limit refusals, and their output directories are empty. House GLB ends while waiting for capacity, with an empty output directory and no terminal verdict. No success is established by these logs.
+
+The supported source-cut playground route performs verified preparation and may build; it is not established to be a light restart. The staged retained reader route is incomplete, as detailed in `browser-retained-reader-integration.md`; source-cut and serve-existing cannot be presumed to provide a cheap restart. Establish live exact-cut custody and a single authenticated publisher before revalidating its served bytes and deciding which acceptance phases are eligible. Any new publication or phase requires normal capacity admission and coordination with the active Stdio owner. No publisher, browser, acceptance, build or process signal was started by this preflight.
+
+## Renewed Source Hold and Publisher Route
+
+Managed run `20261210T132246264Z-19785-tz2pts` acquired the exact cut with `bim-hold-acceptance-cut.mjs`, holder PID 19792, at approximately 13:22:46 UTC for 120 minutes. It reports the full digest and source root above. This retains source custody and does not restore the publisher.
+
+The original guard launched `repo capacity run --memory=2048 --cpu=1 --jobs=1 -- repo ./📜️script.ts dev playground bim react prototype --source-cut=5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32` with `S_OS_PORT=16309`, `DEVCONTAINER=false`, and `SEMIO_LOCKED_LOCALE=en`. It verifies 29 source pins and a free port before launch. The previous guard binds an old source holder and must not be blindly reused. The proposed retained receiver in `browser-successor-resume-0915.md` depends on staged, unintegrated changes and authenticated custody and readiness checks.

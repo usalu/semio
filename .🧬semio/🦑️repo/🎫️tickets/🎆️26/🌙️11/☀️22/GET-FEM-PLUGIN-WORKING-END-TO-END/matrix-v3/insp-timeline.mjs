@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+import { APPS } from "./apps.mjs";
+import { Ctx } from "./lib.mjs";
+import { fileURLToPath } from "node:url";
+const out = fileURLToPath(new URL("../🗑️generated/lat5/", import.meta.url));
+const a = APPS[process.argv[2] ?? "2d"]; const browser = await chromium.launch(); const x = new Ctx(a, browser, { out, shots: out }); await x.init();
+console.log("boot", await x.boot(150000)); await x.toSummary(); await x.page.waitForTimeout(1500);
+await x.hover(...a.nodeA.at, 1000); await x.page.mouse.down(); await x.page.mouse.up(); await x.page.waitForTimeout(3000);
+await x.hover(...a.nodeB.at, 1000);
+await x.page.evaluate(() => { globalThis.__tl = []; let last = ""; const t0 = performance.now(); globalThis.__t0 = t0; const tick = () => { const r = document.querySelector('[id="framework.panelTab.framework.panel.inspection"] [role=tree]'); const t = (r?.innerText ?? "").replace(/\s+/g, " ").slice(0, 160) + "|sel=" + [...document.querySelectorAll("[role=treeitem][aria-selected=true]")].length; if (t !== last) { globalThis.__tl.push([Math.round(performance.now() - t0), t]); last = t; } setTimeout(tick, 8); }; tick(); });
+await x.page.mouse.down(); await x.page.mouse.up(); await x.page.waitForTimeout(2500);
+console.log((await x.page.evaluate(() => globalThis.__tl)).map(r => r.join("  ")).join("\n"));
+await browser.close();

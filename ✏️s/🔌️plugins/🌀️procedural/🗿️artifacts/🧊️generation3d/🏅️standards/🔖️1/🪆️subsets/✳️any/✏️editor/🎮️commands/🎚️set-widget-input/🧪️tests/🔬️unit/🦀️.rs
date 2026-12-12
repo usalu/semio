@@ -89,9 +89,9 @@ fn widget_input_plane_edit_is_one_absolute_history_leaf_with_full_inverse(){
     let row=fixture["cases"].as_array().unwrap().iter().find(|entry|entry["id"]=="plane-origin-x").unwrap();let current=semio_framework_value::DslValue::from(row["current"].clone());
     let before=widget_input_of_literal(&current).unwrap();let edited=edit_input_value(&["plane".into()],Some(&current),row["value"].as_str().unwrap(),Some(row["component"].as_str().unwrap())).unwrap();
     let mut base=semio_s_artifact_procedural_3d_model::empty_generation3d_snapshot();let mut widget:Widget=semio_framework_pack_json::from_json_str(r#"{"kind":"neuron","id":"cutting-plane","neuronKind":"brep.mesh.slice"}"#,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    if let Widget::Neuron{params,..}=&mut widget{params.insert("plane".into(),before.neural_value());}else{unreachable!("actual typed plane input belongs to a neuron")}
+    if let Widget::Neuron{params,..}=&mut widget{*params=params.clone().insert("plane",before.neural_value());}else{unreachable!("actual typed plane input belongs to a neuron")}
     base.host_snapshot.widgets.push(widget);let mutation=change_widget_input("cutting-plane","plane",widget_input_of_literal(&edited).unwrap());let inverse=inverse_generation3d_mutation(&base,&mutation).unwrap();assert_eq!(inverse.len(),1);
-    let mut applied=base.clone();apply_generation3d_mutation(&mut applied,&mutation).unwrap();let Widget::Neuron{params,..}=&applied.host_snapshot.widgets[0]else{unreachable!("actual input mutation retains its neuron")};assert_eq!(params["plane"].to_value(),edited);assert_eq!(applied.host_snapshot.synapses,base.host_snapshot.synapses);
+    let mut applied=base.clone();apply_generation3d_mutation(&mut applied,&mutation).unwrap();let Widget::Neuron{params,..}=&applied.host_snapshot.widgets[0]else{unreachable!("actual input mutation retains its neuron")};assert_eq!(params.get("plane").unwrap().to_value(),edited);assert_eq!(applied.host_snapshot.synapses,base.host_snapshot.synapses);
     for leaf in inverse{apply_generation3d_mutation(&mut applied,&leaf).unwrap();}assert_eq!(applied.host_snapshot,base.host_snapshot);applied.retire_cold();base.retire_cold();
 }
 

@@ -70,6 +70,20 @@ pub fn replay_log(file: &Path, generation: u32, tables: &mut Tables, memo: &mut 
     Ok(Replayed { size: data.len(), good: scan.good })
 }
 
+/// 🛟️ Replays the logs that extend the previous checkpoint of `generation`: `state.wal.prev` (generation G) and then `state.wal` (generation G, or G+1 after a rotation); a log of another generation is ignored and nothing after a torn log is applied (twin of `replayPrevious`).
+pub fn replay_previous(previous: &Path, newest: &Path, generation: u32, tables: &mut Tables, memo: &mut Memo) -> Result<(), LoadError> {
+    let mut complete = true;
+    for (file, is_previous) in [(previous, true), (newest, false)] {
+        let Some((_, scan)) = wal::read(file)? else { continue };
+        if scan.verdict == Verdict::Corrupt { return corrupt("log"); }
+        let wanted = if is_previous || scan.generation == Some(generation) { generation } else { generation + 1 };
+        if scan.generation != Some(wanted) || !complete { continue; }
+        for payload in &scan.payloads { for record in wal::decode(payload)? { apply(tables, memo, &record)?; } }
+        if scan.verdict == Verdict::Torn { complete = false; }
+    }
+    Ok(())
+}
+
 fn floats(bytes: &[u8]) -> Vec<f64> { bytes.chunks_exact(8).map(|chunk| f64::from_le_bytes(chunk.try_into().expect("eight bytes"))).collect() }
 fn words(bytes: &[u8]) -> Vec<u32> { bytes.chunks_exact(4).map(|chunk| u32::from_le_bytes(chunk.try_into().expect("four bytes"))).collect() }
 fn signed(bytes: &[u8]) -> Vec<i32> { bytes.chunks_exact(4).map(|chunk| i32::from_le_bytes(chunk.try_into().expect("four bytes"))).collect() }

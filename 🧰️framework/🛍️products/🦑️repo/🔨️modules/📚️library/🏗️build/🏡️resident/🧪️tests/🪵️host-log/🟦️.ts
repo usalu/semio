@@ -2,7 +2,7 @@
  * @see ../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs */
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
@@ -30,14 +30,4 @@ test("preparing the log creates its directory and keeps the newest host logs",()
   prepareHostLogV1(join(state,"fresh","host-aaaaaaaaaaaa.log"));
   expect(readdirSync(join(state,"fresh"))).toEqual([]);
  }finally{rmSync(state,{recursive:true,force:true});}
-});
-
-test("without a declared machine state the log and the exit rows live under the .cache of the checkout, not in the swept runtime folder",()=>{
- const root=realpathSync(mkdtempSync(join(tmpdir(),"hl-root-"))),runtime=realpathSync(mkdtempSync(join(tmpdir(),"hl-run-")));
- try{
-  const found=hostEndpointsV1("impl",{XDG_RUNTIME_DIR:runtime},"linux",undefined,root);
-  expect(found.identity.state).toBe("");
-  expect(found.log).toBe(join(root,".cache","f","host-log","host-"+found.tag+".log"));expect(found.exits).toBe(join(root,".cache","f","host-log"));
-  expect(found.log.startsWith(found.directory)).toBe(false);
- }finally{rmSync(root,{recursive:true,force:true});rmSync(runtime,{recursive:true,force:true});}
 });

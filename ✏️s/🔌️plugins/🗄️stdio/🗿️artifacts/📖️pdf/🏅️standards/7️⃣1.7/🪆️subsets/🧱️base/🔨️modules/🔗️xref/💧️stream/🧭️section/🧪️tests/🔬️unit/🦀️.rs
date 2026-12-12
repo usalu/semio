@@ -1,6 +1,12 @@
 //! 🧪 Exercises the complete controlled section with a genuine incremental PDF.
 
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::{decode_stream, PdfDecodedStreamCursor, StreamDataGrant, StreamDataStatus};
+use semio_s_artifact_stdio_pdf_lexer::{CosGrant, CosLimits, IndirectFrameCursor, IndirectFrameStatus, StreamSpan, StreamSpanCursor};
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{stream_bytes, PdfDictEntry, PdfObject, PdfStreamBytes};
+use semio_framework_value::{ByteReadRange, ByteReadSource, ValueError, ValueRefusalKind};
+use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::io::error::{malformed, PResult};
+use semio_s_artifact_stdio_pdf_xref_stream::{XrefEntry, XrefStreamRowCursor};
 
 const SOURCE: &[u8] = include_bytes!("../../../../../../🧪️tests/🧫️fixtures/🔗️incremental-free/🌀️flate.pdf");
 

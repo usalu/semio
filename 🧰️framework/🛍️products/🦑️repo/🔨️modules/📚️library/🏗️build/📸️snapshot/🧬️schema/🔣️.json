@@ -111,8 +111,7 @@
             "maximumRounds",
             "backoffMilliseconds",
             "fileRetries",
-            "movedExamples",
-            "waitReportSeconds"
+            "movedExamples"
           ],
           "properties": {
             "maximumRounds": {
@@ -128,10 +127,6 @@
               "minimum": 1
             },
             "movedExamples": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "waitReportSeconds": {
               "type": "integer",
               "minimum": 1
             }
@@ -180,7 +175,6 @@
             "lockWaitSeconds",
             "queueSuffix",
             "queueStaleSeconds",
-            "readerMaximumSeconds",
             "queuePollMilliseconds"
           ],
           "properties": {
@@ -214,10 +208,6 @@
             "queueSuffix": {
               "type": "string",
               "minLength": 1
-            },
-            "readerMaximumSeconds": {
-              "type": "integer",
-              "minimum": 1
             },
             "queueStaleSeconds": {
               "type": "integer",

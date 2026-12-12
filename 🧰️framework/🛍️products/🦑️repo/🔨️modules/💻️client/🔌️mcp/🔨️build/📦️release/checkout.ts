@@ -20,12 +20,12 @@ export function priorRepoReleaseForSourceVerificationV1():PriorRelease|undefined
  try{return verifiedInstalledNativeReleaseV1(undefined);}catch{return;}
 }
 
-/** 📸️ Holds one verified checkout cut before the registered compiler reads its manifest. The capture is churn-tolerant: peers edit the shared tree for the whole minutes a 19 GB copy takes, so each file is kept as read and the cut is the listing, never restarted whole (the frozen cut is what the build and its receipt describe). */
-export async function captureFrozenRepoReleaseSourceV1(workspace:string,manifest:string,invocation:ScriptInvocation,control:ResourceLeaseControl,prior:PriorRelease|undefined,capture:typeof captureCheckoutSnapshotV1=captureCheckoutSnapshotV1){
+/** 📸️ Holds one verified checkout cut before the registered compiler reads its manifest. */
+export async function captureFrozenRepoReleaseSourceV1(workspace:string,manifest:string,invocation:ScriptInvocation,control:ResourceLeaseControl,prior:PriorRelease|undefined){
  const start=performance.now();
  const observe=prior?await selectNativeSourceFileReaderV1(prior.executable,invocation,control,workspace,control.signal):undefined;
  const announce=(line:string)=>{checkResourceLeaseControl(control);process.stderr.write(line+"\n");};
- const cut=await capture({workspace,churn:"tolerant",settle:scopedSnapshotLockSettlerV1(releaseSnapshotLockScopeV1(manifest)),omitGeneratedOutputLinks:true,signal:control.signal,
+ const cut=await captureCheckoutSnapshotV1({workspace,settle:scopedSnapshotLockSettlerV1(releaseSnapshotLockScopeV1(manifest)),omitGeneratedOutputLinks:true,signal:control.signal,
   ...(observe?{fileObserver:(root:string)=>({maximumFiles:SOURCE_DIGEST_WORKER_V1.maximumFiles,read:(paths:readonly string[],signal:AbortSignal)=>observe(root,paths,signal)})}:{}),
   onProgress:event=>announce(event.text),onEvent:announce,
   onReuseTiming:(phase,milliseconds)=>profileMarkV1("repo.release-source.reuse."+phase,JSON.stringify({elapsedMs:Math.round(milliseconds)}))});

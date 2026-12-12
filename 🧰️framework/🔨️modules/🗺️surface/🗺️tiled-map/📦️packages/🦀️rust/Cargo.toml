@@ -36,4 +36,5 @@ wasm-bindgen = "0.2.106"
 web-sys = { version = "0.3.98", features = ["HtmlCanvasElement", "Window"] }
 
 [dev-dependencies]
+canvas = { path = "../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas", features = ["testkit"] }
 image = { version = "0.25", default-features = false, features = ["png"] }

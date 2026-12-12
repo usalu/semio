@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   Fragment,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -72,6 +73,7 @@ import {
   treeStatusSection,
   type TreeWalkNode
 } from "../🌳️tree-walk/🟦️.ts";
+import { beginTreeWalkV1, createTreeRowReuseV1, endTreeWalkV1, reuseTreeRowV1 } from "../♻️tree-row-reuse/🟦️.ts";
 import { nodeDomId, uiChildReactKeys, uiNodeDomId, uiSiblingReactKeys } from "../🪪️stable-dom-ids/🟦️.ts";
 import {
   dispatchTreePick,
@@ -181,12 +183,15 @@ function renderTreeItemControls(store: UiDocumentStore, controls: readonly UiNod
   return controls.map((child, index) => <UiNodeView key={keys[index]} store={store} id={child.id} context={context} />);
 }
 
+const NO_TREE_PRESENCE: NonNullable<ReturnType<UiPresenceOverlayValue["byKey"]["get"]>> = {};
+
 export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentState, node: TreeWalkNode, context: UiInterpreterContext, overlay: UiPresenceOverlayValue, leftoverIds?: readonly string[], walk?: TreeWalkContextV1, parentWindowPath?: string, rowAdmission?: RowActionAdmissionControllerV1, blockContent = false): TreeDataItem {
   const { record, props } = node;
   const windowPath = props.window ? treeWindowPathOf(parentWindowPath, record.key) : undefined;
   const domId = uiNodeDomId(state.surface, windowPath ?? record.key, record.id);
   registerTreeWalkRow(walk, windowPath ?? record.key, domId);
-  const presence = overlay.byKey.get(record.key) ?? {};
+  const presenceEntry = overlay.byKey.get(record.key);
+  const presence = presenceEntry ?? NO_TREE_PRESENCE;
   const activateBinding = rowActivationBinding(record);
   const childItems = collectTreeItems(state, record.children ?? []);
   const contentRecords: UiNodeRecord[] = [];
@@ -199,44 +204,62 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     if (content) contentRecords.push(child);
     return !content;
   });
-  const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
-  const hover = hoverPreviewHandlers(context, record);
-  const childContext = { ...context, domScope: domId, windowPath: windowPath ?? parentWindowPath ?? context.windowPath };
-  const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, childContext)}</> : undefined;
   const granularity = typeof props.granularity === "string" && props.granularity.length > 0 ? props.granularity : undefined;
   if (granularity && walk?.pick) walk.pickTargets?.set(domId, { key: record.key, granularity });
-  const pickClick = !activateBinding && granularity && walk?.pick ? (event: ReactMouseEvent, activation: TreeDataActivationContext) => dispatchTreePick(context, walk, record.key, granularity, event, activation) : undefined;
-  return {
-    id: domId,
-    window: props.window ?? undefined,
-    windowKey: record.key || undefined,
-    windowPath,
-    label: props.label,
-    className: record.style.tone === undefined ? undefined : TREE_ROW_TONE_CLASSES[record.style.tone],
-    description: [props.description, ...(presence.notes ?? [])].filter((line): line is string => typeof line === "string" && line !== "").join(" · ") || undefined,
-    icon: props.icon ? resolveControlIconNode(props.icon, 12) : undefined,
-    defaultOpen: props.defaultOpen ?? (contentRecords.length > 0 || undefined),
-    isSelected: props.selected === true || Boolean(presence.selected) || leftoverItemSelectedV1(record.key, leftoverIds),
-    isHighlighted: record.style.highlighted || presence.hovered || presence.previewed || undefined,
-    loading: record.activity === "loading",
-    waiting: record.activity === "waiting",
-    isHidden: props.dimmed ?? undefined,
-    disabled: record.disabled || undefined,
-    draggable: props.draggable ?? undefined,
-    onDropData: record.bindings?.some(binding => binding.trigger === "drop") && !record.disabled ? data => { void dispatchTrigger(context, record, "drop", data); } : undefined,
-    dragData: props.dragData ? (Object.fromEntries(Object.entries(props.dragData).filter((entry): entry is [string, string] => entry[1] !== undefined)) as Record<string, string>) : undefined,
-    control: controlRecords.length > 0 && controlRecords.length !== (activatableControl ? 1 : 0) ? <>{renderTreeItemControls(store, controlRecords.filter((child) => child !== activatableControl), childContext)}</> : undefined,
-    content: content && hover.onPointerEnter ? <div {...hover}>{content}</div> : content,
-    windowContentRows: props.window && contentRecords.length > 0 ? contentRecords.length : undefined,
-    items: childItems.length > 0 ? childItems.map((child) => treeItemToTreeData(store, state, child, context, overlay, leftoverIds, walk, windowPath ?? parentWindowPath, rowAdmission, blockContent)) : undefined,
-    onClick: record.disabled ? undefined : activateBinding ? () => dispatchTrigger(context, record, "activate") : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
-    ...hover,
-    actions: rowTreeActions(record, props, context, rowAdmission),
+  const items = childItems.length > 0 ? childItems.map((child) => treeItemToTreeData(store, state, child, context, overlay, leftoverIds, walk, windowPath ?? parentWindowPath, rowAdmission, blockContent)) : undefined;
+  const selected = props.selected === true || Boolean(presence.selected) || leftoverItemSelectedV1(record.key, leftoverIds);
+  const build = (): TreeDataItem => {
+    const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
+    const hover = hoverPreviewHandlers(context, record);
+    const childContext = { ...context, domScope: domId, windowPath: windowPath ?? parentWindowPath ?? context.windowPath };
+    const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, childContext)}</> : undefined;
+    const pickClick = !activateBinding && granularity && walk?.pick ? (event: ReactMouseEvent, activation: TreeDataActivationContext) => dispatchTreePick(context, walk, record.key, granularity, event, activation) : undefined;
+    return {
+      id: domId,
+      window: props.window ?? undefined,
+      windowKey: record.key || undefined,
+      windowPath,
+      label: props.label,
+      className: record.style.tone === undefined ? undefined : TREE_ROW_TONE_CLASSES[record.style.tone],
+      description: [props.description, ...(presence.notes ?? [])].filter((line): line is string => typeof line === "string" && line !== "").join(" · ") || undefined,
+      icon: props.icon ? resolveControlIconNode(props.icon, 12) : undefined,
+      defaultOpen: props.defaultOpen ?? (contentRecords.length > 0 || undefined),
+      isSelected: selected,
+      isHighlighted: record.style.highlighted || presence.hovered || presence.previewed || undefined,
+      loading: record.activity === "loading",
+      waiting: record.activity === "waiting",
+      isHidden: props.dimmed ?? undefined,
+      disabled: record.disabled || undefined,
+      draggable: props.draggable ?? undefined,
+      onDropData: record.bindings?.some(binding => binding.trigger === "drop") && !record.disabled ? data => { void dispatchTrigger(context, record, "drop", data); } : undefined,
+      dragData: props.dragData ? (Object.fromEntries(Object.entries(props.dragData).filter((entry): entry is [string, string] => entry[1] !== undefined)) as Record<string, string>) : undefined,
+      control: controlRecords.length > 0 && controlRecords.length !== (activatableControl ? 1 : 0) ? <>{renderTreeItemControls(store, controlRecords.filter((child) => child !== activatableControl), childContext)}</> : undefined,
+      content: content && hover.onPointerEnter ? <div {...hover}>{content}</div> : content,
+      windowContentRows: props.window && contentRecords.length > 0 ? contentRecords.length : undefined,
+      items,
+      onClick: record.disabled ? undefined : activateBinding ? () => dispatchTrigger(context, record, "activate") : (pickClick ?? (activatableControl ? () => dispatchTrigger(context, activatableControl, "activate") : undefined)),
+      ...hover,
+      actions: rowTreeActions(record, props, context, rowAdmission),
+    };
   };
+  const reuse = walk?.reuse;
+  if (!reuse) return build();
+  const controlGrandchildren = controlRecords.flatMap((child) => child.component.type === "container" ? (child.children ?? []).map((id) => state.nodes.get(id)) : []);
+  return reuseTreeRowV1(reuse, domId, [record, props, presenceEntry, selected, parentWindowPath, blockContent, controlRecords.length, ...controlRecords, contentRecords.length, ...contentRecords, ...controlGrandchildren, items?.length ?? 0, ...(items ?? [])], build);
 }
 
 const noSubscription = () => () => undefined;
 const zeroRevision = () => 0;
+
+/** 🌲️ `Tree` that renders only when one of its props changed, so a walk that reused every section costs the shell nothing. */
+const StableTree = memo(Tree as unknown as (props: Parameters<typeof Tree>[0]) => ReactElement);
+
+function sameOpenStatesV1(left: Readonly<Record<string, boolean>> | undefined, right: Readonly<Record<string, boolean>> | undefined): boolean {
+  if (left === right) return true;
+  if (left === undefined || right === undefined) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key]);
+}
 
 function TreeView({ store, record, context, detached = false }: { readonly store: UiDocumentStore; readonly record: UiNodeRecord; readonly context: UiInterpreterContext; readonly detached?: boolean }) {
   const revision = useUiDocumentRevision(store);
@@ -247,16 +270,21 @@ function TreeView({ store, record, context, detached = false }: { readonly store
   const windows = useTreeWindowContext();
   const openRevision = useSyncExternalStore(windows?.subscribe ?? noSubscription, windows?.revision ?? zeroRevision, zeroRevision);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const reuseRef = useRef<ReturnType<typeof createTreeRowReuseV1> | null>(null);
+  const previousWalkRef = useRef<{ readonly sections: TreeDataSection[]; readonly walk: TreeWalkContextV1 } | null>(null);
   const walked = useMemo((): { readonly sections: TreeDataSection[]; readonly walk: TreeWalkContextV1 } => {
     void revision;
     const state = store.getState();
+    const reuse = reuseRef.current ??= createTreeRowReuseV1();
+    beginTreeWalkV1(reuse, [store, record, detached, context, rowAdmission, windows]);
     const rootActivate = (record.bindings ?? []).find((b) => b.trigger === "activate");
     const walk: TreeWalkContextV1 = {
       openStates: windows?.openStates,
       domOpenStates: {},
-      keysByDomId: new Map<string, string>(),
+      keysByDomId: reuse.keysByDomId,
       pick: rootActivate ? { record, binding: rootActivate } : undefined,
-      pickTargets: new Map<string, { readonly key: string; readonly granularity: string }>(),
+      pickTargets: reuse.pickTargets,
+      reuse,
     };
     const sectionRecords = detached ? [record] : (record.children ?? []).map((id) => state.nodes.get(id)).filter((r): r is UiNodeRecord => !!r && r.component.type === "treeSection");
     const sections = sectionRecords.map((sectionRecord) => {
@@ -265,7 +293,8 @@ function TreeView({ store, record, context, detached = false }: { readonly store
       const windowPath = sectionProps.window ? treeWindowPathOf(context.windowPath, sectionRecord.key) : undefined;
       const domId = uiNodeDomId(state.surface, windowPath ?? sectionRecord.key, sectionRecord.id);
       registerTreeWalkRow(walk, windowPath ?? sectionRecord.key, domId);
-      return {
+      const rows = items.map((item) => treeItemToTreeData(store, state, item, context, overlay, leftoverIds, walk, windowPath, rowAdmission, detached));
+      return reuseTreeRowV1(reuse, domId, [sectionRecord, sectionProps, windowPath, rows.length, ...rows], (): TreeDataSection => ({
         id: domId,
         window: sectionProps.window ?? undefined,
         windowKey: sectionRecord.key || undefined,
@@ -274,17 +303,25 @@ function TreeView({ store, record, context, detached = false }: { readonly store
         defaultOpen: sectionProps.defaultOpen ?? undefined,
         loading: sectionRecord.activity === "loading",
         waiting: sectionRecord.activity === "waiting",
-        items: items.map((item) => treeItemToTreeData(store, state, item, context, overlay, leftoverIds, walk, windowPath, rowAdmission, detached)),
-      };
+        items: rows,
+      }));
     });
-    return { sections, walk };
+    endTreeWalkV1(reuse);
+    const previous = previousWalkRef.current;
+    const domOpenStates = previous !== null && sameOpenStatesV1(previous.walk.domOpenStates, walk.domOpenStates) ? previous.walk.domOpenStates : walk.domOpenStates;
+    const unchanged = previous !== null && previous.sections.length === sections.length && previous.sections.every((section, index) => section === sections[index]) && domOpenStates === previous.walk.domOpenStates && previous.walk.pick?.record === walk.pick?.record;
+    const next = unchanged ? previous : { sections, walk: domOpenStates === walk.domOpenStates ? walk : { ...walk, domOpenStates } };
+    previousWalkRef.current = next;
+    return next;
   }, [store, record, detached, revision, context, overlay, leftoverIds, windows, openRevision, rowAdmission]);
   const sections = walked.sections;
-  const handleOpenStateChange = useCallback((stateId: string, open: boolean) => windows?.setOpen(walked.walk.keysByDomId?.get(treeDomIdFromOpenStateIdV1(stateId)) ?? stateId, open), [windows, walked]);
+  const keysByDomId = walked.walk.keysByDomId;
+  const handleOpenStateChange = useCallback((stateId: string, open: boolean) => windows?.setOpen(keysByDomId?.get(treeDomIdFromOpenStateIdV1(stateId)) ?? stateId, open), [windows, keysByDomId]);
   useTreeWindowObserver(rootRef, windows, revision, store);
+  const dropBinding = (record.bindings ?? []).find((b) => b.trigger === "drop");
+  const rowReorderMime = useMemo(() => dropBinding && treeSectionsDragMime(sections, mime => mime === TREE_ROW_REORDER_MIME), [dropBinding, sections]);
+  const catalogueMime = useMemo(() => treeSectionsDragMime(sections, mime => mime === CATALOGUE_DRAG_MIME), [sections]);
   const dragController: TreeDragAndDropController | undefined = useMemo(() => {
-    const dropBinding = (record.bindings ?? []).find((b) => b.trigger === "drop");
-    const rowReorderMime = dropBinding && treeSectionsDragMime(sections, mime => mime === TREE_ROW_REORDER_MIME);
     if (rowReorderMime) {
       return {
         rowReorderMime,
@@ -303,19 +340,18 @@ function TreeView({ store, record, context, detached = false }: { readonly store
         },
       };
     }
-    const catalogueMime = treeSectionsDragMime(sections, mime => mime === CATALOGUE_DRAG_MIME);
     const catalogue = catalogueMime ? catalogueTreeDragController(catalogueMime) : undefined;
     if (!dropBinding && !catalogue) return undefined;
     return {
       ...(catalogue ?? {}),
       ...(dropBinding ? { handleDrop: () => dispatchTrigger(context, record, "drop")?.then(() => undefined) } : {}),
     };
-  }, [record, context, sections]);
+  }, [record, context, dropBinding, rowReorderMime, catalogueMime]);
   const ownsScroll = record.layout.kind === "scroll";
   return (
     <div ref={rootRef} data-ui-node-id={record.id} data-ui-node-key={record.key} className={ownsScroll ? "min-h-0 min-w-0 flex-1" : "contents"} style={ownsScroll ? layoutSpecStyle(record.layout) : undefined}>
       {sections.length > 0 ? null : <TreeStatusAnnouncement text={treeStatusSection(store, record).label} busy={record.activity === "loading" || record.activity === "waiting"} />}
-      <Tree
+      <StableTree
         className={ownsScroll ? "min-h-0 min-w-0" : "min-h-0 min-w-0 flex-1 overflow-auto"}
         label={treeAccessibleName(sections)}
         presentation={(record.component as Extract<Component, { type: "tree" }>).presentation}

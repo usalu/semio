@@ -29,6 +29,3 @@ pub fn render(document: &En1993Snapshot, report: &CheckReport, focus: Option<&st
 }
 //#endregion 🔖️Render
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

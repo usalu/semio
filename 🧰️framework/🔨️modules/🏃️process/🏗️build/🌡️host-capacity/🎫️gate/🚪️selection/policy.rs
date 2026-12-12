@@ -130,14 +130,13 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
     let memory = integer(own, "reservedMegabytes");
     let request=&pending.prepared.request;
     let wanted=request.booking(jobs).map_err(Error::Request)?;
-    let small=reason=="light-lane";
-    let normal=matches!(reason,"fits" | "reduced" | "override" | "light-lane") && memory==wanted;
-    let shrunk=(!pending.retained || graph_plan) && matches!(reason,"shrunk" | "light-lane") && memory<wanted;
+    let normal=matches!(reason,"fits" | "reduced" | "override") && memory==wanted;
+    let shrunk=(!pending.retained || graph_plan) && reason=="shrunk" && memory<wanted;
     if !(request.minimum_jobs..=request.preferred_jobs).contains(&jobs) || memory<pending.minimum_memory || !(normal||shrunk) {
         return Ok(Choice::Wait(Wait::ExactReservation));
     }
     let loaned = pending.prepared.request.priority == Priority::Interactive && !roster.grants.is_empty() || competing_ownership(roster, Some(&full));
-    if !graph_plan && loaned && !small {
+    if !graph_plan && loaned {
         let without = decision::evaluate_unloaned(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
             .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("unloaned capacity decision") })?;
         let physical = selection(&without, &pending.prepared.request.id)?;
@@ -152,5 +151,5 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
         let budget = ((total-floor).max(0.0)*share/10_000.0).floor() as u64;
         if let Some(wait) = lane(policy,pending,roster,now,budget,memory) { return Ok(Choice::Wait(wait)); }
     }
-    Ok(Choice::Admit { jobs, memory, reason: match reason { "reduced" => "reduced", "override" => "override", "shrunk" => "shrunk", "light-lane" if memory<wanted => "shrunk", _ => "fits" } })
+    Ok(Choice::Admit { jobs, memory, reason: match reason { "reduced" => "reduced", "override" => "override", "shrunk" => "shrunk", _ => "fits" } })
 }

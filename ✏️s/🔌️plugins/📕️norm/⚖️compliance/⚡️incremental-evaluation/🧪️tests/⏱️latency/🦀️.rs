@@ -1,7 +1,24 @@
 //! ⏱️ Latency gate for the architecture §5.7 evaluation rows on a 1 000-member document: the cold first evaluation (own budget, one sample), the commit of one entity whose load changes in every round, and the paint over a settled session.
 
 use super::tests::*;
-use super::*;
+use semio_s_plugin_norm_compliance::incremental_evaluation::*;
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, Owners};
+use semio_framework_value::{DslValue, FromValue, Number, ToValue};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::future::Future;
+use std::hash::{Hash, Hasher};
+use std::marker::PhantomData;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::task::{Context, Poll};
+use read_tracker::*;
+use units::*;
+use entity_graph::*;
+use planner::*;
+use rows::*;
+use value_tree::*;
+use session::*;
 use std::time::Instant;
 
 #[test]

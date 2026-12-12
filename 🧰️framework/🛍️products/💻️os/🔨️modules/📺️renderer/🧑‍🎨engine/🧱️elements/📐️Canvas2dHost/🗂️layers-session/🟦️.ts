@@ -21,7 +21,6 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private framed: { readonly request: Canvas2dFraming; readonly camera: CanvasCamera } | null = null;
   private dpr = 1;
   private readonly imageCache = new Map<string, HTMLImageElement>();
-  private readonly pendingImages = new Map<string, { image: HTMLImageElement; decoded: Promise<void> }>();
   private readonly compositeSurfaces:CanvasRenderingContext2D[]=[];
   private panning = false;
   private panStart = { x: 0, y: 0 };
@@ -52,7 +51,6 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     private readonly readFraming?: () => Canvas2dFraming | null | undefined,
     private readonly readSelectionMode?: () => MergeMode | undefined,
     private readonly readInsets?: () => Canvas2dFrameInsets | undefined,
-    private readonly readRasterSources?: () => string | null | undefined,
   ) {
     this.readLayersJson = readLayersJson;
     this.camera = camera;
@@ -112,45 +110,17 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.camera = camera;
   }
 
-  private parsedLayers: { readonly json: string; readonly sourcesJson: string; readonly layers: CanvasLayerRecord[] } | null = null;
-  private parsedRasterSources: { readonly json: string; readonly sources: ReadonlyMap<string, string> } | null = null;
-
-  /** 🗺️ Resolves only asset sources carried by this scene's verified lane. */
-  private rasterSources(json: string): ReadonlyMap<string, string> {
-    if (this.parsedRasterSources?.json === json) return this.parsedRasterSources.sources;
-    const sources = new Map<string, string>();
-    try {
-      const pairs: unknown = JSON.parse(json);
-      if (Array.isArray(pairs)) {
-        for (const pair of pairs) {
-          if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || typeof pair[1] !== "string" || sources.has(pair[0])) {
-            sources.clear();
-            break;
-          }
-          sources.set(pair[0], pair[1]);
-        }
-      }
-    } catch {}
-    this.parsedRasterSources = { json, sources };
-    return sources;
-  }
+  private parsedLayers: { readonly json: string; readonly layers: CanvasLayerRecord[] } | null = null;
 
   /** 🐢️ The layers parsed once per `layersJson` string: a camera gesture repaints on every frame and must not parse the scene again. */
   private parseLayers(): CanvasLayerRecord[] {
     const json = this.layersJson();
-    const sourcesJson = this.readRasterSources?.() ?? "[]";
-    if (this.parsedLayers?.json === json && this.parsedLayers.sourcesJson === sourcesJson) return this.parsedLayers.layers;
+    if (this.parsedLayers?.json === json) return this.parsedLayers.layers;
     let layers: CanvasLayerRecord[] = [];
     try {
-      const records: unknown = JSON.parse(json);
-      const sources = this.rasterSources(sourcesJson);
-      if (Array.isArray(records)) layers = (records as CanvasLayerRecord[]).map((layer) => {
-        const image = layer.image;
-        if (!image?.assetId) return layer;
-        return { ...layer, image: { ...image, src: sources.get(image.assetId) } };
-      });
+      layers = JSON.parse(json) as CanvasLayerRecord[];
     } catch {}
-    this.parsedLayers = { json, sourcesJson, layers };
+    this.parsedLayers = { json, layers };
     return layers;
   }
 
@@ -161,29 +131,16 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       if (layer.kind === "image" && layer.dataUrl) urls.add(layer.dataUrl);
       if (layer.image?.src) urls.add(layer.image.src);
     }
-    for (const key of this.imageCache.keys()) {
-      if (!urls.has(key)) this.imageCache.delete(key);
-    }
-    for (const [key, pending] of this.pendingImages) {
-      if (urls.has(key)) continue;
-      this.pendingImages.delete(key);
-      pending.image.removeAttribute("src");
-    }
-    await Promise.all([...urls].map((key) => {
-      if (this.imageCache.has(key)) return;
-      const existing = this.pendingImages.get(key);
-      if (existing) return existing.decoded;
-      const image = new Image();
-      image.decoding = "async";
-      image.src = key;
-      const decoded = image.decode().then(() => {
-        if (this.pendingImages.get(key)?.image === image) this.imageCache.set(key, image);
-      }, () => {}).finally(() => {
-        if (this.pendingImages.get(key)?.image === image) this.pendingImages.delete(key);
-      });
-      this.pendingImages.set(key, { image, decoded });
-      return decoded;
-    }));
+    await Promise.all(
+      [...urls].map(async (key) => {
+        if (this.imageCache.has(key)) return;
+        const image = new Image();
+        image.decoding = "async";
+        image.src = key;
+        await image.decode().catch(() => undefined);
+        this.imageCache.set(key, image);
+      }),
+    );
   }
 
   renderFrame(): void {
@@ -215,7 +172,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     ctx.scale(zoom, zoom);
     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
-      if (layer.segments?.length || layer.text || layer.image?.src || layer.image?.assetId) {
+      if (layer.segments?.length || layer.text || layer.image?.src) {
         drawSceneNode(ctx, layer, this.imageCache, dpr);
         return;
       }

@@ -2,7 +2,7 @@
 //! @see ../../🧯️delete-breaker/🧬️schema/🔣️.json
 
 use super::{wall, Error, Known, Settings};
-use semio_framework_replica_delete_breaker::{cover, cover_reverts, daemon_entries, finding, latch_from_value, ledger, vacant, vacant_rule, Intent, Item, Latch, Policy, Reason, Share, ShareRow, ShareRule, State};
+use semio_framework_replica_delete_breaker::{cover, finding, latch_from_value, ledger, vacant, vacant_rule, Intent, Item, Latch, Policy, Reason, Share, ShareRow, ShareRule, State};
 use semio_framework_replica_journal::{event::{Event, Operation}, hlc::parse_hlc};
 use serde_json::Value;
 use std::{collections::{BTreeMap, HashMap}, fs, io::Write, path::PathBuf};
@@ -11,7 +11,7 @@ const INTENT_CACHE_MS: u64 = 1000;
 
 /// 🧾️ What the audit record of a published delete batch names: the intent that covered some of it and the agent that declared it.
 #[derive(Default, Clone, Debug)]
-pub struct Audit { pub intent: Option<String>, pub process: Option<String>, pub note: Option<String>, pub reason: Option<&'static str> }
+pub struct Audit { pub intent: Option<String>, pub process: Option<String> }
 
 /// 🚦️ What the gate decided about the own deletes of a publish: whether the batch was paused or dropped, and the audit of what passes.
 #[derive(Default, Clone, Debug)]
@@ -29,12 +29,6 @@ pub struct Gate { pub publish: State, pub origins: HashMap<String, State>, pub q
 
 fn local(settings: &Settings) -> PathBuf { settings.worktree.join(".cache").join("f") }
 
-/// 🧾️ Appends one decision of the daemon to its audit log; a log that cannot be written never stops a publish.
-fn decide(settings: &Settings, kind: &str, origin: &str, count: u64, reason: &str, sample: &[String]) {
-    let decision = ledger::Decision { wall_ms: wall(settings), kind: kind.to_owned(), origin: origin.to_owned(), machine: ledger::machine(), pid: u64::from(std::process::id()), count, reason: reason.to_owned(), sample: sample.iter().take(Policy::standard().sample_limit).cloned().collect() };
-    let _ = ledger::append_decision(&local(settings), &decision);
-}
-
 /// 📂️ The file that keeps the quarantined deletes of one origin.
 pub fn quarantine_path(settings: &Settings, origin: &str) -> PathBuf { local(settings).join("quarantine").join(format!("{origin}.jsonl")) }
 
@@ -51,16 +45,8 @@ impl Gate {
     pub fn lift_publish(&mut self, settings: &Settings) -> bool {
         if self.publish.latched.is_none() { return false; }
         let Some(taken) = take_confirm(settings, &|value| value["scope"] == "publish" && value["decision"] == "confirm") else { return false };
-        let count = taken["count"].as_u64().unwrap_or(0);
-        self.publish.confirm(count);
-        decide(settings, "confirmed", &settings.origin, count, "operator", &[]);
+        self.publish.confirm(taken["count"].as_u64().unwrap_or(0));
         true
-    }
-
-    /// ↩️ Whether a revert intent of `origin` covers `path` at `now`: the disk content of the path is then published although it is an older copy of the head, once per path of the budget; twin of the revert cover of the TS publish round.
-    pub fn revert_covers(&mut self, settings: &Settings, origin: &str, now: u64, path: &str) -> bool {
-        let intents = self.intents_of(settings, origin, now);
-        !cover_reverts(&intents, origin, now, &[path.to_owned()], &mut self.used).covered.is_empty()
     }
 
     fn intents_of(&mut self, settings: &Settings, origin: &str, now: u64) -> Vec<Intent> {
@@ -76,15 +62,11 @@ impl Gate {
         if deletions.is_empty() { self.vacant = None; return Admit::default(); }
         let now = wall(settings);
         let root_present = settings.worktree.is_dir();
-        let names = daemon_entries();
-        let root_empty = root_present && fs::read_dir(&settings.worktree).is_ok_and(|entries| entries.flatten().all(|entry| names.iter().any(|name| entry.file_name().to_string_lossy() == name.as_str())));
         let (minimum, survivors) = vacant_rule();
-        let counted = if root_present && (root_empty || deletions.len() as u64 >= minimum * (10000 - survivors) / 10000) { live() } else { 0 };
-        if vacant(root_present, root_empty, counted, deletions.len() as u64) {
+        let counted = if root_present && deletions.len() as u64 >= minimum * (10000 - survivors) / 10000 { live() } else { 0 };
+        if vacant(root_present, counted, deletions.len() as u64) {
             let since = self.vacant.as_ref().map_or(now, |known| known.0);
-            let fresh = self.vacant.is_none();
             self.vacant = Some((since, deletions.len() as u64, deletions.iter().take(Policy::standard().sample_limit).cloned().collect()));
-            if fresh { decide(settings, "vacant", &settings.origin, deletions.len() as u64, "vacant", deletions); }
             deletions.clear();
             return Admit { paused: true, audit: Audit::default() };
         }
@@ -93,19 +75,12 @@ impl Gate {
         let (before, intents) = (self.used.clone(), self.intents_of(settings, &origin, now));
         let covered = cover(&intents, &origin, now, deletions, &mut self.used);
         let spent = self.used.iter().find(|(id, count)| **count > before.get(*id).copied().unwrap_or(0)).map(|(id, _)| id.clone());
-        let row = spent.as_ref().and_then(|id| intents.iter().find(|row| &row.id == id));
-        let mut audit = Audit { process: row.and_then(|row| row.agent.clone()), note: row.map(|row| row.reason.chars().take(256).collect()), reason: Some("intent"), intent: spent };
+        let audit = Audit { process: spent.as_ref().and_then(|id| intents.iter().find(|row| &row.id == id)).and_then(|row| row.agent.clone()), intent: spent };
         if covered.uncovered.is_empty() { return Admit { paused: false, audit }; }
-        let (allowed, was_latched) = (self.publish.allowance > 0, self.publish.latched.is_some());
         let items: Vec<Item> = covered.uncovered.iter().map(|path| Item { ms: now, path: path.clone() }).collect();
         let rows = self.rows.entry("publish".to_owned()).or_default();
-        let verdict = self.publish.judge(Policy::standard(), &items, Some(Share { rule: ShareRule::standard(), rows, tracked }));
-        if verdict.admit {
-            audit.reason = Some(if audit.intent.is_some() { "intent" } else if allowed { "confirmed" } else { "within-limits" });
-            return Admit { paused: false, audit };
-        }
+        if self.publish.judge(Policy::standard(), &items, Some(Share { rule: ShareRule::standard(), rows, tracked })).admit { return Admit { paused: false, audit }; }
         *deletions = covered.covered;
-        if !was_latched { decide(settings, "paused", &settings.origin, verdict.count, verdict.to_value()["reason"].as_str().unwrap_or("rate"), &verdict.sample); }
         Admit { paused: true, audit }
     }
 
@@ -121,7 +96,7 @@ impl Gate {
             };
             ledger::Row { path: path.clone(), base, kind }
         }).collect();
-        let batch = ledger::Batch { id: id.clone(), origin: settings.origin.clone(), wall_ms, count: deletions.len() as u64, sample: deletions.iter().take(Policy::standard().sample_limit).cloned().collect(), machine: ledger::machine(), pid: u64::from(std::process::id()), reason: audit.reason.unwrap_or("within-limits").to_owned(), process: audit.process.clone(), intent: audit.intent.clone(), note: audit.note.clone() };
+        let batch = ledger::Batch { id: id.clone(), origin: settings.origin.clone(), wall_ms, count: deletions.len() as u64, sample: deletions.iter().take(Policy::standard().sample_limit).cloned().collect(), process: audit.process.clone(), intent: audit.intent.clone() };
         ledger::write_batch(&settings.store, &batch, &rows)?;
         Ok(id)
     }
@@ -176,7 +151,6 @@ impl Gate {
         for event in &deletes { writeln!(handle, "{}", event.to_line())?; }
         handle.sync_all()?;
         *self.quarantined.entry(origin.to_owned()).or_default() += deletes.len() as u64;
-        decide(settings, "quarantined", origin, deletes.len() as u64, verdict.to_value()["reason"].as_str().unwrap_or("rate"), &verdict.sample);
         let kept: std::collections::HashSet<String> = deletes.iter().map(|event| event.path.clone()).collect();
         Ok(events.into_iter().filter(|event| !(matches!(event.operation, Operation::Delete) && kept.contains(&event.path))).collect())
     }
@@ -189,7 +163,6 @@ impl Gate {
             let events: Vec<Event> = fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).collect();
             let _ = fs::remove_file(&file);
             self.quarantined.remove(&origin);
-            decide(settings, "released", &origin, events.len() as u64, "auto-release", &[]);
             return Some((origin, events));
         }
         let taken = take_confirm(settings, &|value| value["scope"] == "origin" && value["origin"].is_string())?;
@@ -199,7 +172,7 @@ impl Gate {
         let events: Vec<Event> = if confirm { fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).collect() } else { Vec::new() };
         self.origin_state(settings, &origin).confirm(if confirm { taken["count"].as_u64().unwrap_or(0) } else { 0 });
         let _ = fs::remove_file(&file);
-        decide(settings, if confirm { "confirmed" } else { "discarded" }, &origin, self.quarantined.remove(&origin).unwrap_or(0), "operator", &[]);
+        self.quarantined.remove(&origin);
         Some((origin, events))
     }
 

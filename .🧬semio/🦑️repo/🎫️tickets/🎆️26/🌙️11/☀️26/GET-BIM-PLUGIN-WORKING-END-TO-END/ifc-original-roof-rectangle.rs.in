@@ -1,0 +1,135 @@
+
+/// 🏠️ A validated straight axis-aligned authored gable footprint and its source parameters.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GableRectangle {
+    pub points: [[f64; 2]; 4],
+    pub pitch: f64,
+    pub ridge_direction: f64,
+    pub overhang: f64,
+    pub base_offset: f64,
+}
+
+impl semio_framework_value::retirement::RetireOwned for GableRectangle {
+    type RetirementCursor = semio_framework_value::retirement::Leaf<Self>;
+    fn retirement_seed(self) -> Self::RetirementCursor { semio_framework_value::retirement::leaf(self) }
+    fn controlled_retirement_supported() -> bool { true }
+    fn retirement_element_copy_bytes() -> usize { std::mem::size_of::<Self>() }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct RoofRectangleSource {
+    lease: (usize, u16, u64),
+    operation: semio_framework_job::OperationId,
+    generation: semio_framework_job::Generation,
+    parent: usize,
+    revision: [u8; 32],
+    ordinal: usize,
+}
+
+/// 🎟️ Validates one original roof vertex per turn without constructing a roof surface.
+#[derive(Default)]
+pub struct OriginalRoofRectangle {
+    values: semio_os_kernel::InferenceValues<Option<GableRectangle>>,
+    source: Option<RoofRectangleSource>,
+    points: [[f64; 2]; 4],
+    scanned: usize,
+    pending: Option<Option<GableRectangle>>,
+    closing: bool,
+}
+
+impl OriginalRoofRectangle {
+    /// ⏱️ Admits the source, visits at most one vertex, or publishes a supported/unsupported result.
+    pub fn step(&mut self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, revision: [u8; 32], ordinal: usize, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if self.closing { return Err(ValueError::invariant("original roof rectangle is retiring").into()); }
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        let source = RoofRectangleSource {
+            lease: read.lease_identity().ok_or_else(|| ValueError::invariant("original roof rectangle requires an issued read"))?,
+            operation: cx.operation(), generation: cx.generation(), parent: cx.original_source_parent()?.source_identity()?, revision, ordinal,
+        };
+        if !read.commit_authority_matches(source.generation.0, revision) || self.source.is_some_and(|owned| owned != source) {
+            return Err(ValueError::invariant("original roof rectangle source changed").into());
+        }
+        let model = read.try_get().ok_or_else(|| ValueError::invariant("original roof rectangle read retired"))?;
+        let (_, roof) = model.roofs.get_index(ordinal).ok_or_else(|| ValueError::invariant("original roof ordinal missing"))?;
+        if self.source.is_none() {
+            self.values.admit_source_step(cx)?;
+            if !self.values.terminal_is_empty() { self.source = Some(source); }
+            return Ok(false);
+        }
+        if !self.values.admit_source_step(cx)? || !self.values.initialize_step(1, cx)? { return Ok(false); }
+        if self.values.get(0).is_some() { return Ok(true); }
+        if self.pending.is_some() { return self.values.publish_step(0, &mut self.pending, cx); }
+        let shape = match &roof.shape {
+            RoofShape::Gable { pitch, ridge_direction } if pitch_ok(*pitch) && *pitch > 0.0 && ridge_direction.is_finite() => Some((*pitch, *ridge_direction)),
+            _ => None,
+        };
+        if shape.is_none() || roof.footprint.len() != 4 || !roof.overhang.is_finite() || roof.overhang < 0.0 || !roof.base_offset.is_finite() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableRectangle>>>(), 0, 0)? { return Ok(false); }
+            self.pending = Some(None);
+            return Ok(false);
+        }
+        if self.scanned < 4 {
+            if !cx.charge_work_unit() { return Ok(false); }
+            let vertex = &roof.footprint[self.scanned];
+            if !vertex.point.x.is_finite() || !vertex.point.y.is_finite() || !vertex.bulge.is_finite() || vertex.bulge != 0.0 {
+                if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableRectangle>>>(), 0, 0)? { return Ok(false); }
+                self.pending = Some(None);
+                return Ok(false);
+            }
+            self.points[self.scanned] = [vertex.point.x, vertex.point.y];
+            self.scanned += 1;
+            return Ok(false);
+        }
+        let axis = |a: [f64; 2], b: [f64; 2]| -> u8 {
+            if a[0] != b[0] && a[1] == b[1] { 1 } else if a[0] == b[0] && a[1] != b[1] { 2 } else { 0 }
+        };
+        let edges = [axis(self.points[0], self.points[1]), axis(self.points[1], self.points[2]), axis(self.points[2], self.points[3]), axis(self.points[3], self.points[0])];
+        let valid = edges[0] != 0 && edges[1] != 0 && edges[0] != edges[1] && edges[0] == edges[2] && edges[1] == edges[3];
+        let (pitch, ridge_direction) = shape.expect("validated gable");
+        let result = valid.then_some(GableRectangle { points: self.points, pitch, ridge_direction, overhang: roof.overhang, base_offset: roof.base_offset });
+        if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableRectangle>>>(), 0, 0)? { return Ok(false); }
+        self.pending = Some(result);
+        Ok(false)
+    }
+
+    /// 📖️ Reads a published rectangle outcome only through its issuing read and ordinal.
+    pub fn get(&self, read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>, ordinal: usize) -> Option<Option<GableRectangle>> {
+        let source = self.source?;
+        if source.ordinal != ordinal || read.lease_identity() != Some(source.lease) || !read.commit_authority_matches(source.generation.0, source.revision) || read.try_get().is_none() { return None; }
+        self.values.get(0).copied()
+    }
+
+    /// 📏️ Quotes the next donor, retained row or source marker retirement.
+    pub fn retirement_demands(&self, bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.pending.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Option<GableRectangle>>>(), depth: 1, ..Default::default() }); }
+        if !self.values.terminal_is_empty() { return self.values.retirement_demands(bytes); }
+        if self.source.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<RoofRectangleSource>>(), depth: 1, ..Default::default() }); }
+        Ok(Default::default())
+    }
+
+    /// ♻️ Returns the donor and row before returning source identity, even after cancellation.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if let Some(source) = self.source {
+            if source.operation != cx.operation() || source.generation != cx.generation() || source.parent != cx.original_source_parent()?.source_identity()? {
+                return Err(ValueError::invariant("original roof rectangle retirement caller changed").into());
+            }
+        }
+        self.closing = true;
+        if self.pending.is_some() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<Option<GableRectangle>>>(), 0, 0)? { return Ok(false); }
+            self.pending = None;
+            return Ok(false);
+        }
+        if !self.values.terminal_is_empty() { self.values.close_step(cx)?; return Ok(false); }
+        if self.source.is_some() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<RoofRectangleSource>>(), 0, 0)? { return Ok(false); }
+            self.source = None;
+        }
+        Ok(true)
+    }
+
+    /// 🧺️ Whether every retained row, donor and source marker has retired.
+    pub fn terminal_is_empty(&self) -> bool { self.pending.is_none() && self.values.terminal_is_empty() && self.source.is_none() }
+}

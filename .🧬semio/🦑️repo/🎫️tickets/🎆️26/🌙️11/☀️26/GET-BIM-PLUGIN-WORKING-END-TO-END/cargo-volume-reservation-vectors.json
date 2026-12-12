@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "same-volume-two-writers",
+      "volumes": {
+        "rust": {
+          "free": 12,
+          "floor": 2
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 6
+          }
+        },
+        {
+          "id": "b",
+          "needs": {
+            "rust": 6
+          }
+        }
+      ],
+      "accepted": [
+        "a"
+      ]
+    },
+    {
+      "name": "exact-boundary",
+      "volumes": {
+        "rust": {
+          "free": 12,
+          "floor": 2
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 5
+          }
+        },
+        {
+          "id": "b",
+          "needs": {
+            "rust": 5
+          }
+        }
+      ],
+      "accepted": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "separate-volumes",
+      "volumes": {
+        "rust": {
+          "free": 8,
+          "floor": 2
+        },
+        "other": {
+          "free": 8,
+          "floor": 2
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 6
+          }
+        },
+        {
+          "id": "b",
+          "needs": {
+            "other": 6
+          }
+        }
+      ],
+      "accepted": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "shared-host-bottleneck",
+      "volumes": {
+        "rust": {
+          "free": 12,
+          "floor": 2
+        },
+        "host": {
+          "free": 12,
+          "floor": 4
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 5,
+            "host": 5
+          }
+        },
+        {
+          "id": "b",
+          "needs": {
+            "rust": 5,
+            "host": 5
+          }
+        }
+      ],
+      "accepted": [
+        "a"
+      ]
+    },
+    {
+      "name": "unknown-volume-fails-closed",
+      "volumes": {
+        "rust": {
+          "free": null,
+          "floor": 2
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 1
+          }
+        }
+      ],
+      "accepted": []
+    },
+    {
+      "name": "no-partial-grants",
+      "volumes": {
+        "rust": {
+          "free": 20,
+          "floor": 2
+        },
+        "host": {
+          "free": 4,
+          "floor": 4
+        }
+      },
+      "requests": [
+        {
+          "id": "a",
+          "needs": {
+            "rust": 4,
+            "host": 1
+          }
+        },
+        {
+          "id": "b",
+          "needs": {
+            "rust": 18
+          }
+        }
+      ],
+      "accepted": [
+        "b"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 //! 🧾️ Canonical native selected Body inputs and outputs share exact representation wire fields.
-use super::super::concept_types::*;
-use super::super::source_index::IfcSourceIds;
-use super::super::preparation::IfcMvdRequest;
-use super::super::native::positive_id;
+use super::concept_types::*;
+use super::source_index::IfcSourceIds;
+use super::preparation::IfcMvdRequest;
+use super::native::positive_id;
 use semio_framework_value::ValueError;
 
 #[derive(Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]

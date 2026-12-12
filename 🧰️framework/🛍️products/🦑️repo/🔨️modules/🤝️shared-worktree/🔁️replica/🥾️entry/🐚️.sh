@@ -57,6 +57,26 @@ run_one() {
     note "$1 $2 showed no sign of life within ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s (no state.json write; on macOS a start from a launch agent blocks until the Files and Folders consent for the launcher is given in System Settings > Privacy and Security) and was stopped; the next runtime is tried / $1 $2 zeigte innerhalb von ${SEMIO_BOOT_WATCHDOG_SECONDS:-90} s kein Lebenszeichen (kein state.json geschrieben; unter macOS blockiert ein Start aus einem Launch-Agent, bis die Zustimmung zu Dateien und Ordner für den Launcher in den Systemeinstellungen > Datenschutz & Sicherheit erteilt ist) und wurde beendet; die nächste Laufzeit wird versucht"
     return 0
   fi
+  if [ "$rc" -eq 74 ] && [ -z "$stopping" ]; then
+    lock="$worktree/.cache/f/daemon.lock"
+    holder=$(sed -n 's/.*"pid":\([0-9][0-9]*\).*/\1/p' "$lock" 2>/dev/null | head -n 1)
+    note "$1 $2 found the worktree or origin held by a live daemon (74): waiting for it to end, no restart loop / $1 $2 fand das Arbeitsverzeichnis oder den Ursprung von einem laufenden Daemon gehalten (74): wartet auf dessen Ende, keine Neustart-Schleife"
+    waited=0
+    while [ -z "$stopping" ]; do
+      poll="${SEMIO_BOOT_HELD_POLL_SECONDS:-5}"
+      sleep "$poll" &
+      child=$!
+      wait "$child"
+      child=
+      waited=$(( waited + poll ))
+      [ "$waited" -ge "${SEMIO_BOOT_HELD_MIN_SECONDS:-30}" ] || continue
+      [ -f "$lock" ] || break
+      if [ -n "$holder" ]; then kill -0 "$holder" 2>/dev/null || break; fi
+      [ -z "$(find "$lock" -mmin +1 2>/dev/null)" ] || break
+    done
+    [ -n "$stopping" ] && exit 143
+    exec /bin/sh "$dir/boot.sh" run
+  fi
   if [ "$rc" -eq 75 ] && [ -z "$stopping" ]; then
     if [ "$elapsed" -ge 20 ]; then fast=0; else fast=$(( ${SEMIO_BOOT_FAST_RESTARTS:-0} + 1 )); fi
     wait_for=$(( 1 << (fast > 5 ? 5 : fast) ))

@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {mkdir,rename,rm,writeFile} from "node:fs/promises";
+import {mkdir,rm} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
 import {basename,dirname,join} from "node:path";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -8,7 +8,7 @@ import {readFleetMachineV1} from "../../../../📚️library/🏗️build/🌐�
 import {BUILT_ARTIFACTS_POLICY_V1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
 import {type FleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
 import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenTextV1,greenTripleV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
-import {GREEN_CONTRACTS_V1,greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
+import {greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {placeSetupRootV1,type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
 import {nativeRepoLayoutV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 import release from "../📦️release/🔣️.json" with {type:"json"};
@@ -28,30 +28,6 @@ export function greenInstalledV1(home:string,environment:Readonly<Record<string,
 export function greenSmokeV1(binary:string):boolean{
  const run=spawnSync(binary,["--help"],{stdio:"ignore",timeout:P.smokeProbeMilliseconds});
  return run.status===0&&run.signal===null;
-}
-
-/** 📝️ Records the contract digests of the source cut a binary was compiled from next to the binary, bound to its digest: the build knows its cut, a later publication must never ask the live tree, which moves on while an install runs. Returns whether the record was written (the binary embeds every contract file of the cut verbatim). Never throws.
- * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts */
-export async function recordGreenContractsV1(options:Readonly<{root:string;binary:string}>):Promise<boolean>{
- try{
-  const bytes=readFileSync(options.binary),contracts=greenContractsV1(options.root,bytes);
-  if(contracts===undefined)return false;
-  const target=join(dirname(options.binary),P.contractsRecord),temporary=`${target}.${process.pid}.tmp`;
-  await writeFile(temporary,JSON.stringify({version:1,binary:createHash("sha256").update(bytes).digest("hex"),contracts})+"\n");
-  await rename(temporary,target);
-  return true;
- }catch{return false;}
-}
-
-/** 📖️ The contract digests recorded for exactly this binary, `undefined` when there is no record, it is of another binary or not of the shape. */
-export function recordedGreenContractsV1(binary:string):Readonly<Record<string,string>>|undefined{
- try{
-  const record=JSON.parse(readFileSync(join(dirname(binary),P.contractsRecord),"utf8")) as {version?:unknown;binary?:unknown;contracts?:Record<string,unknown>};
-  if(record.version!==1||record.binary!==sha256(binary)||typeof record.contracts!=="object"||record.contracts===null)return undefined;
-  const out:Record<string,string>={};
-  for(const row of GREEN_CONTRACTS_V1){const digest=record.contracts[row.path];if(typeof digest!=="string"||!/^[a-f0-9]{64}$/u.test(digest))return undefined;out[row.path]=digest;}
-  return out;
- }catch{return undefined;}
 }
 
 class RestoreOnlyV1 extends Error{}
@@ -99,33 +75,22 @@ export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;co
  return {state:"build",reason:"unrestorable"};
 }
 
-export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"refused";
-/** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it.
- * @see ./🧪️tests/🟦️.ts */
-export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number}>):Promise<Readonly<{published:boolean;outcome:GreenPublicationOutcomeV1;reason?:string}>>{
+/** 📤️ Publishes the generation an install just activated and proved: the receipt binds the manifest of the build output (its source cut and toolchain identity), the release receipt next to it, the generation, the host class and the smoke the install passed. Never throws; says what came of it in both languages. */
+export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;releaseName:string}>):Promise<Readonly<{published:boolean;reason?:string}>>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line));
  try{
   const triple=greenTripleV1(options.host),root=options.context.root,manifest=await readBuiltArtifactsManifestV1(dirname(options.binary));
-  const stop=(reason:string)=>{say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};};
-  if(triple===undefined||root===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:"no host class"};}
+  const stop=(reason:string)=>{say(greenTextV1("notPublished",{reason},environment));return {published:false,reason};};
+  if(triple===undefined||root===undefined)return stop("no host class");
   if(manifest===undefined||manifest.name!==P.name||manifest.artifacts[0]?.path!==basename(options.binary)||manifest.artifacts[1]?.path!==release.definitions.publication.const.filename)return stop("the build carries no built-artifacts manifest");
-  if(greenReceiptsV1(options.context.storeRoot,triple).some(row=>row.binary.sha256===manifest.artifacts[0]!.sha256)){say(greenTextV1("alreadyPublished",{generation:options.generation.slice(0,12),triple},environment));return {published:false,outcome:"adopted" as const,reason:"adopted"};}
   const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as {toolchainIdentity?:string};
-  const contracts=recordedGreenContractsV1(options.binary);
-  if(contracts===undefined)return stop("the build left no contract record of its source cut for this binary");
+  const contracts=greenContractsV1(root,readFileSync(options.binary));
+  if(contracts===undefined)return stop("the contract files of the checkout are not the ones the binary embeds");
   const row=greenReceiptOfBuildV1({manifest,contracts,releaseReceipt:receiptFile,generation:options.generation,triple,publisher:readFleetMachineV1(root)?.originId??"unknown",nowMs:options.nowMs??Date.now(),smoke:{help:true,toolDispatch:true}});
   if(row===undefined)return stop("the receipt is not of the schema");
   const result=await greenPublishV1(options.context,row,options.host);
   say(greenTextV1(result.published?"published":"notPublished",{generation:options.generation.slice(0,12),triple,closure:row.sourceClosure.slice(0,12),reason:result.reason??""},environment));
-  return {published:result.published,outcome:result.published?"published" as const:"refused" as const,...result.reason===undefined?{}:{reason:result.reason}};
- }catch(error){const reason=String((error as Error)?.message??error).slice(0,200);say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};}
+  return result;
+ }catch(error){const reason=String((error as Error)?.message??error).slice(0,200);say(greenTextV1("notPublished",{reason},environment));return {published:false,reason};}
 }
 
-/** 🛑️ The publication an install owes the fleet: the generation it activated is published as a green generation, or the install fails loudly with the reason. A machine that belongs to no fleet (`no host class`) owes none. A refusal is never silent: the install is the only moment the build's own contract record and binary are both at hand.
- * @see ./🧪️tests/🟦️.ts */
-export async function requireGreenPublicationV1(options:Parameters<typeof publishGreenRepoReleaseV1>[0]):Promise<void>{
- const result=await publishGreenRepoReleaseV1(options);
- if(result.outcome!=="refused")return;
- const environment=options.environment??process.env;
- throw Error(greenTextV1("notPublished",{reason:result.reason??""},environment)+" / "+greenTextV1("notPublished",{reason:result.reason??""},{...environment,SEMIO_LANGUAGE:"de"}));
-}

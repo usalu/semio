@@ -164,7 +164,7 @@ export async function regrowElasticImageIfQuiescentV1(invocation:ScriptInvocatio
 /** 🧾️ The measured reason this nonwaiting reclaim could not complete. */
 
 type ImageReclaimReceiptV1=Readonly<{version:1;kind:"repository-cache-reclaim";partition:RepositoryCachePartitionIdV1}&(
- {outcome:"skipped";reason:ImageReclaimSkipReasonV1;detail?:string;beforeBytes:0;afterBytes:0;settled:false}|
+ {outcome:"skipped";reason:ImageReclaimSkipReasonV1;beforeBytes:0;afterBytes:0;settled:false}|
  {outcome:"reclaimed"}&NativeImageReclaimOutcomeV1)>;
 
 /** 👟️ Returns the freed blocks of a mounted image to the host while builds still hold it: where the platform can (macOS sibling volume, Linux `fstrim`) the kick runs under a nonwaiting shared lease, so it never overlaps an exclusive detach cycle and never waits for a build. A Windows image, an image that is not mounted, a held lease, a failure or a kick that reduced nothing answer `undefined` and the caller falls back to the exclusive cycle. @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts */
@@ -232,7 +232,7 @@ async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rul
 /** ♻️ Returns the host blocks an idle, bloated image holds without recreating it. With `onlineOnly` (a compiler runs below the image) only the online return of freed blocks runs, under the shared lease and without moving, detaching or recreating anything; whatever it cannot return stays for the next quiet moment (`compiler-active`). One exclusive nonwaiting lease guards the cycle. Routine reclaim uses the partition bloat rule, and automatic reclaim rechecks pressure and slack under that lease. */
 export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,progress?:(done:number,total:number)=>void,recovery?:ImageRecoveryVolumeV1,options?:Readonly<{onlineOnly?:boolean}>):Promise<ImageReclaimReceiptV1>{
  const receipt={version:1,kind:"repository-cache-reclaim",partition} as const;
- const skip=(reason:ImageReclaimSkipReasonV1,detail?:string)=>({...receipt,outcome:"skipped",reason,...detail===undefined?{}:{detail},beforeBytes:0,afterBytes:0,settled:false} as const);
+ const skip=(reason:ImageReclaimSkipReasonV1)=>({...receipt,outcome:"skipped",reason,beforeBytes:0,afterBytes:0,settled:false} as const);
  const mechanism=nativeImageReclaimMechanismV1(process.platform);if(mechanism===null)return skip("platform");
  let failure:ImageReclaimSkipReasonV1="inspection-failed";
  try{
@@ -266,7 +266,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
     },recovery);
     if(reason!==undefined)return skip(reason);
    }
-   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
+   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
    if(port===null)return skip("backing-unavailable");
    failure="reclaim-failed";
    const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress});
@@ -277,7 +277,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
   }
  }catch(error){
   checkResourceLeaseControl(control);
-  return skip(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1?"lease-timeout":failure,error instanceof Error?error.message.slice(0,400):String(error).slice(0,400));
+  return skip(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1?"lease-timeout":failure);
  }
 }
 

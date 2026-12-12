@@ -492,16 +492,13 @@ def evaluate(doc: dict[str, Any]) -> dict[str, Any]:
             if undrained:
                 rh = area * layer["cohesionUndrained"] / f["gamma_cu"] / f["gamma_r_h"]
             else:
-                interface = footing.get("baseInterfaceFrictionDeg")
-                sliding_phi = interface if isinstance(interface, (int, float)) and math.isfinite(interface) and 0 <= interface < 90 else phi
-                base = lc.get("verticalPermanent", 0.0) * math.tan(R(sliding_phi)) / f["gamma_phi"]
+                base = layer.get("cohesionEffective", 0.0) / f["gamma_c"] * area + lc.get("verticalPermanent", 0.0) * math.tan(R(phi)) / f["gamma_phi"]
                 passive = 0.0
                 if d > 0:
                     gp = effective_gamma_below(layer["gamma"], layer["gammaPrime"], 0.0, gwl, max(d, 0.1))
-                    passive_phi = math.degrees(math.atan(math.tan(R(sliding_phi)) / f["gamma_phi"]))
-                    passive = 0.5 * 0.5 * gp * d * d * G.kp_rankine(passive_phi) * l / f["gamma_r_e"]
+                    passive = 0.5 * 0.5 * gp * d * d * G.kp_rankine(phi) * l / f["gamma_r_e"]
                 rh = base / f["gamma_r_h"] + passive
-            checks.append({"id": f"en1997.6.5.3.sliding.{footing['id']}.{lc['id']}", "utilization": min(hd / rh, 1.0e6) if rh > 0 else (1.0e6 if hd > 0 else 0.0)})
+            checks.append({"id": f"en1997.6.5.3.sliding.{footing['id']}.{lc['id']}", "utilization": hd / max(rh, 1.0)})
             if layer.get("cohesionUndrained", 0.0) > 0 or is_cohesive(layer):
                 cu = max(layer.get("cohesionUndrained", 0.0), 1.0)
                 bb, ll = G.eff_dims(b, l, eb, 0.0)

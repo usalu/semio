@@ -49,9 +49,28 @@ for case in FIXTURE["stall"]:
     check((case["phase"]=="run" and case["stallMs"]>0 and case["nowMs"]-case["progressAtMs"]>=case["stallMs"])==case["expected"],"stall %s"%case)
 for case in FIXTURE["stamp"]: check(stamp(case["line"],case["atMs"])==case["expected"],"stamp %s"%case["line"])
 for case in FIXTURE["exits"]:
-    stop=case["stopping"] or case["code"] in (0,75) or case["ranSeconds"]>=20
-    check(("stop" if stop else "retry")==case["expected"],"exit %s"%case)
+    stop=case["stopping"] or case["code"]==0 or case["code"]==75 or (case["code"]!=74 and case["ranSeconds"]>=20)
+    wait=not case["stopping"] and case["code"]==74
+    check(("wait" if wait else "stop" if stop else "retry")==case["expected"],"exit %s"%case)
 for case in FIXTURE["restart"]: play(case)
+def code_source(case):
+    newest=max([item["createdMs"] for item in case["locals"]],default=-1)
+    green=lambda o:o["pinned"] or o["healthy"]>=2
+    first=sorted([o for o in case["offers"] if green(o) and o["createdMs"]>newest],key=lambda o:(not o["pinned"],-o["healthy"],-o["createdMs"],o["digest"]))
+    taken={o["digest"] for o in first}
+    local=sorted(case["locals"],key=lambda o:(-o["createdMs"],o["digest"]))
+    rest=sorted([o for o in case["offers"] if o["digest"] not in taken],key=lambda o:(-o["healthy"],-o["createdMs"],o["digest"]))
+    return ["store:"+o["digest"] for o in first]+["snapshot:"+o["digest"] for o in local]+["store:"+o["digest"] for o in rest]
+
+def upgrade_baseline(case):
+    base=case["startedMs"] if case["source"]=="worktree" or case["runningCreatedMs"] is None else case["runningCreatedMs"]
+    for item in case["candidates"]:
+        if item["digest"]!=case["runningDigest"] and item["createdMs"]>base: return item["digest"]
+    return None
+
+for case in FIXTURE["codeSource"]: check(code_source(case)==case["expected"],"codeSource %s: %s"%(case["name"],code_source(case)))
+for case in FIXTURE["upgradeBaseline"]: check(upgrade_baseline(case)==case["expected"],"upgradeBaseline %s"%case["name"])
+for case in FIXTURE["upgradeTimer"]: check((case["lastMs"] is None or case["nowMs"]-case["lastMs"]>=case["intervalMs"])==case["expected"],"upgradeTimer %s"%case)
 if failures:
     for line in failures: print("FAIL "+line)
     sys.exit(1)

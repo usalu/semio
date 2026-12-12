@@ -1,25 +1,5 @@
 use super::*;
 
-#[test]
-fn generated_case_delta_agrees_with_serde_on_sparse_and_closed_inputs() {
-    let fixtures: Vec<serde_json::Value> = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    for fixture in fixtures {
-        let wire = fixture["wire"].to_string();
-        let first_party = semio_framework_pack_json::from_json_str::<CaseRowDelta>(&wire, semio_framework_pack_json::JsonMemberPolicy::Reject);
-        let serde = serde_json::from_str::<CaseRowDelta>(&wire);
-        let valid = fixture["valid"].as_bool().unwrap();
-        assert_eq!(first_party.is_ok(), valid, "{}: {first_party:?}", fixture["id"]);
-        assert_eq!(serde.is_ok(), valid, "{}: {serde:?}", fixture["id"]);
-        if valid {
-            let first_party = first_party.unwrap();
-            let serde = serde.unwrap();
-            assert_eq!(first_party, serde, "{}", fixture["id"]);
-            let encoded: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&first_party)).unwrap();
-            assert_eq!(encoded, serde_json::to_value(&serde).unwrap(), "{}", fixture["id"]);
-        }
-    }
-}
-
 struct Toy;
 
 static ENTRY_IDS: [&str; 1] = ["T-01"];

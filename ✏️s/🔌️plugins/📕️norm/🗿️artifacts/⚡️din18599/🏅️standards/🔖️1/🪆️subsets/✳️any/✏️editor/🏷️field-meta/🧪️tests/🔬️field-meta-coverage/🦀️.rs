@@ -53,13 +53,3 @@ fn to_template(path: &str) -> String {
     }
     out
 }
-
-#[test]
-fn fan_schedule_has_localized_editable_choices() {
-    let path = "zones[id=office].fanSchedule";
-    let field = super::din18599_field_meta(path).expect("fan schedule field");
-    let choices = field.choices().expect("named schedules");
-    assert_eq!(choices.iter().map(|choice| choice.value).collect::<Vec<_>>(), ["generic", "individualOffice2018", "groupOffice2018", "classroomOrKindergarten2018"]);
-    assert!(choices.iter().all(|choice| !choice.label_en.is_empty() && !choice.label_de.is_empty()));
-    assert!(semio_s_artifact_norm_din18599_mutations::EDIT_RULES.can_set_field(path));
-}

@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import Ajv from 'ajv';
+const root=process.argv[2];
+const base=join(root,'🧰️framework/🔨️modules/✍️editor/🧬️scene');
+const schema=JSON.parse(readFileSync(join(base,'🧬️schema/⚙️settings/🔣️.json'),'utf8'));
+const cases=JSON.parse(readFileSync(join(base,'🧪️tests/🧫️fixtures/⚙️settings/🔣️.json'),'utf8')).cases;
+const validate=new Ajv({strict:false}).compile(schema);
+for(const row of cases)if(Boolean(validate(row.input))!==row.accepted)throw Error(row.id+' schema disagreement');
+console.log('editor settings JSON schema agrees with '+cases.length+' existing fixture admission results');

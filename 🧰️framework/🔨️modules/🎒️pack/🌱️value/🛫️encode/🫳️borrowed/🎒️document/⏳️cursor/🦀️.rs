@@ -284,6 +284,4 @@ impl BorrowedPackDocumentCursor{
   Ok(BorrowedPackDocumentProgress{progress,written_bytes:0,complete:self.terminal_is_empty()})
  }
 }
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+

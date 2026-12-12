@@ -1,0 +1,33 @@
+{
+  "valid": [
+    {
+      "selection": [
+        "00nboKI_QVukttO95fV6Lp",
+        "1KUhIwKxPBVYA6cJgGyQQ7"
+      ],
+      "isolate": [
+        "00nboKI_QVukttO95fV6Lp"
+      ]
+    },
+    {
+      "selection": [],
+      "isolate": [
+        "00nboKI_QVukttO95fV6Lp"
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "selection": [
+        "x",
+        "x"
+      ],
+      "isolate": []
+    },
+    {
+      "selection": [],
+      "isolate": [],
+      "authoredId": "x"
+    }
+  ]
+}

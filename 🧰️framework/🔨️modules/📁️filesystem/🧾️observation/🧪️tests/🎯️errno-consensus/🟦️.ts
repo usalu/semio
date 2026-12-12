@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {getSystemErrorName} from "node:util";
 import {boundedFailurePlaceV1,settleNativeCallV1,settleNativeReaddirV1,withArtifactRelativeDirectoryV1} from "../../📁️descriptor/🟦️.ts";
+import {requireTestToolV1} from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const transient=(number:number)=>number===4||getSystemErrorName(-number).startsWith("Unknown");
 
@@ -39,7 +40,7 @@ test("the loop equals an independent Python reading of the rule on 400 seeded ra
   const alphabet:(number|"ok")[]=[1,2,2,2,4,13,316,"ok"];
   const cases=Array.from({length:400},()=>({attempts:1+next()%6,steps:Array.from({length:7},()=>alphabet[next()%alphabet.length]!)}));
   const mine=cases.map(({steps,attempts})=>script(steps,attempts).outcome);
-  const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️oracle.py",import.meta.url))],{input:JSON.stringify(cases),encoding:"utf8"});
+  const oracle=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️oracle.py",import.meta.url))],{input:JSON.stringify(cases),encoding:"utf8"});
   expect(oracle.status,oracle.stderr).toBe(0);
   expect(JSON.parse(oracle.stdout)).toEqual(mine);
 });

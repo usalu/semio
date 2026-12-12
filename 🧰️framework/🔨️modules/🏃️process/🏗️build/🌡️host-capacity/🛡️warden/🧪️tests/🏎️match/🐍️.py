@@ -38,17 +38,15 @@ def label(command, prefixes):
 def runtime_kind(command):
     tokens = re.findall(r'''"[^"]*"|'[^']*'|[^\s]+''', command)
     tokens = [t[1:-1] if len(t) > 1 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
-    if not tokens or not re.fullmatch(r"(?:bun|node|deno|python(?:3(?:\.\d+)?)?)(?:\.exe)?", tokens[0].replace("\\", "/").rsplit("/", 1)[-1]): return None
+    if not tokens or tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower() not in ("bun", "bun.exe", "node", "node.exe"): return None
     index = 1
-    valued = {"--conditions", "--require", "-r", "--import", "--loader", "--preload", "--config", "--cwd", "--env-file", "--max-old-space-size", "-X", "-W"}
+    valued = {"--conditions", "--require", "-r", "--import", "--loader", "--preload", "--config", "--cwd", "--env-file", "--max-old-space-size"}
     while index < len(tokens) and tokens[index].startswith("-"):
         flag = tokens[index]
         if flag == "--":
             index += 1
             break
         if flag in ("--eval", "-e", "--print"): return "bun-eval" if tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower().startswith("bun") else None
-        if flag == "-c": return None
-        if flag == "-m": return "script" if index + 1 < len(tokens) and re.fullmatch(r"[A-Za-z_][\w.]*", tokens[index + 1]) else None
         index += 2 if flag in valued else 1
     if index >= len(tokens): return None
     program = tokens[index].replace("\\", "/")
@@ -57,9 +55,7 @@ def runtime_kind(command):
     if re.search(r"/(?:typescript/(?:lib|bin)/tsc(?:\.js)?|\.bin/tsc|tsgo)$", program): return "tsc"
     if re.search(r"/(?:vitest/vitest\.mjs|vitest/dist/cli|\.bin/vitest)$", program): return "vitest"
     if re.search(r"/vitest/dist/worke[^/]*(?:/[^/]*)?$", program): return "vitest-worker"
-    if program == "run" and index + 1 < len(tokens): program = tokens[index + 1].replace("\\", "/")
-    if program.rsplit("/", 1)[-1] == "script.ts" or "🛍️products/🦑️repo/🔨️modules/" in program or "🏃️process/🪓️termination/" in program: return None
-    return "script" if re.search(r"\.(?:[cm]?[jt]sx?|py)$", program) else None
+    return None
 
 mode = sys.argv[1]
 if mode == "runtime":

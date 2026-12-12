@@ -1,10 +1,10 @@
 import {expect,test} from "bun:test";
 import {join} from "node:path";
-import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {remoteCacheFootprintMeasureV1,remoteCacheMemoryMeasureV1,createRemoteCacheBufferBudgetV1,createRemoteCacheMemoryGovernorV1,remoteCacheBufferRefusalV1,remoteCacheHeapMeasureV1,remoteCacheMemoryBoundsV1,remoteCacheRecycleDueV1,remoteCacheMemoryTextV1,startRemoteCacheMemoryGovernorV1,REMOTE_CACHE_MEMORY_POLICY_V1,type RemoteCacheMemoryLevelV1,type RemoteCacheMemoryRecordV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
-const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
+const python=requireTestToolV1("python"),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
 const seeded=(seed:number)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 
 test("the incident of 12/01: on a 32 GiB host 8.3 GB is above both bounds and the bounds sit above the 1.3 GB the server holds when it has read its index",()=>{
@@ -159,7 +159,7 @@ const cases=(seed:number)=>{
  return {hosts,governors};
 };
 
-test.skipIf(!python)("the bounds and the governor equal an independent Python model on 400 seeded hosts and 150 seeded sample runs",()=>{
+test("the bounds and the governor equal an independent Python model on 400 seeded hosts and 150 seeded sample runs",()=>{
  const {hosts,governors}=cases(20261202),run1=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,bounds:hosts,governors})),stdout:"pipe",stderr:"pipe"});
  expect(run1.stderr.toString()).toBe("");
  const expected=JSON.parse(run1.stdout.toString()) as {bounds:unknown[];governors:{level:RemoteCacheMemoryLevelV1;reclaim:"async"|null;shed:boolean}[][]};

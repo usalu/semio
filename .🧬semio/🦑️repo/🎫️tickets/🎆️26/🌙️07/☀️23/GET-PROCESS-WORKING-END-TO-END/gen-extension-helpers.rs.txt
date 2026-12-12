@@ -1,0 +1,87 @@
+type Text = (&'static str, &'static str);
+
+/// 🔤️ Builds the bilingual catalog text from an `(en, de)` pair.
+fn text(label: Text) -> CatalogText {
+    CatalogText { en: label.0.into(), de: label.1.into() }
+}
+
+/// 📏️ Builds a catalog parameter with unit, range and step.
+fn parameter(id: &str, label: Text, value: f64, unit: ParameterUnit, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    CapabilityParameter { id: id.into(), label: text(label), value, unit, min, max, step }
+}
+
+/// 📐️ Builds a length parameter in metres.
+fn length(id: &str, label: Text, value: f64, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    parameter(id, label, value, ParameterUnit::Length, min, max, step)
+}
+
+/// 🧱️ Rule operand reading a stock dimension.
+fn stock(quantity: StockQuantity) -> RuleOperand {
+    RuleOperand::Stock { quantity }
+}
+
+/// 🎛️ Rule operand reading a capability parameter.
+fn param(id: &str) -> RuleOperand {
+    RuleOperand::Parameter { id: id.into() }
+}
+
+/// 📍️ Rule operand reading the placement edge distance.
+fn edge() -> RuleOperand {
+    RuleOperand::Placement { quantity: PlacementQuantity::EdgeDistance }
+}
+
+/// 🔢️ Rule operand holding a constant in SI units.
+fn constant(value: f64) -> RuleOperand {
+    RuleOperand::Constant { value }
+}
+
+/// ⚖️ Builds a rule holding when `left ⋚ factor·right` (margin zero).
+fn rule(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, severity: RuleSeverity, message: Text) -> CapabilityRule {
+    CapabilityRule { id: id.into(), left, comparison, right, factor, margin: 0.0, severity, message: text(message) }
+}
+
+/// 🛑️ Blocking rule.
+fn error(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Error, message)
+}
+
+/// ⚠️ Advisory rule.
+fn warning(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Warning, message)
+}
+
+/// ➕️ Adds a constant margin to a rule.
+fn with_margin(rule: CapabilityRule, margin: f64) -> CapabilityRule {
+    CapabilityRule { margin, ..rule }
+}
+
+/// 🪡️ Drill slenderness: depth ≤ `warn`·radius advises, depth ≤ `fail`·radius blocks (10 and 20 diameters ⇒ 20 and 40).
+fn slenderness(depth: &str, radius: &str, warn: f64, fail: f64) -> Vec<CapabilityRule> {
+    vec![
+        warning("slenderness", param(depth), AtMost, param(radius), warn, ("Hole depth exceeds the recommended diameter ratio; the tool may wander.", "Die Bohrtiefe überschreitet das empfohlene Durchmesserverhältnis; das Werkzeug kann verlaufen.")),
+        error("slendernessLimit", param(depth), AtMost, param(radius), fail, ("Hole depth exceeds the maximum diameter ratio; the tool would deflect or break.", "Die Bohrtiefe überschreitet das maximale Durchmesserverhältnis; das Werkzeug würde ablenken oder brechen.")),
+    ]
+}
+
+/// 📍️ Edge clearance of a placement relative to a parameter: blocking below `fail`·parameter, advisory below `warn`·parameter.
+fn edge_clearance(reference: &str, fail: f64, warn: f64) -> Vec<CapabilityRule> {
+    vec![
+        error("edgeDistance", edge(), AtLeast, param(reference), fail, ("The position is too close to the stock edge and would break out.", "Die Position liegt zu nah am Werkstückrand und würde ausbrechen.")),
+        warning("edgeDistanceRecommended", edge(), AtLeast, param(reference), warn, ("The position is closer to the edge than recommended.", "Die Position liegt näher am Rand als empfohlen.")),
+    ]
+}
+
+/// 🛠️ Builds a capability; the machine assigns its icon.
+fn capability(id: &str, label: Text, description: Text, recipe: MeasureRecipe, parameters: Vec<CapabilityParameter>, rules: Vec<CapabilityRule>, duration: (f64, f64)) -> Capability {
+    Capability { id: id.into(), label: text(label), description: text(description), icon_id: String::new(), recipe, parameters, rules, duration: CapabilityDuration { setup_seconds: duration.0, seconds_per_cubic_meter: duration.1 } }
+}
+
+/// 🏭️ Builds a machine and propagates its icon to every capability.
+fn machine(id: &str, label: Text, description: Text, icon: &str, capabilities: Vec<Capability>) -> WorkshopMachine {
+    let capabilities = capabilities.into_iter().map(|capability| Capability { icon_id: icon.into(), ..capability }).collect();
+    WorkshopMachine { id: id.into(), label: text(label), description: text(description), icon_id: icon.into(), catalog_id: None, capabilities }
+}
+
+fn s(id: &str) -> String {
+    id.into()
+}

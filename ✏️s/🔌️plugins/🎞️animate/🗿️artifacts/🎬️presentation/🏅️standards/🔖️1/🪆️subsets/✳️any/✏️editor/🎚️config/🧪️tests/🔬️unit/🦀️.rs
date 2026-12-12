@@ -26,10 +26,10 @@ fn presentation_config_pack_round_trips() {
 
 //#region 🔖️ConfigMutationTests
 fn round_trip_config(config: &PresentationConfig, operation: &PresentationConfigMutation) -> PresentationConfig {
-    let forward = operation.diff(config).diff().clone();
+    let forward = protocol::apply_diff_cold(operation.diff(config).diff(), config).expect("forward diff applies");
     let backwards = operation.inverse(config).expect("valid retained mutation inverse fixture");
     assert_eq!(backwards.len(), 1);
-    let restored = backwards[0].diff(&forward).diff().clone();
+    let restored = protocol::apply_diff_cold(backwards[0].diff(&forward).diff(), &forward).expect("inverse diff applies");
     assert_eq!(&restored, config, "backwards() must exactly restore the pre-operation config");
     forward
 }

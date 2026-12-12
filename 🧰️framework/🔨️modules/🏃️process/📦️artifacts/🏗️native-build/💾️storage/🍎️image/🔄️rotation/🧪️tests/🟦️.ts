@@ -12,12 +12,12 @@ import orderPolicy from"../../../../../../🔒️leases/🧭️order/🔣️poli
 import{queueMayProceedV1,writerPreferenceForResourceV1}from"../../../../../../🔒️leases/⚖️fairness/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
-import{NATIVE_IMAGE_ROTATION_V1,nativeImageRotationDrainMillisecondsV1,nativeImageRotationFloorBytesV1,nativeImageRotationSplitV1,nativeImageRotationV1}from"../🟦️.ts";
+import{NATIVE_IMAGE_ROTATION_V1,nativeImageGrowCeilingBytesV1,nativeImageRotatableV1,nativeImageRotationBlockerV1,nativeImageRotationDrainMillisecondsV1,nativeImageRotationFloorBytesV1,nativeImageRotationPlanV1,nativeImageRotationSplitV1,nativeImageRotationV1}from"../🟦️.ts";
 const GiB=1073741824;
 const oracle=(()=>{
  const python=testPythonV1();if(python===null)throw Error("Python required by the rotation oracle");
  const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
- if(result.status!==0)throw result.error??Error(result.stderr);return JSON.parse(result.stdout) as{verdicts:string[];splits:number[][]};
+ if(result.status!==0)throw result.error??Error(result.stderr);return JSON.parse(result.stdout) as{verdicts:string[];splits:number[][];ceilings:(number|null)[];plans:{action:string;blocker:string}[]};
 })();
 const factsOf=(row:typeof corpus.cases[number])=>({capacityBytes:row.capacityBytes,allocatedBytes:row.allocatedBytes,hostFreeBytes:row.hostFreeBytes,hostReserveBytes:row.hostReserveBytes,...("usedBytes"in row?{usedBytes:row.usedBytes as number}:{})});
 test("the corpus is schema-valid",()=>{expect(validateJsonSchemaSubset(schema.definitions.Corpus,corpus,schema)).toEqual([]);});
@@ -94,4 +94,33 @@ test("integration: a drain waits for the running holder and takes its turn the m
   const lease=await drain;expect(Date.now()-started).toBeLessThan(15000);lease.release();
   await expect(acquireQueuedResourceLease({directory,resource,mode:"exclusive",owner:"drain2-"+process.pid,signal,timeoutMs:10000,yielding:false}).then(next=>{next.release();return"free";})).resolves.toBe("free");
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("the growth ceiling of every case equals the independent oracle and the recorded answer",()=>{
+ const ours=corpus.growth.map(row=>{const bytes=nativeImageGrowCeilingBytesV1(row.platform,row.verdict as never,"volumeBytes"in row?row.volumeBytes as number:undefined);return Number.isFinite(bytes)?bytes:null;});
+ expect(ours).toEqual(oracle.ceilings);expect(ours).toEqual(corpus.growth.map(row=>row.ceilingBytes));
+});
+test("the plan of every oversize image equals the independent oracle and the recorded answer: the fixture of the oversize to rotate path",()=>{
+ const ours=corpus.plans.map(row=>nativeImageRotationPlanV1(row.platform,factsOf(row as never),row.journal as never));
+ expect(ours.map(row=>({action:row.action,blocker:row.blocker}))).toEqual(oracle.plans as never);
+ expect(ours.map(row=>({action:row.action,blocker:row.blocker}))).toEqual(corpus.plans.map(row=>({action:row.action,blocker:row.blocker})) as never);
+});
+test("law: only a journal that admits whole retirement is rotatable, and every other verdict names the step that unblocks it",()=>{
+ for(const verdict of["admitted","lane-charges","empty","persistent-state","foreign-charge","incomplete-charge","unreadable"]as const){
+  expect(nativeImageRotatableV1(verdict)).toBe(verdict==="admitted"||verdict==="lane-charges");
+  expect(nativeImageRotationBlockerV1(verdict)==="none").toBe(verdict==="admitted"||verdict==="lane-charges"||verdict==="empty");
+ }
+});
+test("law: an image that cannot be rotated never grows above the cap of its platform, whatever the volume",()=>{
+ for(const platform of["darwin","linux","win32"])for(const volumeBytes of[undefined,64*GiB,244813135872,2*1024*GiB]){
+  const cap=nativeImageShardCapBytesV1(platform,volumeBytes===undefined?undefined:{volumeBytes});
+  for(const verdict of["empty","persistent-state","foreign-charge","incomplete-charge","unreadable"]as const)expect(nativeImageGrowCeilingBytesV1(platform,verdict,volumeBytes)).toBe(cap);
+  for(const verdict of["admitted","lane-charges"]as const)expect(nativeImageGrowCeilingBytesV1(platform,verdict,volumeBytes)).toBeGreaterThanOrEqual(cap);
+ }
+ expect(nativeImageGrowCeilingBytesV1("freebsd","persistent-state")).toBe(Infinity);
+});
+test("law: a blocked plan never waits for a quiet moment: rotate and drain are reserved for rotatable journals",()=>{
+ for(const verdict of["empty","persistent-state","foreign-charge","incomplete-charge","unreadable"]as const)for(const hostFreeBytes of[0,100*GiB]){
+  const plan=nativeImageRotationPlanV1("darwin",{capacityBytes:96*GiB,allocatedBytes:47*GiB,usedBytes:12*GiB,hostFreeBytes,hostReserveBytes:24*GiB},verdict);
+  expect(plan.action).toBe("blocked");expect(nativeImageRotationDrainMillisecondsV1(plan.action==="blocked"?"keep":plan.action)).toBe(0);
+ }
 });

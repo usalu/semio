@@ -65,7 +65,8 @@ impl ClassPolicy{
         }
     }
 
-    fn measured(&self,history:&Value,class:&str,now:u64)->Option<u64>{
+    /// 📏️ The decayed quantile of the absolute peaks of the exact class's own runs plus the margin, once the minimum samples back it.
+    pub fn measured(&self,history:&Value,class:&str,now:u64)->Option<u64>{
         let values=history["classes"][class]["samples"].as_array()?;
         let mut peaks:Vec<_>=values.iter().filter_map(|row|{
             let peak=integer(&row["peakMegabytes"])?;

@@ -391,10 +391,7 @@ pub fn paint2d_navigator_overlay_rect(scene: &UiComponentSceneNode) -> Option<[f
     }
     let viewport_json = paint.composite_viewport_json.as_deref()?;
     let camera_json = paint.composite_camera_json.as_deref()?;
-    let json = ENGINE_SURFACES.with(|cell| {
-        let map = cell.borrow();
-        map.get(&scene.host_id)?.raster_host.as_ref()?.navigator_viewport_overlay_json(camera_json, viewport_json).ok()
-    })?;
+    let json = with_raster_host_mut(&scene.host_id, |host| host.navigator_viewport_overlay_json(camera_json, viewport_json).ok()).flatten()?;
     let value: Value = serde_json::from_str(&json).ok()?;
     let read = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
     let rect = [read("x"), read("y"), read("width"), read("height")];

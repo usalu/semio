@@ -8,7 +8,7 @@ import expectations from "./bim-browser-expectations.json" with { type: "json" }
 import { houseFormatMode, viewerOnlyMode, wasmTierOptionsV1 } from "./bim-smoke-mode.mjs";
 import { checkViewerAfterExportV1, openBcfExportV1, openPdfExportV1 } from "./bim-export-navigation.mjs";
 import { guestConsoleModeV1, guestConsolePrefixV1 } from "./bim-console-sample.mjs";
-import { waitForGbxmlResultV1, watchGbxmlActorTerminalV1 } from "./bim-gbxml-guard.mjs";
+import { waitForGbxmlResultV1 } from "./bim-gbxml-guard.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
@@ -29,7 +29,7 @@ const expectedExport = editDemo ? expectations.demoEdited : expected;
 const componentSha256 = process.env.BIM_SMOKE_COMPONENT_SHA256;
 const guestConsoleSample = guestConsoleModeV1(process.env, example, houseFormat, viewerOnly);
 const receiptUrl = new URL("/🔌️plugin-modules/🏬️bim/🧾️receipt.json", home).href;
-const output = process.env.BIM_SMOKE_OUTPUT_DIR ?? join(import.meta.dirname, "🗑️generated");
+const output = join(import.meta.dirname, "🗑️generated");
 await mkdir(output, { recursive: true });
 const browser = await launchBrowserV1(wasmTierOptionsV1(browserLaunchOptionsV1(), process.env, example, houseFormat, viewerOnly));
 const errors: string[] = [];
@@ -442,7 +442,7 @@ console.error = (...args) => {
       console.log(`BIM editor starting export ${filename}`);
       let stopGbxmlGuard: ((() => Promise<void>) & { stopped: Promise<string> }) | undefined;
       if (filename.endsWith(".gbxml") && process.env.BIM_SMOKE_GBXML_GUARD === "1") {
-        assert.ok(componentSha256, "The gbXML guard requires a pinned component");
+        assert.ok(houseFormat === "gbxml" && componentSha256, "The diagnostic requires the isolated gbXML phase and a pinned component");
         const { readHostWardenStateV1 } = await load("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
         const { startGbxmlGuardV1 } = await import("./bim-gbxml-guard.mjs");
         let readProcessRows, footprint;
@@ -455,11 +455,10 @@ console.error = (...args) => {
         assert.ok(browserGrowthBytes === undefined || (readProcessRows && footprint), "Diagnostics require the dedicated macOS browser footprint guard");
         stopGbxmlGuard = await startGbxmlGuardV1({ browser, page, readState: readHostWardenStateV1, logPath: join(output, `gbxml-guard-${Date.now()}.jsonl`), readProcessRows, footprint, browserGrowthBytes });
       }
-      const actor = filename.endsWith(".gbxml") ? watchGbxmlActorTerminalV1(page) : undefined;
       let extra;
       const downloadTimeout = filename.endsWith(".gbxml") ? 600_000 : 150_000;
-      try { [extra] = await waitForGbxmlResultV1(Promise.all([page.waitForEvent("download", { timeout: downloadTimeout }), toggle.click({ timeout: 20000 })]), stopGbxmlGuard?.stopped, actor?.failed); }
-      finally { actor?.dispose(); await stopGbxmlGuard?.(); }
+      try { [extra] = await waitForGbxmlResultV1(Promise.all([page.waitForEvent("download", { timeout: downloadTimeout }), toggle.click({ timeout: 20000 })]), stopGbxmlGuard?.stopped); }
+      finally { await stopGbxmlGuard?.(); }
       assert.equal(extra.suggestedFilename(), filename);
       await extra.saveAs(join(output, filename));
       console.log(`BIM editor downloaded ${filename}`);

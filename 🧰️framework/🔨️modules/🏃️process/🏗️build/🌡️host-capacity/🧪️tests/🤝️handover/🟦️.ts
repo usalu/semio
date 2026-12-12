@@ -14,6 +14,7 @@ import schema from "../../🧬️schema/🔣️.json";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
+import {requireTestToolV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,lockStaleMilliseconds:5000}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hh-"));roots.push(root);return root;};
 const sweep=async()=>{await settleRestartCustodiesV1();for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};

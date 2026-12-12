@@ -117,19 +117,34 @@ fn current(row: &Value, modified: SystemTime, observed: HolderSample, stale: Dur
 pub type AttachmentMeter = fn(HolderSample, &[super::GrantProcessAttachment], &dyn Fn() -> bool) -> Option<u64>;
 
 /// ⏱️ The existing gate owner's polling and heartbeat schedule.
-pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration, lend_after: Option<Duration>, table: fn() -> Option<super::holder_lend::Children> }
+pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration, lend_after: Option<Duration>, table: fn() -> Option<super::holder_lend::Children>, idle: Option<IdleRelease> }
+
+/// ♻️ How the holder gives back an orphaned empty grant at its heartbeat: it keeps the idle clocks of its own row (`lowSinceMs` while its tree holds under `observed_basis_points`, from then on under `release_basis_points`; `childlessSinceMs` while no child and no attached root runs), and releases the row when `reclaimable` says the ledger would take it back and its own process used less than `busy_basis_points` of one core since the last heartbeat. `released` is told about every release.
+/// @see ../../../../📏️decision/🦀️.rs (`reclaim`)
+#[derive(Clone)]
+pub struct IdleRelease {
+    pub observed_basis_points: u64,
+    pub release_basis_points: u64,
+    pub busy_basis_points: u64,
+    pub reclaimable: std::sync::Arc<dyn Fn(&Value, u64) -> bool + Send + Sync>,
+    pub released: std::sync::Arc<dyn Fn(&Value, u64) + Send + Sync>,
+    pub cpu: fn() -> Option<u64>,
+}
 
 impl MonitorPolicy {
     pub fn new(heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration) -> io::Result<Self> {
         if heartbeat.is_zero() || poll.is_zero() || lock_wait.is_zero() || heartbeat >= stale || poll > stale || lock_wait > stale || custody_lost < lock_wait || custody_lost > stale
             || [heartbeat, poll, stale, lock_wait, custody_lost].iter().any(|duration| Instant::now().checked_add(*duration).is_none())
         { return Err(io::ErrorKind::InvalidInput.into()); }
-        Ok(Self { heartbeat, poll, stale, lock_wait, custody_lost, lend_after: None, table: super::holder_lend::children_table })
+        Ok(Self { heartbeat, poll, stale, lock_wait, custody_lost, lend_after: None, table: super::holder_lend::children_table, idle: None })
     }
 
     /// 🌳️ Reads the process table through another source (a law pins the tree of the holder without the other children of its process).
     #[cfg(test)]
     pub(crate) fn with_process_table(self, table: fn() -> Option<super::holder_lend::Children>) -> Self { Self { table, ..self } }
+
+    /// ♻️ Lets the holder release its own orphaned empty grant at a heartbeat (see `IdleRelease`); without it only the ledger reclaims one.
+    pub fn with_idle_release(self, idle: IdleRelease) -> Self { Self { idle: Some(idle), ..self } }
 
     /// 🫳️ Lets the holder of a retained grant lend its reservation after its whole process tree waited this long (see `holder_lend`); without it the holder never lends.
     pub fn with_lend_after(self, lend_after: Duration) -> io::Result<Self> {
@@ -174,6 +189,7 @@ pub struct AdmissionReceipt {
     admitted: Value,
     wire: Vec<u8>,
     nominal: Option<child::Nominal>,
+    cpu_mark: Mutex<Option<(u64, u64)>>,
 }
 
 #[derive(Debug)]
@@ -244,7 +260,7 @@ impl LedgerTransaction {
         if self.grant_present(&id)? { return Err(io::ErrorKind::AlreadyExists.into()); }
         let anchor = GrantAnchor::open(&self.root)?;
         self.admit_record(waiter, &wire, attachment_meter.is_some())?;
-        Ok(AdmissionReceipt { anchor, admitted, wire, nominal, attachment_meter })
+        Ok(AdmissionReceipt { anchor, admitted, wire, nominal, attachment_meter, cpu_mark: Mutex::new(None) })
     }
 
     /// 🛑️ Marks exactly this physical admission for graceful preemption.
@@ -340,6 +356,7 @@ impl AdmissionReceipt {
             action(&Facts { lent: row.get("lentSinceMs").is_some(), retained: true, own: 0, tree_since, at, since_ms: at.saturating_sub(started),
                 lend_after_ms: u64::try_from(after.as_millis()).unwrap_or(u64::MAX), rebuild_booked: row.get("rebuildBookedAtMs").is_some() }, || false)
         });
+        let mut released = None;
         if beat || verdict != Action::Keep {
             let previous = serde_json::to_vec(&row).map_err(io::Error::other)?;
             let mut next = row.clone();
@@ -354,12 +371,51 @@ impl AdmissionReceipt {
                 if let Some(megabytes) = observation.observed_megabytes {
                     next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
                 } else if attached { next["observedMegabytes"] = Value::Null; }
+                if let Some(idle) = &policy.idle {
+                    let observed = observation.observed_megabytes.filter(|_| !overlapping);
+                    released = self.tend_idle(idle, policy, &transaction, &next, observed, attached, observation.now_ms, pid)?;
+                }
             }
             self.anchor.verify()?;
-            if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
+            if let Some(judged) = &released {
+                if !transaction.retire(&self.wire)? { return Err(invalid()); }
+                self.remove_sidecars(false)?;
+                if let Some(idle) = &policy.idle { (idle.released)(judged, observation.now_ms); }
+            } else if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
         }
         self.anchor.verify()?;
-        Ok(Some(Checked { reservation: reservation(&row, id)?, preempted, revision, reading:observation.observed_megabytes.map(|peak|(observation.now_ms,peak)) }))
+        Ok(Some(Checked { reservation: reservation(&row, id)?, preempted, revision, reading:observation.observed_megabytes.map(|peak|(observation.now_ms,peak)), released: released.is_some() }))
+    }
+
+    /// 🕰️ Keeps the idle clocks of this grant in its `<id>.stats` sidecar (schema `GrantStats`, merged into the row by every reader; the row itself is closed) and returns the row as the ledger reads it when the grant is to be released.
+    fn tend_idle(&self, idle: &IdleRelease, policy: &MonitorPolicy, transaction: &LedgerTransaction, next: &Value, observed: Option<u64>, attached: bool, now: u64, pid: u64) -> io::Result<Option<Value>> {
+        let name = format!("{}.stats", self.id());
+        let before = transaction.read_stamped_row(&LAYOUT.grants, &name, 4096).ok().flatten().map(|(stats, _)| stats);
+        let known = |key: &str| before.as_ref().and_then(|stats| stats[key].as_u64());
+        let reserved = next["reservedMegabytes"].as_u64().unwrap_or(0);
+        let basis = if known("lowSinceMs").is_some() { idle.release_basis_points } else { idle.observed_basis_points };
+        let low = next.get("lentSinceMs").is_none() && observed.is_some_and(|held| u128::from(held) * 10_000 < u128::from(reserved) * u128::from(basis));
+        let Some(held) = observed.filter(|_| low) else {
+            if before.is_some() { match fs::remove_file(self.anchor.root.join(&LAYOUT.grants).join(&name)) { Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error), _ => {} } }
+            return Ok(None);
+        };
+        let low_since = known("lowSinceMs").unwrap_or(now);
+        let bare = !attached && (policy.table)().is_some_and(|children| children.get(&pid).is_none_or(Vec::is_empty));
+        let bare_since = bare.then(|| known("childlessSinceMs").unwrap_or(now));
+        let mut stats = json!({"peakMegabytes":known("peakMegabytes").unwrap_or(0).max(held),"observations":known("observations").unwrap_or(0).saturating_add(1),
+            "deviationMegabytes":known("deviationMegabytes").unwrap_or(0),"lowSinceMs":low_since});
+        if let Some(since) = bare_since { stats["childlessSinceMs"] = since.into(); }
+        self.anchor.verify()?;
+        transaction.replace(&self.anchor.root.join(&LAYOUT.grants), &name, &serde_json::to_vec(&stats).map_err(io::Error::other)?)?;
+        let used = (idle.cpu)().map(|used| (now, used));
+        let earlier = std::mem::replace(&mut *self.cpu_mark.lock().expect("capacity cpu mark"), used);
+        let busy = match (earlier, used) {
+            (Some((from, then)), Some((to, used))) if to > from => u128::from(used.saturating_sub(then)) * 10_000 >= u128::from(to - from) * 1000 * u128::from(idle.busy_basis_points),
+            _ => true,
+        };
+        let mut judged = next.clone();
+        judged.as_object_mut().expect("grant row").extend(stats.as_object().expect("stats").clone());
+        Ok((!busy && (idle.reclaimable)(&judged, now)).then_some(judged))
     }
 
     /// 🪶️ Withdraws a receipt that never started, using only its admitted physical identity.
@@ -470,7 +526,7 @@ impl AdmissionReceipt {
         let now=Instant::now();
         Runtime{receipt:self,plan,policy,observe,stop,
             pulse:Mutex::new(Pulse{next:now+policy.poll,checked:now,heartbeat:now,revision:1,preempted:false,lost:None,
-                readings:measure.then(Vec::new)})}
+                readings:measure.then(Vec::new),released:false})}
     }
 
     fn execute(
@@ -499,7 +555,7 @@ impl AdmissionReceipt {
         completion:Option<i32>,outcome:Result<T,child::Error>)->Result<(T,Option<Finished>),ExecuteError>{
         let (retired,sidecars) = self.settle_after(policy,started.is_some() && pulse.lost.is_none())
             .map_err(|source| ExecuteError::Retirement { completion, source })?;
-        match (pulse.lost, retired) {
+        match (pulse.lost, retired || pulse.released) {
             (Some(error), _) => Err(ExecuteError::Custody(error)),
             (None, false) => Err(ExecuteError::Custody(lost_grant())),
             (None, true) => outcome.map(|code|{
@@ -526,9 +582,9 @@ pub struct Finished {
     pub readings: Vec<(u64,u64)>,
 }
 
-struct Checked { reservation: Reservation, preempted: bool, revision: u64, reading:Option<(u64,u64)> }
+struct Checked { reservation: Reservation, preempted: bool, revision: u64, reading:Option<(u64,u64)>, released: bool }
 
-struct Pulse { next: Instant, checked: Instant, heartbeat: Instant, revision: u64, preempted: bool, lost: Option<io::Error>, readings:Option<Vec<(u64,u64)>> }
+struct Pulse { next: Instant, checked: Instant, heartbeat: Instant, revision: u64, preempted: bool, lost: Option<io::Error>, readings:Option<Vec<(u64,u64)>>, released: bool }
 
 struct Runtime<'a> {
     receipt: &'a AdmissionReceipt,
@@ -541,12 +597,13 @@ struct Runtime<'a> {
 
 impl Runtime<'_> {
     fn apply(&self, pulse: &mut Pulse, now: Instant, beat: bool) -> Option<Reservation> {
-        if pulse.lost.is_some() { return None; }
+        if pulse.lost.is_some() || pulse.released { return None; }
         pulse.next = now + self.policy.poll;
         match self.receipt.check(self.policy, self.observe, beat, pulse.revision, &|| (self.stop)().is_some()) {
             Ok(Some(checked)) => {
                 pulse.checked = now;
                 pulse.revision = checked.revision;
+                pulse.released |= checked.released;
                 if beat { pulse.heartbeat = now; }
                 if let Some((at,peak))=checked.reading {
                     const MAXIMUM_READINGS:usize=16_384;
@@ -575,7 +632,7 @@ impl HeldAdmission for Runtime<'_> {
             {
                 let mut pulse = self.pulse.lock().expect("capacity pulse lock");
                 let live = self.apply(&mut pulse, Instant::now(), false);
-                if live.is_some() || pulse.lost.is_some() || (self.stop)().is_some() { return live; }
+                if live.is_some() || pulse.lost.is_some() || pulse.released || (self.stop)().is_some() { return live; }
             }
             std::thread::sleep(self.policy.poll.min(self.policy.lock_wait));
         }
@@ -590,7 +647,7 @@ impl HeldAdmission for Runtime<'_> {
             self.apply(&mut pulse, now, beat);
         }
         if pulse.preempted { Some(Stop::Preempted) }
-        else { stopped.or_else(|| pulse.lost.is_some().then_some(Stop::Terminate)) }
+        else { stopped.or_else(|| (pulse.lost.is_some() || pulse.released).then_some(Stop::Terminate)) }
     }
 }
 

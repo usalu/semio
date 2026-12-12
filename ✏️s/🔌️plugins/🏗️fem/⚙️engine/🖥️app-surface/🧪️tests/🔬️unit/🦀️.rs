@@ -92,3 +92,23 @@ fn example_options_offer_the_empty_example_then_every_registered_example() {
     assert_eq!(arg.id, "exampleId");
     assert_eq!(arg.default.as_ref().and_then(|value| value.as_str()), Some("house"));
 }
+
+/// 🎯️ A selection move repaints the canvases and exactly the two selection panels, a hover only the canvases, a mode switch the canvases and the measures rail; a verb on another domain is the framework's to answer.
+#[test]
+fn the_interaction_scope_leaves_the_panels_that_read_no_selection_alone() {
+    use semio_framework::kernel::UiDirtyScope;
+    use semio_plugin::InteractionVerb;
+    let scope = |verb, domains: &[&str]| fem_interaction_scope(verb, domains, "fem2d", &["model", "results"], &["inspection", "artifact"]);
+    let names = |list: &[&str]| list.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    for verb in [InteractionVerb::Select, InteractionVerb::ClearSelection, InteractionVerb::SelectAll] {
+        let Some(UiDirtyScope::Partial { window_bodies, panel_bodies, measures, .. }) = scope(verb, &["fem2d"]) else { panic!("{verb:?} must answer a partial scope") };
+        assert_eq!((window_bodies, panel_bodies, measures), (names(&["model", "results"]), names(&["inspection", "artifact"]), true), "{verb:?}");
+    }
+    let Some(UiDirtyScope::Partial { window_bodies, panel_bodies, measures, .. }) = scope(InteractionVerb::Hover, &["fem2d"]) else { panic!("hover must answer a partial scope") };
+    assert_eq!((window_bodies, panel_bodies, measures), (names(&["model", "results"]), Vec::new(), false));
+    for verb in [InteractionVerb::SetSelectionMode, InteractionVerb::SetGranularity] {
+        let Some(UiDirtyScope::Partial { panel_bodies, measures, .. }) = scope(verb, &["fem2d"]) else { panic!("{verb:?} must answer a partial scope") };
+        assert_eq!((panel_bodies, measures), (Vec::new(), true), "{verb:?}");
+    }
+    assert!(scope(InteractionVerb::Select, &[]).is_none() && scope(InteractionVerb::Select, &["other"]).is_none() && scope(InteractionVerb::Select, &["fem2d", "other"]).is_none());
+}

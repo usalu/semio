@@ -1,0 +1,8 @@
+{
+  "label": "Amount",
+  "value": "1234.5",
+  "presentation": "1,234.50",
+  "edited": "2000",
+  "emptyValue": "7",
+  "emptyPresentation": ""
+}

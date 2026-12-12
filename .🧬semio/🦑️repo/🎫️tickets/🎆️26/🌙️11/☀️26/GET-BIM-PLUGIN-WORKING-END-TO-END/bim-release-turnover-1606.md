@@ -1,0 +1,9 @@
+# Installer turnover and foreground admission
+
+The third readiness install changed the active repo generation from `0e5d59d5a8ed` to `9bd409a1131d`. Independent check `20261210T160253337Z-76464-cj39s1` verified full generation `9bd409a1131d9045e5f77fb9b8a53bc4cc055dbcb8ac323e96706b99cb165370`, source `5dc3171000a4cf46aa74f736c4ef455842f6646a58c4cb8051d04fbc8a57a40f`, and executable SHA-256 `01a4f9a1ae46c44601cf01396a2615eaf59d4cfd84722f2df46dcedbaa3606c6`. This third executable differs from the earlier pair of byte-identical releases. The old Stdio watcher detected the pointer change and released ownership before running any test.
+
+Its replacement `20261210T160257728Z-76503-7y2rxq` passed the seven gate and ten continuation vectors. It verified the new frontend against the original storage refusal and observed over 15 GB free on the Rust image. A fourth readiness install took a 2 GiB grant while the watcher was waiting. At 16:05 UTC it still owned the Rust lane. The Stdio watcher waits outside the broker so it can exclude another Rust writer. Readiness sees actual capacity waiters and can defer new refresh installs for older foreground demand. The current watcher does not participate in this fairness rule. An owned, persistent admission path that observes both memory and volume limits is under investigation.
+
+An independent fleet query found no remote worker with current broker, Rust volume and source custody evidence for this workload. [Fleet eligibility](fleet-eligibility-1752.md)
+
+The normal, no-build native workspace diagnostic was queued with 768 MiB and a fresh challenge in `20261210T160626481Z-78500-hhfiih`. It must prove actual child projection for the new installed frontend before another native House launch. The previous binary's proof covers its own generation.

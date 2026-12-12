@@ -421,6 +421,3 @@ record change-characteristic-basis-basis tag=206
 field payload bytes
 record change-layer-cpt-nkt tag=207
 field payload bytes
-
-record change-footing-interface tag=209
-field payload bytes

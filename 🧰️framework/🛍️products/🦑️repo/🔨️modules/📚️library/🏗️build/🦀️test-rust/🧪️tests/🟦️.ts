@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import mergeEnvironment from "./merge-environment.json" with {type:"json"};
 import automaticTargets from "./automatic-targets.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
-import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustDeclaredCratesV1,testRustFileWorkspaceV1,testRustGroupV1,testRustListArgumentsV1,testRustListingV1,testRustPackagesV1,testRustResolveV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustPackageV1,type TestRustPartV1,type TestRustTargetV1} from "../🟦️.ts";
+import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustPackageV1,type TestRustPartV1,type TestRustTargetV1} from "../🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -41,90 +41,6 @@ test("the independent Python oracle answers every vector the same way",()=>{
  expect(oracle.verdicts).toEqual(vectors.verdicts.map(row=>testRustVerdictsV1(row.output,row.parts,TEST_RUST_POLICY_V1,new Map(Object.entries(row.owners??{}).filter((pair):pair is [string,string]=>typeof pair[1]==="string"))).map(part=>part.verdict)));
 });
 
-test("a filter that matches zero tests in a binary that ran is named as unmatched, in both languages, and never passes",()=>{
- const row=vectors.verdicts.find(entry=>entry.id==="binary-ran-but-no-test-matched")!,[part]=testRustVerdictsV1(row.output,row.parts);
- expect(part!.verdict).toBe("split");
- expect(part!.unmatched).toEqual(row.unmatched![0]);
- for(const language of ["en","de"] as const)expect(testRustTextV1(language,"unmatched",{filters:part!.unmatched.join(", ")})).toContain("pump::bugdet");
- expect(testRustVerdictsV1(vectors.verdicts.find(entry=>entry.id==="neighbour-did-not-compile")!.output,vectors.verdicts.find(entry=>entry.id==="neighbour-did-not-compile")!.parts)[1]!.unmatched).toEqual([]);
- const oracle=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
- expect(oracle.status,oracle.stderr).toBe(0);
- expect((JSON.parse(oracle.stdout) as {unmatched:unknown[]}).unmatched).toEqual(vectors.verdicts.map(entry=>testRustVerdictsV1(entry.output,entry.parts,TEST_RUST_POLICY_V1,new Map(Object.entries(entry.owners??{}).filter((pair):pair is [string,string]=>typeof pair[1]==="string"))).map(value=>[...value.unmatched])));
-});
-
-test("the command fails with the unmatched filter named when the binary ran no test of that name",async()=>{
- const notices:string[]=[];
- const result=await runTestRustCliV1("/workspace",["--language=en","semio_kernel::pump::bugdet"],{},()=>undefined,{
-  packages:async()=>[{id:"k",package:"semio-kernel",lib:"semio_kernel",tests:[]}],fingerprint:async()=>"f",notice:line=>notices.push(line),
-  schedule:async request=>{await request.work({jobId:"j",signal:request.signal!,progress:()=>undefined});return {exit:"ok",shared:false};},
-  run:async(_a,_r,_e,_s,line)=>{for(const text of ["     Running unittests src/lib.rs (target/debug/deps/semio_kernel-0123456789abcdef)","running 0 tests","test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s"])line(text);return 0;},
- });
- expect(result).toBe(1);
- expect(notices.join("\n")).toContain("pump::bugdet");
- expect(notices.join("\n")).toContain("no test matched");
-});
-
-const resolveRow=(row:(typeof vectors.resolutions)[number])=>{
- try{return{expected:[...testRustResolveV1(row.query,testRustListingV1(row.listing,row.packages),row.packages)]};}catch(error){return{error:(error as {code?:string}).code};}
-};
-
-test("every resolution vector: bare names and files resolve through the listing, or fail typed in both languages",()=>{
- expect(validator("Vectors")(vectors)).toBe(true);
- for(const row of vectors.resolutions)expect(resolveRow(row),row.id).toEqual("expected" in row?{expected:row.expected}:{error:row.error});
- for(const key of ["noMatch","ambiguous"] as const)for(const language of ["en","de"] as const)expect(testRustTextV1(language,key,{query:"q",scope:"name",count:2,candidates:"a, b"})).toContain("q");
- const result=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
- expect(result.status,result.stderr).toBe(0);
- expect((JSON.parse(result.stdout) as {resolutions:unknown[]}).resolutions).toEqual(vectors.resolutions.map(resolveRow));
-});
-
-test("nested workspaces come from the declared excludes and the ancestors of a file, never from a walk",()=>{
- const declared=(row:(typeof vectors.declarations)[number])=>testRustDeclaredCratesV1(row.root,directory=>(row.manifests as Record<string,string>)[directory]);
- for(const row of vectors.declarations)expect([...declared(row)],row.id).toEqual(row.expected);
- for(const row of vectors.fileWorkspaces){
-  const manifests=row.manifests as Record<string,string>,read=(directory:string)=>manifests[directory];
-  expect(testRustFileWorkspaceV1(row.file,read,testRustDeclaredCratesV1(manifests[""],read)),row.id).toBe(row.expected);
- }
- const oracle=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
- expect(oracle.status,oracle.stderr).toBe(0);
- const answer=JSON.parse(oracle.stdout) as {declarations:unknown[];fileWorkspaces:unknown[]};
- expect(answer.declarations).toEqual(vectors.declarations.map(row=>[...declared(row)]));
- expect(answer.fileWorkspaces).toEqual(vectors.fileWorkspaces.map(row=>row.expected));
-});
-
-test("the listing run builds only the owners of files, else the workspace",()=>{
- const row=vectors.resolutions[0]!;
- expect(testRustListArgumentsV1(["/w/kernel/src/pump.rs"],row.packages)).toEqual([...TEST_RUST_POLICY_V1.cargo.prefix,"test","-p","semio-kernel","--tests","--no-fail-fast","--","--list"]);
- expect(testRustListArgumentsV1(["splits_at_limit"],row.packages)).toContain("--workspace");
-});
-
-test("the command resolves a bare name through the listing, runs the exact path and prints the first failure line",async()=>{
- const notices:string[]=[],calls:string[][]=[],row=vectors.resolutions[0]!;
- const result=await runTestRustCliV1("/workspace",["--language=en","splits_at_limit"],{},()=>undefined,{
-  packages:async()=>row.packages,fingerprint:async()=>"f",notice:line=>notices.push(line),
-  schedule:async request=>{await request.work({jobId:"j",signal:request.signal!,progress:()=>undefined});return {exit:"failed",shared:false};},
-  run:async(args,_r,_e,_s,line)=>{
-   calls.push([...args]);
-   const output=args.includes("--list")?row.listing:["     Running unittests src/lib.rs (target/debug/deps/semio_draw_scene-0a0b0c0d0e0f1011)","test batch::tests::splits_at_limit ... FAILED","error[E0308]: mismatched types"," --> src/batch.rs:10:5","test result: FAILED. 0 passed; 1 failed"];
-   output.forEach(line);return args.includes("--list")?0:1;
-  },
- });
- expect(result).toBe(1);
- expect(calls[0]).toContain("--list");
- expect(calls[1]).toContain("batch::tests::splits_at_limit");
- expect(notices.some(line=>line.startsWith("First failure"))).toBe(true);
-});
-
-test("an ambiguous bare name stops the command with exit 2 and names the candidates",async()=>{
- const notices:string[]=[],row=vectors.resolutions[0]!;
- const result=await runTestRustCliV1("/workspace",["--language=de","budget"],{},()=>undefined,{
-  packages:async()=>row.packages,fingerprint:async()=>"f",notice:line=>notices.push(line),
-  run:async(_a,_r,_e,_s,line)=>{row.listing.forEach(line);return 0;},
- });
- expect(result).toBe(2);
- expect(notices.join("\n")).toContain("semio_kernel::pump::budget");
- expect(notices.join("\n")).toContain("passt auf 2 Tests");
-});
-
 test("each part keeps the lines of its own binary only",()=>{
  const row=vectors.verdicts.find(entry=>entry.id==="merged-pass-fail-missing")!,[kernel,scene]=testRustVerdictsV1(row.output,row.parts);
  expect(kernel!.lines.some(line=>line.includes("pump::budget ... ok"))).toBe(true);
@@ -151,14 +67,14 @@ let cargoForComparison:string|undefined;
 const metadataOf=(root:string)=>{
  if(cargoForComparison===undefined){
   const repo=readyRepoBinaryV1(homedir(),process.env)??"repo";
-  const resolved=spawnSync(repo,["--language=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8"});
-  expect(resolved.status,`${resolved.signal??""} ${resolved.stderr}`).toBe(0);
+  const resolved=spawnSync(repo,["--language=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8",timeout:10000});
+  expect(resolved.status,resolved.stderr).toBe(0);
   const program=resolved.stdout.trim();
   expect(isAbsolute(program)).toBe(true);
   cargoForComparison=program;
  }
- const run=spawnSync(cargoForComparison,["metadata","--format-version=1","--no-deps","--offline","--locked"],{cwd:root,encoding:"utf8"});
- expect(run.status,`${run.signal??""} ${run.stderr}`).toBe(0);
+ const run=spawnSync(cargoForComparison,["metadata","--format-version=1","--no-deps","--offline","--locked"],{cwd:root,encoding:"utf8",timeout:10000});
+ expect(run.status,run.stderr).toBe(0);
  return JSON.parse(run.stdout);
 };
 
@@ -172,8 +88,7 @@ test("packages are read from their manifests: library name, declared and automat
   const metadata=metadataOf(root);
   metadata.packages.push({id:"external",name:"dependency",targets:[]});
   const read=testRustPackagesV1(metadata);
-  expect(read.map(({id,directory,...row})=>row)).toEqual([{package:"semio-a",lib:"a_core",tests:["laws","smoke"]},{package:"semio-b",lib:"semio_b",tests:[]}]);
-  expect(read.map(row=>row.directory?.split("/").at(-1))).toEqual(["a","b"]);
+  expect(read.map(({id,...row})=>row)).toEqual([{package:"semio-a",lib:"a_core",tests:["laws","smoke"]},{package:"semio-b",lib:"semio_b",tests:[]}]);
   expect(testRustSelectionV1("a_core::laws::x",read)).toMatchObject({package:"semio-a",binary:"laws",target:{kind:"test",name:"laws"},filter:"x"});
   expect(testRustSelectionV1("semio-a::m::t",read)).toMatchObject({package:"semio-a",binary:"a_core",target:{kind:"lib"},filter:"m::t"});
  }finally{rmSync(root,{recursive:true,force:true});}

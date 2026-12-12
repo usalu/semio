@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-dsl-record-borrowed-cursor"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "framework"
+id = "dsl-record-borrowed-cursor"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record-emission = { path="../../../../🖨️printing/📦️packages/🦀️rust" }
+semio-framework-value = { path="../../../../../../🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-io-control = { path = "../../../../../../🚪️io/⏱️control/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

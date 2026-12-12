@@ -40,9 +40,7 @@ pub fn directory_partition_space(directory:&Path,until:std::time::Instant,cancel
 const SCHEMA: &str = include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json");
 static LEDGER: LazyLock<Ledger> = LazyLock::new(|| serde_json::from_str(include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json")).expect("authored cache ledger"));
 static RUNTIME: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("authored cache schema")["$defs"]["runtime"]["const"].clone());
-static BUDGET: LazyLock<BudgetPolicy> = LazyLock::new(|| serde_json::from_str::<BudgetPolicy>(include_str!("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json")).expect("authored cache partition budget"));
-static PARTITIONS: LazyLock<&BTreeMap<String, PartitionBudget>> = LazyLock::new(|| &BUDGET.partitions);
-static ELASTIC: LazyLock<&BTreeMap<String, ElasticRange>> = LazyLock::new(|| &BUDGET.elastic);
+static PARTITIONS: LazyLock<BTreeMap<String, PartitionBudget>> = LazyLock::new(|| serde_json::from_str::<BudgetPolicy>(include_str!("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json")).expect("authored cache partition budget").partitions);
 static SIZES_SCHEMA: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJsonSchemaValidator::compile(&json!({"$defs":serde_json::from_str::<Value>(SCHEMA).unwrap()["$defs"],"$ref":"#/$defs/sizeLedger"}).to_string()).expect("authored cache size schema"));
 
 #[derive(Deserialize)]
@@ -72,14 +70,7 @@ fn ordered_roots<'de, D: Deserializer<'de>>(input: D) -> Result<Vec<(String, Roo
 struct Root { directory: String, maximum_bytes: u64, undeclared_unused_age_ms: u64, ignored: Vec<String> }
 
 #[derive(Deserialize)]
-struct BudgetPolicy { partitions: BTreeMap<String, PartitionBudget>, #[serde(default)] elastic: BTreeMap<String, ElasticRange> }
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ElasticRange { minimum_bytes: u64, maximum_bytes: u64 }
-/// 📐️ Whether an elastic partition's image has a size its rule admits (minimum to maximum): it grew under pressure and stays that size, so the status never calls it a recreate pending. Mirrors `elasticImageSizeAdmittedV1`.
-fn elastic_size_admitted(partition: &str, envelope: Option<u64>) -> bool {
-    ELASTIC.get(partition).zip(envelope).is_some_and(|(range, bytes)| bytes >= range.minimum_bytes && bytes <= range.maximum_bytes)
-}
+struct BudgetPolicy { partitions: BTreeMap<String, PartitionBudget> }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PartitionBudget { directory: String, capacity_bytes: u64, maximum_logical_bytes: u64 }
@@ -378,7 +369,7 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
         if area.kind == Kind::Partition {
             let partition = area.partition.as_ref().ok_or(ProbeError::Unavailable)?;
             let state = &observations[partition.as_str()];
-            partitions.push(PartitionRow { id: area.id.clone(), kind: "partition", directory, state: state.name, measure: state.measure, budget_bytes, capacity_bytes: state.capacity_bytes, owner, envelope_bytes: state.envelope_bytes, declared_bytes: Some(PARTITIONS[partition].capacity_bytes), recreate: area.recreate.as_deref()==Some("derived") && !elastic_size_admitted(partition, state.envelope_bytes), host_allocated_bytes: state.host_allocated_bytes, reclaimable_bytes: state.reclaimable_bytes });
+            partitions.push(PartitionRow { id: area.id.clone(), kind: "partition", directory, state: state.name, measure: state.measure, budget_bytes, capacity_bytes: state.capacity_bytes, owner, envelope_bytes: state.envelope_bytes, declared_bytes: Some(PARTITIONS[partition].capacity_bytes), recreate: area.recreate.as_deref()==Some("derived"), host_allocated_bytes: state.host_allocated_bytes, reclaimable_bytes: state.reclaimable_bytes });
         } else {
             let (present,measure,_) = sizes(&area.id,&[directory.clone()])?;
             if owner == "fleet" && present { count(root_rows.iter_mut().find(|row|row.id==area.root).unwrap(),measure); }

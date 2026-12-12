@@ -1,0 +1,32 @@
+[
+  {
+    "detached": false,
+    "restoreFailed": false,
+    "events": [
+      "detach",
+      "inspect"
+    ],
+    "errors": 1
+  },
+  {
+    "detached": true,
+    "restoreFailed": false,
+    "events": [
+      "detach",
+      "inspect",
+      "restore",
+      "dispose"
+    ],
+    "errors": 1
+  },
+  {
+    "detached": true,
+    "restoreFailed": true,
+    "events": [
+      "detach",
+      "inspect",
+      "restore"
+    ],
+    "errors": 2
+  }
+]

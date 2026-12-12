@@ -1,0 +1,58 @@
+[
+  {
+    "name": "refused-before-admission",
+    "state": "failed",
+    "failure": true,
+    "log": "[capacity] waiting 0s for command\nCapacity execution failed: command needs at least 3072 MB, but the current effective limit after managed work ends is 2423 MB; the limit stayed below the request for 180 s.",
+    "files": 0,
+    "expected": "retry"
+  },
+  {
+    "name": "admitted",
+    "state": "failed",
+    "failure": true,
+    "log": "[capacity] admitted command\nCapacity execution failed: command needs at least 3072 MB, but the current effective limit after managed work ends is 2423 MB; the limit stayed below the request for 180 s.",
+    "files": 0,
+    "expected": "failure"
+  },
+  {
+    "name": "still-running",
+    "state": "running",
+    "failure": true,
+    "log": "[capacity] waiting 0s for command\nCapacity execution failed: command needs at least 3072 MB, but the current effective limit after managed work ends is 2423 MB; the limit stayed below the request for 180 s.",
+    "files": 0,
+    "expected": "pending"
+  },
+  {
+    "name": "browser-artifact",
+    "state": "failed",
+    "failure": true,
+    "log": "[capacity] waiting 0s for command\nCapacity execution failed: command needs at least 3072 MB, but the current effective limit after managed work ends is 2423 MB; the limit stayed below the request for 180 s.",
+    "files": 1,
+    "expected": "failure"
+  },
+  {
+    "name": "real-browser-error",
+    "state": "failed",
+    "failure": true,
+    "log": "[capacity] admitted command\nBIM editor starting export\nTimeout",
+    "files": 1,
+    "expected": "failure"
+  },
+  {
+    "name": "not-failed",
+    "state": "finished",
+    "failure": false,
+    "log": "[capacity] waiting 0s for command",
+    "files": 0,
+    "expected": "other"
+  },
+  {
+    "name": "unexpected-browser-output",
+    "state": "failed",
+    "failure": true,
+    "log": "[capacity] waiting 0s for command\nCapacity execution failed: command needs at least 3072 MB, but the current effective limit after managed work ends is 2423 MB; the limit stayed below the request for 180 s.\nBrowser launched",
+    "files": 0,
+    "expected": "failure"
+  }
+]

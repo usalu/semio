@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Browser grant handoff decision input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "phase",
+    "owner",
+    "witnessOwner",
+    "boot",
+    "witnessBoot",
+    "started",
+    "witnessStarted",
+    "cut",
+    "witnessCut",
+    "epoch",
+    "sampleEpoch",
+    "current",
+    "build",
+    "service",
+    "minimum",
+    "margin",
+    "sample",
+    "sampleAt",
+    "now",
+    "maxAge",
+    "workers",
+    "pending",
+    "sampleComplete",
+    "ready",
+    "artifacts",
+    "fenced",
+    "admitted",
+    "cancelled",
+    "pid",
+    "witnessPid",
+    "sampleCount",
+    "minimumSamples",
+    "samplesStable"
+  ],
+  "properties": {
+    "operation": {
+      "enum": [
+        "serve",
+        "rebuild"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "building",
+        "serving"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "witnessOwner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "boot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "witnessBoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "started": {
+      "type": "string",
+      "minLength": 1
+    },
+    "witnessStarted": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cut": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "witnessCut": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sampleEpoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "current": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "build": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "service": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "minimum": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "margin": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sample": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "sampleAt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "now": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maxAge": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pending": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sampleComplete": {
+      "type": "boolean"
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "artifacts": {
+      "type": "boolean"
+    },
+    "fenced": {
+      "type": "boolean"
+    },
+    "admitted": {
+      "type": "boolean"
+    },
+    "cancelled": {
+      "type": "boolean"
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "witnessPid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sampleCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "minimumSamples": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "samplesStable": {
+      "type": "boolean"
+    }
+  }
+}

@@ -80,8 +80,25 @@ impl GatePolicy {
     pub fn monitor(&self) -> Result<semio_framework_capacity_ledger::MonitorPolicy, Error> {
         let wait = &self.plan.document()["wait"];
         let duration = |name| wait[name].as_u64().map(Duration::from_millis).ok_or(Error::InvalidObservation("holder timing"));
-        Ok(semio_framework_capacity_ledger::MonitorPolicy::new(duration("heartbeatMilliseconds")?, self.poll,
-            duration("staleMilliseconds")?, self.lock_wait, duration("custodyLostMilliseconds")?)?.with_lend_after(duration("lendAfterMilliseconds")?)?)
+        let policy = semio_framework_capacity_ledger::MonitorPolicy::new(duration("heartbeatMilliseconds")?, self.poll,
+            duration("staleMilliseconds")?, self.lock_wait, duration("custodyLostMilliseconds")?)?.with_lend_after(duration("lendAfterMilliseconds")?)?;
+        Ok(match self.idle_release() { Some(idle) => policy.with_idle_release(idle), None => policy })
+    }
+
+    /// ♻️ The holder-side release of an orphaned empty grant under `memory.idle`, judged by the same `reclaim` law as the ledger and announced with `grantReleased`.
+    /// @see ../../🧪️tests/♻️reclaim/🦀️.rs
+    fn idle_release(&self) -> Option<semio_framework_capacity_ledger::IdleRelease> {
+        let document = self.plan.document().clone();
+        let idle = document["memory"].get("idle")?;
+        let (observed, release) = (idle["observedBasisPoints"].as_u64()?, idle["releaseBasisPoints"].as_u64().or(idle["observedBasisPoints"].as_u64())?);
+        let busy = idle["ownBusyBasisPoints"].as_u64().unwrap_or(1000);
+        let judged = document.clone();
+        Some(semio_framework_capacity_ledger::IdleRelease {
+            observed_basis_points: observed, release_basis_points: release, busy_basis_points: busy,
+            reclaimable: std::sync::Arc::new(move |row, now| semio_framework_capacity_decision::reclaim(&judged, row, now, true) == Some("idle")),
+            released: std::sync::Arc::new(move |row, now| { let _ = notice::write_released(&mut io::stderr(), row, now); }),
+            cpu: semio_framework_process_identity::cpu_microseconds,
+        })
     }
 
     pub fn sample_host(&self, previous: &Value, total: Option<u64>, cores: Option<u64>, now: &dyn Fn() -> u64,
@@ -147,6 +164,7 @@ pub enum Error {
     Unavailable(&'static str),
     InvalidObservation(&'static str),
     Refused(String),
+    Unreachable { text: String, requested_megabytes: u64, grantable_megabytes: u64 },
     Request(request::Error),
     Ledger(io::Error),
     Cleanup { prior: Box<Error>, source: io::Error },
@@ -341,7 +359,7 @@ impl<'a> Pending<'a> {
             policy::Choice::Unreachable {capacity,facts} => {
                 let since = *self.unreachable_since.get_or_insert(at);
                 let limit = policy.plan.document()["wait"]["unreachableMilliseconds"].as_u64();
-                if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Refused(notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since)))); }
+                if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Unreachable { text: notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since)), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes() }); }
                 return Ok(Err(Wait::Capacity(capacity)));
             }
         };

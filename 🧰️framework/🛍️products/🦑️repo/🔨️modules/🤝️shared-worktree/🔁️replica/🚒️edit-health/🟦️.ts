@@ -26,7 +26,7 @@ export type EditHealthRecordV1=Readonly<{version:1;origin:string;atMs:number;sta
 export type EditHealthReachV1=Readonly<{files:readonly string[];directories:readonly string[];above?:boolean}>;
 /** 🎯️ The proof an exact command hands to the wait: which lanes it covers and what it reads in them; a lane without a row, or no scope at all, always waits.
  * @see ./🧬️schema/🔣️.json */
-export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"named-tests-widened"|"cargo-packages"|"cargo-workspace-lock";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
+export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"cargo-packages"|"cargo-workspace-lock";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
 export type EditDeferralRowV1=Readonly<{origin:string;agent:string;lane:EditLaneV1;files:readonly string[];sinceMs:number;ageMs:number}>;
 export type EditHealthEventV1=Readonly<{event:"edit-health";reason:"broken"|"recovered";stage:EditLaneV1;path:string;winner:string;origin:string;count:number;message:string}>;
 export type EditHealthPortsV1=Readonly<{
@@ -254,10 +254,6 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
     else outcome=ports.grant===undefined?await run():await ports.grant(`edit-health ${lane}`,run,controller.signal);
    }catch(error){
     if(controller.signal.aborted)return;
-    if(lane==="rust"&&(error as {code?:unknown}|null)?.code==="capacity-wait-expired"&&!burst.has(lane)){
-     const queued=pending.get(lane)??new Set<string>();for(const file of fresh)queued.add(file);
-     if(queued.size>limits.maximumPaths){queued.clear();burst.add(lane);}else if(queued.size)pending.set(lane,queued);
-    }
     agent=editor();
     outcome={status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};
    }

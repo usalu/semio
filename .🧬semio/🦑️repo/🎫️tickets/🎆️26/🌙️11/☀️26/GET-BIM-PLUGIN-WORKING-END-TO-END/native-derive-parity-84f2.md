@@ -1,0 +1,3 @@
+# Native Derive Parity on 84f2
+
+In held cut `84f2c8c39e3f`, diagnostic `📍️span/🦀️.rs:8–10` has the paired `value` and `serde` camel-case and deny-unknown-fields attributes. A scoped textual inspection found no second definite equivalent mismatch in diagnostic or inspected plugin descriptor-adjacent declarations. `FaultScope`, `Severity`, `ExpectedSetFields` and `DiagnosticFields` derive `NativeReceive` without serde derives; missing serde attributes on those are not the TextSpan failure. The inspected plugin checkpoint and persistent-local declarations have paired strict attributes. This is not a full Cargo closure proof or a compile result. No build was started.

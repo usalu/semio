@@ -3,7 +3,7 @@
  "unitPeakMarginBasisPoints": 1000,
  "charges": [
   {
-   "name": "settled ramping grant: the settled shrink to 1024 MB stays above the unit peak plus margin",
+   "name": "settled ramping grant: the settled shrink to 3072 MB stays above the unit peak plus margin",
    "grant": {
     "operation": "cargo",
     "reservedMegabytes": 8000,
@@ -72,7 +72,7 @@
     "rampMilliseconds": 1106416
    },
    "ageMs": 1000000,
-   "expected": 1024
+   "expected": 3072
   },
   {
    "name": "what the grant holds above the floor is charged",
@@ -165,30 +165,30 @@
  },
  "pressure": [
   {
-   "name": "8 GB compressed and 12 GB swapped: the compressor credit is taken back and the swap above 4 GB counts, 7096 MB would be taken but the charge is capped at 750 basis points of the 16384 MB host (1228 MB): 9000 MB available become 7772 MB",
+   "name": "8 GB compressed and 12 GB swapped: the compressor credit is taken back and the swap above 4 GB counts, 9000 MB available become 1904 MB",
    "hostOverride": {
     "availableMegabytes": 9000,
     "compressedMegabytes": 6000,
     "swapUsedMegabytes": 12288
    },
-   "perJobMegabytes": 4800,
-   "admittedAvailable": 7772,
+   "perJobMegabytes": 4000,
+   "admittedAvailable": 1904,
    "plain": "admit",
    "charged": "wait",
-   "idle": "admit"
+   "idle": "wait"
   },
   {
-   "name": "compressed memory alone: the sampler credit of 3000 MB is taken back up to the cap of 1228 MB, 9000 MB available become 7772 MB",
+   "name": "compressed memory alone: the sampler credit of 3000 MB is taken back",
    "hostOverride": {
     "availableMegabytes": 9000,
     "compressedMegabytes": 6000,
     "swapUsedMegabytes": 0
    },
-   "perJobMegabytes": 4800,
-   "admittedAvailable": 7772,
+   "perJobMegabytes": 4000,
+   "admittedAvailable": 6000,
    "plain": "admit",
    "charged": "wait",
-   "idle": "admit"
+   "idle": "wait"
   },
   {
    "name": "swap below the tolerated share is never counted",
@@ -211,7 +211,7 @@
     "swapUsedMegabytes": 12288
    },
    "perJobMegabytes": 6000,
-   "admittedAvailable": 7772,
+   "admittedAvailable": 1904,
    "plain": "wait",
    "charged": "wait",
    "idle": "wait"
@@ -268,71 +268,16 @@
   "bootAtMs": 1
  },
  "_progress": "idle = verdict when nothing of ours holds a grant and the warden holds nothing: the oldest waiting request whose demand fits the raw kernel available minus the floor is admitted even though the pressure-charged budget says no (no deadlock on a host with a large foreign footprint); charged = verdict beside a running grant.",
- "gateLog": {
-  "name": "the live 16 GB gate of 2026-12-10 04:59: 6893 MB kernel-available, 4225 MB compressed, 25813 MB swap in use, floor 3276 MB, nothing of ours runs; a 4096 MB request waits since 11310 s, a 993 MB request since 10 s. By hand: the compressor credit is floor(4225*5000/10000)=2112, the compressor charge allows 0, the swap above 4096 counts floor((25813-4096)*5000/10000)=10858, so 12970 MB would be taken but never more than the 6893 MB available: the admission host holds 0 MB, spare 0-3276=-3276 MB. The raw room is 6893-3276=3617 MB: the oldest request that FITS it is the 993 MB one (4096 does not), so it runs; the 4096 MB one keeps waiting. With the shipped cap (750 basis points of 16384 MB = 1228 MB) the same host keeps 6893-1228=5665 MB available and 5665-3276=2389 MB spare: the 993 MB request fits at once and the 4096 MB one is short by 1707 MB; the uncapped hand calculation above is the policy without `maximumBasisPoints`, where the progress guarantee must pick the 993 MB request.",
+ "cap": {
+  "name": "the charge never takes more than the shipped 750 basis points of a 16 GB host (1228 MB): parked swap and compressed pages of a long-running host never read as no memory at all, so a host with nothing of ours running still serves a 4000 MB request",
   "hostOverride": {
-   "availableMegabytes": 6893,
-   "compressedMegabytes": 4225,
-   "swapUsedMegabytes": 25813
+   "availableMegabytes": 9000,
+   "compressedMegabytes": 6000,
+   "swapUsedMegabytes": 12288
   },
-  "older": {
-   "id": "exec-4096",
-   "perJobMegabytes": 4096,
-   "arrivedAtMs": 0
-  },
-  "newer": {
-   "id": "command-993",
-   "perJobMegabytes": 993,
-   "arrivedAtMs": 990000
-  },
-  "uncapped": {
-   "admittedAvailable": 0,
-   "chargedMegabytes": 6893,
-   "rawRoomMegabytes": 3617,
-   "idle": {
-    "exec-4096": {
-     "verdict": "wait",
-     "reason": "memory"
-    },
-    "command-993": {
-     "verdict": "admit",
-     "reason": "fits",
-     "spare": 2624
-    }
-   },
-   "busy": {
-    "exec-4096": {
-     "verdict": "wait",
-     "reason": "memory"
-    },
-    "command-993": {
-     "verdict": "wait",
-     "reason": "memory"
-    }
-   },
-   "lines": {
-    "en": "[capacity] waiting 10s for command: not enough free memory (need 993 MB; -3276 MB spare = 6893 MB available - 6893 MB charged for compressed and swapped memory - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead, short by 4269 MB",
-    "de": "[capacity] wartet seit 10 s auf command: nicht genug freier Speicher (benötigt 993 MB; -3276 MB frei = 6893 MB verfügbar - 6893 MB für komprimierten und ausgelagerten Speicher angerechnet - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen, es fehlen 4269 MB"
-   }
-  },
-  "rawRoomMegabytes": 3617,
-  "capped": {
-   "admittedAvailable": 5665,
-   "chargedMegabytes": 1228,
-   "spareMegabytes": 2389,
-   "verdicts": {
-    "exec-4096": {
-     "verdict": "wait",
-     "reason": "memory"
-    },
-    "command-993": {
-     "verdict": "admit",
-     "reason": "fits"
-    }
-   },
-   "line": {
-    "en": "[capacity] waiting 10s for command: not enough free memory (need 4096 MB; 2389 MB spare = 6893 MB available - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead, short by 1707 MB"
-   }
-  }
+  "admittedAvailable": 7772,
+  "perJobMegabytes": 4000,
+  "charged": "admit",
+  "idle": "admit"
  }
 }

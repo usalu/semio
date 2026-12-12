@@ -1,0 +1,75 @@
+{
+  "scale": 100,
+  "minLinesByKind": {
+    "plan": 20,
+    "ceiling-plan": 20,
+    "section": 100,
+    "elevation": 100
+  },
+  "views": [
+    {
+      "id": "v-plan-st-attic",
+      "name": "Plan Attic",
+      "kind": "plan"
+    },
+    {
+      "id": "v-plan-st-upper",
+      "name": "Plan Upper Floor",
+      "kind": "plan"
+    },
+    {
+      "id": "v-plan-st-ground",
+      "name": "Plan Ground Floor",
+      "kind": "plan"
+    },
+    {
+      "id": "v-plan-st-basement",
+      "name": "Plan Basement",
+      "kind": "plan"
+    },
+    {
+      "id": "v-ceiling-st-upper",
+      "name": "Ceiling plan Upper Floor",
+      "kind": "ceiling-plan"
+    },
+    {
+      "id": "v-ceiling-st-ground",
+      "name": "Ceiling plan Ground Floor",
+      "kind": "ceiling-plan"
+    },
+    {
+      "id": "v-section-a",
+      "name": "Section A",
+      "kind": "section"
+    },
+    {
+      "id": "v-section-b",
+      "name": "Section B",
+      "kind": "section"
+    },
+    {
+      "id": "v-elevation-east",
+      "name": "East",
+      "kind": "elevation"
+    },
+    {
+      "id": "v-elevation-north",
+      "name": "North",
+      "kind": "elevation"
+    },
+    {
+      "id": "v-elevation-south",
+      "name": "South",
+      "kind": "elevation"
+    },
+    {
+      "id": "v-elevation-west",
+      "name": "West",
+      "kind": "elevation"
+    }
+  ],
+  "requiredNotation": {
+    "view": "v-plan-st-ground",
+    "kind": "dimension-line"
+  }
+}

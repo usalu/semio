@@ -38,6 +38,3 @@ export function probeServiceV1(options:{runtime:HostEndpointsV1;implementation:s
 /** 🧯 The explanation and log pointer of a lost-service message, the explanation cut to the startup diagnostic limit. */
 export function lostCauseV1(message: string): string;
 export function createStartProgressV1(path: string, from: number): () => boolean;
-
-/** 🛂️ Whether a host plan may fall back to an older implementation: not for a fresh graph policy and not when the command inherited a candidate door digest. */
-export function hostPlanAllowsFallbackV1(graphPolicy: string | undefined, environment: Readonly<Record<string, string | undefined>>): boolean;

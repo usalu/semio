@@ -9,11 +9,18 @@ fn input_grant(owner:&crate::retirement::RetainedDictionaryInput,copy:usize,clos
         maximum_release_bytes:if closing{owner.next_close_release_byte_demand().unwrap()}else{owner.next_release_byte_demand().unwrap()},
         maximum_depth:if closing{owner.next_close_depth_demand().unwrap()}else{owner.next_depth_demand().unwrap()}}
 }
+fn observed_step(owner:&mut crate::retirement::RetainedDictionaryInput,grant:crate::RetainedCloneGrant)->(Result<crate::retirement::DictionaryInputStep,semio_framework_value::ValueError>,usize,usize) {
+    crate::retirement::cold_effect(grant,|effect|semio_os_kernel_neural_engine_model::testkit::observe_ownership(||owner.step(effect))).unwrap()
+}
+fn observed_close(owner:&mut crate::retirement::RetainedDictionaryInput,grant:crate::RetainedCloneGrant)->(Result<semio_framework_value::RetainedCloneStep,semio_framework_value::ValueError>,usize,usize) {
+    let body=grant.maximum_copy_bytes;
+    crate::retirement::cold_effect(grant,|effect|semio_os_kernel_neural_engine_model::testkit::observe_ownership(||match owner.close_step(body,effect){semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map_err(|failure|failure.into_value_error()),semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("funded original input close stayed pending")})).unwrap()
+}
 fn close_input(owner:&mut crate::retirement::RetainedDictionaryInput,copy:usize) {
     for _ in 0..100000 {
         if owner.terminal_is_empty(){return;}
         let grant=input_grant(owner,copy,true);
-        let (step,born,freed)=semio_os_kernel_neural_engine_model::testkit::observe_ownership(||owner.close_step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(born,freed));
+        let (step,born,freed)=observed_close(owner,grant);let step=step.unwrap();assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(born,freed));
     }
     panic!("original input cancellation retained an allocation");
 }
@@ -26,22 +33,22 @@ fn retained_dictionary_binding_moves_typed_input_under_existing_owner_grants() {
     let original=input();let (mut owner,born,freed)=observe_ownership(||RetainedDictionaryInput::new(original));assert_eq!((born,freed),(law["physical"]["sourceBirthBytes"].as_u64().unwrap()as usize,law["physical"]["sourceReleaseBytes"].as_u64().unwrap()as usize));let mut phases=std::collections::BTreeSet::new();let mut turns=0;
     let actual=loop {
         let before=owner.progress();phases.insert(before.2);let grant=input_grant(&owner,law["grantBytes"].as_u64().unwrap()as usize,false);
-        let (zero,born,freed)=observe_ownership(||owner.step(crate::RetainedCloneGrant {maximum_items:0,..grant}).unwrap());assert!(zero.dictionary.is_none());assert_eq!(zero.progress,Default::default());assert_eq!((born,freed),(0,0));assert_eq!(owner.progress(),before);
+        let (zero,born,freed)=observed_step(&mut owner,crate::RetainedCloneGrant {maximum_items:0,..grant});let zero=zero.unwrap();assert!(zero.dictionary.is_none());assert_eq!(zero.progress,Default::default());assert_eq!((born,freed),(0,0));assert_eq!(owner.progress(),before);
         if grant.maximum_capacity_bytes>0 {
-            let (short,born,freed)=observe_ownership(||owner.step(crate::RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}));assert_eq!((born,freed),(0,0));if let Ok(step)=short{assert_eq!(step.progress,Default::default());assert!(step.dictionary.is_none());}
+            let (short,born,freed)=observed_step(&mut owner,crate::RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant});assert_eq!((born,freed),(0,0));if let Ok(step)=short{assert_eq!(step.progress,Default::default());assert!(step.dictionary.is_none());}
         }
         turns+=1;assert!(turns<100000);
-        let (step,born,freed)=observe_ownership(||owner.step(grant).unwrap());assert!(step.progress.fits(grant));assert_eq!((step.progress.retained_capacity_bytes,step.progress.released_bytes),(born,freed));
+        let (step,born,freed)=observed_step(&mut owner,grant);let step=step.unwrap();assert!(step.progress.fits(grant));assert_eq!((step.progress.retained_capacity_bytes,step.progress.released_bytes),(born,freed));
         if let Some(output)=step.dictionary {break ColdOwner::new(output);}
     };
     assert_eq!(&*actual,&*oracle);assert!(owner.terminal_is_empty());for phase in law["phases"].as_array().unwrap(){assert!(phases.contains(phase.as_str().unwrap()));}
     for cutoff in law["cancelUnits"].as_array().unwrap() {
         let mut owner=RetainedDictionaryInput::new(input());
-        for _ in 0..cutoff.as_u64().unwrap(){let grant=input_grant(&owner,3,false);let (step,born,freed)=observe_ownership(||owner.step(grant).unwrap());assert!(step.dictionary.is_none());assert_eq!((step.progress.retained_capacity_bytes,step.progress.released_bytes),(born,freed));}
-        let before=owner.progress();owner.cancel();let grant=input_grant(&owner,3,true);let (zero,born,freed)=observe_ownership(||owner.close_step(crate::RetainedCloneGrant {maximum_items:0,..grant}).unwrap());assert_eq!(zero.progress(),Default::default());assert_eq!((born,freed),(0,0));assert_eq!(owner.progress(),before);close_input(&mut owner,3);
+        for _ in 0..cutoff.as_u64().unwrap(){let grant=input_grant(&owner,3,false);let (step,born,freed)=observed_step(&mut owner,grant);let step=step.unwrap();assert!(step.dictionary.is_none());assert_eq!((step.progress.retained_capacity_bytes,step.progress.released_bytes),(born,freed));}
+        let before=owner.progress();owner.cancel();let grant=input_grant(&owner,3,true);let (zero,born,freed)=observed_close(&mut owner,crate::RetainedCloneGrant {maximum_items:0,..grant});let zero=zero.unwrap();assert_eq!(zero.progress(),Default::default());assert_eq!((born,freed),(0,0));assert_eq!(owner.progress(),before);close_input(&mut owner,3);
     }
     let refused=fixture["invalidDictionaryText"].as_str().unwrap();assert!(serde_json::from_str::<Dictionary>(refused).is_err());let mut owner=RetainedDictionaryInput::new(semio_framework_pack_json::from_json_str(refused,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
-    for turn in 0..100000 {let grant=input_grant(&owner,3,false);match owner.step(grant){Ok(step)=>{if let Some(value)=step.dictionary{drop(ColdOwner::new(value));panic!("malformed typed input admitted");}},Err(_)=>break}assert!(turn<99999);}
+    for turn in 0..100000 {let grant=input_grant(&owner,3,false);match observed_step(&mut owner,grant).0{Ok(step)=>{if let Some(value)=step.dictionary{drop(ColdOwner::new(value));panic!("malformed typed input admitted");}},Err(_)=>break}assert!(turn<99999);}
     owner.cancel();close_input(&mut owner,3);
 }
 
@@ -69,7 +76,7 @@ fn owned_dictionary_limits_and_cancellation_retire_partial_frontiers(){
 #[test]
 fn owned_dictionary_controls_cancel_inside_key_and_value_text_copies(){
  let f=fixture();let text=f["textUnit"].as_str().unwrap().repeat(f["textRepeats"].as_u64().unwrap() as usize);
- for key in[false,true]{let value=DslValue::Object(vec![(if key{text.clone()}else{"owned".into()},DslValue::String(if key{"value".into()}else{text.clone()}))]);let mut stopped=false;let mut progress=|event:NativeDecodeProgress|{if event.total==text.len()&&event.completed>0&&event.completed<event.total{stopped=true;false}else{true}};let mut control=NativeDecodeControl::new(2_000_000,&mut progress);assert!(Dictionary::from_value_controlled(&value,&mut control).is_err());assert!(stopped);let mut accepted=|_|true;let mut control=NativeDecodeControl::new(2_000_000,&mut accepted);let source=ColdOwner::new(Dictionary::from_value_controlled(&value,&mut control).unwrap());let mut stopped=false;let mut progress=|event:NativeEncodeProgress|{if event.total==text.len()&&event.completed>0&&event.completed<event.total{stopped=true;false}else{true}};let mut control=NativeEncodeControl::new(2_000_000,&mut progress);assert!(source.to_value_controlled(&mut control).is_err());assert!(stopped);}
+ for key in[false,true]{let value=DslValue::Object(vec![(if key{text.clone()}else{"owned".into()},DslValue::String(if key{"value".into()}else{text.clone()}))]);let mut stopped=false;let mut progress=|event:NativeDecodeProgress|{if event.total==text.len()&&event.completed>0&&event.completed<event.total{stopped=true;false}else{true}};let mut control=NativeDecodeControl::new(2_000_000,&mut progress);assert!(Dictionary::from_value_controlled(&value,&mut control).is_err());drop(control);assert!(stopped);let mut accepted=|_|true;let mut control=NativeDecodeControl::new(2_000_000,&mut accepted);let source=ColdOwner::new(Dictionary::from_value_controlled(&value,&mut control).unwrap());let mut stopped=false;let mut progress=|event:NativeEncodeProgress|{if event.total==text.len()&&event.completed>0&&event.completed<event.total{stopped=true;false}else{true}};let mut control=NativeEncodeControl::new(2_000_000,&mut progress);assert!(source.to_value_controlled(&mut control).is_err());assert!(stopped);}
 }
 
 #[test]

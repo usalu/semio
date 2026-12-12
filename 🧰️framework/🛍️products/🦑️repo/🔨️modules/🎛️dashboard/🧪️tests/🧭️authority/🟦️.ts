@@ -6,7 +6,7 @@
  */
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { expect, isolatedDaemon, proofs } from "../🧰️harness/🟦️.ts";
-import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv2020 from "ajv/dist/2020";
 import Ajv from "ajv";
 import { parse as parseJsonc } from "jsonc-parser";
@@ -331,7 +331,7 @@ test("the bootstrap decision matches the independent schema validator for every 
       aliases.push(command as string);
     }
   }
-  const parsed = spawnSync(testPythonV1() ?? Bun.which("python") ?? "python3", ["-c", "import json,shlex,sys; print(json.dumps([shlex.split(value) for value in json.load(sys.stdin)]))"], { input: JSON.stringify(aliases), encoding: "utf8", timeout: 5000, maxBuffer: 65536 });
+  const parsed = spawnSync(requireTestToolV1("python"), ["-c", "import json,shlex,sys; print(json.dumps([shlex.split(value) for value in json.load(sys.stdin)]))"], { input: JSON.stringify(aliases), encoding: "utf8", timeout: 5000, maxBuffer: 65536 });
   expect(parsed.status, parsed.stderr).toBe(0);
   expect(parsed.signal).toBeNull();
   expect(JSON.parse(parsed.stdout)).toEqual(aliases.map(command => command.split(" ")));

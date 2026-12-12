@@ -26,11 +26,13 @@
   "Request": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["owner", "targets", "inputs", "selection", "registryDigest", "format", "epoch"],
+   "required": ["owner", "targets", "selection", "registryDigest", "format", "epoch"],
    "properties": {
     "owner": {"type": "string", "minLength": 1},
     "targets": {"type": "array", "items": {"type": "string"}},
-    "inputs": {"type": "array", "items": {"type": "string"}},
+    "half": {"enum": ["inputs", "targets"], "description": "Which half of the owner the child derives: `inputs` answers what the requested `inputs` add (their effects and the files they match), `targets` answers the target half for the `effects` of the requested inputs. A request without a half derives both halves in the child and answers the facts of the owner."},
+    "inputs": {"type": "array", "items": {"type": "string"}, "description": "The requested input sets of the `inputs` half and of a request without a half."},
+    "effects": {"type": "object", "description": "The effects of the requested input sets (`ownerInputEffects` of the admission schema) the `targets` half derives for."},
     "selection": {},
     "registryDigest": {"type": "string"},
     "projectSource": {"type": "object", "additionalProperties": false, "required": ["workspace", "sourceRoot"], "properties": {"workspace": {"type": "string", "minLength": 1}, "sourceRoot": {"type": "string", "minLength": 1}}, "description": "The projection of the parent when it reads a held snapshot (the original workspace and the snapshot folder): the child opens the same projection, so the paths of the implementation that live in the original workspace (the library root, the provider designation) map to the snapshot and no command import of the walk escapes it."},

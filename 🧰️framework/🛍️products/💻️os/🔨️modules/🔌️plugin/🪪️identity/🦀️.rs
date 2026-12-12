@@ -404,19 +404,21 @@ pub struct ArtifactCapability {
     localizations: Vec<ArtifactLocalization>,
 }
 
-/// ⚙️ Stable process-local identity of a non-capturing capability executable.
+/// ⚙️ Stable identity of a capability executable: a hash of its explicit id, never a code address, so it is equal in every build profile and process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ArtifactExecutableIdentity(usize);
+pub struct ArtifactExecutableIdentity(u64);
 
 impl ArtifactExecutableIdentity {
-    /// 🧷️ Captures executable identity without exposing a runtime dependency type.
-    pub fn from_function(function: fn()) -> Self {
-        Self(function as usize)
-    }
-
-    /// 🧬️ Captures an actual typed function pointer erased to its process-local code address.
-    pub fn from_function_pointer(function: *const ()) -> Self {
-        Self(function as usize)
+    /// 🪪️ Derives the identity from the executable's explicit id (64-bit FNV-1a).
+    pub const fn named(id: &str) -> Self {
+        let bytes = id.as_bytes();
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+        let mut index = 0;
+        while index < bytes.len() {
+            hash = (hash ^ bytes[index] as u64).wrapping_mul(0x0100_0000_01b3);
+            index += 1;
+        }
+        Self(hash)
     }
 }
 

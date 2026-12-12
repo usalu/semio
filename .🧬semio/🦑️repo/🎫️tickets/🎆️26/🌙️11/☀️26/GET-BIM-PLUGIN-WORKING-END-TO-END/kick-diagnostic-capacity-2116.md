@@ -1,0 +1,7 @@
+# Image Kick Diagnostic Capacity
+
+Dependency reclaim `20261210T211117803Z-43497-fgzfpc` returned zero measured canary bytes, but its old message asserted that the image was above 32 GiB. Read-only measurement `20261210T211240224Z-46509-kh0c0u` instead reported APFS capacity 31,625,052,160 bytes and backing logical size 31,625,093,120 bytes, both below 34,359,738,368 bytes.
+
+The schema now defines a general ineffective-kick message for unknown or at/below-limit capacity and a distinct bilingual oversized message only for a valid measured logical backing size strictly above the cap. The formatter is pure. The owner samples a single-link regular Darwin backing under its existing kick lease; the shard callback captures its value before lease release. Other platforms, missing/invalid data and filesystem errors leave it unknown. The change is diagnostic only and does not change kick, reclaim, lease or return decisions.
+
+The language-neutral diagnostic vector has five boundary cases including the actual dependency backing, equal limit, one byte above and unknown. The new focused test failed before the formatter change (`20261210T211507610Z-48222-8hnqfy`) and passed with the independent Python oracle (`20261210T211601305Z-48911-jcq2xz`); the real regular/directory/missing metadata fixture passed (`20261210T211640168Z-49376-gxzjxp`), as did the existing canary outcome and bilingual message test (`20261210T211646544Z-49442-4dct83`). No image operation was run during this fix.

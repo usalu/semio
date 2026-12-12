@@ -8,7 +8,7 @@ use semio_plugin::app::{MediaArtifactDescriptor, MediaWireFormat};
 
 use semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
 
-pub(crate) async fn import_media(
+pub async fn import_media(
     client: &KernelClient, instance: u32, declaration: &NativeMediaDeclaration, bytes: Vec<u8>,
 ) -> Result<(), String> {
     let sequence = next_seq();

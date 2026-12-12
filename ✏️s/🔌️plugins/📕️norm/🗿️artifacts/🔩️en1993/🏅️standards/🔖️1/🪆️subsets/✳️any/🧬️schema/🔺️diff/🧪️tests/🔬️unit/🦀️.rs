@@ -28,15 +28,3 @@ fn midway() -> En1993Snapshot {
     other
 }
 
-
-#[test]
-fn case_delta_applies_and_inverts_keyed_changes() {
-    use protocol::ColdDiffAlgebra;
-    use semio_s_plugin_norm_compliance::design_case::{CaseNumber, CaseRow, change_case_number};
-    let mut before = base();
-    before.cases = vec![CaseRow { id: "case-a".into(), label_en: "Case".into(), label_de: "Fall".into(), entry_id: "C93-01".into(), numbers: vec![CaseNumber { id: "load".into(), value: 1.0 }], texts: vec![] }];
-    let diff = En1993Diff { cases: change_case_number(&before.cases, "case-a", "load", Some(2.0)).expect("case"), ..Default::default() };
-    let after = protocol::apply_diff_cold(&diff, &before).expect("apply");
-    assert_eq!(after.cases[0].numbers[0].value, 2.0);
-    assert_eq!(protocol::apply_diff_cold(&diff.inverse(&before), &after).expect("inverse"), before);
-}

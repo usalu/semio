@@ -264,6 +264,8 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const picker = continuous && component.kind === "color";
   const pickerRef = usePickerRelease(picker, lane);
   const committedByEnterRef = useRef<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const idlePresentation = commitOnBlur && !focused && !refusal && draft === published && component.kind !== "file" && component.kind !== "color" ? component.presentation ?? null : null;
   const commitValue = (raw: string) => {
     if (decimalQuad) {
       const canonical = uiDecimalQuad(raw);
@@ -371,10 +373,10 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       aria-errormessage={context.field?.invalid ? context.field.error : undefined}
       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
       disabled={context.controls.disabled(record)}
-      type={inputType}
+      type={idlePresentation !== null ? "text" : inputType}
       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={component.kind === "file" ? undefined : component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published}
-      placeholder={component.placeholder ?? undefined}
+      value={idlePresentation !== null ? idlePresentation : component.kind === "file" ? undefined : component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published}
+      placeholder={idlePresentation !== null ? undefined : component.placeholder ?? undefined}
       min={shown(component.min)}
       max={shown(component.max)}
       step={shown(component.step) ?? (component.kind === "number" && component.precision != null ? 10 ** -component.precision : undefined)}
@@ -382,7 +384,8 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       onChange={commitOnBlur && component.kind !== "file" ? (event) => setDraft(event.target.value) : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
       onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
       onKeyDown={(event) => { if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
-      onBlur={commitOnBlur ? (event) => { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } : continuous ? () => lane.commit() : undefined}
+      onFocus={commitOnBlur ? () => setFocused(true) : undefined}
+      onBlur={commitOnBlur ? (event) => { setFocused(false); const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } : continuous ? () => lane.commit() : undefined}
     />
   );
   const field = (

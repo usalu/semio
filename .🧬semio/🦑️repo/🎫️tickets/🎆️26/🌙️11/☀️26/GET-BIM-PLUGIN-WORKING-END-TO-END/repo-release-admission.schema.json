@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 5,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "expected",
+      "diskEligible",
+      "memoryEligible",
+      "normalPressure",
+      "installerIdle"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "expected": {
+        "type": "boolean"
+      },
+      "diskEligible": {
+        "type": "boolean"
+      },
+      "memoryEligible": {
+        "type": "boolean"
+      },
+      "normalPressure": {
+        "type": "boolean"
+      },
+      "installerIdle": {
+        "type": "boolean"
+      }
+    }
+  }
+}

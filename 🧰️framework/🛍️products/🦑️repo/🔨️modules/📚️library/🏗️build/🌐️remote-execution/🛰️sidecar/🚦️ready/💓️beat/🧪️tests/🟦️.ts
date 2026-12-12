@@ -132,7 +132,7 @@ test("an unavailable shared status leaves the watchdog with only exact local chi
   const local=row.heartbeat===null?undefined:beat({pid:row.pid,atMs:now-row.heartbeat,loopAgeMs:row.loop});
   const watch=readySilenceChildWatchV1(),input={watch,status:undefined,beat:local,pid:42,nowMs:now,childStartedMs:now-row.age};
   const result=readyRestartDecisionV1(input);
-  expect(result.action,JSON.stringify(row)).toBe(row.action);
+  expect(result.action,JSON.stringify(row)).toBe(row.action as never);
   if(row.action==="restart"){
    expect(result.notice).toContain("SIGTERM");
    expect(readyRestartDecisionV1(input).action).toBe("wait");

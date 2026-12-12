@@ -233,19 +233,12 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &C
     }
     match body_key {
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => {
-            let properties = StandardWindows::render_properties::<DinEn16798Family>(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key));
-            let zone = host.document().zones.iter().find(|zone| selection.entities.iter().any(|id| id == &zone.id || id == &format!("zones[id={}]", zone.id)));
-            match (zone, semio_plugin::app::artifact_render_publication_revision(doc)) {
-                (Some(zone), Ok(revision)) => properties.and_then(|tree| semio_s_plugin_norm_app_surface::with_hourly_comfort_draft(tree, &format!("zones[id={}].hourlyComfort", zone.id), view_state.locale, revision)),
-                _ => properties,
-            }
-        },
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties::<DinEn16798Family>(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din16798PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din16798PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
@@ -381,8 +374,7 @@ pub fn create_din16798_app() -> semio_plugin::AppDefinition {
                 semio_plugin::CommandDefinition::new_catalog("setField", LocalizedLabel::native("Set Field", "Feld setzen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).required(),
-                        semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")),
-                        semio_plugin::ActionArgDef::text("valueJson", LocalizedLabel::native("JSON value", "JSON-Wert")),
+                        semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(),
                     ]),
             )
             .action_interactive_job("setField", InteractiveJobClassification::Migrated)

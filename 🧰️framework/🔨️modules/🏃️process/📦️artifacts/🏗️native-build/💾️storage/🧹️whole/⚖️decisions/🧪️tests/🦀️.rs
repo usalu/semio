@@ -31,6 +31,7 @@ fn journal_verdicts_follow_the_corpus_and_the_independent_sqlite_classification(
     let verdicts: Vec<Value> = corpus["verdicts"].as_array().unwrap().iter().map(|case| json!(verdict(&rows(&case["allocations"])).name())).collect();
     assert_eq!(json!(verdicts), answers["verdicts"]);
     for (case, expected) in corpus["verdicts"].as_array().unwrap().iter().zip(&verdicts) { assert_eq!(&case["verdict"], expected, "{}", case["name"]); }
+    for case in corpus["verdicts"].as_array().unwrap() { assert_eq!(whole_retirable(&rows(&case["allocations"])), case["verdict"] == "admitted" || case["verdict"] == "lane-charges", "{}", case["name"]); }
     let admitted: Vec<Value> = corpus["cases"].as_array().unwrap().iter().map(|case| json!(allocation_admitted(&rows(&case["allocations"])))).collect();
     assert_eq!(json!(admitted), answers["cases"]);
     for (case, got) in corpus["cases"].as_array().unwrap().iter().zip(&admitted) { assert_eq!(&case["accepted"], got, "{}", case["name"]); }

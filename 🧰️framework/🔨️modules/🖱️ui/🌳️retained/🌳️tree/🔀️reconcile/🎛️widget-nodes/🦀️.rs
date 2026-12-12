@@ -37,6 +37,7 @@ pub(super) fn input_node(document: &UiDocumentTree, record: &UiNodeRecord, contr
         snaps: if props.kind == ui_contract::InputKind::Number { props.snaps.iter().copied().collect() } else { Vec::new() },
         display_factor: props.display_factor.filter(|_| props.kind == ui_contract::InputKind::Number),
         limits: props.limits.clone().filter(|_| props.kind == ui_contract::InputKind::Number),
+        presentation: props.presentation.as_ref().map(|text| text.as_str().to_string()),
         on_change: input_commit_action(record, props, controller),
         on_submit: record_action(record, ui_contract::Trigger::Submit, controller),
         on_abort: record_action(record, ui_contract::Trigger::Abort, controller),

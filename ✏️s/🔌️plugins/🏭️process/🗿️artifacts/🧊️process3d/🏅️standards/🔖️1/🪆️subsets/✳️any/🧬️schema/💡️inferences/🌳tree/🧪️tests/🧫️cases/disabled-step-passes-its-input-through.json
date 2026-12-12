@@ -1,0 +1,145 @@
+{
+  "name": "disabled-step-passes-its-input-through",
+  "description": "A disabled step yields exactly one output #0 that is its input geometry; the next step consumes it.",
+  "scene": {
+    "stock": {
+      "id": "stock",
+      "label": "Stock",
+      "solid": {
+        "kind": "box",
+        "width": 2,
+        "depth": 2,
+        "height": 2
+      },
+      "pose": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "angle": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "cut",
+        "label": "cut",
+        "input": "stock",
+        "enabled": false,
+        "measure": {
+          "measure": "cut",
+          "tool": {
+            "kind": "box",
+            "width": 0.5,
+            "depth": 4,
+            "height": 4
+          },
+          "pose": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      },
+      {
+        "id": "drill",
+        "label": "drill",
+        "input": "cut#0",
+        "enabled": true,
+        "measure": {
+          "measure": "drill",
+          "radius": 0.25,
+          "depth": 4,
+          "pose": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      }
+    ]
+  },
+  "cursor": null,
+  "expected": {
+    "root": {
+      "id": "stock",
+      "producer": null,
+      "index": 0,
+      "state": "consumed",
+      "volume": 8.0,
+      "step": {
+        "id": "cut",
+        "kind": "cut",
+        "input": "stock",
+        "enabled": false,
+        "state": "disabled",
+        "attachment": null,
+        "outputs": [
+          {
+            "id": "cut#0",
+            "producer": "cut",
+            "index": 0,
+            "state": "consumed",
+            "volume": 8.0,
+            "step": {
+              "id": "drill",
+              "kind": "drill",
+              "input": "cut#0",
+              "enabled": true,
+              "state": "evaluated",
+              "attachment": null,
+              "outputs": [
+                {
+                  "id": "drill#0",
+                  "producer": "drill",
+                  "index": 0,
+                  "state": "leaf",
+                  "volume": 7.607300918301275,
+                  "step": null
+                }
+              ]
+            },
+            "bounds": {
+              "min": [
+                -1,
+                -1,
+                -1
+              ],
+              "max": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "leaves": [
+      "drill#0"
+    ],
+    "detached": []
+  },
+  "volumeTolerance": 1e-06
+}

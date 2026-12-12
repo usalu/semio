@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "rule": {"unknownExpectedMs": 10000, "baseMs": 5000, "factorBasisPoints": 20000, "floorMs": 10000, "ceilingMs": 60000},
+  "grace": [
+    {"id": "unknown-duration", "expectedMs": null, "graceMs": 25000},
+    {"id": "five-second-file", "expectedMs": 5800, "graceMs": 16600},
+    {"id": "tiny-file-floor", "expectedMs": 100, "graceMs": 10000},
+    {"id": "long-file-ceiling", "expectedMs": 120000, "graceMs": 60000},
+    {"id": "zero-is-unknown", "expectedMs": 0, "graceMs": 25000},
+    {"id": "just-above-floor", "expectedMs": 3000, "graceMs": 11000}
+  ],
+  "race": [
+    {"id": "remote-answers-before-grace", "graceMs": 400, "remote": {"kind": "ran", "afterMs": 10}, "localMs": 100, "winner": "remote-before-grace"},
+    {"id": "remote-falls-back-before-grace", "graceMs": 400, "remote": {"kind": "local", "afterMs": 10}, "localMs": 100, "winner": "local"},
+    {"id": "remote-hangs", "graceMs": 100, "remote": {"kind": "hang"}, "localMs": 100, "winner": "local"},
+    {"id": "remote-finishes-first-after-grace", "graceMs": 100, "remote": {"kind": "ran", "afterMs": 300}, "localMs": 5000, "winner": "remote-after-grace"},
+    {"id": "local-finishes-first-after-grace", "graceMs": 100, "remote": {"kind": "ran", "afterMs": 5000}, "localMs": 100, "winner": "local"},
+    {"id": "remote-falls-back-after-grace", "graceMs": 100, "remote": {"kind": "local", "afterMs": 200}, "localMs": 400, "winner": "local"}
+  ]
+}

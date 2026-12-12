@@ -6,7 +6,7 @@ import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
-import{type StepSchedulerV1,APPLY_STALL_POLICY_V1 as policy,ApplyStepTimeoutV1,applyStallReportableV1,applyStallStepV1,applyStallTokenV1,boundApplyStepV1,createApplyPhaseV1,createApplyStallWatchV1,isApplyStallRecordV1,readApplyStallV1,writeApplyStallV1,type ApplyStallRecordV1,type ApplyStallStateV1}from"../🟦️.ts";
+import{APPLY_STALL_POLICY_V1 as policy,ApplyStepTimeoutV1,applyStallReportableV1,applyStallStepV1,applyStallTokenV1,boundApplyStepV1,createApplyPhaseV1,createApplyStallWatchV1,isApplyStallRecordV1,readApplyStallV1,writeApplyStallV1,type ApplyStallRecordV1,type ApplyStallStateV1}from"../🟦️.ts";
 import{closeReplicaV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1}from"../../🟦️.ts";
 import{localPathsV1}from"../../📇️book/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -177,8 +177,7 @@ test("a daemon whose loop hangs in the read of the sync switch (a wedged volume)
  put(source.worktree,"seed.txt","seed\n");
  await seedV1(source);
  const events:ReplicaEventV1[]=[];
- const speed=50,start=Date.now(),clock=():number=>start+(Date.now()-start)*speed,scheduler:StepSchedulerV1=(fire,milliseconds)=>{const timer=setTimeout(fire,milliseconds/speed);return ()=>clearTimeout(timer);};
- const stall={...policy,staleMs:60_000,pollMs:50,restartPauseMs:6_000_000,stepMs:30_000},receiver=options("dst",store,{applyStall:stall,now:clock,stepScheduler:scheduler}),controller=new AbortController();
+ const stall={...policy,staleMs:600,pollMs:50,restartPauseMs:60_000,stepMs:300},receiver=options("dst",store,{applyStall:stall}),controller=new AbortController();
  await joinV1(receiver);
  const peer=await openReplicaV1(source);
  const done=runV1(receiver,controller.signal,event=>events.push(event));

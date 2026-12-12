@@ -1,0 +1,12 @@
+import {spawnSync} from "node:child_process";
+import {readHostCapacityPolicyV1,hostChargeViewV1,hostFloorMegabytesV1,withUnmanagedHostV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
+import {decideLaneAdmissionV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/🚪️admission/🟦️.ts";
+import build from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+const out=spawnSync("repo",["capacity","status","--json","--lang=en"],{encoding:"utf8"}).stdout,status=JSON.parse(out.slice(out.indexOf("{")));
+const policy=readHostCapacityPolicyV1((build as any).hostCapacity),now=Date.now(),host=withUnmanagedHostV1(status.host,status.grants),ledger=status.grants;
+const view=hostChargeViewV1(policy,host,ledger,now),floor=hostFloorMegabytesV1(policy,host),budget=Math.floor(Math.max(0,host.totalMegabytes-floor)*policy.memory.budgetBasisPoints/10000);
+const others=ledger.filter((row:any)=>row.pid!==53089),rows=others.map((row:any)=>({...row,chargedMegabytes:view.committedOf(row)}));
+const asked={id:"probe",operation:"command",priority:"batch"};
+const declared=decideLaneAdmissionV1({operation:asked.operation,priority:asked.priority,rows:rows.map((row:any)=>({...row,chargedMegabytes:row.reservedMegabytes})),waiters:[],requestId:asked.id,nowMs:now,needMegabytes:3000,wantedMegabytes:3000,budgetMegabytes:budget,waitedMilliseconds:0});
+const charged=decideLaneAdmissionV1({operation:asked.operation,priority:asked.priority,rows,waiters:[],requestId:asked.id,nowMs:now,needMegabytes:3000,wantedMegabytes:3000,budgetMegabytes:budget,waitedMilliseconds:0});
+console.log(JSON.stringify({budget,rows:rows.map((row:any)=>({id:row.id,reserved:row.reservedMegabytes,observed:row.observedMegabytes,charged:row.chargedMegabytes})),declared:declared.decision,charged:charged.decision}));

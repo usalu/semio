@@ -10,18 +10,6 @@
       "en": "Capturing a consistent source snapshot for repo {command} ...",
       "de": "Erfasse eine konsistente Quelltext-Momentaufnahme für repo {command} ..."
     },
-    "wait.base-queue": {
-      "en": "Waiting for the shared source snapshot: {count}. in the queue behind other commands that advance it ({seconds} s; reason: base-queue, the command runs on the live tree after the declared wait).",
-      "de": "Warte auf die gemeinsame Quelltext-Momentaufnahme: {count}. in der Warteschlange hinter anderen Befehlen, die sie fortschreiben ({seconds} s; Grund: base-queue, der Befehl läuft nach der festgelegten Wartezeit auf dem lebenden Baum)."
-    },
-    "wait.base-readers": {
-      "en": "Waiting for {count} commands that still copy their lane from the shared source snapshot before it is advanced ({seconds} s; reason: base-readers). Commands copying their lane never wait for each other.",
-      "de": "Warte auf {count} Befehle, die ihre Lane noch aus der gemeinsamen Quelltext-Momentaufnahme kopieren, bevor sie fortgeschrieben wird ({seconds} s; Grund: base-readers). Befehle, die ihre Lane kopieren, warten nie aufeinander."
-    },
-    "wait.file-churn": {
-      "en": "{count} files kept changing while they were read (first: {first}; {seconds} s; reason: file-churn). Each is read again a bounded number of times, then kept at its latest complete version and recorded; the capture never waits for them to be quiet.",
-      "de": "{count} Dateien änderten sich weiter, während sie gelesen wurden (erste: {first}; {seconds} s; Grund: file-churn). Jede wird begrenzt oft erneut gelesen, dann in ihrer letzten vollständigen Fassung behalten und vermerkt; die Erfassung wartet nie auf Ruhe."
-    },
     "capture.clone": {
       "en": "Cloning {files} source snapshot entries into lane {lane}: {reason}.",
       "de": "Klone {files} Einträge der Quelltext-Momentaufnahme in Lane {lane}: {reason}."

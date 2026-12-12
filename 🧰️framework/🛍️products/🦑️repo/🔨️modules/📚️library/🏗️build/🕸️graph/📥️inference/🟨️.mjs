@@ -115,6 +115,15 @@ export { ownerBoundaryFailureV1 } from "./📦️project-nodes/🚧️source-fai
 
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. */
 export const discoverBuildOwnerAdmissionFactsV1 = current.modules["owner-discovery"].discoverBuildOwnerAdmissionFactsV1;
+
+/** 🧪️ Observes one owner in a single pass, the reference the split observation is proven equal to. */
+export const discoverBuildOwnerAdmissionFactsUnsplitV1 = current.modules["owner-discovery"].discoverBuildOwnerAdmissionFactsUnsplitV1;
+
+/** 🧬️ Joins the target half of an owner with its input half. */
+export const mergeOwnerAdmissionFactsV1 = current.modules["owner-discovery"].mergeOwnerAdmissionFactsV1;
+
+/** 🚪️ The effects of no requested input set. */
+export const EMPTY_OWNER_INPUT_EFFECTS_V1 = current.modules["owner-discovery"].EMPTY_OWNER_INPUT_EFFECTS_V1;
 export { discoverOwnerOrderedV1, ownerFactsFarmV1, ownerFactsHeavyV1, ownerHeavyStateV1, OWNER_FARM_V1 } from "./🔎️owner-discovery/🏭️farm/🟨️.mjs";
 
 /** 📜️ Reads the workspace's canonical owner declaration through original physical Source ancestry. */

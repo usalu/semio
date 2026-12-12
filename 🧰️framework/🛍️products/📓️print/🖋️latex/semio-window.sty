@@ -2352,29 +2352,28 @@
 
 \newcommand{\semio@chip@edge}[3]{\in@{#1}{#2}\ifin@#3\fi}
 
-% 🎨 Horizontal chip edges are neutral like every horizontal edge; only the
-% vertical edges carry the chip's edge colour.
-\newcommand{\semio@chip@edges}[2]{%
+% 🎨 Chip edges are neutral like every other edge of a frame.
+\newcommand{\semio@chip@edges}[1]{%
   \semio@chip@edge{t}{#1}{\rlap{\textcolor{semio-chrome-border-normal}{\vbox to \semio@chip@h{\hrule width\semio@chip@w height\semio@stroke@hairline\vss}}}}%
   \semio@chip@edge{b}{#1}{\rlap{\textcolor{semio-chrome-border-normal}{\vbox to \semio@chip@h{\vss\hrule width\semio@chip@w height\semio@stroke@hairline}}}}%
-  \semio@chip@edge{l}{#1}{\rlap{\textcolor{#2}{\rule{\semio@stroke@hairline}{\semio@chip@h}}}}%
-  \semio@chip@edge{r}{#1}{\rlap{\hbox to \semio@chip@w{\hfil\textcolor{#2}{\rule{\semio@stroke@hairline}{\semio@chip@h}}}}}%
+  \semio@chip@edge{l}{#1}{\rlap{\textcolor{semio-chrome-border-normal}{\rule{\semio@stroke@hairline}{\semio@chip@h}}}}%
+  \semio@chip@edge{r}{#1}{\rlap{\hbox to \semio@chip@w{\hfil\textcolor{semio-chrome-border-normal}{\rule{\semio@stroke@hairline}{\semio@chip@h}}}}}%
 }
 
-% 🏷️ Arguments: inner edges (letters t b l r), fill colour, edge colour, label inset, content.
-\newcommand{\semio@chip@box}[5]{%
-  \sbox{\semio@chip@slot}{\begingroup#5\endgroup}%
-  \setlength{\semio@chip@w}{\dimexpr\wd\semio@chip@slot+#4+#4\relax}%
+% 🏷️ Arguments: inner edges (letters t b l r), fill colour, label inset, content.
+\newcommand{\semio@chip@box}[4]{%
+  \sbox{\semio@chip@slot}{\begingroup#4\endgroup}%
+  \setlength{\semio@chip@w}{\dimexpr\wd\semio@chip@slot+#3+#3\relax}%
   \hbox to \semio@chip@w{%
     \rlap{\semio@chip@fill{#2}{\semio@chip@w}{\semio@chip@h}}%
-    \semio@chip@edges{#1}{#3}%
+    \semio@chip@edges{#1}%
     \vbox to \semio@chip@h{\vfil\nointerlineskip\hbox to \semio@chip@w{\hfil\usebox{\semio@chip@slot}\hfil}\vfil}%
   }%
 }
 
 \newcommand{\semio@chip@pane}[2]{%
   \begingroup
-    \semio@chip@box{#1}{\semio@chip@surface}{semio-chrome-border-normal}{\semio@chip@inset}{%
+    \semio@chip@box{#1}{\semio@chip@surface}{\semio@chip@inset}{%
       \semio@heading@bar@font\color{semio-chrome-foreground}#2%
     }%
   \endgroup
@@ -2403,8 +2402,8 @@
 % 🔲 A heading opens the frame of its section: the frame's top edge, shared with
 % the section above and therefore neutral, with the title chip at the start and
 % the number chip at the end inside it. The chips are in-content, so nothing runs
-% below the chip row; each chip draws only its inner edges in the ladder colour,
-% and the frame's sides are the text column's.
+% below the chip row; each chip draws only its inner edges, neutral like the
+% frame, and the frame's sides are the text column's.
 \newcommand{\semio@heading@frame@row}{%
   \hbox to \linewidth{%
     \rlap{\textcolor{semio-chrome-border-normal}{\vbox to \semio@heading@frame@h{\hrule width\linewidth height\semio@stroke@hairline\vss}}}%
@@ -2417,26 +2416,26 @@
   }%
 }
 
-% 🪜 Arguments: vertical edge colour, title, number.
+% 🪜 Arguments: title, number.
 \newcommand{\semio@heading@label@color}{semio-chrome-foreground}
-\newcommand{\semio@heading@frame}[3]{%
+\newcommand{\semio@heading@frame}[2]{%
   \sbox{\semio@chip@title@box}{%
-    \semio@chip@box{rb}{\semio@chip@surface}{#1}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#2}%
+    \semio@chip@box{rb}{\semio@chip@surface}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#1}%
   }%
   \sbox{\semio@chip@number@box}{%
-    \if\relax\detokenize{#3}\relax\else
-      \semio@chip@box{lb}{\semio@chip@surface}{#1}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#3}%
+    \if\relax\detokenize{#2}\relax\else
+      \semio@chip@box{lb}{\semio@chip@surface}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#2}%
     \fi
   }%
   \semio@heading@row@wrap{\semio@heading@frame@row}%
 }
 
-\newcommand{\semio@heading@bar}[3]{%
-  \if\relax\detokenize{#3}\relax
-    \semio@heading@frame{#1}{#2}{}%
+\newcommand{\semio@heading@bar}[2]{%
+  \if\relax\detokenize{#2}\relax
+    \semio@heading@frame{#1}{}%
   \else
-    \semio@hierarchy@path@set{\csname the#3\endcsname}%
-    \semio@heading@frame{#1}{#2}{\semio@kind@number@bare{\csname the#3\endcsname}}%
+    \semio@hierarchy@path@set{\csname the#2\endcsname}%
+    \semio@heading@frame{#1}{\semio@kind@number@bare{\csname the#2\endcsname}}%
   \fi
 }
 
@@ -2483,7 +2482,7 @@
 \def\semio@heading@level@chapter{chapter}
 \newcommand{\semio@heading@chapter@baselineskip}{\baselineskip}
 \AtBeginDocument{\edef\semio@heading@chapter@baselineskip{\the\baselineskip}}
-\newcommand{\semio@koma@heading@lines}[4]{%
+\newcommand{\semio@koma@heading@lines}[3]{%
   \def\semio@heading@level@now{#1}%
   \ifx\semio@heading@level@now\semio@heading@level@chapter
     \semio@frame@open{0pt}%
@@ -2510,29 +2509,29 @@
   % foot above a table that migrated to the next page.
   \Needspace*{\dimexpr\semio@heading@frame@h+3\baselineskip+\semio@heading@frame@h\relax}%
   \ifnum\numexpr\semio@toc@level{#1}\relax>\value{tocdepth}\else
-    \if\relax\detokenize{#4}\relax
-      \semio@toc@track@num{#1}{}{#3}%
+    \if\relax\detokenize{#3}\relax
+      \semio@toc@track@num{#1}{}{#2}%
     \else
-      \semio@toc@track@num{#1}{\csname the#1\endcsname}{#3}%
+      \semio@toc@track@num{#1}{\csname the#1\endcsname}{#2}%
     \fi
   \fi
-  \semio@chrome@heading@track{#1}{#3}%
+  \semio@chrome@heading@track{#1}{#2}%
   \semio@if@heading@chips
     {%
-      \if\relax\detokenize{#4}\relax
-        \semio@heading@bar{#2}{#3}{}%
+      \if\relax\detokenize{#3}\relax
+        \semio@heading@bar{#2}{}%
       \else
-        \semio@heading@bar{#2}{#3}{#1}%
+        \semio@heading@bar{#2}{#1}%
       \fi
     }%
-    {#3}%
+    {#2}%
   \vspace{\semio@heading@bottomskip}% LR-bottomskip: space below the heading bar
   \par
   \semio@frame@record{\semio@heading@bottomskip+1sp}%
 }
 
 \newcommand{\semio@heading@lines@dispatch}[4]{%
-  \semio@koma@heading@lines{#1}{\csname semio@heading@color@#1\endcsname}{#4}{#3}%
+  \semio@koma@heading@lines{#1}{#4}{#3}%
 }
 
 \newcommand{\semio@heading@install@spacing}[1]{%
@@ -2547,51 +2546,7 @@
   ]{#1}%
 }
 
-% 🪜 The heading ladder assigns each brand colour to the inner vertical edge
-% for two consecutive rungs. Deeper headings step down through neutral edges.
-% Rungs are handed out by a level's position in the *class's own* heading
-% sequence, never by its name: an article-style class has no \chapter, so its
-% \section takes the rung \chapter would have held. \semio@heading@rung@<level>
-% keeps each level's number so the nested-paragraph chips (which sit below the
-% deepest numbered level, see NestedParagraphs) can carry on down the same
-% ladder rather than starting a second one.
-% {@link https://github.com/usalu/semio/issues/2429}
-\newcommand{\semio@heading@ladder@color}[1]{%
-  \ifcase#1 semio-tertiary%
-  \or semio-tertiary%
-  \or semio-secondary%
-  \or semio-secondary%
-  \or semio-primary%
-  \or semio-primary%
-  \or semio-chrome-panel%
-  \or semio-chrome-border-emphasized%
-  \else semio-chrome-border-normal%
-  \fi
-}
-
-\newcommand{\semio@heading@ladder@step}[1]{%
-  \expandafter\edef\csname semio@heading@rung@#1\endcsname{\number\@tempcnta}%
-  \expandafter\edef\csname semio@heading@color@#1\endcsname{%
-    \semio@heading@ladder@color{\number\@tempcnta}%
-  }%
-  \advance\@tempcnta\@ne
-}
-
-\newcommand{\semio@heading@ladder@install}{%
-  \@tempcnta\z@
-  \semio@heading@ladder@step{part}%
-  \ifcsname chapter\endcsname
-    \semio@heading@ladder@step{chapter}%
-  \fi
-  \semio@heading@ladder@step{section}%
-  \semio@heading@ladder@step{subsection}%
-  \semio@heading@ladder@step{subsubsection}%
-  \semio@heading@ladder@step{paragraph}%
-  \semio@heading@ladder@step{subparagraph}%
-}
-
 \newcommand{\semio@heading@installall}{%
-  \semio@heading@ladder@install
   \ifcsname chapter\endcsname
     \setkomafont{chapter}{\semio@heading@chip@font}%
   \fi
@@ -2607,7 +2562,7 @@
   \ifcsname chapterlinesformat\endcsname
     \let\semio@orig@chapterlinesformat\chapterlinesformat
     \RenewDocumentCommand\chapterlinesformat{mmm}{%
-      \semio@koma@heading@lines{chapter}{\semio@heading@color@chapter}{##3}{##2}%
+      \semio@koma@heading@lines{chapter}{##3}{##2}%
     }%
   \fi
   \ifcsname partlineswithprefixformat\endcsname
@@ -2618,7 +2573,7 @@
       \ifx\semio@part@kind@got\semio@part@kind
         \edef\semio@part@title{\@currentheadentry}%
         \edef\semio@part@invoke{%
-          \noexpand\semio@koma@heading@lines{part}{\semio@heading@color@part}%
+          \noexpand\semio@koma@heading@lines{part}%
           {\semio@part@title}{\unexpanded{##2}}%
         }%
         \semio@part@invoke
@@ -2693,21 +2648,6 @@
   \ifnum\value{semio@nest@depth}>4 .\thesemio@nest@e\fi
 }
 
-% 🎨 Nested paragraphs keep walking the heading ladder (see Headings) instead of
-% starting a palette of their own: a nest chip sits exactly one rung below the
-% level whose number it extends — \paragraph once that level has been used,
-% \subsubsection otherwise, mirroring \semio@nest@build@number — and each extra
-% depth steps one rung further. Depths past the last brand pair land on the
-% ladder's neutral edges.
-\newcommand{\semio@nest@color@resolve}{%
-  \ifnum\c@paragraph>\z@
-    \edef\semio@nest@rung{\number\numexpr\semio@heading@rung@paragraph+\value{semio@nest@depth}\relax}%
-  \else
-    \edef\semio@nest@rung{\number\numexpr\semio@heading@rung@subsubsection+\value{semio@nest@depth}\relax}%
-  \fi
-  \edef\semio@nest@color{\semio@heading@ladder@color{\semio@nest@rung}}%
-}
-
 \newcommand{\semio@nest@paragraph}[1]{%
   \semio@frame@open{\semio@block@sep@skip}%
   \ifsemio@frame@interlocked\else
@@ -2728,10 +2668,9 @@
   \ifnum\numexpr\semio@toc@level@subparagraph+\value{semio@nest@depth}\relax>\value{tocdepth}\else
     \semio@toc@track@num{paragraph}{\semio@nest@num}{#1}%
   \fi
-  \semio@nest@color@resolve
   \semio@hierarchy@path@set{\semio@nest@num}%
   \begingroup
-  \semio@heading@frame{\semio@nest@color}{#1}{\semio@kind@number@bare{\semio@nest@num}}%
+  \semio@heading@frame{#1}{\semio@kind@number@bare{\semio@nest@num}}%
   \semio@block@after
   \endgroup
   \semio@frame@close{\semio@heading@bottomskip}% LR-bottomskip: space below nested-paragraph headings
@@ -3061,7 +3000,7 @@
 \newcommand{\semio@chrome@chip}[1]{%
   \begingroup
   \setlength{\semio@chip@h}{\dimexpr\semio@chrome@zone@height-\semio@stroke@hairline\relax}%
-  \expandafter\semio@chip@box\expandafter{\semio@chrome@chip@edges}{\semio@chip@surface}{semio-chrome-border-normal}{\dimexpr\semio@chrome@padding+\semio@stroke@hairline\relax}{#1}%
+  \expandafter\semio@chip@box\expandafter{\semio@chrome@chip@edges}{\semio@chip@surface}{\dimexpr\semio@chrome@padding+\semio@stroke@hairline\relax}{#1}%
   \endgroup
 }
 % 🤝 Neighbouring chips of one zone share their divider.

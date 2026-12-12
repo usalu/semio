@@ -2,7 +2,6 @@ import type {NativeRepoRecoveryPlanV1,NativeRepoRecoveryPortsV1} from "../🟦�
 
 /** 🔌️ Composes the fixed owners of one native recovery plan; this composition root is the only place that imports the layers which run above the recovery frontend. */
 export async function nativeRepoRecoveryPortsV1(plan:NativeRepoRecoveryPlanV1):Promise<NativeRepoRecoveryPortsV1> {
- if(plan.kind==="native-dependencies")return{nativeDependencies:async(context,target)=>{const {NativeDependenciesScript}=await import("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts");await new NativeDependenciesScript(context.repoRoot,context.repoRoot,context.invocation).runWithControl([target],context.control);}};
  if(plan.kind==="terminal-hook")return{terminalHook:async({repoRoot,control},step)=>{
   const {runDevcontainerHookV1}=await import("../../../../⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts");
   await runDevcontainerHookV1(step,repoRoot,control.signal);

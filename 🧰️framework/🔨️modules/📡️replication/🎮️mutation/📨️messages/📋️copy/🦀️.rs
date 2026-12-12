@@ -42,6 +42,4 @@ impl ErasedSnapshotRetirement for MessageCopyCursor {
  fn next_depth_demand(&self)->Result<usize,ValueError>{self.next_close_depth_demand()}
 }
 impl Drop for MessageCopyCursor {fn drop(&mut self){let empty=self.terminal_is_empty();assert!(empty||std::thread::panicking(),"selected message copy must reach physical terminal ownership");if empty{unsafe{ManuallyDrop::drop(&mut self.output);}}}}
-#[cfg(test)]
-#[path="🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+

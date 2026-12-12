@@ -1,5 +1,6 @@
 use super::*;
 use semio_s_artifact_procedural_3d_geometry_value::*;
+use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_value::{retained_clone::{RetainedCloneGrant}, retirement::controlled::ControlledRetirement};
 
@@ -53,8 +54,7 @@ fn original_widget_output_moves_once_on_same_caller_and_retires_all_fields() {
     let mut owner=ControlledRetirement::new((job,evaluation)).ok().unwrap();let mut born=0;let mut released=0;
     for _ in 0..10000 {
         if owner.terminal_is_empty(){break;}
-        let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(stock,|cx|{if cx.should_yield(){return Ok(None)}let step=owner.step(cx.retained_grant())?;cx.consume_retained(step.progress())?;cx.consume_fuel(1);Ok(Some(step))}));
-        let step=step.unwrap().unwrap();let receipt=step.progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;
+        crate::original::tests::accounted(&mut caller,stock,&mut born,&mut released,|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body).map_err(semio_framework_job::OriginalTurnFailure::from)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;Ok(())});
     }
     assert!(owner.terminal_is_empty());assert_eq!(input_heap.requested_bytes+born,released);
     let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
@@ -76,8 +76,7 @@ fn original_widget_output_cancel_keeps_nested_payload_for_same_caller_retirement
     let mut owner=ControlledRetirement::new(job).ok().unwrap();let mut born=0;let mut released=0;
     for _ in 0..10000 {
         if owner.terminal_is_empty(){break;}
-        let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(stock,|cx|{if cx.should_yield(){return Ok(None)}let step=owner.step(cx.retained_grant())?;cx.consume_retained(step.progress())?;cx.consume_fuel(1);Ok(Some(step))}));
-        let step=step.unwrap().unwrap();let receipt=step.progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;
+        crate::original::tests::accounted(&mut caller,stock,&mut born,&mut released,|cx|{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body).map_err(semio_framework_job::OriginalTurnFailure::from)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;Ok(())});
     }
     assert!(owner.terminal_is_empty());assert_eq!(input_heap.requested_bytes+born,released);
     let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));

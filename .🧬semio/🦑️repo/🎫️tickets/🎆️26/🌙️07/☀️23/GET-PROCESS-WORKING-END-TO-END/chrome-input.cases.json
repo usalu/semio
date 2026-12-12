@@ -1,0 +1,97 @@
+[
+  {
+    "input": [
+      {
+        "type": "pointer",
+        "id": "mouse",
+        "parameters": {
+          "pointerType": "mouse"
+        },
+        "actions": [
+          {
+            "type": "pointerMove",
+            "x": 23,
+            "y": 58,
+            "duration": 20
+          },
+          {
+            "type": "pointerDown",
+            "button": 1
+          },
+          {
+            "type": "pointerMove",
+            "x": 30,
+            "y": 65,
+            "duration": 16
+          },
+          {
+            "type": "pointerUp",
+            "button": 1
+          }
+        ]
+      }
+    ],
+    "calls": [
+      [
+        "move",
+        23,
+        58
+      ],
+      [
+        "wait",
+        20
+      ],
+      [
+        "down",
+        "middle"
+      ],
+      [
+        "move",
+        30,
+        65
+      ],
+      [
+        "wait",
+        16
+      ],
+      [
+        "up",
+        "middle"
+      ]
+    ]
+  },
+  {
+    "input": [
+      {
+        "type": "wheel",
+        "id": "wh",
+        "actions": [
+          {
+            "type": "scroll",
+            "x": 480,
+            "y": 320,
+            "deltaX": 20,
+            "deltaY": -300,
+            "duration": 50
+          }
+        ]
+      }
+    ],
+    "calls": [
+      [
+        "move",
+        480,
+        320
+      ],
+      [
+        "wheel",
+        20,
+        -300
+      ],
+      [
+        "wait",
+        50
+      ]
+    ]
+  }
+]

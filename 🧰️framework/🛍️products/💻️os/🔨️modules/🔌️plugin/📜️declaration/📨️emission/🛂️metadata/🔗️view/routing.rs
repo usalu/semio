@@ -4,6 +4,8 @@ use semio_framework_job::OriginalConstructionAdmission;
 use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneStep,RetainedWorkOutcome,retained_clone::RetainedCloneClose};
 use std::mem::ManuallyDrop;
 const WINDOWS:usize=semio_framework::VIEW_CONTEXT_WINDOW_INSTANCES;
+/// 🔗️ Funded units one host turn chains while the grant pays them and the caller neither cancels nor yields.
+const CAPTURE_UNITS_PER_TURN:usize=128;
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"host event routing changed its original view or window")}
 fn window(meta:&ActionMeta)->Option<&str>{meta.view_state.as_deref()?.window_id.as_deref()}
 /// 🪜️ A paid one-unit state change settles through the resident admission and its resident marker, so a pending turn never repeats the change.
@@ -72,6 +74,15 @@ impl OriginalHostEventRoutes{
  pub fn latest(&self)->Option<&ActionMeta>{(0..self.upper).filter(|index|self.slots[*index].is_some()).max_by_key(|index|self.stamp[*index]).and_then(|index|self.slots[index].as_ref())}
  /// 🧷️ Each comparison reads at most sixty-four bytes before the same original caller yields.
  pub fn capture(&mut self,meta:&ActionMeta,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  for _ in 0..CAPTURE_UNITS_PER_TURN{
+   let (progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
+   if self.capture_unit(meta,cx)?{return Ok(true)}
+   if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
+  }
+  Ok(false)
+ }
+ /// 🧷️ One funded unit of the route capture; `capture` chains units while the grant pays them.
+ fn capture_unit(&mut self,meta:&ActionMeta,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   let Some(view)=meta.view_state.as_ref()else{return Ok(true)};let Some(target)=view.window_id.as_deref()else{return Ok(true)};if self.delivering{return Ok(false)}let identity=(Arc::as_ptr(view)as usize,meta.instance_id);
   if self.source!=Some(identity){if self.cache_busy(){if self.replacement.is_some(){self.finish_capture(cx)?;}else{paid(cx,&mut self.construction,&mut self.unit,size_of::<u8>(),||self.phase=5)?;}return Ok(false)}if paid(cx,&mut self.construction,&mut self.unit,size_of::<(usize,u32,u8,usize,Option<usize>)>(),||{self.source=Some(identity);self.phase=1;self.index=0;self.byte=0;self.empty=None;self.selected=None;})?{return Ok(false)}return Ok(false)}
   if self.phase==5{return Ok(true)}

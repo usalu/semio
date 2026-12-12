@@ -61,8 +61,8 @@ fn every_variant_carries_a_label_and_a_descriptor_that_agree_with_its_kind() {
 #[test]
 fn every_variant_round_trips_its_single_line_text_op() {
     for mutation in every_variant() {
-        let targets: &dyn store::ArtifactOperationTargets = &mutation;
-        let authored = protocol::Mutation::<BitmapSnapshot>::target(&mutation);
+        let targets: &dyn protocol::ArtifactOperationTargets = &mutation;
+        let authored = protocol::Mutation::<BitmapSnapshot>::conflict_target(&mutation);
         assert_eq!(targets.len(), authored.len());
         for (index, text) in authored.iter().enumerate() {
             let mut bytes = vec![0; targets.segment_len(index).unwrap()];

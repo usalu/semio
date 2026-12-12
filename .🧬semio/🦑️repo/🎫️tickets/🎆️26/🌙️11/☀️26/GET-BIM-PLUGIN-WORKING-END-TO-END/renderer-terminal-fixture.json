@@ -1,0 +1,35 @@
+[
+  {
+    "name": "reused",
+    "steps": [
+      "validate",
+      "recheck"
+    ],
+    "outcome": "reused"
+  },
+  {
+    "name": "produced",
+    "steps": [
+      "compile",
+      "stage",
+      "recheck"
+    ],
+    "outcome": "produced"
+  },
+  {
+    "name": "stage-failure",
+    "steps": [
+      "compile",
+      "stage-failure"
+    ],
+    "outcome": "failed"
+  },
+  {
+    "name": "cancelled",
+    "steps": [
+      "compile",
+      "cancel"
+    ],
+    "outcome": "cancelled"
+  }
+]

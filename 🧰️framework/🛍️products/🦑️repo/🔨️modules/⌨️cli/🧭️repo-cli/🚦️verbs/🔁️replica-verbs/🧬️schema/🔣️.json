@@ -26,30 +26,13 @@
             "--store",
             "--origin",
             "--prefix",
-            "--path",
             "--max",
             "--minutes",
             "--reason",
             "--agent",
             "--language"
           ],
-          "plain": [
-            "--revert"
-          ]
-        },
-        "quarantine": {
-          "valued": [
-            "--worktree",
-            "--store",
-            "--origin",
-            "--since",
-            "--language"
-          ],
-          "plain": [
-            "--dry-run",
-            "--json",
-            "--release"
-          ]
+          "plain": []
         },
         "restore": {
           "valued": [
@@ -60,7 +43,6 @@
             "--language"
           ],
           "plain": [
-            "--audit",
             "--dry-run",
             "--json"
           ]

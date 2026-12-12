@@ -127,18 +127,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "ChangeProductRecords"
-      ],
-      "properties": {
-        "ChangeProductRecords": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-product-records/schema.json"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
         "AddGeometry"
       ],
       "properties": {

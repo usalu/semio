@@ -257,29 +257,3 @@ test("the public build door leaves a duplicate detached collector outside capaci
   expect(child.stderr.toString()).not.toContain("door.capacity");
  }finally{first?.release();}
 });
-
-test("a writer that met a full graph image collects it once for all failing writers, writes again only when bytes came free and backs off after an empty run",async()=>{
- const{relieveFullGraphImageV1,GRAPH_RELIEF_BACKOFF_MS_V1}=await import("../../🚀️launch/🟦️.ts");
- const root=mkdtempSync(join(tmpdir(),"cgr-")),runs:string[][]=[];let free=0,clock=1_000_000,exit:number|null=0,freed=GIB;
- const ports=(over:Record<string,unknown>={})=>({now:()=>clock,freeBytes:()=>free,environment:{PATH:process.env.PATH},command:["repo"] as RepoExecutableV1,run:async(_command:string,args:readonly string[])=>{runs.push([...args]);free+=freed;return exit;},...over});
- try{
-  const[first,second]=await Promise.all([relieveFullGraphImageV1(root,{ports:ports()}),relieveFullGraphImageV1(root,{ports:ports()})]);
-  expect(first).toEqual(second);expect(first).toEqual({ran:true,beforeBytes:0,afterBytes:GIB,relieved:true});
-  expect(runs.length).toBe(1);expect(runs[0]!.join(" ")).toContain("cache gc --area=graph-inference");
-  freed=0;const empty=await relieveFullGraphImageV1(root,{ports:ports()});
-  expect(empty).toEqual({ran:true,beforeBytes:GIB,afterBytes:GIB,relieved:false});
-  const backedOff=await relieveFullGraphImageV1(root,{ports:ports()});
-  expect(backedOff.ran).toBe(false);expect(runs.length).toBe(2);
-  clock+=GRAPH_RELIEF_BACKOFF_MS_V1;freed=GIB;exit=null;
-  expect((await relieveFullGraphImageV1(root,{ports:ports()})).ran).toBe(false);
-  freed=0;exit=1;expect((await relieveFullGraphImageV1(root,{ports:ports()})).ran).toBe(false);
-  freed=GIB;  exit=0;expect((await relieveFullGraphImageV1(root,{ports:ports({run:async()=>{throw Error("no process");}})})).ran).toBe(false);
-  expect((await relieveFullGraphImageV1(root,{ports:ports()})).relieved).toBe(true);
- }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("emergency relief cancellation stops its collector without delaying a later retry",async()=>{
- const{relieveFullGraphImageV1}=await import("../../🚀️launch/🟦️.ts"),root=mkdtempSync(join(tmpdir(),"cgr-cancel-")),controller=new AbortController();let runs=0,free=0;
- const ports={now:()=>1_000_000,freeBytes:()=>free,environment:{PATH:process.env.PATH},command:["repo"] as RepoExecutableV1,run:async(_command:string,_args:readonly string[],options:{signal?:AbortSignal})=>{runs++;return new Promise<number|null>(resolve=>options.signal?.addEventListener("abort",()=>resolve(null),{once:true}));}};
- try{const pending=relieveFullGraphImageV1(root,{signal:controller.signal,ports});controller.abort();expect((await pending).ran).toBe(false);expect(runs).toBe(1);const retry=await relieveFullGraphImageV1(root,{ports:{...ports,run:async()=>{runs++;free=GIB;return 0;}}});expect(retry.relieved).toBe(true);expect(runs).toBe(2);}finally{rmSync(root,{recursive:true,force:true});}
-});

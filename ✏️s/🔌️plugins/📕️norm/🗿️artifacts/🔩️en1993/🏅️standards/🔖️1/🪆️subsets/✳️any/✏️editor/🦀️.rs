@@ -246,7 +246,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1993Snapshot>, cfg: &Con
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(crate::field_meta::en1993_field_meta), view_state.locale, CONTROLLER_ID, &windows),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1993Family, semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases>(host, selection, Some(crate::field_meta::en1993_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties::<En1993Family>(host, selection, Some(crate::field_meta::en1993_field_meta), view_state.locale, CONTROLLER_ID, &windows),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         profile::BODY_PROFILE => profile::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, profile::BODY_PROFILE), view_state.locale),
@@ -254,7 +254,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1993Snapshot>, cfg: &Con
         connection::BODY_CONNECTION => connection::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, connection::BODY_CONNECTION), view_state.locale),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1993PlayApp::examples(), view_state.locale, CONTROLLER_ID, &windows, &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1993PlayApp::examples(), view_state.locale, CONTROLLER_ID),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
@@ -286,16 +286,6 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1993PlayApp {
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_en1993_mutations::resolve(document, edit)
-    }
-
-    fn starter_row(document: &Self::Snapshot, path: &str, _index: usize) -> Option<semio_framework_value::DslValue> {
-        use semio_s_plugin_norm_compliance::design_case::CaseCatalogue as _;
-        if path != "cases" { return None; }
-        let entry = semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases::entries().into_iter().next()?;
-        match semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases>(&document.cases, &entry.id, 0).ok()? {
-            semio_s_plugin_norm_app_surface::NormEdit::InsertItem { value, .. } => value,
-            _ => None,
-        }
     }
 
     type Family = En1993Family;

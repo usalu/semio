@@ -1,7 +1,7 @@
 import type { World3dScene } from "../🌐️world3d/🟦️.ts";
 import type { Board2dScene, Canvas2dScene, Paint2dScene, TiledMapScene } from "../📄️documents/🟦️.ts";
 import { type SceneLane, sceneFromLanes } from "../🚚️lane-contract/🟦️.ts";
-export { type SceneLane, type SceneLaneRef, sceneFromLanes } from "../🚚️lane-contract/🟦️.ts";
+export { type SceneLane, type SceneLaneRef, sceneFromLanes, sceneOverlayLaneText } from "../🚚️lane-contract/🟦️.ts";
 
 //#region 🚚️World3dSceneLanes
 /** 🚚️ One world-3d payload lane. */
@@ -24,7 +24,7 @@ export const WORLD3D_SCENE_LANES: readonly World3dSceneLane[] = [
   { lane: "meshes", field: "meshesJson", bodyKey: "framework.scene.world3d.meshes", optional: false },
   { lane: "instances", field: "instancesJson", bodyKey: "framework.scene.world3d.instances", optional: false },
   { lane: "instancesDelta", field: "instancesDeltaJson", bodyKey: "framework.scene.world3d.instancesDelta", optional: true },
-  { lane: "selection", field: "selectionJson", bodyKey: "framework.scene.world3d.selection", optional: false },
+  { lane: "selection", field: "selectionJson", bodyKey: "framework.scene.world3d.selection", optional: false, overlay: true },
   { lane: "vortices", field: "vorticesJson", bodyKey: "framework.scene.world3d.vortices", optional: true },
   { lane: "attractions", field: "attractionsJson", bodyKey: "framework.scene.world3d.attractions", optional: true },
   { lane: "targetVolumes", field: "targetVolumesJson", bodyKey: "framework.scene.world3d.targetVolumes", optional: true },
@@ -69,6 +69,8 @@ export const CANVAS2D_SCENE_LANE_KEY_PREFIX = "framework.scene.canvas2d.";
 export const CANVAS2D_SCENE_LANES: readonly SceneLane<Canvas2dScene>[] = [
   { lane: "toolRunTrace", field: "toolRunTrace", bodyKey: "framework.scene.canvas2d.toolRunTrace", optional: true },
   { lane: "layers", field: "layersJson", bodyKey: "framework.scene.canvas2d.layers", optional: false },
+  { lane: "rasterSources", field: "rasterSourcesJson", bodyKey: "framework.scene.canvas2d.rasterSources", optional: true },
+  { lane: "overlayLayers", field: "overlayLayersJson", bodyKey: "framework.scene.canvas2d.overlayLayers", optional: true, overlay: true },
 ];
 
 /** 🧷️ Resolves a retained node key back to the canvas-2d lane it carries. */
@@ -76,9 +78,18 @@ export function canvas2dSceneLaneForBodyKey(bodyKey: string): SceneLane<Canvas2d
   return CANVAS2D_SCENE_LANES.find((lane) => lane.bodyKey === bodyKey);
 }
 
-/** 🔲️ {@link sceneFromLanes} over {@link CANVAS2D_SCENE_LANES}. */
+/** 🫧️ The structure layers with the overlay layers appended on top (base first), as one JSON array — spliced as text so no number or key is reformatted; a missing, empty or malformed overlay leaves `layers` untouched. The twin of the Rust `Canvas2dScene::folded_layers_json`, pinned by `foldedLayers` in the canvas-2d lane fixture. */
+export function canvas2dFoldedLayersJson(layers: string, overlay: string | null | undefined): string {
+  const items = overlay?.trim().match(/^\[([\s\S]*)\]$/)?.[1]?.trim();
+  const head = layers.trim().match(/^\[([\s\S]*)\]$/)?.[1]?.trim();
+  if (!items || head === undefined) return layers;
+  return head ? `[${head},${items}]` : `[${items}]`;
+}
+
+/** 🔲️ {@link sceneFromLanes} over {@link CANVAS2D_SCENE_LANES}, with the overlay lane folded into `layersJson` so no reader sees it separately. */
 export function canvas2dSceneFromLanes(spine: Canvas2dScene, laneTexts: ReadonlyMap<string, string>): Canvas2dScene {
-  return sceneFromLanes(spine, laneTexts, CANVAS2D_SCENE_LANES);
+  const { overlayLayersJson, ...scene } = sceneFromLanes(spine, laneTexts, CANVAS2D_SCENE_LANES);
+  return overlayLayersJson === undefined || overlayLayersJson === null ? scene : { ...scene, layersJson: canvas2dFoldedLayersJson(scene.layersJson, overlayLayersJson) };
 }
 //#endregion 🚚️Canvas2dSceneLanes
 

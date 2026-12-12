@@ -5,7 +5,7 @@ use semio_framework_dsl_notation as dsl_notation;
 use semio_framework_value::{DslValue,Number,ValueError,ValueRefusalKind};
 #[path="../🛫️encoding/🦀️.rs"]
 mod controlled_encoding;
-pub use controlled_encoding::{print_controlled,print_expr_controlled,RetainedRecordWriter};
+pub use controlled_encoding::{bare_ident_prefix,borrowed_shape_rank,borrowed_type_name,print_controlled,print_expr_controlled,RetainedRecordWriter};
 #[path="../🫳️borrowed/🦀️.rs"]
 mod borrowed_schema;
 pub use borrowed_schema::measure_print_borrowed;

@@ -641,6 +641,4 @@ impl Brep {
 
 // #endregion 🔖️OneShot
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+

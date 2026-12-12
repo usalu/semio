@@ -1,0 +1,7 @@
+# Registry taxonomy initialization cycle
+
+The failure reported by `repo clean` was independently reproduced without cleanup in managed Bun run `20261210T171847067Z-35147-ztou99`. Importing package projection loads Cargo workspace and preparation custody, which reaches the playground host, OS plugin description and registry discovery. Registry discovery initializes its taxonomy at module evaluation. Taxonomy validation calls the package projection browser-profile parser before that module has initialized its top-level `workspaceImportPattern`, producing the reported temporal-dead-zone exception.
+
+Moved construction of the existing schema-owned regular expression into the parser that uses it. Its vocabulary and validation semantics are unchanged. A new focused test imports projection first, validates the real taxonomy profile, and uses Ajv as an independent validator of the same workspace-import schema while checking that a malformed profile is refused. The pre-fix test `20261210T171924116Z-35698-m02tx3` reproduced the error; the corrected test `20261210T172006978Z-36277-bc0qw4` passed four assertions. Independent projection-first import followed by real OS registry discovery passed in `20261210T172013562Z-36372-rhwwnt`.
+
+No cleanup, install, Rust build, or registry mutation was performed. These focused results establish the source-level import and taxonomy behavior, not a separate native BIM acceptance or an installed binary update.

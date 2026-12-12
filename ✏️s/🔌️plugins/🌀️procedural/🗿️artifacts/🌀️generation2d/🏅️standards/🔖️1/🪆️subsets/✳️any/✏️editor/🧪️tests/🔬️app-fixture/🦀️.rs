@@ -71,8 +71,8 @@ pub fn close(mut app: Generation2dApp) {
 
 
 /// 🎯️ Selects `ids` in the framework-owned `graph` domain — the twin of generation3d's helper.
-/// `interactionSelect` is a `FrameworkInteractionSelectJob`, so a bare `handle_action` only
-/// admits; settle the reserved tool job before any selection-fed read (context menu, delete).
+/// `interactionSelect` applies in its dispatch turn (no job); the settle only drains any publication
+/// the dispatch admitted before a selection-fed read (context menu, delete).
 pub async fn select_graph(app: &mut Generation2dApp, granularity: &str, ids: &[&str]) -> InvocationResult {
     let targets: Vec<semio_plugin::InteractionTarget> = ids.iter().map(|id| semio_plugin::InteractionTarget { granularity: granularity.into(), id: (*id).into() }).collect();
     let targets_json = serde_json::to_string(&targets).expect("selection targets");

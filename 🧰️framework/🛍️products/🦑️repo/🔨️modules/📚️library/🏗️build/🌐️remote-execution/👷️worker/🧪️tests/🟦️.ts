@@ -14,6 +14,7 @@ import {casObjectPathV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import bounds from "./📐️blob-bound/🔣️.json";
 import blobTransfer from "./blob-transfer.json";
 import reportShutdown from "./report-shutdown.json";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex"),scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -334,7 +335,7 @@ test("an input the machine's own content store already holds is copied from this
 test("the blob cache is as large as the disk allows: every action slot keeps its room on the work volume, the content store's worker reserve stays free on the host volume, never above the maximum, equal to the Python oracle",()=>{
  for(const row of bounds.cases)expect(remoteExecutionBlobBoundBytesV1(row.input),JSON.stringify(row.input)).toBe(row.bound);
  expect(bounds.cases.length).toBeGreaterThan(20);
- const run=Bun.spawnSync(["python3",join(import.meta.dir,"📐️blob-bound","🐍️.py"),"--check"]);
+ const run=Bun.spawnSync([requireTestToolV1("python"),join(import.meta.dir,"📐️blob-bound","🐍️.py"),"--check"]);
  expect(run.exitCode,String(run.stderr)).toBe(0);
 });
 

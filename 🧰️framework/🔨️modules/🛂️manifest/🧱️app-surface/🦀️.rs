@@ -77,6 +77,8 @@ pub use shell_hooks::*;
 #[path = "../🧪️tests/🧰️testkit/🦀️.rs"]
 pub mod testkit;
 
+
+
 #[cfg(test)]
 use replication::HierarchyProvider;
 #[cfg(test)]
@@ -110,44 +112,26 @@ use semio_framework_manifest_arg_schema::{ActionArgControl, ArgPresentation};
 
 // #region 🛂️Manifest
 //#region 🔖️Manifest
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️app-label/🦀️.rs"]
-mod app_label_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️example-picker/🦀️.rs"]
-mod example_picker_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️command-resolution/🦀️.rs"]
-mod command_resolution_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️pane-eligibility/🦀️.rs"]
-mod pane_eligibility_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️app-scopes/🦀️.rs"]
-mod app_scopes_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️window-selection/🦀️.rs"]
-mod window_selection_tests;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🏷️app-labels-overlay/🦀️.rs"]
-mod app_labels_overlay_tests;
+
+
+
+
+
+
+
 
 //#region 🔖️Dialog
-#[cfg(test)]
-#[path = "../🧪️tests/🧪️dialog-choices/🦀️.rs"]
-mod dialog_choices_tests;
+
 
 //#endregion 🔖️Dialog
 //#region 🧩️ReservedContribution
-#[cfg(test)]
-#[path = "../🧪️tests/🧩️reserved-contributions/🦀️.rs"]
-mod reserved_contribution_tests;
+
 //#endregion 🧩️ReservedContribution
 //#endregion 🔖️Manifest
 // #endregion 🛂️Manifest

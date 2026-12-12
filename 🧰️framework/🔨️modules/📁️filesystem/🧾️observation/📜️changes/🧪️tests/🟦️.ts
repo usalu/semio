@@ -13,9 +13,10 @@ import {
 } from "../🟦️.ts";
 import {createChangeJournalClientV1} from "../🧭️client/🟦️.ts";
 import {readCoveredProjectionV1} from "../projection-cache.ts";
+import {requireTestToolV1} from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),EPOCH="0123456789abcdef",policy=CHANGE_JOURNAL_POLICY_V1;
-const python=(()=>{try{return spawnSync("python3",["-I","-c","print(1)"]).status===0?"python3":"python";}catch{return"python";}})();
+const python=requireTestToolV1("python");
 let sandbox="";
 beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"changes-")));});
 afterAll(()=>rmSync(sandbox,{recursive:true,force:true}));

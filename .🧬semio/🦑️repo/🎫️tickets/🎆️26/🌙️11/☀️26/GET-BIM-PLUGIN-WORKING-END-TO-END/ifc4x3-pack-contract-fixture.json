@@ -1,0 +1,47 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "version": "4.3.2.0",
+  "source": {
+    "url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/IFC4X3_ADD2.exp",
+    "mirror": "https://raw.githubusercontent.com/buildingSMART/Standards-builds/main/IFC/RELEASE/IFC4_3/HTML/IFC4X3_ADD2.exp",
+    "sha256": "f67c8762b13a099c28082061e6f16b9ef1284ceec34069792afc702725675860"
+  },
+  "validation": {
+    "structural": true,
+    "whereRules": false,
+    "uniqueRules": false,
+    "inverseRules": false,
+    "contextualBounds": false,
+    "functions": false,
+    "globalRules": false,
+    "complexInstances": false,
+    "binaryValues": false
+  },
+  "counts": {
+    "entities": 876,
+    "types": 436,
+    "functions": 48,
+    "rules": 2
+  },
+  "program": {
+    "schema": "IFC4X3_ADD2",
+    "counts": {
+      "functions": 48,
+      "globalRules": 2,
+      "rules": 777,
+      "derived": 60,
+      "unique": 4,
+      "bounds": 6,
+      "inverse": 165
+    },
+    "jsonSha256": "617fa39801c763c2758af31408112927c3ff8ec2aae85ae67a58c6228e677652",
+    "packSha256": "33932ec42d9a0fe6659b205a331453673e73ebd5dea018fdc7e52a340bd57c21"
+  },
+  "catalogPackSha256": "322dc2d19d9ec96f479ff52be0f7db35acf6c0326b99b1678a5d09dd4b9ebdbf",
+  "cacheContract": {
+    "beforeInitialization": "empty",
+    "initialize": "catalog",
+    "afterInitialization": "same-reference",
+    "repeatedInitialize": "same-reference"
+  }
+}

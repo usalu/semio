@@ -1,0 +1,9 @@
+# Captured Browser Child Hello
+
+The managed publisher `20261210T151302395Z-46434-k9qg96` exposed a captured-loader refusal of a TypeScript package import from the Jco rewrite module. The fresh-only rewriter is now loaded at its admitted transpilation call instead of during materializer startup. Isolated captured materializer and fresh rewrite checks passed in `20261210T152254483Z-50846-ma9n1i` (three tests, five assertions). This smaller fixture passed before the change and is not by itself a reproduction of the larger startup context.
+
+Publisher `20261210T152409227Z-51508-ihcmcz` no longer reported that import refusal but exited before hello without child stderr. The earlier parent code did not distinguish EOF from an oversized first line. The bounded diagnostics now record the reason, lengths and terminal status without reporting unauthenticated stdout. Registered actual-child tests and restored route tests passed in `20261210T153245148Z-55382-a6juw6`.
+
+The isolated actual captured successor entry, exact BIM argv, issued caller/control, native materializer and complete canonical contract roster reached an authenticated PID-bearing hello in `20261210T153805657Z-57891-w20sul`. The owner terminated the child before sending a cut frame, so it could not start Vite or publish. Its distinct ticket-local cwd and test-issued caller are not the real held overlay/native-parent environment; the precise cause of the last publisher failure remains unproven.
+
+Following a broad shared-tree replacement, five route/contract sources were restored by narrow matching hunks and matched previously reviewed hashes; the cut protocol was first restored to its prior tested hash before the diagnostic extension. The guard now binds four managed test receipts and 24 source/fixture pins. Single admitted publisher `20261210T153927030Z-58655-tirh87` is the current owner; endpoint and acceptance remain pending.

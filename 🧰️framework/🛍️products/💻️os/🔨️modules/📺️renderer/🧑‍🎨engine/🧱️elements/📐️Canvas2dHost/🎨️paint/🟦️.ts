@@ -36,7 +36,7 @@ export type CanvasSceneNode = {
   readonly fillRule?: string;
   readonly visible?: boolean;
   readonly text?: { readonly content?: string; readonly size?: number; readonly fontFamily: "Anta"|"Kelly Slab"|"Share Tech Mono"|"Noto Emoji" };
-  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number };
+  readonly image?: { readonly src?: string; readonly width?: number; readonly height?: number };
 };
 
 function rgbaToCss(color: readonly number[] | undefined, opacity = 1): string {

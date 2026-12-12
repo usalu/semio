@@ -521,10 +521,7 @@
     ],
     "light": true,
     "capture": false,
-    "admission": {
-      "operation": "tool-query",
-      "kind": "script"
-    }
+    "admission": null
   },
   {
     "name": "light Cargo metadata --offline",
@@ -535,10 +532,7 @@
     ],
     "light": true,
     "capture": false,
-    "admission": {
-      "operation": "tool-query",
-      "kind": "script"
-    }
+    "admission": null
   },
   {
     "name": "light Cargo metadata --locked -- --offline",
@@ -551,10 +545,7 @@
     ],
     "light": true,
     "capture": false,
-    "admission": {
-      "operation": "tool-query",
-      "kind": "script"
-    }
+    "admission": null
   },
   {
     "name": "light Cargo metadata --manifest-path --frozen",
@@ -566,10 +557,7 @@
     ],
     "light": true,
     "capture": false,
-    "admission": {
-      "operation": "tool-query",
-      "kind": "script"
-    }
+    "admission": null
   },
   {
     "name": "light Cargo test --frozen",

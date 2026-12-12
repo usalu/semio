@@ -39,7 +39,10 @@ test("a process is held to the biggest budget and the highest ceiling of its fil
 test("only a bun test command has a ceiling, and the hook terminates a process tree once, when it first holds more than the ceiling",async()=>{
  const budgets=table([["a.ts",100]]);
  for(const[command,args]of[[process.execPath,["run","a.ts"]],["git",["test","a.ts"]],[process.execPath,[]]]as const)expect(bunTestCeilingV1(command,args,"/w",{},{budgets,checkout:"/w"}),command+" "+args.join(" ")).toBeUndefined();
- expect(bunTestCeilingV1(process.execPath,["test","./a.ts"],"/w",{SEMIO_TEST_FILE_CEILING:"off"},{budgets,checkout:"/w"}),"lifted").toBeUndefined();
+ expect(bunTestCeilingV1(process.execPath,["test","./a.ts"],"/w",{SEMIO_TEST_FILE_CEILING:"off",SEMIO_TEST_ORPHAN_GUARD:"off"},{budgets,checkout:"/w"}),"both lifted").toBeUndefined();
+ {const watched:number[]=[],lifted=bunTestCeilingV1(process.execPath,["test","./a.ts"],"/w",{SEMIO_TEST_FILE_CEILING:"off"},{budgets,checkout:"/w",processes:{watch:pid=>{watched.push(pid);return async()=>({peakDescriptors:0,orphans:[]});}}});
+  expect(lifted,"a lifted memory ceiling keeps the process watch that reaps orphans").toBeDefined();
+  const terminated:string[]=[];lifted!(7,reason=>terminated.push(reason))();expect(watched).toEqual([7]);expect(terminated).toEqual([]);}
  let megabytes=10;const rows=async()=>[{pid:1,parent:0,rssKilobytes:1024},{pid:7,parent:1,rssKilobytes:megabytes*1024},{pid:8,parent:7,rssKilobytes:megabytes*1024}],terminated:string[]=[];
  const hook=bunTestCeilingV1(process.execPath,["test","--timeout","5","./a.ts"],"/w",{LANG:"en_US.UTF-8"},{budgets,checkout:"/w",rows,intervalMilliseconds:5})!;
  const release=hook(7,reason=>terminated.push(reason));

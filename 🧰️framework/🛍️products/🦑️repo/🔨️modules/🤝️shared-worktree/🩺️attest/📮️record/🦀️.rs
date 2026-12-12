@@ -10,7 +10,6 @@ pub(crate) const SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
 
 static DEFINITIONS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("attest schema")["definitions"].clone());
 static ATTESTATION: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Attestation"));
-static RESTART: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("RestartDirective"));
 static RETIREMENT: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Retirement"));
 
 fn validator(definition: &str) -> OwnedJsonSchemaValidator {
@@ -62,18 +61,6 @@ pub fn write_retirement(store: &Path, retirement: &Value) -> Result<(), Error> {
 pub fn read_retirement(store: &Path, origin: &str) -> Option<Value> {
     let value: Value = serde_json::from_str(&read_text(&retired_path(store, origin))?).ok()?;
     (RETIREMENT.validate_json(&value.to_string()).is_ok() && value["originId"] == origin).then_some(value)
-}
-
-/// ✍️ Replaces the restart directive of an origin (schema `RestartDirective`).
-pub fn write_restart(store: &Path, directive: &Value) -> Result<(), Error> {
-    if let Err(error) = RESTART.validate_json(&directive.to_string()) { return Err(Error::Refused("restart directive", format!("{error:?}"))); }
-    replace_origin_file(store, directive["originId"].as_str().unwrap_or(""), "restart.json", &directive.to_string())
-}
-
-/// 👀️ Reads the restart directive of one origin with one file read; `None` when there is none or it is invalid.
-pub fn read_restart(store: &Path, origin: &str) -> Option<Value> {
-    let value: Value = serde_json::from_str(&read_text(&store_paths(store).origins.join(origin).join("restart.json"))?).ok()?;
-    (RESTART.validate_json(&value.to_string()).is_ok() && value["originId"] == origin).then_some(value)
 }
 
 /// 📚️ Reads the retirement records of all origins of a store, undone ones included.

@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","mutation","allowed"],"properties":{"name":{"type":"string"},"mutation":{"enum":["none","empty","duplicate","caller","workspace","profile","plugin","multiple","cut","overlay","cancelled"]},"allowed":{"type":"boolean"}}}}

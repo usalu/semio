@@ -1,0 +1,9 @@
+# Finished IFC writer refusal
+
+Product-only `🗑️generated/qj` is based on `qi`. Patch SHA-256: `b092d9079eeba7e20a64eac616ef0585dfc3c44b8f0db31f7e89633be0faa8e6`. It changes only the IFC staged writer and an existing IFC test beyond that candidate.
+
+After its staged owner is consumed, `StagedExport::step_with_levels` previously returned `None`, the same result used for a writer still making progress. A direct or cold export caller polling after completion or a finish failure could therefore wait indefinitely. It now returns an explicit terminal error before constructing another export. The existing deterministic House test asserts the refusal after a successful staged export for both IFC2x3 and IFC4. The same guard is shared by the normal and original-storey staged methods.
+
+The first-party in-memory patch parser verified all 28 exact preimages and postimages plus both input pins in `20261211T022822894Z-81696-7s8z2o`; `readPatchStageV1` accepted and verified the 28 entries and two inputs in `20261211T022832791Z-81838-baeneh`. Independent read-only `git apply --check` passed `20261211T022832800Z-81837-xpz4vp`. Installed nightly rustfmt parsed the exact staged IFC owner and test in `20261211T022846378Z-82050-trnct5`. The generator and verifier are `ifc-finished-writer-stage.ts` and `ifc-finished-writer-syntax.ts`.
+
+No Rust compiler, mounted job, overlay, or GUI ran under the current capacity hold. The authored test is not typechecked or executed; the finish-error retry branch is covered by the same source guard but is not separately exercised. The public `IfcExportArtifact::export_bcf(&ModelSnapshot)` arbitrary-model seam remains open: closing it soundly requires holding an issued read or a borrow through all staged writer turns and adapting both mounted and cancellable IO producers.

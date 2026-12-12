@@ -1,12 +1,7 @@
-/** 🎞️ Frame schedule exactness and the encoded videos re-read with PyAV (the ffprobe facts) and the pinned ffmpeg of the imageio-ffmpeg wheel; the oracle (🐍️.py) is PyAV itself.
- *
- * @see ./🥒️.feature — the scenarios
- * @see https://pyav.basswood-io.com
- */
-import assert from "node:assert/strict";
+/** 🎞️ Frame schedule exactness and the encoded videos re-read with PyAV (the ffprobe facts) and the pinned ffmpeg of the imageio-ffmpeg wheel. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { describe, expect, it } from "vitest";
 import { frameSchedule } from "../../🔨️modules/📤️export/🎞️frames/🟦️.ts";
 import { encodeClip, videoCapabilities, type VideoFrame } from "../../🔨️modules/📤️export/🎥️video/🟦️.ts";
 import { parseArguments, runExport } from "../../🔨️modules/📤️export/🎬️cli/🟦️.ts";
@@ -15,134 +10,120 @@ import { requireTool, withScratch } from "../🧰️support/🧰️.ts";
 import { ffmpegBytes, ffmpegExecutable, oracleToolPort, probeVideo, type VideoReport } from "../🧰️support/🐍️.ts";
 
 const CLI = (format: string, out: string): string[] => ["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "12", "--format", format, "--out", out, "--language", "en", "--px-per-mm", "4"];
-const tools = (): void => {
-  requireTool("uv");
-  ffmpegExecutable();
-};
-const rate = (file: VideoReport): number => {
+
+function rate(file: VideoReport): number {
   const [numerator, denominator] = file.rFrameRate.split("/").map(Number);
   return numerator! / denominator!;
-};
-const spacing = (file: VideoReport): number[] => {
+}
+
+function spacing(file: VideoReport): number[] {
   const times = [...file.packetTimesS].sort((a, b) => a - b);
   return times.slice(1).map((time, index) => time - times[index]!);
-};
-const round = (value: number, digits = 4): number => Math.round(value * 10 ** digits) / 10 ** digits;
-const missing = (tool: string): ToolPort => ({ run: async (name, args, signal) => (name === tool ? Promise.reject(new ToolMissingError(tool)) : oracleToolPort.run(name, args, signal)) });
-const failureOf = (tool: string) => withScratch(async (out) => runExport(parseArguments(CLI("mp4", out)), missing(tool)).then(() => null, (error: unknown) => error));
+}
 
-export default defineTestAdapter({
-  implementation: "typescript",
-  scenarios: {
-    "frame-schedule": {
-      subject: () => {
-        const looping = frameSchedule({ durationS: 1.2, loop: true }, 25);
-        const once = frameSchedule({ durationS: 1.2, loop: false }, 25);
-        assert.deepEqual([looping.count, once.count], [30, 31]);
-        for (let n = 0; n < once.count; n += 1) assert.ok(Math.abs(once.times[n]! - n / 25) < 5e-13);
-        assert.ok(Math.abs(looping.times.at(-1)! - 29 / 25) < 5e-13);
-        assert.equal(frameSchedule({ durationS: 0.1, loop: true }, 15).count, 2);
-        assert.throws(() => frameSchedule({ durationS: 1, loop: true }, 0));
-        assert.throws(() => frameSchedule({ durationS: 0, loop: true }, 25));
-        return { projection: { counts: [looping.count, once.count], exactTimes: true, lastLoopingTime: round(looping.times.at(-1)!, 12), shortCount: 2, refusesZeroRate: true, refusesZeroDuration: true } };
-      },
-    },
-    "mp4-export": {
-      subject: async () => {
-        tools();
-        return withScratch(async (out) => {
-          const [file] = await runExport(parseArguments(CLI("mp4", out)), oracleToolPort);
-          const video = probeVideo(file!);
-          assert.equal(video.codec, "h264");
-          assert.equal(video.pixelFormat, "yuv420p");
-          assert.ok(Math.abs(rate(video) - 14 / 1.2) < 5e-5);
-          assert.equal(video.framesRead, 14);
-          assert.ok(Math.abs(video.durationS - 1.2) <= 1 / rate(video));
-          for (const gap of spacing(video)) assert.ok(Math.abs(gap - 1 / rate(video)) < 5e-5);
-          return { projection: { codec: video.codec, pixelFormat: video.pixelFormat, rate: round(rate(video)), framesRead: video.framesRead, durationWithinFrame: true, equalSpacing: true } };
-        });
-      },
-    },
-    "webm-export": {
-      subject: async () => {
-        tools();
-        return withScratch(async (out) => {
-          const [file] = await runExport(parseArguments(CLI("webm", out)), oracleToolPort);
-          const video = probeVideo(file!);
-          assert.equal(video.codec, "vp9");
-          assert.ok(Math.abs(rate(video) - 14 / 1.2) < 5e-5);
-          assert.equal(video.tags.alpha_mode ?? video.tags.ALPHA_MODE, "1");
-          assert.equal(video.framesRead, 14);
-          const decoded = ffmpegBytes(["-v", "error", "-c:v", "libvpx-vp9", "-i", file!, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"]);
-          assert.equal(decoded.length, video.width * video.height * 4);
-          const alpha = decoded.filter((_, index) => index % 4 === 3);
-          assert.ok(alpha.some((value) => value === 0));
-          assert.ok(alpha.some((value) => value === 255));
-          for (const gap of spacing(video)) assert.ok(Math.abs(gap - 1 / rate(video)) < 0.001);
-          return { projection: { codec: video.codec, rate: round(rate(video)), alphaMode: video.tags.alpha_mode ?? video.tags.ALPHA_MODE, framesRead: video.framesRead, decodedSize: true, hasTransparent: true, hasOpaque: true, equalSpacing: true } };
-        });
-      },
-    },
-    "first-party-mp4": {
-      subject: async () => {
-        tools();
-        const width = 32, height = 32;
-        const frame = (value: number): VideoFrame => { const data = new Uint8ClampedArray(width * height * 4); for (let at = 0; at < data.length; at += 4) data.set([value, 255 - value, 128, at % 8 === 0 ? 255 : 128], at); return { data, width, height }; };
-        const source = async function* (): AsyncGenerator<VideoFrame> { for (const value of [10, 10, 80, 200, 200]) yield frame(value); };
-        const clip = await encodeClip(source(), "mp4", { viewpoint: "plan", fps: 10, frameCount: 5 });
-        assert.equal(clip.alpha, "none");
-        assert.equal(clip.frames, 5);
-        return withScratch((directory) => {
-          const file = join(directory, "first-party.mp4");
-          writeFileSync(file, clip.bytes);
-          const video = probeVideo(file);
-          assert.equal(video.rFrameRate, "10/1");
-          assert.equal(video.framesRead, 5);
-          ffmpegBytes(["-v", "error", "-i", file, "-f", "null", "-"]);
-          assert.equal(readFileSync(file).length, clip.bytes.length);
-          return { projection: { alpha: clip.alpha, frames: clip.frames, rFrameRate: video.rFrameRate, framesRead: video.framesRead, decodes: true } };
-        });
-      },
-    },
-    "missing-ffmpeg": {
-      subject: async () => {
-        tools();
-        const failure = await failureOf("ffmpeg");
-        assert.ok(failure instanceof ToolMissingError);
-        const { tool, reason } = failure as ToolMissingError;
-        assert.equal(tool, "ffmpeg");
-        assert.match(reason.en, /"ffmpeg" is not available/u);
-        assert.match(reason.de, /"ffmpeg" ist nicht verfügbar/u);
-        return { projection: { error: "ToolMissingError", tool, english: true, german: true } };
-      },
-    },
-    "missing-rsvg": {
-      subject: async () => {
-        tools();
-        const failure = await failureOf("rsvg-convert");
-        assert.ok(failure instanceof ToolMissingError);
-        assert.match((failure as ToolMissingError).reason.de, /librsvg/u);
-        return { projection: { error: "ToolMissingError", tool: (failure as ToolMissingError).tool, germanNamesLibrsvg: true } };
-      },
-    },
-    "tool-port": {
-      subject: async () => {
-        await assert.rejects(repoToolPort.run("staffage-no-such-tool-xyz", []), (error) => error instanceof ToolMissingError);
-        const controller = new AbortController();
-        const running = repoToolPort.run(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], controller.signal);
-        setTimeout(() => controller.abort(), 200);
-        await assert.rejects(running, (error) => (error as Error).name === "AbortError");
-        return { projection: { missingProgram: "ToolMissingError", cancelled: "AbortError" } };
-      },
-    },
-    "video-capabilities": {
-      subject: () => {
-        const caps = videoCapabilities();
-        assert.equal(caps.codecs.find((entry) => entry.engine === "first-party")?.available, true);
-        assert.ok(caps.codecs.filter((entry) => entry.engine === "MediaRecorder").every((entry) => entry.available === false));
-        assert.ok(caps.codecs.filter((entry) => entry.format === "webm").every((entry) => entry.alpha === "unverified"));
-        return { projection: { firstParty: true, mediaRecorderAbsent: true, webmAlphaUnverified: true } };
-      },
-    },
-  },
+describe("🎞️ frame schedule", () => {
+  it("counts the nearest number of intervals and samples the actual duration", () => {
+    const looping = frameSchedule({ durationS: 1.2, loop: true }, 25);
+    const once = frameSchedule({ durationS: 1.2, loop: false }, 25);
+    expect([looping.count, once.count]).toEqual([30, 31]);
+    for (let n = 0; n < once.count; n += 1) expect(once.times[n]).toBeCloseTo(n / 25, 12);
+    expect(looping.times.at(-1)).toBeCloseTo(29 / 25, 12);
+    expect(frameSchedule({ durationS: 0.1, loop: true }, 15).count).toBe(2);
+    expect(() => frameSchedule({ durationS: 1, loop: true }, 0)).toThrow();
+    expect(() => frameSchedule({ durationS: 0, loop: true }, 25)).toThrow();
+  });
+});
+
+requireTool("uv");
+ffmpegExecutable();
+
+describe("🎬️ encoded clips", () => {
+  it("MP4 from the CLI: duration-aligned constant rate, scheduled frame count, yuv420p", async () => {
+    await withScratch(async (out) => {
+      const [file] = await runExport(parseArguments(CLI("mp4", out)), oracleToolPort);
+      const expected = 14;
+      const video = probeVideo(file!);
+      expect(video.codec).toBe("h264");
+      expect(video.pixelFormat).toBe("yuv420p");
+      expect(rate(video)).toBeCloseTo(14 / 1.2, 4);
+      expect(video.framesRead).toBe(expected);
+      expect(Math.abs(video.durationS - 1.2)).toBeLessThanOrEqual(1 / rate(video));
+      for (const gap of spacing(video)) expect(gap).toBeCloseTo(1 / rate(video), 4);
+    });
+  });
+
+  it("WebM from the CLI: VP9 with the alpha tag and independently decoded transparent RGBA", async () => {
+    await withScratch(async (out) => {
+      const [file] = await runExport(parseArguments(CLI("webm", out)), oracleToolPort);
+      const video = probeVideo(file!);
+      expect(video.codec).toBe("vp9");
+      expect(rate(video)).toBeCloseTo(14 / 1.2, 4);
+      expect(video.tags.alpha_mode ?? video.tags.ALPHA_MODE).toBe("1");
+      expect(video.framesRead).toBe(14);
+      const decoded = ffmpegBytes(["-v", "error", "-c:v", "libvpx-vp9", "-i", file!, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"]);
+      expect(decoded.length).toBe(video.width * video.height * 4);
+      const alpha = decoded.filter((_, index) => index % 4 === 3);
+      expect(alpha.some(value => value === 0)).toBe(true);
+      expect(alpha.some(value => value === 255)).toBe(true);
+      for (const gap of spacing(video)) expect(Math.abs(gap - 1 / rate(video))).toBeLessThan(0.001);
+    });
+  });
+
+  it("first-party browser MP4 (H.264 I_PCM) decodes in ffmpeg with the exact frame count and rate", async () => {
+    const width = 32, height = 32;
+    const frame = (value: number): VideoFrame => { const data = new Uint8ClampedArray(width * height * 4); for (let at = 0; at < data.length; at += 4) data.set([value, 255 - value, 128, at % 8 === 0 ? 255 : 128], at); return { data, width, height }; };
+    const source = async function* (): AsyncGenerator<VideoFrame> { for (const value of [10, 10, 80, 200, 200]) yield frame(value); };
+    const clip = await encodeClip(source(), "mp4", { viewpoint: "plan", fps: 10, frameCount: 5 });
+    expect(clip.alpha).toBe("none");
+    expect(clip.frames).toBe(5);
+    await withScratch((directory) => {
+      const file = join(directory, "first-party.mp4");
+      writeFileSync(file, clip.bytes);
+      const video = probeVideo(file);
+      expect(video.rFrameRate).toBe("10/1");
+      expect(video.framesRead).toBe(5);
+      ffmpegBytes(["-v", "error", "-i", file, "-f", "null", "-"]);
+      expect(readFileSync(file).length).toBe(clip.bytes.length);
+    });
+  });
+});
+
+describe("🎬️ missing tools", () => {
+  const missing = (tool: string): ToolPort => ({ run: async (name, args, signal) => (name === tool ? Promise.reject(new ToolMissingError(tool)) : oracleToolPort.run(name, args, signal)) });
+
+  it("names ffmpeg and stops the video export with a bilingual reason", async () => {
+    await withScratch(async (out) => {
+      const failure = await runExport(parseArguments(CLI("mp4", out)), missing("ffmpeg")).then(() => null, (error: unknown) => error);
+      expect(failure).toBeInstanceOf(ToolMissingError);
+      const { tool, reason } = failure as ToolMissingError;
+      expect(tool).toBe("ffmpeg");
+      expect(reason.en).toMatch(/"ffmpeg" is not available/u);
+      expect(reason.de).toMatch(/"ffmpeg" ist nicht verfügbar/u);
+    });
+  });
+
+  it("names rsvg-convert and stops the raster export with a bilingual reason", async () => {
+    await withScratch(async (out) => {
+      const failure = await runExport(parseArguments(CLI("mp4", out)), missing("rsvg-convert")).then(() => null, (error: unknown) => error);
+      expect(failure).toBeInstanceOf(ToolMissingError);
+      expect((failure as ToolMissingError).reason.de).toMatch(/librsvg/u);
+    });
+  });
+
+  it("turns a program that is not on the PATH into the same named error and keeps cancellation of a running one", async () => {
+    await expect(repoToolPort.run("staffage-no-such-tool-xyz", [])).rejects.toBeInstanceOf(ToolMissingError);
+    const controller = new AbortController();
+    const running = repoToolPort.run(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], controller.signal);
+    setTimeout(() => controller.abort(), 200);
+    await expect(running).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("🎬️ video capabilities", () => {
+  it("probes capabilities honestly: the first-party MP4 writer is always there, MediaRecorder codecs only when the host has them", () => {
+    const caps = videoCapabilities();
+    expect(caps.codecs.find((entry) => entry.engine === "first-party")?.available).toBe(true);
+    expect(caps.codecs.filter((entry) => entry.engine === "MediaRecorder").every((entry) => entry.available === false)).toBe(true);
+    expect(caps.codecs.filter((entry) => entry.format === "webm").every((entry) => entry.alpha === "unverified")).toBe(true);
+  });
 });

@@ -1,0 +1,10 @@
+[
+  {"operation":"has","method":"HEAD","namespace":"cas","status":401},
+  {"operation":"read","method":"GET","namespace":"cas","status":401},
+  {"operation":"stream","method":"GET","namespace":"cas","status":401},
+  {"operation":"write","method":"PUT","namespace":"cas","status":401},
+  {"operation":"readActionResult","method":"GET","namespace":"ac","status":401},
+  {"operation":"writeActionResult","method":"PUT","namespace":"ac","status":401},
+  {"operation":"has","method":"HEAD","namespace":"cas","status":403},
+  {"operation":"write","method":"PUT","namespace":"cas","status":400}
+]

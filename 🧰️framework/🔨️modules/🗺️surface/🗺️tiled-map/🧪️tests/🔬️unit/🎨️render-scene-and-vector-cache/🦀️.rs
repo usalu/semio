@@ -102,7 +102,11 @@ fn vector_scene_cache_rebuilds_when_a_pan_changes_the_visible_tile_set() {
     let _ = host.build_vector_scene();
     assert_eq!(host.vector_scene_rebuild_count.get(), 1);
     let before = host.visible_vector_tiles_revision();
-    host.camera.y += 0.017;
+    let mut steps = 0;
+    while host.visible_vector_tiles_revision() == before && steps < 400 {
+        host.camera.y += 0.002;
+        steps += 1;
+    }
     assert_ne!(host.visible_vector_tiles_revision(), before, "this pan must cross a tile boundary for the test to mean anything");
     let _ = host.build_vector_scene();
     assert_eq!(host.vector_scene_rebuild_count.get(), 2, "a pan that changes the visible tile set must rebuild, never translate a stale set");

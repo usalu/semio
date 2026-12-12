@@ -1,0 +1,29 @@
+{
+  "record": {
+    "version": 1,
+    "id": "20261209T120000000Z-10-abcdef",
+    "owner": { "agent": "codex", "session": "session-a" },
+    "command": "run",
+    "startedAtMs": 1796817600000,
+    "state": "running",
+    "pid": 42,
+    "processStartMs": 1796817600000,
+    "finishedAtMs": null,
+    "exitCode": null
+  },
+  "cancellation": [
+    { "agent": "codex", "session": "session-a", "force": false, "allowed": true },
+    { "agent": "codex", "session": "session-b", "force": false, "allowed": false },
+    { "agent": "other", "session": "session-a", "force": false, "allowed": false },
+    { "agent": "other", "session": "session-b", "force": true, "allowed": true }
+  ],
+  "output": [
+    { "line": "   Compiling library v0.2.0", "progress": { "phase": "compile", "completed": null, "total": null, "detail": "library v0.2.0" } },
+    { "line": "    Building [========>  ] 19/24: library", "progress": { "phase": "compile", "completed": 19, "total": 24, "detail": "library" } },
+    { "line": "[12 / 85] Compiling package; 2s processwrapper-sandbox", "progress": { "phase": "compile", "completed": 12, "total": 85, "detail": "Compiling package; 2s processwrapper-sandbox" } },
+    { "line": "[native-build] 71 unit(s) compiled, 29 reused, 2 running · 3/7 component(s) staged", "progress": { "phase": "compile", "completed": 71, "total": null, "detail": null } },
+    { "line": "do not invent compiler progress", "progress": null },
+    { "line": "Checking the imports before the project graph is read.", "progress": null },
+    { "line": "[90 / 85] invalid progress", "progress": null }
+  ]
+}

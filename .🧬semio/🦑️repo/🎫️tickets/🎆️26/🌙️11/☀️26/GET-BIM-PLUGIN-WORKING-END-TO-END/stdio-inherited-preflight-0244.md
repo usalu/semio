@@ -1,0 +1,7 @@
+# Stdio Inherited Admission Preflight
+
+Run `20261210T022305722Z-87094-g4r2ip` identifies itself as an inherited Stdio retry, but its latest bounded log is still waiting for the outer 2,304 MiB command grant. No actual Cargo launch, compiler receipt or new parent-memory decision has appeared, so the path and prior 4,054 MiB refusal are not yet validated.
+
+Current live `⌨️command/🏃️run/🦀️.rs:229–238` configures inherited Cargo within `scope.run_configured`, projecting a verified grant before configuring; the owned `Launch::Cargo` branch at lines 497–505 still configures before receipt-owned execution. `native-cargo-configured-receipt.patch` stages a separate owned-receipt configuration and final custody check. It is not present in the current receipt source. Source presence alone does not establish which executable generation this queued run will use.
+
+Once admitted, verify the actual command uses the intended inherited scope, identifies the correct live parent grant and projected memory without exposing environment secrets, then observe whether a 4,054 MiB predicted unit is grown through that parent or receives a terminal `parent-memory`. `🌱️growth/🦀️.rs:187–190` also refuses if its local growth port is unavailable, so association alone does not prove growth succeeds. Verify final exit and required Cargo receipt/tests, and treat missing custody, stale generation, configuration/cancellation failure, an unassociated growth port or a new refusal as failure rather than a pass. No workload was started here.

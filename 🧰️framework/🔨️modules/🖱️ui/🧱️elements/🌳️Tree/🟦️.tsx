@@ -466,58 +466,32 @@ export const Tree = (({
     [draggedSectionId, onSectionsReorder, resolvedSections],
   );
 
-  const treeDataRenderingValue = reactHostPort.useMemo<TreeDataRenderingContextValue>(
-    () => ({
-      sectionItemsById,
-      itemItemsById,
-      loadingById,
-      dragAndDropController,
-      loadSectionItems,
-      loadItemItems,
-      handleSelectItem,
-      handleDoubleClickItem,
-      handleDragStart,
-      handleDragEnd,
-      handleDropOnItem,
-      handleDropOnSection,
-      handleDragOver,
-      handleDragOverItem,
-      draggedIds,
-      dropPreview,
-      buildPalettePointerProps,
-      sortableSections,
-      draggedSectionId,
-      handleSectionDragStart,
-      handleSectionDragEnd,
-      handleSectionDragOver,
-      handleSectionDrop,
-    }),
-    [
-      buildPalettePointerProps,
-      dragAndDropController,
-      draggedIds,
-      draggedSectionId,
-      dropPreview,
-      handleDoubleClickItem,
-      handleDragEnd,
-      handleDragOver,
-      handleDragOverItem,
-      handleDragStart,
-      handleDropOnItem,
-      handleDropOnSection,
-      handleSectionDragEnd,
-      handleSectionDragOver,
-      handleSectionDragStart,
-      handleSectionDrop,
-      handleSelectItem,
-      itemItemsById,
-      loadItemItems,
-      loadSectionItems,
-      loadingById,
-      sectionItemsById,
-      sortableSections,
-    ],
-  );
+  const treeRootContext = reactHostPort.useMemo(() => ({ level: 0, isLastAtLevel: [], showLines, isTree: true, indentMultiplier, direction }), [showLines, indentMultiplier, direction]);
+  const treeDataRenderingLatest = reactHostPort.useRef<TreeDataRenderingContextValue | null>(null);
+  treeDataRenderingLatest.current = {
+    sectionItemsById, itemItemsById, loadingById, dragAndDropController, loadSectionItems, loadItemItems, handleSelectItem, handleDoubleClickItem, handleDragStart, handleDragEnd, handleDropOnItem, handleDropOnSection, handleDragOver, handleDragOverItem, draggedIds, dropPreview, buildPalettePointerProps, sortableSections, draggedSectionId, handleSectionDragStart, handleSectionDragEnd, handleSectionDragOver, handleSectionDrop,
+  };
+  const treeDataRenderingValue = reactHostPort.useMemo<TreeDataRenderingContextValue>(() => {
+    const latest = (): TreeDataRenderingContextValue => treeDataRenderingLatest.current!;
+    return {
+      sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId,
+      loadSectionItems: (...args) => latest().loadSectionItems(...args),
+      loadItemItems: (...args) => latest().loadItemItems(...args),
+      handleSelectItem: (...args) => latest().handleSelectItem(...args),
+      handleDoubleClickItem: (...args) => latest().handleDoubleClickItem(...args),
+      handleDragStart: (...args) => latest().handleDragStart(...args),
+      handleDragEnd: (...args) => latest().handleDragEnd(...args),
+      handleDropOnItem: (...args) => latest().handleDropOnItem(...args),
+      handleDropOnSection: (...args) => latest().handleDropOnSection(...args),
+      handleDragOver: (...args) => latest().handleDragOver(...args),
+      handleDragOverItem: (...args) => latest().handleDragOverItem(...args),
+      buildPalettePointerProps: (...args) => latest().buildPalettePointerProps(...args),
+      handleSectionDragStart: (...args) => latest().handleSectionDragStart(...args),
+      handleSectionDragEnd: (...args) => latest().handleSectionDragEnd(...args),
+      handleSectionDragOver: (...args) => latest().handleSectionDragOver(...args),
+      handleSectionDrop: (...args) => latest().handleSectionDrop(...args),
+    };
+  }, [sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId]);
 
   const { treeRootRef, handleTreePointerOver, handleTreePointerLeave, refreshTreeHoverPath } = useTreeHoverPathRootHandlers();
   useTreeSelectionPathSync(treeRootRef, resolvedSelectedIds);
@@ -540,7 +514,7 @@ export const Tree = (({
   return (
     <FlowProvider inline="ltr">
       <TreeStateProvider openStates={openStates} onOpenStateChange={onOpenStateChange}>
-        <TreeContext.Provider value={{ level: 0, isLastAtLevel: [], showLines, isTree: true, indentMultiplier, direction }}>
+        <TreeContext.Provider value={treeRootContext}>
           <TreeReorderDropPreview preview={dropPreview} />
           <div
             ref={treeRootRef}

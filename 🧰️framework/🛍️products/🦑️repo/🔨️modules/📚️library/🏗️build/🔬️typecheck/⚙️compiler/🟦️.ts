@@ -37,7 +37,7 @@ export async function nativeTypecheckCompileV1(request:Parameters<TypecheckCompi
  const invoke=async(original:ScriptInvocation)=>{
   const attempt=await withContainedScriptInvocationV1(original,scope=>withIssuedResourceControlV1(scope,"typecheck:compiler",request.timeoutMs+termination.definitions.Policy.const.graceMilliseconds+port.settleMilliseconds,async control=>{
    const captured=await profilePhaseV1("typecheck.native-compiler",()=>captureOwnedCommandResultV1(executable,[port.argument],root,{
-    control,...request.onSpawn?{onSpawn:request.onSpawn}:{},input:{version:1,text:input},env:{...(request.environment??process.env),[policy.cache.variable]:cache?resolve(cache):undefined},output:{maximumBytes:port.maximumOutputBytes+port.maximumHeaderBytes,maximumLines:port.maximumOutputLines},
+    control,input:{version:1,text:input},env:{...(request.environment??process.env),[policy.cache.variable]:cache?resolve(cache):undefined},output:{maximumBytes:port.maximumOutputBytes+port.maximumHeaderBytes,maximumLines:port.maximumOutputLines},
    }));
    if(captured.status===port.unavailable&&captured.signal===null&&!captured.stdout&&!captured.stderr)return undefined;
    if(captured.status!==0||captured.signal!==null||captured.stderr)throw refuseBuildV1("failed","typecheck.native-typescript-compiler-process-failed");

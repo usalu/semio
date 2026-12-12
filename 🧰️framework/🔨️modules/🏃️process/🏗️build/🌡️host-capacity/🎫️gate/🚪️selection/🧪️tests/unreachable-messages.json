@@ -1,0 +1,4 @@
+[
+ {"name":"policy limited","total":16384,"floor":3276,"unmanaged":4000,"possible":1022,"minimum":2048,"seconds":180},
+ {"name":"low physical room","total":16384,"floor":3276,"unmanaged":10200,"possible":2000,"minimum":3072,"seconds":180}
+]

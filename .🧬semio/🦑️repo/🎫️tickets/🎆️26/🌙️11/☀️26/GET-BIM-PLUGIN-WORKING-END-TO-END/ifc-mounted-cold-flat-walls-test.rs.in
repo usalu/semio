@@ -1,0 +1,100 @@
+
+#[semio_framework_async_macros::async_test]
+async fn flat_walls_export_from_issued_cold_ifc2x3_without_rendering() {
+    use semio_plugin::AppOperationContext;
+    use semio_plugin::retained_command::ArtifactCommandSnapshotRead;
+    use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::ModelExportWork;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Layer, LayerFunction, LocationLine, Phase, Point2, TopConstraint};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Wall, WallType};
+
+    let source = demo();
+    let mut snapshot = ModelSnapshot { project: source.project, sites: source.sites, buildings: source.buildings, storeys: source.storeys,
+        materials: source.materials, ..ModelSnapshot::default() };
+    let material = snapshot.materials.iter().next().map_or_else(String::new, |(id, _)| id.clone());
+    snapshot.wall_types.cold_insert("wt".into(), WallType {
+        name: "Layered wall".into(),
+        layers: vec![
+            Layer { material: material.clone(), thickness: 0.2, function: LayerFunction::Structure },
+            Layer { material, thickness: 0.1, function: LayerFunction::Insulation },
+        ],
+    });
+    let point = |x, y| Point2 { x, y };
+    for (id, (start, end), top) in [
+        ("w-east", (point(5.0, 0.0), point(5.0, 3.0)), TopConstraint::Unconnected { height: 2.4 }),
+        ("w-south", (point(0.0, 0.0), point(5.0, 0.0)), TopConstraint::StoreyTop { offset: 0.0 }),
+    ] {
+        snapshot.walls.cold_insert(id.into(), Wall {
+            name: id.into(), storey: "st-ground".into(), wall_type: "wt".into(), axis: Axis::Line { start, end },
+            location: LocationLine::Center, start_join: None, end_join: None, base_offset: 0.0, base_slab: None,
+            top, phase: Phase::New,
+        });
+    }
+    let snapshot = std::sync::Arc::new(snapshot);
+    let expected = encode("ifc2x3", snapshot.as_ref(), &fresh(snapshot.as_ref())).expect("whole IFC2x3 reference");
+    let owner = empty_instance();
+    assert!(owner.inference_is_empty(), "the mounted operation must start without a render");
+    let grant = RetainedCloneGrant { maximum_items: 1 << 12, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+
+    for (index, cancel_at) in [None, Some("bim-export-wall-shapes"), Some("bim-export-wall-volume")].into_iter().enumerate() {
+        let operation_id = 70 + index as u64;
+        let operation = AppOperationContext {
+            app_instance_id: 1, parent_document_id: "bim-model".into(), operation_id, generation: 1,
+            canonical_base_revision: [73; 32], retained: grant, authoring_seed: String::new(),
+        };
+        let issued = IssuedExportRead::new(&snapshot, &operation);
+        let command = BimCommand::ExportModel(ExportModel { format: "ifc2x3".into(), pressed: None });
+        let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
+            command: &command, snapshot: &snapshot, snapshot_owner: None,
+            snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation),
+            config: &NoConfig::default(), history: &semio_plugin::HistoryView::empty(), interaction: &protocol::InteractionState::default(),
+            hover: &Default::default(), context: None, operation: &operation,
+        };
+        let mut work = ModelExportWork::new("exportModel", owner.clone());
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation_id), Generation(1), CLOSE_STOCK, || Some(1), 1000, 1 << 24);
+        let mut reached_shapes = false;
+        let mut reached_volume = false;
+        let mut cancelled = false;
+        let mut effects = None;
+        for _ in 0..(1 << 16) {
+            let result = caller.turn(grant, |cx| work.step(&ArtifactCommandInputs { snapshot_read: issued.view(&operation, cx), ..input }, cx)).expect("funded flat-wall IFC turn");
+            match result {
+                ArtifactCommandWorkStep::Progress { stage, .. } => {
+                    reached_shapes |= stage == "bim-export-wall-shapes";
+                    reached_volume |= stage == "bim-export-wall-volume";
+                    if cancel_at == Some(stage) {
+                        caller.cancel().cancel().await;
+                        let stopped = caller.turn(grant, |cx| Ok(work.step(&ArtifactCommandInputs { snapshot_read: issued.view(&operation, cx), ..input }, cx))).expect("inspect flat-wall cancellation");
+                        assert!(stopped.is_err());
+                        cancelled = true;
+                        break;
+                    }
+                }
+                ArtifactCommandWorkStep::Pending { .. } => {}
+                ArtifactCommandWorkStep::Complete(output) => { effects = Some(output.effects); break; }
+                _ => panic!("unexpected flat-wall IFC publication"),
+            }
+        }
+        assert!(reached_shapes, "cold export advances source-funded wall shapes");
+        assert_eq!(cancelled, cancel_at.is_some(), "must reach the requested cancellation stage");
+        if cancelled {
+            assert!(effects.is_none());
+        } else {
+            assert!(reached_volume, "cold export advances source-funded wall quantities");
+            let effects = effects.expect("flat-wall IFC completed");
+            let [Effect::DownloadMediaExport { mime_type, data, .. }] = effects.as_slice() else { panic!("one IFC download") };
+            assert_eq!(mime_type, "application/x-step");
+            assert_eq!(data, &expected.data);
+            assert_eq!(data.matches("IFCWALL(").count() + data.matches("IFCWALLSTANDARDCASE(").count(), snapshot.walls.len());
+            assert!(data.contains("Qto_WallBaseQuantities"));
+        }
+        work.begin_close();
+        for _ in 0..(1 << 18) {
+            if work.terminal_is_empty() { break; }
+            caller.retirement_turn(CLOSE_GRANT, |cx| work.close_step(cx)).expect("funded flat-wall retirement");
+        }
+        assert!(work.terminal_is_empty(), "flat-wall export and issued read must retire");
+        issued.close(&mut caller);
+        caller.retire(CLOSE_STOCK);
+        assert!(owner.inference_is_empty(), "the mounted operation must leave the projection empty");
+    }
+}

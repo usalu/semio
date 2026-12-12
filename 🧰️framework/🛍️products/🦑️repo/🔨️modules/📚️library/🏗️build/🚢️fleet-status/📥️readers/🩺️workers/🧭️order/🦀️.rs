@@ -32,7 +32,7 @@ pub const ROW: Shape = Shape::Obj(&[
     ("origin", Shape::Leaf), ("platform", Shape::Leaf), ("liveness", Shape::Leaf), ("recorded", Shape::Leaf), ("stage", Shape::Leaf),
     ("stageIndex", Shape::Leaf), ("stageCount", Shape::Leaf), ("attempts", Shape::Leaf), ("recordAgeSeconds", Shape::Leaf), ("heartbeatAgeSeconds", Shape::Leaf),
     ("refusal", Shape::Obj(&[("code", Shape::Leaf), ("en", Shape::Leaf), ("de", Shape::Leaf)])),
-    ("fault", Shape::Leaf), ("recent", RECENT),
+    ("recent", RECENT),
 ]);
 
 pub const RECENT: Shape = Shape::Obj(&[("hours", Shape::Leaf), ("ok", Shape::Leaf), ("failed", Shape::Leaf), ("stalled", Shape::Leaf), ("timedOut", Shape::Leaf), ("seconds", Shape::Leaf)]);

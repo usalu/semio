@@ -3,6 +3,7 @@ import{mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{createReadyLeaseV1,createReadyPortsV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStageV1}from"../../../🟦️.ts";
+import{currentLauncherScriptV1}from"../../../🧪️tests/🧫️fixtures/🟦️.ts";
 
 /** 🔌️ Contract: the readiness loop offers the sealed plan once after a plan stage that read above the memory bound of a publication ended with success, after it recorded the stage as done and never changing that verdict; a small read, a failed stage and a loop without the port offer nothing; the production port runs the repo command as a dry run.
  * @see ../../🟦️.ts */
@@ -48,7 +49,7 @@ test("the production port runs the repo command of the stage as a dry run and an
  const home=mkdtempSync(join(tmpdir(),"ready-po-home-"));scratch.push(home);
  const bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
  const log=join(home,"args.txt");
- writeFileSync(join(bin,"repo"),`#!/bin/sh\necho "$@ $SEMIO_BUILD_GRAPH_POLICY" > "${log}"\nexit 3\n`,{mode:0o755});
+ writeFileSync(join(bin,"repo"),currentLauncherScriptV1(`#!/bin/sh\necho "$@ $SEMIO_BUILD_GRAPH_POLICY" > "${log}"\nexit 3\n`),{mode:0o755});
  const ports=await createReadyPortsV1({root:home,environment:{HOME:home,PATH:`${bin}:${process.env.PATH??""}`},origin:"g1-m07",group:"g1",home,say:()=>undefined});
  const exit=await ports.plan!.offer!({arguments:["run-many","--projects=a"],signal:new AbortController().signal});
  expect(exit).toBe(3);

@@ -127,6 +127,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn register_tool_job_factories(_registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         Ok(())
     }
+    /// 🎯️ Author-owned one reducer pass of the tools declared `ToolExecutionShape::BoundedOneShot`, whose runtime owner is `EditorApp<Self>`.
+    fn bounded_one_shot_reduce(_input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        Err(plugin_sdk_fault("editor declares no bounded one-shot reducer"))
+    }
     /// ⏯️ Author-owned run/revalidate job builder whose runtime owner is `EditorApp<Self>`.
     fn build_tool_run_job(_request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<ToolRunJob>, Fault> {
         Ok(None)

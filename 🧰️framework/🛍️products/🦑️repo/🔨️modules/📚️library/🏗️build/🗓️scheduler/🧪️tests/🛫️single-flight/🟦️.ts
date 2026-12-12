@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
-import {breakRetryV1,cargoFingerprintV1,cargoSelectionV1,commandFingerprintV1,planFingerprintV1,runScheduledInvocationV1,FollowerRerunsExhaustedV1,runThroughBreaksV1,machineWideFollowV1,scheduledKeyV1,scheduledSerialLaneV1} from "../../../🧭️invocation/🗓️schedule/🟦️.ts";
+import {breakRetryV1,cargoFingerprintV1,cargoSelectionV1,commandFingerprintV1,planFingerprintV1,runScheduledInvocationV1,FollowerRerunsExhaustedV1,runThroughBreaksV1,machineWideFollowV1,scheduledKeyV1} from "../../../🧭️invocation/🗓️schedule/🟦️.ts";
 import {staleImplementationV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {staleImplementationOfV1} from "../../../🧷️format-stamps/🟨️.mjs";
 import {SCHEDULER_POLICY_V1,schedulerTextV1,type SchedulerPolicyV1} from "../../🟦️.ts";
@@ -323,36 +323,5 @@ test("a machine-wide follower whose inputs changed after every run it waited for
   inputs="d2";const solo=await ask("--language=en");expect(solo.shared).toBe(false);
   const calm=ask("--language=en"),joiner=(async()=>{await new Promise(resolve=>setTimeout(resolve,40));return ask("--language=de");})();
   await calm;expect((await joiner).shared).toBe(true);expect(ran).toEqual(["d1","d2","d2"]);
- }finally{rmSync(directory,{recursive:true,force:true});}
-});
-
-test("the serial lane of a request equals the independent Python oracle and names its run identity: the same for every presentation, plan fingerprint and machine-wide spelling, another for any other command line",()=>{
- const expected=python() as unknown as {lanes:Record<string,string>},groupOf=new Map(fixture.laneGroups.flatMap((group,index)=>group.map(id=>[id,index] as const)));
- for(const row of fixture.requests)expect(scheduledSerialLaneV1(row.args),row.id).toBe(expected.lanes[row.id]!);
- for(const a of fixture.requests)for(const b of fixture.requests)expect(scheduledSerialLaneV1(a.args)===scheduledSerialLaneV1(b.args),a.id+" / "+b.id).toBe(groupOf.get(a.id)===groupOf.get(b.id));
-});
-
-test("simultaneous runs of one trivial target execute once per distinct input snapshot: an identical request joins the in-flight run, a request with changed inputs queues behind it and runs afterwards, never overlapping",async()=>{
- const directory=mkdtempSync(join(tmpdir(),"single-flight-serial-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
- try{
-  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,ran:string[]=[];let active=0,overlap=0;
-  const ask=(fingerprint:string,extra:string[]=[],signal?:AbortSignal)=>runScheduledInvocationV1({args:["run","core:build",...extra],fingerprint,workspace:"w",environment:{...environment},write:()=>undefined,work:async()=>{ran.push(fingerprint);overlap=Math.max(overlap,++active);await new Promise(resolve=>setTimeout(resolve,150));active--;},store,...signal?{signal}:{}});
-  const first=ask("1".repeat(64));await new Promise(resolve=>setTimeout(resolve,40));
-  const joiner=ask("1".repeat(64),["--language=de"]),edited=ask("2".repeat(64)),editedJoiner=ask("2".repeat(64),["--json"]);
-  const results=await Promise.all([first,joiner,edited,editedJoiner]);
-  expect(ran).toEqual(["1".repeat(64),"2".repeat(64)]);expect(overlap).toBe(1);
-  expect(results.map(row=>row.exit)).toEqual(["ok","ok","ok","ok"]);expect(results.map(row=>row.shared)).toEqual([false,true,false,true]);
- }finally{rmSync(directory,{recursive:true,force:true});}
-});
-
-test("cancelling a joiner leaves the shared run to its other participants; cancelling the last participant stops it",async()=>{
- const directory=mkdtempSync(join(tmpdir(),"single-flight-cancel-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
- try{
-  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv;let completed=0;
-  const ask=(signal?:AbortSignal)=>runScheduledInvocationV1({args:["run","core:build"],fingerprint:"3".repeat(64),workspace:"w",environment:{...environment},write:()=>undefined,work:async()=>{await new Promise(resolve=>setTimeout(resolve,300));completed++;},store,...signal?{signal}:{}});
-  const controller=new AbortController(),runner=ask();await new Promise(resolve=>setTimeout(resolve,40));
-  const joiner=ask(controller.signal);await new Promise(resolve=>setTimeout(resolve,40));controller.abort();
-  const [shared,left]=await Promise.all([runner,joiner]);
-  expect(shared.exit).toBe("ok");expect(left.exit).toBe("cancelled");expect(completed).toBe(1);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

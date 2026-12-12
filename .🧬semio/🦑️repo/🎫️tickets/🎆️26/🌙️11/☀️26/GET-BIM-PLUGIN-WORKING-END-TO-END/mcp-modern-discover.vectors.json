@@ -1,0 +1,111 @@
+[
+  {
+    "name": "modern",
+    "result": {
+      "resultType": "complete",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "fixture",
+      "supportedVersions": [
+        "2026-07-28"
+      ],
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "semio",
+          "version": "0.1.0"
+        }
+      },
+      "ttlMs": 0,
+      "cacheScope": "private"
+    },
+    "valid": true
+  },
+  {
+    "name": "old-initialize-shaped",
+    "result": {
+      "resultType": "complete",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "fixture",
+      "protocolVersion": "2026-07-28",
+      "serverInfo": {
+        "name": "semio",
+        "version": "0.1.0"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "missing-supported",
+    "result": {
+      "resultType": "complete",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "fixture",
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "semio",
+          "version": "0.1.0"
+        }
+      },
+      "ttlMs": 0,
+      "cacheScope": "private"
+    },
+    "valid": false
+  },
+  {
+    "name": "missing-ttl",
+    "result": {
+      "resultType": "complete",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "fixture",
+      "supportedVersions": [
+        "2026-07-28"
+      ],
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "semio",
+          "version": "0.1.0"
+        }
+      },
+      "cacheScope": "private"
+    },
+    "valid": false
+  },
+  {
+    "name": "missing-scope",
+    "result": {
+      "resultType": "complete",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "fixture",
+      "supportedVersions": [
+        "2026-07-28"
+      ],
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "semio",
+          "version": "0.1.0"
+        }
+      },
+      "ttlMs": 0
+    },
+    "valid": false
+  }
+]

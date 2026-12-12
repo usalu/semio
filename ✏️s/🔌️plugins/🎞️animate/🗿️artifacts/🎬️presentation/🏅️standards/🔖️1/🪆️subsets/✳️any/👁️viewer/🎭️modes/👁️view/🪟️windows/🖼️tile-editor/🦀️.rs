@@ -99,7 +99,7 @@ pub fn deck_to_canvas_layers(deck: &PresentationSnapshot) -> String {
 //#region 🔖️Render
 pub fn render(deck: &PresentationSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let (camera_x, camera_y, zoom) = crate::presentation_canvas_camera(deck);
-    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, overlay_layers_json: None, lanes: Vec::new() };
+    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() };
     semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Slide canvas", "Folienfläche"), None)
 }
 //#endregion 🔖️Render

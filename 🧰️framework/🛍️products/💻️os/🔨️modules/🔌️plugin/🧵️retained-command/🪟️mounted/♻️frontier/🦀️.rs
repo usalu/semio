@@ -55,7 +55,7 @@ fn drained_emission<A: ArtifactApp>(original: &ArtifactToolCompletionValue<A>) -
     let semio_plugin_decl_emission::Emit {
         artifact_mutations, artifact_mutation_pages, config_mutations, window_config_mutations,
         draft_mutations, transaction, transaction_phase: _, effects, extension_invocations, events,
-        ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, tasks,
+        ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, ephemeral_writes, tasks,
     } = emit;
     let semio_plugin_decl_app::app_emission::EphemeralEmit { presence, transient, window_transient } = ephemeral;
     fn empty<T>(items: &Vec<T>) -> bool { items.is_empty() && (size_of::<T>() == 0 || items.capacity() == 0) }
@@ -64,7 +64,7 @@ fn drained_emission<A: ArtifactApp>(original: &ArtifactToolCompletionValue<A>) -
         && empty(artifact_mutations) && empty(config_mutations) && empty(window_config_mutations)
         && empty(draft_mutations) && empty(effects) && empty(extension_invocations) && empty(events)
         && empty(child_emits) && empty(owned_child_emits) && child_preparations.capacity() == 0
-        && empty(interaction_writes) && empty(tasks) && empty(presence)
+        && empty(interaction_writes) && empty(ephemeral_writes) && empty(tasks) && empty(presence)
         && empty(transient) && empty(window_transient)
 }
 
@@ -269,7 +269,7 @@ pub fn test_original_mounted_child_frontier<A:ArtifactApp>(original:impl FnOnce(
  for _ in 0..100000 {
   caller.turn(policy.preparation,|cx|{
    let demand=mounted.result_page_presentation_demands()?;
-   let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_plugin_ownership::bounded_ownership::original_lifecycle_source_effect_step(cx,policy.preparation,demand,|_,effect|{let(page,progress)=mounted.take_result_page(effect)?;let complete=page.is_some();projected=page;Ok((if complete{PluginLifecycleStep::Complete(progress)}else{PluginLifecycleStep::Progress(progress)},complete))}));
+   let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,policy.preparation,demand,|_,effect|{let(page,progress)=mounted.take_result_page(effect)?;let complete=page.is_some();projected=page;Ok((if complete{PluginLifecycleStep::Complete(progress)}else{PluginLifecycleStep::Progress(progress)},complete))}));
    let progress=match step?{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=>progress,_=>Default::default()};
    assert!(progress.fits(policy.preparation));assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));Ok(())
   }).unwrap();

@@ -107,6 +107,7 @@ semio-os-mcp-routing = { path = "../../🧲️channel-routing/📦️packages/�
 semio-os-mcp-hub-remote = { path = "../../🌍️hub-remote/📦️packages/🦀️rust", features = ["testkit"] }
 
 semio-framework-value-testing-allocator = { path = "../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 
 [features]
 testkit = []

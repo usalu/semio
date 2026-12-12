@@ -1,13 +1,21 @@
 \newcommand{\LlmField}[1]{#1\enspace\leaders\hbox to .6em{\hss.\hss}\hfill\null}
-\newcommand{\LlmPromptPage}[3]{%
+\newsavebox{\LlmFieldsBox}
+\newcommand{\LlmPageRest}[1]{\vspace*{\dimexpr\ifdim\pagegoal=\maxdimen\textheight\else\pagegoal\fi-\pagetotal-33pt-#1\relax}}
+\newcommand{\LlmPromptPage}[2]{%
 \clearpage
 \section{#1}
-#2
+#2\par\penalty10000
 \begin{Window}[title={\LlmWordPrompt}]
+\sbox{\LlmFieldsBox}{\parbox[t]{\linewidth}{%
+\LlmField{\LlmWordPlatform}\par\medskip
+\LlmField{\LlmWordSubscription}\par\medskip
 \LlmField{\LlmWordModel}\par\medskip
-\LlmField{\LlmWordTarget}\par
-\vspace*{#3}
+\LlmField{\LlmWordEffort}\par\medskip
+\LlmField{\LlmWordTarget}}}%
+\noindent\usebox{\LlmFieldsBox}\par
+\LlmPageRest{(\ht\LlmFieldsBox+\dp\LlmFieldsBox)}
 \end{Window}
+\clearpage
 \begin{Window}[title={\LlmWordArgumentation}]
-\vspace*{\dimexpr\pagegoal-\pagetotal-1.6cm\relax}
+\LlmPageRest{0pt}
 \end{Window}}

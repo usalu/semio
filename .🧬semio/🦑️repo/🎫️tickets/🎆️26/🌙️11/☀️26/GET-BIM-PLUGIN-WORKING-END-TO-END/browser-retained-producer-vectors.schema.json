@@ -1,0 +1,31 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "mode",
+      "ok",
+      "completion"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "ok",
+          "transpile",
+          "publish",
+          "completion",
+          "foreign"
+        ]
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "completion": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

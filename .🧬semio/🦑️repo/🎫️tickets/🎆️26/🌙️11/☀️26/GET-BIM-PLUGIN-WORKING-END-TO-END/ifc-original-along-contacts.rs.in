@@ -1,0 +1,183 @@
+/// 🪢️ Interior contacts of one wall pair. Through hits follow candidate tip order, crossings follow curve order.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WallAlongContacts {
+    pub through: [Option<Point>; 2],
+    pub crossings: [Option<Point>; 2],
+}
+
+impl semio_framework_value::retirement::RetireOwned for WallAlongContacts {
+    type RetirementCursor = semio_framework_value::retirement::Leaf<Self>;
+    fn retirement_seed(self) -> Self::RetirementCursor { semio_framework_value::retirement::leaf(self) }
+    fn controlled_retirement_supported() -> bool { true }
+    fn retirement_element_copy_bytes() -> usize { std::mem::size_of::<Self>() }
+}
+
+/// 🧷️ Resolves reverse butts and axis crossings against the exact published two-touch neighbourhood.
+#[derive(Default)]
+pub struct OriginalWallAlongContacts {
+    values: semio_os_kernel::InferenceValues<WallAlongContacts>,
+    source: Option<BandSource>,
+    target: usize,
+    row: usize,
+    tip: usize,
+    scan: usize,
+    candidate: Option<Point>,
+    pair: WallAlongContacts,
+    pending: Option<WallAlongContacts>,
+}
+
+impl OriginalWallAlongContacts {
+    /// ⏱️ Examines one reverse-contact competitor or crossing pair in a funded turn.
+    pub fn step(
+        &mut self,
+        bands: &OriginalWallBands,
+        neighbourhood: &OriginalWallNeighbourhood,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() {
+            return Err(semio_os_kernel::InferenceError::Cancelled.into());
+        }
+        let source = bands.source.ok_or_else(|| ValueError::invariant("original along-wall contacts require admitted bands"))?;
+        let target = neighbourhood.target;
+        if neighbourhood.source != Some(source)
+            || read.lease_identity() != Some(source.lease)
+            || source.operation != cx.operation() || source.generation != cx.generation()
+            || source.parent != cx.original_source_parent()?.source_identity()?
+            || !read.commit_authority_matches(source.generation.0, source.revision)
+            || self.source.is_some_and(|owned| owned != source || target != self.target)
+        {
+            return Err(ValueError::invariant("original along-wall contact source changed").into());
+        }
+        let count = read.try_get().ok_or_else(|| ValueError::invariant("original along-wall read retired"))?.walls.len();
+        if bands.ordinal != count || neighbourhood.collecting || neighbourhood.row != count {
+            return Ok(false);
+        }
+        let band = |row| bands.values.get(row).and_then(|entry| entry.as_ref().map(|(band, _)| *band));
+        let own = band(target).ok_or_else(|| ValueError::invariant("original along-wall target band is missing"))?;
+        if neighbourhood.neighbours.get(target).is_none() {
+            return Err(ValueError::invariant("original along-wall neighbourhood row has retired").into());
+        }
+        if self.source.is_none() {
+            self.values.admit_source_step(cx)?;
+            if !self.values.terminal_is_empty() {
+                self.source = Some(source);
+                self.target = target;
+            }
+            return Ok(false);
+        }
+        if !self.values.admit_source_step(cx)? || !self.values.initialize_step(count, cx)? {
+            return Ok(false);
+        }
+        if self.row == count {
+            return Ok(true);
+        }
+        if self.pending.is_some() {
+            if self.values.publish_step(self.row, &mut self.pending, cx)? {
+                self.row += 1;
+                self.tip = 0;
+                self.pair = WallAlongContacts::default();
+            }
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() {
+            return Ok(false);
+        }
+        let direct = neighbourhood.direct.get(self.row).ok_or_else(|| ValueError::invariant("original along-wall direct row has retired"))?;
+        if *direct != WallContact::Direct {
+            self.pending = Some(self.pair);
+            return Ok(false);
+        }
+        let other = band(self.row).ok_or_else(|| ValueError::invariant("original along-wall candidate band has retired"))?;
+        if self.tip == joins::Tip::BOTH.len() {
+            for (slot, point) in self.pair.crossings.iter_mut().zip(joins::crossings(&own, &other)) {
+                *slot = Some(point);
+            }
+            self.pending = Some(self.pair);
+            return Ok(false);
+        }
+        let tip = joins::Tip::BOTH[self.tip];
+        let point = other.tip(tip);
+        if self.candidate.is_none() {
+            if !joins::free_end(&other, tip) && !joins::Tip::BOTH.into_iter().any(|end| joins::node_member(&own, end, point)) {
+                self.candidate = joins::butt_candidate(&own, point).map(|(hit, _)| hit);
+            }
+            if self.candidate.is_none() {
+                self.finish_tip(None);
+            }
+            return Ok(false);
+        }
+        if self.scan == count {
+            self.finish_tip(self.candidate);
+            return Ok(false);
+        }
+        let included = *neighbourhood.neighbours.get(self.scan).ok_or_else(|| ValueError::invariant("original along-wall competitor row has retired"))?;
+        if included && self.scan != target && self.scan != self.row {
+            let competing = band(self.scan).ok_or_else(|| ValueError::invariant("original along-wall competitor band has retired"))?;
+            let node = joins::Tip::BOTH.into_iter().any(|end| joins::node_member(&competing, end, point));
+            if node || (self.scan < target && joins::butt_candidate(&competing, point).is_some()) {
+                self.finish_tip(None);
+                return Ok(false);
+            }
+        }
+        self.scan += 1;
+        Ok(false)
+    }
+
+    fn finish_tip(&mut self, hit: Option<Point>) {
+        self.pair.through[self.tip] = hit;
+        self.tip += 1;
+        self.scan = 0;
+        self.candidate = None;
+    }
+
+    /// 📍️ Reads a fully gathered pair under the issuing lease.
+    pub fn get(
+        &self,
+        read: &semio_os_kernel::os_store::snapshot_read::SnapshotRead<ModelSnapshot>,
+        other: usize,
+    ) -> Option<WallAlongContacts> {
+        let source = self.source?;
+        if self.row != read.try_get()?.walls.len() || read.lease_identity() != Some(source.lease)
+            || !read.commit_authority_matches(source.generation.0, source.revision)
+        {
+            return None;
+        }
+        self.values.get(other).copied()
+    }
+
+    /// 📏️ Quotes the next pair, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.values.terminal_is_empty() { Ok(Default::default()) } else { self.values.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the owned rows and source loan on completion or cancellation.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if let Some(source) = self.source {
+            if source.operation != cx.operation() || source.generation != cx.generation()
+                || source.parent != cx.original_source_parent()?.source_identity()?
+            {
+                return Err(ValueError::invariant("original along-wall contact retirement caller changed").into());
+            }
+        }
+        if !self.values.terminal_is_empty() && !self.values.close_step(cx)? {
+            return Ok(false);
+        }
+        if self.source.is_some() {
+            if cx.retirement_should_yield() { return Ok(false); }
+            cx.consume_fuel(1);
+            self.source = None;
+            self.pending = None;
+            self.candidate = None;
+        }
+        Ok(true)
+    }
+
+    /// 🪹️ Reports whether the pair rows and source custody have closed.
+    pub fn terminal_is_empty(&self) -> bool {
+        self.source.is_none() && self.values.terminal_is_empty()
+    }
+}
+

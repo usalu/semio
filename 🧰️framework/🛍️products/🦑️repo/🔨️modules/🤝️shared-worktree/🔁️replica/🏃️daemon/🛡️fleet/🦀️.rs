@@ -22,7 +22,7 @@ fn held(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> { shared.lock().unwrap
 #[derive(Default)]
 struct Shared { latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
 
-struct Inputs { worktree: PathBuf, view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
+struct Inputs { view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
 
 /// 🔭️ What the store says about the fleet, read by a thread of its own: the files of every origin live on a share where one read takes a fifth of a second, which a turn of the loop must never wait for.
 #[derive(Default)]
@@ -75,14 +75,7 @@ impl Ports for Inputs {
     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
-    /// 🚪️ This code attests the publish level of its schema policy, so that a receiving replica does not hold its events as those of an old build.
-    fn publish_code(&self) -> Option<u64> { Some(semio_framework_replica_tiers::current_publish_code()) }
     fn busy(&self) -> bool { held(&self.shared).busy }
-    fn local_git(&self) -> Option<Value> {
-        let text = std::fs::read_to_string(self.worktree.join(".git").join("logs").join("HEAD")).ok()?;
-        let tail: Vec<&str> = text.lines().rev().take(9).collect::<Vec<_>>().into_iter().rev().collect();
-        Some(json!({"porcelain": null, "reflog": semio_framework_attest::attester::reflog_entries(&tail.join("\n"), 8)}))
-    }
 }
 
 struct Machine { shared: Arc<Mutex<Shared>>, store: PathBuf, worktree: PathBuf, origin: String }
@@ -132,7 +125,7 @@ impl Fleet {
         let shared = Arc::new(Mutex::new(Shared { store_ok: true, ..Shared::default() }));
         let (view, stop) = (Arc::new(Mutex::new(View::default())), Arc::new(AtomicBool::new(false)));
         watch_store(settings.store.clone(), view.clone(), stop.clone());
-        let inputs = Inputs { worktree: settings.worktree.clone(), view: view.clone(), native: Updater::open(entry, settings.worktree.clone(), settings.store.clone()), shared: shared.clone(), probe: NativeProbe::new(settings.worktree.clone(), Duration::from_secs(30)), exe: None, store: settings.store.clone(), origin: settings.origin.clone(), group: settings.group.clone(), running: String::new(), first: None };
+        let inputs = Inputs { view: view.clone(), native: Updater::open(entry, settings.worktree.clone(), settings.store.clone()), shared: shared.clone(), probe: NativeProbe::new(settings.worktree.clone(), Duration::from_secs(30)), exe: None, store: settings.store.clone(), origin: settings.origin.clone(), group: settings.group.clone(), running: String::new(), first: None };
         let mut attester = Attester::new(inputs, Options::new(settings.store.clone(), &settings.origin, &settings.group, platform()));
         attester.start();
         let machine = Machine { shared: shared.clone(), store: settings.store.clone(), worktree: settings.worktree.clone(), origin: settings.origin.clone() };
@@ -152,8 +145,6 @@ impl Fleet {
 
     /// 🚨️ Feeds the failure list; a failure that can make the manifest wrong loses the trust.
     pub fn failures(&mut self, list: &[(String, u64, u64)], now: u64) {
-        let gone: Vec<String> = self.noted.keys().filter(|kind| !list.iter().any(|row| &row.0 == *kind)).cloned().collect();
-        for kind in gone { self.noted.remove(&kind); self.trust.resolved(&kind); }
         for (kind, count, _) in list { if self.noted.insert(kind.clone(), *count) != Some(*count) { self.trust.failure(kind, now); } }
         held(&self.shared).failures = list.to_vec();
     }

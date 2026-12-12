@@ -1,0 +1,94 @@
+{
+  "title": "Learn Cargo Target Memory Reservations",
+  "emoji": "📈",
+  "status": "closed",
+  "description": "Learn exact Cargo target memory peaks, size capacity admissions from p90 plus margin, and verify status and live behavior. / Speicherspitzen exakter Cargo-Ziele lernen, damit Reservierungen aus p90 plus Puffer berechnen und Status sowie Live-Verhalten prüfen.",
+  "summary": "Implemented exact Cargo target reservations using a schema-defined p90 ledger, observed growth and bilingual status. Focused tests and typecheck passed. A live repeat reserved 275 MB after a cold 4096 MB run. The standalone Rust reader matched. The full native CLI build hit an MCP catalogue error and the wider suite hit an optional disk-recovery assertion. / Exakte Cargo-Zielreservierungen mit p90-Ledger, beobachtetem Wachstum und zweisprachigem Status umgesetzt. Gezielte Tests und Typprüfung bestanden. Der Live-Wiederholungslauf reservierte 275 MB nach 4096 MB im ersten Lauf. Der separate Rust-Leser lieferte dieselben Werte. Der vollständige native CLI-Build scheiterte am MCP-Katalog und der breitere Testlauf an der optionalen Plattenbereinigung.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 13:06:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Learn exact Cargo target memory peaks, size capacity admissions from p90 plus margin, and verify status and live behavior. / Speicherspitzen exakter Cargo-Ziele lernen, damit Reservierungen aus p90 plus Puffer berechnen und Status sowie Live-Verhalten prüfen.",
+      "llm": "codex"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-09 13:20:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Implemented exact Cargo target reservations using a schema-defined p90 ledger, observed growth and bilingual status. Focused tests and typecheck passed. A live repeat reserved 275 MB after a cold 4096 MB run. The standalone Rust reader matched. The full native CLI build hit an MCP catalogue error and the wider suite hit an optional disk-recovery assertion. / Exakte Cargo-Zielreservierungen mit p90-Ledger, beobachtetem Wachstum und zweisprachigem Status umgesetzt. Gezielte Tests und Typprüfung bestanden. Der Live-Wiederholungslauf reservierte 275 MB nach 4096 MB im ersten Lauf. Der separate Rust-Leser lieferte dieselben Werte. Der vollständige native CLI-Build scheiterte am MCP-Katalog und der breitere Testlauf an der optionalen Plattenbereinigung.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🧪️tests/🐍️oracle/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📈️memory-peaks/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/live.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/mcp.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/native-probe.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/probe/Cargo.toml"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/probe/Cargo.lock"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/LEARN-CARGO-TARGET-MEMORY-RESERVATIONS/probe/lib.rs"
+        }
+      ]
+    }
+  ]
+}

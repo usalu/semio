@@ -281,6 +281,7 @@ pub trait ErasedWindowTransientStoreOwner: Send {
     fn refresh(&mut self,authority:&mut WindowTransientAuthority,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_plugin_window_config_mutation::WindowAuthorityRefreshStep,Fault>;
     fn begin(&mut self, operation: semio_framework_job::OperationId, expected_generation: u64, document_generation: u64, mutation: WindowTransientMutation) -> Result<Box<dyn ErasedWindowTransientPublication>, RejectedWindowTransientEmission>;
     fn advance(&mut self, publication: &mut dyn ErasedWindowTransientPublication, grant: store::os_store::one_item::ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance, PluginLifecyclePrimary>;
+    fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault>;
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
     fn maintenance_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault>;
     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
@@ -391,6 +392,10 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
             .downcast_mut::<TypedWindowTransientPublication<O>>()
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.publication-type"), "window transient publication did not match its registered window owner"))?;
         self.partition(&publication.window_id).store.advance_publish_one(&mut publication.publication, grant,receiving).map_err(Into::into)
+    }
+
+    fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault> {
+        self.write_latest_typed(window_id, mutation)
     }
 
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
@@ -728,3 +733,7 @@ pub use original_capture::OriginalWindowTransientCapture;
 #[path="🧾️issuer/🦀️.rs"]
 mod mutation_issuer;
 pub use mutation_issuer::CapturedWindowMutationIssuer;
+
+#[path="✍️ephemeral-write/🦀️.rs"]
+mod ephemeral_write;
+pub use ephemeral_write::{EphemeralWrite, EPHEMERAL_WRITE_MAXIMUM};

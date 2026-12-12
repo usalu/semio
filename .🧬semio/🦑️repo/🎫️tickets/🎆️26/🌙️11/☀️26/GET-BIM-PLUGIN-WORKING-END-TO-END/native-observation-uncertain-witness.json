@@ -1,0 +1,37 @@
+{
+  "files": {
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json": {
+      "before": "5c9e716e76898fc90a1c7edccae5e8466ec74761d0427ad848c2136e6599337e",
+      "after": "e8d0b0a4a2c4c2cc11fe924ccd15fcc504172a4e658c3cee82eb5691a586c417"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs": {
+      "before": "7d1eaaf7d2bfe003371993c6f5b4be5dc16af8f6b086b17c974f1eccdb6bb587",
+      "after": "9cb07ae63207d5b57df658cecb43358d886837e146f1d2f86e69e70af74da140"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts": {
+      "before": "ca3917fd67e9348b873be55ee45a80bd7b7875b8303aef2e3e6e90a8811c3477",
+      "after": "c2de48e98b8b3489cacf707973a9bd73dbf684d265ed2d0595561c6e3662aa4b"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs": {
+      "before": "5727adeea06283cc79944f6394c95bc71673866294ea5ce74430999c357f6600",
+      "after": "447c15ecbcb983dd9df7a190c6e16439bdf18a20f42cd406fc19af31968e4685"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts": {
+      "before": "4b8a82b655b9ff4db6f365155164940176cf196b729f16e958b8aca50f9c0cf6",
+      "after": "2bad1c999c35dfec492055eb31e3ffbc3f16cc689a8c8737c6a2b97bb69a4d92"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts": {
+      "before": "ec7218769b5563e08a49deea2900a24b6e9a9f5c7ebe66861870f60cbb92a91f",
+      "after": "324e157725f1cf359686aa762bfe4861a5adac3192a7ab3a030a3eeadb3ce30b"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs": {
+      "before": "02f8300ccdbce4d26752f8c94669d042465aa45a4bab2d93db7c86a2b21d3e28",
+      "after": "ed43937bcbc0992b77b53286d7e8db5c866dedba0bfe65848d8fb28e34d5cf24"
+    },
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs": {
+      "before": "d4b0e48ebbf4d8dfbb995902d4c68e4dc513f4509c974aadfe4703210158cc53",
+      "after": "fbfb2359a49557648ce584cc839295e1fad5758bcbfbd6b92cee7846e43fddda"
+    }
+  },
+  "patchSha256": "3f6e72c2a5ba5857e68d9e7a34508e65c3785b60d32581635e2e78f7acf2e349"
+}

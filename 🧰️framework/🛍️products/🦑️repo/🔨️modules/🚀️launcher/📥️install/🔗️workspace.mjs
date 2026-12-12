@@ -1,5 +1,5 @@
-import { constants,lstatSync,openSync,fstatSync,closeSync,readFileSync,readSync,mkdirSync,realpathSync,symlinkSync } from "node:fs";
-import { basename,dirname,isAbsolute,join,relative } from "node:path";
+import { constants,lstatSync,openSync,fstatSync,closeSync,readFileSync,readSync,mkdirSync,readlinkSync,realpathSync,symlinkSync,unlinkSync } from "node:fs";
+import { basename,dirname,isAbsolute,join,relative,resolve } from "node:path";
 
 const declarations=new URL("../📦️workspaces/🧬️schema/🔣️.json",import.meta.url);
 const defs=JSON.parse(readFileSync(declarations,"utf8")).$defs, policy=defs.Protocol.const;
@@ -41,19 +41,23 @@ function verifyExisting(destination,source) {
     return true;
 }
 
-/** 🔗️ Prepares local source links before the managed bootstrap resolves its build dependencies. */
+/** 🔗️ Prepares local source links before the managed bootstrap resolves its build dependencies; a managed link into the dependency store whose image generation is gone or is not the current generation (a reset, an unmounted or a not yet provisioned dependency image) is removed so the native stage never depends on the image it precedes. */
 export function prepareBootstrapWorkspaceV1(root, check) {
     root=realpathSync(root);
     const endpoint=join(root,policy.directory);
     if (lstatSync(endpoint,{throwIfNoEntry:false})?.isSymbolicLink()) {
-        const target=realpathSync(endpoint), generation=dirname(target), metadata=document(join(root,policy.managed.budgetPolicy));
-        const bun=document(join(root,policy.managed.managerDirectory,"🍞️bun/🔣️.json"));
+        const metadata=document(join(root,policy.managed.budgetPolicy)), bun=document(join(root,policy.managed.managerDirectory,"🍞️bun/🔣️.json"));
         let directory=metadata.partitions.dependencies.directory;
         const state=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
         directory=state?join(state,directory.replace(/^\.cache\//,"")):join(root,directory);
-        const store=realpathSync(join(directory,"m",bun.generationDirectory));
-        if (!equal(dirname(generation),store) || basename(target)!==policy.directory || !/^[a-f0-9]{20}$/.test(basename(generation))) throw Error("Foreign managed workspace namespace");
-        return;
+        const store=join(directory,"m"), namespace=join(store,bun.generationDirectory), link=resolve(dirname(endpoint),readlinkSync(endpoint));
+        const inside=(base,path)=>{ const distance=relative(base,path); return distance!=="" && !distance.startsWith("..") && !isAbsolute(distance); };
+        if (inside(store,link) && (!lstatSync(link,{throwIfNoEntry:false}) || !inside(namespace,link))) unlinkSync(endpoint);
+        else {
+            const target=realpathSync(endpoint), generation=dirname(target), store=realpathSync(namespace);
+            if (!equal(dirname(generation),store) || basename(target)!==policy.directory || !/^[a-f0-9]{20}$/.test(basename(generation))) throw Error("Foreign managed workspace namespace");
+            return;
+        }
     }
     const workspaces=document(join(root,"package.json")).workspaces;
     if (!Array.isArray(workspaces) || workspaces.length>policy.maximumWorkspaces) throw Error("Bounded workspace roster required");

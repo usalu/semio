@@ -1,0 +1,7 @@
+# Native source verification continuity
+
+The normal native House run `20261210T064102334Z-82987-lylekh` remained alive at its initial scheduler request. Its output contained zero source capture records. Its prior source observer `20261210T064110633Z-85568-rz7i2p` had exited 3 without observing a capture. Both the managed verdict and missing observer PID were checked, and the original native owner and waiter were still live. The OS process birth of the owner was also captured in `20261210T085044393Z-43032-8u8hzh`.
+
+The replacement observer is `20261210T085137894Z-65719-jhe6n8`. It waits for the real source capture from the same managed run and checks the owner process's birth before startup and before verifying an active capture. It calls the existing streaming source receipt verifier with the same 32 pinned native files and requires the physical immutable cut to match the receipt. Unlike the prior observer, its lifecycle ends at the original run's capture or terminal state, so a long scheduler wait does not discard source observation. The separate one-shot check `20261210T085137807Z-65698-87dpx2` confirmed the live owner and pending capture before attachment.
+
+This observer uses no compiler grant. It did not restart, admit or modify the native run. Actual source custody is pending. The native host build and House Plan/World editor and viewer interactions still require runtime verdicts.

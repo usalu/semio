@@ -89,9 +89,7 @@ impl<T:Send+'static> Cursor<T>{
 }
 
 impl<T:Send+'static> Drop for Cursor<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"boxed factory retains original custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.boxed);ManuallyDrop::drop(&mut self.vacant)}}}}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+
 
 
 

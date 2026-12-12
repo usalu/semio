@@ -3,14 +3,14 @@ import Ajv from "ajv";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,utimesSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {acknowledgeConflictsV1,conflictHashesV1,listConflictsV1,pendingNoticeV1,publishConflictsV1,readLocalConflictsV1,readStoreConflictsV1,replayConflictVectorsV1,retrieveConflictV1} from "../🟦️.ts";
 import {runReplicaCommandV1} from "../../⌨️command/🟦️.ts";
 import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../../🟦️.ts";
 
-const python=testPythonV1(),oracle=join(import.meta.dirname,"🐍️.py"),fixturePath=join(import.meta.dirname,"🧫️fixtures","🔣️.json");
+const python=requireTestToolV1("python"),oracle=join(import.meta.dirname,"🐍️.py"),fixturePath=join(import.meta.dirname,"🧫️fixtures","🔣️.json");
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),scratch:string[]=[],temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`conflicts-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const ledger=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Ledger"}),fixtureValidator=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Fixture"});
@@ -35,7 +35,6 @@ test("the ledger rules match the fixture vectors and the independent Python orac
  expect(fixtureValidator(fixture)).toBe(true);
  const ours=replayConflictVectorsV1(fixture);
  expect(ours).toEqual(fixture.vectors.map(vector=>vector.kept));
- if(python===null)return;
  const result=Bun.spawnSync([python,"-I",oracle,"vectors",fixturePath],{stdout:"pipe",stderr:"pipe"});
  expect(result.stderr.toString()).toBe("");
  expect(JSON.parse(result.stdout.toString())).toEqual(ours);

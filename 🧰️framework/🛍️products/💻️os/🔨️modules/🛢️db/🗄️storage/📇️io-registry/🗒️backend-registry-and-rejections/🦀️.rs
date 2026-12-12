@@ -86,7 +86,7 @@ impl DbIoRejectedBackendSlot {
     }
 }
 
-struct DbIoRejectedBackendRegistry {
+pub struct DbIoRejectedBackendRegistry {
     pub slots: [DbIoRejectedBackendSlot; DB_IO_BACKEND_CONTROLS],
     pub next_generation: u64,
 }

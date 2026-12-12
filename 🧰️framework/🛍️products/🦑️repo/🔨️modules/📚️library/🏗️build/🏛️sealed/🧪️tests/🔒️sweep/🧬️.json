@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "locked",
+          "valid",
+          "afterFirst",
+          "afterRelease"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "busy",
+              "free",
+              "unknown",
+              "staged"
+            ]
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "afterFirst": {
+            "type": "boolean"
+          },
+          "afterRelease": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

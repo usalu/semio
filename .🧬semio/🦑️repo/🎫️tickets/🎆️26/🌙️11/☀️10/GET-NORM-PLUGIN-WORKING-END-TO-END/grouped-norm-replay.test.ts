@@ -3,11 +3,7 @@ import {EventEmitter} from "node:events";
 import {PassThrough} from "node:stream";
 import type {ChildProcess} from "node:child_process";
 import cases from "./grouped-norm-replay-cases.json";
-import {join} from "node:path";
-import {loadGroupedNormReplayV1} from "./grouped-norm-loader.ts";
-const loaded=await loadGroupedNormReplayV1(process.env.NORM_GROUPED_TEST_HELD?undefined:join(import.meta.dirname,"🗑️generated/no-held-gate"));
-const {groupedNormReplayV1,probeGroupedReplayV1}=loaded.core;
-test("selected replay matches requested test source",()=>expect(loaded.held).toBe(Boolean(process.env.NORM_GROUPED_TEST_HELD)));
+import {groupedNormReplayV1,probeGroupedReplayV1} from "./grouped-norm-replay.ts";
 
 test("readiness requests a successful HTML document",async()=>{
  let status=200,contentType="text/html; charset=utf-8",accept="";

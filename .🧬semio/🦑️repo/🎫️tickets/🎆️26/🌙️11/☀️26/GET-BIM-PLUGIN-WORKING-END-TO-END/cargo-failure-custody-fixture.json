@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "messages": [
+    {
+      "reason": "compiler-message",
+      "package_id": "early",
+      "message": {
+        "level": "error",
+        "message": "first error",
+        "rendered": "error[E1]: first error\n  --> early.rs:1"
+      }
+    },
+    {
+      "reason": "compiler-message",
+      "package_id": "warning",
+      "message": {
+        "level": "warning",
+        "message": "ignore"
+      }
+    },
+    {
+      "reason": "compiler-message",
+      "package_id": "late",
+      "message": {
+        "level": "error",
+        "message": "last error",
+        "rendered": "error[E2]: last error\n  --> late.rs:2"
+      }
+    }
+  ],
+  "stderr": [
+    "   Compiling library",
+    "error: linking with cc failed",
+    "  = note: undefined symbol: model_export",
+    "warning: unrelated"
+  ]
+}

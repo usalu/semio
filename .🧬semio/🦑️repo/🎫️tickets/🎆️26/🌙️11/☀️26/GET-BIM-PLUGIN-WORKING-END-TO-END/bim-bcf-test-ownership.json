@@ -1,0 +1,109 @@
+[
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+    "entry": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/🦀️.rs",
+    "arguments": [
+      "repo",
+      "cargo",
+      "--store=shared",
+      "--configuration=prototype",
+      "--parallelism=1",
+      "--",
+      "test",
+      "--manifest-path",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+      "-p",
+      "semio-s-artifact-bim-model-io",
+      "--lib",
+      "bcf_control_tests"
+    ]
+  },
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💬️bcf/🧪️tests/🔬️unit/🦀️.rs",
+    "entry": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust/🦀️.rs",
+    "arguments": [
+      "repo",
+      "cargo",
+      "--store=shared",
+      "--configuration=prototype",
+      "--parallelism=1",
+      "--",
+      "test",
+      "--manifest-path",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust/Cargo.toml",
+      "-p",
+      "semio-s-artifact-bim-model-storey-levels",
+      "--lib",
+      "io::bcf::tests"
+    ]
+  },
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs",
+    "entry": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs",
+    "arguments": [
+      "repo",
+      "cargo",
+      "--store=shared",
+      "--configuration=prototype",
+      "--parallelism=1",
+      "--",
+      "test",
+      "--manifest-path",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml",
+      "-p",
+      "semio-s-artifact-bim-model-families-tests",
+      "--lib",
+      "commands::export_model::tests"
+    ]
+  },
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs",
+    "entry": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/🦀️.rs",
+    "arguments": [
+      "repo",
+      "cargo",
+      "--store=shared",
+      "--configuration=prototype",
+      "--parallelism=1",
+      "--",
+      "test",
+      "--manifest-path",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml",
+      "-p",
+      "semio-s-artifact-bim-model-v1",
+      "--lib",
+      "completeness_tests"
+    ]
+  },
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧪️tests/🔭️schema4/🦀️.rs",
+    "entry": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/🧪️ifc4.rs",
+    "arguments": [
+      "repo",
+      "cargo",
+      "--store=shared",
+      "--configuration=prototype",
+      "--parallelism=1",
+      "--",
+      "test",
+      "--manifest-path",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+      "-p",
+      "semio-s-artifact-bim-model-viewer",
+      "--test",
+      "ifc4",
+      "--features",
+      "testkit"
+    ]
+  },
+  {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/💬️export-bim-1-bcf/🦀️.rs",
+    "arguments": [
+      "repo",
+      "test-file",
+      "--json",
+      "--",
+      "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/💬️export-bim-1-bcf/🦀️.rs"
+    ]
+  }
+]

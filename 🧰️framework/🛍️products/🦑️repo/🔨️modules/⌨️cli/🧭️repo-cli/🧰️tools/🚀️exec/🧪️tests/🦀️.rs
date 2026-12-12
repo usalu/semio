@@ -2,10 +2,6 @@
 use super::*;
 use std::io::Write;
 
-fn run_directory(root: &Path) -> PathBuf {
-    std::fs::read_dir(root.join(".cache/f/runs")).unwrap().map(|entry| entry.unwrap().path()).find(|path| path.is_dir()).unwrap()
-}
-
 #[test]
 fn recognizes_light_and_preserves_every_tool_operand() {
     let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--language=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
@@ -128,7 +124,7 @@ fn settles_run_with_both_child_streams() {
     command.args(["tools::exec::tests::owned_child_fixture", "--nocapture"]).env("SEMIO_NATIVE_TOOLS_CHILD", "1");
     record.command_environment(&mut command);
     assert_eq!(process::run(command, Some(record)), 19);
-    let directory = run_directory(&root);
+    let directory = std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
     let record = document(&std::fs::read_to_string(directory.join("run.json")).unwrap());
     assert_eq!(record["exitCode"], 19);
     assert_eq!(record["state"], "failed", "a run that ended with a non-zero exit code is failed; only exit code 0 is finished");
@@ -161,7 +157,7 @@ fn admitted_tool_finalizes_refusal_and_relays_both_child_streams() {
                 status=>panic!("unexpected prepared child settlement: {status:?}"),
             }
         });
-        let directory=run_directory(&root);
+        let directory=std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
         let settled=document(&std::fs::read_to_string(directory.join("run.json")).unwrap());
         let output=std::fs::read_to_string(directory.join("output.log")).unwrap();
         assert_eq!(code,if started{19}else{75});
@@ -220,7 +216,7 @@ fn admitted_tool_returns_while_detached_child_retains_output() {
     }
     let case=document(include_str!("🔣️.json"))["pipeDrain"].take();
     let budget=std::time::Duration::from_millis(case["maximumExitMilliseconds"].as_u64().unwrap());
-    let directory=run_directory(&root);
+    let directory=std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
     let output=std::fs::read_to_string(directory.join("output.log")).unwrap();
     assert_eq!(code,0);
     assert!(held&&finish.is_file()&&elapsed<budget,"portable pipe drain exceeded {elapsed:?}");

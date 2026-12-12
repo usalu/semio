@@ -1,0 +1,113 @@
+--- a/bim-acceptance-runner.mjs
++++ b/bim-acceptance-runner.mjs
+@@ -64,7 +64,7 @@
+     const formats = isolated === "all" ? houseExportPhasesV1.map(row => row.format) : isolated.split(",");
+     assert.equal(new Set(formats).size, formats.length, "Duplicate isolated House format");
+     const phases = formats.map(format => {
+-      const phase = houseExportPhasesV1.find(row => row.format === format);
++      const phase = isolated === "ifc2x3" ? { name: "house-ifc2x3", example: "house", format, file: "Family-House.ifc", oracle: "house-ifc2x3" } : houseExportPhasesV1.find(row => row.format === format);
+       assert.ok(phase, `Unknown isolated House format ${format}`);
+       return phase;
+     });
+@@ -298,7 +298,7 @@
+       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
+       const download = join(folder, scenario.file);
+       await rename(original, download);
+-      if (!scenario.format || scenario.format === "ifc") await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, "bim-ifc-oracle.py"), download, scenario.oracle), env, join(folder, scenario.name + "-ifc.log"));
++      if (!scenario.format || scenario.format === "ifc" || scenario.format === "ifc2x3") await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, "bim-ifc-oracle.py"), download, scenario.oracle), env, join(folder, scenario.name + "-ifc.log"));
+       else if (scenario.format === "glb") await run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "bim-world-format-oracle.ts"), download], env, join(folder, scenario.name + "-oracle.log"));
+       else await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-single-format-oracle.py"), scenario.format, download], env, join(folder, scenario.name + "-oracle.log"));
+     }
+--- a/bim-smoke-mode.mjs
++++ b/bim-smoke-mode.mjs
+@@ -10,7 +10,7 @@
+ 
+ export function houseFormatMode(environment, example) {
+   const format = environment.BIM_SMOKE_HOUSE_FORMAT || undefined;
+-  assert.ok(!format || (example === "house" && ["ifc", "glb", "gbxml", "svg", "bcf", "pdf"].includes(format)), "Invalid isolated House export");
++  assert.ok(!format || (example === "house" && ["ifc", "ifc2x3", "glb", "gbxml", "svg", "bcf", "pdf"].includes(format)), "Invalid isolated House export");
+   return format;
+ }
+ 
+--- a/bim-browser-smoke.ts
++++ b/bim-browser-smoke.ts
+@@ -405,8 +405,8 @@
+     assert.equal(await (await projectNameControl()).inputValue(), expectedExport.name, "The imported document must contain the archived edit");
+     console.log("BIM editor imported the edited archive into a fresh example session");
+   }
+-  if (!houseFormat || ["ifc", "glb", "gbxml", "svg"].includes(houseFormat)) {
+-  const ifc4 = page.getByRole("checkbox", { name: "IFC4 (STEP)", exact: true }).first();
++  if (!houseFormat || ["ifc", "ifc2x3", "glb", "gbxml", "svg"].includes(houseFormat)) {
++  const ifc4 = page.getByRole("checkbox", { name: houseFormat === "ifc2x3" ? "IFC 2x3 (STEP)" : "IFC4 (STEP)", exact: true }).first();
+   if (!(await ifc4.isVisible())) {
+     const exports = page.getByRole("button", { name: "Export", exact: true }).first();
+     if (!(await exports.isVisible())) {
+@@ -417,7 +417,7 @@
+     await exports.click({ timeout: 20000 });
+   }
+   await ifc4.waitFor({ timeout: 30000 });
+-  if (!houseFormat || houseFormat === "ifc") {
++  if (!houseFormat || houseFormat === "ifc" || houseFormat === "ifc2x3") {
+   const [download] = await Promise.all([
+     page.waitForEvent("download", { timeout: 150000 }),
+     ifc4.click({ timeout: 20000 }),
+@@ -427,10 +427,10 @@
+   await download.saveAs(path);
+   const step = await readFile(path, "utf8");
+   assert.match(step, /^ISO-10303-21;/u);
+-  assert.match(step, /FILE_SCHEMA\s*\(\(\s*'IFC4'\s*\)\)/u);
++  assert.match(step, houseFormat === "ifc2x3" ? /FILE_SCHEMA\s*\(\(\s*'IFC2X3'\s*\)\)/u : /FILE_SCHEMA\s*\(\(\s*'IFC4'\s*\)\)/u);
+   assert.equal([...step.matchAll(/=\s*IFCWALL(?:STANDARDCASE)?\s*\(/gu)].length, expectedExport.walls);
+   assert.equal([...step.matchAll(/=\s*IFCSLAB\s*\(/gu)].length, expectedExport.slabs);
+-  assert.equal([...step.matchAll(/=\s*IFCSLAB\([^;]+\.FLOOR\.\s*\);/gu)].length, expectedExport.floors);
++  if (houseFormat !== "ifc2x3") assert.equal([...step.matchAll(/=\s*IFCSLAB\([^;]+\.FLOOR\.\s*\);/gu)].length, expectedExport.floors);
+   console.log(`BIM editor downloaded ${expectedExport.file}`);
+   }
+   if (process.env.BIM_SMOKE_WORLD_FORMATS === "1" || ["glb", "gbxml", "svg"].includes(houseFormat ?? "")) {
+--- a/bim-ifc-oracle.py
++++ b/bim-ifc-oracle.py
+@@ -6,15 +6,17 @@
+ 
+ path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "🗑️generated" / "Family-House.ifc"
+ examples = json.loads((Path(__file__).parent / "bim-browser-expectations.json").read_text(encoding="utf-8"))
+-expected = examples[sys.argv[2]] if len(sys.argv) > 2 else next(example for example in examples.values() if example["file"] == path.name)
++scenario = sys.argv[2] if len(sys.argv) > 2 else None
++expected = examples["house" if scenario == "house-ifc2x3" else scenario] if scenario else next(example for example in examples.values() if example["file"] == path.name)
+ model = ifcopenshell.open(str(path))
+-assert model.schema == "IFC4", model.schema
++assert model.schema == ("IFC2X3" if scenario == "house-ifc2x3" else "IFC4"), model.schema
+ projects = [project.Name for project in model.by_type("IfcProject")]
+ assert projects == [expected["name"]], projects
+ walls = model.by_type("IfcWall")
+ slabs = model.by_type("IfcSlab")
+ assert len(walls) == expected["walls"], len(walls)
+ assert len(slabs) == expected["slabs"], len(slabs)
+-floors = sum(slab.PredefinedType == "FLOOR" for slab in slabs)
+-assert floors == expected["floors"], floors
++floors = sum(slab.PredefinedType == "FLOOR" for slab in slabs) if model.schema == "IFC4" else None
++if floors is not None:
++    assert floors == expected["floors"], floors
+ print(f"IfcOpenShell parsed {path}: {projects[0]}, {len(walls)} walls, {len(slabs)} slabs, {floors} floors")
+--- a/bim-acceptance-runner.test.mjs
++++ b/bim-acceptance-runner.test.mjs
+@@ -134,6 +134,9 @@
+   assert.deepEqual(options.scenarios, houseExportPhasesV1);
+   assert.deepEqual(options.scenarios.map(s => s.format), ["ifc", "glb", "gbxml", "svg", "bcf", "pdf"]);
+   assert.equal(new Set(options.scenarios.map(s => s.file)).size, 6);
++  const addOn = argumentsV1([...args, "--scenario", "house", "--house-isolated", "ifc2x3"]);
++  assert.deepEqual(addOn.scenarios.map(row => [row.format, row.oracle]), [["ifc2x3", "house-ifc2x3"]]);
++  assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), addOn.scenarios[0]).BIM_SMOKE_HOUSE_FORMAT, "ifc2x3");
+   for (const phase of options.scenarios) {
+     const env = scenarioEnvironmentV1({}, "a".repeat(64), phase);
+     assert.equal(env.BIM_SMOKE_HOUSE_FORMAT, phase.format);
+--- a/bim-smoke-mode.test.mjs
++++ b/bim-smoke-mode.test.mjs
+@@ -17,7 +17,7 @@
+ 
+ test("isolated House accepts only the six named outputs", () => {
+   assert.equal(houseFormatMode({}, "office"), undefined);
+-  for (const format of ["ifc", "glb", "gbxml", "svg", "bcf", "pdf"]) {
++  for (const format of ["ifc", "ifc2x3", "glb", "gbxml", "svg", "bcf", "pdf"]) {
+     assert.equal(houseFormatMode({ BIM_SMOKE_HOUSE_FORMAT: format }, "house"), format);
+     assert.throws(() => houseFormatMode({ BIM_SMOKE_HOUSE_FORMAT: format }, "office"));
+   }

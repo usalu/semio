@@ -14,7 +14,7 @@ import {gitStateV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexRealmV1,rebaseRe
 import * as gitControl from "../../🌿️git/🟦️.ts";
 import {fleetReportV1,readViewLinesV1} from "../../🩺️attest/🟦️.ts";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
-import {closeReplicaV1,followOnceV1,holdInboundForPublishV1,joinV1,repairRequestedV1,repairV1,requestRepairV1,openReplicaV1,publishOnceV1,runV1,seedV1,statusV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {closeReplicaV1,followOnceV1,joinV1,repairRequestedV1,repairV1,requestRepairV1,openReplicaV1,publishOnceV1,runV1,seedV1,statusV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 
 type Machine={name:string;options:ReplicaOptionsV1;events:ReplicaEventV1[];replica?:ReplicaV1};
 const scratch:string[]=[],fast={pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,space:async()=>({free:2**40,total:2**41})};
@@ -739,7 +739,6 @@ test.skipIf(!gitAvailable)("a polling worker applies the current stage before Gi
   await Promise.race([entered.promise,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("the worker did not reach Git health")),5000);})]);
   const oracle=database.query("select ?1 as tree, ?1 <> ?2 as advances").get(want,before) as {tree:string;advances:number};
   expect(oracle.advances).toBe(1);
-  for(const stop=Date.now()+10_000;Date.now()<stop&&(await gitStateV1(worker.options.worktree)).indexTree!==oracle.tree;)await Bun.sleep(50);
   expect((await gitStateV1(worker.options.worktree)).indexTree).toBe(oracle.tree);
   expect(worker.events.some(event=>event.event==="applied"&&event.stage==="git")).toBe(true);
  }finally{
@@ -781,7 +780,6 @@ posixTest("ready stage registers settle before unrelated worktree payload",async
 test.skipIf(!gitAvailable)("a follower holds its stage through a bounded author slice and adopts exactly the pinned author cut",async()=>{
  const {store,machines}=await fleet(["g1-server","g1-m01"]),[server,worker]=machines as [Machine,Machine];
  try{
-  holdInboundForPublishV1(worker.replica!,()=>true,60_000);
   const baseline=tree(worker),head=(await readHeadV1(store,server.name))!;
   const a=cli(server,["rev-parse",":a.txt"]).trim(),b=cli(server,["rev-parse",":b.txt"]).trim();
   cli(server,["update-index","--cacheinfo",`100644,${b},a.txt`]);

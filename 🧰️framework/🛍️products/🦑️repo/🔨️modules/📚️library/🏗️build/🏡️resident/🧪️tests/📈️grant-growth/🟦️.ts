@@ -10,7 +10,7 @@ import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/�
 import selectionGrants from "./🧫️selection-grants.json";
 
 delete process.env.SEMIO_HOST_CAPACITY;
-const elasticity=HOST_POLICY_V1.sliceHostElasticity as {hostShareBasisPoints:number;maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number;measuredBookingBasisPoints:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},growth=HOST_POLICY_V1.sliceGrantGrowth as {standingBasisPoints:number;minimumMegabytes:number;headroomBasisPoints:number;triggerBasisPoints:number;maximum:number;cutsBeforeReadmit:number},MiB=1048576;
+const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number;measuredBookingBasisPoints:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},growth=HOST_POLICY_V1.sliceGrantGrowth as {standingBasisPoints:number;minimumMegabytes:number;headroomBasisPoints:number;triggerBasisPoints:number;maximum:number;cutsBeforeReadmit:number},MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
 type Ask={signal?:AbortSignal;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number;parentGrant?:string};
@@ -110,7 +110,7 @@ test("a scope with a measured peak asks for that peak times 1.15 and accepts a l
  expect(reads.every(scope=>scope?.replace("\u0000warm","")==="/tmp/scope-a"),"the peak is read for the scope of the load").toBe(true);
  first.emit("message",{type:"done",graph:{}});await run;await pool.close();
  const fresh=harness({hostMegabytes:65536,footprint:()=>1000}),second=fresh.pool.run({root:"/tmp/never-measured"},{}),again=await fresh.next(1);
- expect(fresh.asks[0]!.megabytes,"a never measured scope of unknown size books the share of the measured available memory beyond the reserve, never below the guess").toBe(Math.max(2048,Math.floor((8000-guard.reserveMegabytes)*elasticity.hostShareBasisPoints/10000)));
+ expect(fresh.asks[0]!.megabytes).toBe(elasticity.maximumMegabytes);
  expect(fresh.asks[0]!.minimumMegabytes!,"the start may be reduced and then grows").toBeLessThan(fresh.asks[0]!.megabytes);
  again.emit("message",{type:"done",graph:{}});await second;await fresh.pool.close();
 });
@@ -310,20 +310,4 @@ test("the pool finishing a worker the warden holds stopped sends no continue, an
  expect(holds.reconcile()).toBe("resumed");expect(holds.reconcile()).toBe("none");
  expect(sent).toEqual(["stop","resume"]);
  expect(holds.lift("never-held")).toBe("none");
-});
-
-test("a worker ended for growing past its grant teaches the measured footprint, so the next read books it up front instead of growing from the small first booking in stopped steps",async()=>{
- const writes:[number,string|undefined][]=[],{pool,next}=harness({hostMegabytes:65536,grant:2048,footprint:index=>index<2?3500:1000,growth:{...growth,waitMilliseconds:150,cooldownMilliseconds:60000,patientDenials:0},learned:{read:()=>0,write:(megabytes,scope)=>{writes.push([megabytes,scope]);}},extra:(ask,index)=>index===2?new Promise((_resolve,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal?.reason),{once:true});}):Promise.resolve()}),run=pool.run({root:"/tmp/teach"},{}),first=await next(1);
- const second=await next(2);
- expect(first.calls).toContain("terminate");
- expect(writes.some(([megabytes])=>megabytes>=3500),JSON.stringify(writes)).toBe(true);
- second.emit("message",{type:"done",graph:{ok:1}});await run;await pool.close();
-});
-
-test("a never measured scope of known size books at least the share of the measured available memory, not the stale per-project formula: 356 projects were booked 1936 MB and grew in seven stopped steps to 7142 MB",async()=>{
- const{pool,asks,next}=harness({hostMegabytes:65536,footprint:()=>1000}),run=pool.run({root:"/tmp/known-size",closureProjects:356},{}),first=await next(1);
- const formula=512+356*4,share=Math.floor((8000-guard.reserveMegabytes)*elasticity.hostShareBasisPoints/10000);
- expect(asks[0]!.megabytes).toBe(Math.max(formula,share,2048));
- expect(asks[0]!.megabytes).toBeGreaterThan(formula);
- first.emit("message",{type:"done",graph:{}});await run;await pool.close();
 });

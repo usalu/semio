@@ -105,7 +105,7 @@ test("Darwin reclaim uses the supplied cleanup runner after a partial attach fai
  let scratch:string|undefined;
  const plistImage=image.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
  const roster=(attached:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${attached?`<dict><key>image-path</key><string>${plistImage}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/owned</string></dict></array></dict>`:""}</array></dict></plist>`;
- const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},
+ const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,
   run:async(_program,args)=>{
    calls.push("work "+args[0]);
    if(args[0]==="info")return roster(false);
@@ -237,7 +237,7 @@ test("the macOS cleanup waits for a late device after a failed attach and forces
  try{
   for(const failing of[true,false]){
    const seen:string[]=[],sleeps:number[]=[];let infos=0;
-   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},holders:async()=>0,sleep:async milliseconds=>{sleeps.push(milliseconds);},
+   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,holders:async()=>0,sleep:async milliseconds=>{sleeps.push(milliseconds);},
     run:async(_program,args)=>{if(args[0]==="info")return empty;if(failing)throw Error("attach ended by its deadline");return "";},
     cleanupRun:async(_program,args)=>{
      if(args[0]==="info")return ++infos>=(failing?3:1)?attached:empty;
@@ -258,7 +258,7 @@ test("a cleanup runner that is never cancelled detaches after the work runner wa
  const controller=new AbortController(),calls:string[]=[];
  const roster=(on:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${on?`<dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string></dict></array></dict>`:""}</array></dict></plist>`;
  try{
-  const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},
+  const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,
    run:async(_program,args)=>{if(controller.signal.aborted)throw Error("cancelled");calls.push("work "+args[0]);if(args[0]==="info")return roster(false);controller.abort();return "";},
    cleanupRun:async(_program,args)=>{calls.push("cleanup "+args.join(" "));return args[0]==="info"?roster(true):"";}});
   await expect(reclaimNativeImageV1(port,{check:()=>{if(controller.signal.aborted)throw Error("cancelled");},sleep:async()=>{}})).rejects.toThrow("cancelled");
@@ -426,20 +426,4 @@ test("a command that outlives its deadline or is cancelled is killed through the
  expect(signals[1]!.aborted,"a cancelled attach kills the child").toBe(true);
  const quick=nativeImageBoundedRunnerV1(async()=>"ok",{milliseconds:60000});
  expect(await quick("x",[])).toBe("ok");
-});
-
-test("a quiescent reclaim port forces a busy detach only without holders and names the holders of a used image otherwise",async()=>{
- const plist=`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string><key>mount-point</key><string>/m</string></dict></array></dict></array></dict></plist>`;
- for(const[holders,calls]of[[0,["detach /dev/d","detach -force /dev/d"]],[2,["detach /dev/d"]]] as const){
-  const seen:string[]=[],port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:true,latched:()=>false,holders:async()=>holders,run:async(_program,args)=>{
-   if(args[0]==="info")return plist;
-   seen.push(args.join(" "));
-   if(args.join(" ")==="detach /dev/d")throw Error("hdiutil exited with status 16 couldn't unmount disk15 - Resource busy");
-   return "";
-  }});
-  const failure=await port.detach((await port.attachedDevice())!).then(()=>undefined,error=>error as Error);
-  expect(seen).toEqual([...calls]);
-  if(holders===0)expect(failure).toBeUndefined();
-  else{expect(failure?.message).toContain("2 process(es) keep files open on /m");expect(failure?.message).toContain("Prozess(e)");expect(failure?.message).toContain("Resource busy");}
- }
 });

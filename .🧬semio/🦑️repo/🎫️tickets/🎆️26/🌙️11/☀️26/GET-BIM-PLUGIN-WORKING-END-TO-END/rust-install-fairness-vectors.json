@@ -1,0 +1,45 @@
+{
+  "agingMs": 300000,
+  "cases": [
+    {
+      "name": "aged and locally admissible foreground",
+      "foregroundAgeMs": 600000,
+      "installAgeMs": 1000,
+      "priority": "batch",
+      "eligible": true,
+      "expected": "foreground"
+    },
+    {
+      "name": "young foreground",
+      "foregroundAgeMs": 1000,
+      "installAgeMs": 500,
+      "priority": "batch",
+      "eligible": true,
+      "expected": "install"
+    },
+    {
+      "name": "aged but cannot fit",
+      "foregroundAgeMs": 600000,
+      "installAgeMs": 1000,
+      "priority": "batch",
+      "eligible": false,
+      "expected": "install"
+    },
+    {
+      "name": "off-host lent work",
+      "foregroundAgeMs": 600000,
+      "installAgeMs": 1000,
+      "priority": "lent",
+      "eligible": true,
+      "expected": "install"
+    },
+    {
+      "name": "installer older than foreground",
+      "foregroundAgeMs": 300000,
+      "installAgeMs": 600000,
+      "priority": "batch",
+      "eligible": true,
+      "expected": "install"
+    }
+  ]
+}

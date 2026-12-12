@@ -10,9 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
-import { expect } from "vitest";
-import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { claimed, collector, judge } from "../🧰️support/✅️judge/🟦️.ts";
+import { afterAll, describe, expect, it } from "vitest";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import { BATCH_SCHEMA, type BatchManifest, MAX_PATH_CHARS, exportModels, keyOf, parseBatchArguments, plannedNames } from "../../🔨️modules/📤️export/📦️batch/🟦️.ts";
 import { producerDigest } from "../../🔨️modules/📤️export/📦️batch/🔏️producer/🟦️.ts";
@@ -30,19 +28,7 @@ const temporary = (): string => {
   made.push(directory);
   return directory;
 };
-process.on("exit", () => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
-const { describe, it: collected, checksOf } = collector();
-let kept = 0;
-const it = (name: string, ...rest: unknown[]): void => {
-  const body = rest[rest.length - 1] as () => unknown;
-  collected(name, async () => {
-    try {
-      await body();
-    } finally {
-      for (const directory of made.splice(kept)) rmSync(directory, { recursive: true, force: true });
-    }
-  });
-};
+afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 const figure = (id: string): Asset => {
   const base = scaledFigure();
@@ -66,7 +52,6 @@ const A = figure("figure-a");
 const B = figure("figure-b");
 const unauthored = { ...figure("figure-c"), volumes: Object.fromEntries([50, 100, 200, 500].map((s) => [`${s}`, { status: "unavailable", denominator: s }])) } as unknown as Asset;
 const catalog = catalogOf([A, B, unauthored]);
-kept = made.length;
 const PRODUCER = "f".repeat(64);
 const FBX = (out: string, asset: string, scale: number, view = "light-solid"): string => join(out, asset, fbxName(asset, "walk", scale, view as "light-solid", "realistic"));
 
@@ -232,26 +217,4 @@ describe("🧊️ the batch export of the 3D models", () => {
     await expect(runExport(options, undefined, { signal: controller.signal, progress: (done, total, label) => { if (label.en === "Evaluating frames" && done === total) controller.abort(); } })).rejects.toThrow();
     expect(existsSync(out) ? readdirSync(out) : []).toEqual([]);
   });
-});
-
-const GROUP = "🧊️ the batch export of the 3D models";
-const scenario = (pattern: RegExp) => ({
-  subject: () => ({ projection: claimed(checksOf(GROUP, pattern)) }),
-  oracle: async () => ({ projection: await judge(checksOf(GROUP, pattern)) }),
-});
-
-export default defineTestAdapter({
-  implementation: "typescript",
-  scenarios: {
-    "set-and-manifest": scenario(/^writes per asset a GLB per pose/u),
-    "single-exports-equal": scenario(/^writes exactly what the single exports write/u),
-    "scales-never-deleted": scenario(/^never deletes the files of other scales|^keeps the files of other scales/u),
-    "deterministic-bytes": scenario(/^produces identical bytes/u),
-    "resume": scenario(/^resumes: files whose key/u),
-    "resume-by-producer": scenario(/^resumes only files of the same producing code/u),
-    "unauthored-listed": scenario(/^lists an asset without an authored scale/u),
-    "cancellation": scenario(/^cancels between and inside files/u),
-    "command-line": scenario(/^refuses a malformed command line/u),
-    "emit-loops-cancel": scenario(/^stops the emit loops/u),
-  },
 });

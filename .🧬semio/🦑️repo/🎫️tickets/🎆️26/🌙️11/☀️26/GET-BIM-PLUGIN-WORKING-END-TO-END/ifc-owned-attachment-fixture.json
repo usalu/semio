@@ -1,0 +1,44 @@
+{
+  "axis": [
+    0,
+    10
+  ],
+  "stripThickness": 0.3,
+  "surface": {
+    "outer": [
+      1,
+      -1,
+      9,
+      1
+    ],
+    "hole": [
+      4,
+      -1,
+      6,
+      1
+    ],
+    "reference": 2,
+    "gradient": 0.25,
+    "thickness": 0.5
+  },
+  "restriction": [
+    0.5,
+    9.5
+  ],
+  "offset": -1,
+  "base": 2,
+  "minimumHeight": 0.000001,
+  "expected": {
+    "covered": 0.6,
+    "stations": [
+      0,
+      0.5,
+      1,
+      9,
+      9.5,
+      10
+    ],
+    "sideArea": 8.750005,
+    "volume": 2.6250015
+  }
+}

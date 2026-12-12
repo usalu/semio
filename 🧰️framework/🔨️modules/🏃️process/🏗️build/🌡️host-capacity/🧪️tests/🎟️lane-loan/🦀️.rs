@@ -1,0 +1,63 @@
+//! 🎟️ The Rust evaluator lends an idle light lane like the independent Python oracle: the head whose least need fits only with the lane borrows it (reason `lane-loan`), a small request waits behind a running borrower (reason `queue-order`), a policy without a lane decides as before.
+//! @see ./🐍️.py
+//! @see ./🧫️fixtures/🔣️.json
+//! @see ../../📏️decision/🛤️light-lane/🦀️.rs (`lend_lane`)
+use semio_framework_capacity_decision::{evaluate, with_unmanaged};
+use serde_json::{json, Value};
+use std::process::Command;
+
+const NOW: f64 = 1_000_000_000.;
+
+fn policy(fixture: &Value, lane: bool) -> Value {
+    let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+    let mut policy = build["hostCapacity"].clone();
+    policy["memory"]["floorBasisPoints"] = fixture["floorBasisPoints"].clone();
+    policy["wait"]["headOfLineMilliseconds"] = json!(fixture["headOfLineSeconds"].as_f64().unwrap() * 1000.);
+    if lane { policy["lightLane"] = fixture["lane"].clone(); } else { policy.as_object_mut().unwrap().remove("lightLane"); }
+    policy
+}
+
+fn oracle() -> Value {
+    let script = format!("{}/../../../🧪️tests/🎟️lane-loan/🐍️.py", env!("CARGO_MANIFEST_DIR"));
+    let done = Command::new("python3").args(["-I", &script]).output().expect("python3");
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+    serde_json::from_slice(&done.stdout).unwrap()
+}
+
+fn decide(fixture: &Value, row: &Value) -> Value {
+    let ledger: Vec<Value> = row["grants"].as_array().unwrap().iter().enumerate().map(|(at, grant)| {
+        let mut value = json!({"id": format!("grant{at}xxxxxxxx"), "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": grant["reservedMegabytes"], "admittedAtMs": NOW - fixture["grantAgeSeconds"].as_f64().unwrap() * 1000., "observedMegabytes": grant["reservedMegabytes"], "pid": 1, "startMs": 1, "bootAtMs": 0});
+        if grant["loan"] == true { value["admission"] = json!({"reason": "lane-loan", "rule": "lane-loan", "availableMegabytes": 0, "spareMegabytes": 0, "ahead": 0}); }
+        value
+    }).collect();
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+    let waiters: Vec<Value> = row["waiters"].as_array().unwrap().iter().enumerate().map(|(at, entry)| {
+        let request = json!({"id": entry["id"], "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": entry["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
+        json!({"request": request, "arrivedAtMs": NOW - entry["waitedSeconds"].as_f64().unwrap() * 1000., "pid": at + 1, "startMs": 1})
+    }).collect();
+    evaluate(&policy(fixture, row["lane"] == true), &host, &ledger, &waiters, NOW, &|| false).expect("evaluation")
+}
+
+fn ids(evaluation: &Value, reason: &str) -> Vec<String> {
+    evaluation["decisions"].as_array().unwrap().iter().filter(|row| row["reason"] == reason).map(|row| row["id"].as_str().unwrap().to_owned()).collect()
+}
+
+#[test]
+fn the_rust_evaluator_lends_the_idle_lane_like_the_oracle() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let expected = oracle();
+    for (row, want) in fixture["cases"].as_array().unwrap().iter().zip(expected.as_array().unwrap()) {
+        let evaluation = decide(&fixture, row);
+        let borrowers = ids(&evaluation, "lane-loan");
+        let borrower: Vec<String> = want["borrower"].as_str().map(str::to_owned).into_iter().collect();
+        assert_eq!(borrowers, borrower, "{}", row["name"]);
+        for row in evaluation["decisions"].as_array().unwrap().iter().filter(|row| row["reason"] == "lane-loan") {
+            assert_eq!(row["verdict"], "admit");
+            assert_eq!(row["trace"]["rule"], "lane-loan");
+        }
+        let mut queued = ids(&evaluation, "queue-order");
+        queued.sort();
+        let wanted: Vec<String> = want["queueOrder"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
+        assert_eq!(queued, wanted, "{}", row["name"]);
+    }
+}

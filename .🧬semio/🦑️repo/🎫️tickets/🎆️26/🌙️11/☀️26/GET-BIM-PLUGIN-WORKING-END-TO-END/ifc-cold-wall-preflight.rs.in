@@ -1,0 +1,45 @@
+
+        if !snapshot.walls.is_empty() {
+            let stage = "bim-export-wall-shapes";
+            cx.set_stage(stage);
+            let before = cx.fuel_remaining();
+            if !self.cold_wall_shapes.step(read, revision, cx).map_err(original_failure)? {
+                return Ok(if before == cx.fuel_remaining() { ArtifactCommandWorkStep::Pending { stage, preview: INFER_PREVIEW } } else { ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW } });
+            }
+            if let Some((_, wall)) = snapshot.walls.get_index(self.cold_wall_prepare) {
+                let stage = "bim-export-wall-preflight";
+                cx.set_stage(stage);
+                if !cx.charge_work_unit() { return Ok(ArtifactCommandWorkStep::Pending { stage, preview: INFER_PREVIEW }); }
+                let shape = self.cold_wall_shapes.get(read, self.cold_wall_prepare).flatten();
+                let own = self.original_storeys.get(read, &wall.storey);
+                let target = match &wall.top { TopConstraint::Storey { storey, .. } => self.original_storeys.get(read, storey), _ => None };
+                let allowed = wall.base_slab.is_none() && !matches!(wall.top, TopConstraint::Roof { .. } | TopConstraint::Slab { .. } | TopConstraint::Ceiling { .. });
+                let geometry = shape.zip(own).map(|(shape, own)| {
+                    let (base, top) = vertical_of(wall.base_offset, &wall.top, &own, target.as_ref());
+                    (shape, base, top - base)
+                });
+                let Some((shape, _base, height)) = geometry.filter(|(shape, base, height)| {
+                    let area = shape.plan.map_or(0.0, |plan| plan.area);
+                    allowed && shape.plan.is_some() && base.is_finite() && height.is_finite() && *height > 0.0 && shape.length.is_finite() && shape.length > 0.0 && shape.thickness.is_finite() && shape.thickness > 0.0 && shape.offset_left.is_finite() && shape.offset_right.is_finite() && area.is_finite() && area > 0.0 && (area * height).is_finite() && (shape.length * height).is_finite()
+                }) else {
+                    self.cold_wall_refusal = Some("IFC export needs a completed render for attached, degenerate or invalid walls.");
+                    return Ok(ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW });
+                };
+                let gross = shape.plan.expect("validated wall plan").area * height;
+                if self.cold_wall_volume.is_none() {
+                    self.cold_wall_volume = OriginalWallNetVolume::new(read, revision, self.cold_wall_prepare, &self.cold_wall_shapes, gross, height, 0.0, cx).map_err(original_failure)?;
+                    return Ok(if self.cold_wall_volume.is_some() { ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW } } else { ArtifactCommandWorkStep::Pending { stage, preview: INFER_PREVIEW } });
+                }
+                let before = cx.fuel_remaining();
+                let net = self.cold_wall_volume.as_mut().expect("wall volume cursor").step_flat_for(read, self.cold_wall_prepare, gross, height, cx).map_err(original_failure)?;
+                if let Some(net) = net {
+                    if !net.is_finite() || net < 0.0 {
+                        self.cold_wall_refusal = Some("IFC export needs a completed render for an invalid wall quantity.");
+                        return Ok(ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW });
+                    }
+                    if !OriginalWallNetVolume::close_slot(&mut self.cold_wall_volume, read, cx).map_err(original_failure)? { return Ok(ArtifactCommandWorkStep::Pending { stage, preview: INFER_PREVIEW }); }
+                    self.cold_wall_prepare += 1;
+                }
+                return Ok(if before == cx.fuel_remaining() { ArtifactCommandWorkStep::Pending { stage, preview: INFER_PREVIEW } } else { ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW } });
+            }
+        }

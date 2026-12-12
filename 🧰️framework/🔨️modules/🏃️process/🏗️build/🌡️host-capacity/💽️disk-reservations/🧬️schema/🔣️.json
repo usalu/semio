@@ -1,0 +1,267 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:disk-reservations:v1",
+ "title": "Disk Reservations",
+ "description": "The disk ledger of the machine-wide capacity gate: every heavy command registers one row (its class, the image it grows, the bytes it is projected to add and the bytes the image used when it queued) before it waits for room, so a command only starts when the image still has room after the commands registered before it have grown by their projection. The projection of a class is learned from the growth of its solo runs. A row is keyed by the identity of the command's target (so its growth history is learned per target, not per class), is marked started once it runs, and is raised when its measured own growth exceeds the projection; the component pass registers its predicted bytes in the same ledger and nested commands share the enclosing row.",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "directory",
+    "historyFile",
+    "historyKeep",
+    "projectionPercent",
+    "maximumImageSharePercent",
+    "maximumAgeMilliseconds",
+    "historyKeys",
+    "observeMilliseconds",
+    "backfillAgingMilliseconds",
+    "pressedObserveMilliseconds"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "directory": {
+     "type": "string",
+     "minLength": 1
+    },
+    "historyFile": {
+     "type": "string",
+     "minLength": 1
+    },
+    "historyKeep": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "projectionPercent": {
+     "type": "integer",
+     "minimum": 100
+    },
+    "maximumImageSharePercent": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "maximumAgeMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "historyKeys": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "observeMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "backfillAgingMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "pressedObserveMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "pid",
+    "atMs",
+    "operation",
+    "image",
+    "projectedBytes",
+    "usedAtAdmissionBytes"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "operation": {
+     "type": "string",
+     "minLength": 1
+    },
+    "image": {
+     "type": "string",
+     "minLength": 1
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "projectedBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "usedAtAdmissionBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "startedMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "observedBytes": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Cases": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "projection",
+    "ahead",
+    "target",
+    "share",
+    "grown",
+    "packageKey"
+   ],
+   "properties": {
+    "projection": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "ahead": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {
+        "type": "object"
+       }
+      }
+     }
+    },
+    "target": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {}
+      }
+     }
+    },
+    "share": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {}
+      }
+     }
+    },
+    "grown": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {}
+      }
+     }
+    },
+    "packageKey": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "input",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "input": {
+        "type": "object"
+       },
+       "expected": {}
+      }
+     }
+    }
+   }
+  }
+ }
+}

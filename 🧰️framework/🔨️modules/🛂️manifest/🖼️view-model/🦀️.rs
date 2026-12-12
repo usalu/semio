@@ -242,6 +242,48 @@ impl ViewModel {
         })
     }
 
+    /// 🔎️ Whether `self` is exactly what [`Self::for_window_instance`] projects `host` onto `window_id`, decided field by field without building the projection or copying a single owned value.
+    pub fn is_window_projection_of(&self, host: &Self, window_id: &str) -> bool {
+        let Some(window) = host.window_instances.iter().find(|window| window.id == window_id) else { return false };
+        self.window_id.as_deref() == Some(window.id.as_str())
+            && self.active_window_kind_id.as_deref() == Some(window.window_kind_id.as_str())
+            && self.active_utility_id.as_deref() == host.active_utility_by_window_id.get(window_id).and_then(|utility| utility.as_deref())
+            && self.focused_window_id == host.focused_window_id
+            && self.shares_host_context_with(host)
+    }
+
+    /// 🔎️ Whether `self` is exactly what [`Self::for_panel`] projects `host` onto, decided without building the projection.
+    pub fn is_panel_projection_of(&self, host: &Self) -> bool {
+        let focused = host.focused_window_id.as_ref().filter(|id| host.window_instances.iter().any(|window| &window.id == *id));
+        self.window_id.is_none() && self.active_window_kind_id.is_none() && self.active_utility_id.is_none() && self.focused_window_id.as_ref() == focused && self.shares_host_context_with(host)
+    }
+
+    /// 🧬️ Every field a window or panel projection copies verbatim from the host view; the four scoped fields are the callers' own. Both sides are destructured exhaustively, so a new field cannot be left out of the comparison.
+    fn shares_host_context_with(&self, host: &Self) -> bool {
+        let Self { active_mode_id, active_tool_id, active_utility_by_window_id, active_utility_id: _, active_window_kind_id: _, extension_input_json, focused_window_id: _, locale, panel_json, session_identity, terminology, tool_run_trace_cursor_by_window_id, tree_viewport_rows, tree_windows, window_id: _, window_instances } = self;
+        let Self { active_mode_id: host_mode, active_tool_id: host_tool, active_utility_by_window_id: host_utilities, active_utility_id: _, active_window_kind_id: _, extension_input_json: host_extension, focused_window_id: _, locale: host_locale, panel_json: host_panel, session_identity: host_session, terminology: host_terminology, tool_run_trace_cursor_by_window_id: host_cursors, tree_viewport_rows: host_rows, tree_windows: host_tree, window_id: _, window_instances: host_instances } = host;
+        active_mode_id == host_mode
+            && active_tool_id == host_tool
+            && active_utility_by_window_id == host_utilities
+            && extension_input_json == host_extension
+            && locale == host_locale
+            && panel_json == host_panel
+            && session_identity == host_session
+            && terminology == host_terminology
+            && tool_run_trace_cursor_by_window_id == host_cursors
+            && tree_viewport_rows == host_rows
+            && tree_windows == host_tree
+            && window_instances == host_instances
+    }
+
+    /// 🔗️ Whether this view already is the projection of exactly this window instance and kind: its three window fields are what a selection of that window would write.
+    pub fn is_bound_to(&self, window_id: &str, window_kind_id: &str) -> bool {
+        self.window_id.as_deref() == Some(window_id)
+            && self.active_window_kind_id.as_deref() == Some(window_kind_id)
+            && self.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == window_kind_id)
+            && self.active_utility_id.as_deref() == self.active_utility_by_window_id.get(window_id).and_then(Option::as_deref)
+    }
+
     /// 🪟️ Reads one window without transferring the ownership of its host view.
     pub fn scope_window_instance(&self, window_id: &str) -> Option<ScopedWindowView<'_>> {
         self.for_window_instance(window_id).map(|view| ScopedWindowView { original: self, view })

@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/ifc/native-generation.json",
+  "title": "IfcNativeCatalogGeneration",
+  "description": "Proposed ticket-local generation contract; not yet registered or authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "manifest",
+    "json",
+    "rust",
+    "native"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest": {
+      "type": "string",
+      "minLength": 1
+    },
+    "json": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rust": {
+      "type": "string",
+      "minLength": 1
+    },
+    "native": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "output",
+            "workspace",
+            "shared",
+            "maximumSourceBytes"
+          ],
+          "properties": {
+            "output": {
+              "const": "components"
+            },
+            "workspace": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shared": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maximumSourceBytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "output",
+            "workspace",
+            "shared",
+            "maximumSourceBytes",
+            "pack",
+            "projection"
+          ],
+          "properties": {
+            "output": {
+              "const": "packed"
+            },
+            "workspace": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shared": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maximumSourceBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "pack": {
+              "type": "string",
+              "minLength": 1
+            },
+            "projection": {
+              "enum": [
+                "retained",
+                "comment-masked"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

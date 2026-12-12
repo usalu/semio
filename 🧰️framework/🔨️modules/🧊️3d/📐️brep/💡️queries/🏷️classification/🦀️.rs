@@ -535,8 +535,6 @@ fn point_in_polygon_3d(hit: Pnt3, verts: &[Pnt3], normal: Vec3, tol: f64) -> boo
 
 // #region 🔖️Tests
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 
 // #endregion 🔖️Tests

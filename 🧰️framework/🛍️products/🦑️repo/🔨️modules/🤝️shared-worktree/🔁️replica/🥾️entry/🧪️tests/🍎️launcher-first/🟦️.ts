@@ -7,7 +7,7 @@ import {extname,join} from "node:path";
 
 const sourceDirectory=join(import.meta.dirname,"..","..");
 
-const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none")=>Promise<{code:number|null;launcherCalls:string[];bunCalls:string[]}>}=>{
+const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none")=>Promise<{code:number|null;output:string;launcherCalls:string[];bunCalls:string[]}>}=>{
  const home=mkdtempSync(join(tmpdir(),`shim-${name}-`)),entry=join(home,"entry"),worktree=join(home,"Documents","semio"),bin=join(home,".local","bin"),launcherPath=join(home,".local","share","semio","launcher","bin","repo"),cache=join(home,"Library","Caches","semio","runtimes","bun","aa");
  for(const directory of [entry,worktree,bin,join(home,".local","share","semio","launcher","bin"),cache])mkdirSync(directory,{recursive:true});
  const launcherLog=join(home,"launcher.log"),bunLog=join(home,"bun.log");

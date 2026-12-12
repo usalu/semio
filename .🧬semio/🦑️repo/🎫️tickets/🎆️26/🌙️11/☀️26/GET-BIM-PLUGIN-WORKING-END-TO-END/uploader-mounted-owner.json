@@ -1,0 +1,11 @@
+[
+ {"fault":"none","allowed":true},
+ {"fault":"lease-missing","allowed":false},
+ {"fault":"lease-unmounted","allowed":false},
+ {"fault":"rust-unmounted","allowed":false},
+ {"fault":"rust-inventory-missing","allowed":false},
+ {"fault":"rust-inventory-duplicate","allowed":false},
+ {"fault":"backing-changed","allowed":false},
+ {"fault":"lease-busy","allowed":false},
+ {"fault":"lease-changed","allowed":false}
+]

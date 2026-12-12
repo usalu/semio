@@ -85,10 +85,12 @@ fn ui_capabilities_expose_the_same_five_tool_names_with_the_right_kinds() {
     }
 }
 
-const OPEN_DIALOG_CASES: &str = fixture_text!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️agent-dialog-open/🧪️tests/🧫️cases/🔣️.json");
+fn open_dialog_cases_text() -> &'static str {
+    fixture_text!("../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️agent-dialog-open/🧪️tests/🧫️cases/🔣️.json")
+}
 
 fn open_dialog_cases() -> Vec<serde_json::Value> {
-    serde_json::from_str::<serde_json::Value>(OPEN_DIALOG_CASES).expect("open-dialog cases are JSON")["cases"].as_array().expect("cases array").clone()
+    serde_json::from_str::<serde_json::Value>(open_dialog_cases_text()).expect("open-dialog cases are JSON")["cases"].as_array().expect("cases array").clone()
 }
 
 #[test]

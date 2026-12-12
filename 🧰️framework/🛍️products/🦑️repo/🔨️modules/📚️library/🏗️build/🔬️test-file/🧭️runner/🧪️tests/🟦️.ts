@@ -263,7 +263,7 @@ test("direct native runner vectors agree with the independent Cargo and Go oracl
  const cases=direct.cargo.filter(row=>!("deferred"in row)||"refusal"in row||"selection"in row);
  for(const row of cases){
   const [expected]=python("cargo",{rules:corpus.rules,files:row.files,moduleOwners:"moduleOwners"in row?row.moduleOwners:{},cases:[row]}) as ReadonlyArray<Record<string,unknown>>;
-  if("selection"in row&&row.selection){const {program,...selection}=row.selection;expect(program).toBe("repo");expect<unknown>(selection).toEqual(expected);}
+  if("selection"in row&&row.selection){const {program,...selection}=row.selection;expect(program).toBe("repo");expect(selection).toEqual(expected);}
   else expect(expected).toEqual({refusal:row.refusal});
   const read=(path:string)=>(row.files as Record<string,string>)[path]??null;
   const plan=()=>testFileCargoSelectionV1(row.file,read,rules);
@@ -271,7 +271,7 @@ test("direct native runner vectors agree with the independent Cargo and Go oracl
   else expect(plan()).toMatchObject(expected!);
  }
  const oracle=python("go",{rules:corpus.rules,...corpus.go}) as ReadonlyArray<Record<string,unknown>>;
- expect<unknown>(direct.go.map(row=>{if("refusal"in row&&row.refusal)return{refusal:row.refusal};const {program,...rest}=row;expect(program).toBe("go");return rest;})).toEqual(oracle);
+ expect(direct.go.map(row=>{if("refusal"in row&&row.refusal)return{refusal:row.refusal};const {program,...rest}=row;expect(program).toBe("go");return rest;})).toEqual(oracle);
 });
 
 test("native table ownership agrees with the suite router and SQLite",()=>{

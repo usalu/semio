@@ -77,7 +77,8 @@
       "properties": {
         "operation": { "$ref": "#/definitions/Word" },
         "export": { "$ref": "#/definitions/Export" },
-        "call": { "enum": ["root-args-environment", "args-options"] }
+        "call": { "enum": ["root-args-environment", "args-options"] },
+        "check": { "$ref": "#/definitions/Export" }
       }
     },
     "LocalizedText": {

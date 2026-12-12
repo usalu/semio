@@ -35,6 +35,7 @@ fn canvas2d_scene_lanes_mirror_the_language_neutral_declaration() {
         assert_eq!(entry["field"].as_str(), Some(lane.field()));
         assert_eq!(entry["bodyKey"].as_str(), Some(lane.body_key()));
         assert_eq!(entry["optional"].as_bool(), Some(lane.optional()));
+        assert_eq!(entry["overlay"].as_bool().unwrap_or(false), lane.overlay());
         assert_eq!(lane.body_key(), format!("{CANVAS2D_SCENE_LANE_KEY_PREFIX}{}", lane.name()));
         assert_eq!(Canvas2dSceneLane::from_body_key(lane.body_key()), Some(lane));
         assert_eq!(Canvas2dSceneLane::from_name(lane.name()), Some(lane));
@@ -98,6 +99,38 @@ fn canvas2d_diagram_layers_that_exceed_the_surface_doc_round_trip() {
     let mut restored = spine;
     assert!(restored.merge_lane(key, payload));
     assert_eq!(restored.layers_json, layers);
+}
+
+#[test]
+fn the_overlay_layers_fold_onto_the_structure_layers_and_move_no_spine_byte() {
+    let contract = canvas2d_lane_contract();
+    for case in contract["foldedLayers"]["cases"].as_array().expect("fold cases") {
+        let mut scene = Canvas2dScene::base(0.0, 0.0, 1.0, case["layers"].as_str().expect("layers").into());
+        scene.overlay_layers_json = case["overlay"].as_str().map(str::to_owned);
+        assert_eq!(scene.folded_layers_json(), case["folded"].as_str().expect("folded"), "fold of {case}");
+    }
+    let base = Canvas2dScene::base(0.0, 0.0, 1.0, r#"[{"id":"a"}]"#.into());
+    let (base_spine, base_lanes) = base.split_lanes();
+    let mut picked = base.clone();
+    picked.overlay_layers_json = Some(r#"[{"id":"sel-node-n1","overlay":true}]"#.into());
+    let (picked_spine, picked_lanes) = picked.split_lanes();
+    assert_eq!(picked_spine, base_spine, "an overlay carries no manifest entry, so the spine is byte-identical");
+    assert_eq!(base_lanes.len() + 1, picked_lanes.len());
+    let overlay = picked_lanes.iter().find(|lane| lane.key == Canvas2dSceneLane::OverlayLayers.body_key()).expect("the overlay publishes one carrier");
+    assert!(Canvas2dScene::overlay_lane(overlay.key));
+    assert!(!Canvas2dScene::overlay_lane(Canvas2dSceneLane::Layers.body_key()));
+    let mut cleared = picked.clone();
+    cleared.overlay_layers_json = Some("[]".into());
+    assert!(cleared.split_lanes().1.iter().all(|lane| lane.key != overlay.key), "an empty overlay publishes no carrier");
+    let mut merged = picked_spine;
+    for lane in &picked_lanes {
+        assert!(merged.merge_carrier(lane.key, &Canvas2dScene::carrier_text(lane.key, &lane.payload)));
+    }
+    assert_eq!(merged.folded_layers_json(), r#"[{"id":"a"},{"id":"sel-node-n1","overlay":true}]"#);
+    let torn = Canvas2dScene::carrier_text(overlay.key, &overlay.payload);
+    let mut fresh = Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
+    assert!(!fresh.merge_carrier(overlay.key, &torn[..torn.len() - 1]), "a partial arrival is refused");
+    assert_eq!(fresh.overlay_layers_json, None);
 }
 //#endregion 🚚️Canvas2dSceneLanes
 

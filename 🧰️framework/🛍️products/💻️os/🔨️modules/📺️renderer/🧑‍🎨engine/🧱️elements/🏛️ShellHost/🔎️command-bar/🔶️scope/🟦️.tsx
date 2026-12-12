@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "../../../⚛️re
 import { type AppDefinition, type AppRole, documentActivationLabel, examplesForApp, type LocalizedLabel, openExampleAfterActivation, resolveWindowActions } from "@semio-tech/framework";
 import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
-import { programHistoryKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -77,8 +77,6 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, exampleOptionsRef],
   );
 
-  const committedExample = core.committedExamplesByProgramRef.current.get(programHistoryKeyV1(focusedProgram));
-  const commitSequence = committedExample && committedExample.exampleId === activeExampleId && committedExample.inputSeq > 0 ? committedExample.inputSeq : undefined;
   /** 🎛️ Shared by the desktop navbar center cluster and the mobile panel's synthetic "App" tab (see `mobilePanelTabs`). */
   const exampleSelectElement = useMemo(() => {
     if (!session || !focusedApp || exampleOptions.length === 0 || locks.exampleId || (hostMode && focusedApp.id === landingAppId)) return null;
@@ -87,13 +85,12 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
         key="fixture"
         id="playground.navbar.fixture"
         value={activeExampleId}
-        commitSequence={commitSequence}
         options={exampleOptions}
         includeNoExample
         onValueChange={(exampleId) => { void dispatchActiveExample(exampleId)?.catch(() => undefined); }}
       />
     );
-  }, [session, focusedApp, exampleOptions, locks.exampleId, hostMode, landingAppId, activeExampleId, commitSequence, dispatchActiveExample]);
+  }, [session, focusedApp, exampleOptions, locks.exampleId, hostMode, landingAppId, activeExampleId, dispatchActiveExample]);
 
   /** 🧮️ Shared by the desktop navbar center cluster and the mobile panel's synthetic "App" tab (see `mobilePanelTabs`).
    * `aria-keyshortcuts` republishes the two framework mode-cycling chords on the GROUP, which is where

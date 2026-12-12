@@ -1,0 +1,16 @@
+[
+  {
+    "case": "office",
+    "name": "Office Building",
+    "walls": 60,
+    "slabs": 8,
+    "floors": 4
+  },
+  {
+    "case": "demoEdited",
+    "name": "Demo Audit 42",
+    "walls": 4,
+    "slabs": 0,
+    "floors": 0
+  }
+]

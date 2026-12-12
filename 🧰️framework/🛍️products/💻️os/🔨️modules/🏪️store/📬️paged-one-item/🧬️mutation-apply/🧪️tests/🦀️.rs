@@ -84,7 +84,7 @@ impl ColdDiffAlgebra<PlainDocument> for Diff{
 }
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase", deny_unknown_fields)]
+#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 #[value(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase", deny_unknown_fields)]
 enum DocumentMutation { Insert { index: usize, id: String, text: String }, Remove { index: usize }, SetText { index: usize, text: String }, RemoveRange { start: usize, count: usize }, Diagnostic { level: String, code: String, message: String } }
 

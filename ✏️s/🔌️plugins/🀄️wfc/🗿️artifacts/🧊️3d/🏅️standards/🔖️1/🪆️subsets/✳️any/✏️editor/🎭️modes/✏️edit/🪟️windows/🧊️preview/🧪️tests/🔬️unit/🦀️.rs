@@ -78,7 +78,7 @@ fn an_unsatisfiable_document_places_no_instances_and_says_so() {
     assert_eq!(delta["count"].as_u64(), Some(0));
     let status: Value = serde_json::from_str(&status_json(&document, &transient)).expect("status json");
     assert!(status["message"].as_str().unwrap_or_default().contains("Contradiction"), "the verdict must be visible: {status}");
-    render(&document, &transient, 1.0).expect("an unsatisfiable document still assembles a surface");
+    render(&document, &transient, 1.0, semio_ui_locale::Locale::En).expect("an unsatisfiable document still assembles a surface");
 }
 
 /// 📦️ A SOLVED slot whose tile media resolves to no geometry still gets a body — the one case the
@@ -125,7 +125,7 @@ fn the_status_line_says_what_the_solve_concluded() {
 fn the_window_renders_a_non_empty_surface_for_every_example() {
     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
         let transient = solved_preview(&document);
-        let built = render(&document, &transient, 1.0).expect("the preview surface assembles");
+        let built = render(&document, &transient, 1.0, semio_ui_locale::Locale::En).expect("the preview surface assembles");
         assert!(!format!("{built:?}").is_empty());
     }
 }

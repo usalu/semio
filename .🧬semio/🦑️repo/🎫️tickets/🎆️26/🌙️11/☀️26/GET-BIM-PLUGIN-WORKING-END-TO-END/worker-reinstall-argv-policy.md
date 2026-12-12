@@ -1,0 +1,5 @@
+# Worker reinstall argv policy
+
+The readiness probe candidate failed with status 101 in native `publish_argv`: the reinstall policy omitted `argvEnvironment`, which its required text lookup reads on every admitted command. The field is required by an existing cross-language protocol: host-capacity schema declares `SEMIO_REPO_ARGV`, and the TypeScript gate `🎫️gate/🔁️reexec/🟦️.ts` uses it to re-execute the original command. The existing re-exec test compares both policy values and exercises the gate.
+
+Added the missing native policy field with that exact spelling and a Rust regression asserting the native text lookup. The focused real Bun re-exec suite passed 4 tests, 12 assertions (run `20261210T044121935Z-79123-42na63`). An independent Python SQLite equality check of both JSON policies and their handoff counter passed (run `20261210T044129116Z-79630-4kelop`). The first Bun invocation was safely refused because its path lacked `./`; the corrected invocation passed. The Rust test has not been compiled. No installer or native build was run. Installed binaries embed the policy and require a subsequent managed rebuild before benefiting from this source correction.

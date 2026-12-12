@@ -1,0 +1,86 @@
+#[derive(Default)]
+struct ElevationSearch {
+    next: usize,
+    extension: Option<(ElevationPoint, ElevationPoint)>,
+}
+
+fn interpolate_elevation(a: ElevationPoint, b: ElevationPoint, s: f64) -> f64 {
+    a.z + (b.z - a.z) * (s - a.s) / (b.s - a.s)
+}
+
+impl ElevationSearch {
+    fn step(&mut self, count: usize, point: impl Fn(usize) -> ElevationPoint, s: f64) -> Option<f64> {
+        if count == 0 { return Some(0.0); }
+        let first = point(0);
+        if count == 1 { return Some(first.z); }
+        let before = s < first.s;
+        if self.next + 1 == count {
+            return Some(self.extension.map_or_else(|| if before { first.z } else { point(count - 1).z }, |(a, b)| interpolate_elevation(a, b, s)));
+        }
+        let (a, b) = (point(self.next), point(self.next + 1));
+        self.next += 1;
+        if b.s - a.s <= 1e-12 { return None; }
+        if s >= a.s - 1e-12 && s <= b.s + 1e-12 { return Some(interpolate_elevation(a, b, s)); }
+        if !before || self.extension.is_none() { self.extension = Some((a, b)); }
+        None
+    }
+}
+
+/// 📍️ Reads an offset sampled attachment at one station, using one pair of profile rows per funded advance.
+pub struct OriginalAttachmentElevation<'a, 'source> {
+    profile: &'a OriginalSampledAttachment<'source>,
+    offset: f64,
+    fallback: f64,
+    station: f64,
+    search: ElevationSearch,
+    value: Option<f64>,
+}
+
+impl<'a, 'source> OriginalAttachmentElevation<'a, 'source> {
+    /// 🎫️ Borrows a published profile under its existing Original source.
+    pub fn new(profile: &'a OriginalSampledAttachment<'source>, offset: f64, fallback: f64, station: f64) -> Self {
+        Self { profile, offset, fallback, station, search: Default::default(), value: None }
+    }
+
+    /// ⏱️ Reads one pair or returns the completed height. The profile's window is established by its caller.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<f64>, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        if self.profile.source != Some(AttachmentSource::capture(cx)?) {
+            return Err(ValueError::invariant("original attachment elevation source changed").into());
+        }
+        let (count, _) = self.profile.result().ok_or_else(|| ValueError::invariant("original attachment elevation profile is unavailable"))?;
+        if self.value.is_some() { return Ok(self.value); }
+        if !cx.charge_work_unit() { return Ok(None); }
+        self.value = if !self.profile.surface.found {
+            Some(self.fallback)
+        } else if count == 0 {
+            Some(self.profile.surface.reference + if self.profile.over { self.profile.surface.thickness } else { 0.0 } + self.offset)
+        } else {
+            self.search.step(count, |index| {
+                let point = self.profile.point(index).expect("completed attachment point");
+                ElevationPoint { s: point.s, z: point.z + self.offset }
+            }, self.station)
+        };
+        Ok(self.value)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct AttachmentSource {
+    parent: usize,
+    operation: semio_framework_job::OperationId,
+    generation: semio_framework_job::Generation,
+}
+
+impl AttachmentSource {
+    fn capture(cx: &semio_framework_job::StepContext<'_>) -> Result<Self, semio_os_kernel::InferenceWorkFailure> {
+        Ok(Self { parent: cx.original_source_parent()?.source_identity()?, operation: cx.operation(), generation: cx.generation() })
+    }
+}
+
+/// 🧮️ Applies the same thickness-preserving wall height clamp as the complete attachment layout.
+pub fn clamp_wall_top(value: f64, floor: f64) -> (f64, bool) {
+    if value < floor + MIN_HEIGHT { (floor + MIN_HEIGHT, true) } else { (value, false) }
+}
+

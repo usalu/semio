@@ -156,19 +156,3 @@ Verdict per failure (schema, design and oracle first; code vs test). Tests live 
 | run-need declaration (timing) | test made deterministic | The holder only teaches a run with peak > 0; `observe` is injected (400 MB) and the body waits for the second observation instead of sleeping 50 ms. |
 
 Rust: `starvation` fixture path fixed (`../🧫️fixtures/🔣️.json`); `light-lane` policy pins `headOfLineMilliseconds` 60000 like the TS twin. `unit-peak`, `run-slots` and the other module tests are registered through the companion crate `semio-framework-host-capacity-tests` (no separate `[[test]]` needed). Passed: starvation, install-priority, pressure-charge, allowance, charge, light-lane. Companion crate (`unit-peak`, `run-slots`) not run: `repo cargo` refused below the 8.0 GiB free-disk gate; retry when the disk is above 8 GiB. `run-admission`, `growth`, `run-request` crates not verified. Verified passing in TS by my own runs: run-slots (3), progress, retained-bound, ancestors (2), idle-reservation, unit-peak, run-need; the full TS suite has not been re-run.
-
-## Task 8: A unit peak larger than the initial parent grant (semio-plugin-tests-05-4: 2343 MiB vs 2048 MiB)
-
-Status: implemented, NOT VERIFIED. Neither the TS test, the Rust test, nor tests-05-4 itself has run (repo cargo refused with stale-binary-contract after the schema change and the volume gate; the TS run is queued).
-
-Root causes (all in the peak-hint ledger `cargo-peak-hints`, the record of the largest unit a broker met):
-1. The Rust session built `hint_directory` from explicitly set child variables only, so an inherited `SEMIO_HOST_CAPACITY_DIRECTORY` gave None and no hint was ever written (the directory does not exist on this machine). Fixed in `repo/.../cargo/session/` by resolving it like the warden path.
-2. A class naming no single package (workspace, whole subcommand, several packages) was never priced from a hint. Now priced at the largest record of the directory.
-3. A class naming one package was priced from its own record only. Now priced at the largest record over its dependency closure (`Cargo.lock` `dependencies`, read from the working directory upwards; own record when no lock).
-
-Files: schema `host-capacity/cargo-grant/schema` (`Policy.peakHints.unnamedPackage`, `namedPackage`, EN+DE, contract change); TS `cargo-grant` (`cargoLockEdgesV1`, `readCargoLockV1`, `cargoPeakHintOfLineageV1`); Rust `cargo-grant` (`lock_edges`, `read_lock`, `peak_hint_of_lineage`), `gate/selection/learning.rs`; fixture `tests/cargo-grant/fixtures/peak-hint-lineage.json`; oracle `tests/cargo-grant/oracle/peak-hint.py` (`--check`: consistent, run); TS test and Rust test `a_class_naming_no_single_package_is_priced_at_the_largest_measured_unit`.
-
-To verify after the reinstall lands: bun test of `tests/cargo-grant`, `repo cargo test -p semio-framework-capacity-run-request`, then R2c's tests-05-4 crate.
-
-### Update 12/10 after INSTALL LANDED 05:57 (lane VP)
-TS `⛓️hold-and-wait` 17 of 17 and `💿️leaked-images` (the image-cap sweep) 5 of 5 pass. `semio-plugin-tests-05-4` builds under `repo cargo test` but has 0 test functions, so the 2343 vs 2048 MiB scenario is covered only by the cargo-grant tests (Rust `a_class_naming_no_single_package_is_priced_at_the_largest_measured_unit`, TS 24 of 24). Full TS suite not run.

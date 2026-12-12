@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "expected": {
+    "version": 1,
+    "cut": "5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32",
+    "plugin": "bim",
+    "package": "semio-hub-bim-component",
+    "componentSha256": "97e3a50642a38ee5c3c4f60660eccf80dc07dc22778ba5ea13ce536bcd914ac9",
+    "browserReceiptSha256": "96d08f95f9f6a282e102f5a80bd63220ca61c0b8361b0a1d69d407df5f57d4af"
+  },
+  "cases": [
+    {
+      "name": "valid-hit",
+      "mutation": "none",
+      "lazy": "hit",
+      "accepted": true
+    },
+    {
+      "name": "valid-lazy",
+      "mutation": "none",
+      "lazy": "miss",
+      "accepted": true
+    },
+    {
+      "name": "wrong-cut",
+      "mutation": "cut",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "wrong-plugin",
+      "mutation": "plugin",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "wrong-package",
+      "mutation": "package",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "wrong-component",
+      "mutation": "componentSha256",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "wrong-byte-receipt",
+      "mutation": "browserReceiptSha256",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "missing-boot",
+      "mutation": "missing",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "missing-frontend",
+      "mutation": "frontend",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "lazy-refused",
+      "mutation": "none",
+      "lazy": "refuse",
+      "accepted": false
+    },
+    {
+      "name": "wrong-served-receipt",
+      "mutation": "endpoint",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "cancelled",
+      "mutation": "cancel",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "wrong-lazy",
+      "mutation": "lazy",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "unknown-demand",
+      "mutation": "unknown",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "duplicate-ready",
+      "mutation": "duplicate",
+      "lazy": "hit",
+      "accepted": false
+    },
+    {
+      "name": "abort-during-lazy-admission",
+      "mutation": "abort-lazy",
+      "lazy": "miss",
+      "accepted": false
+    },
+    {
+      "name": "missing-after-materialization",
+      "mutation": "post-missing",
+      "lazy": "miss",
+      "accepted": false
+    }
+  ]
+}

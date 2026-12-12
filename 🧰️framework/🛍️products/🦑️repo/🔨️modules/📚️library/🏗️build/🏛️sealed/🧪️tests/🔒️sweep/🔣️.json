@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "busy",
+      "locked": true,
+      "valid": true,
+      "afterFirst": true,
+      "afterRelease": false
+    },
+    {
+      "id": "free",
+      "locked": false,
+      "valid": true,
+      "afterFirst": false,
+      "afterRelease": false
+    },
+    {
+      "id": "unknown",
+      "locked": false,
+      "valid": false,
+      "afterFirst": true,
+      "afterRelease": true
+    },
+    {
+      "id": "staged",
+      "locked": false,
+      "valid": true,
+      "afterFirst": true,
+      "afterRelease": true
+    }
+  ]
+}

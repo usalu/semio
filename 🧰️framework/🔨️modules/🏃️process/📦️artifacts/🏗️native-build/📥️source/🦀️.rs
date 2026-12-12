@@ -127,9 +127,13 @@ pub(super) struct Reader<'a> {
     pub maximum_bytes:u64,
 }
 
+/// 📄️ One file of a closure: its active lines (0 for embedded data), its physical bytes and whether it is data reached by `include_str!`/`include_bytes!` rather than authored source.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub(super) struct Row {pub lines:usize,pub bytes:usize,pub embedded:bool}
+
 struct Walk<'a,'b>{
     port:&'a Reader<'b>, cfg:&'a [&'a str],
-    seen:HashSet<(String,String,bool)>, files:HashMap<String,usize>,
+    seen:HashSet<(String,String,bool)>, files:HashMap<String,Row>,
     byte_count:u64, cache:HashMap<String,Option<Rc<Vec<u8>>>>, cached:usize,
 }
 impl Walk<'_,'_>{
@@ -150,7 +154,7 @@ impl Walk<'_,'_>{
         let bytes=self.read(&file)?;
         self.byte_count=self.byte_count.checked_add(bytes.len() as u64)?;
         if self.byte_count>self.port.maximum_bytes{return None;}
-        if embedded {self.files.entry(file).or_insert(0);return Some(());}
+        if embedded {self.files.entry(file).or_insert(Row{lines:0,bytes:bytes.len(),embedded:true});return Some(());}
         let selected={
             let text=String::from_utf8_lossy(&bytes);
             let selected=cfg::select(text.strip_prefix('\u{feff}').unwrap_or(&text),self.cfg,self.port.cancelled)?;
@@ -159,8 +163,9 @@ impl Walk<'_,'_>{
             let lines=if selected.trim().is_empty(){0}else{selected.bytes().filter(|&byte|byte==b'\n').count()+1};
             Selected{lines,mounts:mounts(&tokens,&pairs,self.port.cancelled)?,references:references(&selected,&tokens,&pairs,self.port.cancelled)?}
         };
+        let size=bytes.len();
         drop(bytes);
-        self.files.insert(file.clone(),selected.lines);
+        self.files.insert(file.clone(),Row{lines:selected.lines,bytes:size,embedded:false});
         for reference in selected.references{
             let parent=match reference.base{Base::File=>directory(&file),Base::Manifest=>self.port.manifest};
             let child=path(parent,&reference.path)?;
@@ -191,7 +196,7 @@ impl Walk<'_,'_>{
 }
 
 /// 📏️ Reads the authored closure for one compilation entry and cfg snapshot.
-pub(super) fn measure(file:&str,known:&[&str],port:&Reader<'_>)->Option<HashMap<String,usize>>{
+pub(super) fn measure(file:&str,known:&[&str],port:&Reader<'_>)->Option<HashMap<String,Row>>{
     let mut walk=Walk{port,cfg:known,seen:HashSet::new(),files:HashMap::new(),byte_count:0,cache:HashMap::new(),cached:0};
     walk.visit(file.to_owned(),directory(file).to_owned(),false,0)?;
     Some(walk.files)

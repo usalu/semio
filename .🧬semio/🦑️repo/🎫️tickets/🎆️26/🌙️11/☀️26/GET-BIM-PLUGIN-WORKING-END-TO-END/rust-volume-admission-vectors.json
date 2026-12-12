@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "first-and-competing-install",
+      "initialOwner": null,
+      "free": 20,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 7,
+          "need": 10,
+          "kind": "foreground"
+        },
+        {
+          "id": "install",
+          "device": 7,
+          "need": 10,
+          "kind": "install"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "admitted"
+        },
+        {
+          "op": "admit",
+          "id": "install",
+          "expect": "occupied"
+        }
+      ]
+    },
+    {
+      "name": "owner-exit-allows-persistent-demand",
+      "initialOwner": "old",
+      "free": 20,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 7,
+          "need": 10,
+          "kind": "foreground"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "occupied"
+        },
+        {
+          "op": "exit",
+          "id": "old",
+          "expect": "released"
+        },
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "admitted"
+        }
+      ]
+    },
+    {
+      "name": "cancelled-demand-never-granted",
+      "initialOwner": "old",
+      "free": 20,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 7,
+          "need": 10,
+          "kind": "foreground"
+        },
+        {
+          "id": "install",
+          "device": 7,
+          "need": 10,
+          "kind": "install"
+        }
+      ],
+      "steps": [
+        {
+          "op": "cancel",
+          "id": "foreground",
+          "expect": "cancelled"
+        },
+        {
+          "op": "exit",
+          "id": "old",
+          "expect": "released"
+        },
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "cancelled"
+        },
+        {
+          "op": "admit",
+          "id": "install",
+          "expect": "admitted"
+        }
+      ]
+    },
+    {
+      "name": "failed-space-no-partial-owner",
+      "initialOwner": null,
+      "free": 13,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 7,
+          "need": 10,
+          "kind": "foreground"
+        },
+        {
+          "id": "install",
+          "device": 7,
+          "need": 8,
+          "kind": "install"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "space"
+        },
+        {
+          "op": "admit",
+          "id": "install",
+          "expect": "admitted"
+        }
+      ]
+    },
+    {
+      "name": "distinct-volumes-independent",
+      "initialOwner": "old",
+      "free": 20,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 8,
+          "need": 10,
+          "kind": "foreground"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "admitted"
+        }
+      ]
+    },
+    {
+      "name": "borrowed-matching-parent",
+      "initialOwner": "old",
+      "free": 20,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "child",
+          "device": 7,
+          "need": 0,
+          "kind": "borrow",
+          "parent": "old"
+        },
+        {
+          "id": "foreign",
+          "device": 7,
+          "need": 0,
+          "kind": "borrow",
+          "parent": "absent"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "child",
+          "expect": "borrowed"
+        },
+        {
+          "op": "admit",
+          "id": "foreign",
+          "expect": "parent"
+        }
+      ]
+    },
+    {
+      "name": "unknown-space-fails-closed",
+      "initialOwner": null,
+      "free": null,
+      "floor": 4,
+      "requests": [
+        {
+          "id": "foreground",
+          "device": 7,
+          "need": 1,
+          "kind": "foreground"
+        }
+      ],
+      "steps": [
+        {
+          "op": "admit",
+          "id": "foreground",
+          "expect": "space"
+        }
+      ]
+    }
+  ]
+}

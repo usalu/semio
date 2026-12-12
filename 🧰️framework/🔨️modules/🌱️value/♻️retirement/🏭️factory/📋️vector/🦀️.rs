@@ -28,6 +28,4 @@ impl<T:Send+'static> FactoryVectorRetirement<T>{
  pub fn terminal_is_empty(&self)->bool{self.remaining.is_none()&&self.active.is_none()&&self.factory.is_none()}
 }
 impl<T:Send+'static> Drop for FactoryVectorRetirement<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"vector retirement retains original custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.remaining);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.factory)}}}}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+

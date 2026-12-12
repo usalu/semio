@@ -12,6 +12,7 @@ import inventory from "../../📋️inventory/🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../../⏩️advance/🟦️.ts";
 import {cargoSourceIdentityV1} from "../../../🧭️invocation/🗓️schedule/🦀️source/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const graph={directories:new Map([["a","crates/a"]]),byDirectory:new Map([["crates/a","a"]]),dependencies:new Map([["a",[]]]),reverse:new Map(),workspaces:new Map([["a","Cargo.toml"]]),owners:new Map([["crates/a","a"]])};
 test("root Cargo configuration is in the held manifest and changes the portable source identity",async()=>{
@@ -19,7 +20,7 @@ test("root Cargo configuration is in the held manifest and changes the portable 
  try{
   for(const [name,value] of Object.entries(fixture.files)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),value);}
   expect(new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Policy"})(policy)).toBe(true);
-  const oracle=spawnSync("python3",["-I","-c",`import json,sys
+  const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
 v=json.load(sys.stdin)
 print(json.dumps(sorted(x for x in v["files"] if x in v["rootInputs"])))`],{input:JSON.stringify(fixture),encoding:"utf8"});expect(oracle.status).toBe(0);
   const listed=snapshotEnumerateV1(root,[]),selected=[...listed.keys()].filter(name=>name.startsWith(".cargo/")).sort();expect(selected).toEqual(JSON.parse(oracle.stdout));for(const name of fixture.rootInputs)expect(snapshotInClosureV1(name,[])).toBe(true);for(const name of fixture.excluded)expect(snapshotInClosureV1(name,[])).toBe(false);

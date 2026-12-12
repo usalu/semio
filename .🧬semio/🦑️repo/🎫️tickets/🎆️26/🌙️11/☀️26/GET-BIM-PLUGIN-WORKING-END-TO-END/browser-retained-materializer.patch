@@ -1,0 +1,62 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
+@@ -1,6 +1,9 @@
+ import {captureBrowserReceiptV1,verifyInspectedBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
+ import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
++import {requireRetainedBrowserModelV1,type RetainedBrowserModelV1} from "../../../📦️model/👓️reading/🟦️.ts";
++import {requireRetainedBrowserAdmissionV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/💽️admission/🟦️.ts";
+ import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
++import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
+ import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
+ import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
+ import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
+@@ -104,11 +107,22 @@
+ 
+ /** 🧺️ The private state one component module is materialized in: its source identity, the deliverable the module is built from, the stage cache and a
+  * private work directory. */
+-export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl; memory?: StageMemoryV1 }>;
++export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; retainedBrowserSource?:RetainedBrowserSourceV1; retainedBrowserModel?:RetainedBrowserModelV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl; memory?: StageMemoryV1 }>;
+ 
+ /** 📸️ Selects browser products only from the actual prepared component cut when present. */
+ export function componentBrowserProductsRootV1(work:ComponentModuleWorkV1):string{
+  const authority=readNativeCallerAuthorityV1(work.invocation.capabilities),mode=authority.original.buildMode;
++ if(work.retainedBrowserSource!==undefined){
++  if(work.preparedCut!==undefined||work.memory===undefined||mode!=="prototype"||!sameCallerCheckoutV1(authority.original,work.repoRoot))throw Error("Exact retained browser workspace and stage admission required");
++  if(work.retainedBrowserModel===undefined)throw Error("Live retained browser model required");
++  requireRetainedBrowserAdmissionV1(work.memory,work.invocation,work.retainedBrowserSource,work.retainedBrowserModel,work.control);
++  const held=requireRetainedBrowserModelV1(work.retainedBrowserModel,work.invocation,work.control);
++  if(held.source!==work.retainedBrowserSource||held.model.component!==work.deliverable.wasm||held.model.intent.pluginId!==work.target.pluginId||held.model.intent.cratePath!==work.target.cratePath)throw Error("Exact retained browser model required");
++  const cut=requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,work.control),plan=requireRetainedBrowserSourcePlanV1(work.retainedBrowserSource,work.invocation,work.control,new Set([work.target.pluginId]));
++  if(plan.passes.length!==1||plan.passes[0]?.packages.length!==1||plan.passes[0].packages[0]?.name!==work.target.packageName||plan.passes[0].packages[0]?.manifest!==join(work.repoRoot,work.target.cratePath,"Cargo.toml")||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(rows=>rows.length))throw Error("Exact retained browser target required");
++  return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
++ }
++ if(work.retainedBrowserModel!==undefined)throw Error("Retained browser source required");
+  if(work.preparedCut===undefined)return builtPluginModulesRootIn(work.repoRoot,mode);if(!sameCallerCheckoutV1(authority.original,work.repoRoot))throw Error("Actual browser component workspace required");
+  const cut=requirePreparedComponentCutDeclarationV1(work.preparedCut,work.invocation,work.control,join(work.repoRoot,work.target.cratePath,"Cargo.toml"),work.target.packageName);return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
+ }
+@@ -176,7 +190,7 @@
+ 
+ /** 🧬️ Transpiles the debug-stripped component through the staged native executable and caches the location-independent module files. */
+ export async function transpileComponentModulesV1(work: ComponentModuleWorkV1): Promise<TranspiledComponentV1> {
+-  checkResourceLeaseControl(work.control);
++  checkResourceLeaseControl(work.control);if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
+   const base = componentBaseV1(work.target), output = join(work.work, "transpiled");
+   const nativeBinary = nativeTranspileBinaryV1(work.repoRoot, work.deliverable.profile, work.environment);
+   const { rawBytes, rawSha256, strippedSha256 } = wasmTranspileInputIdentityV1(readFileSync(work.deliverable.wasm));
+@@ -241,6 +255,7 @@
+ 
+ /** 🪶️ Optimizes small shipped cores with Binaryen and strips larger cores with bounded I/O. Both paths verify their inputs and outputs. */
+ export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, transpiled: TranspiledComponentV1, cores?: number): Promise<OptimizedComponentV1 | null> {
++  if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
+   checkResourceLeaseControl(work.control);
+   if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped) return null;
+   const output = join(work.work, "optimized"), signal = work.control.signal;
+@@ -402,7 +417,7 @@
+ /** 🌐️ Retains one genuine vendor reader and funded assembled module through actual probe and final publication. */
+ export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
+  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,policy=publicationSchema.definitions.Protocol.const;if(receipt.profile!==mode)throw Error("Exact actual browser publication mode required");
+- if(work.preparedCut!==undefined){const cut=requirePreparedComponentCutV1(work.preparedCut,work.invocation,work.control);componentBrowserProductsRootV1(work);if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
++ if(work.preparedCut!==undefined||work.retainedBrowserSource!==undefined){const cut=work.retainedBrowserSource!==undefined?requireRetainedBrowserSourceV1(work.retainedBrowserSource,work.invocation,work.control):requirePreparedComponentCutV1(work.preparedCut!,work.invocation,work.control);componentBrowserProductsRootV1(work);if(work.retainedBrowserSource!==undefined){const held=requireRetainedBrowserModelV1(work.retainedBrowserModel!,work.invocation,work.control);if(receipt!==held.model.receipt||sources!==held.sources)throw Error("Held browser model evidence required");}if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
+  await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(componentBrowserProductsRootV1(work),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
+   await withArtifactScratchV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/module/"+work.target.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,work.invocation,async sink=>{
+    let total=0;const vendor=join(sink.directory,PREVIEW2_VENDOR_RELATIVE);for(const name of artifact.files){const source=join(artifact.path,name),destination=join(vendor,name),size=lstatSync(source).size;if(destination.length>policy.maximumPathUnits||size>policy.maximumOutputBytes-total)throw Error("Browser vendor scratch extent exceeded");total+=size;mkdirSync(dirname(destination),{recursive:true});await withArtifactDescriptorSlotV1(()=>withArtifactDescriptorSlotV1(()=>copyFile(source,destination)));}

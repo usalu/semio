@@ -27,8 +27,6 @@
   "maximumCommandLineCharacters": 32767,
   "settleMilliseconds": 1500,
   "captureAttempts": 3,
-  "moduleQuietMilliseconds": 20000,
-  "moduleCompanions": ["🧬️schema", "📖️texts"],
   "blockedRetryMilliseconds": 5000,
   "startReportMilliseconds": 2000,
   "coalesceMilliseconds": 0,
@@ -41,7 +39,6 @@
   "promotion": {
     "rule": "explicit",
     "agedMilliseconds": 14400000,
-    "verdictKeep": 256,
     "settleMilliseconds": 120000,
     "noticeMilliseconds": 300000,
     "verify": {
@@ -50,8 +47,7 @@
         "test-rust"
       ],
       "maximumMilliseconds": 3600000,
-      "restageAttempts": 2,
-      "stageParallel": 4
+      "restageAttempts": 2
     }
   },
   "helpTokens": [
@@ -65,7 +61,6 @@
     "test"
   ],
   "maximumBlockedRows": 50,
-  "maximumBlockedDetailCharacters": 2048,
   "shownBlockedRows": 3,
   "lock": {
     "pollMilliseconds": 250,
@@ -141,32 +136,12 @@
       "de": "[implementation] Der Arbeitsbaum wird zu einem versiegelten Schnappschuss von {entry} befördert."
     },
     "waiting": {
-      "en": "[implementation] Waiting for the promotion that process {pid} runs ({seconds} s of at most {limit} s; reason: promotion-in-flight, no promoted implementation to run meanwhile).",
-      "de": "[implementation] Wartet auf die Beförderung, die Prozess {pid} ausführt ({seconds} s von höchstens {limit} s; Grund: promotion-in-flight, keine beförderte Implementierung zum Weiterlaufen)."
-    },
-    "joined": {
-      "en": "[implementation] A promotion (process {pid}) is already in flight; this command does not wait and runs the promoted snapshot {digest} (reason: promotion-in-flight).",
-      "de": "[implementation] Eine Beförderung (Prozess {pid}) läuft bereits; dieser Befehl wartet nicht und führt den beförderten Schnappschuss {digest} aus (Grund: promotion-in-flight)."
-    },
-    "background": {
-      "en": "[implementation] The live tree changed; the promotion runs in the background (process {pid}) while this command runs the promoted snapshot {digest} (reason: background-promotion).",
-      "de": "[implementation] Der Arbeitsbaum hat sich geändert; die Beförderung läuft im Hintergrund (Prozess {pid}), während dieser Befehl den beförderten Schnappschuss {digest} ausführt (Grund: background-promotion)."
+      "en": "[implementation] Waiting for the promotion that process {pid} runs ({seconds} s).",
+      "de": "[implementation] Wartet auf die Beförderung, die Prozess {pid} ausführt ({seconds} s)."
     },
     "promoted": {
       "en": "[implementation] Promoted the sealed snapshot {digest} of {entry}: {files} files, {seconds} s.",
       "de": "[implementation] Versiegelter Schnappschuss {digest} von {entry} befördert: {files} Dateien, {seconds} s."
-    },
-    "moduleInFlux": {
-      "en": "a module of the closure was changed {seconds} s ago (schema, texts and code of one module must be quiet together)",
-      "de": "ein Modul des Abschlusses wurde vor {seconds} s geändert (Schema, Texte und Code eines Moduls müssen gemeinsam ruhen)"
-    },
-    "importUnresolved": {
-      "en": "the relative import {import} names a file that neither the snapshot nor the tree holds (a module is half written)",
-      "de": "der relative Import {import} nennt eine Datei, die weder der Schnappschuss noch der Baum enthält (ein Modul ist halb geschrieben)"
-    },
-    "schemaUnresolved": {
-      "en": "{reference} is not defined by the schema {schema} of the same snapshot (a module is half written)",
-      "de": "{reference} wird vom Schema {schema} desselben Schnappschusses nicht definiert (ein Modul ist halb geschrieben)"
     },
     "treeInFlux": {
       "en": "empty or partial file (the tree is in flux)",

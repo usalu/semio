@@ -24,6 +24,7 @@ pack = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-s-artifact-layout-layout-editor-commands-2 = { workspace = true }
 semio-s-artifact-layout-layout-editor-commands-3 = { workspace = true }
+semio-s-artifact-layout-layout-editor-commands-4 = { workspace = true }
 machine = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d = { workspace = true }

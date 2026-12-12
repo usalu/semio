@@ -1,0 +1,202 @@
+/// 🏁️ A published station of the clamped wall elevation grid.
+#[derive(semio_framework_value::RetireOwned, Clone, Copy, Debug, PartialEq)]
+pub struct WallElevationStation {
+    pub s: f64,
+    pub base: f64,
+    pub top: f64,
+}
+
+impl WallElevationStation {
+    fn height(self) -> f64 { self.top - self.base }
+}
+
+/// 📐️ The elevations and side areas derived from the ordered wall station grid.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WallElevationSummary {
+    pub base_z: f64,
+    pub top_z: f64,
+    pub side_area: f64,
+    pub left_area: Option<f64>,
+    pub right_area: Option<f64>,
+    pub clamped: bool,
+}
+
+struct PendingStation {
+    s: f64,
+    base: Option<f64>,
+    search: ElevationSearch,
+}
+
+/// 🧮️ Merges restricted attachment edges, evaluates one station, and integrates side area under the Original.
+pub struct OriginalWallElevationGrid<'a, 'b, 'source> {
+    top: Option<&'a OriginalRestrictedAttachment<'b, 'source>>,
+    base: Option<&'a OriginalRestrictedAttachment<'b, 'source>>,
+    flat_top: f64,
+    flat_base: f64,
+    shape: super::WallShape,
+    ends: Option<super::FaceEnds>,
+    fixed: [f64; 9],
+    fixed_len: usize,
+    scans: [usize; 3],
+    count: usize,
+    rows: semio_os_kernel::InferenceValues<WallElevationStation>,
+    source: Option<AttachmentSource>,
+    point: Option<PendingStation>,
+    pending: Option<WallElevationStation>,
+    previous: Option<WallElevationStation>,
+    bases_min: f64,
+    tops_max: f64,
+    integrals: [f64; 3],
+    clamped: bool,
+    complete: bool,
+}
+
+impl<'a, 'b, 'source> OriginalWallElevationGrid<'a, 'b, 'source> {
+    /// 🎫️ Selects the wall's ends, profile boundaries and curved-axis subdivision stations.
+    pub fn new(
+        shape: super::WallShape, axis: &Axis, flat_base: f64, flat_top: f64,
+        base: Option<&'a OriginalRestrictedAttachment<'b, 'source>>,
+        top: Option<&'a OriginalRestrictedAttachment<'b, 'source>>,
+    ) -> Self {
+        let ends = super::shape_face_ends(&shape, axis);
+        let mut fixed = [0.0; 9];
+        fixed[1] = shape.length;
+        let mut fixed_len = 2;
+        if let Some(ends) = ends {
+            fixed[2..6].copy_from_slice(&[ends.left.0, ends.left.1, ends.right.0, ends.right.1]);
+            fixed_len += 4;
+        }
+        let curve = segment_of(axis);
+        if !curve.is_line() && shape.length > 0.0 {
+            let cells = (curve.sweep().abs() / std::f64::consts::FRAC_PI_2).ceil().max(1.0) as usize;
+            for k in 1..cells {
+                fixed[fixed_len] = shape.length * k as f64 / cells as f64;
+                fixed_len += 1;
+            }
+        }
+        fixed[..fixed_len].sort_unstable_by(f64::total_cmp);
+        Self {
+            top, base, flat_top, flat_base, shape, ends, fixed, fixed_len, scans: [0; 3], count: 0,
+            rows: Default::default(), source: None, point: None, pending: None, previous: None,
+            bases_min: f64::INFINITY, tops_max: f64::NEG_INFINITY, integrals: [-0.0; 3], clamped: false, complete: false,
+        }
+    }
+
+    /// ⏱️ Completes one merge, profile segment lookup or station publication per funded step.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() { return Err(semio_os_kernel::InferenceError::Cancelled.into()); }
+        let source = AttachmentSource::capture(cx)?;
+        if self.source.is_some_and(|owned| owned != source)
+            || [self.base,self.top].into_iter().flatten().any(|edge| edge.profile.source != Some(source))
+        {
+            return Err(ValueError::invariant("original wall elevation grid source changed").into());
+        }
+        let read = |profile: Option<&OriginalRestrictedAttachment<'_, '_>>, default| -> Result<_, semio_os_kernel::InferenceWorkFailure> {
+            match profile {
+                Some(edge) => edge.result().map(|(len,flat)| (len,flat.unwrap_or(default))).ok_or_else(|| ValueError::invariant("original wall elevation edge is unavailable").into()),
+                None => Ok((0,default)),
+            }
+        };
+        let (base_len, flat_base) = read(self.base,self.flat_base)?;
+        let (top_len, flat_top) = read(self.top,self.flat_top)?;
+        if !self.rows.admit_source_step(cx)? { return Ok(false); }
+        self.source = Some(source);
+        if self.complete { return Ok(true); }
+        let extent = self.fixed_len.checked_add(base_len).and_then(|n| n.checked_add(top_len))
+            .ok_or_else(|| ValueError::invariant("original wall elevation grid extent overflowed"))?;
+        if !self.rows.initialize_step(extent,cx)? { return Ok(false); }
+        if let Some(candidate) = self.pending {
+            if self.rows.publish_step(self.count,&mut self.pending,cx)? {
+                self.integrate(candidate);
+            }
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() { return Ok(false); }
+        if let Some(active) = self.point.as_mut() {
+            if let Some(base) = active.base {
+                if let Some(value) = Self::edge_at(self.top, top_len, flat_top, active) {
+                    let (top, modified) = clamp_wall_top(value, base);
+                    self.clamped |= modified;
+                    self.pending = Some(WallElevationStation { s: active.s, base, top });
+                    self.point = None;
+                }
+            } else if let Some(base) = Self::edge_at(self.base, base_len, flat_base, active) {
+                active.base = Some(base);
+                active.search = ElevationSearch::default();
+            }
+            return Ok(false);
+        }
+        let candidates = [
+            self.fixed[..self.fixed_len].get(self.scans[0]).copied(),
+            self.base.and_then(|edge| edge.point(self.scans[1])).map(|point| point.s),
+            self.top.and_then(|edge| edge.point(self.scans[2])).map(|point| point.s),
+        ];
+        if let Some((source, s)) = candidates.into_iter().enumerate().filter_map(|(source,s)| s.map(|s|(source,s))).min_by(|a,b| a.1.total_cmp(&b.1)) {
+            self.scans[source] += 1;
+            if !self.previous.is_some_and(|point| (s - point.s).abs() < 1e-12) {
+                self.point = Some(PendingStation { s, base: None, search: Default::default() });
+            }
+        } else {
+            self.complete = true;
+        }
+        Ok(self.complete)
+    }
+
+    fn edge_at(edge: Option<&OriginalRestrictedAttachment<'_, '_>>, len: usize, flat: f64, active: &mut PendingStation) -> Option<f64> {
+        if let Some(edge) = edge.filter(|_| len != 0) {
+            active.search.step(len, |index| edge.point(index).expect("published wall elevation edge point"), active.s)
+        } else {
+            Some(flat)
+        }
+    }
+
+    fn integrate(&mut self, station: WallElevationStation) {
+        self.bases_min = self.bases_min.min(station.base);
+        self.tops_max = self.tops_max.max(station.top);
+        if let Some(previous) = self.previous {
+            let area = (station.s - previous.s) * (previous.height() + station.height()) / 2.0;
+            let bins = [(0.0,self.shape.length), self.ends.map_or((1.0,0.0),|ends|ends.left), self.ends.map_or((1.0,0.0),|ends|ends.right)];
+            for ((from,to),sum) in bins.into_iter().zip(&mut self.integrals) {
+                if previous.s >= from - 1e-12 && station.s <= to + 1e-12 { *sum += area; }
+            }
+        }
+        self.previous = Some(station);
+        self.count += 1;
+    }
+
+    /// 📏️ Reads the completed station count and side-area summary.
+    pub fn result(&self) -> Option<(usize,WallElevationSummary)> {
+        if !self.complete || self.rows.get(0).is_none() { return None; }
+        let sides = self.ends.zip(self.shape.plan).map(|(ends,plan)| {
+            let fraction = |face: f64,(from,to): (f64,f64)| if to - from > 1e-12 { face / (to - from) } else { 0.0 };
+            (fraction(plan.left.length(),ends.left)*self.integrals[1],fraction(plan.right.length(),ends.right)*self.integrals[2])
+        });
+        Some((self.count,WallElevationSummary {
+            base_z: self.bases_min, top_z: self.tops_max, side_area: self.integrals[0],
+            left_area: sides.map(|area|area.0), right_area: sides.map(|area|area.1), clamped: self.clamped,
+        }))
+    }
+
+    /// 📍️ Reads an actual station from the completed grid.
+    pub fn station(&self, index: usize) -> Option<WallElevationStation> {
+        (index < self.result()?.0).then(|| self.rows.get(index).copied()).flatten()
+    }
+
+    /// 📦️ Quotes the next owned station, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.rows.terminal_is_empty() { Ok(Default::default()) } else { self.rows.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the grid rows before either restricted edge retires.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if self.rows.terminal_is_empty() { return Ok(true); }
+        let done = self.rows.close_step(cx)?;
+        if done { self.complete = false; self.source = None; }
+        Ok(done)
+    }
+
+    /// 🪹️ Reports whether the grid rows and source custody have closed.
+    pub fn terminal_is_empty(&self) -> bool { self.rows.terminal_is_empty() }
+}
+

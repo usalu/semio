@@ -1,0 +1,29 @@
+
+#[test]
+fn one_wall_and_opening_turns_equal_the_whole_ifc_stage() {
+    let model = house();
+    let inferred = ModelInference::infer(&model).expect("House inference");
+    for schema in [Schema::Ifc2x3, Schema::Ifc4] {
+        let expected = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_artifact(schema, &model, &inferred).expect("whole export");
+        let mut writer = StagedExport::new(schema, &model);
+        while writer.stage() != Some("walls") {
+            assert!(writer.step(&model, &inferred).is_none());
+        }
+        let mut placements = std::collections::BTreeMap::new();
+        while let Some((ordinal, placement)) = writer.step_wall(&model, &inferred).expect("wall turn") {
+            if let Some(placement) = placement {
+                let (id, _) = model.walls.get_index(ordinal).expect("wall ordinal");
+                placements.insert(id.clone(), placement);
+            }
+        }
+        while let Some((_, opening)) = model.openings.get_index(writer.next_opening()) {
+            let placement = placements.get(&opening.host).copied();
+            assert!(!writer.step_opening(&model, &inferred, placement).expect("opening turn"));
+        }
+        assert!(writer.step_opening(&model, &inferred, None).expect("end wall stage"));
+        let actual = loop {
+            if let Some(result) = writer.step(&model, &inferred) { break result.expect("staged artifact"); }
+        };
+        assert_eq!(actual, expected);
+    }
+}

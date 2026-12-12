@@ -1,0 +1,9 @@
+# Mounted IFC artifact retry guard
+
+Product-only `🗑️generated/qc` is based on `qb`; patch SHA-256 `bfc3d1b2f11fa7942df0aa2b7f066c3b851f084e32f3427808d26ef46f65153f`. It changes only the mounted export-model owner and its existing test beyond `qb`.
+
+When BCF serialization fails after IFC emission, `qb` retains the completed IFC artifact but leaves `complete` false. A further work turn reaches the exhausted writer, whose `staged.take()?` returns `None`, and can continue reporting pending/progress without a result. The new guard refuses that turn before format handling or writer work while retaining the artifact for funded close; cancellation retains priority. The mounted missing-product test retries after the expected serializer refusal, requires the specific invariant failure, checks that retained progress did not change, and then performs its existing funded close. This test does not isolate the artifact's own release accounting.
+
+The first-party in-memory patch parser verified all 28 exact preimages and postimages plus both input pins in `20261211T021032415Z-66283-2s82h3`; `readPatchStageV1` accepted and verified the 28 entries and two inputs in `20261211T021046968Z-66496-9sspjg`. Independent read-only `git apply --check` passed `20261211T021046970Z-66495-iqlexl`. Installed nightly rustfmt parsed the exact staged editor owner and test in `20261211T021059947Z-66687-r7pli5`. The generator and verifier are `ifc-artifact-retry-stage.ts` and `ifc-artifact-retry-syntax.ts`.
+
+No Rust compiler, mounted job, overlay, or GUI ran under the current capacity hold. The authored regression, exact failure propagation and funded close therefore remain uncompiled and unexecuted. The public arbitrary-model IFC artifact serializer and independently attributable artifact-release accounting remain separate open issues.

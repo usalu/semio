@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "minimumBirthBytes": 4294967296,
+  "birthWaitMilliseconds": 1800000,
+  "relocation": {
+    "idleMilliseconds": 600000,
+    "minimumLaneBytes": 1073741824,
+    "hostMarginBasisPoints": 1500,
+    "maximumPerPass": 1
+  },
+  "images": {
+    "home": "rust",
+    "host": "host",
+    "separator": "/"
+  },
+  "messages": {
+    "birthWaiting": {
+      "en": "[lane] no room for the image of lane {lane} yet ({reason}); waiting {seconds}s",
+      "de": "[lane] noch kein Platz für das Image der Spur {lane} ({reason}); warte {seconds}s"
+    },
+    "relocated": {
+      "en": "[lane] lane {lane} moved from the home image into its own image ({gib} GiB)",
+      "de": "[lane] Spur {lane} aus dem Home-Image in ein eigenes Image verschoben ({gib} GiB)"
+    },
+    "completed": {
+      "en": "[lane] interrupted move of lane {lane} completed into its image ({gib} GiB)",
+      "de": "[lane] unterbrochener Umzug der Spur {lane} in ihr Image abgeschlossen ({gib} GiB)"
+    },
+    "restored": {
+      "en": "[lane] interrupted move of lane {lane} restored into the lane directory (no image could be made)",
+      "de": "[lane] unterbrochener Umzug der Spur {lane} ins Spurverzeichnis zurückgeführt (kein Image möglich)"
+    },
+    "oversize": {
+      "en": "[lane] this build needs about {need} GiB of lane space (learned from earlier runs of {crates}), more than a lane image can hold ({usable} GiB usable of {cap} GiB); it would stop with a full lane after hours, so it is refused now. Reduce the build (fewer crates per run, no incremental artifacts) or raise the lane limit.",
+      "de": "[lane] dieser Build braucht etwa {need} GiB Spurplatz (aus früheren Läufen von {crates} gelernt), mehr als ein Spur-Image fasst ({usable} GiB nutzbar von {cap} GiB); er bliebe nach Stunden mit voller Spur stehen und wird deshalb jetzt abgelehnt. Den Build verkleinern (weniger Crates pro Lauf, keine inkrementellen Artefakte) oder das Spurlimit anheben."
+    }
+  },
+  "projection": {
+    "headroomBasisPoints": 2500
+  },
+  "fit": {
+    "containerOverheadBytes": 3758096384
+  }
+}

@@ -40,14 +40,6 @@ mod viewport_panel_tests;
 #[path = "../🧪️tests/🔬️inspection/🦀️.rs"]
 mod inspection_tests;
 
-#[cfg(test)]
-#[path = "../🪟️visual-windows/🧾️properties/🧪️tests/🔬️admission/🦀️.rs"]
-mod inspector_admission_tests;
-
-#[cfg(test)]
-#[path = "../🌲️outliner/🧪️tests/🔗️selection/🦀️.rs"]
-mod outliner_selection_tests;
-
 #[path = "🖐️handcrafted-signature/🦀️.rs"]
 mod handcrafted_signature;
 pub use handcrafted_signature::*;

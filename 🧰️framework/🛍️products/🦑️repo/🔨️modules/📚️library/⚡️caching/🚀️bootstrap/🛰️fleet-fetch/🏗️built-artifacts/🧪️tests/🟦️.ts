@@ -1,13 +1,15 @@
 import {afterAll,expect,test} from "bun:test";
-import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {createHash} from "node:crypto";
+import {stageVerifiedArtifactsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import {fleetFetchContextV1} from "../../🟦️.ts";
 import {syncFleetIdentityV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {builtArtifactsIdentityV1,builtArtifactsInputsV1,builtArtifactsMismatchV1,builtArtifactsTextV1,fleetNodeShareV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsRequestV1} from "../🟦️.ts";
+import {builtArtifactsIdentityV1,builtArtifactsOwnedV1,builtArtifactsInputsV1,builtArtifactsMismatchV1,builtArtifactsTextV1,fleetNodeShareV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsRequestV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
-const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`built-artifacts-${label}-`));scratch.push(path);return path;};
+const directory=(label:string)=>{const path=mkdtempSync(join(realpathSync(tmpdir()),`built-artifacts-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const template=directory("identity");mkdirSync(join(template,".cache","f"),{recursive:true});writeFileSync(join(template,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:template,key:"k"}));
 await syncFleetIdentityV1({root:template});
@@ -94,4 +96,43 @@ test("the toolchain identity is the digest of the listed compiler inputs in orde
  writeFileSync(join(root,".cargo","config.toml"),"[build]\n");
  expect(builtArtifactsIdentityV1(root,files)).not.toBe(before);
  expect(builtArtifactsIdentityV1(root,[...files].reverse())).not.toBe(builtArtifactsIdentityV1(root,files));
+});
+
+const owner="repo:native:release",sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
+const owned=(m:ReturnType<typeof machine>)=>request(m,{publication:{owner,leaseDirectory:m.root}});
+const release=(m:ReturnType<typeof machine>,counter:{count:number},body="binary-bytes\n")=>async()=>{
+ const scratch=directory("release"),binary=join(scratch,"repo"),receipt=join(scratch,"release-source.json");
+ writeFileSync(binary,`#!/bin/sh\n# ${body}`);chmodSync(binary,0o755);writeFileSync(receipt,JSON.stringify({source:closure})+"\n");
+ await stageVerifiedArtifactsV1(m.base,owner,new Map([["repo",binary],["release-source.json",receipt]]),new Map([["repo",sha(binary)],["release-source.json",sha(receipt)]]),{leaseDirectory:m.root});counter.count++;
+};
+const marker=async(base:string)=>JSON.parse(await python("import json,sys\nprint(json.dumps(json.load(open(sys.argv[1]+'/.semio-artifact.json'))))",base)) as {owner:string;files:string[]};
+
+test("a folder built by the release install and a folder restored from the fleet are both owned by the release publication and republishable by it, whichever came first",async()=>{
+ const storeOne=directory("store-one"),one=machine(storeOne),counterOne={count:0};
+ expect((await shareBuiltArtifactsV1(owned(one),release(one,counterOne))).source).toBe("built");
+ const first=await marker(one.base);
+ expect([first.owner,[...first.files].sort()],"the built-artifacts manifest is a file of the publication").toEqual([owner,["built-artifacts.json","release-source.json","repo"]]);
+ const two=machine(mirror(storeOne)),counterTwo={count:0};
+ expect([(await shareBuiltArtifactsV1(owned(two),release(two,counterTwo))).source,counterTwo.count]).toEqual(["restored",0]);
+ const second=await marker(two.base);
+ expect([second.owner,[...second.files].sort()],"a restored folder carries the same ownership marker").toEqual([owner,["built-artifacts.json","release-source.json","repo"]]);
+ expect(await builtArtifactsOwnedV1(two.base,owner,["repo","release-source.json"])).toBe(true);
+ expect(statSync(join(two.base,"repo")).mode&0o111,"the restored executable stays executable").not.toBe(0);
+ const again={count:0};await release(two,again)();
+ writeFileSync(join(one.base,"repo"),"tampered");
+ expect([(await shareBuiltArtifactsV1(owned(one),release(one,counterOne))).source,counterOne.count],"a tampered owned folder is repaired from the fleet").toEqual(["restored",1]);
+ expect((await marker(one.base)).owner).toBe(owner);
+ await release(one,again)();
+ expect(readFileSync(join(one.base,"repo"),"utf8")).toContain("binary-bytes");
+});
+
+test("an unmarked folder holding a restored build, as an earlier raw restore left it, is not present: the next share owns it",async()=>{
+ const storeOne=directory("store-one"),one=machine(storeOne),counter={count:0};
+ await shareBuiltArtifactsV1(owned(one),release(one,counter));
+ const two=machine(mirror(storeOne));
+ for(const name of ["repo","release-source.json","built-artifacts.json"])cpSync(join(one.base,name),join(two.base,name));
+ expect(await builtArtifactsOwnedV1(two.base,owner,["repo","release-source.json"])).toBe(false);
+ const outcome=await shareBuiltArtifactsV1(owned(two),release(two,counter));
+ expect(await builtArtifactsOwnedV1(two.base,owner,["repo","release-source.json"]),outcome.source).toBe(true);
+ await release(two,counter)();
 });

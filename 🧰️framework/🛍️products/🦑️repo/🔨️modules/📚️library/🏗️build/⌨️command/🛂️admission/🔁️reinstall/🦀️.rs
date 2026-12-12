@@ -18,9 +18,9 @@ const CANCELLED: &str = "The repo install was cancelled. / Die Installation von 
 const TIMED_OUT: &str = "Gave up waiting for the repo install after {seconds} s: waited for `repo run repo-mcp:install` to activate a generation other than {generation}, and none was activated. Retry later or run the install yourself. / Das Warten auf die repo-Installation wurde nach {seconds} s aufgegeben: gewartet wurde darauf, dass `repo run repo-mcp:install` eine andere Generation als {generation} aktiviert; keine wurde aktiviert. Später erneut versuchen oder die Installation selbst ausführen.";
 const NOT_STARTED: &str = "The repo install could not be started: {reason}. / Die Installation von repo konnte nicht gestartet werden: {reason}.";
 const NOT_REEXECUTED: &str = "The new repo could not be started: {reason}. / Das neue repo konnte nicht gestartet werden: {reason}.";
-const BACKGROUND_STARTED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. A reinstall now runs in the background (one per machine; log {log}). / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Eine Neuinstallation läuft jetzt im Hintergrund (eine pro Maschine; Protokoll {log}).";
-const BACKGROUND_RUNNING: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. A reinstall is already running in the background (log {log}). / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Eine Neuinstallation läuft bereits im Hintergrund (Protokoll {log}).";
-const BACKGROUND_SETTLED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. The reinstall for this exact source snapshot already ran ({outcome}; log {log}) and does not start again until the sources change. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Die Neuinstallation für genau diesen Quellstand lief bereits ({outcome}; Protokoll {log}) und startet erst nach einer Änderung der Quellen erneut.";
+const BACKGROUND_STARTED: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. A reinstall now runs in the background (one per machine; log {log}); retry once it has finished. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Eine Neuinstallation läuft jetzt im Hintergrund (eine pro Maschine; Protokoll {log}); nach ihrem Ende erneut versuchen.";
+const BACKGROUND_RUNNING: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. A reinstall is already running in the background (log {log}); retry once it has finished. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Eine Neuinstallation läuft bereits im Hintergrund (Protokoll {log}); nach ihrem Ende erneut versuchen.";
+const BACKGROUND_SETTLED: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. The reinstall for this exact source snapshot already ran ({outcome}; log {log}) and does not start again until the sources change. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Die Neuinstallation für genau diesen Quellstand lief bereits ({outcome}; Protokoll {log}) und startet erst nach einer Änderung der Quellen erneut.";
 const SETTLED_OK: &str = "succeeded / erfolgreich";
 const SETTLED_FAILED: &str = "failed / fehlgeschlagen";
 #[path = "✈️flight/🦀️.rs"]
@@ -37,12 +37,6 @@ fn number(key: &str) -> u64 { POLICY[key].as_u64().expect("reinstall policy numb
 /// 🏁 What one install run came to; `Installed` carries the binary the call continues in.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Outcome { Installed(PathBuf), Failed(String), Cancelled, TimedOut(String) }
-
-/// 📣 Publishes the original command line to every child of this process (the TypeScript client among them) in the argv variable, so a child that meets a stale binary can re-exec exactly like the native door; an argv already published by an outer process stays.
-pub(crate) fn publish_argv(args: &[String]) {
-    let name = text("argvEnvironment");
-    if std::env::var_os(name).is_none() { if let Ok(json) = serde_json::to_string(args) { std::env::set_var(name, json); } }
-}
 
 /// 🔢 How many hand-offs this call already went through: the value of the hand-off variable, none when unset or not a number.
 pub(super) fn handoffs(env: &dyn Fn(&str) -> Option<String>) -> u64 { env(text("attempted")).and_then(|value| value.parse().ok()).unwrap_or(0) }
@@ -201,38 +195,6 @@ fn run_teeing(binary: &Path, args: &[String], nonce: &str) -> std::io::Result<(s
     Ok((status, text))
 }
 
-/// 🔁 The install child of the flight holder with the recapture loop: after a failure whose compile error names a file that changed after the capture (its mtime is later than the start of that run) the tree is captured again, after the closure's quiet window, and the install runs again, at most `recaptureMaximum` times; the failure that ends the loop names the file and whether it was still changing.
-fn install_with_recapture(root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(), found: &dyn Fn() -> PathBuf) -> Outcome {
-    let mut attempt = 0;
-    loop {
-        quiet();
-        let captured = flight::now_ms();
-        let (status, output) = match run_teeing(&binary, args, nonce) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())) };
-        if status.success() { return Outcome::Installed(found()); }
-        let window = number("quietWindowSeconds") * 1000;
-        let moved: Vec<(String, bool)> = flight::compile_error_files(&output).into_iter()
-            .filter(|file| flight::modified_ms(&root.join(file)) > captured)
-            .map(|file| { let changing = flight::modified_ms(&root.join(&file)).saturating_add(window) > flight::now_ms(); (file, changing) }).collect();
-        let Some((file, changing)) = moved.first().cloned() else { return Outcome::Failed(FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut"))); };
-        if attempt >= number("recaptureMaximum") {
-            return Outcome::Failed(format!("{} {}", FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut")), CHANGED.replace("{file}", &file).replace("{changing}", if changing { "yes / ja" } else { "no / nein" }).replace("{attempts}", &attempt.to_string())));
-        }
-        attempt += 1;
-        eprintln!("{}", RECAPTURE.replace("{file}", &file).replace("{attempt}", &attempt.to_string()).replace("{maximum}", &number("recaptureMaximum").to_string()));
-    }
-}
-
-/// 🧭 The build front door's paired workspace, shared by flight suppression and capture.
-fn paired_flight_root(start: &Path) -> Result<PathBuf, String> {
-    crate::repo_cli::version::required_root(start).map(Path::to_path_buf)
-}
-
-/// 📍 Resolves the selected repository, workspace environment or current directory as the build does.
-fn flight_root(env: crate::repo_cli::version::Environment<'_>) -> Result<PathBuf, String> {
-    let start = crate::repo_cli::version::start_directory(env).map_err(|error| error.to_string())?;
-    paired_flight_root(&start)
-}
-
 /// 🛫 The door of every external install: `repo run repo-mcp:install` queues in the machine-wide flight (one install per machine and source snapshot, every other caller waits and observes its result), whoever starts it; `None` when the call is not an install, is the holder's own child, or the installation root is unavailable.
 pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> bool) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
@@ -243,7 +205,8 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
     let (binary, baseline) = (binary(), active_installation().map(|(id, _)| id));
     let (active, found) = (|| active_installation().map(|(id, _)| id), || active_installation().map_or_else(|| binary.clone(), |(_, frontend)| frontend));
     let timed_out = |seconds: u64| TIMED_OUT.replace("{seconds}", &seconds.to_string()).replace("{generation}", baseline.as_deref().unwrap_or(NO_GENERATION));
-    let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return Some(2); } };
+    let root = std::env::current_dir().unwrap_or_default();
+    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
     let mut say = |line: &str| eprintln!("{line}");
     let scopes = flight::closure(&root);
     let quiet = || {
@@ -256,7 +219,23 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
         }
     };
     let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms()), &baseline, &active, cancelled, &found, &timed_out, &mut say, &mut |nonce| {
-        install_with_recapture(&root, &binary, args, nonce, &quiet, &found)
+        let mut attempt = 0;
+        loop {
+            quiet();
+            let captured = flight::now_ms();
+            let (status, output) = match run_teeing(&binary, args, nonce) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())) };
+            if status.success() { return Outcome::Installed(found()); }
+            let window = number("quietWindowSeconds") * 1000;
+            let moved: Vec<(String, bool)> = flight::compile_error_files(&output).into_iter()
+                .filter(|file| flight::modified_ms(&root.join(file)) > captured)
+                .map(|file| { let changing = flight::modified_ms(&root.join(&file)).saturating_add(window) > flight::now_ms(); (file, changing) }).collect();
+            let Some((file, changing)) = moved.first().cloned() else { return Outcome::Failed(FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut"))); };
+            if attempt >= number("recaptureMaximum") {
+                return Outcome::Failed(format!("{} {}", FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut")), CHANGED.replace("{file}", &file).replace("{changing}", if changing { "yes / ja" } else { "no / nein" }).replace("{attempts}", &attempt.to_string())));
+            }
+            attempt += 1;
+            eprintln!("{}", RECAPTURE.replace("{file}", &file).replace("{attempt}", &attempt.to_string()).replace("{maximum}", &number("recaptureMaximum").to_string()));
+        }
     });
     Some(exit_code(outcome, &mut say))
 }
@@ -267,13 +246,11 @@ pub(crate) fn heal(args: &[String]) -> Option<i32> {
     let binary = binary();
     let Some(directory) = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok()) else { return None };
     let moved = active_installation().filter(|(_, frontend)| !running(&binary, frontend)).map(|(_, frontend)| frontend);
-
+    let root = std::env::current_dir().unwrap_or_default();
+    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
     let on = enabled(&env);
     let (held, record) = if on && moved.is_none() { (flight::held(&directory), flight::last(&directory)) } else { (false, None) };
-    let snapshot = if on && moved.is_none() && !held {
-        let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return None; } };
-        flight::snapshot(&root, flight::now_ms())
-    } else { String::new() };
+    let snapshot = if on && moved.is_none() && !held { flight::snapshot(&root, flight::now_ms()) } else { String::new() };
     let log = directory.join(text("logFile"));
     act(route(on, moved, held, record.as_ref(), &snapshot), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
 }
@@ -350,30 +327,6 @@ mod tests {
         let (target, starts, said) = handle(Route::Start, Err("no such file".to_owned()));
         assert_eq!((target, starts, said.len()), (None, 1, 1));
         assert!(said[0].contains("could not be started") && said[0].contains("no such file"));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_real_sandboxed_install_that_fails_on_a_late_edit_is_captured_again_and_succeeds() {
-        use std::os::unix::fs::PermissionsExt;
-        let sandbox = std::env::temp_dir().join(format!("semio-recapture-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&sandbox);
-        std::fs::create_dir_all(&sandbox).unwrap();
-        let (source, counter, script) = (sandbox.join("peer.rs"), sandbox.join("runs"), sandbox.join("install.sh"));
-        std::fs::write(&source, "fn a() {}").unwrap();
-        std::fs::write(&script, format!("#!/bin/sh\necho run >> '{counter}'\nif [ \"$(wc -l < '{counter}')\" -lt 2 ]; then\n  sleep 1\n  echo 'edited' >> '{source}'\n  echo 'error[E0425]: cannot find value'\n  echo '  --> peer.rs:1:1'\n  exit 1\nfi\nexit 0\n", counter = counter.display(), source = source.display())).unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let quiet_calls = std::cell::Cell::new(0);
-        let outcome = super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| quiet_calls.set(quiet_calls.get() + 1), &|| PathBuf::from("/store/g/new/repo"));
-        assert!(matches!(outcome, Outcome::Installed(_)), "{outcome:?}");
-        assert_eq!(std::fs::read_to_string(&counter).unwrap().lines().count(), 2, "one failed run, one recaptured run");
-        assert_eq!(quiet_calls.get(), 2, "the closure waits for quiet before each capture");
-        std::fs::write(&script, format!("#!/bin/sh\nsleep 1\necho x >> '{source}'\necho 'error[E0425]: y'\necho '  --> peer.rs:1:1'\nexit 1\n", source = source.display())).unwrap();
-        match super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| (), &|| PathBuf::new()) {
-            Outcome::Failed(text) => assert!(text.contains("peer.rs") && text.contains("yes / ja"), "{text}"),
-            other => panic!("{other:?}"),
-        }
-        let _ = std::fs::remove_dir_all(&sandbox);
     }
 
     #[test]
@@ -457,50 +410,6 @@ mod tests {
         assert!(!enabled(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "7")));
         assert_eq!(handoffs(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "1")), 1);
         assert_eq!(handoffs(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "x")), 0);
-    }
-
-    #[test]
-    fn flight_source_root_honors_the_explicit_repository_selection() {
-        const CHILD: &str = "SEMIO_TEST_FLIGHT_SELECTED_ROOT";
-        if let Some(sandbox) = std::env::var_os(CHILD) {
-            let sandbox = PathBuf::from(sandbox);
-            let selected = sandbox.join("second");
-            crate::repo_cli::version::bind_repository(&selected);
-            let competing = sandbox.join("first").to_string_lossy().into_owned();
-            assert_eq!(super::flight_root(&|name| (name == "SEMIO_WORKSPACE_ROOT").then(|| competing.clone())).unwrap(), selected);
-            return;
-        }
-        let sandbox = std::env::temp_dir().join(format!("semio-flight-selected-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&sandbox);
-        for path in ["first", "second"] {
-            let directory = sandbox.join(path);
-            std::fs::create_dir_all(&directory).unwrap();
-            std::fs::write(directory.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
-            std::fs::write(directory.join("📋️project.json"), "{}").unwrap();
-        }
-        let status = std::process::Command::new(std::env::current_exe().unwrap())
-            .arg("flight_source_root_honors_the_explicit_repository_selection")
-            .env(CHILD, &sandbox).status().unwrap();
-        std::fs::remove_dir_all(&sandbox).unwrap();
-        assert!(status.success());
-    }
-
-    #[test]
-    fn flight_source_root_matches_the_selected_paired_workspace() {
-        let vector: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
-        let sandbox = std::env::temp_dir().join(format!("semio-flight-root-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&sandbox);
-        for path in ["first/nested", "second", "unpaired"] { std::fs::create_dir_all(sandbox.join(path)).unwrap(); }
-        for path in ["first", "second"] {
-            std::fs::write(sandbox.join(path).join("package.json"), r#"{"workspaces":[]}"#).unwrap();
-            std::fs::write(sandbox.join(path).join("📋️project.json"), "{}").unwrap();
-        }
-        for case in vector["sourceRootCases"].as_array().unwrap() {
-            let start = sandbox.join(case["start"].as_str().unwrap());
-            let expected = case["root"].as_str().map(|root| sandbox.join(root));
-            assert_eq!(super::paired_flight_root(&start).ok(), expected, "{}", case["name"]);
-        }
-        std::fs::remove_dir_all(&sandbox).unwrap();
     }
 
     #[test]

@@ -1,8 +1,8 @@
 import{expect,test}from"bun:test";
 import{readFileSync}from"node:fs";
-import{nativeImageBudgetBytesV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageVolumeScaledBytesV1,NATIVE_IMAGE_SHARD_V1}from"../../🟦️.ts";
+import{nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageSwapReserveBytesV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageVolumeScaledBytesV1,NATIVE_IMAGE_SHARD_V1}from"../../🟦️.ts";
 import{DISK_WATERMARK_POLICY_V1,diskVolumeScaledBytesV1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
-const vectors=JSON.parse(readFileSync(new URL("🔣️.json",import.meta.url),"utf8")) as{rule:{enabled:boolean;headroomPercent:number;roots:{prefix:string;pattern:string;needBytes:number}[]};cases:{name:string;volumeBytes:number;hostFreeBytes:number}[]};
+const vectors=JSON.parse(readFileSync(new URL("🔣️.json",import.meta.url),"utf8")) as{rule:{enabled:boolean;headroomPercent:number;roots:{prefix:string;pattern:string;needBytes:number}[]};cases:{name:string;volumeBytes:number;hostFreeBytes:number}[];swap:{name:string;volumeBytes:number;ramBytes?:number;allocatedBytes:number;hostFreeBytes:number;expected:{swapBytes:number;budgetBytes:number;nowBytes:number}}[]};
 const oracle=`import json,sys
 GIB=1<<30
 def scaled(bp,lo,hi,total):return min(hi,max(lo,total*bp//10000))
@@ -38,4 +38,27 @@ test("the host floor of the shard protocol is the engage mark of the disk waterm
  expect(nativeImageShardCapacityV1("darwin",{...vectors.rule,volumeBytes:994662584320},{needBytes:8589934592,hostFreeBytes:92440678400})).toMatchObject({capacityBytes:expect.any(Number)});
  expect(nativeImageVolumeScaledBytesV1(NATIVE_IMAGE_SHARD_V1.volume.imageBudget,undefined)).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
  expect(nativeImageHostFloorBytesV1(undefined)).toBe(0);
+});
+
+const swapOracle=`import json,sys
+GIB=1<<30
+def scaled(bp,lo,hi,total):return min(hi,max(lo,total*bp//10000))
+def swap(ram):return 0 if not ram else min(64*GIB,ram*20000//10000)
+out=[]
+for c in json.loads(sys.argv[1])["swap"]:
+    v=c["volumeBytes"];r=c.get("ramBytes")
+    budget=max(24*GIB,scaled(4500,24*GIB,192*GIB,v)-swap(r))
+    floor=scaled(1000,16*GIB,32*GIB,v)
+    out.append({"swapBytes":swap(r),"budgetBytes":budget,"nowBytes":max(24*GIB,min(budget,c["allocatedBytes"]+c["hostFreeBytes"]-floor-swap(r)))})
+print(json.dumps(out))`;
+test("the swap reserve, the image budget and the budget right now follow the independent oracle, the fixture the Rust twin reads, and a worker with a full volume retires images it still fits before it fills",()=>{
+ const run=Bun.spawnSync(["python3","-I","-c",swapOracle,JSON.stringify(vectors)]);expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
+ const expected=JSON.parse(new TextDecoder().decode(run.stdout));
+ const got=vectors.swap.map(row=>({swapBytes:nativeImageSwapReserveBytesV1(row.ramBytes),budgetBytes:nativeImageBudgetBytesV1(row.volumeBytes,row.ramBytes),nowBytes:nativeImageBudgetNowBytesV1(row.volumeBytes,{...row.ramBytes===undefined?{}:{ramBytes:row.ramBytes},allocatedBytes:row.allocatedBytes,hostFreeBytes:row.hostFreeBytes})}));
+ expect(got).toEqual(expected);expect(vectors.swap.map(row=>row.expected)).toEqual(expected);
+ const full=vectors.swap[0]!;
+ expect(got[0]!.nowBytes).toBeLessThan(full.allocatedBytes);
+ expect(got[0]!.nowBytes).toBeLessThan(got[0]!.budgetBytes);
+ expect(nativeImageBudgetBytesV1(undefined,2**34)).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
+ expect(nativeImageBudgetNowBytesV1(undefined,{allocatedBytes:0,hostFreeBytes:0})).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
 });

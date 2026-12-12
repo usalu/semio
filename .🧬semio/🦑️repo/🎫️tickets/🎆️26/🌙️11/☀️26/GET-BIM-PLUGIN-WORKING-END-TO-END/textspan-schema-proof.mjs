@@ -1,0 +1,5 @@
+import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import {Database} from 'bun:sqlite';import assert from 'node:assert/strict';
+const require=createRequire(process.cwd()+'/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts'),Ajv=require('ajv');
+const schema=JSON.parse(readFileSync('🧰️framework/🔨️modules/⚠️diagnostic/🧬️schema/🎛️controlled/🔣️.json','utf8')),fixture=JSON.parse(readFileSync(new URL('./textspan-schema-fixture.json',import.meta.url),'utf8'));
+const validate=new Ajv({strict:true}).compile(schema.$defs.TextSpan),db=new Database(':memory:');
+for(const row of fixture.cases){const value=JSON.stringify(row.value),independent=db.query("select (select count(*)=3 and sum(key in ('line','column','length') and type='integer' and value between 0 and 4294967295)=3 from json_each(?1)) as ok").get(value).ok===1;assert.equal(independent,row.valid);assert.equal(validate(row.value),row.valid)}db.close();console.log('TextSpan: schema Ajv and SQLite agree on 3 vectors');

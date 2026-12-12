@@ -1,0 +1,13 @@
+# GPW: graph service start after install, CB2 select rerun (12/11)
+
+## Done
+- Root cause of "graph service does not start / never warms" found: it was not the serial owner walks. Every cold start by a client ended within about 90 s with the line `Strict inherited partition admission required` in the host log (`.cache/f/host-log/host-28d79b3c9bf1.log`, 4 times), and the client said "the service is still starting under launchd [log: Strict inherited ...]". Measured: `repo run @semio-tech/semio-tech-play:select` at 12:01 failed after about 6 min of waiting (snapshot capture 10 s, then 90 s of "Waiting for the repo graph service", exit 1); `repo service host status` afterwards: no service running.
+- Mechanism: `allowedEnvironmentV1` (launchd job environment) lets every `SEMIO_*` name through that does not look like a secret. `SEMIO_SEALED_PARTITION_PIN`, `_ROOT`, `_DIGEST`, `SEMIO_SEALED_DOOR_DIGEST` of the client's door passed, so the persistent job carried a pin that ends with the client's door. Before CB2 follow-up 3 the trampoline silently fell through to a fresh admission; since `inheritedPartitionValidV1` made an unresolvable inherited pin a hard refusal (exit 1), the job exits at once and the service never starts (this also explains "did not auto-start after flight 32").
+- Fix: those four names are client-bound: added to `RUN_NAME_V1` in `🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs` and to `CLIENT_BOUND_ENVIRONMENT_V1` in `🏡️resident/🏗️composition/🌐️host/🟨️.mjs` (the direct spawn route).
+- Test: `🏡️resident/🧪️tests/🛡️client-kill/🟦️.ts` new case (launchd job carries no partition pin); also repaired its existing case (`runtime.exits`/`tag` missing since GP15). Suite 4/4 via `repo test-file`.
+- Cold/warm times: cold start not measurable (never reached warm). Earlier: GP read measured 603/660 owner checks at 48 min, ~80 % memo hits; the 600 s source.served timeout was a different earlier symptom (read admission also fails: graph read `repo show projects` asks 19200 MB, host with 32 GiB and 14-17 GB held by other apps can give 11.5-14 GB; `serve-state.json` backoff failed x12 until 13:44; not changed here, needs a lower cap or a streaming read: follow-up).
+
+## Not done / next
+- INSTALL REQUEST (GPW): `🏡️resident/🏗️composition/🌐️host/🟨️.mjs`, `🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs`, plus a promotion of the sealed snapshot; then restart; the next repo run starts the service, and CB2 reruns `repo run @semio-tech/semio-tech-play:select`.
+- Select execution phase still unproven. Scratch log: `🗑️generated/gpw/select.log`.
+- Stale-giant owner re-derivation (GP14) untouched; GP15 `[graph-owner-stale]` lines still the next measurement once a service stays up.

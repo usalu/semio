@@ -73,7 +73,7 @@ export async function awaitWantedV1(input:Readonly<{projects:readonly string[];t
  }
 }
 
-export type WantedHeadroomV1=Readonly<{freeMegabytes:number;pressure:"normal"|"warn"|"critical"}>;
+export type WantedHeadroomV1=Readonly<{freeMegabytes:number;pressure:"normal"|"warn"|"critical";reachMegabytes?:number}>;
 /** 🔑️ The claim key of one request: requester, graph state and creation time, so a newer request of the same requester is a new piece of work. */
 export const wantedClaimKeyV1=(request:WantedRequestV1):string=>createHash("sha256").update(JSON.stringify(["serve",request.requester,request.graphKey,request.createdMs])).digest("hex");
 

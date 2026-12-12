@@ -32,5 +32,334 @@
       "sha256": "11981dd8046dadf2b6e0c670bf4c3d8a55c6660d8de33da7521ffc306777509a",
       "valid": true
     }
+  ],
+  "upgrade": [
+    {
+      "name": "no record leaves the binary",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [],
+      "expect": {
+        "action": "none",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a record of another target is ignored",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "win32-x86_64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999999500
+        }
+      ],
+      "expect": {
+        "action": "none",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a record older than the maximum age is ignored",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 100,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 308800000
+        }
+      ],
+      "expect": {
+        "action": "none",
+        "sha256": null
+      }
+    },
+    {
+      "name": "the installed binary is the newest record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "mtimeMs": 999999900,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999999500
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceDigest": null,
+          "publishedAtMs": 999999400
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "the installed binary has the source digest of the newest record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a newer record replaces a binary staged from an older record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "mtimeMs": 999999900,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999999000
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "name": "a record published before a lagging stage is still newer than its own record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "mtimeMs": 999999900,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999998000
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceDigest": null,
+          "publishedAtMs": 999991000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "name": "a binary a human copied after the newest publication stays",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "mtimeMs": 999999990,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a binary a human copied before the newest publication is replaced",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "mtimeMs": 999991000,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "name": "a missing binary takes the newest record",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": null,
+        "mtimeMs": null,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceDigest": null,
+          "publishedAtMs": 999994000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "name": "equal publication times pick the smaller sha256",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "mtimeMs": 999991000,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "an installed binary of unknown age is replaced",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "mtimeMs": null,
+        "sourceDigest": null
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": null,
+          "publishedAtMs": 999995000
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  ],
+  "bootstrap": [
+    {
+      "name": "a record with a source digest writes the entry the shipped updater reads (darwin-aarch64)",
+      "target": "darwin-aarch64",
+      "sourceDigest": "bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "entry": "v1/bootstrap/code/bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "binary": "files/bin/repo-darwin-aarch64",
+      "files": [
+        "bin/repo-darwin-aarch64"
+      ]
+    },
+    {
+      "name": "a record with a source digest writes the entry the shipped updater reads (linux-x86_64)",
+      "target": "linux-x86_64",
+      "sourceDigest": "bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "entry": "v1/bootstrap/code/bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "binary": "files/bin/repo-linux-x86_64",
+      "files": [
+        "bin/repo-linux-x86_64"
+      ]
+    },
+    {
+      "name": "a record with a source digest writes the entry the shipped updater reads (win32-x86_64)",
+      "target": "win32-x86_64",
+      "sourceDigest": "bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "entry": "v1/bootstrap/code/bea252ed7e7ef327e08ab6e9bd80fa0e5b07380f3e75e74c03c12056d59b9848",
+      "binary": "files/bin/repo-win32-x86_64.exe",
+      "files": [
+        "bin/repo-win32-x86_64.exe"
+      ]
+    },
+    {
+      "name": "a record without a source digest writes no entry",
+      "target": "darwin-aarch64",
+      "sourceDigest": null,
+      "entry": null,
+      "binary": null,
+      "files": []
+    }
   ]
 }

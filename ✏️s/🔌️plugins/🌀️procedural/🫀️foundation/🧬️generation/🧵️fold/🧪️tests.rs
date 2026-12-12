@@ -3,7 +3,7 @@ use super::{GenerationPlayState,FormGeneration};
 use super::retained_generation_fold::{GenerationFoldInput,GenerationFoldOutcome,GenerationFoldWork};
 use super::retained_scratch_testing::ScratchCaller;
 use super::retained_host_scratch::HostScratchDomain;
-use semio_framework_job::close_original_retained_step;
+use semio_framework_job::close_original_effect_step;
 fn state(value:&serde_json::Value)->GenerationPlayState{semio_framework_pack_json::from_json_str(&value.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()}
 fn input(row:&serde_json::Value)->GenerationFoldInput{
  let text=|key:&str|row[key].as_str().unwrap().to_owned();let optional=|key:&str|row[key].as_str().map(str::to_owned);
@@ -36,7 +36,7 @@ fn original_generation_fold_matches_central_apply_with_one_fuel_frames_and_full_
    let((mut source,edit),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||(state(&row["before"]),input(&row["mutation"])));assert!(!seed.overflowed);let mut caller=ScratchCaller::new(&policy,profile,seed.requested_bytes-seed.released_bytes);let mut work=caller.turn(|cx|Ok(GenerationFoldWork::new(edit,cx)));let mut ready=false;
    for opportunity in 0..16384{if cut==Some(opportunity){caller.cancel();let cancelled=caller.turn(|cx|work.step(&mut source,cx));assert!(!cancelled);break}ready=caller.turn(|cx|work.step(&mut source,cx));if ready{break}}
    let body_calls=caller.calls;let actual=state(&row["after"]);let same=source==actual;discard(actual);let outcome=work.outcome().map(GenerationFoldOutcome::code);work.begin_close();
-   for _ in 0..16384{if work.terminal_is_empty(){break}caller.turn(|cx|cx.with_original_retirement(|same|{let d=work.next_close_demands(same.retained_grant().maximum_copy_bytes)?;close_original_retained_step(same,d,|g|work.close_step(g))?;Ok(())}));}
+   for _ in 0..16384{if work.terminal_is_empty(){break}caller.turn(|cx|cx.with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;let d=work.next_close_demands(body)?;close_original_effect_step(same,d,|effect|work.close_step(body,effect))?;Ok(())}));}
    assert!(work.terminal_is_empty());drop(work);caller.close(source);let total_calls=caller.finish();if cut.is_none(){assert!(ready,"{} did not become ready (body {}, all {})",row["name"],body_calls,total_calls);assert!(same,"{}",row["name"]);assert_eq!(outcome,Some(row["outcome"].as_str().unwrap()))}
   }}
  }
@@ -48,5 +48,5 @@ fn generation_fold_rejects_a_distinct_original_caller_with_the_same_labels(){
  let((mut source,edit),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||(state(&corpus["cases"][0]["before"]),GenerationFoldInput::Select{id:None}));let mut caller=ScratchCaller::new(&policy,1,seed.requested_bytes-seed.released_bytes);let mut work=caller.turn(|cx|Ok(GenerationFoldWork::new(edit,cx)));
  let mut foreign=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(policy["operation"].as_u64().unwrap()),semio_framework_job::Generation(policy["generation"].as_u64().unwrap()),stock,super::retained_scratch_testing::clock,policy["deadlineUs"].as_u64().unwrap(),policy["fuel"].as_u64().unwrap());let fuel=foreign.fuel_remaining();let before=foreign.cumulative_receipt();
  let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||foreign.turn(stock,|cx|work.step(&mut source,cx)));let refused=result.is_err();let zero=foreign.fuel_remaining()==fuel&&foreign.cumulative_receipt()==before&&(heap.requested_bytes,heap.released_bytes)==(0,0);foreign.retire(stock);
- let unchanged=source.selected_generation_id.as_deref()==Some("g1")&&work.outcome().is_none();work.begin_close();while !work.terminal_is_empty(){caller.turn(|cx|cx.with_original_retirement(|same|{let d=work.next_close_demands(same.retained_grant().maximum_copy_bytes)?;close_original_retained_step(same,d,|g|work.close_step(g))?;Ok(())}));}drop(work);caller.close(source);caller.finish();assert!(refused&&zero&&unchanged);
+ let unchanged=source.selected_generation_id.as_deref()==Some("g1")&&work.outcome().is_none();work.begin_close();while !work.terminal_is_empty(){caller.turn(|cx|cx.with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;let d=work.next_close_demands(body)?;close_original_effect_step(same,d,|effect|work.close_step(body,effect))?;Ok(())}));}drop(work);caller.close(source);caller.finish();assert!(refused&&zero&&unchanged);
 }

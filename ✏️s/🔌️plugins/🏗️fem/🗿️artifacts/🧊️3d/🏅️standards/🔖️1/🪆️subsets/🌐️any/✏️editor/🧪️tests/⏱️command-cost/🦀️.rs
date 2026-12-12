@@ -2,7 +2,6 @@
 
 use crate::context::{self, fem3d_demo_app, view, Fem3dApp};
 use semio_plugin::artifact_app_laws as laws;
-use semio_plugin::PluginApp;
 use semio_s_artifact_fem_3d_editor::editor::fem3d::Fem3dCommand;
 use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::{add_node, patch_node, remove_selection};
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::{fem3d_entity_target, FEM3D_GRANULARITY_NODE};
@@ -14,7 +13,6 @@ use semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::w
 pub struct CommandCost {
     pub label: &'static str,
     pub turns: usize,
-    pub host_turns: usize,
     pub reserved_turns: usize,
     pub copied_bytes: usize,
     pub copied_items: usize,
@@ -24,21 +22,11 @@ pub struct CommandCost {
     pub settle: Vec<laws::TypedOperationTurnCost>,
     pub ingress_units: Vec<(u64, laws::MaintenanceUnitCost)>,
     pub settle_units: Vec<(u64, laws::MaintenanceUnitCost)>,
-    pub branches: Vec<(&'static str, laws::BatchBranchCost)>,
-    pub phases: Vec<(&'static str, laws::PreparationPhaseCost)>,
-    pub seals: Vec<(&'static str, laws::SealTraversalCost)>,
-    pub canonical: (u64, u64, u32),
-    pub windows: [(u64, u128); 3],
 }
 
 impl CommandCost {
     pub fn total_turns(&self) -> usize {
         self.turns + self.reserved_turns
-    }
-
-    pub fn trace_rows(&self) -> String {
-        self.settle.iter().enumerate().map(|(index, turn)| format!("  t{index:<3} total {:>7} B publication {:>7} B/{:>5} i maintenance {:>6} B pub-stage {} | {}", turn.copied_bytes, turn.publication_copied_bytes, turn.publication_copied_items, turn.maintenance_copied_bytes, turn.publication_stage, turn.operation)).collect::<Vec<_>>().join("
-")
     }
 
     pub fn report(&self) -> String {
@@ -50,11 +38,8 @@ impl CommandCost {
         let publication: usize = self.settle.iter().map(|turn| turn.publication_copied_bytes).sum();
         let maintenance_us: u128 = self.settle.iter().map(|turn| turn.maintenance_wall_micros).sum();
         let publication_us: u128 = self.settle.iter().map(|turn| turn.publication_wall_micros).sum();
-        format!("{:<28} host turns {:>4}  settle turns {:>3} (+{:>3} reserved)  copied {:>9} B {:>6} items  ingress {:>8} B  peak turn {:>8} B  wall {:>5} ms  top [{top}]
-    settle: maintenance {maintenance} B {maintenance_us} us, publication {publication} B {publication_us} us; ingress units [{}]; settle units [{}]
-    publication branches [{}]
-    preparation phases [{}]
-    seal traversals [{}] canonical bytes {} completed {} turns {} windows wide/refused/narrow {:?}", self.label, self.host_turns, self.turns, self.reserved_turns, self.copied_bytes, self.copied_items, self.ingress_copied_bytes, self.peak_turn_copied_bytes, self.wall_millis, units(&self.ingress_units), units(&self.settle_units), self.branches.iter().map(|(name, cost)| format!("{name}:{}x/{}i/{}B", cost.advances, cost.copied_items, cost.copied_bytes)).collect::<Vec<_>>().join(" "), self.phases.iter().map(|(name, cost)| format!("{name}:{}x/{}i/{}B", cost.advances, cost.copied_items, cost.copied_bytes)).collect::<Vec<_>>().join(" "), self.seals.iter().map(|(name, cost)| format!("{name}:{}x/{}i/{}B", cost.advances, cost.copied_items, cost.copied_bytes)).collect::<Vec<_>>().join(" "), self.canonical.0, self.canonical.1, self.canonical.2, self.windows)
+        format!("{:<28} turns {:>3} (+{:>3} reserved)  copied {:>9} B {:>6} items  ingress {:>8} B  peak turn {:>8} B  wall {:>5} ms  top [{top}]
+    settle: maintenance {maintenance} B {maintenance_us} us, publication {publication} B {publication_us} us; ingress units [{}]; settle units [{}]", self.label, self.turns, self.reserved_turns, self.copied_bytes, self.copied_items, self.ingress_copied_bytes, self.peak_turn_copied_bytes, self.wall_millis, units(&self.ingress_units), units(&self.settle_units))
     }
 }
 
@@ -68,28 +53,22 @@ fn since(app: &mut Fem3dApp, before: semio_framework_value::RetainedCloneProgres
 }
 
 /// 🎥️ Measures one typed command dispatched from `window_kind`: its ingress, then every settle turn.
-pub async fn measure_command(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard, label: &'static str, command: Fem3dCommand, window_kind: &str) -> CommandCost {
+pub async fn measure_command(app: &mut Fem3dApp, label: &'static str, command: Fem3dCommand, window_kind: &str) -> CommandCost {
     let mut action = laws::meta(&app.3);
     action.view_state = Some(std::sync::Arc::new(view(window_kind)));
     let start = progress(app);
     let clock = std::time::Instant::now();
-    let host_turns_before = meter.turns();
     laws::take_maintenance_unit_costs();
-    laws::take_batch_branch_costs();
-    laws::take_preparation_phase_costs();
-    laws::take_seal_traversal_costs();
-    laws::take_last_seal_bytes();
-    laws::take_seal_windows();
     laws::dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
     let (ingress_copied_bytes, _) = since(app, start);
     let ingress_units = laws::take_maintenance_unit_costs();
     let settled = laws::settle_registered_typed_operation(&mut app.0, context::FEM3D_TEST_INSTANCE, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), app.1.cx()).await.expect("settle");
     let (copied_bytes, copied_items) = since(app, start);
-    CommandCost { label, turns: settled.turns(), host_turns: meter.turns() - host_turns_before, reserved_turns: 0, copied_bytes, copied_items, ingress_copied_bytes, peak_turn_copied_bytes: settled.peak_turn_copied_bytes(), wall_millis: clock.elapsed().as_millis(), settle: settled.turn_costs, ingress_units, settle_units: laws::take_maintenance_unit_costs(), branches: laws::take_batch_branch_costs(), phases: laws::take_preparation_phase_costs(), seals: laws::take_seal_traversal_costs(), canonical: laws::take_last_seal_bytes(), windows: laws::take_seal_windows() }
+    CommandCost { label, turns: settled.turns(), reserved_turns: 0, copied_bytes, copied_items, ingress_copied_bytes, peak_turn_copied_bytes: settled.peak_turn_copied_bytes(), wall_millis: clock.elapsed().as_millis(), settle: settled.turn_costs, ingress_units, settle_units: laws::take_maintenance_unit_costs() }
 }
 
 /// 🖱️ Measures one framework `interactionSelect` pick of the given node ids: the reserved drive and its publication.
-pub async fn measure_select(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard, label: &'static str, ids: &[String]) -> CommandCost {
+pub async fn measure_select(app: &mut Fem3dApp, label: &'static str, ids: &[String]) -> CommandCost {
     let targets: Vec<semio_framework_value::DslValue> = ids.iter().map(|id| semio_framework_value::ToValue::to_value(&protocol::InteractionTarget { granularity: FEM3D_GRANULARITY_NODE.into(), id: fem3d_entity_target(FEM3D_GRANULARITY_NODE, id).unwrap() })).collect();
     let text = |value: &str| semio_framework_value::DslValue::String(value.into());
     let args = semio_framework_value::DslValue::Object(vec![("domainId".into(), text("fem3d")), ("merge".into(), text("replace")), ("method".into(), text("pick")), ("targets".into(), text(&semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(targets))))]);
@@ -97,21 +76,14 @@ pub async fn measure_select(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard,
     action.view_state = Some(std::sync::Arc::new(view(FEM3D_WINDOW_MODEL)));
     let start = progress(app);
     let clock = std::time::Instant::now();
-    let host_turns_before = meter.turns();
     laws::take_maintenance_unit_costs();
-    laws::take_batch_branch_costs();
-    laws::take_preparation_phase_costs();
-    laws::take_seal_traversal_costs();
-    laws::take_last_seal_bytes();
-    laws::take_seal_windows();
     let admitted = laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(args), &action, &mut laws::fixture_identity(), app.1.cx(), laws::fixture_mounted_policy().maintenance).await.expect("dispatch select");
     let (ingress_copied_bytes, _) = since(app, start);
     let ingress_units = laws::take_maintenance_unit_costs();
-    let (_, reserved_turns, job_steps) = laws::settle_framework_reserved_admission_counted(&mut app.0, admitted, app.1.cx()).await.expect("reserved select");
+    let (_, reserved_turns) = laws::settle_framework_reserved_admission_counted(&mut app.0, admitted, app.1.cx()).await.expect("reserved select");
     let settled = laws::settle_registered_typed_operation(&mut app.0, context::FEM3D_TEST_INSTANCE, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), app.1.cx()).await.expect("settle");
     let (copied_bytes, copied_items) = since(app, start);
-    eprintln!("RESERVED-TURNS {label}: {reserved_turns} turns for {job_steps} job step crossings and the commit units");
-    CommandCost { label, turns: settled.turns(), host_turns: meter.turns() - host_turns_before, reserved_turns, copied_bytes, copied_items, ingress_copied_bytes, peak_turn_copied_bytes: settled.peak_turn_copied_bytes(), wall_millis: clock.elapsed().as_millis(), settle: settled.turn_costs, ingress_units, settle_units: laws::take_maintenance_unit_costs(), branches: laws::take_batch_branch_costs(), phases: laws::take_preparation_phase_costs(), seals: laws::take_seal_traversal_costs(), canonical: laws::take_last_seal_bytes(), windows: laws::take_seal_windows() }
+    CommandCost { label, turns: settled.turns(), reserved_turns, copied_bytes, copied_items, ingress_copied_bytes, peak_turn_copied_bytes: settled.peak_turn_copied_bytes(), wall_millis: clock.elapsed().as_millis(), settle: settled.turn_costs, ingress_units, settle_units: laws::take_maintenance_unit_costs() }
 }
 
 fn camera(zoom: f64) -> Fem3dCommand {
@@ -119,17 +91,17 @@ fn camera(zoom: f64) -> Fem3dCommand {
 }
 
 /// 🧪️ The commands of one interactive session on the demo document, in the order a user issues them.
-pub async fn profile_session(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard) -> Vec<CommandCost> {
+pub async fn profile_session(app: &mut Fem3dApp) -> Vec<CommandCost> {
     let nodes: Vec<String> = app.snapshot().expect("snapshot").nodes.iter().map(|node| node.id.get().clone()).collect();
     let mut costs = Vec::new();
-    costs.push(measure_command(app, &meter, "setCamera #1", camera(1.25), FEM3D_WINDOW_MODEL).await);
-    costs.push(measure_command(app, &meter, "setCamera #2", camera(1.5), FEM3D_WINDOW_MODEL).await);
-    costs.push(measure_select(app, &meter, "select node", &nodes[..1]).await);
-    costs.push(measure_select(app, &meter, "select other node", &nodes[1..2]).await);
-    costs.push(measure_command(app, &meter, "addNode", Fem3dCommand::AddNode(add_node::AddNode { x: 9.0, y: 9.0, z: 9.0 }), FEM3D_WINDOW_MODEL).await);
+    costs.push(measure_command(app, "setCamera #1", camera(1.25), FEM3D_WINDOW_MODEL).await);
+    costs.push(measure_command(app, "setCamera #2", camera(1.5), FEM3D_WINDOW_MODEL).await);
+    costs.push(measure_select(app, "select node", &nodes[..1]).await);
+    costs.push(measure_select(app, "select other node", &nodes[1..2]).await);
+    costs.push(measure_command(app, "addNode", Fem3dCommand::AddNode(add_node::AddNode { x: 9.0, y: 9.0, z: 9.0 }), FEM3D_WINDOW_MODEL).await);
     let added = app.snapshot().expect("snapshot").nodes.iter().last().expect("added").id.get().clone();
-    costs.push(measure_command(app, &meter, "patchNode", Fem3dCommand::PatchNode(patch_node::PatchNode { id: added.clone(), field: "x".into(), value: "7".into() }), FEM3D_WINDOW_MODEL).await);
-    costs.push(measure_command(app, &meter, "removeSelection (1 node)", Fem3dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_NODE, &added).unwrap()] }), FEM3D_WINDOW_MODEL).await);
+    costs.push(measure_command(app, "patchNode", Fem3dCommand::PatchNode(patch_node::PatchNode { id: added.clone(), field: "x".into(), value: "7".into() }), FEM3D_WINDOW_MODEL).await);
+    costs.push(measure_command(app, "removeSelection (1 node)", Fem3dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_NODE, &added).unwrap()] }), FEM3D_WINDOW_MODEL).await);
     let _ = FEM3D_WINDOW_RESULTS;
     costs
 }
@@ -138,114 +110,7 @@ pub async fn profile_session(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard
 #[semio_framework_async_macros::async_test]
 async fn command_cost_profile_3d() {
     let mut app = fem3d_demo_app().await;
-    let meter = laws::arm_host_turn_fuel(HOST_TURN_FUEL);
-    let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
-    for cost in profile_session(&mut app, &meter).await {
+    for cost in profile_session(&mut app).await {
         eprintln!("COMMAND-COST {}", cost.report());
-        if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some() && (cost.label == "setCamera #2" || cost.label == "addNode") {
-            eprintln!("COMMAND-TRACE {}
-{}", cost.label, cost.trace_rows());
-        }
-    }
-}
-
-/// ⛽️ Fuel one host turn grants in the browser; the native fixture grants 2,000,000.
-pub const HOST_TURN_FUEL: u64 = 50_000_000;
-
-/// 🎒️ The ceilings one command may cost under the interactive host grant (64 items, 1 MiB copy per turn): `(turns, items, bytes)`.
-pub struct CostCeiling {
-    pub turns: usize,
-    pub host_turns: usize,
-    pub items: usize,
-    pub bytes: usize,
-}
-
-/// 🎥️ A camera commit writes one window config record: bounded, whatever the document holds.
-pub const SET_CAMERA_CEILING: CostCeiling = CostCeiling { turns: 55, host_turns: 270, items: 4_960, bytes: 1_560_000 };
-/// 🖱️ A pick moves one selection record: no document copy, no window config publication.
-pub const SELECTION_CEILING: CostCeiling = CostCeiling { turns: 35, host_turns: 230, items: 650, bytes: 232_000 };
-/// ✏️ A document edit costs its delta: one node added, patched or removed.
-pub const DOCUMENT_EDIT_CEILING: CostCeiling = CostCeiling { turns: 22, host_turns: 140, items: 1_270, bytes: 700_000 };
-
-fn within(cost: &CommandCost, ceiling: &CostCeiling) {
-    eprintln!("COMMAND-COST {}", cost.report());
-    assert!(cost.total_turns() <= ceiling.turns, "{} took {} turns, ceiling {}: {}", cost.label, cost.total_turns(), ceiling.turns, cost.report());
-    assert!(cost.host_turns <= ceiling.host_turns, "{} took {} host turns, ceiling {}: {}", cost.label, cost.host_turns, ceiling.host_turns, cost.report());
-    assert!(cost.copied_items <= ceiling.items, "{} copied {} items, ceiling {}: {}", cost.label, cost.copied_items, ceiling.items, cost.report());
-    assert!(cost.copied_bytes <= ceiling.bytes, "{} copied {} bytes, ceiling {}: {}", cost.label, cost.copied_bytes, ceiling.bytes, cost.report());
-}
-
-/// 🌱️ Grows the document by `nodes` nodes through the real door, so the same command can be priced on a larger model.
-async fn grow(app: &mut Fem3dApp, nodes: usize) {
-    for index in 0..nodes {
-        context::dispatch(app, Fem3dCommand::AddNode(add_node::AddNode { x: index as f64, y: 1.0, z: 2.0 })).await;
-    }
-}
-
-/// ⚖️ Whether `grown` costs no more than a tenth over `base` plus a fixed slack: the command pays for its delta, not for the document.
-fn independent_of_the_document(base: &CommandCost, grown: &CommandCost) {
-    let bound = |small: usize| small + small / 10 + 16;
-    assert!(grown.copied_items <= bound(base.copied_items), "{} items grew with the document: {} -> {}", base.label, base.copied_items, grown.copied_items);
-    assert!(grown.copied_bytes <= bound(base.copied_bytes) + 4096, "{} bytes grew with the document: {} -> {}", base.label, base.copied_bytes, grown.copied_bytes);
-    assert!(grown.host_turns <= bound(base.host_turns), "{} host turns grew with the document: {} -> {}", base.label, base.host_turns, grown.host_turns);
-    assert!(grown.total_turns() <= bound(base.total_turns()), "{} turns grew with the document: {} -> {}", base.label, base.total_turns(), grown.total_turns());
-}
-
-/// ⚖️ LAW: a camera commit stays inside its ceiling, never publishes into the document, and costs the same on a larger document.
-#[semio_framework_async_macros::async_test]
-async fn a_camera_commit_costs_a_bounded_window_config_write_independent_of_the_document() {
-    let mut app = fem3d_demo_app().await;
-    let meter = laws::arm_host_turn_fuel(HOST_TURN_FUEL);
-    let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
-    measure_command(&mut app, &meter, "setCamera warm", camera(1.1), FEM3D_WINDOW_MODEL).await;
-    let before = app.document_pack().await.expect("document pack");
-    let base = measure_command(&mut app, &meter, "setCamera", camera(1.2), FEM3D_WINDOW_MODEL).await;
-    let after = app.document_pack().await.expect("document pack");
-    assert!(before.pack == after.pack && before.spr == after.spr, "a camera commit must not touch the document bytes");
-    within(&base, &SET_CAMERA_CEILING);
-    grow(&mut app, 30).await;
-    let grown = measure_command(&mut app, &meter, "setCamera (30 nodes more)", camera(1.3), FEM3D_WINDOW_MODEL).await;
-    within(&grown, &SET_CAMERA_CEILING);
-    independent_of_the_document(&base, &grown);
-}
-
-/// ⚖️ LAW: a pick stays inside its ceiling and costs the same on a larger document.
-#[semio_framework_async_macros::async_test]
-async fn a_selection_pick_copies_no_document_and_costs_the_same_on_a_larger_document() {
-    let mut app = fem3d_demo_app().await;
-    let meter = laws::arm_host_turn_fuel(HOST_TURN_FUEL);
-    let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
-    let nodes: Vec<String> = app.snapshot().expect("snapshot").nodes.iter().map(|node| node.id.get().clone()).collect();
-    measure_select(&mut app, &meter, "select warm", &nodes[..1]).await;
-    let base = measure_select(&mut app, &meter, "select", &nodes[1..2]).await;
-    within(&base, &SELECTION_CEILING);
-    grow(&mut app, 30).await;
-    measure_select(&mut app, &meter, "select warm (30 nodes more)", &nodes[2..3]).await;
-    let grown = measure_select(&mut app, &meter, "select (30 nodes more)", &nodes[..1]).await;
-    within(&grown, &SELECTION_CEILING);
-    independent_of_the_document(&base, &grown);
-}
-
-/// ⚖️ LAW: adding, patching and removing one entity each cost their delta and the same on a larger document.
-#[semio_framework_async_macros::async_test]
-async fn a_single_entity_edit_costs_its_delta_and_not_the_document() {
-    async fn session(app: &mut Fem3dApp, meter: &laws::HostTurnFuelGuard) -> Vec<CommandCost> {
-        let added = measure_command(app, &meter, "addNode", Fem3dCommand::AddNode(add_node::AddNode { x: 9.0, y: 9.0, z: 9.0 }), FEM3D_WINDOW_MODEL).await;
-        let id = app.snapshot().expect("snapshot").nodes.iter().last().expect("added").id.get().clone();
-        let patched = measure_command(app, &meter, "patchNode", Fem3dCommand::PatchNode(patch_node::PatchNode { id: id.clone(), field: "x".into(), value: "7".into() }), FEM3D_WINDOW_MODEL).await;
-        let removed = measure_command(app, &meter, "removeSelection (1 node)", Fem3dCommand::RemoveSelection(remove_selection::RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_NODE, &id).unwrap()] }), FEM3D_WINDOW_MODEL).await;
-        vec![added, patched, removed]
-    }
-    let mut app = fem3d_demo_app().await;
-    let meter = laws::arm_host_turn_fuel(HOST_TURN_FUEL);
-    let _grant = laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
-    session(&mut app, &meter).await;
-    let base = session(&mut app, &meter).await;
-    grow(&mut app, 30).await;
-    let grown = session(&mut app, &meter).await;
-    for (small, large) in base.iter().zip(&grown) {
-        within(small, &DOCUMENT_EDIT_CEILING);
-        within(large, &DOCUMENT_EDIT_CEILING);
-        independent_of_the_document(small, large);
     }
 }

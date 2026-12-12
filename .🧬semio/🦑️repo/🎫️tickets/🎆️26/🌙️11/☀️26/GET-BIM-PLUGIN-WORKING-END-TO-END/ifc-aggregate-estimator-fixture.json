@@ -1,0 +1,32 @@
+{
+  "aggregateRoot": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc",
+  "oldSource": "🦀️.rs",
+  "newSource": "📦️packages/🦀️rust/🦀️.rs",
+  "manifest": "📦️packages/🦀️rust/Cargo.toml",
+  "schema": "📜️artifact-definition.json",
+  "sha256": {
+    "oldSource": "9b4f2157488ddc07fd0920add1e8932fe486c2c5603f9024d47b34edcee88247",
+    "newSource": "dd5a21ca73ac6c2d53aa33119b24a931eb32b09d635584d8237e5c4f90fddc82",
+    "oldManifest": "fb2fa2b9494aab49e6eb9dfc03f13ce7ef3c8d2e695db0b550627df0253ee397",
+    "newManifest": "50e244e048b35ac9b0f354bf462630e09aa183b3ddc73b503be894f8cb1d4bed",
+    "schema": "2715a0e39d1cf904ec9cac9a0469189d6b62e037e83291585a9ffcd10e399907"
+  },
+  "before": {
+    "files": 648,
+    "lines": 85966,
+    "bytes": 12501234,
+    "coldMibCeil": 4054
+  },
+  "after": {
+    "files": 1,
+    "lines": 22,
+    "bytes": 1073,
+    "coldMibCeil": 616
+  },
+  "policy": {
+    "floorBytes": 268435456,
+    "coldBaseBytes": 644245094,
+    "coldBytesPerKloc": 41943040
+  },
+  "sourcePeakKind": "cold model, not measured rustc RSS"
+}

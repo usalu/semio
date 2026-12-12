@@ -1,0 +1,72 @@
+[
+  {
+    "name": "all gates healthy",
+    "expected": true,
+    "sameMount": true,
+    "fresh": true,
+    "hostAboveFloor": true,
+    "imageRecovered": true,
+    "memoryNormal": true,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "actual output mount changed",
+    "expected": false,
+    "sameMount": false,
+    "fresh": true,
+    "hostAboveFloor": true,
+    "imageRecovered": true,
+    "memoryNormal": true,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "stale warden observation",
+    "expected": false,
+    "sameMount": true,
+    "fresh": false,
+    "hostAboveFloor": true,
+    "imageRecovered": true,
+    "memoryNormal": true,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "physical backing predicted to cross its hard floor",
+    "expected": false,
+    "sameMount": true,
+    "fresh": true,
+    "hostAboveFloor": false,
+    "imageRecovered": true,
+    "memoryNormal": true,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "selected image still below measured recovery target",
+    "expected": false,
+    "sameMount": true,
+    "fresh": true,
+    "hostAboveFloor": true,
+    "imageRecovered": false,
+    "memoryNormal": true,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "physical memory warning",
+    "expected": false,
+    "sameMount": true,
+    "fresh": true,
+    "hostAboveFloor": true,
+    "imageRecovered": true,
+    "memoryNormal": false,
+    "memoryAdmitted": true
+  },
+  {
+    "name": "available memory below prior measured route grant",
+    "expected": false,
+    "sameMount": true,
+    "fresh": true,
+    "hostAboveFloor": true,
+    "imageRecovered": true,
+    "memoryNormal": true,
+    "memoryAdmitted": false
+  }
+]

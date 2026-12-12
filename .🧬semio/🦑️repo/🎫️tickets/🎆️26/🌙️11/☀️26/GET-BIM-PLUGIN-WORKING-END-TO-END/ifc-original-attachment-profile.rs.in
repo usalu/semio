@@ -1,0 +1,154 @@
+/// 🗃️ Publishes a sampled profile into funded Original rows without retaining an intermediate vector.
+///
+/// The surface and axis are borrowed for both passes. The caller supplies their source authority.
+pub struct OriginalSampledAttachment<'a> {
+    axis: &'a Axis,
+    surface: &'a AttachSurface,
+    length: f64,
+    over: bool,
+    spans: AttachmentSpans<'a>,
+    rows: semio_os_kernel::InferenceValues<ElevationPoint>,
+    extent: usize,
+    covered: f64,
+    counting: bool,
+    complete: bool,
+    saw_span: bool,
+    last: Option<ElevationPoint>,
+    pending: [Option<ElevationPoint>; 3],
+    next: usize,
+    len: usize,
+    dedup_checked: bool,
+    ready: bool,
+}
+
+impl<'a> OriginalSampledAttachment<'a> {
+    /// 🎫️ Holds the same caller-supplied source for counting and sampling.
+    pub fn new(axis: &'a Axis, length: f64, surface: &'a AttachSurface, over: bool) -> Self {
+        Self {
+            axis, surface, length, over, spans: AttachmentSpans::new(axis, length, surface, over),
+            rows: Default::default(), extent: 0, covered: 0.0, counting: true, complete: false,
+            saw_span: false, last: None, pending: [None; 3], next: 0, len: 0, dedup_checked: false, ready: false,
+        }
+    }
+
+    /// ⏱️ Examines one edge, stack neighbour or funded publication.
+    pub fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        use semio_framework_value::ValueError;
+        if cx.is_cancelled() {
+            return Err(semio_os_kernel::InferenceError::Cancelled.into());
+        }
+        if !self.rows.admit_source_step(cx)? { return Ok(false); }
+        if self.complete { return Ok(true); }
+        if self.counting {
+            if !cx.charge_work_unit() { return Ok(false); }
+            match self.spans.step() {
+                AttachmentSpanStep::Pending => {}
+                AttachmentSpanStep::Covered { start, end } => {
+                    self.extent = self.extent.checked_add(2).ok_or_else(|| ValueError::invariant("attachment profile extent exceeds its source"))?;
+                    self.covered += end.s - start.s;
+                }
+                AttachmentSpanStep::Complete => {
+                    self.counting = false;
+                    if self.extent == 0 {
+                        self.complete = true;
+                        return Ok(true);
+                    }
+                    self.extent = self.extent.checked_add(2).ok_or_else(|| ValueError::invariant("attachment profile endpoints exceed its source"))?;
+                    self.spans = AttachmentSpans::new(self.axis, self.length, self.surface, self.over);
+                }
+            }
+            return Ok(false);
+        }
+        if !self.rows.initialize_step(self.extent, cx)? { return Ok(false); }
+        if self.next < self.pending.len() {
+            if let Some(point) = self.pending[self.next] {
+                if self.ready {
+                    let wrote = if self.rows.get(self.len).is_some() {
+                        self.rows.replace_copy_rows_step(&[(self.len, point)], cx)?
+                    } else {
+                        self.rows.publish_step(self.len, &mut self.pending[self.next], cx)?
+                    };
+                    if wrote {
+                        self.len += 1;
+                        self.finish_point();
+                    }
+                } else if cx.charge_work_unit() {
+                    let duplicate = !self.dedup_checked && self.len > 0
+                        && self.rows.get(self.len - 1).is_some_and(|last| profile_duplicate(*last, point));
+                    self.dedup_checked = true;
+                    if duplicate {
+                        self.finish_point();
+                    } else if self.len >= 2 && profile_collinear(
+                        *self.rows.get(self.len - 2).expect("published attachment stack predecessor"),
+                        *self.rows.get(self.len - 1).expect("published attachment stack tail"),
+                        point,
+                    ) {
+                        self.len -= 1;
+                    } else {
+                        self.ready = true;
+                    }
+                }
+                return Ok(false);
+            }
+            if !cx.charge_work_unit() { return Ok(false); }
+            self.next += 1;
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() { return Ok(false); }
+        match self.spans.step() {
+            AttachmentSpanStep::Pending => {}
+            AttachmentSpanStep::Covered { start, end } => {
+                let lead = (!self.saw_span && start.s > EPS).then_some(ElevationPoint { s: 0.0, z: start.z });
+                self.saw_span = true;
+                self.last = Some(end);
+                self.pending = [lead, Some(start), Some(end)];
+                self.next = 0;
+            }
+            AttachmentSpanStep::Complete => {
+                if let Some(last) = self.last.take() {
+                    if last.s < self.length - EPS {
+                        self.pending = [Some(ElevationPoint { s: self.length, z: last.z }), None, None];
+                        self.next = 0;
+                        return Ok(false);
+                    }
+                }
+                self.complete = true;
+            }
+        }
+        Ok(self.complete)
+    }
+
+    fn finish_point(&mut self) {
+        self.pending[self.next] = None;
+        self.next += 1;
+        self.ready = false;
+        self.dedup_checked = false;
+    }
+
+    /// 📏️ Reads the completed profile extent and coverage independently of preallocated padding.
+    pub fn result(&self) -> Option<(usize, f64)> {
+        if !self.complete || self.rows.terminal_is_empty() { return None; }
+        Some((self.len, if self.length > 0.0 { (self.covered / self.length).min(1.0) } else { 0.0 }))
+    }
+
+    /// 📍️ Reads a published profile breakpoint.
+    pub fn point(&self, index: usize) -> Option<ElevationPoint> {
+        (index < self.result()?.0).then(|| self.rows.get(index).copied()).flatten()
+    }
+
+    /// 📦️ Quotes the next owned row, page or source-loan return.
+    pub fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.rows.terminal_is_empty() { Ok(Default::default()) } else { self.rows.retirement_demands(body) }
+    }
+
+    /// ♻️ Returns the owned rows and source even when the profile was interrupted.
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_os_kernel::InferenceWorkFailure> {
+        if self.rows.terminal_is_empty() { return Ok(true); }
+        self.complete = false;
+        self.rows.close_step(cx)
+    }
+
+    /// 🪹️ Reports whether all profile rows and source custody have closed.
+    pub fn terminal_is_empty(&self) -> bool { self.rows.terminal_is_empty() }
+}
+

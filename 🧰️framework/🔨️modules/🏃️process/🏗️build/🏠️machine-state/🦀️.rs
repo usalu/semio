@@ -30,21 +30,6 @@ pub fn declared(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     Some(directory)
 }
 
-/// 🪪️ The machine state of a service identity: the declared directory, `None` when none is declared or when it names the checkout's own `.cache`, so one state is never spelled two ways into two graph services.
-pub fn identity(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
-    let declared = declared(env)?;
-    (physical(&declared) != physical(&root.join(".cache"))).then_some(declared)
-}
-
-/// 🧭️ The path with its longest existing prefix resolved physically, so a state directory that does not exist yet is compared the way one that does.
-fn physical(path: &Path) -> PathBuf {
-    let path = normalize(path);
-    std::fs::canonicalize(&path).unwrap_or_else(|_| match (path.parent(), path.file_name()) {
-        (Some(parent), Some(name)) => physical(parent).join(name),
-        _ => path.clone(),
-    })
-}
-
 /// 🏛️ Roots a machine-wide store (the lease store) at the live root of a snapshot lane when one is declared, absolute and canonical; else at `root` itself.
 pub fn shared_root(root: &Path, relative: &Path, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
     let shared = &SCHEMA["definitions"]["Protocol"]["const"]["shared"];
@@ -107,24 +92,6 @@ pub fn marker_state(text: Option<&str>, now: u64) -> &'static str {
     if marker["choice"].as_str() == Some(choice) && now >= checked && now - checked <= maximum { "fresh" } else { "stale" }
 }
 
-/// 🎚️ Which placement is selected: the environment value when it is a listed value, else the policy value when it is, else the default; like `machineStatePlacementV1`.
-pub fn placement(environment: Option<&str>, policy: Option<&str>) -> String {
-    let place = &SCHEMA["definitions"]["Placement"]["const"];
-    let values: Vec<&str> = place["values"].as_array().expect("placement values").iter().filter_map(Value::as_str).collect();
-    [environment, policy].into_iter().flatten().find(|value| values.contains(value)).unwrap_or_else(|| place["default"].as_str().expect("placement default")).to_owned()
-}
-
-/// 📚️ The directory below which the `library` placement keeps one state directory per checkout (`<hash>` is appended by the TypeScript door, which owns the hash), like `machineStateLibraryDirectoryV1` without its last segment; `cache_home` is the value of the platform's cache environment variable.
-pub fn library_base(platform: &str, home: &Path, cache_home: Option<&str>) -> PathBuf {
-    let library = &SCHEMA["definitions"]["Placement"]["const"]["library"];
-    let row = if library[platform].is_object() { &library[platform] } else { &library["linux"] };
-    let segments = |key: &str| row[key].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
-    match cache_home.filter(|value| Path::new(value).is_absolute() && row["environment"].is_string()) {
-        Some(named) => segments("environmentFolder").iter().fold(PathBuf::from(named), |path, part| path.join(part)),
-        None => segments("folder").iter().fold(home.to_path_buf(), |path, part| path.join(part)),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,18 +113,6 @@ mod tests {
             let expected = if authority == "$state" { Path::new(&state).join(tail) } else { root.join(tail) };
             let segments = row["segments"].as_array().unwrap().iter().map(|part| part.as_str().unwrap());
             assert_eq!(path(&root, segments, &|_| Some(state.clone())), normalize(&expected), "{row}");
-        }
-    }
-
-    #[test]
-    fn state_identity_vectors() {
-        let fixture: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/identity.json")).unwrap();
-        let spell = |text: &str| if cfg!(windows) && text.starts_with('/') { format!("C:{text}") } else { text.to_string() };
-        for row in fixture {
-            let state = row["state"].as_str().map(spell);
-            let env = |name: &str| if name == "SEMIO_MACHINE_STATE_DIRECTORY" { state.clone() } else { None };
-            let expected = row["expected"].as_str().map(|text| normalize(Path::new(&spell(text))));
-            assert_eq!(identity(Path::new(&spell(row["root"].as_str().unwrap())), &env), expected, "{row}");
         }
     }
 
@@ -192,18 +147,6 @@ mod tests {
         let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/decision.json")).unwrap();
         for row in fixture["markers"].as_array().unwrap() {
             assert_eq!(marker_state(row["text"].as_str(), row["now"].as_u64().unwrap()), row["expected"].as_str().unwrap(), "{row}");
-        }
-    }
-    #[test]
-    fn placement_vectors_are_shared_with_the_typescript_door() {
-        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/placement.json")).unwrap();
-        for row in fixture["selection"].as_array().unwrap() {
-            assert_eq!(placement(row["environment"].as_str(), row["policy"].as_str()), row["expected"].as_str().unwrap(), "{row}");
-        }
-        for row in fixture["library"].as_array().unwrap() {
-            let cache_home = row["environment"].as_object().and_then(|map| map.values().next()).and_then(Value::as_str);
-            let expected = Path::new(row["expected"].as_str().unwrap()).parent().unwrap().to_path_buf();
-            assert_eq!(library_base(row["platform"].as_str().unwrap(), Path::new(row["home"].as_str().unwrap()), cache_home), expected, "{row}");
         }
     }
 }

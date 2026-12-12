@@ -6,7 +6,7 @@ use semio_framework_pack_json::{retained_alias,retained_alias_demand};
 use semio_framework_value_native_owned::{NativeAllocationIdentity,native_decoding::{NativeDecodeControl,NativeReceivingFailure,OriginalReceivingPrimary}};
 use semio_framework_value_factory::owned::FactoryOwnedSourceAuthority;
 use std::{mem::{ManuallyDrop,size_of},sync::Arc};
-use crate::native_source::{pay,polled};
+use semio_os_store_canonical_json::funded_work::{pay,polled};
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 enum Phase{Admit,Receive,Take,CloseCursor,Authority,TypedSource,TypedProjection,Ready}

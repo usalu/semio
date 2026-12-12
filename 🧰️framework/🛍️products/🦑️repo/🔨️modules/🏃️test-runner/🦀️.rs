@@ -86,11 +86,3 @@ pub fn report_to_json_text(report: &ExecutionReport) -> String {
 pub fn progress_to_json_text(events: &[ProgressEvent]) -> String {
     serde_json::to_string(events).unwrap_or_else(|error| format!("{{\"error\":{:?}}}", error.to_string()))
 }
-
-//#region 🧪️Tests
-
-#[cfg(test)]
-#[path = "./🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-
-//#endregion 🧪️Tests

@@ -1,0 +1,5 @@
+# Retained evidence for the CAS 401
+
+The recorded `20261210T050909102Z-20539-d06qsr` diagnostic identifies HTTP 401 and the CAS digest but no method, selected endpoint, signer class or verifier reason. A bounded search of local ready and fleet-cache status/log locations and ticket JSON reports found no retained per-reason verifier snapshot tied to the attempt. No credential material was read and no network call was made.
+
+In the current verifier implementation, denial counts are an in-memory object in the server process. The authorized fleet status projects aggregate denial reasons, without individual request timestamp, method, origin or CAS digest. The server's separate periodic refusal logger covers capacity, busy, peer, bulk, background, queue and memory, not verifier authentication classes. Therefore even a current aggregate count cannot establish which rejection caused the earlier CAS 401 without a contemporaneous before/after status snapshot or a bounded correlated server record. Reissuing an authenticated diagnostic is outside this read-only audit; it must not use a weakened or unsigned access path.

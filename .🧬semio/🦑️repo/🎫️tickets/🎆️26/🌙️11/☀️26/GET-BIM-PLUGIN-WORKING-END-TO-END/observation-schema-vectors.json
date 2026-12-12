@@ -1,0 +1,8 @@
+[
+  {"name":"matching generation","kind":"Grant","fields":{"observationId":"sample0001","observationAtMs":20,"observationUncertain":false},"valid":true},
+  {"name":"bad generation","kind":"Grant","fields":{"observationId":"bad!"},"valid":false},
+  {"name":"negative time","kind":"Grant","fields":{"observationAtMs":-1},"valid":false},
+  {"name":"uncertain is boolean","kind":"Grant","fields":{"observationUncertain":"true"},"valid":false},
+  {"name":"sidecar generation","kind":"GrantStats","fields":{"observationId":"sample0001"},"valid":true},
+  {"name":"sidecar invalid generation","kind":"GrantStats","fields":{"observationId":"bad!"},"valid":false}
+]

@@ -1,0 +1,67 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json
+@@ -11,6 +11,7 @@
+         "ageGuardMilliseconds": 7200000,
+         "approachHostFreeBytes": 17179869184,
+         "approachImageFreeBytes": 4294967296,
++        "selectedVolumeAdmissionBytes": 8589934592,
+         "bases": [
+           "u/l/*",
+           "u/l/*/b",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
+@@ -14,6 +14,8 @@
+           "growthUnavailable": "[repo cargo] internal fault: the memory broker has no growth port ({reason}); a compiler unit above its grant could never grow it",
+           "swept": "[repo cargo] removed {count} session directories of ended builds",
+           "collected": "[repo cargo] released {lanes} idle lanes ({gib} GiB) under disk pressure",
++          "selectedVolumeShort": "[repo cargo] the selected {kind} volume has {free} bytes free; at least {required} bytes are required before Cargo starts",
++          "selectedVolumeUnknown": "[repo cargo] the selected {kind} volume cannot be measured; Cargo did not start",
+           "fullRetry": "[repo cargo] the disk is full; collected and running Cargo again ({attempt})",
+           "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}"
+         },
+@@ -26,6 +28,8 @@
+           "growthUnavailable": "[repo cargo] interner Fehler: der Speicher-Broker hat keinen Wachstumsanschluss ({reason}); eine Compiler-Einheit über ihrer Zusage könnte sie nie vergrößern",
+           "swept": "[repo cargo] {count} Sitzungsverzeichnisse beendeter Builds entfernt",
+           "collected": "[repo cargo] {lanes} ruhende Spuren ({gib} GiB) unter Plattendruck freigegeben",
++          "selectedVolumeShort": "[repo cargo] das ausgewählte {kind}-Volume hat {free} Byte frei; vor dem Cargo-Start sind mindestens {required} Byte erforderlich",
++          "selectedVolumeUnknown": "[repo cargo] das ausgewählte {kind}-Volume kann nicht gemessen werden; Cargo wurde nicht gestartet",
+           "fullRetry": "[repo cargo] die Platte ist voll; aufgeräumt und Cargo läuft erneut ({attempt})",
+           "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}"
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
+@@ -240,10 +240,25 @@
+     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
+     if held.is_none() && (context.stop)() { return Run { code: 130, full: false }; }
+     let lane = held.as_ref().map(|held| held.id().to_owned());
++    let placed = held.as_ref().map(|held| held.placed());
++    let selected_volume = || -> Result<(), i32> {
++        if !context.compile { return Ok(()); }
++        let Some(placed) = placed.as_ref() else { return Ok(()); };
++        if (context.stop)() { return Err(130); }
++        let required = unit_policy::policy()["selectedVolumeAdmissionBytes"].as_u64().expect("selected volume admission bytes");
++        for (kind, path) in [("target", &placed.target), ("build", &placed.build), ("temporary", &placed.temporaries)] {
++            let Some((_, free)) = lanes::volume_bytes(path) else { eprintln!("{}", message("selectedVolumeUnknown", &[("kind", kind.to_owned())])); return Err(75); };
++            if free < required { eprintln!("{}", message("selectedVolumeShort", &[("kind", kind.to_owned()), ("free", free.to_string()), ("required", required.to_string())])); return Err(75); }
++        }
++        if (context.stop)() { return Err(130); }
++        Ok(())
++    };
+     let body = || -> Result<Run, ()> {
++        if let Err(code) = selected_volume() { return Ok(Run { code, full: false }); }
+         if context.compile { if let Err(code) = ensure_lock(context, store) { return Ok(Run { code, full: false }); } }
+         let tries = Cell::new(0);
+         let run = || {
++            if let Err(code) = selected_volume() { return Run { code, full: false }; }
+             let watch = Arc::new(Mutex::new(Watch::default()));
+             crate::repo_cli::owned_child::observe_output(observer(watch.clone()));
+             let code = invocation().unwrap_or(2);
+@@ -258,7 +273,7 @@
+         Ok(result)
+     };
+     let Some(held) = held else { return body().unwrap_or(Run { code: 2, full: false }) };
+-    let placed = held.placed();
++    let placed = placed.as_ref().expect("held lane placement");
+     std::env::set_var("CARGO_TARGET_DIR", &placed.target);
+     std::env::set_var("CARGO_BUILD_BUILD_DIR", &placed.build);
+     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }

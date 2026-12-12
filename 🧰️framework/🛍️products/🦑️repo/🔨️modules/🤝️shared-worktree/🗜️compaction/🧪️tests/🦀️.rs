@@ -52,26 +52,6 @@ fn the_cursors_of_a_snapshot_are_read_from_its_tail_and_agree_with_the_streamed_
 }
 
 #[test]
-fn a_live_holder_that_is_far_behind_is_ignored_as_behind_and_a_closer_one_still_holds_the_journal_back() {
-    let store = scratch("behind");
-    bulk(&store, "x", 9000, "bulk");
-    let made = snapshot_ref(&store);
-    let at = clock() + 2.0 * DAY;
-    attest(&store, "y", at, json!({"x": {"segment": 0, "bytes": 0}}), true);
-    let plan = |behind: Option<u64>| plan_retirement(&store, &made, at, DAY, 12.0 * HOUR, behind, &never).unwrap();
-    assert!(plan(None).origins["x"].segments.is_empty());
-    assert!(plan(Some(1000)).origins["x"].segments.is_empty());
-    let file = store_paths(&store).origins.join("y").join("attest.json");
-    let mut record: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
-    record["capabilities"] = json!(["snapshot-resume"]);
-    fs::write(&file, record.to_string()).unwrap();
-    let far = plan(Some(1000));
-    assert_eq!(far.ignored["y"], Blocker::Behind);
-    assert_eq!(far.origins["x"].segments, vec![0, 1]);
-    assert!(plan(Some(1_000_000)).origins["x"].segments.is_empty());
-}
-
-#[test]
 fn the_retirement_plan_removes_only_covered_old_segments_below_every_holder_as_a_prefix() {
     let store = scratch("plan");
     bulk(&store, "x", 9000, "bulk");
@@ -79,7 +59,7 @@ fn the_retirement_plan_removes_only_covered_old_segments_below_every_holder_as_a
     let made = snapshot_ref(&store);
     assert_eq!(made.cursors["x"].segment, 2);
     let at = clock() + 2.0 * DAY;
-    let plan = |cursors: &BTreeMap<String, Cursor>, now: f64, stale_hours: f64| plan_retirement(&store, &SnapshotRef { cursors: cursors.clone(), ..made.clone() }, now, DAY, stale_hours * HOUR, None, &never).unwrap();
+    let plan = |cursors: &BTreeMap<String, Cursor>, now: f64, stale_hours: f64| plan_retirement(&store, &SnapshotRef { cursors: cursors.clone(), ..made.clone() }, now, DAY, stale_hours * HOUR, &never).unwrap();
     assert_eq!(plan(&made.cursors, at, 12.0).origins["x"].segments, vec![0, 1]);
     assert!(plan(&made.cursors, at, 12.0).origins["y"].segments.is_empty());
     assert_eq!(plan(&made.cursors, clock(), 12.0).segments, 0);
@@ -109,7 +89,7 @@ fn the_retirement_plan_removes_only_covered_old_segments_below_every_holder_as_a
     let folder = store_paths(&store).origins.join("x").join("segments");
     age(&folder.join(segment_name(0)), 3.0 * DAY);
     attest(&store, "y", at, json!({"x": {"segment": 2, "bytes": 0}}), true);
-    let young = plan_retirement(&store, &made, clock() + HOUR, DAY, 12.0 * HOUR, None, &never).unwrap();
+    let young = plan_retirement(&store, &made, clock() + HOUR, DAY, 12.0 * HOUR, &never).unwrap();
     assert_eq!(young.origins["x"].segments, vec![0]);
 }
 
@@ -118,7 +98,7 @@ fn retiring_removes_a_prefix_oldest_first_and_refuses_without_the_snapshot_that_
     let store = scratch("retire");
     bulk(&store, "x", 9000, "bulk");
     let made = snapshot_ref(&store);
-    let plan = plan_retirement(&store, &made, clock() + 2.0 * DAY, DAY, 12.0 * HOUR, None, &never).unwrap();
+    let plan = plan_retirement(&store, &made, clock() + 2.0 * DAY, DAY, 12.0 * HOUR, &never).unwrap();
     assert_eq!(plan.segments, 2);
     let mut steps = Vec::new();
     let gone_snapshot = RetirementPlan { snapshot: store.join("missing.json"), ..plan.clone() };

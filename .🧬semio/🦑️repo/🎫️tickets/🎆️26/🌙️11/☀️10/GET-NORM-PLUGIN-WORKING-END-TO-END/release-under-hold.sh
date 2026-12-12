@@ -21,10 +21,9 @@ trap 'cancel 130' INT
 trap 'cancel 143' TERM
 cd "$root" || exit 1
 snapshot=${RELEASE_SNAPSHOT:-}
-order=${RELEASE_COMPONENT_ORDER:-norm-eurocode-materials norm-eurocode-structural norm-eurocode norm-energy norm}
 build_cohort() {
   profile=$1
-  for component in $order; do
+  for component in ${RELEASE_COMPONENT_ORDER:-norm-eurocode-materials norm-eurocode-structural norm-eurocode norm-energy norm}; do
     attempt=0
     until [ $attempt -ge 3 ]; do
       attempt=$((attempt+1))
@@ -47,16 +46,7 @@ suite_pid=$!
 wait "$suite_pid"
 suite=$?
 suite_pid=
-build_prototype() {
-  if [ "${RELEASE_GROUPED_PROTOTYPE:-0}" = 1 ]; then
-    RELEASE_COMPONENT_PROFILE=prototype RELEASE_SNAPSHOT="$snapshot" RELEASE_SNAPSHOT_OWNER=$$ RELEASE_COMPONENTS="$order" "$ticket/build-release-cohort-live.sh"
-    rc=$?
-    echo "prototype-model-cohort result=exit=$rc at $(date +%T)" >> "$v"
-    [ "$rc" -ne 0 ] || return 0
-  fi
-  build_cohort prototype
-}
-build_prototype || exit $?
+build_cohort prototype || exit $?
 "$ticket/run-release-independence.sh"
 independence=$?
 echo "release-under-hold done at $(date +%T)" >> "$v"

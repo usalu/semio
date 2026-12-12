@@ -1,0 +1,5 @@
+# Admission Watchdog Starvation
+
+The periodic overhead rescue marked the head as being rescued before the watchdog ran. An immediately rejected beyond-host growth completed asynchronously, so the watchdog skipped it on every tick. Pending growth could also delay the stall bound indefinitely. The watchdog now applies the stall bound while growth is pending; existing scheduling and availability decisions remain responsible for admission, and late grants are released if the entry has left the queue.
+
+The language-neutral fixture models a strict Wasm final that fits its parent grant, but whose forecast plus overhead exceeds host growth capacity. SQLite independently checks those inequalities. The regression failed before the change and passed afterward. The overhead-livelock suite passed 5 tests; the watchdog suite passed 11 tests. In the broader availability broker suite, four immediate pre-stall assertions failed against the current warden/alone behavior and one test lacked the configured Python tool; 16 other tests passed. These failures do not exercise the modified watchdog stall condition.

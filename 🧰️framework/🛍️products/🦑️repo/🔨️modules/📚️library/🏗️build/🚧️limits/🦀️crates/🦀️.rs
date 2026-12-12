@@ -27,9 +27,14 @@ pub(super) struct Crate {
     pub manifest:String,
     pub limit:u64,
     pub dependencies:usize,
-    entries:Vec<(&'static str,String)>,
-    features:Vec<String>,
+    pub own:Own,
+    pub entries:Vec<(&'static str,String)>,
+    pub features:Vec<String>,
 }
+
+/// 🛡️ The limits a crate tightens for itself in `[package.metadata.semio.rust-source-boundary]`; a missing key leaves the repository boundary.
+#[derive(Clone,Copy,Default)]
+pub(super) struct Own {pub files:Option<u64>,pub bytes:Option<u64>,pub lines:Option<u64>}
 
 pub(super) struct Closure {
     pub lines:usize,
@@ -79,7 +84,9 @@ fn read(root:&Path,manifest:&str,cancelled:&dyn Fn()->bool)->Option<Crate>{
     let published=CACHE_POLICY["storage"]["sourceBoundary"]["maxActiveLines"].as_u64()?;
     let owned=package["metadata"]["semio"]["rust-source-boundary"]["maxActiveLines"].whole().unwrap_or(published);
     let dependencies=parsed["dependencies"].entries().count()+parsed["build-dependencies"].entries().count();
-    Some(Crate{name,manifest:manifest.to_owned(),entries,features:features(&parsed["features"]),limit:published.min(owned),dependencies})
+    let table=&package["metadata"]["semio"]["rust-source-boundary"];
+    let own=Own{files:table["maxSourceFiles"].whole(),bytes:table["maxSourceBytes"].whole(),lines:table["maxActiveLines"].whole()};
+    Some(Crate{name,manifest:manifest.to_owned(),own,entries,features:features(&parsed["features"]),limit:published.min(owned),dependencies})
 }
 
 pub(super) struct Crates<'a>{
@@ -115,7 +122,8 @@ impl<'a> Crates<'a>{
 
 fn strings(value:&Json)->impl Iterator<Item=&str> {value.as_array().into_iter().flatten().filter_map(Json::as_str)}
 
-fn measure(root:&Path,value:&Crate,cancelled:&dyn Fn()->bool)->Option<Closure>{
+/// 🧭️ Visits the closure of every selected entry under the cfg sets it is measured under (library, binaries and build script under the host and wasm32, every test-like entry under the host with cfg `test`), the order and sets of the TypeScript `limitsMeasureCrateV1`.
+pub(super) fn walk(root:&Path,value:&Crate,kinds:Option<&[&str]>,cancelled:&dyn Fn()->bool,visit:&mut dyn FnMut(&str,&str,&'static str,&HashMap<String,rust_closure::Row>))->Option<()>{
     let platform=match std::env::consts::OS{"macos"=>"darwin","windows"=>"win32",other=>other};
     let architecture=match std::env::consts::ARCH{"aarch64"=>"arm64","x86_64"=>"x64",other=>other};
     let settings=&rules()["cfg"];
@@ -127,22 +135,29 @@ fn measure(root:&Path,value:&Crate,cancelled:&dyn Fn()->bool)->Option<Closure>{
     let max_bytes=policy()["limits"]["maximumFileBytes"].as_u64()?;
     let physical=|path:&str|inventory::read_file(root,path,max_bytes);
     let reader=rust_closure::Reader{read:&physical,cancelled,manifest:parent(&value.manifest),maximum_files:16384,maximum_bytes:128*1024*1024};
-    let mut result:Option<Closure>=None;
-    let mut members=HashSet::new();
-    for (kind,path) in value.entries.iter().take(rules()["maximumEntries"].as_u64()? as usize){
+    for (kind,path) in value.entries.iter().filter(|entry|kinds.is_none_or(|kinds|kinds.contains(&entry.0))).take(rules()["maximumEntries"].as_u64()? as usize){
         let normal=[("host",host.as_slice()),("wasm32",wasm.as_slice())];let tests=[("host",test.as_slice())];
         let sets:&[_]=if matches!(*kind,"lib"|"bin"|"build"){&normal}else{&tests};
         for &(set,cfg) in sets{
             if cancelled(){return None;}
             let Some(files)=rust_closure::measure(path,cfg,&reader)else{continue};
-            let lines=files.values().sum();
-            members.extend(files.keys().cloned());
-            if result.as_ref().is_none_or(|value|value.lines<lines){
-                let mut files:Vec<_>=files.into_iter().collect();files.sort_by(|(a,x),(b,y)|y.cmp(x).then_with(||a.encode_utf16().cmp(b.encode_utf16())));
-                result=Some(Closure{lines,entry:if *kind=="lib-test"{format!("{path} (test)")}else{path.clone()},set,files,members:HashSet::new()});
-            }
+            visit(kind,path,set,&files);
         }
     }
+    Some(())
+}
+
+fn measure(root:&Path,value:&Crate,cancelled:&dyn Fn()->bool)->Option<Closure>{
+    let mut result:Option<Closure>=None;
+    let mut members=HashSet::new();
+    walk(root,value,None,cancelled,&mut |kind,path,set,files|{
+        let lines=files.values().map(|row|row.lines).sum();
+        members.extend(files.keys().cloned());
+        if result.as_ref().is_none_or(|value|value.lines<lines){
+            let mut files:Vec<_>=files.iter().map(|(file,row)|(file.clone(),row.lines)).collect();files.sort_by(|(a,x),(b,y)|y.cmp(x).then_with(||a.encode_utf16().cmp(b.encode_utf16())));
+            result=Some(Closure{lines,entry:if kind=="lib-test"{format!("{path} (test)")}else{path.to_owned()},set,files,members:HashSet::new()});
+        }
+    })?;
     let mut result=result?;result.members=members;Some(result)
 }
 

@@ -60,7 +60,6 @@
   {"id": "delete-unknown-base", "value": {"version": 1, "hlc": "1788000000200-000001-alpha", "operation": "delete", "path": "a.txt", "base": null}},
   {"id": "link", "value": {"version": 1, "hlc": "1788000000300-000000-alpha", "operation": "link", "path": "latest", "target": "../a.txt", "base": null}},
   {"id": "put-with-kind", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "kind": "file", "base": null}},
-  {"id": "put-reassert", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "kind": "file", "reassert": true, "base": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}},
   {"id": "delete-file-kind", "value": {"version": 1, "hlc": "1788000000400-000001-alpha", "operation": "delete", "path": "a.txt", "kind": "file", "executable": true, "base": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},
   {"id": "delete-link-kind", "value": {"version": 1, "hlc": "1788000000400-000002-alpha", "operation": "delete", "path": "CLAUDE.md", "kind": "link", "target": "AGENTS.md", "base": null}}
  ],
@@ -102,9 +101,6 @@
   {"id": "base-not-a-hash", "value": {"version": 1, "hlc": "1788000000100-000000-alpha", "operation": "delete", "path": "a.txt", "base": "xyz"}},
   {"id": "put-kind-link", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "kind": "link", "base": null}},
   {"id": "put-kind-unknown", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "kind": "dir", "base": null}},
-  {"id": "put-reassert-false", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "kind": "file", "reassert": false, "base": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}},
-  {"id": "put-reassert-without-kind", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "put", "path": "a.txt", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "bytes": 3, "executable": false, "reassert": true, "base": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}},
-  {"id": "delete-reassert", "value": {"version": 1, "hlc": "1788000000400-000000-alpha", "operation": "delete", "path": "a.txt", "kind": "file", "executable": false, "reassert": true, "base": null}},
   {"id": "delete-kind-only", "value": {"version": 1, "hlc": "1788000000400-000001-alpha", "operation": "delete", "path": "a.txt", "kind": "file", "base": null}},
   {"id": "delete-file-without-executable-but-target", "value": {"version": 1, "hlc": "1788000000400-000001-alpha", "operation": "delete", "path": "a.txt", "kind": "file", "target": "x", "base": null}},
   {"id": "delete-link-without-target", "value": {"version": 1, "hlc": "1788000000400-000002-alpha", "operation": "delete", "path": "a.txt", "kind": "link", "executable": false, "base": null}},

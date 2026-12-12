@@ -1,0 +1,43 @@
+{
+  "keys": [
+    {
+      "authored": "",
+      "playwright": "ArrowLeft"
+    },
+    {
+      "authored": "",
+      "playwright": "ArrowRight"
+    },
+    {
+      "authored": "Mod+Shift+Z",
+      "playwright": "ControlOrMeta+Shift+Z"
+    },
+    {
+      "authored": "Escape",
+      "playwright": "Escape"
+    }
+  ],
+  "drops": [
+    {
+      "trustedEvents": [
+        "dragstart",
+        "dragover",
+        "drop",
+        "dragend"
+      ],
+      "passed": true
+    },
+    {
+      "trustedEvents": [
+        "dragstart",
+        "dragover",
+        "dragend"
+      ],
+      "passed": false
+    },
+    {
+      "trustedEvents": [],
+      "passed": false
+    }
+  ]
+}

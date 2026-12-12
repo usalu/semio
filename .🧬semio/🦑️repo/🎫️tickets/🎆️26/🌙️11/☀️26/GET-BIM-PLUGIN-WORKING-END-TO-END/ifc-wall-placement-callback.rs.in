@@ -1,0 +1,41 @@
+
+            if writer.stage() == Some("walls") {
+                let retained_before = cx.retained_progress();
+                let reserved_before = cx.reserved_return_progress();
+                let copy_bytes = if !*wall_emitted {
+                    std::mem::size_of::<(usize, Option<Option<u64>>, bool)>()
+                } else {
+                    std::mem::size_of::<(Option<u64>, bool, usize, Option<usize>, usize, bool)>()
+                };
+                if !cx.charge_retained_item(copy_bytes, 0, 0)? { return Ok(None); }
+                if !*wall_emitted {
+                    let result = match writer.step_wall(snapshot, inferred) {
+                        Ok(result) => result,
+                        Err(error) => {
+                            let mut failure = OriginalTurnFailure::from(failed(format, error));
+                            failure.effects = cx.fresh_retained_progress_since(retained_before, reserved_before)?;
+                            return Err(failure);
+                        }
+                    };
+                    match result {
+                        Some((ordinal, placement)) => { *wall_pending_ordinal = ordinal; *wall_pending = Some(placement); }
+                        None => { *wall_emitted = true; }
+                    }
+                } else {
+                    let complete = match writer.step_opening(snapshot, inferred, *wall_host) {
+                        Ok(result) => result,
+                        Err(error) => {
+                            let mut failure = OriginalTurnFailure::from(failed(format, error));
+                            failure.effects = cx.fresh_retained_progress_since(retained_before, reserved_before)?;
+                            return Err(failure);
+                        }
+                    };
+                    *wall_host = None;
+                    *wall_host_ready = false;
+                    *wall_search_lower = 0;
+                    *wall_search_upper = None;
+                    *wall_search_byte = 0;
+                    if complete { *wall_emitted = false; }
+                }
+                return Ok(None);
+            }

@@ -284,7 +284,7 @@ impl UiTree {
         self.mounted_layout_generation = generation;
     }
 
-    #[cfg(any(test, feature = "testkit"))]
+    #[cfg(feature = "testkit")]
     pub fn accepted_layout_generation(&self) -> u64 {
         self.mounted_layout_generation
     }

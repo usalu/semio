@@ -1,0 +1,5 @@
+# OS Config Derive Parity Follow-Up
+
+The authoritative `agree_with_serde` guard (`🌱️value/✨️derive/⚙️expansion/🦀️.rs:382–401`) compares strictness, default, transparency, tagging and supported case rules only when a container has a Serde attribute. A bounded static inspection of the os-config schema and mutation declarations found no additional definite same-rule root mismatch after the separate owner's three repairs. Current `LocalDocumentSurface` has paired deny-unknown; `LocalCatalog` and `LocalFolders` have paired rename-only declarations. Value-only helper and diff types, including `LocalCatalogDiff`, `LocalFoldersDiff` and `UiPreferences`, lack a Serde container attribute and are not this compile-time mismatch.
+
+This static inspection does not compile the renderer or independently validate missing-field semantics. In particular, changing a default policy needs its own schema/third-party behavioral test; passing the container guard alone is not that evidence. No source or running process was changed.

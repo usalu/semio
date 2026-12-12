@@ -1,0 +1,50 @@
+import {join,resolve} from "node:path";
+import {captureCompilerBuildSourceInventoryV1} from "__COMPILER_SOURCE__";
+import {nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1} from "__MATERIALIZATION__";
+import {buildSourceClosureStreamLoaderV1} from "__CLOSURE__";
+import {capturedLoaderArgumentsV1,capturedCommandLineFitsV1} from "__LOADER__";
+import {readOwnedBuildInvocationV1} from "__CALLER__";
+import {hostGuestContractIdentityV1,readHostGuestContractIdentityV1,isHostGuestContractPathV1} from "__CONTRACT__";
+import {fileDigest} from "__INVENTORY__";
+import {requireRetainedBrowserSourceV1,type RetainedBrowserSourceV1} from "__SOURCE__";
+import {withRetainedBrowserModelV1,requireRetainedBrowserModelV1} from "__MODEL__";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "__ROUTING__";
+import type {ResourceLeaseControl} from "__CONTROL__";
+
+declare const hostLaunchBrand:unique symbol;
+export type RetainedBrowserHostLaunchV1=Readonly<{readonly [hostLaunchBrand]:true}>;
+type Scope=Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;command:string;args:readonly string[];environment:Readonly<Record<string,string>>}>;
+const scopes=new WeakMap<object,Scope>();
+const entry="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/📥️captured/🟦️.ts";
+
+/** 🔐️ Borrows only an Original-bound, still-held native snapshot launch. */
+export function requireRetainedBrowserHostLaunchV1(value:RetainedBrowserHostLaunchV1,invocation:ScriptInvocation,control:ResourceLeaseControl){
+ const scope=scopes.get(value);if(!scope||scope.invocation!==invocation)throw Error("Live admitted successor host launch required");
+ requireIssuedResourceControlRefinementV1(scope.control,control);return Object.freeze({command:scope.command,args:scope.args,environment:scope.environment});
+}
+
+/** 🧊️ Materializes a bounded admitted host closure only after all boot guests match its complete contract. */
+export async function withRetainedBrowserHostLaunchV1<T>(workspace:string,argv:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,source:RetainedBrowserSourceV1,rows:readonly Readonly<{pluginId:string;cratePath:string}>[],environment:NodeJS.ProcessEnv,body:(value:RetainedBrowserHostLaunchV1)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const original=readOwnedBuildInvocationV1(workspace,invocation,argv),cut=requireRetainedBrowserSourceV1(source,invocation,control);
+ if(!rows.length||new Set(rows.map(row=>row.pluginId)).size!==rows.length||typeof body!=="function")throw Error("Distinct exact boot models required");
+ const inventory=await captureCompilerBuildSourceInventoryV1(original.codeRoot,entry,invocation,control,environment,true);
+ if(resolve(inventory.root)!==resolve(original.codeRoot)||inventory.entry!==entry)throw Error("Exact admitted successor host entry required");
+ const contractRows=inventory.files.filter(row=>isHostGuestContractPathV1(row.path)).map(row=>[row.path,row.sha256] as const);
+ if(!contractRows.length)throw Error("Complete admitted host contract required");
+ const [hostContract,cutContract]=await Promise.all([hostGuestContractIdentityV1(inventory.root,control.signal),hostGuestContractIdentityV1(cut.sourceRoot,control.signal)]);
+ if(hostContract.schema!==cutContract.schema||hostContract.digest!==cutContract.digest)throw Error("Host and cut contracts differ");
+ for(const [path,sha256] of contractRows)if(await fileDigest(join(cut.sourceRoot,path),control.signal)!==sha256)throw Error("Captured host contract source differs from cut");
+ for(const row of rows)await withRetainedBrowserModelV1(workspace,invocation,source,{version:1,mode:"prototype",pluginId:row.pluginId,cratePath:row.cratePath},control,async(token,phase)=>{
+  const held=requireRetainedBrowserModelV1(token,invocation,phase),record=await readHostGuestContractIdentityV1(held.model.root);
+  if(!record||record.schema!==cutContract.schema||record.digest!==cutContract.digest)throw Error("Retained model contract differs");await held.model.recheck();
+ });
+ const executable=nativeSourceMaterializerV1(workspace,environment);if(!executable)throw Error("Admitted native host snapshot materializer required");
+ let result:T|undefined,called=false;
+ const used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,async file=>{
+  const args=Object.freeze(capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[file.sha256]));if(!capturedCommandLineFitsV1(process.execPath,[...args,...argv]))throw Error("Bounded successor host command required");
+  const token=Object.freeze({}) as RetainedBrowserHostLaunchV1;scopes.set(token,{invocation,control,command:process.execPath,args,environment:Object.freeze({[sourceSnapshotFileVariableV1]:file.file,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"})});called=true;
+  try{result=await body(token);requireRetainedBrowserHostLaunchV1(token,invocation,control);}finally{scopes.delete(token);}
+ });
+ if(!used||!called)throw Error("Native host source snapshot was not admitted");return result as T;
+}
+

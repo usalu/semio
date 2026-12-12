@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "phases": [
+    "inference",
+    "ifc",
+    "bcf",
+    "receipt",
+    "archive",
+    "verify",
+    "publish"
+  ],
+  "publication": "single-payload",
+  "revision": "sha256-canonical-snapshot-json",
+  "cancelRule": "before-publication-no-payload"
+}

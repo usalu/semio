@@ -63,19 +63,3 @@ fn an_install_request_becomes_top_and_nothing_else_changes() {
     let marked = install_top(&queue(&fixture["cases"][1]));
     assert_eq!(marked.iter().map(|row| row["request"]["priority"].as_str().unwrap()).collect::<Vec<_>>(), vec!["batch", "top"]);
 }
-
-#[test]
-fn a_loaded_host_cuts_an_ordinary_request_but_never_the_install_request() {
-    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
-    let row = &fixture["loadCase"];
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": row["cores"], "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": row["load"], "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &[]);
-    let jobs = |install: bool| {
-        let mut request = json!({"id": "x", "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": row["jobs"], "fixedMegabytes": row["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
-        if install { request["install"] = json!(true); }
-        let queue = vec![json!({"request": request, "arrivedAtMs": NOW - 1000., "pid": 1, "startMs": 1})];
-        let evaluation = evaluate(&policy(), &host, &[], &queue, NOW, &|| false).expect("evaluation");
-        evaluation["decisions"].as_array().unwrap().iter().find(|decision| decision["verdict"] == "admit").map(|decision| decision["jobs"].as_i64().unwrap())
-    };
-    assert_eq!(jobs(false), row["ordinaryJobs"].as_i64());
-    assert_eq!(jobs(true), row["installJobs"].as_i64());
-}

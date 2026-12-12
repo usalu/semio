@@ -42,4 +42,4 @@ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../..
 serde_json = { workspace = true }
 semio-s-artifact-procedural-3d-testkit = { workspace = true }
 semio-ui-declaration = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
-
+semio-ui-contract-values = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }

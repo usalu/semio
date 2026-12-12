@@ -1,0 +1,70 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "DE0 choose German using the labeled Settings language control",
+  "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Settings\")||h.find(\"Settings\");h.ok(tab,'missing '+\"Settings\");tab.click()}const control=await h.until(language,20000,'language settings');h.ok(control.getAttribute('aria-labelledby')==='framework.settings.language.label','language control lacks its accessible label');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(German|Deutsch)$/.test(o.textContent.trim())),10000,'language option');option.click();return h.nm(option)})()",
+  "settleMs": 300,
+  "timeoutMs": 35000
+ },
+ {
+  "name": "DE1 German panel titles and the German timeline counter replace the English ones",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "js": "(async()=>{const h=window.__h;window.__h.steps=()=>{const m=document.body.innerText.match(/(\\d+)\\/(\\d+) Schritte · ([\\d.]+(?:e-?\\d+)?) m³/);if(m)return {k:+m[1],n:+m[2],vol:+m[3]};const f=document.body.innerText.match(/(\\d+)\\/(\\d+) Schritte · (Preview failed[^\\n]{0,80}|Vorschau[^\\n]{0,80})/);return f?{k:+f[1],n:+f[2],vol:null,preview:f[3]}:null};const want=[\"Dokument\", \"Katalog\", \"Inspektion\", \"Werkstatt\", \"Verlauf\"];const tabs=()=>[...document.querySelectorAll('button[data-slot=panel-tab-button]')].map(b=>b.getAttribute('aria-label'));await h.until(()=>want.every(w=>tabs().includes(w)),60000,'German panel titles '+h.json(tabs()));await h.openActionsPane();await h.until(()=>/\\d+\\/\\d+ Schritte ·/.test(document.body.innerText),60000,'German timeline counter');return h.json(tabs())})()"
+ },
+ {
+  "name": "DE PL0 demo loaded with the select utility",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0&&Math.abs(s.vol-0.174)<0.001,150000,'demo steps');window.__util=()=>{const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null};window.__stepEls=()=>{const H=window.__h;const els=H.treeLabels();const i=els.findIndex(e=>H.nm(e)==='SCHRITTE');if(i<0)return [];const j=els.findIndex((e,k)=>k>i&&H.nm(e)===H.nm(e).toUpperCase());return els.slice(i+1,j<0?undefined:j)};window.__steps=()=>window.__stepEls().map(e=>window.__h.nm(e));window.__cuts=()=>window.__steps().filter(x=>x==='Schneiden').length;await h.panel('Dokument');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');window.__p0={s,cuts:window.__cuts(),util:window.__util()};h.ok(window.__p0.util==='select','initial utility '+window.__p0.util);h.ok(window.__p0.cuts===0&&window.__steps().length===4,'demo step rows '+h.json(window.__steps()));return h.json(window.__p0)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "DE PL1 open the Catalogue",
+  "js": "(async()=>{const h=window.__h;await h.panel('Katalog');await h.until(()=>h.find('Generischer Sägeautomat — Schneiden'),30000,'catalogue rows');return 'catalogue'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "DE PL2 click Place capability on Generic Saw — Cut",
+  "js": "(async()=>{const h=window.__h;return 'place'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const row=h.find('Generischer Sägeautomat — Schneiden').closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Fähigkeit platzieren');if(!b)throw new Error('no Place capability button');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "DE PL3 placement is armed and nothing is committed yet",
+  "js": "(async()=>{const h=window.__h;const u=await h.until(()=>window.__util()==='placeCapability'?'armed':null,20000,'armed utility');const s=h.steps();h.ok(Number.isFinite(s.vol)&&s.vol>=0&&s.n===window.__p0.s.n&&Math.abs(s.vol-window.__p0.s.vol)<1e-4,'arming changed the document '+h.json(s));return h.json({util:window.__util(),s})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "DE PL4 click the viewport on the workpiece to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit'})()",
+  "settleMs": 3000,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const pts=[];for(let d=0;d<=Math.max(r.width,r.height)/2;d+=20)for(let k=0;k<16;k++){const a=k*Math.PI/8;pts.push([cx+d*Math.cos(a),cy+d*Math.sin(a)])}const p=pts.find(([x,y])=>x>r.x&&x<r.right&&y>r.y&&y<r.bottom&&(e=>e&&(e===c||e.contains(c)||c.contains(e)||!!e.closest('.semio-world-3d-host')))(document.elementFromPoint(x,y)));if(!p)throw new Error('no free canvas point');return JSON.stringify(p)})()"
+ },
+ {
+  "name": "DE PL5 exactly one Cut step from the Generic Saw is added and the utility returns to select",
+  "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.n===window.__p0.s.n+1&&Number.isFinite(s.vol)&&s.vol>=0,60000,'one placed step');await h.until(()=>window.__util()==='select',20000,'utility back to select');await h.wait(1500);const latest=h.steps();h.ok(Number.isFinite(latest?.vol)&&latest.vol>=0&&latest.n===window.__p0.s.n+1,'expected one step with a successful preview '+h.json(latest));await h.panel('Dokument');await h.until(()=>window.__cuts()===1,20000,'one Cut row');const row=window.__stepEls().find(e=>e.innerText.trim()==='Schneiden').closest('[data-slot=tree-row-content]');const en=[...row.querySelectorAll('button[data-slot=action]')].map(b=>[(b.getAttribute('aria-label')||b.textContent||'').trim(),b.getAttribute('aria-pressed')]);h.ok(en.some(a=>a[0]==='Enabled'&&a[1]==='true'),'new step row enabled toggle is aria-pressed true '+h.json(en));for(const l of ['Crosscut To Length','Cut Lap Joint','Drill Dowel Hole','Insert Dowel'])h.ok(window.__steps().includes(l),'existing step kept '+l);return h.json({s:h.steps(),util:window.__util(),actions:en})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "DE PL6 select the new step row",
+  "js": "(async()=>{const h=window.__h;return 'select'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const e=window.__stepEls().find(e=>e.innerText.trim()==='Schneiden');if(!e)throw new Error('no Cut step row');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "DE PL7 Inspection shows the step's localized Generic Saw cut origin, kind, enabled state, rule verdict, tool size and duration",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspektion');await h.until(()=>/Fähigkeit/.test(document.body.innerText),20000,'inspection fields');const t=document.body.innerText;for(const re of [/Maschine:?\\s*Generischer Sägeautomat/,/Fähigkeit:?\\s*Schneiden/,/Art:?\\s*Schnitt/,/Aktiviert:?\\s*true/,/Regeln:?\\s*OK/,/Werkzeug:?\\s*50 × 500 × 500 mm/,/Dauer:?\\s*≈ 28 s/])h.ok(re.test(t),'inspection '+re+' :: '+t.split('Inspektion').pop().replace(/\\n/g,'|').slice(0,600));return t.split('Inspektion').pop().replace(/\\n/g,'|').slice(0,600)})()",
+  "settleMs": 300
+ }
+]

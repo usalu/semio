@@ -1,0 +1,18 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🛂️readiness/🟦️.ts
+@@ -0,0 +1,15 @@
++import {createDiskWatermarkV1,type DiskWatermarkPortsV1} from "../../🎛️controller/🟦️.ts";
++import {isDiskWatermarkStateV1,type DiskWatermarkStateV1} from "../../🟦️.ts";
++
++/** 🛂️ Validates an observation-only controller tick without publishing or claiming live authority. */
++export function preflightDiskWatermarkV1(input:Pick<DiskWatermarkPortsV1,"platform"|"pid"|"facts"|"images"|"override"|"now"|"policy">):DiskWatermarkStateV1{
++ const configured=input.override();
++ if(configured.error!==undefined||configured.value?.enabled===false)throw Error("Disk watermark override is not ready");
++ const facts=input.facts();if(facts===undefined)throw Error("Disk watermark volume is not readable");
++ if(input.images===undefined)throw Error("Disk watermark image observer is not available");
++ const images=input.images();let published:DiskWatermarkStateV1|undefined;
++ const controller=createDiskWatermarkV1({platform:input.platform,pid:input.pid,facts:()=>facts,images:()=>images,override:()=>configured,now:input.now,...input.policy===undefined?{}:{policy:input.policy},lease:()=>undefined,write:()=>{},publish:value=>{published=value;},run:async()=>{throw Error("Disk readiness must not run a reclaim");}});
++ controller.tick("observe");
++ if(published===undefined||!isDiskWatermarkStateV1(published)||published.mode!=="observe"||!published.enabled||published.volume===undefined||published.images?.length!==images.length)throw Error("Disk watermark observation did not publish a valid state");
++ return published;
++}

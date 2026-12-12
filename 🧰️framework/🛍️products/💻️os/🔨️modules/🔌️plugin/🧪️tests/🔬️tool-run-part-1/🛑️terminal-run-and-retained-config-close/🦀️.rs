@@ -82,9 +82,8 @@ async fn a_retained_config_over_one_envelope_page_closes_after_a_render() {
 
     for (bytes, rendered) in [(2_909usize, true), (3_706, true), (4_360, true), (16_384, true), (65_536, true), (3_820, false)] {
         let mut app = toy_app(1, &mut caller).await;
-        app.stores.config_store
-            .dispatch(ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some("c".repeat(bytes)) }.into()], transaction: None }, &mut caller.identity)
-            .await
+        let selection = ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some("c".repeat(bytes)) }.into()], transaction: None };
+        semio_plugin_testing_laws::with_authoring_identity!(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection, &mut identity)))
             .expect("a retained config past one envelope page applies");
         if rendered {
             let _ = render_text(&mut app, "main", &mut caller).await;

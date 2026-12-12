@@ -66,7 +66,7 @@ fn check_optional_json_payload(label: &str, payload: &Option<String>, limits: &R
 pub fn validate_component_scene(scene: &UiComponentSceneNode, limits: &RenderPlanLimits) -> Result<(), String> {
     let scene_label = format!("component scene '{}'", scene.surface_id);
     if let Some(canvas) = &scene.canvas_2d {
-        check_json_payload(&format!("{scene_label} canvas2d.layers"), &canvas.layers_json, limits)?;
+        check_json_payload(&format!("{scene_label} canvas2d.layers"), &canvas.folded_layers_json(), limits)?;
         check_tool_run_trace(&format!("{scene_label} canvas2d.toolRunTrace"), &canvas.tool_run_trace, limits)?;
     }
     if let Some(board) = &scene.board2d {

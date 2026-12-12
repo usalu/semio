@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {answerVerifyV1,askDaemonVerifyV1,takeVerifyRequestV1,type VerifyReportV1} from "../../🟦️.ts";
 
-const report:VerifyReportV1={version:1,ok:true,checked:3,total:0,truncated:false,drift:[],refusedTotal:0,refused:[]};
+const report:VerifyReportV1={version:1,ok:true,checked:3,total:0,truncated:false,drift:[],summary:[],refusedTotal:0,refused:[]};
 
 test("a verify request reaches the daemon once and its report comes back to the asker",async()=>{
  const worktree=mkdtempSync(join(tmpdir(),"verify-channel-"));

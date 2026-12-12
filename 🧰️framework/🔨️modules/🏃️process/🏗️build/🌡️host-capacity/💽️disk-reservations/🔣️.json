@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "directory": "disk-reservations",
+  "historyFile": "disk-growth-net.json",
+  "historyKeep": 8,
+  "projectionPercent": 115,
+  "maximumImageSharePercent": 70,
+  "maximumAgeMilliseconds": 43200000,
+  "historyKeys": 64,
+  "observeMilliseconds": 5000,
+  "backfillAgingMilliseconds": 300000,
+  "pressedObserveMilliseconds": 1000
+}

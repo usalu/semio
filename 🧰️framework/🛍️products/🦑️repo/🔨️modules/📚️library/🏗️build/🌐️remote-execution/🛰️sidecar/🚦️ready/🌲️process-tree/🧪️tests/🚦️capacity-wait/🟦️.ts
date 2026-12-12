@@ -7,6 +7,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{READY_TREE_POLICY_V1 as TREE,readyCapacityWaitLineV1,readyCapacityWaitLiveV1,readyCapacityWaitingV1,readyProductLaneWaitTrackerV1}from"../../🟦️.ts";
 import{READY_STAGES_V1 as STAGES,runReadyStageV1}from"../../../🟦️.ts";
+import{currentLauncherScriptV1}from"../../../🧪️tests/🧫️fixtures/🟦️.ts";
 
 type ProductLane={english:string;german:string;held:string;heartbeat:string;steps:{at:number;notice:"english"|"german"|"held";live:boolean}[]};
 type Rows={productLane:ProductLane;lines:{line:string;wait:boolean}[];liveness:{id:string;since:number|null;written:number|null;now:number;fresh:number;maximum:number;live:boolean}[];stages:{id:string;line:string;iterations:number;silenceAfter?:boolean;policy:Record<string,number>;stalled:boolean;exit?:number}[]};
@@ -14,7 +15,7 @@ const rows=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"ut
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`capacity-wait-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),currentLauncherScriptV1(script));chmodSync(join(bin,"repo"),0o755);return home;};
 const emit=(line:string,iterations:number,silenceAfter:boolean)=>`#!/bin/sh\n"${process.execPath}" -e 'let i=0;const t=setInterval(()=>{i++;console.log(${line.split("${i}").map(part=>JSON.stringify(part)).join("+i+")});if(i>=${iterations}){clearInterval(t);${silenceAfter?"setTimeout(()=>{},60000)":""}}},300);'\n`;
 
 test("wait lines of the capacity gate are recognised in both languages and no other line is",()=>{

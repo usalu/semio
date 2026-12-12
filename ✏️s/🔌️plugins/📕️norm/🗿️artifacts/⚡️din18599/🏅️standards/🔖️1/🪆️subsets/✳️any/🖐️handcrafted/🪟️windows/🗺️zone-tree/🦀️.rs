@@ -69,27 +69,6 @@ fn zone_rows(ctx: &Ctx<'_>, zone: &ThermalZone, balance: Option<&ZoneBalance>, s
     rows.push(number_row(ctx, &id("gains"), &ctx.t(v::INTERNAL_GAINS), zone.internal_gains_w_m2, &path("internalGainsWM2"), 1)?);
     rows.push(number_row(ctx, &id("lighting"), &ctx.t(v::LIGHTING_POWER), zone.lighting_power_w_m2, &path("lightingPowerWM2"), 1)?);
     rows.push(choice_row(ctx, &id("mass"), &ctx.t(v::THERMAL_MASS), &format!("{:?}", zone.thermal_mass_class), &v::MASS_CLASS_CHOICES, &path("thermalMassClass"))?);
-    for element in ctx.document.elements.iter().filter(|element| element.zone_id == zone.id) {
-        let element_id = format!("zone-tree.{}.element.{}", zone.id, element.id);
-        let ratio_id = format!("{element_id}.transparent-area-ratio");
-        let path = format!("elements[id={}].transparentAreaRatio", element.id);
-        let label = ctx.t(("Transparent-area ratio (0–1)", "Anteil transparenter Fläche (0–1)"));
-        let mut fields = Vec::new();
-        if let Some(value) = element.transparent_area_ratio {
-            fields.push(number_row(ctx, &ratio_id, &label, value, &path, 3)?);
-            if ctx.editor {
-                fields.push(action_row(ctx.controller(), &format!("{ratio_id}.clear"), &ctx.t(("Clear transparent-area ratio", "Anteil transparenter Fläche löschen")), None, "setField", vec![("path", ui_value_text(&path)?), ("value", UiValue::Null)])?);
-            }
-        } else {
-            fields.push(info_row(&ratio_id, &label, Some(ctx.t(("Not set", "Nicht festgelegt"))))?);
-            if ctx.editor {
-                fields.push(action_row(ctx.controller(), &format!("{ratio_id}.set"), &ctx.t(("Set transparent-area ratio to 0", "Anteil transparenter Fläche auf 0 setzen")), None, "setField", vec![("path", ui_value_text(&path)?), ("value", UiValue::Number(0.0))])?);
-            }
-        }
-        let (own, other) = if ctx.locale == semio_ui_locale::Locale::De { (&element.label_de, &element.label_en) } else { (&element.label_en, &element.label_de) };
-        let name = [own, other].into_iter().find(|name| !name.is_empty()).unwrap_or(&element.id);
-        rows.push(tree_group(element_id, norm_ui_label(name.clone())?, false, ui_node_list(fields.into_iter().map(Ok))?)?);
-    }
     if ctx.editor && ctx.document.zones.len() > 1 {
         let index = ctx.document.zones.iter().position(|candidate| candidate.id == zone.id).unwrap_or_default();
         rows.push(action_row(ctx.controller(), &id("remove"), &ctx.t(v::REMOVE_ZONE), None, "removeItem", vec![("path", ui_value_text("zones")?), ("index", UiValue::Number(index as f64))])?);

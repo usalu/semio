@@ -1,4 +1,3 @@
-import orphanSchema from "../../../🧹️cache-gc/🧟️orphan-state-roots/🧬️schema/🔣️.json" with {type:"json"};
 import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
 import {spawn} from "node:child_process";
@@ -159,7 +158,6 @@ export function createUnmanagedDirectoryCensusV1(input:Readonly<{home:string;pol
  };
 }
 
-const ORPHAN_STATE_ROOT_POLICY_V1=orphanSchema.policy;
 /** 🏭️ The controller on the real machine: the volume of the host cache store and of the workspace through the partition measurement the disk admission uses, the replacements of the machine budget file (read again at most every `overrideReadMilliseconds`, by its modification time), the lease and the state file below the warden directory, and the reclaim as a child process. */
 export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;wardenDirectory:string;environment?:Readonly<Record<string,string|undefined>>;platform?:string;write?:(line:string)=>void;policy?:DiskWatermarkPolicyV1;now?:()=>number}>):DiskWatermarkControllerV1{
  const environment=input.environment??process.env,policy=input.policy??DISK_WATERMARK_POLICY_V1,now=input.now??Date.now,home=casHomeOfV1(environment)??homedir();
@@ -174,11 +172,6 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
   run:request=>runDiskWatermarkReclaimV1({workspace:input.workspace,environment,log:join(input.wardenDirectory,"disk-watermark.reclaim.log")},request),
   lease:()=>takeDiskWatermarkLeaseV1(lease),
   idleCollectorAlive:()=>liveIdleCollectorV1(hostCapacityDirectoryV1(environment))!==undefined,
-  orphans:{intervalMilliseconds:ORPHAN_STATE_ROOT_POLICY_V1.intervalMilliseconds,sweep:async signal=>{
-   const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../../../🧹️cache-gc/🧟️orphan-state-roots/🟦️.ts");
-   const rows=await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal,checkout:input.workspace,home,capacity:hostCapacityDirectoryV1(environment),...environment.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:environment.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun:false,signal});
-   return rows.flatMap(row=>{const line=orphanStateRootLineV1(row,"both");return line===undefined?[]:[line];});
-  }},
   unmanaged:createUnmanagedDirectoryCensusV1({home,policy,now}),
   holdLease:pid=>{const self=ownProcessIdentityV1();writeFileSync(lease,JSON.stringify({pid:self.pid,startMs:self.startMs,childPid:pid}));},
   write:input.write??(line=>{process.stderr.write(line+"\n");}),

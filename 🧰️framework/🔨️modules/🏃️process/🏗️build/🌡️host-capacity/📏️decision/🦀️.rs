@@ -86,7 +86,7 @@ pub fn floor(policy:&Value, total:Number)->Number{
     total.min(fraction(total,memory.number("floorBasisPoints")).floor().min(memory.number("floorMaximumMegabytes")).max(memory.number("floorMinimumMegabytes")))
 }
 
-/// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory the sampler credited as available for the compressor's pages beyond what `memory.pressureCharge.compressedBasisPoints` allows, and counts the share `swapBasisPoints` of the swap in use above `swapToleratedBasisPoints` of the physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory alike; unchanged without the policy rule.
+/// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory credited as available for compressor pages beyond `memory.pressureCharge.compressedBasisPoints`, and counts the share `swapBasisPoints` of swap in use above `swapToleratedBasisPoints` of physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory; unchanged without the rule.
 /// @see ./🟦️.ts (`admissionHostV1`)
 pub fn admission_host(policy:&Value,host:&Value)->Value{
     let memory=&policy["memory"];
@@ -105,7 +105,14 @@ pub fn admission_host(policy:&Value,host:&Value)->Value{
     host
 }
 
-/// 🪪️ Returns the decision with the host's measured unmanaged memory folded into the reported sample: the kernel's available memory is the one source, the warden's foreign footprint is a guard signal and never subtracted again.
+/// 🧾️ The deductions between the sampled available memory and the spare memory besides the floor: the megabytes the light lane keeps, then the pressure charge takes. Mirrors `hostSpareTermsV1`.
+/// @see ./🟦️.ts (`hostSpareTermsV1`)
+pub fn spare_terms(policy:&Value,host:&Value,ledger:&[Value])->(Number,Number){
+    let laned=light_lane::light_lane(policy,host,&charged(ledger),&[]).map_or_else(||host.clone(),|(_,heavy,_)|heavy);
+    (host.number("availableMegabytes")-laned.number("availableMegabytes"),laned.number("availableMegabytes")-admission_host(policy,&laned).number("availableMegabytes"))
+}
+
+/// 🪪️ Returns the decision with the host's measured unmanaged memory folded into the reported sample: the kernel's available memory is the one source, the warden's foreign footprint is only a guard signal.
 pub fn with_unmanaged(host:&Value,ledger:&[Value])->Value{
     let used=host.number("totalMegabytes")-host.number("availableMegabytes");
     let managed=observation::total(ledger.iter().filter(|grant|!grant.has("lentSinceMs")),reserved);
@@ -125,7 +132,26 @@ pub fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
     Some(json!({"kind":if orphaned{"orphaned"}else{"idle"},"idleMilliseconds":idle as u64,"chargedMegabytes":charged as u64}))
 }
 
-/// ♻️ Whether the ledger may take a grant back and why: `dead` when its holder process is gone, `idle` when it is an orphaned grant (no job and no compiler under it) that holds at most `memory.idle.keepMegabytes`; a resident service never is.
+/// ⛓️ The wait-for cycles of the ledger: a growth of a live parent that waited `wait.deadlockMilliseconds`, beside the blocked grants (they book memory and wait for the lock of the parent) with what each is charged and observes; `[]` when no growth is stalled or no grant is blocked behind it. Mirrors `hostWaitForCyclesV1`.
+/// @see ./🟦️.ts (`hostWaitForCyclesV1`)
+pub fn wait_for_cycles(policy:&Value,ledger:&[Value],waiters:&[Value],now:u64)->Vec<Value>{
+    let now=now as f64;
+    let memory=&policy["memory"];
+    lend::stalled_growths(policy,ledger,waiters,now).into_iter().filter_map(|(parent,id)|{
+        let blocked:Vec<Value>=ledger.iter().filter(|grant|grant.text("id")!=parent&&lend::blocked(policy,grant,now)).map(|grant|json!({
+            "id":grant["id"],"pid":grant["pid"],"operation":grant["operation"],"reservedMegabytes":grant["reservedMegabytes"],"observedMegabytes":grant["observedMegabytes"],
+            "chargedMegabytes":charge::Charge{memory,share:0.,now}.committed(grant) as u64})).collect();
+        if blocked.is_empty(){return None;}
+        let waiter=waiters.iter().find(|row|row["request"].text("id")==id)?;
+        let request=&waiter["request"];
+        let need=request.optional("minimumMegabytes").unwrap_or_else(||request.number("fixedMegabytes")+request.number("minimumJobs")*request.number("perJobMegabytes"));
+        let sum=|field:&str|blocked.iter().map(|grant|grant.number(field)).sum::<Number>() as u64;
+        Some(json!({"waiter":id,"parent":parent,"waitedMilliseconds":(now-waiter.number("arrivedAtMs")) as u64,"needMegabytes":need as u64,
+            "blockedChargedMegabytes":sum("chargedMegabytes"),"blockedObservedMegabytes":sum("observedMegabytes"),"blocked":blocked}))
+    }).collect()
+}
+
+/// ♻️ Whether the ledger may take a grant back and why: `dead` when its holder process is gone, `idle` when it is an orphan (no job, no compiler under it) holding at most `memory.idle.keepMegabytes`; a resident service never is.
 /// @see ./🟦️.ts (`reclaimHostGrantV1`)
 pub fn reclaim(policy:&Value,grant:&Value,now:u64,holder_alive:bool)->Option<&'static str>{
     if !holder_alive{return Some("dead");}
@@ -133,6 +159,7 @@ pub fn reclaim(policy:&Value,grant:&Value,now:u64,holder_alive:bool)->Option<&'s
     let orphaned=idle_report(policy,grant,now).is_some_and(|report|report["kind"]=="orphaned");
     (orphaned&&grant.text("operation")!="interactive-service"&&grant.optional("observedMegabytes").is_some_and(|used|used<=keep)).then_some("idle")
 }
+
 
 /// 💳️ The memory a grant commits against the admission budget under one memory policy.
 pub fn committed_megabytes(memory:&Value,share:Number,grant:&Value,now:Number)->Number{charge::Charge{memory,share,now}.committed(grant)}
@@ -143,7 +170,7 @@ pub fn unrealized_megabytes(memory:&Value,share:Number,grant:&Value,held:Number,
 /// 🪆️ The grants the machine budget charges: a grant that draws its reservation from the grant of an ancestor (`nestedIn`) is part of that grant and charges nothing of its own.
 fn charged(ledger:&[Value])->Vec<Value>{ledger.iter().filter(|grant|grant.get("nestedIn").is_none()).cloned().collect()}
 
-/// 🛠️ The install class: the waiters of the single-flight rebuild of the repo binary (`request.install`) get the priority `top`; the queue lets them count the reserved-but-unobserved memory as reclaimable. Mirrors `hostInstallTopV1`.
+/// 🛠️ The install class: the waiters of the single-flight rebuild of the repo binary (`request.install`) get the priority `top` and may count reserved-but-unobserved memory as reclaimable. Mirrors `hostInstallTopV1`.
 /// @see ./🟦️.ts (`hostInstallTopV1`)
 pub fn install_top(waiters:&[Value])->Vec<Value>{
     waiters.iter().map(|waiter|{
@@ -165,7 +192,9 @@ pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now
             let mut observation=lend::evaluate(policy,&heavy,&with_lane,&rest,now,cancelled)?;
             decisions.append(observation["decisions"].as_array_mut()?);
             observation["decisions"]=json!(decisions);
-            observation
+            let withheld=host.number("availableMegabytes")-heavy.number("availableMegabytes");
+            if withheld>0 as Number{observation["laneMegabytes"]=json!(withheld);}
+            light_lane::lend_lane(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?
         }
     };
     integral_numbers(&mut observation);

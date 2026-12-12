@@ -1,0 +1,9 @@
+[
+ {"name":"denied admission","source":1,"active":0,"grant":0,"supported":1,"terminal":0,"next_source":1,"next_active":0,"done":0},
+ {"name":"unsupported owner","source":1,"active":0,"grant":1,"supported":0,"terminal":0,"next_source":1,"next_active":0,"done":0},
+ {"name":"admitted source","source":1,"active":0,"grant":1,"supported":1,"terminal":0,"next_source":0,"next_active":1,"done":0},
+ {"name":"partial close","source":0,"active":1,"grant":1,"supported":1,"terminal":0,"next_source":0,"next_active":1,"done":0},
+ {"name":"terminal close denied","source":0,"active":1,"grant":0,"supported":1,"terminal":1,"next_source":0,"next_active":1,"done":0},
+ {"name":"terminal close granted","source":0,"active":1,"grant":1,"supported":1,"terminal":1,"next_source":0,"next_active":0,"done":0},
+ {"name":"fully retired","source":0,"active":0,"grant":1,"supported":1,"terminal":0,"next_source":0,"next_active":0,"done":1}
+]

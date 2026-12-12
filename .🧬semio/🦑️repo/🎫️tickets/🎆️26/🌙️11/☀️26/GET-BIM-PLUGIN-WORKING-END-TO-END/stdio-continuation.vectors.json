@@ -1,0 +1,172 @@
+[
+  {
+    "name": "passing predecessor with IFC unstarted",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": true,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "previous route failed",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0
+    ],
+    "exits": [
+      [
+        0,
+        1
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "previous controller still running",
+    "state": "running",
+    "exitCode": null,
+    "launches": [
+      0
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "IFC already submitted",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0,
+      1
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "IFC has a failure receipt",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0,
+      1
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "no surface acceptance",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0
+    ],
+    "exits": [],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "on-disk output and run disagree",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "controller cancellation",
+    "state": "failed",
+    "exitCode": 143,
+    "launches": [
+      0
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": false,
+    "retry": false
+  },
+  {
+    "name": "exact selected target storage refusal",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0
+    ],
+    "exits": [
+      [
+        0,
+        1
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": true,
+    "retry": true
+  },
+  {
+    "name": "storage refusal after IFC was submitted",
+    "state": "failed",
+    "exitCode": 1,
+    "launches": [
+      0,
+      1
+    ],
+    "exits": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expected": false,
+    "storageRefusal": true,
+    "retry": false
+  }
+]

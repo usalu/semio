@@ -4,8 +4,10 @@ import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {healAcquireLeaseV1,healAssigneesV1,healHistoryV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
+import {healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healUnmeshedV1,healHistoryV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+
+import {directiveVerdictV1} from "../../../🛟️supervisor/🟦️.ts";
 
 const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -98,4 +100,67 @@ test("an unreachable peer with a stale attestation is woken, a fresh one is left
  const round=await healRoundV1({storeRoot:store,self:"g1-server",directory:temporary(),roster:[entry("g1-server"),entry("g1-m06"),entry("g1-m07")],revocations:{version:1,entries:[]},pinned:null,call:async()=>({status:255,answer:undefined,error:"timeout"}),settleMs:10,nowMs:now});
  expect(round.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake started","g1-m06 wake done"]);
  expect(round.targets.map(row=>row.reachable)).toEqual([false,false]);
+});
+
+const policy=healPolicyV1.actions["direct-restart"],DAY=86_400_000;
+const enroll=(store:string,name:string,attest:object|null,addresses:object|null=null)=>{const folder=join(store,"v1","origins",name);mkdirSync(folder,{recursive:true});if(attest!==null)writeFileSync(join(folder,"attest.json"),JSON.stringify(attest));if(addresses!==null)writeFileSync(join(folder,"addresses.json"),JSON.stringify(addresses));};
+
+test("the enrollment is read from the origin folders of the store: fresh attestation or address row, valid origin names only",()=>{
+ const store=temporary(),now=Date.now();
+ enroll(store,"g1-m02",{wallMs:now-60_000,hlc:`${now-7_200_000}-000033-g1-m02`});
+ enroll(store,"g1-m07",null,{observedAtMs:now-1000});
+ enroll(store,"g1-m09",{wallMs:now-15*DAY});
+ enroll(store,"Not_An_Origin",{wallMs:now});
+ mkdirSync(join(store,"v1","origins","g1-m11"),{recursive:true});
+ expect(healEnrolledV1(store,now)).toEqual([{originId:"g1-m02",attestAgeMs:60_000,clockAgeMs:7_200_000},{originId:"g1-m07",attestAgeMs:null,clockAgeMs:null}]);
+});
+
+test("an enrolled origin without a usable roster entry, or with one nobody refreshes, is unmeshed",()=>{
+ const now=Date.now(),row=(originId:string)=>({originId,attestAgeMs:1000,clockAgeMs:1000});
+ const roster=[{...entry("g1-m03"),wallMs:now-1000},{...entry("g1-m15"),wallMs:now-policy.entryStaleMilliseconds-1}];
+ expect(healUnmeshedV1([row("g1-m02"),row("g1-m03"),row("g1-m15")],roster,now).map(item=>`${item.originId} ${item.reason}`)).toEqual(["g1-m02 no-roster-entry","g1-m15 stale-entry"]);
+});
+
+test("the direct plan restarts only stuck, assigned, allowed, cooled-down origins the mesh plan leaves alone, freshest first, within the budget",()=>{
+ const now=Date.now(),healers=["g1-server"],row=(originId:string,attestAgeMs:number|null,clockAgeMs:number|null)=>({originId,reason:"no-roster-entry" as const,attestAgeMs,clockAgeMs});
+ const input={unmeshed:[row("g1-m02",policy.attestStaleMilliseconds,null),row("g1-m07",null,null),row("g1-m11",1000,policy.hlcStaleMilliseconds),row("g1-m16",1000,1000),row("g1-m17",5000,policy.hlcStaleMilliseconds),row("g1-m18",5000,policy.hlcStaleMilliseconds)],healers,self:"g1-server",history:{"g1-m17|direct-restart":now-1000} as Record<string,number>,nowMs:now,budget:10,busy:["g1-m18"]};
+ const plan=healDirectPlanV1(input);
+ expect(plan.map(step=>step.peer)).toEqual(["g1-m11","g1-m02","g1-m07"]);
+ expect(plan[0]).toMatchObject({action:"direct-restart",args:[],reason:{key:"heal.direct-restart",params:{peer:"g1-m11",why:"no-roster-entry",minutes:"60"}}});
+ expect(healDirectPlanV1({...input,budget:2}).map(step=>step.peer)).toEqual(["g1-m11","g1-m02"]);
+ expect(healDirectPlanV1({...input,budget:0})).toEqual([]);
+ expect(healDirectPlanV1({...input,healers:["g1-server","g1-m01","g1-m03","g1-m04"],self:"g1-m04"}).length).toBeLessThan(plan.length+1);
+ expect(healDirectPlanV1({...input,self:"g1-m11",healers:["g1-m11"]}).some(step=>step.peer==="g1-m11")).toBe(false);
+ const disabled={...healPolicyV1,actions:{...healPolicyV1.actions,"direct-restart":{...policy,enabled:false}}};
+ expect(healDirectPlanV1(input,disabled)).toEqual([]);
+});
+
+test("the directed order is a closed order the boot stage accepts, once, and a second order runs after the first",()=>{
+ const store=temporary(),now=1_796_994_312_000,file=join(store,"v1","origins","g1-m02","supervisor-restart.json");
+ mkdirSync(join(store,"v1","origins","g1-m02"),{recursive:true});
+ const first=healDirectV1(store,"g1-m02","heal-g1-server",now,"x".repeat(900));
+ expect(first).toBe(1_796_994_312);
+ const written=JSON.parse(readFileSync(file,"utf8"));
+ expect(written.reason.length).toBe(500);
+ expect(directiveVerdictV1(written,"g1-m02",0).kind).toBe("due");
+ expect(directiveVerdictV1(written,"g1-m02",first).kind).toBe("idle");
+ expect(directiveVerdictV1(written,"g1-m03",0)).toEqual({kind:"refused",why:"origin"});
+ expect(healDirectV1(store,"g1-m02","heal-g1-server",now,"again")).toBe(first+1);
+ expect(directiveVerdictV1(JSON.parse(readFileSync(file,"utf8")),"g1-m02",first).kind).toBe("due");
+});
+
+test("a round orders a restart through the store for a stuck enrolled origin without a mesh entry, audits it, and leaves it alone during the cool-down",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now(),file=join(store,"v1","origins","g1-m02","supervisor-restart.json");
+ enroll(store,"g1-m02",{wallMs:now-5000,hlc:`${now-7_200_000}-000033-g1-m02`,daemonDigest:""});
+ enroll(store,"g1-m16",{wallMs:now-5000,hlc:`${now-5000}-000033-g1-m16`,daemonDigest:""});
+ const round=()=>healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server")],revocations:{version:1,entries:[]},pinned:null,call:async()=>({status:255,answer:undefined,error:"none"}),settleMs:10,nowMs:now});
+ const first=await round();
+ expect(first.unmeshed.map(row=>`${row.originId} ${row.reason}`)).toEqual(["g1-m02 no-roster-entry","g1-m16 no-roster-entry"]);
+ expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m02 direct-restart started","g1-m02 direct-restart done"]);
+ for(const row of first.rows)expect(validate("AuditRow",row)).toBe(true);
+ expect(first.rows[0].notice.de).toContain("Boot-Stufe");
+ const order=JSON.parse(readFileSync(file,"utf8"));
+ expect(order).toMatchObject({originId:"g1-m02",by:"heal-g1-server",drainMs:policy.drainMilliseconds});
+ expect(directiveVerdictV1(order,"g1-m02",0).kind).toBe("due");
+ expect((await round()).rows).toEqual([]);
 });

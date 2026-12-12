@@ -1,0 +1,9 @@
+# Borrowed IFC and BCF staged producer
+
+Product-only `🗑️generated/zw` is based on `qt`; patch SHA-256 `060aa931f01a314c7eb99180935e58481ca66bae2aaec2206ac84c6019e99a94`. It adds an IFC-owned `BorrowedIfcBcfExport` and changes the registered IO producer to use it. The writer holds one immutable model and inference borrow through all IFC stages, keeps the resulting artifact private, and writes BCF without taking another model or artifact argument. Registered IO preserves its existing inference check and `Check` / `Begin` / `Complete` callback order. The House test checks precompletion refusal, parsed BCF parity with the existing paired producer, and terminal-step refusal.
+
+This is an intermediate capability, not a complete source-authority fix. The caller-supplied inference is not proven to derive from the borrowed model; the mounted issued-read route and public `IfcExportArtifact::export_bcf(&ModelSnapshot)` still exist. The earlier `zv` prototype is superseded because its test lacked imports. The deliberately expected-red `qp` test is separate and is not included.
+
+The first-party in-memory patch parser verified all 28 exact preimages and postimages plus both input pins in `20261211T024559270Z-97793-c6yosm`; `readPatchStageV1` accepted and verified the 28 entries and two inputs in `20261211T024611666Z-98033-ue2v3q`. Independent read-only `git apply --check` passed `20261211T024611650Z-98034-mlafwj`. Installed nightly rustfmt parsed the exact staged IFC owner, testkit and IO files in `20261211T024625037Z-98240-v5kz5s`. The generator and verifier are `ifc-borrowed-paired-stage.ts` and `ifc-borrowed-paired-syntax.ts`.
+
+No Rust compiler, mounted job, overlay, or GUI ran under the capacity hold. Typechecking, callback behavior, BCF parity and cancellation remain unverified. A fresh repo capacity sample showed Darwin Warden hold and warn pressure, with 24.27 GB host free below the 26.84 GB soft floor, so no heavy local typecheck was started.

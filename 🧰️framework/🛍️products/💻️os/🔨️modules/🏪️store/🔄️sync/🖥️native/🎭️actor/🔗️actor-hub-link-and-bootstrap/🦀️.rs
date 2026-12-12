@@ -402,7 +402,7 @@ impl ArtifactActor {
 
     #[cfg(any(test, feature = "testing"))]
     pub fn install_test_socket_actor(&mut self, actor: &str) {
-        let(original,receipt)=semio_framework_value::SharedUtf8::admit(actor.to_owned(),self.actor_identity_grant).result.unwrap_or_else(|(error,_)|panic!("original fixture actor admission: {error}"));add_actor_identity_progress(&mut self.actor_identity_progress,receipt);self.socket_actor = Some(original);
+        let(original,receipt)=semio_framework_value::SharedUtf8::admit(actor.to_owned(),self.actor_identity_grant,&mut None).result.unwrap_or_else(|(error,_)|panic!("original fixture actor admission: {error}"));add_actor_identity_progress(&mut self.actor_identity_progress,receipt);self.socket_actor = Some(original);
         self.socket_actor_confirmed = false;
     }
 
@@ -411,7 +411,7 @@ impl ArtifactActor {
         let (stream, _) = tokio_tungstenite::connect_async(url).await.expect("test socket connects");
         let (write, read) = stream.split();
         self.semio_hub = Some(HubConn { write, read });
-        let(original,receipt)=semio_framework_value::SharedUtf8::admit(actor.to_owned(),self.actor_identity_grant).result.unwrap_or_else(|(error,_)|panic!("original fixture actor admission: {error}"));add_actor_identity_progress(&mut self.actor_identity_progress,receipt);self.socket_actor = Some(original);
+        let(original,receipt)=semio_framework_value::SharedUtf8::admit(actor.to_owned(),self.actor_identity_grant,&mut None).result.unwrap_or_else(|(error,_)|panic!("original fixture actor admission: {error}"));add_actor_identity_progress(&mut self.actor_identity_progress,receipt);self.socket_actor = Some(original);
         self.socket_actor_confirmed = false;
         self.session_color = None;
         self.send_client_frame(

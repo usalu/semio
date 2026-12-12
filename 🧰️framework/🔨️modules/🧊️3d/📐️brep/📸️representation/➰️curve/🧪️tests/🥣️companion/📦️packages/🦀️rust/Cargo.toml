@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-3d-brep-curve-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Companion tests of brep curves: bspline, bezier, curve operations and transform laws"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "3d-brep-curve-tests"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+semio-framework-3d-brep-curve = { path = "../../../../📦️packages/🦀️rust" }
+serde_json.workspace = true
+semio-framework-async-macros.workspace = true
+semio-framework-geometry.workspace = true
+semio-framework-3d-brep-polynomial.workspace = true
+semio-framework-3d-brep-vector.workspace = true
+semio-framework-value.workspace = true
+semio-framework-value-derive.workspace = true

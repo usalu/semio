@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "expected",
+      "sameMount",
+      "fresh",
+      "hostAboveFloor",
+      "imageRecovered",
+      "memoryNormal",
+      "memoryAdmitted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "expected": {
+        "type": "boolean"
+      },
+      "sameMount": {
+        "type": "boolean"
+      },
+      "fresh": {
+        "type": "boolean"
+      },
+      "hostAboveFloor": {
+        "type": "boolean"
+      },
+      "imageRecovered": {
+        "type": "boolean"
+      },
+      "memoryNormal": {
+        "type": "boolean"
+      },
+      "memoryAdmitted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

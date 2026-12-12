@@ -43,7 +43,7 @@ use backend_registry_and_rejections::{
 pub use backend_registry_and_rejections::{
     db_io_backend_registry, db_io_rejected_backend_maintenance_step, db_io_rejected_backends,
     DbIoBackendRegistrationRejected, DbIoBackendRegistrationRejectedOwner,
-    DbIoBackendRollbackReservation, DbIoRejectedBackendSlot,
+    DbIoBackendRollbackReservation, DbIoRejectedBackendRegistry, DbIoRejectedBackendSlot,
 };
 
 #[path = "🎛️backend-registration-and-executor/🦀️.rs"]

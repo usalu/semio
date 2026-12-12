@@ -1,0 +1,124 @@
+{
+  "base": {
+    "physicalDescendant": true,
+    "parentLive": true,
+    "childLive": true,
+    "sameBoot": true,
+    "parentStartMatches": true,
+    "childStartMatches": true,
+    "receiptCurrent": true,
+    "parentEligible": true,
+    "parentId": "owner-a",
+    "claimedParentId": "owner-a",
+    "parentReserved": 1403,
+    "growthReserved": 512
+  },
+  "cases": [
+    {
+      "id": "linked",
+      "change": {},
+      "parent": 1915,
+      "child": 1915,
+      "linked": true
+    },
+    {
+      "id": "refuse-physicalDescendant",
+      "change": {
+        "physicalDescendant": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-parentLive",
+      "change": {
+        "parentLive": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-childLive",
+      "change": {
+        "childLive": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-sameBoot",
+      "change": {
+        "sameBoot": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-parentStartMatches",
+      "change": {
+        "parentStartMatches": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-childStartMatches",
+      "change": {
+        "childStartMatches": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-receiptCurrent",
+      "change": {
+        "receiptCurrent": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "refuse-parentEligible",
+      "change": {
+        "parentEligible": false
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "wrong-parent",
+      "change": {
+        "claimedParentId": "owner-b"
+      },
+      "parent": 1403,
+      "child": 512,
+      "linked": false
+    },
+    {
+      "id": "zero-growth",
+      "change": {
+        "growthReserved": 0
+      },
+      "parent": 1403,
+      "child": 1403,
+      "linked": true
+    },
+    {
+      "id": "zero-parent",
+      "change": {
+        "parentReserved": 0
+      },
+      "parent": 0,
+      "child": 512,
+      "linked": false
+    }
+  ]
+}

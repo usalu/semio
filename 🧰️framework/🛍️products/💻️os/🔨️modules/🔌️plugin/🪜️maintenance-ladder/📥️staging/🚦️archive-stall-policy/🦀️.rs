@@ -82,8 +82,6 @@ impl ArchiveStallTracker{
     pub fn axis(&self)->Option<&'static str>{self.axis}
     /// ✅️ Archive progress restarts the wait.
     pub fn clear(&mut self){self.wait.clear()}
-    /// ✅️ Proven archive dependency progress restarts both independent witnesses.
-    pub fn progress(&mut self){self.clear();self.clear_poll()}
     /// 👁️ A status poll that saw a load at `completed` operations done; it expires when `completed` stayed unchanged for the wall ceiling or for the poll-count ceiling, whichever is reached first, whether or not any ladder turn ran. A load that is no longer `live` already carries its fault or cancel and only retires what it held: it restarts both waits and never expires again, so its fault is raised once.
     pub fn observe_poll(&mut self,now_us:Option<u64>,completed:u64,live:bool)->ArchiveStallObservation{
         if !live{self.clear_poll();return ArchiveStallObservation{waited_us:0,polls:0,axis:self.axis,expired:false}}
@@ -153,7 +151,7 @@ mod archive_stall_policy_laws{
                         continue
                     }
                     tracker.begin_pass();
-                    if turn["progress"].as_bool().unwrap_or(false){tracker.progress();continue}
+                    if turn["progress"].as_bool().unwrap_or(false){tracker.clear();continue}
                     if let Some(axis)=turn["axis"].as_str(){tracker.starve(Box::leak(axis.to_owned().into_boxed_str()))}
                     observed+=1;
                     let seen=tracker.observe(turn["nowUs"].as_u64());
@@ -179,7 +177,7 @@ mod archive_stall_policy_laws{
                         continue
                     }
                     tracker.begin_pass();
-                    if turn["progress"].as_bool().unwrap_or(false){tracker.progress();continue}
+                    if turn["progress"].as_bool().unwrap_or(false){tracker.clear();continue}
                     assert!(!tracker.observe(turn["nowUs"].as_u64()).expired,"{id}");
                 }
             }

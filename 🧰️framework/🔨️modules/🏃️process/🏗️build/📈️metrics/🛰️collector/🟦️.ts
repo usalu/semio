@@ -33,7 +33,6 @@ export interface MetricsSourcesV1{
  unitCounters?():Readonly<{localHit:number;remoteHit:number;miss:number;stored:number;skipped:number}>|null;
  cacheCounters?():Readonly<{localHit:number;localMiss:number;bytes?:number}>|null;
  remoteCache?():Readonly<{groups:Readonly<Record<string,Readonly<Record<string,number>>>>}>|null;
- remoteCacheRefusals?():Readonly<Record<string,number>>|null;
  remoteCacheStatus?():Readonly<{entries:number;bytes:number}>|null;
  offload?():Readonly<{out:number;refused:number;fellBack:number}>|null;
  skipReasons?():Readonly<Record<string,number>>|null;
@@ -124,7 +123,6 @@ const COLLECTORS_V1:Readonly<Record<string,CollectorV1>>={
  "remote-cache-status"(sources){const status=sources.remoteCacheStatus?.()??null;return status===null?none():pick({"cache.remote.entries":status.entries,"cache.remote.bytes":status.bytes});},
  "offload-counters"(sources){const offload=sources.offload?.()??null;return offload===null?{}:pick({"exec.offload.out":offload.out,"exec.offload.fellback":offload.fellBack,"exec.refused":offload.refused});},
  "cache-skip-reasons"(sources){return reasonsOf("cache.skip.",sources.skipReasons?.()??null);},
- "remote-cache-refusals"(sources){return reasonsOf("cache.refused.",sources.remoteCacheRefusals?.()??null);},
  "offload-reasons"(sources){return reasonsOf("exec.decline.",sources.offloadReasons?.()??null);},
  "remote-execution"(sources){const row=sources.remoteExecution?.()??null;return row===null?none():{"exec.queue.running":row.running,"exec.queue.queued":row.queued,"exec.offload.in":row.offloadedIn};},
  "owner-pool"(sources){

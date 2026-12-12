@@ -5,6 +5,12 @@ use std::mem::{MaybeUninit,size_of};
 #[path="🏛️original/🦀️.rs"]
 mod original;
 pub use original::{OriginalRecordOwner,OriginalRecordFields,OriginalRecordRetirement,original_record_demand,admit_original_record};
+/// ❄️ Most cold fields one advance retires back to back before it yields.
+pub const COLD_RUN_STEPS: u64 = 16;
+/// 🧮️ The grant that is left after a run already spent `spent` of `origin`; depth is not consumed by progress.
+pub fn grant_after(origin: crate::retained_clone::RetainedCloneGrant, spent: crate::RetainedCloneProgress) -> crate::retained_clone::RetainedCloneGrant {
+ crate::retained_clone::RetainedCloneGrant{maximum_items:origin.maximum_items.saturating_sub(spent.copied_items),maximum_copy_bytes:origin.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:origin.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:origin.maximum_release_bytes.saturating_sub(spent.released_bytes),maximum_depth:origin.maximum_depth}
+}
 /// 📐️ Prices field transfer, its defining cursor and the retained ordinal update.
 pub fn field_birth_demand<T:RetireOwned>(value:&T)->Result<RetirementDemand,ValueError>{let mut demand=retirement_cursor_birth_demand(value)?;demand.copy_bytes=size_of::<T>().checked_add(size_of::<T::RetirementCursor>()).and_then(|n|n.checked_add(size_of::<usize>())).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"record field header overflow"))?;Ok(demand)}
 /// 🧷️ Borrows only a type witness for recursive native support.

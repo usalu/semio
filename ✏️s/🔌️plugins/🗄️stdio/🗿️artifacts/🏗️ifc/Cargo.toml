@@ -50,10 +50,14 @@ members = [
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🌳️express/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/👥️population/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/📦️packages/🦀️rust",
+    "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/🧪️tests/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🧮️evaluator/📦️packages/🦀️rust",
+    "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🧮️evaluator/🧪️tests/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏷️templates/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/📖️catalog/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/📦️packages/🦀️rust",
+    "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/🧱️body/📦️packages/🦀️rust",
+    "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/📚️catalog/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/📚️catalog/🧩️components/⚖️rules/00/📦️packages/🦀️rust",
     "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/📚️catalog/🧩️components/⚙️functions/00/📦️packages/🦀️rust",
@@ -107,6 +111,12 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
   edition = "2021"
   rust-version = "1.95"
 
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-evaluator-tests]
+path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/🧮️evaluator/🧪️tests/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-rules-tests]
+path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/📚️rules/🧪️tests/📦️packages/🦀️rust"
+
 [workspace.dependencies.pack]
 path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust"
 package = "semio-framework-pack"
@@ -143,6 +153,12 @@ path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁�
 
 [workspace.dependencies.semio-s-artifact-stdio-ifc4x3-mvd]
 path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-mvd-body]
+path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/🧱️body/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-ifc4x3-mvd-alignment]
+path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-ifc4x3-step]
 path = "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/🧾️step/📦️packages/🦀️rust"

@@ -1,6 +1,6 @@
-import {readFileSync} from "node:fs";
+import {readFileSync,rmSync} from "node:fs";
 import {randomBytes} from "node:crypto";
-import {homedir} from "node:os";
+import {homedir,tmpdir} from "node:os";
 import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -25,6 +25,7 @@ import {CARGO_PHASE_REQUEST_ENVIRONMENT_V1,runNativeCargoTestFileV1,type NativeC
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {testFileRunningTestV1} from "../🧵️pool/🟦️.ts";
 
 /** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound (`null`: without a bound, until admitted or cancelled, as a landing gate does), and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs; `capacityQueuedSinceMs` is when the caller first queued, so the files of one gate keep their place in the line, and `capacitySignal` cancels a wait for a grant, which reports the file not run); tests replace them. */
 export type TestFileRunPortsV1=Readonly<{toolRoot?:string;now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number|null;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:(...input:Parameters<typeof import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts").cargoFingerprintInWorkerV1>)=>string|Promise<string>;provisionalCargoReceipt?:(file:string,receipt:import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
@@ -167,6 +168,11 @@ function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):strin
  return text.split("\n",1)[0]!.slice(0,limit);
 }
 
+/** 💰️ The budget in milliseconds of the host routes of one file, as its own run is funded: the sum over its routes of the funded budget (suites funded by their row, Cargo with the preparation ceiling) plus the elapsed slack of the policy. */
+export function testFileBudgetMsV1(routes:readonly TestFileRouteV1[],file:string,tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1):number{
+ return routes.filter(other=>other.file===file&&other.runsOnHost).reduce((sum,other)=>sum+(other.mode==="suite"?processTestSuiteRunBudgetV1(other.table===null?{}:tables.get(other.table)?.suites.find(suite=>suite.id===other.suite)??{},fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds):fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds)+(other.mode==="cargo"?rules.native.cargo.maximumFundedMs:0),0)+rules.elapsedSlackMs;
+}
+
 /** ▶️ Runs each route in its own Original process envelope exactly as the suite runner does for its table: the suite row narrowed to the one file (typechecking that file under the suite's strictness), the checkout as working directory, the genuine-birth launchers, the managed Python binding for suites that declare it, a hermetic artifact sandbox and the native caller grant of the suite's own target. No project graph is read. A failing file is a row, not an exception; cancellation ends the process through the envelope; `bail` stops after the first failure. */
 export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRouteV1[],options:Readonly<{bail:boolean;json:boolean;language:TestFileLanguageV1;remoteOnly?:boolean;level?:TestFileLevelV1}>,ports:TestFileRunPortsV1={}):Promise<TestFileResultV1>{
  if(ports.provisionalCargoReceipt&&(ports.remote||ports.runSelection||ports.schedule||ports.cargoFingerprint||routes.some(route=>route.mode!=="cargo"||!route.runsOnHost)))throw refuseBuildV1("invalid","test-file.original-local-cargo-receipt-route-required");
@@ -175,7 +181,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
  try{await withCleanEnvironmentV1(rules,async base=>{
   let stopped=false,teeing=false;
   const announced=new Set<string>(),needed=new Map<string,ReturnType<typeof ensureTestFileNeedsV1>>(),remoted=new Map<string,"ran"|"local"|"refused">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
-  const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>routes.filter(other=>other.file===file&&other.runsOnHost).reduce((sum,other)=>sum+(other.mode==="suite"?processTestSuiteRunBudgetV1(other.table===null?{}:tables.get(other.table)?.suites.find(suite=>suite.id===other.suite)??{},fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds):fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds)+(other.mode==="cargo"?rules.native.cargo.maximumFundedMs:0),0)+rules.elapsedSlackMs;
+  const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>testFileBudgetMsV1(routes,file,tables,rules);
   const ask=(file:string):Promise<TestFileRemoteOutcomeV1>=>ports.remote!(file,budgetOf(file),{language:options.language,notice:laneNotice,output:text=>{rawError(text);},tag:files.length>1?`${files.indexOf(file)+1}/${files.length} `:""});
   const width=ports.remote===undefined||options.bail?1:Math.min(ports.remote.parallel??1,files.length);
   if(ports.remote!==undefined&&width>1){
@@ -250,7 +256,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    (ports.ensureWarden??ensureWardenV1)();
    const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
    const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:route.mode==="case"||route.mode==="cargo"||route.mode==="go"?{...rules.plain,id:route.suite,budgetMs:rules.native.budgetMs}:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
-   const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),environment={...base,SEMIO_WORKSPACE_ROOT:checkout};
+   const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),progressFile=base[rules.pool.variables.progress]??resolve(tmpdir(),"semio-test-progress-"+randomBytes(6).toString("hex")),ownsProgress=base[rules.pool.variables.progress]===undefined,environment={...base,SEMIO_WORKSPACE_ROOT:checkout,[rules.pool.variables.progress]:progressFile};
    issueRepositoryScriptProvidersV1(environment);
    const project=owner?.project??rules.plain.project,envelope=route.caseTarget?["run",route.caseTarget.project+":test","--",...route.caseTarget.arguments.slice(3)]:route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
    notice(testFileTextV1(options.language,"run.start",{index:index+1,total:routes.length,file:route.file,mode:route.mode,suite:route.suite}));
@@ -267,7 +273,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     const capabilities=await testFileDeclareLaunchesV1(testFileDeclareSuiteLaunchesV1(await (ports.bootstrap??createBuildBootstrapCapabilitiesV1)(checkout,envelope,environment),row,tableRoot),route);
     await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test-file",maximumElapsedMilliseconds:testFileOriginalBudgetMs(totalMs,rules.elapsedSlackMs)},capabilities,Date.now()),original=>{
     begun=now();
-    const guard=new AbortController(),timer=setTimeout(()=>{expired=Error(testFileTextV1(options.language,"run.deadline",{file:route.file,seconds:Math.ceil((totalMs+rules.elapsedSlackMs)/1000)}));guard.abort(expired);},totalMs+rules.elapsedSlackMs);
+    const guard=new AbortController(),timer=setTimeout(()=>{const seconds=Math.ceil((totalMs+rules.elapsedSlackMs)/1000),test=testFileRunningTestV1(progressFile);expired=Error(test===undefined?testFileTextV1(options.language,"run.deadline",{file:route.file,seconds}):testFileTextV1(options.language,"run.deadline-test",{file:route.file,seconds,test}));guard.abort(expired);},totalMs+rules.elapsedSlackMs);
     return withScriptInvocationSignalV1(original,signal?AbortSignal.any([guard.signal,signal]):guard.signal,async invocation=>{
      cancelled=invocation.control.signal;
      await advanceScriptInvocation(invocation,"test-file:"+route.file,"running");
@@ -315,7 +321,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     else if(admittedAt===undefined&&ports.capacitySignal?.aborted===true)unrun=Object.assign(Error("capacity-wait-cancelled"),{code:"capacity-wait-expired" as const,waitedMs:now()-asked,holder:""}) as TestFileCapacityExpiredV1;
     else{if(cancelled?.aborted&&!(cancelled.reason instanceof Error&&(cancelled.reason===expired||/deadline exhausted/u.test(cancelled.reason.message))))throw error;failed=true;failure=error;}
    }
-   finally{tee.stop();teeing=false;}
+   finally{tee.stop();teeing=false;if(ownsProgress)rmSync(progressFile,{force:true});}
    if(unrun!==undefined){
     notice(testFileTextV1(options.language,"run.not-run-capacity",{file:route.file,seconds:Math.round(unrun.waitedMs/1000),bound:Math.round((bound??0)/1000),holder:unrun.holder||"-"}));
     rows.push({...identity,status:"not-run",seconds:0,...scheduled?{schedulerWaitedMs:Math.round(schedulerAt-asked)}:{},waitedMs:Math.round(unrun.waitedMs),notRun:"capacity",...unrun.holder===""?{}:{error:unrun.holder.slice(0,rules.limits.errorCharacters)}});

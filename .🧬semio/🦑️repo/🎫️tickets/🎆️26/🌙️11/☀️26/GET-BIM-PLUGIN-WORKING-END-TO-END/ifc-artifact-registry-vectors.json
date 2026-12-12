@@ -1,0 +1,78 @@
+{
+  "historical": [
+    {
+      "id": "sr-main",
+      "entity": "IfcStair",
+      "name": "Main Stair",
+      "guid": "3jPqHTe7Iyf5Ms3g0VRTEU",
+      "oldBcf": "00nboKI_QVukttO95fV6Lp"
+    },
+    {
+      "id": "w-b-south",
+      "entity": "IfcWall",
+      "name": "Basement South",
+      "guid": "1vqatr$Pm4$cS0bcVOnyrR",
+      "oldBcf": "1KUhIwKxPBVYA6cJgGyQQ7"
+    }
+  ],
+  "identityCases": [
+    {
+      "id": "sr-main",
+      "entity": "IFCSTAIR",
+      "role": "authored",
+      "present": true
+    },
+    {
+      "id": "sr-main:flight0",
+      "entity": "IFCSTAIRFLIGHT",
+      "role": "generated",
+      "present": false
+    },
+    {
+      "id": "sweep",
+      "entity": "IFCMEMBER",
+      "role": "authored",
+      "present": true
+    },
+    {
+      "id": "sweep:run1",
+      "entity": "IFCMEMBER",
+      "role": "generated",
+      "present": false
+    },
+    {
+      "id": "missing-space",
+      "entity": "IFCSPACE",
+      "role": "omitted",
+      "present": false
+    },
+    {
+      "id": "zone",
+      "entity": "IFCPROXY",
+      "role": "authored",
+      "present": true
+    }
+  ],
+  "guidInputs": [
+    {
+      "key": "semantic-product:sr-main",
+      "guid": "14GaSEjrNjQ9oO4CQ50FkD"
+    },
+    {
+      "key": "IFCSTAIRFLIGHT:sr-main:flight0",
+      "guid": "3TyxYvCBjsqOpPdyQlF7pY"
+    },
+    {
+      "key": "semantic-product:sr-main:flight0",
+      "guid": "1UykP8nWBdt1YPqEWdohZE"
+    },
+    {
+      "key": "semantic-product:w-b-south",
+      "guid": "3QNS2LEwCURxnqwTiyGJDr"
+    },
+    {
+      "key": "semantic-product:st-ground",
+      "guid": "2LH4_RD_Ixgw3TL2f_$1Kl"
+    }
+  ]
+}

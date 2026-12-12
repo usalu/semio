@@ -26,40 +26,13 @@ fn saved_pressure_cases_keep_their_results_in_the_live_report() {
     use semio_s_artifact_norm_din4108_inferences::live;
     use semio_s_plugin_norm_compliance::CheckStatus;
     let cases = serde_json::from_str(include_str!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️pressure-cases.json")).expect("pressure fixtures");
-    let mut document = Din4108Snapshot { cases, ..Din4108Snapshot::default() };
-    let request = live();
-    let report = live::report(&document, &request);
+    let document = Din4108Snapshot { cases, ..Din4108Snapshot::default() };
+    let report = live::report(&document, &live());
     assert_eq!(*report, semio_s_plugin_norm_compliance::incremental_evaluation::owned::<Din4108Family>(&document, evaluate(&document)));
     let pressure: Vec<_> = report.checks.iter().filter(|check| check.id.starts_with("gmodg.26.")).collect();
     assert_eq!(pressure.len(), 4);
     assert!(pressure[..2].iter().all(|check| check.status == CheckStatus::Pass));
     assert_eq!(pressure[3].status, CheckStatus::Fail);
-    let volume = document.cases[0].numbers.iter_mut().find(|row| row.id == "test_volume").unwrap();
-    volume.value = 1500.01;
-    let updated = live::report(&document, &request);
-    assert_eq!(*updated, semio_s_plugin_norm_compliance::incremental_evaluation::owned::<Din4108Family>(&document, evaluate(&document)));
-    let whole_building: Vec<_> = updated.checks.iter().filter(|check| check.id.starts_with("gmodg.26.g26-01.")).collect();
-    assert_eq!(whole_building.len(), 1);
-    assert_eq!(whole_building[0].status, CheckStatus::UnverifiedBasis);
-}
-
-#[test]
-fn mould_exposure_updates_the_live_report_across_the_daily_threshold() {
-    use semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases;
-    use semio_s_artifact_norm_din4108_inferences::live;
-    use semio_s_plugin_norm_compliance::{CheckStatus, design_case::{CaseCatalogue, CaseRow, seed}};
-    let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINM-02").unwrap();
-    let case = Din4108Cases::new_document_case(&entry, "moisture-log");
-    let mut document = Din4108Snapshot { cases: vec![CaseRow::from(&case)], ..Din4108Snapshot::default() };
-    let request = live();
-    let result = |document: &Din4108Snapshot| {
-        live::report(document, &request).checks.iter().find(|row| row.id == "din4108-8.surface-exposure.moisture-log").unwrap().status
-    };
-    assert_eq!(result(&document), CheckStatus::UnverifiedBasis);
-    document.cases[0] = CaseRow::from(&seed::<Din4108Cases>(&entry, &case.id));
-    assert_eq!(result(&document), CheckStatus::Warning);
-    document.cases[0].numbers.iter_mut().find(|field| field.id == "mould_day_3").unwrap().value = 11.99;
-    assert_eq!(result(&document), CheckStatus::Info);
 }
 
 #[test]

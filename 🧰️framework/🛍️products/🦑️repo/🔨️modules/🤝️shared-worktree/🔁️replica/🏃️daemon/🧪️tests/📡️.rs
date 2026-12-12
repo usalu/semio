@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread::JoinHandle, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 fn temp(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("tiers-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+    let path = std::env::temp_dir().join(format!("tiers-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
     fs::create_dir_all(&path).unwrap();
     fs::canonicalize(path).unwrap()
 }

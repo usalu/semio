@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {storePathsV1} from "../../../../📒️journal/🟦️.ts";
-import {DELETE_TRASH_RETENTION_MILLISECONDS_V1,listDeleteBatchesV1,readDeleteBatchV1,readDeleteIntentsV1,trashHashesV1,writeDeleteBatchV1,writeDeleteIntentV1,type DeleteBatchHeaderV1,type DeleteBatchRowV1} from "../🟦️.ts";
+import {DELETE_TRASH_RETENTION_MILLISECONDS_V1,listDeleteBatchesV1,readDeleteBatchV1,readDeleteIntentsV1,trashHashesV1,writeDeleteBatchV1,writeDeleteIntentV1,type DeleteBatchV1,type DeleteRowV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -28,7 +28,7 @@ test("every case lists and keeps what the independent Python model says",async()
  const model=JSON.parse(new TextDecoder().decode(run.stdout)) as {listed:string[];trash:string[]}[];
  for(const [index,row] of fixture.cases.entries()){
   const root=store();
-  for(const batch of row.batches)await writeDeleteBatchV1(root,batch.header as DeleteBatchHeaderV1,batch.rows as DeleteBatchRowV1[]);
+  for(const batch of row.batches)await writeDeleteBatchV1(root,batch.header as DeleteBatchV1,batch.rows as DeleteRowV1[]);
   expect((await listDeleteBatchesV1(root,row.listSinceMs)).map(header=>header.id),row.name).toEqual(row.listed);
   expect(row.listed,`stored expectation of ${row.name}`).toEqual(model[index]!.listed);
   const kept=new Set<string>();await trashHashesV1(root,row.nowMs,sha=>{kept.add(sha);});
@@ -39,8 +39,8 @@ test("every case lists and keeps what the independent Python model says",async()
 
 test("a batch reads back as written, an unreadable one and a stray file are skipped, a damaged row ends the batch and fails a strict read",async()=>{
  const root=store(),batch=fixture.cases[0]!.batches[2]!;
- await writeDeleteBatchV1(root,batch.header as DeleteBatchHeaderV1,batch.rows as DeleteBatchRowV1[]);
- expect(await readDeleteBatchV1(root,"b","0000000005000-cccccc")).toEqual({batch:batch.header,rows:batch.rows});
+ await writeDeleteBatchV1(root,batch.header as DeleteBatchV1,batch.rows as DeleteRowV1[]);
+ expect(await readDeleteBatchV1(root,"b","0000000005000-cccccc")).toEqual({batch:batch.header as DeleteBatchV1,rows:batch.rows as DeleteRowV1[]});
  expect(await readDeleteBatchV1(root,"b","missing")).toBeUndefined();
  const directory=join(storePathsV1(root).root,"deletes","b");
  writeFileSync(join(directory,"0000000009999-ffffff.jsonl"),"not json\n");writeFileSync(join(directory,"._0000000005000-cccccc.jsonl"),"apple double");writeFileSync(join(directory,"0000000009998-000000.jsonl.1.tmp"),"torn");

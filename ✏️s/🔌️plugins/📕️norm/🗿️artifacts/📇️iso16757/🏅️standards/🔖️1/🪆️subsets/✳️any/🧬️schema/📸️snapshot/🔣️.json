@@ -214,7 +214,7 @@
           "required": [
             "kind",
             "value",
-            "listId"
+            "list_id"
           ],
           "properties": {
             "kind": {
@@ -223,7 +223,7 @@
             "value": {
               "type": "string"
             },
-            "listId": {
+            "list_id": {
               "type": "string"
             }
           }
@@ -303,13 +303,13 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "targetId"
+            "target_id"
           ],
           "properties": {
             "kind": {
               "const": "reference"
             },
-            "targetId": {
+            "target_id": {
               "type": "string"
             }
           }
@@ -775,16 +775,6 @@
               "de": "Statische Merkmale"
             }
           }
-        },
-        "type5": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Type5Evidence"
-            },
-            {
-              "type": "null"
-            }
-          ]
         }
       },
       "x-semio-formats": [
@@ -965,7 +955,7 @@
           "required": [
             "kind",
             "rows",
-            "outputColumn"
+            "output_column"
           ],
           "properties": {
             "kind": {
@@ -980,7 +970,7 @@
                 }
               }
             },
-            "outputColumn": {
+            "output_column": {
               "type": "string"
             }
           }
@@ -991,14 +981,14 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "functionId",
+            "function_id",
             "source"
           ],
           "properties": {
             "kind": {
               "const": "script"
             },
-            "functionId": {
+            "function_id": {
               "type": "string"
             },
             "source": {
@@ -1320,7 +1310,7 @@
           "required": [
             "node",
             "translation",
-            "rotationDeg",
+            "rotation_deg",
             "child"
           ],
           "properties": {
@@ -1335,7 +1325,7 @@
               "minItems": 3,
               "maxItems": 3
             },
-            "rotationDeg": {
+            "rotation_deg": {
               "type": "array",
               "items": {
                 "type": "number"
@@ -1378,13 +1368,13 @@
           "additionalProperties": false,
           "required": [
             "node",
-            "geometryId"
+            "geometry_id"
           ],
           "properties": {
             "node": {
               "const": "reference"
             },
-            "geometryId": {
+            "geometry_id": {
               "type": "string"
             }
           }
@@ -1727,16 +1717,6 @@
             },
             "role": "value"
           }
-        },
-        "type5": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Type5Evidence"
-            },
-            {
-              "type": "null"
-            }
-          ]
         }
       },
       "x-semio-formats": [
@@ -2779,68 +2759,6 @@
       },
       "x-semio-formats": [
         "🔣️jsonschema"
-      ]
-    },
-    "Type5Evidence": {
-      "title": "Type5Evidence",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "geometryId"
-      ],
-      "properties": {
-        "geometryId": {
-          "type": "string"
-        },
-        "recognition": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RecognitionAssessment"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
-    },
-    "RecognitionAssessment": {
-      "title": "RecognitionAssessment",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "result",
-        "assessedClassId",
-        "assessedGeometryFingerprint",
-        "assessor",
-        "assessedAt"
-      ],
-      "properties": {
-        "result": {
-          "$ref": "#/$defs/RecognitionResult"
-        },
-        "assessedClassId": {
-          "type": "string"
-        },
-        "assessedGeometryFingerprint": {
-          "type": "string"
-        },
-        "assessor": {
-          "type": "string"
-        },
-        "assessedAt": {
-          "type": "string",
-          "format": "date-time",
-          "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?Z$"
-        }
-      }
-    },
-    "RecognitionResult": {
-      "title": "RecognitionResult",
-      "type": "string",
-      "enum": [
-        "recognized",
-        "notRecognized"
       ]
     }
   }

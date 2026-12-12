@@ -1,0 +1,5 @@
+# IFC Libtest Exact Name
+
+For the `pi` patch and the IFC library harness, the expected fully qualified Rust libtest name is `standards::v1::subsets::any::io::export::ifc::testkit::identity_parity_tests::identity_sink_matches_emitted_house_in_both_schemas`. It follows the library package module tree, the IFC owner `testkit` path, and the added `cfg(test)` module. With libtest `--exact`, a filter consisting of only the final function name selects zero. Pass the full name after the Cargo `--` together with `--exact`, and require the harness to report one executed passing test. Alternatively omit `--exact` and enforce one selected test.
+
+Use the IFC package `--lib --features testkit`; the feature preserves the authored fixture/dependency selection. Source inspection confirms the test imports its real House fixture, production inference probe, schema writer and decoders. The fixture contains both named walls, and `RetainedOrderedMap::get_mut` exists. This does not establish successful Rust compilation, actual libtest listing, IFC byte equivalence or disk fit; those require the admitted run. No source, patch, overlay, compiler or service was changed.

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "punctuation",
+      "source": "if(word(at+1,\"from\")&&!punct(at+1,\",\")){taken.push(x)}",
+      "imports": [],
+      "computed": 0
+    },
+    {
+      "name": "comments",
+      "source": "// import \"phantom\"\n/* export * from \"nope\" */\nimport \"side\";",
+      "imports": [
+        "side"
+      ],
+      "computed": 0
+    },
+    {
+      "name": "exports-and-types",
+      "source": "import type { A } from \"@pkg/type\"; export { x } from \"@pkg/quoted-path\"; export * from \"./local.js\";",
+      "imports": [
+        "@pkg/type",
+        "@pkg/quoted-path",
+        "./local.js"
+      ],
+      "computed": 0
+    },
+    {
+      "name": "template-expression",
+      "source": "const x = `fake import(\"nope\") ${import(\"real\")}`;",
+      "imports": [
+        "real"
+      ],
+      "computed": 0
+    },
+    {
+      "name": "property-and-regex",
+      "source": "const x = object.from(\"nope\"); const y = /from \"fake\"/; require(\"yes\");",
+      "imports": [
+        "yes"
+      ],
+      "computed": 0
+    },
+    {
+      "name": "computed-dynamic",
+      "source": "import(prefix + suffix); require(name); import(\"literal\");",
+      "imports": [
+        "literal"
+      ],
+      "computed": 2
+    },
+    {
+      "name": "tsx",
+      "kind": "tsx",
+      "source": "const view = <X label=\"from fake\" value={import(\"inside\")} />;",
+      "imports": [
+        "inside"
+      ],
+      "computed": 0
+    },
+    {
+      "name": "escaped",
+      "source": "import \"@pkg/escaped\"; const s = \"import \\\"fake\\\"\";",
+      "imports": [
+        "@pkg/escaped"
+      ],
+      "computed": 0
+    }
+  ]
+}

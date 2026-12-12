@@ -26,14 +26,9 @@
         ],
         "operands": 5,
         "publishedEmitterFlag": "--published-emitter",
-        "defaultSourceCutOperands": ["s", "react", "prototype"],
         "sourceCutFlag": "--source-cut",
         "sourceCutGisFlag": "--source-cut=gis",
         "sourceCutGisDigestPrefix": "--source-cut=gis@",
-        "sourceCutScopes": {
-          "gis": ["gis"],
-          "norm": ["norm", "norm-energy", "norm-eurocode"]
-        },
         "freshLaneFlag": "--fresh-lane",
         "serveExistingFlag": "--serve-existing"
       }
@@ -114,7 +109,7 @@
           "pattern": "^[0-9a-f]{64}$"
         },
         "sourceCutComponent": {
-          "enum": ["gis", "norm"]
+          "const": "gis"
         },
         "freshLane": {
           "const": true
@@ -201,7 +196,7 @@
             "properties": {"sourceCut": true, "publishedEmitter": true}
           },
           "then": {
-            "anyOf": [{"properties": {"variant": {"enum": ["generation3d", "raster", "stdio-xlsx"]}}}, {"required": ["variant", "sourceCutDigest"], "properties": {"variant": {"const": "cad"}}}]
+            "properties": {"variant": {"enum": ["generation3d", "raster", "stdio-xlsx"]}}
           }
         },
         {

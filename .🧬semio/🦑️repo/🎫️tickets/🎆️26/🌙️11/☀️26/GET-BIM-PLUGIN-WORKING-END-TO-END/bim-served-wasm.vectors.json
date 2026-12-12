@@ -1,0 +1,47 @@
+[
+  {
+    "name": "matching",
+    "chunks": [
+      "a",
+      "bc"
+    ],
+    "bytes": 3,
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "ok": true
+  },
+  {
+    "name": "overlong",
+    "chunks": [
+      "ab",
+      "cd"
+    ],
+    "bytes": 3,
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "ok": false
+  },
+  {
+    "name": "short",
+    "chunks": [
+      "ab"
+    ],
+    "bytes": 3,
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "ok": false
+  },
+  {
+    "name": "wrong-digest",
+    "chunks": [
+      "abd"
+    ],
+    "bytes": 3,
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "ok": false
+  },
+  {
+    "name": "zero",
+    "chunks": [],
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ok": false
+  }
+]

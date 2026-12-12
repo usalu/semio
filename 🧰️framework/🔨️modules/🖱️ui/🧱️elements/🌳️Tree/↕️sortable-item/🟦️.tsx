@@ -1,6 +1,6 @@
 import * as React from "react";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
-import { TreeContext, TreeAlignedRow, treeHeaderRowClassName, treeInspectorInnerRowClassName, treeHeaderMainClassName } from "../📏️row-alignment/🟦️.tsx";
+import { TreeContext, TreeNestedProvider, TreeAlignedRow, treeHeaderRowClassName, treeInspectorInnerRowClassName, treeHeaderMainClassName } from "../📏️row-alignment/🟦️.tsx";
 import { useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useIdLabel } from "../../🏷️Label/🟦️.tsx";
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
@@ -92,8 +92,8 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             {...surfaceDragProps}
             onClick={(event) => {
               if (event.detail > 1) return;
-              setOpen(!open);
               onClick?.(event);
+              setOpen(!open);
             }}
             onDoubleClick={(event) => {
               if (!onDoubleClick) return;
@@ -137,11 +137,11 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             </TreeAlignedRow>
           </div>
           {open && (
-            <TreeContext.Provider value={{ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLastItem], showLines, isTree, indentMultiplier, direction }}>
+            <TreeNestedProvider isLast={isLastItem}>
               <TreeBranchContent slot="tree-item-content" ownerRowKind="group" ownerExpanded={open && hasChildren} className="min-w-0" topPaddingPx={treeItemContentPaddingTopPx}>
                 {children}
               </TreeBranchContent>
-            </TreeContext.Provider>
+            </TreeNestedProvider>
           )}
         </>
       );
@@ -167,8 +167,8 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           {...surfaceDragProps}
           onClick={(event) => {
             if (event.detail > 1) return;
-            setOpen(!open);
             onClick?.(event);
+            setOpen(!open);
           }}
           onDoubleClick={(event) => {
             if (!onDoubleClick) return;
@@ -212,11 +212,11 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           </TreeAlignedRow>
         </div>
         {open && (
-          <TreeContext.Provider value={{ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLastItem], showLines, isTree, indentMultiplier, direction }}>
+          <TreeNestedProvider isLast={isLastItem}>
             <TreeBranchContent slot="tree-item-content" ownerRowKind="group" ownerExpanded={open && hasChildren} topPaddingPx={treeItemContentPaddingTopPx}>
               {children}
             </TreeBranchContent>
-          </TreeContext.Provider>
+          </TreeNestedProvider>
         )}
       </>
     );

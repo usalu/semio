@@ -23,7 +23,7 @@ fn expected_after() -> ShootingSnapshot {
     semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
 }
 fn mutation() -> ShootingMutation {
-    serde_json::from_str((*MUTATION)).expect("mutation decodes")
+    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
 }
 fn apply(base: &ShootingSnapshot, step: &ShootingMutation) -> ShootingSnapshot {
     protocol::apply_diff_cold(&step.diff(base).into_parts().0, base).expect("change-scene-material-roughness diff applies")
@@ -64,7 +64,7 @@ async fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "change-scene-material-roughness/polishes-scene-material-to-quarter: committed {label} JSON is not canonical");
     }
-    let reencoded = serde_json::to_value(mutation()).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "change-scene-material-roughness/polishes-scene-material-to-quarter: committed mutation JSON is not canonical");
 }
@@ -77,10 +77,10 @@ async fn declared_outcome_holds_and_leaving_the_unit_interval_is_fatal() {
     assert_eq!(outcome.get("status").and_then(serde_json::Value::as_str), Some("applied"), "change-scene-material-roughness/polishes-scene-material-to-quarter: this fixture declares `applied`");
     assert!(mutation().diff(&before()).messages().is_empty(), "change-scene-material-roughness/polishes-scene-material-to-quarter: a real polish must raise no diagnostic");
 
-    let mirror: ShootingMutation = serde_json::from_str(r#"{"mutation":"changeSceneMaterialRoughness","newRoughness":0.0}"#).expect("probe mutation decodes");
+    let mirror: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"changeSceneMaterialRoughness","newRoughness":0.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     assert!(mirror.diff(&before()).messages().is_empty(), "change-scene-material-roughness/polishes-scene-material-to-quarter: the interval is CLOSED, so a perfect mirror at 0 is legal");
 
-    let overshoot: ShootingMutation = serde_json::from_str(r#"{"mutation":"changeSceneMaterialRoughness","newRoughness":1.5}"#).expect("probe mutation decodes");
+    let overshoot: ShootingMutation = semio_framework_pack_json::from_json_str(r#"{"mutation":"changeSceneMaterialRoughness","newRoughness":1.5}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("probe mutation decodes");
     let rejected = overshoot.diff(&before());
     assert_eq!(rejected.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal), "change-scene-material-roughness/polishes-scene-material-to-quarter: leaving 0..=1 must be Fatal");
     assert_eq!(rejected.messages()[0].code.0, "mutation.invariant", "change-scene-material-roughness/polishes-scene-material-to-quarter: the unit-interval guard's frozen code");

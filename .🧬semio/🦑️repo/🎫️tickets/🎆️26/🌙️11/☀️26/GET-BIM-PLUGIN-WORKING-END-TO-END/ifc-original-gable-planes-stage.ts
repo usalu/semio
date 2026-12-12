@@ -1,0 +1,26 @@
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {resolve,join} from "node:path";
+const root=process.cwd(), gen=resolve(import.meta.dir,"🗑️generated"), from=join(gen,"sx"), out=join(gen,"tf");
+if(existsSync(out))throw Error("candidate already exists");
+const sha=(v:Uint8Array|string)=>createHash("sha256").update(v).digest("hex");
+type Row={path:string;pre:string;post:string};
+const desc=JSON.parse(readFileSync(join(from,"patch-stage.json"),"utf8"));
+const patch=readFileSync(join(from,"input.patch"),"utf8");
+if(sha(patch)!==desc.patchSha256)throw Error("upstream patch changed");
+const rows:Row[]=desc.files;
+const before=new Map<string,Uint8Array>(rows.map(row=>{const data=readFileSync(resolve(root,row.path));if(sha(data)!==row.pre)throw Error("preimage changed: "+row.path);return [row.path,data];}));
+const {applyToolingPatchImagesV1}=await import(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts"));
+const upstream=applyToolingPatchImagesV1(before,patch);
+for(const row of rows)if(sha(upstream.get(row.path)!)!==row.post)throw Error("upstream image changed: "+row.path);
+const roof=rows.find(row=>row.path.includes("🏠️roofs/")&&row.path.endsWith("🏠️roofs/🦀️.rs"))!.path;
+const tests=rows.find(row=>row.path.includes("🏠️roofs/🧪️tests/"))!.path;
+const changed=new Map([[roof,Buffer.from(upstream.get(roof)!).toString("utf8")+readFileSync(join(import.meta.dir,"ifc-original-gable-planes.rs.in"),"utf8")],[tests,Buffer.from(upstream.get(tests)!).toString("utf8")+readFileSync(join(import.meta.dir,"ifc-original-gable-planes-test.rs.in"),"utf8")]]);
+function section(path:string,old:string,output:string):string {if(!old.endsWith("\n")||!output.endsWith("\n"))throw Error("line endings");const a=old.slice(0,-1).split("\n"),b=output.slice(0,-1).split("\n");return ["diff --git a/"+path+" b/"+path,"--- a/"+path,"+++ b/"+path,"@@ -1,"+a.length+" +1,"+b.length+" @@"].join("\n")+"\n"+a.map(x=>"-"+x+"\n").join("")+b.map(x=>"+"+x+"\n").join("");}
+const retained=patch.split(/(?=^diff --git )/mu).filter(part=>![...changed.keys()].some(path=>part.startsWith("diff --git a/"+path+" b/"+path+"\n"))).join("");
+const next=retained+[...changed].map(([path,data])=>section(path,Buffer.from(before.get(path)!).toString("utf8"),data)).join("");
+const verified=applyToolingPatchImagesV1(before,next);
+const files=rows.map(row=>{const post=sha(verified.get(row.path)!);if(post!==(changed.has(row.path)?sha(changed.get(row.path)!):row.post))throw Error("unrelated change");return {...row,post};});
+for(const input of desc.inputs??[])if(sha(readFileSync(resolve(root,input.path)))!==input.sha256)throw Error("input changed");
+mkdirSync(out);writeFileSync(join(out,"input.patch"),next);writeFileSync(join(out,"patch-stage.json"),JSON.stringify({...desc,patchSha256:sha(next),files},null,2)+"\n");
+console.log(JSON.stringify({files:files.length,patchSha256:sha(next)}));

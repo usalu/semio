@@ -64,7 +64,7 @@ test("the committed topology is accepted by Ajv and by the repository validator,
  }
  expect(read.worktree).toEqual({linux:"~/semio",macos:"~/Documents/semio",windows:"C:\\semio"});
  expect(read.storeMount).toEqual({linux:"/mnt/semio-store",macos:"/Volumes/semio-store",windows:"S:\\"});
- expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:60,minimumIntervalSeconds:1800,maximumDeferSeconds:600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:true,snapshotEvents:100000,safetyHours:3,staleHours:12,catchUpEvents:20000}});
+ expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:300,minimumIntervalSeconds:1800,maximumDeferSeconds:3600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:false,snapshotEvents:100000,safetyHours:3,staleHours:12,catchUpEvents:20000}});
 });
 
 test("a group whose cache instance differs from the policy namespace is refused, in both languages, and the committed topology names the policy instance",()=>{
@@ -122,7 +122,7 @@ test("unresolved peer hosts are left out of the macOS exports before nfsd checke
  expect(rooted.exitCode,rooted.stderr.toString()).toBe(0);
  expect(rooted.stdout.toString().trim()).toBe("/tmp/fleet-root");
  const guardBody=provisionShell.slice(provisionShell.indexOf("skew_message() {"),provisionShell.indexOf("\nfleet() {")),fleetBody=guardBody+provisionShell.slice(provisionShell.indexOf("\nfleet() {"),provisionShell.indexOf("\nreplica() {"));
- const invoked=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nmkdir -p /tmp/fleet-root\nWORKTREE=/tmp/fleet-root\nSTORE_ORIGIN=g1-server\nNFS_HOST=192.0.2.7\nLANGUAGE_CHOICE=en\nEXIT_FLEET_CODE_OLD=5\nSKEW_MARK=/tmp/fleet-root/mark\nTOPOLOGY_RELATIVE=topo\nrun_as(){ printf '%s\\n' "$PWD"; printf '%s\\n' "$2"; }\n${fleetBody}\nfleet facts\n`],{stdout:"pipe",stderr:"pipe"});
+ const invoked=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nmkdir -p /tmp/fleet-root\nWORKTREE=/tmp/fleet-root\nEXIT_FLEET_CODE_OLD=5\nSKEW_MARK=/tmp/fleet-root/mark\nTOPOLOGY_RELATIVE=topo\nrun_as(){ printf '%s\\n' "$PWD"; printf '%s\\n' "$2"; }\n${fleetBody}\nfleet facts\n`],{stdout:"pipe",stderr:"pipe"});
  expect(invoked.exitCode,invoked.stderr.toString()).toBe(0);
  const [directory,script]=invoked.stdout.toString().trim().split("\n");
  expect(directory).toBe("/tmp/fleet-root");

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts
+@@ -65,7 +65,7 @@
+  try{
+   const scope=diskReliefScopeV1(input),state=readDiskWatermarkStateV1(input.wardenDirectory),target=input.targetFreeBytes;
+   const authority=readBounded(join(input.wardenDirectory,authorityFile),maximumBytes);
+-  if(scope===undefined||state?.mode!=="enforce"||!state.enabled||state.volume?.partition!==input.facts.partition||
++  if(scope===undefined||state?.mode!=="enforce"||!state.enabled||state.atMs>Date.now()||state.volume?.partition!==input.facts.partition||
+      state.volume.totalBytes!==input.facts.totalBytes||!isDiskReliefAuthorityV1(authority)||authority.scope!==scope||
+      state.pid!==authority.pid||state.atMs!==authority.atMs||state.thresholds?.targetBytes!==authority.targetBytes||
+      !processRecordAliveV1(authority.pid,authority.birthMs)||target>authority.targetBytes||target>input.facts.totalBytes)return false;

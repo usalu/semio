@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {storeBlobV1 as storeReadOnlyBlobV1,largeBlobBytesV1 as readOnlyThresholdV1} from "../🟦️.ts";
 import {expiredHorizonV1,expiredTombstoneV1,repairBlobV1,tombstoneLifetimeMillisecondsV1} from "../🟦️.ts";
-import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,quarantineCorruptLineV1,loadKeptCorruptLinesV1,salvageCorruptLineV1,lineStartV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
+import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,quarantineCorruptLineV1,lineStartV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 type Clock={ms:number;counter:number};
@@ -475,37 +475,6 @@ describe("quarantine of a corrupt line",()=>{
   expect(readFileSync(join(root,"kept","w.corrupt.jsonl"),"utf8")).toBe(bad);
   const resumed=await readEventSpansV1(root,"w",result.cursor,undefined,{segment:1,bytes:(first+bad+after).length} as never);
   expect(resumed.events.map(item=>item.path)).toEqual(["c.txt"]);
- });
- test("the complete event glued behind the torn head is not lost: a read that meets the kept line skips it and returns that event, a prefix of it re-reads the line",async()=>{
-  const root=temporary(),first=event("a.txt")+"\n",bad='{"ve'+torn+"\n",after=event("c.txt")+"\n",head={segment:1,bytes:(first+bad+after).length} as never;
-  segment(root,first+bad+after);
-  const result=await quarantineCorruptLineV1(root,"w",1,first.length,join(root,"kept","w.corrupt.jsonl"));
-  const all=await readEventSpansV1(root,"w",{segment:1,bytes:0},undefined,head);
-  expect(all.events.map(item=>item.path)).toEqual(["a.txt","b.txt","c.txt"]);
-  expect(all.ends.map(end=>end.bytes)).toEqual([first.length,(first+bad).length,(first+bad+after).length]);
-  const limited=await readEventSpansV1(root,"w",{segment:1,bytes:0},undefined,head,2);
-  expect(limited.events.map(item=>item.path)).toEqual(["a.txt","b.txt"]);expect(limited.cursor).toEqual({segment:1,bytes:(first+bad).length});
-  expect(result.sha256).toBe(createHash("sha256").update(bad.slice(0,-1)).digest("hex"));
- });
- test("a line appended to a kept file by hand takes effect in the running process without a reload call",async()=>{
-  const root=temporary(),first=event("a.txt")+"\n",bad="l}\n",kept=join(root,"kept");
-  segment(root,first+bad+event("c.txt")+"\n");
-  const head={segment:1,bytes:(first+bad+event("c.txt")+"\n").length} as never;
-  mkdirSync(kept,{recursive:true});writeFileSync(join(kept,"x.corrupt.jsonl"),"unrelated\n");
-  await loadKeptCorruptLinesV1(kept);
-  await expect(readEventSpansV1(root,"w",{segment:1,bytes:0},undefined,head)).rejects.toThrow("is corrupt");
-  writeFileSync(join(kept,"x.corrupt.jsonl"),"unrelated\nl}\n");
-  await new Promise(done=>setTimeout(done,1100));
-  expect((await readEventSpansV1(root,"w",{segment:1,bytes:0},undefined,head)).events.map(item=>item.path)).toEqual(["a.txt","c.txt"]);
- });
- test("a second corrupt line of the same origin is appended to the kept file, and a fresh process registers the kept lines again",async()=>{
-  const root=temporary(),first=event("a.txt")+"\n",bad='{"ve'+torn+"\n",more="}\n",kept=join(root,"kept","w.corrupt.jsonl");
-  segment(root,first+bad+more+event("c.txt")+"\n");
-  await quarantineCorruptLineV1(root,"w",1,first.length,kept);
-  await quarantineCorruptLineV1(root,"w",1,(first+bad).length,kept);
-  expect(readFileSync(kept,"utf8")).toBe(bad+more);
-  expect(await loadKeptCorruptLinesV1(join(root,"kept"))).toBe(2);
-  expect(salvageCorruptLineV1(bad)).toHaveLength(1);expect(salvageCorruptLineV1("}")).toEqual([]);
  });
  test("readable lines, a line without newline and a wrong offset are never skipped",async()=>{
   const root=temporary(),first=event("a.txt")+"\n";

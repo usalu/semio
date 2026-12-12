@@ -17,8 +17,6 @@ pub fn close<T:RetireOwned>(original:T,caller:&mut OriginalJobFixtureCaller,stoc
 #[cfg(test)]
 mod laws{
 use super::*;
-use crate::GeometryComputeContext;
-use semio_s_artifact_procedural_3d_io_geometry::NativeGeometryComputeContext;
 #[test]
 fn original_math_values_construct_actual_outputs_close_inputs_and_conserve_system(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️.json")).unwrap();let c=&law["originalCaller"];let stock=grant(c);let mut caller=OriginalJobFixtureCaller::admit(OperationId(c["operation"].as_u64().unwrap()),Generation(c["generation"].as_u64().unwrap()),stock,clock,c["deadlineMicros"].as_u64().unwrap(),c["fuel"].as_u64().unwrap());let catalogue=semio_s_artifact_procedural_3d_io_text::snapshot::catalogue::catalogue();let mut born=0;let mut released=0;let mut original_bytes=0;
@@ -27,7 +25,7 @@ fn original_math_values_construct_actual_outputs_close_inputs_and_conserve_syste
   for _ in 0..10000{resolved=accounted(&mut caller,stock,&mut born,&mut released,|cx|WidgetInputs::new("original-value",kind,&mut inputs,&mut construction,cx));if resolved.is_some(){break}}
   assert!(inputs.is_none());assert!(resolved.is_some());
   for denied in[RetainedCloneGrant::default(),RetainedCloneGrant{maximum_items:1,..Default::default()}]{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,denied,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).is_none());assert!(resolved.is_some());assert_eq!(before,caller.cumulative_receipt());}
-  let before=caller.cumulative_receipt();let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|NativeGeometryComputeContext.start_original(kind,&mut resolved,cx)).unwrap();assert!(resolved.is_none());assert_eq!(caller.cumulative_receipt().retained_capacity_bytes,before.retained_capacity_bytes);
+  let before=caller.cumulative_receipt();let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).unwrap();assert!(resolved.is_none());assert_eq!(caller.cumulative_receipt().retained_capacity_bytes,before.retained_capacity_bytes);
   let before=caller.cumulative_receipt();assert!(accounted(&mut caller,Default::default(),&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());
   let mut output=None;
   for _ in 0..100000{if let Some(WidgetStep::Done(result))=accounted(&mut caller,stock,&mut born,&mut released,|cx|job.step_original(cx)){output=Some(result);break}}
@@ -60,7 +58,7 @@ fn original_geometry_fixed_output_reads_actual_mesh_and_nurbs_on_same_caller(){
  for(name,cancel)in[("mesh",false),("curve",false),("curve",true)]{
   let row=&law[name];let id=row["kind"].as_str().unwrap();let kind=catalogue.kind(id).unwrap();let(inputs,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||geometry_inputs(row,id));original+=heap.requested_bytes-heap.released_bytes;let mut inputs=Some(inputs);let mut construction=WidgetInputsConstruction::default();let mut resolved=None;
   for _ in 0..10000{resolved=accounted(&mut caller,stock,&mut born,&mut released,|cx|WidgetInputs::new("original-geometry-query",kind,&mut inputs,&mut construction,cx));if resolved.is_some(){break}}
-  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|NativeGeometryComputeContext.start_original(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_capacity=false;let mut denied_copy=false;
+  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_capacity=false;let mut denied_copy=false;
   for _ in 0..100000{
    if name=="curve"&&job.state.curve.as_ref().is_some_and(|curve|curve.scratch_pending())&&!denied_capacity{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_capacity_bytes:0,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_capacity=true;}
    if name=="curve"&&job.state.curve.as_ref().is_some_and(|curve|curve.scratch_copy_pending())&&!denied_copy{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_copy_bytes:31,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_copy=true;if cancel{let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.cancel());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));break}}
@@ -79,7 +77,7 @@ fn original_geometry_plane_constructs_actual_topology_and_conserves_cancelled_ba
  for cancel in[false,true]{
   let(inputs,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_s_artifact_procedural_3d_geometry_value::outputs([("width",GeometryValue::Number(row["width"].as_f64().unwrap())),("depth",GeometryValue::Number(row["depth"].as_f64().unwrap()))]));original+=heap.requested_bytes-heap.released_bytes;let mut inputs=Some(inputs);let mut construction=WidgetInputsConstruction::default();let mut resolved=None;
   for _ in 0..10000{resolved=accounted(&mut caller,stock,&mut born,&mut released,|cx|WidgetInputs::new("original-plane",kind,&mut inputs,&mut construction,cx));if resolved.is_some(){break}}
-  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|NativeGeometryComputeContext.start_original(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_backing=false;
+  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_backing=false;
   for _ in 0..100000{
    if let Some(plane)=job.state.plane.as_ref(){if plane.demand().capacity_bytes>0&&!denied_backing{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_capacity_bytes:0,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_backing=true;}if cancel&&job.state.plane.as_ref().unwrap().progress()>=3.0/7.0{let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.cancel());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));break}}
    if let Some(WidgetStep::Done(result))=accounted(&mut caller,stock,&mut born,&mut released,|cx|job.step_original(cx)){output=Some(result);break}
@@ -97,7 +95,7 @@ fn original_geometry_brep_line_constructs_shape_and_conserves_cancelled_shared_r
  for cancel in[false,true]{
   let(inputs,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_s_artifact_procedural_3d_geometry_value::outputs([("start",GeometryValue::Point(vector(&row["start"]))),("end",GeometryValue::Point(vector(&row["end"])))]));original+=heap.requested_bytes-heap.released_bytes;let mut inputs=Some(inputs);let mut construction=WidgetInputsConstruction::default();let mut resolved=None;
   for _ in 0..10000{resolved=accounted(&mut caller,stock,&mut born,&mut released,|cx|WidgetInputs::new("original-brep-line",kind,&mut inputs,&mut construction,cx));if resolved.is_some(){break}}
-  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|NativeGeometryComputeContext.start_original(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_birth=false;
+  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_birth=false;
   for _ in 0..100000{
    if job.state.shape.is_some()&&!denied_birth{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_capacity_bytes:0,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_birth=true;}
    if cancel&&job.state.phase==1{let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.cancel());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));break}
@@ -122,7 +120,7 @@ fn translation_law(cancel_after:u8){
  for cancel in[0,cancel_after]{
   let(inputs,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||translation_inputs(row));original+=heap.requested_bytes-heap.released_bytes;let mut inputs=Some(inputs);let mut construction=WidgetInputsConstruction::default();let mut resolved=None;
   for _ in 0..10000{resolved=accounted(&mut caller,stock,&mut born,&mut released,|cx|WidgetInputs::new("original-metadata-translation",kind,&mut inputs,&mut construction,cx));if resolved.is_some(){break}}
-  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|NativeGeometryComputeContext.start_original(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_capacity=false;let mut denied_copy=false;let mut cancelled=false;
+  let mut job=accounted(&mut caller,stock,&mut born,&mut released,|cx|OriginalFixedOutputJob::admit(kind,&mut resolved,cx)).unwrap();let mut output=None;let mut denied_capacity=false;let mut denied_copy=false;let mut cancelled=false;
   for _ in 0..100000{
    if let Some((demand,translation_progress))=job.state.translation.as_ref().map(|translation|(translation.demand(stock.maximum_copy_bytes).unwrap(),translation.progress())){if demand.capacity_bytes>0&&!denied_capacity{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_capacity_bytes:0,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_capacity=true;}if demand.copy_bytes>0&&!denied_copy&&translation_progress>=2.0/7.0{let before=caller.cumulative_receipt();assert!(accounted(&mut caller,RetainedCloneGrant{maximum_copy_bytes:0,..stock},&mut born,&mut released,|cx|job.step_original(cx)).is_none());assert_eq!(before,caller.cumulative_receipt());denied_copy=true;}}
    let allocation_before=born;let result=accounted(&mut caller,stock,&mut born,&mut released,|cx|job.step_original(cx));if let Some(WidgetStep::Done(value))=result{output=Some(value);break}

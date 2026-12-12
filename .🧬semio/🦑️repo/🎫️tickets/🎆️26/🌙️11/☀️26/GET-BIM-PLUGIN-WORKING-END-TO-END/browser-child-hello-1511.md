@@ -1,0 +1,5 @@
+# Browser Child Hello Diagnosis
+
+Private publisher `20261210T145703750Z-23835-7onh49` passed its guard, source and model preparation, and reached the captured child launch. It ended before readiness with `dev.cut.bounded-playground-child-hello-required`. The parent raised this when the first child stdout line was absent or over 1024 characters; the existing log does not distinguish those cases. The owned channel had captured bounded stderr but the parent attached its output sinks only after accepting hello, so the actual early failure was not emitted or retained in the managed output.
+
+The cut channel now delivers the bounded cached stderr to the existing sink after terminal evidence for an EOF, before preserving the same refusal. The actual owned-child fixture `20261210T151044142Z-45242-46szv3` passed, observing the real child stderr and rejection; snapshot `ca9fd029af01` reported 3639 used files unchanged. No cause inside the failed child is established, and no new publisher was started.

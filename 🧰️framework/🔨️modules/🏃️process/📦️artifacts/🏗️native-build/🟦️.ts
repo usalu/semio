@@ -604,7 +604,7 @@ export type CargoProvenanceStagedV1 = Readonly<{ receiptPath: string; manifest: 
 
 /** 🔐️ Where a provenance session takes its physical authority from: one port per observed invocation, settled (its structural observations rechecked) when that
  * invocation's receipt is staged, and one final recheck of every file the session read. */
-export type CargoProvenanceCustodyV1 = Readonly<{ invocation: () => Readonly<{ port: CurrentPhysicalPortV1; settle: () => Promise<void> }>; discovery?: () => Readonly<{ port: CurrentPhysicalPortV1; settle: () => Promise<void> }>; recheck: () => Promise<void> }>;
+export type CargoProvenanceCustodyV1 = Readonly<{ invocation: () => Readonly<{ port: CurrentPhysicalPortV1; settle: () => Promise<void> }>; recheck: () => Promise<void> }>;
 
 /** 🚪️ The custody of exactly one port: every invocation observes through it and the port's own complete recheck closes the session. */
 export function portProvenanceCustodyV1(port: CurrentPhysicalPortV1, continuation?:()=>FileObservationControlV1): CargoProvenanceCustodyV1 {
@@ -618,7 +618,7 @@ const sharedProvenanceFilesV1=new WeakMap<CargoProvenanceCustodyV1,Readonly<{fil
 
 export function sharedProvenanceCustodyV1(root: string, control: () => FileObservationControlV1): CargoProvenanceCustodyV1 & Readonly<{ files: CurrentPhysicalFilesV1 }> {
   const files = new CurrentPhysicalFilesV1(),owners=new Set<CurrentPhysicalOwnerV1>(),structures=(keep?:(path:string)=>boolean)=>mapBoundedV1([...owners],CURRENT_PHYSICAL_CONCURRENCY_V1,owner=>owner.recheckStructureContinuedV1(control(),keep)).then(()=>undefined);
-  const custody=Object.freeze({ files, invocation: () => { if(owners.size>=captureSourceSchema.properties.maximumEntries.const)throw Error("Finite retained provenance invocation owners required");const owner = new CurrentPhysicalOwnerV1(root, control(), files);owners.add(owner);return Object.freeze({ port: owner, settle: () => owner.recheckStructureContinuedV1(control()) }); }, discovery: () => {const owner=new CurrentPhysicalOwnerV1(root,control(),files);return Object.freeze({port:owner,settle:()=>owner.recheckStructureContinuedV1(control())});}, recheck: async() => {await files.recheck(control);await structures();} });sharedProvenanceFilesV1.set(custody,Object.freeze({files,control,structures}));return custody;
+  const custody=Object.freeze({ files, invocation: () => { if(owners.size>=captureSourceSchema.properties.maximumEntries.const)throw Error("Finite retained provenance invocation owners required");const owner = new CurrentPhysicalOwnerV1(root, control(), files);owners.add(owner);return Object.freeze({ port: owner, settle: () => owner.recheckStructureContinuedV1(control()) }); }, recheck: async() => {await files.recheck(control);await structures();} });sharedProvenanceFilesV1.set(custody,Object.freeze({files,control,structures}));return custody;
 }
 
 /** 🔭️ One invocation's view of the physical world: structural facts (kinds, rosters, directory digests, input rows) are its own, file facts are the session's. */
@@ -918,7 +918,7 @@ export class CargoProvenanceSessionV1 {
 
   private async writeInvocation(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl,selection?:AdmittedCargoSelectionV1): Promise<CargoProvenanceStagedV1> {
     if (this.state !== "open") throw refuseNativeBuildV1("failed","native-build.cargo-provenance-session-is-closed");
-    const lease = this.custody.invocation(), discovery = this.custody.discovery?.() ?? lease, observe = this.observer(lease.port), discover = discovery===lease ? observe : this.observer(discovery.port), physical = lease.port, policy = physical.control, path = observe.path;
+    const lease = this.custody.invocation(), observe = this.observer(lease.port), physical = lease.port, policy = physical.control, path = observe.path;
     path(receiptPath);
     path(cargoHome);
     path(invocation.cwd);
@@ -993,11 +993,11 @@ export class CargoProvenanceSessionV1 {
           if (packageName) {
             const target = option("--target");
             const owner = join(invocation.buildDirectory, ...(target ? [target] : []), option("--profile") ?? (invocation.args.includes("--release") ? "release" : "debug"), "build", packageName);
-            const rows = await discover.entries(owner);
+            const rows = await observe.entries(owner);
             if (rows)
               for (const row of rows) {
                 const output = join(row.path, "out");
-                if ((await discover.kind(output)) !== "directory") continue;
+                if ((await observe.kind(output)) !== "directory") continue;
                 for (const file of message.filenames ?? []) {
                   const name = basename(file), rustcName = name.replace(/-/gu, "_");
                   const binary = file === message.executable && Array.isArray(message.target.kind) && message.target.kind.includes("bin") && name.replace(/\.exe$/u, "") === message.target.name;
@@ -1150,7 +1150,6 @@ export class CargoProvenanceSessionV1 {
       const pendingSnapshot=await this.retainCompletedOutputs(completed,physical,control);
       await physical.checkpoint();
       await handle.close();
-      if(discovery!==lease)await discovery.settle();
       await lease.settle();
       await physical.checkpoint();
       this.staged.push({ temporary, destinations, physical });

@@ -1,0 +1,10 @@
+{
+  "description": "A broker configured after custody binding must capture its actual parent grant and preserve launch outcomes.",
+  "vectors": [
+    {"grant": "eb193da1e9e4926d8804997dfaa262da", "custody": true, "configured": true, "started": true, "childExit": 0, "label": "unit-growth:eb193da1e9e4926d8804997dfaa262da", "result": 0},
+    {"grant": "test-parent", "custody": true, "configured": true, "started": true, "childExit": 42, "label": "unit-growth:test-parent", "result": 42},
+    {"grant": "test-parent", "custody": false, "configured": false, "started": false, "childExit": null, "label": null, "result": 2},
+    {"grant": "test-parent", "custody": true, "configured": false, "started": false, "childExit": null, "label": null, "result": 2},
+    {"grant": "test-parent", "custody": true, "configured": true, "started": false, "childExit": null, "label": "unit-growth:test-parent", "result": 2}
+  ]
+}

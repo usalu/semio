@@ -1,0 +1,27 @@
+{
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "platform",
+      "expected"
+    ],
+    "properties": {
+      "platform": {
+        "enum": [
+          "linux",
+          "windows"
+        ]
+      },
+      "expected": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

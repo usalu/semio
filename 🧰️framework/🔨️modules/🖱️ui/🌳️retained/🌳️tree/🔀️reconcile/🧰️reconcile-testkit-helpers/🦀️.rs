@@ -3,7 +3,7 @@
 use super::*;
 
 // #region reconcile
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 fn variant_discriminant(node: &UiNode) -> u32 {
     match node {
         UiNode::Stack(_) => 0,
@@ -32,7 +32,7 @@ fn variant_discriminant(node: &UiNode) -> u32 {
     }
 }
 
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 fn explicit_id(node: &UiNode) -> Option<&str> {
     match node {
         UiNode::Stack(n) => n.id.as_deref(),
@@ -58,7 +58,7 @@ fn explicit_id(node: &UiNode) -> Option<&str> {
     }
 }
 
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub(super) fn node_key(node: &UiNode, ordinal: u32) -> NodeKey {
     match explicit_id(node) {
         Some(id) if !id.is_empty() => NodeKey::Explicit(id.to_string()),
@@ -76,7 +76,7 @@ pub(super) fn node_key(node: &UiNode, ordinal: u32) -> NodeKey {
 /// Everything else has no nested `UiNode` payload to recurse into. `presence.state == Hidden`
 /// children are dropped here — hidden means not rendered at all, so they get no retained node, no
 /// layout, no paint, no hit-test; this is the one choke point every caller goes through.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 fn children_of(node: &UiNode, open: bool) -> Vec<Cow<'_, UiNode>> {
     let children = match node {
         UiNode::Stack(n) => n.children.iter().map(Cow::Borrowed).collect(),
@@ -93,7 +93,7 @@ fn children_of(node: &UiNode, open: bool) -> Vec<Cow<'_, UiNode>> {
     children.into_iter().filter(|child: &Cow<'_, UiNode>| child.presence().visible()).collect()
 }
 
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 impl UiTree {
     /// 🔁️ Applies an incoming declarative `UiNode` tree to this retained tree: keyed single-pass
     /// child matching, minimal-dirty-flag diffing of matched nodes, insertion of unmatched incoming

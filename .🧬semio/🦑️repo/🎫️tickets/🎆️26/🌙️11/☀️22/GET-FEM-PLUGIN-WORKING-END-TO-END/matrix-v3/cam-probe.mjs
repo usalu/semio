@@ -3,7 +3,7 @@
 /** 🧪 Runs in the page via `addInitScript`: arms on demand, never keeps a frame loop alive on its own. */
 export function installCamProbe() {
   if (window.__cam) return;
-  const now = () => performance.now(), MIN = 200 * 200, P = window.__cam = { armed: false, input: null, paint: null, frame: null, watching: false, frames: [], long: [], scripts: [], hasLoaf: false };
+  const now = () => performance.now(), MIN = 200 * 200, P = window.__cam = { armed: false, input: null, paint: null, frame: null, watching: false, frames: [], long: [] };
   const INPUTS = ["wheel", "pointerdown", "pointermove", "pointerup", "keydown"];
   for (const type of INPUTS) addEventListener(type, e => { if (P.armed && P.input === null) P.input = e.timeStamp; }, true);
   const mark = canvas => {
@@ -21,15 +21,14 @@ export function installCamProbe() {
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (m, ...a) { if (m && m.kind === "turn") P.turns += 1; return post.call(this, m, ...a); };
   new PerformanceObserver(l => { for (const e of l.getEntries()) if (P.watching) P.long.push(e.duration); }).observe({ entryTypes: ["longtask"] });
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (P.watching) P.scripts.push(e.scripts.reduce((t, k) => t + k.duration, 0)); }).observe({ type: "long-animation-frame", buffered: false }); P.hasLoaf = true; } catch {}
   const tick = () => { if (!P.watching) return; P.frames.push(now()); requestAnimationFrame(tick); };
   P.arm = () => { P.armed = true; P.input = P.paint = P.frame = null; };
   P.disarm = () => { P.armed = false; };
-  P.watch = on => { P.watching = on; if (on) { P.frames = []; P.long = []; P.scripts = []; requestAnimationFrame(tick); } };
+  P.watch = on => { P.watching = on; if (on) { P.frames = []; P.long = []; requestAnimationFrame(tick); } };
   P.read = () => ({ input: P.input, paint: P.paint, frame: P.frame });
   P.stats = () => {
     const gaps = P.frames.slice(1).map((t, i) => t - P.frames[i]).sort((a, b) => a - b);
-    return { frames: P.frames.length, p50: gaps[Math.floor(gaps.length / 2)] ?? 0, p95: gaps[Math.floor(gaps.length * 0.95)] ?? 0, max: gaps.at(-1) ?? 0, longTasks: P.long.length, longest: Math.max(0, ...P.long), appLongest: P.hasLoaf ? Math.max(0, ...P.scripts) : Math.max(0, ...P.long) };
+    return { frames: P.frames.length, p50: gaps[Math.floor(gaps.length / 2)] ?? 0, p95: gaps[Math.floor(gaps.length * 0.95)] ?? 0, max: gaps.at(-1) ?? 0, longTasks: P.long.length, longest: Math.max(0, ...P.long) };
   };
 }
 

@@ -1,0 +1,5254 @@
+{
+ "evaluate": [
+  {
+   "name": "atLeast passes",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.05
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "minDepth"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.05,
+     "required": 0.04,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "atLeast fails",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.03
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "minDepth"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.03,
+     "required": 0.04,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 40mm, have 30mm)",
+   "reasonDe": "r verletzt (benötigt ≥ 40mm, vorhanden 30mm)"
+  },
+  {
+   "name": "atMost passes",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.08
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.08,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "atMost fails",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.12
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.12,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≤ 100mm, have 120mm)",
+   "reasonDe": "r verletzt (benötigt ≤ 100mm, vorhanden 120mm)"
+  },
+  {
+   "name": "factor atMost passes",
+   "stock": {
+    "width": 0.19,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "width"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 2.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.19,
+     "required": 0.2,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "factor atMost fails",
+   "stock": {
+    "width": 0.21,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "width"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 2.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.21,
+     "required": 0.2,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≤ 200mm, have 210mm)",
+   "reasonDe": "r verletzt (benötigt ≤ 200mm, vorhanden 210mm)"
+  },
+  {
+   "name": "margin atLeast fails",
+   "stock": {
+    "width": 0.11,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "width"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 1.0,
+      "margin": 0.02,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.11,
+     "required": 0.12000000000000001,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 120mm, have 110mm)",
+   "reasonDe": "r verletzt (benötigt ≥ 120mm, vorhanden 110mm)"
+  },
+  {
+   "name": "margin atLeast passes",
+   "stock": {
+    "width": 0.13,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "width"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 1.0,
+      "margin": 0.02,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.13,
+     "required": 0.12000000000000001,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "margin atMost fails",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.09
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.02,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.09,
+     "required": 0.08,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≤ 80mm, have 90mm)",
+   "reasonDe": "r verletzt (benötigt ≤ 80mm, vorhanden 90mm)"
+  },
+  {
+   "name": "margin atMost passes",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.07
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.02,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.07,
+     "required": 0.08,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "warning failure does not block",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.2
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "w",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "w violated",
+       "de": "w verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "w",
+     "severity": "warning",
+     "passed": false,
+     "actual": 0.2,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "w violated (needs ≤ 100mm, have 200mm)",
+   "reasonDe": "w verletzt (benötigt ≤ 100mm, vorhanden 200mm)"
+  },
+  {
+   "name": "error and warning together block",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.2
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "w",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "w violated",
+       "de": "w verletzt"
+      }
+     },
+     {
+      "id": "e",
+      "left": {
+       "operand": "stock",
+       "quantity": "width"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "e violated",
+       "de": "e verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "w",
+     "severity": "warning",
+     "passed": false,
+     "actual": 0.2,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    },
+    {
+     "ruleId": "e",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.5,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "w violated (needs ≤ 100mm, have 200mm); e violated (needs ≤ 100mm, have 500mm)",
+   "reasonDe": "w verletzt (benötigt ≤ 100mm, vorhanden 200mm); e verletzt (benötigt ≤ 100mm, vorhanden 500mm)"
+  },
+  {
+   "name": "all rules ANDed pass",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.06
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "a",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "minDepth"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "a violated",
+       "de": "a verletzt"
+      }
+     },
+     {
+      "id": "b",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "maxHeight"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "b violated",
+       "de": "b verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "a",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.06,
+     "required": 0.04,
+     "comparison": "atLeast",
+     "unit": "length"
+    },
+    {
+     "ruleId": "b",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.06,
+     "required": 0.1,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "maxDimension quantity",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "maxDimension"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 10.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.5,
+     "required": 1.0,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "minDimension quantity",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.03
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "minDimension"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "minDepth"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.03,
+     "required": 0.04,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 40mm, have 30mm)",
+   "reasonDe": "r verletzt (benötigt ≥ 40mm, vorhanden 30mm)"
+  },
+  {
+   "name": "placement rule omitted without placement",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.5,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "edge",
+      "left": {
+       "operand": "placement",
+       "quantity": "edgeDistance"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "constant",
+       "value": 0.05
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "edge violated",
+       "de": "edge verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "placement rule passes near centre",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.5,
+    "height": 0.1
+   },
+   "position": [
+    0.1,
+    0.05,
+    0.0
+   ],
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "edge",
+      "left": {
+       "operand": "placement",
+       "quantity": "edgeDistance"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "constant",
+       "value": 0.05
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "edge violated",
+       "de": "edge verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "edge",
+     "severity": "warning",
+     "passed": true,
+     "actual": 0.15,
+     "required": 0.05,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "placement rule fails outside the stock",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.5,
+    "height": 0.1
+   },
+   "position": [
+    0.4,
+    0.0,
+    0.0
+   ],
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "edge",
+      "left": {
+       "operand": "placement",
+       "quantity": "edgeDistance"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "constant",
+       "value": 0.05
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "edge violated",
+       "de": "edge verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "edge",
+     "severity": "warning",
+     "passed": false,
+     "actual": -0.15000000000000002,
+     "required": 0.05,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "edge violated (needs ≥ 50mm, have -150mm)",
+   "reasonDe": "edge verletzt (benötigt ≥ 50mm, vorhanden -150mm)"
+  },
+  {
+   "name": "placement error rule blocks near the edge",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.5,
+    "height": 0.1
+   },
+   "position": [
+    0.2,
+    0.0,
+    0.0
+   ],
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "edge",
+      "left": {
+       "operand": "placement",
+       "quantity": "edgeDistance"
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "pad"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "edge violated",
+       "de": "edge verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "edge",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.04999999999999999,
+     "required": 0.1,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "edge violated (needs ≥ 100mm, have 50mm)",
+   "reasonDe": "edge verletzt (benötigt ≥ 100mm, vorhanden 50mm)"
+  },
+  {
+   "name": "unknown right parameter is a failed error",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "stock",
+       "quantity": "height"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "parameter",
+       "id": "nope"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "warning",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.0,
+     "required": 0.0,
+     "comparison": "atMost",
+     "unit": "length"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≤ 0mm, have 0mm)",
+   "reasonDe": "r verletzt (benötigt ≤ 0mm, vorhanden 0mm)"
+  },
+  {
+   "name": "unknown left parameter is a failed error",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "parameter",
+       "id": "nope"
+      },
+      "comparison": "atMost",
+      "right": {
+       "operand": "constant",
+       "value": 1.0
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.0,
+     "required": 0.0,
+     "comparison": "atMost",
+     "unit": "ratio"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≤ 0, have 0)",
+   "reasonDe": "r verletzt (benötigt ≤ 0, vorhanden 0)"
+  },
+  {
+   "name": "constant against parameter",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "constant",
+       "value": 0.2
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "reach"
+      },
+      "factor": 1.0,
+      "margin": 0.05,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": true,
+     "actual": 0.2,
+     "required": 0.15000000000000002,
+     "comparison": "atLeast",
+     "unit": "length"
+    }
+   ],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  },
+  {
+   "name": "count unit formats as integer",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "constant",
+       "value": 2.0
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "turns"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 2.0,
+     "required": 3.0,
+     "comparison": "atLeast",
+     "unit": "count"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 3, have 2)",
+   "reasonDe": "r verletzt (benötigt ≥ 3, vorhanden 2)"
+  },
+  {
+   "name": "angle unit formats in degrees",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "constant",
+       "value": 0.1
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "angle"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 0.1,
+     "required": 0.5235987755982988,
+     "comparison": "atLeast",
+     "unit": "angle"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 30°, have 6°)",
+   "reasonDe": "r verletzt (benötigt ≥ 30°, vorhanden 6°)"
+  },
+  {
+   "name": "ratio unit formats plain",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "constant",
+       "value": 1.0
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "pitch"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 1.0,
+     "required": 1.5,
+     "comparison": "atLeast",
+     "unit": "ratio"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 1.5, have 1)",
+   "reasonDe": "r verletzt (benötigt ≥ 1.5, vorhanden 1)"
+  },
+  {
+   "name": "duration unit formats in seconds",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [
+     {
+      "id": "r",
+      "left": {
+       "operand": "constant",
+       "value": 1.0
+      },
+      "comparison": "atLeast",
+      "right": {
+       "operand": "parameter",
+       "id": "wait"
+      },
+      "factor": 1.0,
+      "margin": 0.0,
+      "severity": "error",
+      "message": {
+       "en": "r violated",
+       "de": "r verletzt"
+      }
+     }
+    ],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "r",
+     "severity": "error",
+     "passed": false,
+     "actual": 1.0,
+     "required": 2.5,
+     "comparison": "atLeast",
+     "unit": "duration"
+    }
+   ],
+   "blocks": true,
+   "reasonEn": "r violated (needs ≥ 2.5s, have 1s)",
+   "reasonDe": "r verletzt (benötigt ≥ 2.5s, vorhanden 1s)"
+  },
+  {
+   "name": "no rules yields nothing",
+   "stock": {
+    "width": 0.5,
+    "depth": 0.4,
+    "height": 0.1
+   },
+   "position": null,
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "minDepth"
+    },
+    "parameters": [
+     {
+      "id": "minDepth",
+      "label": {
+       "en": "Mindepth",
+       "de": "Mindepth (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "maxHeight",
+      "label": {
+       "en": "Maxheight",
+       "de": "Maxheight (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "reach",
+      "label": {
+       "en": "Reach",
+       "de": "Reach (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "pad",
+      "label": {
+       "en": "Pad",
+       "de": "Pad (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "turns",
+      "label": {
+       "en": "Turns",
+       "de": "Turns (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0
+     },
+     {
+      "id": "angle",
+      "label": {
+       "en": "Angle",
+       "de": "Angle (de)"
+      },
+      "value": 0.5235987755982988,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 3.2,
+      "step": 0.01
+     },
+     {
+      "id": "pitch",
+      "label": {
+       "en": "Pitch",
+       "de": "Pitch (de)"
+      },
+      "value": 1.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.01
+     },
+     {
+      "id": "wait",
+      "label": {
+       "en": "Wait",
+       "de": "Wait (de)"
+      },
+      "value": 2.5,
+      "unit": "duration",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [],
+   "blocks": false,
+   "reasonEn": "",
+   "reasonDe": ""
+  }
+ ],
+ "ranges": [
+  {
+   "name": "all in range",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "a"
+    },
+    "parameters": [
+     {
+      "id": "a",
+      "label": {
+       "en": "A",
+       "de": "A (de)"
+      },
+      "value": 0.5,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     },
+     {
+      "id": "b",
+      "label": {
+       "en": "B",
+       "de": "B (de)"
+      },
+      "value": 3.0,
+      "unit": "count",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 1.0
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": []
+  },
+  {
+   "name": "below min",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "a"
+    },
+    "parameters": [
+     {
+      "id": "a",
+      "label": {
+       "en": "A",
+       "de": "A (de)"
+      },
+      "value": 0.05,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "a",
+     "comparison": "atLeast",
+     "actual": 0.05,
+     "required": 0.1,
+     "unit": "length"
+    }
+   ]
+  },
+  {
+   "name": "above max",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "a"
+    },
+    "parameters": [
+     {
+      "id": "a",
+      "label": {
+       "en": "A",
+       "de": "A (de)"
+      },
+      "value": 1.5,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "a",
+     "comparison": "atMost",
+     "actual": 1.5,
+     "required": 1.0,
+     "unit": "length"
+    }
+   ]
+  },
+  {
+   "name": "boundaries are in range",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "lo"
+    },
+    "parameters": [
+     {
+      "id": "lo",
+      "label": {
+       "en": "Lo",
+       "de": "Lo (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     },
+     {
+      "id": "hi",
+      "label": {
+       "en": "Hi",
+       "de": "Hi (de)"
+      },
+      "value": 1.0,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": []
+  },
+  {
+   "name": "two out of three",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "a"
+    },
+    "parameters": [
+     {
+      "id": "a",
+      "label": {
+       "en": "A",
+       "de": "A (de)"
+      },
+      "value": 0.05,
+      "unit": "length",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1
+     },
+     {
+      "id": "b",
+      "label": {
+       "en": "B",
+       "de": "B (de)"
+      },
+      "value": 0.5,
+      "unit": "ratio",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1
+     },
+     {
+      "id": "c",
+      "label": {
+       "en": "C",
+       "de": "C (de)"
+      },
+      "value": 2.0,
+      "unit": "angle",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 20.0,
+     "secondsPerCubicMeter": 600.0
+    }
+   },
+   "expected": [
+    {
+     "ruleId": "a",
+     "comparison": "atLeast",
+     "actual": 0.05,
+     "required": 0.1,
+     "unit": "length"
+    },
+    {
+     "ruleId": "c",
+     "comparison": "atMost",
+     "actual": 2.0,
+     "required": 1.0,
+     "unit": "angle"
+    }
+   ]
+  }
+ ],
+ "edgeDistance": [
+  {
+   "extent": [
+    1.0,
+    1.0,
+    0.1
+   ],
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "expected": 0.5
+  },
+  {
+   "extent": [
+    1.0,
+    0.6,
+    0.1
+   ],
+   "position": [
+    0.1,
+    0.0,
+    0.0
+   ],
+   "expected": 0.3
+  },
+  {
+   "extent": [
+    1.0,
+    0.6,
+    0.1
+   ],
+   "position": [
+    -0.4,
+    0.2,
+    0.05
+   ],
+   "expected": 0.09999999999999998
+  },
+  {
+   "extent": [
+    0.5,
+    0.5,
+    0.1
+   ],
+   "position": [
+    0.4,
+    0.0,
+    0.0
+   ],
+   "expected": -0.15000000000000002
+  },
+  {
+   "extent": [
+    0.5,
+    0.5,
+    0.1
+   ],
+   "position": [
+    0.0,
+    -0.3,
+    0.0
+   ],
+   "expected": -0.04999999999999999
+  },
+  {
+   "extent": [
+    2.0,
+    0.2,
+    0.3
+   ],
+   "position": [
+    0.5,
+    0.05,
+    0.0
+   ],
+   "expected": 0.05
+  }
+ ],
+ "toolVolume": [
+  {
+   "recipe": "discCut",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "discCut",
+     "diameter": "d",
+     "kerf": "k"
+    },
+    "parameters": [
+     {
+      "id": "d",
+      "label": {
+       "en": "D",
+       "de": "D (de)"
+      },
+      "value": 0.2,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "k",
+      "label": {
+       "en": "K",
+       "de": "K (de)"
+      },
+      "value": 0.004,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.00012566370614359174,
+   "seconds": 12.037699111843077
+  },
+  {
+   "recipe": "bladeCut",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "bladeCut",
+     "kerf": "k",
+     "length": "l",
+     "depth": "p"
+    },
+    "parameters": [
+     {
+      "id": "k",
+      "label": {
+       "en": "K",
+       "de": "K (de)"
+      },
+      "value": 0.003,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "l",
+      "label": {
+       "en": "L",
+       "de": "L (de)"
+      },
+      "value": 0.5,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "p",
+      "label": {
+       "en": "P",
+       "de": "P (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.00015000000000000001,
+   "seconds": 12.045
+  },
+  {
+   "recipe": "pocketCut",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "pocketCut",
+     "diameter": "d",
+     "depth": "p"
+    },
+    "parameters": [
+     {
+      "id": "d",
+      "label": {
+       "en": "D",
+       "de": "D (de)"
+      },
+      "value": 0.05,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "p",
+      "label": {
+       "en": "P",
+       "de": "P (de)"
+      },
+      "value": 0.02,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 5.000000000000001e-05,
+   "seconds": 12.015
+  },
+  {
+   "recipe": "slotCut",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "slotCut",
+     "width": "w",
+     "length": "l",
+     "depth": "p"
+    },
+    "parameters": [
+     {
+      "id": "w",
+      "label": {
+       "en": "W",
+       "de": "W (de)"
+      },
+      "value": 0.01,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "l",
+      "label": {
+       "en": "L",
+       "de": "L (de)"
+      },
+      "value": 0.3,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "p",
+      "label": {
+       "en": "P",
+       "de": "P (de)"
+      },
+      "value": 0.04,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.00012,
+   "seconds": 12.036
+  },
+  {
+   "recipe": "sphereCut",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereCut",
+     "radius": "r"
+    },
+    "parameters": [
+     {
+      "id": "r",
+      "label": {
+       "en": "R",
+       "de": "R (de)"
+      },
+      "value": 0.05,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.0005235987755982989,
+   "seconds": 12.15707963267949
+  },
+  {
+   "recipe": "boreDrill",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "boreDrill",
+     "radius": "r",
+     "depth": "p"
+    },
+    "parameters": [
+     {
+      "id": "r",
+      "label": {
+       "en": "R",
+       "de": "R (de)"
+      },
+      "value": 0.01,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "p",
+      "label": {
+       "en": "P",
+       "de": "P (de)"
+      },
+      "value": 0.08,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 2.5132741228718347e-05,
+   "seconds": 12.007539822368615
+  },
+  {
+   "recipe": "cylinderAttach",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "cylinderAttach",
+     "radius": "r",
+     "length": "l"
+    },
+    "parameters": [
+     {
+      "id": "r",
+      "label": {
+       "en": "R",
+       "de": "R (de)"
+      },
+      "value": 0.02,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "l",
+      "label": {
+       "en": "L",
+       "de": "L (de)"
+      },
+      "value": 0.15,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.00018849555921538757,
+   "seconds": 12.056548667764616
+  },
+  {
+   "recipe": "boxAttach",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "boxAttach",
+     "width": "w",
+     "depth": "d",
+     "height": "h"
+    },
+    "parameters": [
+     {
+      "id": "w",
+      "label": {
+       "en": "W",
+       "de": "W (de)"
+      },
+      "value": 0.1,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "d",
+      "label": {
+       "en": "D",
+       "de": "D (de)"
+      },
+      "value": 0.2,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     },
+     {
+      "id": "h",
+      "label": {
+       "en": "H",
+       "de": "H (de)"
+      },
+      "value": 0.3,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.006000000000000001,
+   "seconds": 13.8
+  },
+  {
+   "recipe": "sphereAttach",
+   "capability": {
+    "id": "cap",
+    "label": {
+     "en": "Cap",
+     "de": "Fähigkeit"
+    },
+    "description": {
+     "en": "d",
+     "de": "d"
+    },
+    "iconId": "scissors",
+    "recipe": {
+     "recipe": "sphereAttach",
+     "radius": "r"
+    },
+    "parameters": [
+     {
+      "id": "r",
+      "label": {
+       "en": "R",
+       "de": "R (de)"
+      },
+      "value": 0.03,
+      "unit": "length",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.001
+     }
+    ],
+    "rules": [],
+    "duration": {
+     "setupSeconds": 12.0,
+     "secondsPerCubicMeter": 300.0
+    }
+   },
+   "volume": 0.00011309733552923252,
+   "seconds": 12.03392920065877
+  }
+ ]
+}

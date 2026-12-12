@@ -1,6 +1,9 @@
 /** 🌍️ The model world of the seal contracts: the real `loadBuildGraphAttemptV1` and the real owner facts memo over a model tree whose files change on a logical clock; with `snapshot` the loader reads a held cut taken at the start (`retake` replaces the cut) while the live tree keeps changing. */
+import{discoverOwnerOrderedV1}from"../../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🟨️.mjs";
+import{inertLoadPortsV1}from"../🧩️load-stubs/🟦️.ts";
 import{idleChangeTextV1,idleChangeV1}from"../../../🕸️graph/📥️load/💤️idle-change/🟦️.ts";
 import{createStringSharingV1}from"../../../🕸️graph/📥️load/🪢️string-sharing/🟦️.ts";
+import{askOwnerHalvesV1,ownerQuestionSuffixV1}from"../../../🕸️graph/📥️load/🧩️owner-halves/🟦️.ts";
 import{decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityObservationsV1}from"../../../👁️observation/🔢️row-table/🟨️.mjs";
 import sliceReportSchema from "../../../🧠️memory/📋️slice-report/🧬️schema/🔣️.json" with {type:"json"};
 import{createPathRowMatcherV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
@@ -46,7 +49,7 @@ export const world=(seed:number,registryChurn=false,idleModel=false,churnOnly?:r
  const lines:string[]=[],stack:Map<string,Row>[]=[],inferred:Record<string,number>={},observed:Record<string,number>={},counts={discovered:0};
  for(const name of names){inferred[name]=0;observed[name]=0;}
  const record=(path:string):Row=>{const row:Row={kind:"file",path,fact:{version:seen(path)??0}};for(const each of stack)each.set(path,row);return row;};
- const observation={
+ const observation={sourceAnalysisCountersV1:()=>({}),shareObservationRowsV1:(rows:unknown[])=>rows,
   observedFs:{readFileSync:(path:string|URL)=>{record(typeof path==="string"?path:path.pathname);return"";}},
   captureObservedSourceInputsV1:async(body:()=>Promise<unknown>,_failure?:unknown,authority=true)=>{const mine=new Map<string,Row>(),parent=stack.at(-1);stack.push(mine);try{const value=await body();return{value,observations:[...mine.values()],authorityObservations:authority?[]:[]};}finally{stack.pop();if(parent)for(const[path,row]of mine)parent.set(path,row);}},
   settleObservedComputationV1:async(body:()=>Promise<unknown>)=>body(),
@@ -54,14 +57,14 @@ export const world=(seed:number,registryChurn=false,idleModel=false,churnOnly?:r
   retainObservedRowsV1:(rows:readonly Row[])=>{for(const row of rows)for(const each of stack)each.set(row.path,row);},
  };
  const roots={workspace:[] as string[],project:[] as string[]};let lateRows=0;const registry={version:1,owners:names.map(name=>({name}))},admitted=()=>({owners:names,files:[],targets:{},catalogProviders:[],inputs:{}});
- const producer={
+ const producer={discoverOwnerOrderedV1,
   readBuildOwnerRegistrySourceV1:(root:string)=>(roots.project.push(root),JSON.stringify(registryChurn&&counts.discovered>0?{...registry,owners:[...registry.owners,{name:"late-"+(++lateRows)}]}:registry)),libraryBootstrap:Promise.resolve(),prepareSourceAnalysesV1:()=>{},
-  discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string},_targets:unknown,_registry:unknown,context:{workspaceRoot:string})=>{roots.project.push(context.workspaceRoot);advance(OBSERVE);observed[owner.name]!++;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
+  mergeOwnerAdmissionFactsV1:(base:unknown)=>base,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string},_targets:unknown,_registry:unknown,context:{workspaceRoot:string})=>{roots.project.push(context.workspaceRoot);advance(OBSERVE);observed[owner.name]!++;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
  };
  const hold=async(rows:readonly Row[],_invocation?:unknown,onStale?:(row:Row)=>void)=>{advance(HOLD);const stale=rows.filter(row=>(seen(row.path)??0)!==row.fact.version);for(const row of stale)onStale?.(row);return stale.length===0;};
- const bindings={distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,sourceAuthoritySchema:authoritySchema,sliceReportSchema,
+ const bindings={...inertLoadPortsV1(),distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,sourceAuthoritySchema:authoritySchema,sliceReportSchema,
   importMetaV1:{url:"file:///owned/graph.ts"},graphSelfUrlsV1:()=>[],physicalSourceOriginV1:(url:string)=>new URL(url),observationV1:observation,
-  importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:{},
+  importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:specifier==="../📥️inference/🗄️workspace-store/🟨️.mjs"?{useWorkspaceAnalysisStoreV1:()=>undefined}:{},
   requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
   process:{env:{},stderr:{write:(text:string)=>{lines.push(text);return true;}}},performance,JSON,Buffer,URL,join:posix.join,dirname:posix.dirname,
   buildGraphPathV1:(root:string)=>{roots.workspace.push(root);return "/owned/cache/canonical.json";},graphDeclarationV1:()=>({properties:{authority:{const:"authority.json"}}}),
@@ -73,7 +76,7 @@ export const world=(seed:number,registryChurn=false,idleModel=false,churnOnly?:r
   closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,inspect:(owner:{name:string},targets:string[],inputs:string[])=>Promise<unknown>)=>{for(const name of names)await inspect({name},[],[]);return admitted();},
   buildGraphMembershipV1:async(root:string)=>{roots.project.push(root);advance(INVENTORY);return registryChurn&&counts.discovered>0?"membership-moved":"membership";},buildGraphMembersV1:(list:string[])=>list,workspaceBuildFilesV1:async(root:string)=>{roots.project.push(root);return [];},inventoryDirectoriesV1:new WeakMap(),
   readFile:async(path:string)=>{const text=store.get(path);if(text===undefined)throw Object.assign(Error("absent"),{code:"ENOENT"});return text;},
-  openOwnerVouchV1:async()=>undefined,vouchedOwnerV1:(_vouch:unknown,_owner:string,probe:(rows:readonly unknown[],clean:undefined)=>Promise<boolean>)=>({hold:(rows:readonly unknown[])=>probe(rows,undefined),outcome:()=>undefined}),createStringSharingV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},references:(paths:readonly string[])=>idleModel?[...records.values()].filter(rows=>rows.some(row=>paths.includes(row.path))).length:1,boundary:()=>{}}),discoverBuildGraphV1:async()=>{
+  openOwnerVouchV1:async()=>undefined,vouchedOwnerV1:(_vouch:unknown,_owner:string,probe:(rows:readonly unknown[],clean:undefined)=>Promise<boolean>)=>({hold:(rows:readonly unknown[])=>probe(rows,undefined),outcome:()=>undefined}),createStringSharingV1,askOwnerHalvesV1,ownerQuestionSuffixV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},references:(paths:readonly string[])=>idleModel?[...records.values()].filter(rows=>rows.some(row=>paths.includes(row.path))).length:1,boundary:()=>{}}),discoverBuildGraphV1:async()=>{
    counts.discovered++;if(idleModel)observation.observedFs.readFileSync("workspace/root.json");
    for(const name of names){
     advance(LOOK);const held=records.get(name);

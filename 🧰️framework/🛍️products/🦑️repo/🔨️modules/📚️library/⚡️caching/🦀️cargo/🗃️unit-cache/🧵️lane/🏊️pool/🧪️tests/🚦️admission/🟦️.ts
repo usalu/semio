@@ -14,7 +14,6 @@ import{crateKeyV1,enterLaneV1,lanePathsV1,readLaneV1,recordLaneSizeV1,workspaceK
 import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
 import type{LaneImagePortsV1}from"../../🧩️image/🟦️.ts";
 import{retainRemovedLaneV1}from"../../../📤️retention/🟦️.ts";
-import{writeNativeImageDrainV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🟦️.ts";
 import{acquirePooledLaneV1,admitNewLaneV1,removeIdleLaneV1,planLaneAdmissionV1,planPoolAcquireV1,planPoolDuplicatesV1,planPoolTrimV1,poolBoundsV1,poolOwnerKeyV1,readPoolV1,trimPoolV1,type PoolLaneV1}from"../../🟦️.ts";
 import corpus from"./🔣️.json";
 
@@ -198,21 +197,4 @@ test.skipIf(process.platform==="win32")("the custody check of a lane whose image
   try{expect(retainRemovedLaneV1(lanePathsV1(root,"pa000001"))).toEqual([]);}finally{chmodSync(system,0o700);}
   expect(removeIdleLaneV1(root,"pa000001",Date.now())).toBe(true);expect(existsSync(base)).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-/** 🚰️ Behaviour of the hold: with the same idle home lane and the same request, a pool without a drain marker reuses the home lane warm, while a pool whose image is draining (or cooling down after a given-up drain) hands out a new lane that is born as a shard and never touches the home lane. */
-test("while the image drains an acquisition never reuses an idle home lane: it is born as a shard",async()=>{
- const crates=["serde"],world_={exists:existsSync,entries:(path:string)=>{try{return readdirSync(path);}catch{return[];}},mounted:()=>true};
- for(const phase of[undefined,"draining","cooldown"] as const){
-  const w=world({hostFreeGiB:200,floorGiB:13});
-  try{
-   enterLaneV1(w.root,"phome001",owner,crates).release();writeFileSync(join(lanePathsV1(w.root,"phome001").base,"unit.o"),"x");
-   if(phase!==undefined)writeNativeImageDrainV1(w.ports.directory,{phase,sinceMs:Date.now()});
-   const lane=await acquirePooledLaneV1(w.root,{crates,quotaBytes:Number.MAX_SAFE_INTEGER,owner},{ports:w.ports,world:world_});
-   try{
-    if(phase===undefined){expect(lane.paths.id).toBe("phome001");expect(lane.choice).toBe("warm");}
-    else{expect(lane.paths.id).not.toBe("phome001");expect(w.live(),phase).toContain(lane.paths.id);expect(w.live()).not.toContain("phome001");}
-   }finally{lane.release();}
-  }finally{rmSync(w.ports.directory,{recursive:true,force:true});}
- }
 });

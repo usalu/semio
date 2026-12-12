@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "state",
+      "exitCode",
+      "alive",
+      "lock",
+      "timeout",
+      "launched",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "state": {
+        "enum": [
+          "running",
+          "failed",
+          "finished"
+        ]
+      },
+      "exitCode": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "alive": {
+        "type": "boolean"
+      },
+      "lock": {
+        "type": "boolean"
+      },
+      "timeout": {
+        "type": "boolean"
+      },
+      "launched": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "wait",
+          "resume",
+          "refuse"
+        ]
+      }
+    }
+  }
+}

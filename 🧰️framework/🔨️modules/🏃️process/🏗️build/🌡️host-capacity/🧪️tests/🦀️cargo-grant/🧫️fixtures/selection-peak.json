@@ -1,0 +1,9 @@
+{"cases":[
+ {"name":"a measured selection caps the heavy closure hint","hint":8123,"measured":900,"expected":900},
+ {"name":"a measured selection above the hint keeps the hint","hint":700,"measured":900,"expected":700},
+ {"name":"an unmeasured selection keeps the closure hint","hint":8123,"expected":8123},
+ {"name":"a measured selection without a hint has none","measured":900},
+ {"name":"neither exists"}
+],
+ "quote":{"comment":"A seeded estimates.json holding `samples` runs of the exact class `cargo:check:<package>` at `peakMegabytes` and a peak-hint record of `closureHintMegabytes` for the package: the quoted ask of `cargo check -p <package>` is the measured peak plus the estimate margin, never the closure hint; without the history it stays the closure hint.","package":"quoted-demo","verb":"check","closureHintMegabytes":8123,"peakMegabytes":1000,"samples":8,"totalMegabytes":16384}
+}

@@ -62,17 +62,13 @@ export const loadedGraphImplementationRowsV1=loadedImplementationV1.rows;
 const publicationUrlV1=new URL("../../🧬️schema/📣️publication.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL));
 const loadedPublicationV1=captureBoundedSourceRevisionV1(fileURLToPath(publicationUrlV1),REVISION_POLICY_V1.maximumTextBytes).sha256;
 
-/** 🔢️ The version of what a remembered admission means in code: raised by hand when the admission, roster or file-owner modules change what an owner admission is, never by an edit that leaves its meaning (a CLI selection, a refactor, an instrument). It is a stamp of the format hash, beside the schemas.
+/** 🧾️ The modules that define what a remembered owner admission means: the closure of the admission, the roster and the schemas of the admission. The discovery of an owner is named by the declared stamps of the inferrers (`graphAdmissionStampsV1`), not by its bytes: an edit of any other graph module leaves a remembered admission valid, because every remembered row revalidates its own observations.
  * @see ../📥️load/🧠️admission-memo/🟦️.ts */
-export const GRAPH_ADMISSION_FORMAT_VERSION_V1=1;
-
-/** 🧾️ The content that defines what a remembered owner admission means: the schemas of the admission and the explicit format version `GRAPH_ADMISSION_FORMAT_VERSION_V1` (a stamp of the format hash). The discovery of an owner is named by the declared stamps of the inferrers (`graphAdmissionStampsV1`), not by its bytes: an edit of any other graph module leaves a remembered admission valid, because every remembered row revalidates its own observations.
- * @see ../📥️load/🧠️admission-memo/🟦️.ts */
-export const graphAdmissionFormatUrlsV1=():URL[]=>{const origin=physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL);return ["../../🧬️schema/🚪️admission.json","../../🧬️schema/📋️owners.json","../../🧬️schema/🚪️selection.json"].map(path=>new URL(path,origin));};
+export const graphAdmissionFormatUrlsV1=():URL[]=>{const origin=physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL);return ["../🚪️admission/🟦️.ts","../🧭️roster/🟨️.mjs","../🧭️file-owner/🟨️.mjs","../../🧬️schema/🚪️admission.json","../../🧬️schema/📋️owners.json","../../🧬️schema/🚪️selection.json"].map(path=>new URL(path,origin));};
 
 /** 🏷️ The declared stamp of every graph inferrer by id, sorted: the protocol versions of the code that derives an owner's facts (discovery, source analyses, script inputs, target policy, ...). A changed result of discovery moves the stamp of its inferrer, so an edit that keeps every stamp (a refactor, an instrument, a comment) keeps every remembered owner fact.
  * @see ../📥️inference/🔖️stamps/🟨️.mjs */
-export const graphAdmissionStampsV1=():string[]=>[...Object.entries(inferenceProtocolSchemaV1.definitions.Protocol.const.inferrers as Record<string,{stamp:string}>).map(([id,row])=>id+"="+row.stamp),"admission-format-version="+GRAPH_ADMISSION_FORMAT_VERSION_V1].sort();
+export const graphAdmissionStampsV1=():string[]=>Object.entries(inferenceProtocolSchemaV1.definitions.Protocol.const.inferrers as Record<string,{stamp:string}>).map(([id,row])=>id+"="+row.stamp).sort();
 
 /** 🔖️ The hash of `graphAdmissionFormatUrlsV1` and `graphAdmissionStampsV1`: a remembered admission and the remembered facts of its owners are keyed by it instead of by the whole graph implementation. */
 export const graphAdmissionFormatHashV1=(capture:(path:string)=>string=path=>captureBoundedSourceRevisionV1(path,REVISION_POLICY_V1.maximumSourceBytes).sha256,stamps:readonly string[]=graphAdmissionStampsV1()):string=>{const hash=createHash("sha256");for(const url of graphAdmissionFormatUrlsV1())hash.update(capture(fileURLToPath(url)));hash.update(JSON.stringify(stamps));return hash.digest("hex");};

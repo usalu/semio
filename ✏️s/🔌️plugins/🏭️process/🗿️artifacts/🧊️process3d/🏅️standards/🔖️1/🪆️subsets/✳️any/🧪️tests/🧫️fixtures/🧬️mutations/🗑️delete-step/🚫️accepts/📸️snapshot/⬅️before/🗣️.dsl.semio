@@ -1,0 +1,5 @@
+semio process.process3d.dsl v1
+stock-id=stock stock-label=Stock workshop=machines=[ { id=saw icon-id=scissors label=en=Saw de=Säge description=en="Straight cuts through the stock." de="Gerade Schnitte durch das Werkstück." capabilities=[ ] } ] stock-pose=position=@0,0,0 axis=^0,0,1 angle=0rad stock-payload=id=stock label=Stock pose=position=@0,0,0 axis=^0,0,1 angle=0rad
+box width=1m depth=1m height=1m stock-solid=child_id=stock-brep-dc359cd3c4472a4c target=artifact-id=stock-brep-dc359cd3c4472a4c artifact-kind=s.stdio.semio standard=v1 subset=brep steps=child_id=steps-flow-c504f502fa1b8c43 target=artifact-id=steps-flow-c504f502fa1b8c43 artifact-kind=s.stdio.semio standard=v1 subset=flow step-payloads=[ { id=step-1 label="Rip Cut" input=stock enabled=true origin=machine-id=saw capability-id=cut
+cut pose=position=@0,0,0 axis=^0,0,1 angle=0rad
+box width=0.5m depth=0.006m height=0.1m } ] tool-solids=[ { child_id=tool-step-1-brep-6195cae6ebec0800 target=artifact-id=tool-step-1-brep-6195cae6ebec0800 artifact-kind=s.stdio.semio standard=v1 subset=brep } ]

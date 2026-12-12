@@ -3,7 +3,7 @@
 //! ⌨️ Typed command admission and start: roots capture, wire admission, import media and configuration commands.
 use semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS;
 use semio_plugin_decl_emission::{ActionMeta, Emit};
-use semio_plugin_command::command_admission::{AdmittedToolCommand, PendingLatestWinsCommand};
+use semio_plugin_command::command_admission::{AdmittedToolCommand, PendingBoundedEmission, PendingLatestWinsCommand};
 use semio_framework::{AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, Media};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
@@ -67,19 +67,13 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let body=source.original_body()?;let decoder=source.original_decoder()?;let binding=source.original_binding()?;
         let mut pending=None;
         if source.handoff(cx,&mut pending,&mut *self.tool_machines,tool_tag,|source|PendingLatestWinsCommand{
-            command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,cancel_requested:false,construction:Default::default(),
+            command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,cancel_requested:false,bounded:ManuallyDrop::new(None),construction:Default::default(),
         })?{let pending=pending.unwrap();let resumable=pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::Resumable));self.tools.latest_wins_commands.insert_admitted(id,pending);self.tools.operation_progress_retired|=resumable;self.tools.latest_wins_order.push(id).expect("original typed FIFO reservation");source.receipt=Some(receipt);}else{cx.note_silent_gate("typed-dispatch#handoff-pending",None);}
         Ok(None)
     }
 
-    /// 📸️ The roots one typed command runs against, captured once and identically for the shell lane
-    /// that mounts the operation ([`Self::start_typed_command_operation`]) and for the agent lane's prepare
-    /// phase that only previews it ([`Self::preview_addressed_action`]) — so the two lanes can never run
-    /// the same verb against different state.
-    pub async fn capture_typed_command_roots(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<TypedCommandRoots<A>, Fault> {
-        self.as_render().refresh_cache().await?;
-        let (snapshot, config, history) = self.history.command_cache_inputs();
-        let canonical_base_revision = self.stores.store.content_revision();
+    /// 🪟️ Captures the window config partition a typed command targets (the dispatching window's own when it declares no target), refusing a declared target whose lane, roster entry, kind or owner is missing: the one capture the worker mount and the bounded one-shot share.
+    pub async fn capture_window_config_authority(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<Option<semio_plugin_window_config::WindowConfigAuthority>, Fault> {
         let view = meta.view_state.as_deref();
         let verb = A::command_id(command).await;
         let target = A::retained_typed_window_config_target(verb, command, view)?;
@@ -95,8 +89,20 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             }
             None => None,
         };
-        let window_config_authority = self.stores.window_config_store.capture(targeted_config_view.as_deref().or(view)).await?;
-        if target.is_some() && window_config_authority.is_none() { return Err(plugin_sdk_fault("declared window config target has no registered owner")); }
+        let authority = self.stores.window_config_store.capture(targeted_config_view.as_deref().or(view)).await?;
+        if target.is_some() && authority.is_none() { return Err(plugin_sdk_fault("declared window config target has no registered owner")); }
+        Ok(authority)
+    }
+
+    /// 📸️ The roots one typed command runs against, captured once and identically for the shell lane
+    /// that mounts the operation ([`Self::start_typed_command_operation`]) and for the agent lane's prepare
+    /// phase that only previews it ([`Self::preview_addressed_action`]) — so the two lanes can never run
+    /// the same verb against different state.
+    pub async fn capture_typed_command_roots(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<TypedCommandRoots<A>, Fault> {
+        self.as_render().refresh_cache().await?;
+        let (snapshot, config, history) = self.history.command_cache_inputs();
+        let canonical_base_revision = self.stores.store.content_revision();
+        let window_config_authority = self.capture_window_config_authority(command, meta).await?;
         let targeted_window_transient_view = match A::retained_window_transient_target(command, meta.view_state.as_deref())? {
             Some((window_id, expected_kind)) => {
                 let view = meta.view_state.as_deref().ok_or_else(|| plugin_sdk_fault("targeted window transient capture requires an exact ViewModel roster"))?;
@@ -150,6 +156,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         assert!(self.tools.tool_operations.can_insert(operation_id.0), "typed worker handoff retains its exact empty operation slot");
         assert_eq!(self.tools.typed_operation_reservations[operation_id.0 as usize % ARTIFACT_LIVE_OUTPUT_SLOTS], Some(operation_id.0), "worker handoff owns its exact pending reservation");
         if !pending.admission.as_ref().is_some_and(|admission|matches!(&admission.proof,QualifiedToolProof::AppOwned(_))){return Err(plugin_sdk_fault("typed worker handoff requires its exact registered application producer"));}
+        if pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::BoundedOneShot)){return self.run_bounded_one_shot(pending,cx).await}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,2,cx).map_err(|failure|plugin_sdk_fault(failure.diagnostic()))?{return Ok(false)}
         if pending.children.is_none(){
@@ -410,5 +417,44 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
         let command=self.pending.pending_configuration_command.take().expect("configuration commit retains its original typed command");cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);
         let dispatched=self.stores.config_store.dispatch(command,identity).await;let permit=self.pending.pending_configuration_permit.take().unwrap();self.tools.finish_reserved_emit_producer(&mut self.pending,permit);if let Err(source)=dispatched{*self.pending.pending_configuration_failure=Some(semio_plugin_job::reserved_jobs::OriginalConfigurationFailure::Store(source));let _=self.pending.receive_configuration_failure(cx)?;return Ok(None)}self.pending.pending_configuration_identity=None;self.pending.pending_configuration_source=None;self.pending.pending_configuration_rejected=false;self.history.invalidate_cache();Ok(Some(ToolOperations::<A>::empty_result("configCommand", meta, Vec::new(), Vec::new(), UiDirtyScope::Full).await))
+    }
+
+    /// 🎯️ Runs the one reducer pass of a `BoundedOneShot` command inline over the captured roots: no worker job, session or snapshot read exists, the cancellation lease and the revision-bound operation stay, and the finished emission waits in the pending command while its source owners retire, then mounts as a direct emission ([`PendingBoundedEmission`]). `Ok(false)` leaves every owner untouched for the next funded turn.
+    async fn run_bounded_one_shot(&mut self,pending:&mut PendingLatestWinsCommand<A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,Fault>{
+        if pending.bounded.is_some(){return Ok(false)}
+        let operation_id=pending.operation.operation;
+        let funded=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<PendingBoundedEmission<A>>(),..Default::default()};
+        if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()<1||!funded.fits(cx.retained_grant()){return Ok(false)}
+        cx.consume_retained(funded).map_err(FaultFrom::into_fault)?;cx.consume_fuel(1);
+        let meta=pending.meta.as_ref().ok_or_else(||plugin_sdk_fault("bounded one-shot command requires its original retained metadata"))?;
+        let admission=pending.admission.as_ref().ok_or_else(||plugin_sdk_fault("bounded one-shot command lost its exact admitted wire"))?;
+        let command=pending.command.as_deref().ok_or_else(||plugin_sdk_fault("bounded one-shot command lost its original command"))?;
+        let lease=pending.lease.as_ref().ok_or_else(||plugin_sdk_fault("bounded one-shot command lost its cancellation lease"))?;
+        let contract=admission.proof.contract();
+        if admission.decoded_items>contract.max_decoded_items{return Err(plugin_sdk_fault("bounded one-shot command exceeds its declared decoded item cap"))}
+        self.as_render().refresh_cache().await?;
+        let (snapshot,config,history)=self.history.command_cache_inputs();
+        let interaction=self.stores.interaction_store.snapshot_root();
+        let canonical_revision=self.stores.store.content_revision();
+        let base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(canonical_revision[..8].try_into().expect("revision lane width")));
+        let generation=semio_framework_job::Generation(self.stores.store.generation());
+        if lease.key.base_revision!=base_revision||lease.key.generation!=generation{return Err(plugin_sdk_fault("bounded one-shot frontier moved past its revision-bound cancellation lease"))}
+        let verb=admission.verb.clone();
+        let mut identity_observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|!lease.token.is_cancelled_now()&&!lease.publication_claim.is_cancelled();
+        let identity=semio_framework_value::NativeEncodeControl::new(contract.max_output_bytes.saturating_add(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES),&mut identity_observer).pause().map_err(|(error,_)|plugin_sdk_fault(error.to_string()))?;
+        drop(identity_observer);
+        let window_config_authority=self.capture_window_config_authority(command,meta).await?;
+        let seed=artifact_handle_of(&format!("{}/{}/{verb}/{}",meta.instance_id,self.tools.tool_controller_id(),base_revision.0)).await;
+        let operation=semio_framework_job::Operation::new(operation_id,base_revision,generation,(seed.0 as u64)^((seed.0>>64) as u64));
+        let context=semio_plugin_decl_views::AppOperationContext{app_instance_id:meta.instance_id,parent_document_id:self.stores.store.envelope().id.clone(),operation_id:operation_id.0,generation:generation.0,canonical_base_revision:canonical_revision,retained:self.mounted_policy.maintenance,authoring_seed:self.stores.authoring_seed(&meta.actor)};
+        let reduced=A::bounded_one_shot_reduce(&semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs{command,snapshot:&snapshot,config:&config,history:&history,interaction:&interaction,hover:&self.interaction.interaction_hover,view:meta.view_state.as_deref(),window_config:window_config_authority.as_ref().map(|authority|&authority.snapshot),operation:&context});
+        let reduced=match reduced{Ok(emit) if !emit.child_emits.is_empty()||!emit.owned_child_emits.is_empty()||!emit.child_preparations.is_empty()=>Err(plugin_sdk_fault("bounded one-shot command emitted retained children, which only the stepped worker route lands")),other=>other};
+        let refusal=reduced.as_ref().err().map(semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault::from_fault);
+        let emit=reduced.map_err(semio_plugin_decl_app::ArtifactCompletionFault::new);
+        let ordinary_serial=matches!(&admission.proof,QualifiedToolProof::AppOwned(registration) if (registration.latest_wins_target)(command).is_none());
+        let generations=[generation.0,self.stores.config_store.generation(),self.stores.draft_store.generation(),self.stores.presence_store.generation().await,self.stores.transient_store.generation().await];
+        let bounded=PendingBoundedEmission{emit,verb,operation,canonical_revision,contract,lanes:admission.proof.publication_lanes(),generations,ordinary_serial,window_config_authority,identity:Some(identity),refusal};
+        *pending.bounded=Some(Box::new(bounded));pending.closing=true;
+        Ok(false)
     }
 }

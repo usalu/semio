@@ -42,167 +42,24 @@
         "controllerId": "s.norm-energy.din18599@1/*#editor",
         "modes": [
           {
-            "id": "zones",
+            "id": "edit",
             "label": {
               "native": {
-                "en": "Zones",
-                "de": "Zonen"
+                "en": "Edit",
+                "de": "Bearbeiten"
               },
               "reuse": {
-                "en": "Zones",
-                "de": "Zonen"
+                "en": "Edit",
+                "de": "Bearbeiten"
               }
             },
-            "iconId": "layers",
+            "iconId": "pencil",
             "tools": [],
-            "layoutId": "din18599-zones-desktop",
-            "commands": []
-          },
-          {
-            "id": "balance",
-            "label": {
-              "native": {
-                "en": "Balance",
-                "de": "Bilanz"
-              },
-              "reuse": {
-                "en": "Balance",
-                "de": "Bilanz"
-              }
-            },
-            "iconId": "circle",
-            "tools": [],
-            "layoutId": "din18599-balance-desktop",
-            "commands": []
-          },
-          {
-            "id": "systems",
-            "label": {
-              "native": {
-                "en": "Systems",
-                "de": "Anlagentechnik"
-              },
-              "reuse": {
-                "en": "Systems",
-                "de": "Anlagentechnik"
-              }
-            },
-            "iconId": "circle",
-            "tools": [],
-            "layoutId": "din18599-systems-desktop",
             "commands": []
           }
         ],
-        "defaultModeId": "zones",
+        "defaultModeId": "edit",
         "windowKinds": [
-          {
-            "id": "norm-din18599-zone-tree",
-            "label": {
-              "native": {
-                "en": "Zone tree with usage profiles",
-                "de": "Zonenbaum mit Nutzungsprofilen"
-              },
-              "reuse": {
-                "en": "Zone tree with usage profiles",
-                "de": "Zonenbaum mit Nutzungsprofilen"
-              }
-            },
-            "bodyKey": "norm.din18599.play.zone-tree",
-            "surfaceKind": "canvas-2d",
-            "iconId": "list-tree",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-monthly-balance",
-            "label": {
-              "native": {
-                "en": "Monthly balance Q_h / Q_c",
-                "de": "Monatsbilanz Q_h / Q_c"
-              },
-              "reuse": {
-                "en": "Monthly balance Q_h / Q_c",
-                "de": "Monatsbilanz Q_h / Q_c"
-              }
-            },
-            "bodyKey": "norm.din18599.play.monthly-balance",
-            "surfaceKind": "canvas-2d",
-            "iconId": "circle",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-system-chain",
-            "label": {
-              "native": {
-                "en": "System chain",
-                "de": "Anlagenkette"
-              },
-              "reuse": {
-                "en": "System chain",
-                "de": "Anlagenkette"
-              }
-            },
-            "bodyKey": "norm.din18599.play.system-chain",
-            "surfaceKind": "canvas-2d",
-            "iconId": "circle",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-energy-flow",
-            "label": {
-              "native": {
-                "en": "Energy flow to primary energy",
-                "de": "Energiefluss zur Primärenergie"
-              },
-              "reuse": {
-                "en": "Energy flow to primary energy",
-                "de": "Energiefluss zur Primärenergie"
-              }
-            },
-            "bodyKey": "norm.din18599.play.energy-flow",
-            "surfaceKind": "canvas-2d",
-            "iconId": "sliders-horizontal",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
           {
             "id": "norm-din18599-outliner",
             "label": {
@@ -225,9 +82,7 @@
             },
             "actions": [],
             "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
+            "interactions": [],
             "capabilities": []
           },
           {
@@ -253,33 +108,6 @@
             "actions": [],
             "utilities": [],
             "interactions": [],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-checks",
-            "label": {
-              "native": {
-                "en": "Checks",
-                "de": "Nachweise"
-              },
-              "reuse": {
-                "en": "Checks",
-                "de": "Nachweise"
-              }
-            },
-            "bodyKey": "norm.din18599.play.checks",
-            "surfaceKind": "canvas-2d",
-            "iconId": "check-circle",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
             "capabilities": []
           },
           {
@@ -632,7 +460,7 @@
                   }
                 },
                 "kind": "view",
-                "iconId": "activity",
+                "iconId": "circle",
                 "args": [
                   {
                     "id": "scale",
@@ -3645,7 +3473,7 @@
                   }
                 },
                 "kind": "view",
-                "iconId": "table",
+                "iconId": "circle",
                 "args": [],
                 "inPalette": true,
                 "semantics": {
@@ -3682,6 +3510,31 @@
             "interactions": [
               "norm.din18599"
             ],
+            "capabilities": []
+          },
+          {
+            "id": "norm-din18599-checks",
+            "label": {
+              "native": {
+                "en": "Checks",
+                "de": "Nachweise"
+              },
+              "reuse": {
+                "en": "Checks",
+                "de": "Nachweise"
+              }
+            },
+            "bodyKey": "norm.din18599.play.checks",
+            "surfaceKind": "canvas-2d",
+            "iconId": "circle",
+            "options": {
+              "engagement": {
+                "kind": "none"
+              }
+            },
+            "actions": [],
+            "utilities": [],
+            "interactions": [],
             "capabilities": []
           }
         ],
@@ -8650,47 +8503,22 @@
         ],
         "namedLayouts": [
           {
-            "id": "din18599-zones-desktop",
-            "label": "Zones · desktop",
+            "id": "norm-visual-desktop",
+            "label": "Desktop",
             "layout": {
               "root": {
                 "kind": "split",
                 "axis": "horizontal",
                 "children": [
                   {
-                    "kind": "stack",
-                    "size": 0.36,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-zone-tree"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.36,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-viewport"
-                      }
-                    ]
-                  },
-                  {
                     "kind": "split",
                     "axis": "vertical",
-                    "size": 0.28,
+                    "size": 0.22,
                     "children": [
                       {
                         "kind": "stack",
                         "size": 0.5,
-                        "activeWindowId": "norm-din18599-properties",
                         "children": [
-                          {
-                            "kind": "window",
-                            "windowKindId": "norm-din18599-properties"
-                          },
                           {
                             "kind": "window",
                             "windowKindId": "norm-din18599-outliner"
@@ -8703,7 +8531,44 @@
                         "children": [
                           {
                             "kind": "window",
+                            "windowKindId": "norm-din18599-properties"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "stack",
+                    "size": 0.52,
+                    "children": [
+                      {
+                        "kind": "window",
+                        "windowKindId": "norm-din18599-viewport"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "split",
+                    "axis": "vertical",
+                    "size": 0.26,
+                    "children": [
+                      {
+                        "kind": "stack",
+                        "size": 0.5,
+                        "children": [
+                          {
+                            "kind": "window",
                             "windowKindId": "norm-din18599-checks"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "stack",
+                        "size": 0.5,
+                        "children": [
+                          {
+                            "kind": "window",
+                            "windowKindId": "norm-din18599-diagrams"
                           }
                         ]
                       }
@@ -8715,70 +8580,16 @@
             "origin": "builtin"
           },
           {
-            "id": "din18599-zones-tablet",
-            "label": "Zones · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-zone-tree"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-viewport",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-viewport"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-properties"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-outliner"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-zones-mobile",
-            "label": "Zones · mobile",
+            "id": "norm-visual-mobile",
+            "label": "Mobile",
             "layout": {
               "root": {
                 "kind": "stack",
-                "activeWindowId": "norm-din18599-zone-tree",
+                "activeWindowId": "norm-din18599-viewport",
                 "children": [
                   {
                     "kind": "window",
-                    "windowKindId": "norm-din18599-zone-tree"
-                  },
-                  {
-                    "kind": "window",
                     "windowKindId": "norm-din18599-viewport"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-properties"
                   },
                   {
                     "kind": "window",
@@ -8786,138 +8597,15 @@
                   },
                   {
                     "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-desktop",
-            "label": "Balance · desktop",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.42,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-monthly-balance"
-                      }
-                    ]
+                    "windowKindId": "norm-din18599-properties"
                   },
-                  {
-                    "kind": "stack",
-                    "size": 0.3,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-diagrams"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "split",
-                    "axis": "vertical",
-                    "size": 0.28,
-                    "children": [
-                      {
-                        "kind": "stack",
-                        "size": 0.5,
-                        "children": [
-                          {
-                            "kind": "window",
-                            "windowKindId": "norm-din18599-properties"
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "stack",
-                        "size": 0.5,
-                        "children": [
-                          {
-                            "kind": "window",
-                            "windowKindId": "norm-din18599-checks"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-tablet",
-            "label": "Balance · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-monthly-balance"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-diagrams",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-diagrams"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-properties"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-mobile",
-            "label": "Balance · mobile",
-            "layout": {
-              "root": {
-                "kind": "stack",
-                "activeWindowId": "norm-din18599-monthly-balance",
-                "children": [
                   {
                     "kind": "window",
-                    "windowKindId": "norm-din18599-monthly-balance"
+                    "windowKindId": "norm-din18599-checks"
                   },
                   {
                     "kind": "window",
                     "windowKindId": "norm-din18599-diagrams"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-properties"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
                   }
                 ]
               }
@@ -8925,8 +8613,8 @@
             "origin": "builtin"
           },
           {
-            "id": "din18599-systems-desktop",
-            "label": "Systems · desktop",
+            "id": "norm-visual-tablet",
+            "label": "Tablet",
             "layout": {
               "root": {
                 "kind": "split",
@@ -8934,82 +8622,22 @@
                 "children": [
                   {
                     "kind": "stack",
-                    "size": 0.32,
+                    "size": 0.6,
                     "children": [
                       {
                         "kind": "window",
-                        "windowKindId": "norm-din18599-system-chain"
+                        "windowKindId": "norm-din18599-viewport"
                       }
                     ]
                   },
                   {
                     "kind": "stack",
-                    "size": 0.38,
+                    "size": 0.4,
+                    "activeWindowId": "norm-din18599-properties",
                     "children": [
                       {
                         "kind": "window",
-                        "windowKindId": "norm-din18599-energy-flow"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "split",
-                    "axis": "vertical",
-                    "size": 0.3,
-                    "children": [
-                      {
-                        "kind": "stack",
-                        "size": 0.5,
-                        "children": [
-                          {
-                            "kind": "window",
-                            "windowKindId": "norm-din18599-properties"
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "stack",
-                        "size": 0.5,
-                        "children": [
-                          {
-                            "kind": "window",
-                            "windowKindId": "norm-din18599-checks"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-systems-tablet",
-            "label": "Systems · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-system-chain"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-energy-flow",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-energy-flow"
+                        "windowKindId": "norm-din18599-outliner"
                       },
                       {
                         "kind": "window",
@@ -9018,37 +8646,12 @@
                       {
                         "kind": "window",
                         "windowKindId": "norm-din18599-checks"
+                      },
+                      {
+                        "kind": "window",
+                        "windowKindId": "norm-din18599-diagrams"
                       }
                     ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-systems-mobile",
-            "label": "Systems · mobile",
-            "layout": {
-              "root": {
-                "kind": "stack",
-                "activeWindowId": "norm-din18599-system-chain",
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-system-chain"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-energy-flow"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-properties"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
                   }
                 ]
               }
@@ -9062,39 +8665,14 @@
             "axis": "horizontal",
             "children": [
               {
-                "kind": "stack",
-                "size": 0.36,
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-zone-tree"
-                  }
-                ]
-              },
-              {
-                "kind": "stack",
-                "size": 0.36,
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-viewport"
-                  }
-                ]
-              },
-              {
                 "kind": "split",
                 "axis": "vertical",
-                "size": 0.28,
+                "size": 0.22,
                 "children": [
                   {
                     "kind": "stack",
                     "size": 0.5,
-                    "activeWindowId": "norm-din18599-properties",
                     "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-properties"
-                      },
                       {
                         "kind": "window",
                         "windowKindId": "norm-din18599-outliner"
@@ -9107,7 +8685,44 @@
                     "children": [
                       {
                         "kind": "window",
+                        "windowKindId": "norm-din18599-properties"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "stack",
+                "size": 0.52,
+                "children": [
+                  {
+                    "kind": "window",
+                    "windowKindId": "norm-din18599-viewport"
+                  }
+                ]
+              },
+              {
+                "kind": "split",
+                "axis": "vertical",
+                "size": 0.26,
+                "children": [
+                  {
+                    "kind": "stack",
+                    "size": 0.5,
+                    "children": [
+                      {
+                        "kind": "window",
                         "windowKindId": "norm-din18599-checks"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "stack",
+                    "size": 0.5,
+                    "children": [
+                      {
+                        "kind": "window",
+                        "windowKindId": "norm-din18599-diagrams"
                       }
                     ]
                   }
@@ -9593,171 +9208,28 @@
           "norm",
           "din18599"
         ],
-        "iconId": "check-circle",
+        "iconId": "circle",
         "controllerId": "s.norm-energy.din18599@1/*#viewer",
         "modes": [
           {
-            "id": "zones",
+            "id": "view",
             "label": {
               "native": {
-                "en": "Zones",
-                "de": "Zonen"
+                "en": "View",
+                "de": "Ansicht"
               },
               "reuse": {
-                "en": "Zones",
-                "de": "Zonen"
+                "en": "View",
+                "de": "Ansicht"
               }
             },
-            "iconId": "layers",
+            "iconId": "eye",
             "tools": [],
-            "layoutId": "din18599-zones-desktop",
-            "commands": []
-          },
-          {
-            "id": "balance",
-            "label": {
-              "native": {
-                "en": "Balance",
-                "de": "Bilanz"
-              },
-              "reuse": {
-                "en": "Balance",
-                "de": "Bilanz"
-              }
-            },
-            "iconId": "circle",
-            "tools": [],
-            "layoutId": "din18599-balance-desktop",
-            "commands": []
-          },
-          {
-            "id": "systems",
-            "label": {
-              "native": {
-                "en": "Systems",
-                "de": "Anlagentechnik"
-              },
-              "reuse": {
-                "en": "Systems",
-                "de": "Anlagentechnik"
-              }
-            },
-            "iconId": "circle",
-            "tools": [],
-            "layoutId": "din18599-systems-desktop",
             "commands": []
           }
         ],
-        "defaultModeId": "zones",
+        "defaultModeId": "view",
         "windowKinds": [
-          {
-            "id": "norm-din18599-zone-tree",
-            "label": {
-              "native": {
-                "en": "Zone tree with usage profiles",
-                "de": "Zonenbaum mit Nutzungsprofilen"
-              },
-              "reuse": {
-                "en": "Zone tree with usage profiles",
-                "de": "Zonenbaum mit Nutzungsprofilen"
-              }
-            },
-            "bodyKey": "norm.din18599.view.zone-tree",
-            "surfaceKind": "canvas-2d",
-            "iconId": "list-tree",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-monthly-balance",
-            "label": {
-              "native": {
-                "en": "Monthly balance Q_h / Q_c",
-                "de": "Monatsbilanz Q_h / Q_c"
-              },
-              "reuse": {
-                "en": "Monthly balance Q_h / Q_c",
-                "de": "Monatsbilanz Q_h / Q_c"
-              }
-            },
-            "bodyKey": "norm.din18599.view.monthly-balance",
-            "surfaceKind": "canvas-2d",
-            "iconId": "circle",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-system-chain",
-            "label": {
-              "native": {
-                "en": "System chain",
-                "de": "Anlagenkette"
-              },
-              "reuse": {
-                "en": "System chain",
-                "de": "Anlagenkette"
-              }
-            },
-            "bodyKey": "norm.din18599.view.system-chain",
-            "surfaceKind": "canvas-2d",
-            "iconId": "circle",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
-          {
-            "id": "norm-din18599-energy-flow",
-            "label": {
-              "native": {
-                "en": "Energy flow to primary energy",
-                "de": "Energiefluss zur Primärenergie"
-              },
-              "reuse": {
-                "en": "Energy flow to primary energy",
-                "de": "Energiefluss zur Primärenergie"
-              }
-            },
-            "bodyKey": "norm.din18599.view.energy-flow",
-            "surfaceKind": "canvas-2d",
-            "iconId": "sliders-horizontal",
-            "options": {
-              "engagement": {
-                "kind": "none"
-              }
-            },
-            "actions": [],
-            "utilities": [],
-            "interactions": [
-              "norm.din18599"
-            ],
-            "capabilities": []
-          },
           {
             "id": "norm-din18599-viewport",
             "label": {
@@ -10108,7 +9580,7 @@
                   }
                 },
                 "kind": "view",
-                "iconId": "activity",
+                "iconId": "circle",
                 "args": [
                   {
                     "id": "scale",
@@ -13038,7 +12510,7 @@
             },
             "bodyKey": "norm.din18599.view.checks",
             "surfaceKind": "canvas-2d",
-            "iconId": "check-circle",
+            "iconId": "circle",
             "options": {
               "engagement": {
                 "kind": "none"
@@ -13146,7 +12618,7 @@
                   }
                 },
                 "kind": "view",
-                "iconId": "table",
+                "iconId": "circle",
                 "args": [],
                 "inPalette": true,
                 "semantics": {
@@ -14773,7 +14245,7 @@
                     "de": "Lager"
                   }
                 },
-                "iconId": "anchor"
+                "iconId": "circle"
               },
               {
                 "id": "load",
@@ -14880,8 +14352,8 @@
         ],
         "namedLayouts": [
           {
-            "id": "din18599-zones-desktop",
-            "label": "Zones · desktop",
+            "id": "norm-visual-desktop",
+            "label": "Desktop",
             "layout": {
               "root": {
                 "kind": "split",
@@ -14889,17 +14361,7 @@
                 "children": [
                   {
                     "kind": "stack",
-                    "size": 0.36,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-zone-tree"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.36,
+                    "size": 0.6666666666666666,
                     "children": [
                       {
                         "kind": "window",
@@ -14908,50 +14370,29 @@
                     ]
                   },
                   {
-                    "kind": "stack",
-                    "size": 0.28,
+                    "kind": "split",
+                    "axis": "vertical",
+                    "size": 0.3333333333333333,
                     "children": [
                       {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-zones-tablet",
-            "label": "Zones · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-zone-tree"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-viewport",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-viewport"
+                        "kind": "stack",
+                        "size": 0.5,
+                        "children": [
+                          {
+                            "kind": "window",
+                            "windowKindId": "norm-din18599-checks"
+                          }
+                        ]
                       },
                       {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
+                        "kind": "stack",
+                        "size": 0.5,
+                        "children": [
+                          {
+                            "kind": "window",
+                            "windowKindId": "norm-din18599-diagrams"
+                          }
+                        ]
                       }
                     ]
                   }
@@ -14961,17 +14402,13 @@
             "origin": "builtin"
           },
           {
-            "id": "din18599-zones-mobile",
-            "label": "Zones · mobile",
+            "id": "norm-visual-mobile",
+            "label": "Mobile",
             "layout": {
               "root": {
                 "kind": "stack",
-                "activeWindowId": "norm-din18599-zone-tree",
+                "activeWindowId": "norm-din18599-viewport",
                 "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-zone-tree"
-                  },
                   {
                     "kind": "window",
                     "windowKindId": "norm-din18599-viewport"
@@ -14979,112 +14416,10 @@
                   {
                     "kind": "window",
                     "windowKindId": "norm-din18599-checks"
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-desktop",
-            "label": "Balance · desktop",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.42,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-monthly-balance"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.3,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-diagrams"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.28,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-tablet",
-            "label": "Balance · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-monthly-balance"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-diagrams",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-diagrams"
-                      },
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-balance-mobile",
-            "label": "Balance · mobile",
-            "layout": {
-              "root": {
-                "kind": "stack",
-                "activeWindowId": "norm-din18599-monthly-balance",
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-monthly-balance"
                   },
                   {
                     "kind": "window",
                     "windowKindId": "norm-din18599-diagrams"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
                   }
                 ]
               }
@@ -15092,8 +14427,8 @@
             "origin": "builtin"
           },
           {
-            "id": "din18599-systems-desktop",
-            "label": "Systems · desktop",
+            "id": "norm-visual-tablet",
+            "label": "Tablet",
             "layout": {
               "root": {
                 "kind": "split",
@@ -15101,96 +14436,28 @@
                 "children": [
                   {
                     "kind": "stack",
-                    "size": 0.32,
+                    "size": 0.6,
                     "children": [
                       {
                         "kind": "window",
-                        "windowKindId": "norm-din18599-system-chain"
+                        "windowKindId": "norm-din18599-viewport"
                       }
                     ]
                   },
                   {
                     "kind": "stack",
-                    "size": 0.38,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-energy-flow"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.3,
+                    "size": 0.4,
+                    "activeWindowId": "norm-din18599-checks",
                     "children": [
                       {
                         "kind": "window",
                         "windowKindId": "norm-din18599-checks"
-                      }
-                    ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-systems-tablet",
-            "label": "Systems · tablet",
-            "layout": {
-              "root": {
-                "kind": "split",
-                "axis": "horizontal",
-                "children": [
-                  {
-                    "kind": "stack",
-                    "size": 0.55,
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-system-chain"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "stack",
-                    "size": 0.45,
-                    "activeWindowId": "norm-din18599-energy-flow",
-                    "children": [
-                      {
-                        "kind": "window",
-                        "windowKindId": "norm-din18599-energy-flow"
                       },
                       {
                         "kind": "window",
-                        "windowKindId": "norm-din18599-checks"
+                        "windowKindId": "norm-din18599-diagrams"
                       }
                     ]
-                  }
-                ]
-              }
-            },
-            "origin": "builtin"
-          },
-          {
-            "id": "din18599-systems-mobile",
-            "label": "Systems · mobile",
-            "layout": {
-              "root": {
-                "kind": "stack",
-                "activeWindowId": "norm-din18599-system-chain",
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-system-chain"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-energy-flow"
-                  },
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
                   }
                 ]
               }
@@ -15205,17 +14472,7 @@
             "children": [
               {
                 "kind": "stack",
-                "size": 0.36,
-                "children": [
-                  {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-zone-tree"
-                  }
-                ]
-              },
-              {
-                "kind": "stack",
-                "size": 0.36,
+                "size": 0.6666666666666666,
                 "children": [
                   {
                     "kind": "window",
@@ -15224,12 +14481,29 @@
                 ]
               },
               {
-                "kind": "stack",
-                "size": 0.28,
+                "kind": "split",
+                "axis": "vertical",
+                "size": 0.3333333333333333,
                 "children": [
                   {
-                    "kind": "window",
-                    "windowKindId": "norm-din18599-checks"
+                    "kind": "stack",
+                    "size": 0.5,
+                    "children": [
+                      {
+                        "kind": "window",
+                        "windowKindId": "norm-din18599-checks"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "stack",
+                    "size": 0.5,
+                    "children": [
+                      {
+                        "kind": "window",
+                        "windowKindId": "norm-din18599-diagrams"
+                      }
+                    ]
                   }
                 ]
               }

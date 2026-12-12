@@ -13,10 +13,6 @@ mod capture;
 mod genesis_admission;
 
 #[cfg(test)]
-#[path = "typed-command.rs"]
-mod typed_command;
-
-#[cfg(test)]
 #[path = "../../../../🌱️initialization/🌱️genesis/🧪️tests/📦️handoff/🦀️.rs"]
 mod genesis_handoff;
 
@@ -55,12 +51,3 @@ mod empty_lane_genesis;
 #[cfg(test)]
 #[path = "native-store.rs"]
 pub(crate) mod native_store;
-#[cfg(test)]
-#[path = "../../../../👷️job/🏛️reserved/📌️checkpoint/🧪️tests/🦀️.rs"]
-mod reserved_checkpoint;
-#[cfg(test)]
-#[path = "../../../../👷️job/🏛️reserved/🪆️child-vcs/🧪️tests/🦀️.rs"]
-mod child_vcs;
-#[cfg(test)]
-#[path = "../../../../👷️job/🏛️reserved/🪆️child-vcs/📌️checkpoint/🧪️tests/🦀️.rs"]
-mod child_vcs_checkpoint;

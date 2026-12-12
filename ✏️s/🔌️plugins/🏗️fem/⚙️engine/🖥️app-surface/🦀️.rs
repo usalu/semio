@@ -267,6 +267,21 @@ pub fn mode_number_of_index(index: u32) -> u32 {
 }
 //#endregion 🔖️ResultDisplay
 
+//#region 🔖️InteractionScope
+/// 🎯️ What one framework interaction verb on a FEM `domain` repaints: every canvas body (`window_bodies`) for every verb, the panels that render the selection (`selection_panels`: the Inspection and the Artifact tree) only when a selection moves, the measures rail for a mode or granularity switch. The Results panel and the History read no selection, so a pick leaves them alone instead of asking the guest to re-render them. `None` hands a verb on another domain back to the framework's own answer.
+///
+/// 🔗️ [`semio_framework::interaction_verb_surface_scope`] is the derivation this narrows.
+pub fn fem_interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str], domain: &str, window_bodies: &[&str], selection_panels: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
+    if domains.is_empty() || domains.iter().any(|touched| *touched != domain) {
+        return None;
+    }
+    let windows: Vec<String> = window_bodies.iter().map(|body| (*body).to_owned()).collect();
+    let panels: Vec<String> = selection_panels.iter().map(|body| (*body).to_owned()).collect();
+    Some(semio_framework::interaction_verb_surface_scope(verb, &windows, &panels))
+}
+//#endregion 🔖️InteractionScope
+
+
 //#region 🧪️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

@@ -4,6 +4,8 @@
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as vcs;
 
+#[path = "../🔬️scoped-identity/🦀️.rs"]
+mod scoped_identity_laws;
 use semio_plugin::artifact_app_laws::{fixture_identity, fixture_mounted_policy, meta, new_app_with_registry, plugin_admit_document_load, plugin_poll_document_load, settle_registered_typed_operation, FixtureUiArena, LiveCleanupFixture, OriginalFixtureScope};
 use semio_plugin::{EditorApp, PluginApp as _, ViewModel, ViewWindowInstance};
 use semio_s_artifact_fem_2d_editor::editor::fem2d::{Fem2dCommand, Fem2dPlayApp};

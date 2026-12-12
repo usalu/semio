@@ -95,13 +95,11 @@ pub(crate) mod context {
         dispatch_with_view_meta(app, command, meta("local")).await.expect("dispatch")
     }
     
-    /// 🎯️ Selects `ids` in the framework-owned `graph` interaction domain AND settles the reserved tool
-    /// job the dispatch only ADMITS. `interactionSelect` is a `FrameworkInteractionSelectJob`
-    /// (`🔌️plugin/🦀️.rs`), so a bare `handle_action` returns an admission receipt and nothing has
-    /// touched `protocol::InteractionState` yet — a caller that reads `interaction_state()` or dispatches
-    /// a selection-fed command straight afterwards observes the PRE-selection state and its law passes
-    /// vacuously (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, the same admission-vs-publication trap
-    /// [`dispatch`] documents for typed commands).
+    /// 🎯️ Selects `ids` in the framework-owned `graph` interaction domain. `interactionSelect` applies in
+    /// its dispatch turn (no job), so the interaction state already holds the selection when the
+    /// dispatch returns; the settle only drains any publication the dispatch admitted (ticket
+    /// 26/09/09/PROCEDURAL-3D-END-TO-END, the same admission-vs-publication trap [`dispatch`] documents
+    /// for typed commands).
     pub async fn select_graph(app: &mut Generation3dAppFixture, granularity: &str, ids: &[&str]) -> semio_plugin::InvocationResult {
         select_domain(app, semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_INTERACTION_DOMAIN, granularity, ids).await
     }

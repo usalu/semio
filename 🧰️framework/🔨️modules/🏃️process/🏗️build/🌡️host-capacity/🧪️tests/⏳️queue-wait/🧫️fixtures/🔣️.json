@@ -1,0 +1,8 @@
+[
+ {"name":"no wait","language":"en","operation":"command","waitedMilliseconds":0,"progressMilliseconds":30000},
+ {"name":"just below the interval","language":"de","operation":"command","waitedMilliseconds":29999,"progressMilliseconds":30000},
+ {"name":"at the interval","language":"en","operation":"command","waitedMilliseconds":30000,"progressMilliseconds":30000},
+ {"name":"forty five minutes in English","language":"en","operation":"command","waitedMilliseconds":2727000,"progressMilliseconds":30000},
+ {"name":"forty five minutes in German","language":"de","operation":"run","waitedMilliseconds":2727499,"progressMilliseconds":30000},
+ {"name":"rounds half up","language":"en","operation":"exec","waitedMilliseconds":90500,"progressMilliseconds":30000}
+]

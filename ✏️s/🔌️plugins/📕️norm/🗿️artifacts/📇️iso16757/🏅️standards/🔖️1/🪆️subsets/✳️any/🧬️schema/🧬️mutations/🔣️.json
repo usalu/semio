@@ -139,18 +139,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "ChangeManufacturerId"
-      ],
-      "properties": {
-        "ChangeManufacturerId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-manufacturer-id/schema.json"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
         "IntroduceProductGroup"
       ],
       "properties": {
@@ -218,12 +206,6 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/rename-product/schema.json"
         }
       }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["SetProductType5Evidence"],
-      "properties": {"SetProductType5Evidence": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/set-product-type5-evidence/schema.json"}}
     },
     {
       "type": "object",

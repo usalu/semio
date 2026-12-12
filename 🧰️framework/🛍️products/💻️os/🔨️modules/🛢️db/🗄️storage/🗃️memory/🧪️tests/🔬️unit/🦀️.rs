@@ -1,4 +1,5 @@
 use super::*;
+use std::future::Future as _;
 
 use db_io_core::{CatalogStorage, DB_IO_BACKEND_CONTROLS, DB_IO_PAGE_BYTES, DbIoPageWriter, DbIoPages, IndexStorage, LeaseStorage, PayloadStorage, SnapshotStorage, WalSegmentState, WalStorage};
 use db_io_driver::{DB_IO_ADMISSION_WAIT_MS, WalWriterGuard as _, block_on_ready, db_io_backend_admission_saturated, db_io_test_pool, process_isolated_law};

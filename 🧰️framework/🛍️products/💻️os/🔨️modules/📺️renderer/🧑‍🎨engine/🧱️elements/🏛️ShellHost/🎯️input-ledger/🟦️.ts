@@ -484,10 +484,8 @@ export type GestureSampleLanePortsV1<Sample, Extra> = Readonly<{
   readonly send: (item: GestureSendV1<Sample, Extra>) => void | Promise<unknown>;
   readonly onFault?: (error: unknown) => void;
   /** 📏️ Samples one live batch may carry before the lane starts a new batch item behind it (bounds one
-   * command's wire size). */
+   * command's wire size; a long stall still loses nothing, it costs one more send). */
   readonly maxBatch?: number;
-  /** 🪣️ Keeps the newest samples in each pending live batch during a stalled receiver. */
-  readonly overflow?: "newest";
 }>;
 
 export type GestureSampleLaneV1<Sample, Extra> = {
@@ -515,10 +513,10 @@ export const GESTURE_LANE_MAX_BATCH_V1 = 256;
  *   1. N moves during one round trip cost ONE send carrying all N samples in order (up to `maxBatch`);
  *   2. `begin` never overtakes a previous gesture's `end`, and `end` never overtakes owed samples;
  *   3. a refused/rejected send frees the lane and the owed items are still sent;
- *   4. lossless batching is the default, with a newest-only policy available for pending live batches. */
+ *   4. samples are never dropped — only merged. */
 export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLanePortsV1<Sample, Extra>): GestureSampleLaneV1<Sample, Extra> {
   const maxBatch = Math.max(1, ports.maxBatch ?? GESTURE_LANE_MAX_BATCH_V1);
-  type Owed = { phase: "task"; run: () => void | Promise<unknown> } | { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[]; oldest: number } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
+  type Owed = { phase: "task"; run: () => void | Promise<unknown> } | { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[] } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
   const owed: Owed[] = [];
   let inFlight = false;
   let sent = 0;
@@ -532,13 +530,7 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     sent += 1;
     let settled: void | Promise<unknown>;
     try {
-      if (next.phase === "live") {
-        const samples = next.samples.slice(next.oldest);
-        const ordered = next.oldest === 0 ? samples : samples.concat(next.samples.slice(0, next.oldest));
-        settled = ports.send({ phase: "live", gestureId: next.gestureId, samples: ordered });
-      } else {
-        settled = next.phase === "task" ? next.run() : ports.send(next);
-      }
+      settled = next.phase === "task" ? next.run() : ports.send(next.phase === "live" ? { phase: "live", gestureId: next.gestureId, samples: next.samples.slice() } : next);
     } catch (error) {
       inFlight = false;
       ports.onFault?.(error);
@@ -566,15 +558,8 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     },
     offer(sample) {
       const tail = owed[owed.length - 1];
-      const batch = tail?.phase === "live" && tail.gestureId === active ? tail : undefined;
-      if (batch !== undefined && batch.samples.length < maxBatch) {
-        batch.samples.push(sample);
-      } else if (batch !== undefined && ports.overflow === "newest") {
-        batch.samples[batch.oldest] = sample;
-        batch.oldest = (batch.oldest + 1) % batch.samples.length;
-      } else {
-        owed.push({ phase: "live", gestureId: active, samples: [sample], oldest: 0 });
-      }
+      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && tail.samples.length < maxBatch) tail.samples.push(sample);
+      else owed.push({ phase: "live", gestureId: active, samples: [sample] });
       pump();
     },
     end(sample, extra) {

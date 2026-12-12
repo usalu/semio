@@ -5,10 +5,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchdBootGuardV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const home="/Users/worker",identity=`${home}/.local/share/semio/launcher/bin/repo`,bun="/Users/worker/Library/Caches/semio/runtimes/bun/aa/bun",command=[bun,`${home}/Documents/semio/door/script.ts`,"repo","service","host","run"];
 const base={tag:"abc123def456",command,environment:{} as Record<string,string>,cwd:`${home}/Documents/semio`,runtimeDirectory:"/var/folders/x/semio-repo/501/host-aaa",platform:"darwin",home,exists:(path:string)=>path===identity,executable:bun,uid:501};
-const plistOracle=(text:string)=>JSON.parse(spawnSync("python3",["-I","-c","import plistlib,sys,json;print(json.dumps(plistlib.loads(sys.stdin.buffer.read())))"],{input:text,encoding:"utf8"}).stdout);
+const plistOracle=(text:string)=>JSON.parse(spawnSync(requireTestToolV1("python"),["-I","-c","import plistlib,sys,json;print(json.dumps(plistlib.loads(sys.stdin.buffer.read())))"],{input:text,encoding:"utf8"}).stdout);
 
 type Job={label:string;pid?:number;runs:number};
 const launchd=(options:{raced?:boolean;bootstrap?:number;kickstart?:number;runsOnKick?:boolean;jobs?:Job[]}={})=>{

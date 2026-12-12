@@ -1,0 +1,9 @@
+# Checkout snapshot protection during overlay cleanup
+
+The fleet overlay collector used the existing remote-clean predicate, which protected the ordinary source-snapshot directory `s` but not the checkout-snapshot directory declared as `c` by the checkout snapshot schema. At the observed base `/Users/ueli/.lv/o/3f08`, `c` contained held checkout cuts. Once the six-hour overlay age was reached, the generic cleanup could consider `c` as an ordinary aged root unless another protected-path condition happened to cover it; that branch does not consult nested cut holders. The read-only sample `20261210T201603237Z-80024-652mr2` saw `c` at roughly 58 minutes, so it was not yet age-eligible.
+
+The shared cleanup predicate now reads the checkout-snapshot namespace directly from its first-party schema and protects it case-insensitively alongside `s`. This affects both fleet preview and actual cleanup without changing marked, lock-governed worker-overlay handling. Neutral cases include both names and case variants, judged independently by SQLite. The real collector fixture contains an aged checkout namespace with a held cut and verifies its contents remain after preview and actual fixture cleanup. A separate worker custody fixture confirms an inactive governed overlay still retires.
+
+The test was red before the fix (`20261210T201745616Z-80647-i8ab97`) and the focused cases passed (`20261210T201821903Z-80944-ub1doi`); existing remote-clean tests passed (`20261210T201839356Z-81080-sokx4p`). Production SHA-256 `78d062b86d936bc8226ca5f6345a5a089699274ac75e66eeb1c809752455a861`. No live cleanup or removal was performed.
+
+The separate read-only leaked-image scan with a 5,000-entry budget returned incomplete and no rows (`20261210T201548143Z-79979-v7z9iq`); that is not proof of no reclaimable images. No additional actionable host-space candidate was established.

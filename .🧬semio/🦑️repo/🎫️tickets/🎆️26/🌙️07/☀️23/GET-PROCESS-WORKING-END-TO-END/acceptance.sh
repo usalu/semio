@@ -96,10 +96,12 @@ if want browser && [ "$ready" -eq 1 ]; then
     run_browser_action_group() {
       local group=$1 pairs
       case "$group" in
-        1) pairs="historyedit:9533 world:9534 machines-all:9535 machines-update:9536" ;;
+        1) pairs="historyedit:9533 world:9534 machines-all:9535 machines-update:9536 machines:9548" ;;
         2) pairs="panels:9533 docs:9534 place:9535" ;;
-        3) pairs="steps:9533 transfer:9534 history:9535 viewer:9536 responsive:9541 locale:9542 tutorial-recording:9544" ;;
-        4) pairs="machines-import:9533 machines-closed-glb:9540 machines-metal:9534 machines-concrete:9535 machines-robotic:9536 reconnect:9543 edited-roundtrip:9545 viewer-copy:9546" ;;
+        3) pairs="steps:9533 transfer:9534 history:9535 viewer:9536 responsive:9541 locale:9542 tutorial-recording:9544 remove-workshop-machine:9551 drop-step:9552 place-de:9566 remove-workshop-machine-de:9567" ;;
+        4) pairs="machines-import:9533 machines-closed-glb:9540 machines-metal:9534 machines-concrete:9535 machines-robotic:9536 reconnect:9543 edited-roundtrip:9545 viewer-copy:9546 constraints:9550" ;;
+        5) pairs="cdiag:9553 cdiag2:9554 cdiag3:9555 idiag:9556 mdiag:9557 mexplore:9558 open:9559" ;;
+        6) pairs="pldiag:9560 transferdiag:9562 vdiag:9563 wu:9564 hprobe:9565 viewer-close-diagnostic:9547" ;;
       esac
       if [[ -n "$ACC_BROWSER_LIGHT_MEMORY" && ( "$group" == 2 || "$group" == 3 ) ]]; then
         ( cd $T && BROWSER_MEMORY="$ACC_BROWSER_LIGHT_MEMORY" V=$V PAIRS="$pairs" ./run-actions.sh )
@@ -108,7 +110,7 @@ if want browser && [ "$ready" -eq 1 ]; then
       fi
       record "browser:actions-runner-$group" $?
     }
-    if [[ -n "$ACC_BROWSER_LIGHT_MEMORY" ]]; then groups=(2 3 1 4); else groups=(1 2 3 4); fi
+    if [[ -n "$ACC_BROWSER_LIGHT_MEMORY" ]]; then groups=(2 3 1 4 5 6); else groups=(1 2 3 4 5 6); fi
     for group in $groups; do run_browser_action_group "$group"; done
   fi
   for pair in interactions:9536 cancel-load:9537 load-trace:9538 role-cycle:9539; do n=${pair%%:*}
@@ -120,7 +122,7 @@ if want browser && [ "$ready" -eq 1 ]; then
     fi
   done
   for n in interactions cancel-load load-trace role-cycle; do p=$(cat $G/$V-$n.pid); while kill -0 $p 2>/dev/null; do sleep 10; done; done
-  for n in panels docs place steps transfer history viewer responsive locale tutorial-recording historyedit world machines-all machines-update machines-import machines-closed-glb machines-metal machines-concrete machines-robotic reconnect edited-roundtrip viewer-copy interactions cancel-load load-trace role-cycle; do
+  for n in panels docs place steps transfer history viewer responsive locale tutorial-recording remove-workshop-machine drop-step place-de remove-workshop-machine-de historyedit world machines-all machines-update machines-import machines-closed-glb machines-metal machines-concrete machines-robotic constraints reconnect edited-roundtrip viewer-copy interactions cancel-load load-trace role-cycle machines cdiag cdiag2 cdiag3 idiag mdiag mexplore open pldiag transferdiag vdiag wu hprobe viewer-close-diagnostic; do
     python3 - "$G/$V-$n-report.json" "$served" "$robotic" "$(cat $G/$V-$n.status 2>/dev/null || echo missing)" <<'EOF'
 import json,sys
 path,served,robotic,status=sys.argv[1:]

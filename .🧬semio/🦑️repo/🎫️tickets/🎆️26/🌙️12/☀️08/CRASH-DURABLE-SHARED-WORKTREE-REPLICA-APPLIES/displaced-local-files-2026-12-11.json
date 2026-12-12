@@ -1,0 +1,989 @@
+[
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️14/PERFECT-HANDCRAFTED-3D-MODELS-PER-SCALE-AND-MODE-FOR-EVERY-STAFFAGE/r3-2d.ts",
+  "lostmtime": "11-23T01:38",
+  "loser": "9edc7365"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/check-viewport-cell-addresses.py",
+  "lostmtime": "12-06T06:50",
+  "loser": "c49bab85"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-features.ts",
+  "lostmtime": "11-29T12:39",
+  "loser": "d3de6c04"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-fixture.ts",
+  "lostmtime": "12-06T02:16",
+  "loser": "2492fadf"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-harness.ts",
+  "lostmtime": "12-06T07:49",
+  "loser": "efaed3c0"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-clipboard.ts",
+  "lostmtime": "12-06T04:26",
+  "loser": "5bcfec6e"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-formula-cache.ts",
+  "lostmtime": "12-01T14:16",
+  "loser": "f7c2dacf"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/codex-formula-cache-audit.md",
+  "lostmtime": "12-01T14:16",
+  "loser": "63921746"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-journey.ts",
+  "lostmtime": "12-06T02:19",
+  "loser": "9a5a9d6f"
+ },
+ {
+  "st": "current==lost",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/formula_cache_oracle.py",
+  "lostmtime": "12-01T14:16",
+  "loser": "9a707e0f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-oracle.py",
+  "lostmtime": "12-06T06:28",
+  "loser": "d1c4fef2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-workbook.ts",
+  "lostmtime": "12-06T06:37",
+  "loser": "5ff9d9bf"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-worksheet-windows.ts",
+  "lostmtime": "12-06T08:27",
+  "loser": "374c771c"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/supervisor.mjs",
+  "lostmtime": "12-07T19:25",
+  "loser": "9c9f2970"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/supervisor.test.ts",
+  "lostmtime": "12-07T19:25",
+  "loser": "5a45e6c5"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-e2e-fast.jsonl",
+  "lostmtime": "12-09T00:54",
+  "loser": "42677946"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-gaps.jsonl",
+  "lostmtime": "12-08T15:45",
+  "loser": "8742e5d2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-e2e.jsonl",
+  "lostmtime": "12-09T00:54",
+  "loser": "09f856ea"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🐍️probe-flow.py",
+  "lostmtime": "12-08T17:32",
+  "loser": "3fc2ce37"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FLEET-MONITORING-WITH-MULTI-RESOLUTION-METRICS-IN-THE-DASHBOARD/🧰️scripts/M4/cargo.sh",
+  "lostmtime": "12-11T02:55",
+  "loser": "c72ca2bd"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FLEET-MONITORING-WITH-MULTI-RESOLUTION-METRICS-IN-THE-DASHBOARD/🧰️scripts/M8/cargo.sh",
+  "lostmtime": "12-11T02:55",
+  "loser": "bf512d78"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-hub.jsonl",
+  "lostmtime": "12-08T17:27",
+  "loser": "cfb13fb3"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-no-artifact.jsonl",
+  "lostmtime": "11-26T22:41",
+  "loser": "ccd5b8f3"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🧪️flow-framework-capability.jsonl",
+  "lostmtime": "12-06T09:46",
+  "loser": "4c0cab52"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/BUILD-SEMIO-TECH-PLAY-ON-WORKER/worker-release-2026-12-08.md",
+  "lostmtime": "12-09T02:04",
+  "loser": "5cb574ae"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "Cargo.lock",
+  "lostmtime": "12-11T02:53",
+  "loser": "a8aff68f"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock",
+  "lostmtime": "12-09T02:27",
+  "loser": "101cdc6b"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "a277e6d0"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️geometry/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "de89b432"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "6ccfea51"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "f417f4e9"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "d46c67e7"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "084b91cd"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "bdd2c0ff"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "11e02027"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "12ece85e"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "dc49110e"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "7c0be8b6"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️app-fixture/🦀️.rs",
+  "lostmtime": "12-10T22:46",
+  "loser": "ba6e0a84"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "a26a40f9"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock",
+  "lostmtime": "12-08T14:11",
+  "loser": "7b32b47d"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "b24c52fd"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "6738bc63"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "a908c3da"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "b69d40dd"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "4483056a"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "d4321166"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "5cf70373"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "d61d341d"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "49d540ba"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "46caf4ad"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock",
+  "lostmtime": "12-07T03:58",
+  "loser": "fffe3037"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock",
+  "lostmtime": "12-08T02:09",
+  "loser": "45907d69"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🖊️main/🪟️windows/🖼️tile-editor/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "63f980fe"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️tile-editor/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "62b27894"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock",
+  "lostmtime": "12-08T02:09",
+  "loser": "8e0edd57"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "0106c922"
+ },
+ {
+  "st": "current==lost",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🦀️.rs",
+  "lostmtime": "12-10T15:49",
+  "loser": "01e9652d"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎛️play-app-editor/🦀️.rs",
+  "lostmtime": "12-10T05:43",
+  "loser": "090e6298"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🦀️.rs",
+  "lostmtime": "12-10T02:42",
+  "loser": "8c7fae49"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🧬️schema/🦀️.rs",
+  "lostmtime": "12-10T02:23",
+  "loser": "6d457f77"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "12-10T02:23",
+  "loser": "78c5bb1a"
+ },
+ {
+  "st": "current==lost",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🖼️structure-and-live-layers/🦀️.rs",
+  "lostmtime": "12-10T15:49",
+  "loser": "ca6eac92"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "12-10T22:24",
+  "loser": "0fe2bd3f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🌿️gbxml.rs",
+  "lostmtime": "11-26T03:31",
+  "loser": "8ac9b8a2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📊️results/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "12-09T22:08",
+  "loser": "1d794e46"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🏭️retained-job-factories-and-preparation/🦀️.rs",
+  "lostmtime": "12-10T05:43",
+  "loser": "9aff62c9"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
+  "lostmtime": "12-09T21:37",
+  "loser": "2b02d090"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️app/🦀️.rs",
+  "lostmtime": "12-09T19:54",
+  "loser": "3d7fca8c"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs",
+  "lostmtime": "12-10T05:43",
+  "loser": "ae08a992"
+ },
+ {
+  "st": "current==lost",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "81f30707"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock",
+  "lostmtime": "12-09T21:37",
+  "loser": "980130c1"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "12-10T02:23",
+  "loser": "999a716f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🧬️schema/🦀️.rs",
+  "lostmtime": "12-10T02:23",
+  "loser": "5271b274"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🎚️config/🦀️.rs",
+  "lostmtime": "12-10T02:42",
+  "loser": "f1a579ed"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
+  "lostmtime": "12-09T21:37",
+  "loser": "66bd2d51"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📊️results/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "12-09T22:08",
+  "loser": "3dcf8630"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🧭️gumball/🦀️.rs",
+  "lostmtime": "12-10T02:23",
+  "loser": "043c054e"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": true,
+  "p": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs",
+  "lostmtime": "12-10T05:42",
+  "loser": "42bb0791"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs",
+  "lostmtime": "11-28T15:41",
+  "loser": "0f6c3909"
+ },
+ {
+  "st": "current differs (edited since)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs",
+  "lostmtime": "12-10T15:43",
+  "loser": "0d2e8d3b"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock",
+  "lostmtime": "12-09T02:33",
+  "loser": "04c03eac"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock",
+  "lostmtime": "12-08T02:10",
+  "loser": "b79724e0"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/cancel-cargo.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "1df9f5bb"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/clipboard-run.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "7e24f819"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/deflate-test.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "5765cb16"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/editor-a-run.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "6a6d7f26"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/editor-robustness-run.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "836b7150"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/editor-failures-b-run.sh",
+  "lostmtime": "12-11T05:09",
+  "loser": "7b7a06f2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/editor-undo-import-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "00951537"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/file-open-refusal-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "767e3d33"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/framework-laws-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "7321145e"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/granularity-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "5913df71"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/host-test.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "24f11761"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/hub-build.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "cd44d941"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/import-undo-verify-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "33c21ce1"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/issuer-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "7b7a06f2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-fix-daemon.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "0dd2f3b6"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-one.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "d6a63c9f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-retighten-suites.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "c87f7f32"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-retighten.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "36e936fb"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel2-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "b7e0e5a7"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-suites-fix.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "d1769b53"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-unit-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "302ee190"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel2-daemon.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "b849ef29"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/kernel-suites.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "ed8308f9"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/mesh-stock-cargo2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "44cccb6d"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/mesh-stock-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "ea7f6e05"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/ordered-check.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "2ae74c53"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/placement-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "955c6801"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/placement-cargo-bt.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "fe101c32"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/oversize-export-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "83ed9d9f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-b1.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "917d8c94"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-b2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "84b1f0db"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-fix.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "38cebd8d"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-each.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "5f85a9aa"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-fix2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "cc75cd2e"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-fix3.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "96cc8ece"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-fix4.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "3ed7b4bf"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-harness.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "eb1ce785"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-plain.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "8175418a"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-plain2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "9ab9bdca"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-plain5.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "e03d5d06"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-plain4.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "8f4deadf"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt-plain3.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "df439b01"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/rt3-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "e40e9607"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/sealed-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "00951537"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/tt1-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "329944e9"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/typed-current-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "d96ecb2e"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/typed-after-envelope.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "87ff5f88"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/utility-state-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "6c21c702"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/undo-bench.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "dc75d672"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/view-fix-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "d9e0b2cb"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/view-fix-run2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "58c6b26d"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/view-fix-run3.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "0263fff0"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/view-fix-final.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "fbc964bc"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/view-fix-final2.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "610e0023"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/viewer-replay-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "d7b5ce6f"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/viewer-reserved-run.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "7b7a06f2"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/world3d-law-run.sh",
+  "lostmtime": "12-11T05:11",
+  "loser": "8923f9b1"
+ },
+ {
+  "st": "current==inbound(winner)",
+  "fem": false,
+  "p": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/world-defects-cargo.sh",
+  "lostmtime": "12-11T05:10",
+  "loser": "1fb9ac68"
+ }
+]

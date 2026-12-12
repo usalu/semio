@@ -1,0 +1,28 @@
+{
+  "default": { "engagementInput": "", "cameraPosition": [3.0, -3.0, 2.0], "cameraTarget": [0.0, 0.0, 0.0], "cameraFov": 45.0 },
+  "peers": ["alice", "bob"],
+  "script": [
+    { "peer": "alice", "set": { "kind": "engagement", "value": "c" } },
+    { "peer": "bob", "set": { "kind": "camera", "position": [1.0, 2.0, 3.0], "target": [0.0, 1.0, 0.0], "fov": 30.0 } },
+    { "peer": "alice", "set": { "kind": "engagement", "value": "cu" } },
+    { "peer": "alice", "set": { "kind": "camera", "position": [3.0, -3.0, 2.0], "target": [0.0, 0.0, 0.5], "fov": 45.0 } },
+    { "peer": "bob", "set": { "kind": "camera", "position": [1.0, 2.0, 3.0], "target": [0.0, 1.0, 0.0], "fov": 30.0 } },
+    { "peer": "bob", "set": { "kind": "engagement", "value": "" } },
+    { "peer": "alice", "set": { "kind": "engagement", "value": "cut" } },
+    { "peer": "bob", "set": { "kind": "camera", "position": [-4.0, 0.0, 1.0], "target": [0.0, 1.0, 0.0], "fov": 90.0 } },
+    { "peer": "alice", "set": { "kind": "engagement", "value": "" } }
+  ],
+  "partition": { "peer": "bob", "from": 1, "to": 5 },
+  "sparse": [
+    { "name": "same engagement text", "base": "default", "set": { "kind": "engagement", "value": "" }, "touches": [] },
+    { "name": "new engagement text", "base": "default", "set": { "kind": "engagement", "value": "cut" }, "touches": ["engagementInput"] },
+    { "name": "same camera", "base": "default", "set": { "kind": "camera", "position": [3.0, -3.0, 2.0], "target": [0.0, 0.0, 0.0], "fov": 45.0 }, "touches": [] },
+    { "name": "fov only", "base": "default", "set": { "kind": "camera", "position": [3.0, -3.0, 2.0], "target": [0.0, 0.0, 0.0], "fov": 20.0 }, "touches": ["cameraFov"] },
+    { "name": "target only", "base": "default", "set": { "kind": "camera", "position": [3.0, -3.0, 2.0], "target": [0.0, 0.0, 1.0], "fov": 45.0 }, "touches": ["cameraTarget"] },
+    { "name": "position and target", "base": "default", "set": { "kind": "camera", "position": [0.0, 0.0, 9.0], "target": [1.0, 1.0, 1.0], "fov": 45.0 }, "touches": ["cameraPosition", "cameraTarget"] }
+  ],
+  "final": {
+    "alice": { "engagementInput": "", "cameraPosition": [3.0, -3.0, 2.0], "cameraTarget": [0.0, 0.0, 0.5], "cameraFov": 45.0 },
+    "bob": { "engagementInput": "", "cameraPosition": [-4.0, 0.0, 1.0], "cameraTarget": [0.0, 1.0, 0.0], "cameraFov": 90.0 }
+  }
+}

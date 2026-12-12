@@ -155,6 +155,7 @@ async fn mounted_delete_body() {
         if selection == "protectedSelection" {
             let refusal = dispatch_refused(&mut app, Fem2dCommand::RemoveSelection(RemoveSelection { ids })).await;
             assert!(refusal.contains("fem2d.remove-selection.material-referenced"), "{refusal}");
+            assert!(refusal.contains("referrers"), "the refusal keeps the params its declared notice names the referrers from: {refusal}");
             assert_eq!(app.snapshot().expect("unchanged snapshot"), *before, "an unselected referrer blocks the complete transaction");
             continue;
         }

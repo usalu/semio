@@ -138,7 +138,7 @@ fn with_item_value_arg(action: &ActionDescriptor, value: &str) -> ActionDescript
 
 /// 🌳️ Synthesizes one retained `Stack` row per `Tree` section, keyed by `section.id`, wrapping its
 /// `items` (recursively expanded by `tree_item_row`) as retained children.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub(super) fn tree_section_row(tree_node: &UiTreeNode, section: &UiTreeSectionNode) -> UiNode {
     let mut children = Vec::new();
     if let Some(toolbar) = &section.header_toolbar {
@@ -170,7 +170,7 @@ pub(super) fn tree_section_row(tree_node: &UiTreeNode, section: &UiTreeSectionNo
 /// fields, only clones them into `WidgetSpec`). ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-
 /// MECHANISM W3a: `hover_action`/`unhover_action` are deleted — hover is now framework-owned per
 /// `UiTreeNode.interaction_domain`, never a per-item action.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 fn tree_item_row(item: &UiTreeItemNode) -> UiNode {
     let mut children: Vec<UiNode> = Vec::new();
     if let Some(control) = &item.control {
@@ -210,7 +210,7 @@ fn tree_item_row(item: &UiTreeItemNode) -> UiNode {
 /// sections), so this leaves `UiButtonNode.id` unset — `node_key`'s positional fallback (keyed by the
 /// action's ordinal within its parent row's `actions` list) is already stable across re-renders for a
 /// fixed action set, matching every other id-less synthesized/leaf child in this module.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 fn tree_item_action_row(action: &UiTreeItemAction) -> UiNode {
     let presence = UiPresence { state: if action.disabled { UiState::Disabled } else { UiState::Normal }, ..UiPresence::default() };
     UiNode::Button(UiButtonNode { id: None, icon_id: action.icon_id, label: action.label.clone().unwrap_or_else(|| Label::data("")), action: action.action.clone(), style: None, presence, menu: None })
@@ -219,7 +219,7 @@ fn tree_item_action_row(action: &UiTreeItemAction) -> UiNode {
 
 /// ⚖️ Whether the two nodes' *own* scalar fields (excluding nested `UiNode` children, which are
 /// reconciled and dirtied independently) are equal.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub(super) fn own_fields_equal(previous: &UiNode, next: &UiNode) -> bool {
     match (previous, next) {
         (UiNode::Stack(p), UiNode::Stack(n)) => {
@@ -236,7 +236,7 @@ pub(super) fn own_fields_equal(previous: &UiNode, next: &UiNode) -> bool {
 /// (i.e. `state` crossing into/out of `Hidden`) always counts — a hidden element occupies no layout
 /// space at all, so becoming hidden/unhidden must re-run layout for its parent, unlike every other
 /// `presence` change (selected/status/hover/previewed/disabled), which is paint-only.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(feature = "testkit")]
 pub(super) fn layout_affecting_change(previous: &UiNode, next: &UiNode) -> bool {
     if previous.presence().visible() != next.presence().visible() {
         return true;

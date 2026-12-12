@@ -1,0 +1,13 @@
+{
+  "source": {
+    "source": "\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83e\udd91\ufe0frepo/\ud83d\udd28\ufe0fmodules/\ud83d\udcda\ufe0flibrary/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83e\uddf9\ufe0fdisk-watermark/\ud83d\udcec\ufe0frelief/\ud83d\udfe6\ufe0f.ts",
+    "before": "4e2bf0997b866264ae14c9e74482380093fc8cbd6a18e4f673c4c8c6fdfe86c0",
+    "after": "61d23115e7c136486784187d149fdc7b00f4d3b82b8fc83bc37ca4aeb8cdbb3b",
+    "patch": "81c943405e40ff772a0759d7d54f65897091f84f8c4b4cd25742a0e04b113e4a"
+  },
+  "newFiles": {
+    "\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83e\udd91\ufe0frepo/\ud83d\udd28\ufe0fmodules/\ud83d\udcda\ufe0flibrary/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83e\uddf9\ufe0fdisk-watermark/\ud83e\uddea\ufe0ftests/\ud83d\udcec\ufe0fclock/\ud83d\udfe6\ufe0f.test.ts": "adbe877c2f23468dcc9ff41ebf9462a2781668f8eda8598c2c0408fe8a305e38",
+    "\ud83e\uddf0\ufe0fframework/\ud83d\udecd\ufe0fproducts/\ud83e\udd91\ufe0frepo/\ud83d\udd28\ufe0fmodules/\ud83d\udcda\ufe0flibrary/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83e\uddf9\ufe0fdisk-watermark/\ud83e\uddea\ufe0ftests/\ud83d\udcec\ufe0fclock/\ud83d\udd23\ufe0f.json": "e58cea7832904c6c87e989dae75aa4d4869067a3bee14339628a00c4ed9179a9"
+  },
+  "patch": "5d20cfc7f590dbb71f339b63c00c57a768183566a582ee6a0cd36068a33df5e8"
+}

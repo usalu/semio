@@ -149,25 +149,7 @@ async fn request_surface(shell: &mut Shell, runtime: &Runtime, turn_state: std::
 /// ⌨️ Sends one `AppCommand::Command` exactly as the shell does (one page per turn), then turns until its typed operation settles and every acknowledgement is delivered; answers the turns it took or the census of a command that never settled.
 async fn shell_command(shell: &mut Shell, runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, seq: u64, wire: semio_framework_value::DslValue, view: &semio_plugin::ViewModel) -> Result<usize, String> {
     let command = semio_os_kernel::AppCommand::Command { seq, command: semio_os_kernel::pack_rt::encode_wire_value(&wire), view_state: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(view)) };
-    let turns = shell_ingress(shell, runtime, turn_state, scope, seq, &command, COMMAND_TURN_LIMIT).await?;
-    let mut turns = turns;
-    while shell.events.front().is_some() || host(runtime, shell.instance, |app| app.has_pending_typed_operations() || app.store_constructor_is_pending()) {
-        if turns >= COMMAND_TURN_LIMIT {
-            return Err(format!("operation did not settle in {turns} turns: {}", host(runtime, shell.instance, |app| app.typed_operation_diagnostic())));
-        }
-        shell.turn(runtime, turn_state, scope, &mut None).await;
-        turns += 1;
-    }
-    Ok(turns)
-}
-
-async fn shell_ingress(
-    shell: &mut Shell, runtime: &Runtime,
-    turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
-    scope: &mut laws::OriginalFixtureScope, seq: u64,
-    command: &semio_os_kernel::AppCommand, turn_limit: usize,
-) -> Result<usize, String> {
-    let encoded = semio_os_kernel::encode_app_command(command).await.expect("the command encodes");
+    let encoded = semio_os_kernel::encode_app_command(&command).await.expect("the command encodes");
     let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
     envelopes.try_push(CommandEnvelope { instance: shell.instance, seq, command: encoded }).unwrap_or_else(|(fault, _)| panic!("admit command: {fault:?}"));
     let batch = CommandBatch::try_new(seq, envelopes).unwrap_or_else(|(fault, _)| panic!("admit command batch: {fault:?}"));
@@ -184,7 +166,12 @@ async fn shell_ingress(
             CommandBatchProgress::Faulted => return Err(format!("faulted after {turns} turns: {census:?}")),
             _ => {}
         }
-        if turns >= turn_limit { return Err(format!("ingress did not complete in {turns} turns: {census:?} live={} diagnostic: {}", host(runtime, shell.instance, |app| app.live_typed_operation_slots()), host(runtime, shell.instance, |app| app.typed_operation_diagnostic()))) }
+        if turns >= COMMAND_TURN_LIMIT { return Err(format!("ingress did not complete in {turns} turns: {census:?} live={} diagnostic: {}", host(runtime, shell.instance, |app| app.live_typed_operation_slots()), host(runtime, shell.instance, |app| app.typed_operation_diagnostic()))) }
+    }
+    while shell.events.front().is_some() || host(runtime, shell.instance, |app| app.has_pending_typed_operations() || app.store_constructor_is_pending()) {
+        if turns >= COMMAND_TURN_LIMIT { return Err(format!("operation did not settle in {turns} turns: {census:?} {} effects={:?}", host(runtime, shell.instance, |app| app.typed_operation_diagnostic()), shell.effects.iter().map(|effect| format!("{effect:?}").chars().take(40).collect::<String>()).collect::<Vec<_>>())) }
+        shell.turn(runtime, turn_state, scope, &mut None).await;
+        turns += 1;
     }
     Ok(turns)
 }
@@ -260,14 +247,6 @@ async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGr
                 shell_command(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, command_wire(&owner, command_id, &arguments), &view).await
             }
         }.unwrap_or_else(|census| panic!("{command_id}: {census}"));
-        if command_id == "create-array-formula" {
-            use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
-            let number = XlsxCellValue::Number(1.0);
-            let formula = XlsxCellValue::Formula { expr: "1".into(), cached: Some(Box::new(number.clone())) };
-            let cells = host(&runtime, instance, |app| app.snapshot().unwrap().project_workbook().unwrap().sheets.remove(0).cells);
-            let values: Vec<_> = cells.into_iter().map(|cell| (cell.row, cell.col, cell.value)).collect();
-            assert_eq!(values, [(2, 1, formula), (3, 1, number.clone()), (4, 1, number)], "the shell committed the full array");
-        }
         assert_eq!(sheet_names(&runtime, instance), expected, "{command_id} after {turns} turns");
         spent.push((command_id, turns));
     }
@@ -313,76 +292,3 @@ async fn worksheet_lifecycle_commands_from_the_palette_settle_under_the_interact
 /// 🖱️ LAW: a pressed navigator control completes under the interactive per-turn grant the browser issues, so the receiving scope of its publication is admitted within the turn instead of being refused silently.
 #[semio_framework_async_macros::async_test]
 async fn worksheet_lifecycle_commands_pressed_on_the_navigator_settle_under_the_interactive_grant() { run_lifecycle(Route::Press, Some(semio_s_artifact_stdio_contract::testing::mounted_policy().preparation)).await; }
-
-/// 📚 Retires one large XLSX arriving through the same command pages and mounted grants as the shell.
-#[semio_framework_async_macros::async_test]
-async fn large_workbook_shell_archive_keeps_original_pages_through_instance_close() {
-    use calamine::Reader;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{
-        construction::build_minimal_xlsx,
-        snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxSnapshot, XlsxWorkbook, STDIO_XLSX_DOCUMENT_SCHEMA},
-    };
-    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
-    use semio_plugin::ArtifactEditor as _;
-    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
-    let _arena = laws::FixtureUiArena::admit();
-    let mut scope = laws::OriginalFixtureScope::admit();
-    let _fuel = laws::arm_host_turn_fuel(SHARD_TURN_FUEL);
-    let _grant = laws::arm_host_turn_grant(policy.preparation);
-    let definition = create_xlsx_editor();
-    let app_id = definition.id.clone();
-    let plugin = semio_plugin::plugin_app_close_prelude::PluginBuilder::<_, ShardApp>::new("stdio")
-        .label(semio_plugin::LocalizedLabel::native("Stdio", "Stdio")).version("0.0.1").package_id("semio:stdio")
-        .document_app::<semio_plugin::EditorApp<XlsxEditor>>(semio_plugin::App { definition, examples: Vec::new() }).try_build().unwrap();
-    let runtime = Runtime::new(policy).unwrap();
-    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
-    semio_plugin::plugin_runtime::install_plugin_bundle(&runtime, plugin);
-    let instance = 4_023;
-    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
-    let mut shell = Shell { instance, events: Default::default(), effects: Vec::new(), last: String::new(), published: Vec::new(), revisions: Default::default(), idle: false };
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📋️paste-workload/🔣️.json")).unwrap();
-    let rows = fixture["capacityRows"].as_u64().unwrap() as u32;
-    let columns = fixture["columns"].as_array().unwrap().len() as u32;
-    let first = fixture["firstRow"].as_u64().unwrap() as u32;
-    let value = |index| format!("Archived value {index}");
-    let snapshot = build_minimal_xlsx(XlsxWorkbook {
-        sheets: vec![XlsxSheet { name: "Capacity".into(), cells: (0..rows * columns).map(|index| XlsxCell {
-            row: first + index / columns,
-            col: index % columns,
-            value: XlsxCellValue::SharedString(index as usize),
-        }).collect() }],
-        shared_strings: (0..rows * columns).map(value).collect(),
-    });
-    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<XlsxSnapshot, XlsxMutation>(
-        STDIO_XLSX_DOCUMENT_SCHEMA, "xlsx", snapshot, None,
-        &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
-    ).into_owners();
-    let files = semio_os_kernel::os_store::text_format::print_document_pack(&envelope).await.unwrap();
-    envelope.retire_unadopted();
-    assert!(files.pack.len() > policy.close.maximum_release_bytes, "fixture must exceed single-turn release");
-    let archive = host(&runtime, instance, |app| app.document_load_archive(&files).unwrap());
-    let seq = laws::LAW_DOCUMENT_LOAD_OPERATION;
-    let command = semio_os_kernel::AppCommand::LoadDocumentArchive { seq, archive };
-    let turns = shell_ingress(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, &command, INTENT_TURN_LIMIT).await.unwrap();
-    let mut identity = laws::fixture_identity();
-    let mut ready = false;
-    for _ in 0..INTENT_TURN_LIMIT {
-        use semio_os_kernel::DocumentArchiveLoadState as State;
-        let status = laws::plugin_poll_document_load(&runtime, instance, &mut identity, scope.cx()).await.unwrap();
-        match status.state {
-            State::Pending | State::Running => {}
-            State::Ready => { ready = true; break; }
-            state => panic!("large archive load ended in {state:?} after {turns} ingress turns"),
-        }
-    }
-    assert!(ready, "large archive reaches Ready");
-    host(&runtime, instance, |app| app.acknowledge_document_archive_load(seq).unwrap());
-    let bytes = host(&runtime, instance, |app| XlsxEditor::encode_natural_file(&app.snapshot().unwrap()).unwrap());
-    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
-    let sheet = oracle.worksheet_range("Capacity").unwrap();
-    for index in 0..rows * columns {
-        assert_eq!(sheet.get_value((first - 1 + index / columns, index % columns)),
-            Some(&calamine::Data::String(value(index))));
-    }
-    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
-}

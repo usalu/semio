@@ -66,14 +66,6 @@ pub fn bar_diagrams(ctx: &Ctx<'_>) -> Vec<Diagram2d> {
 /// ⚖️ The monthly balance window: the annual figures and setpoints of each zone, the month table, and the bars as canvas with text alternative.
 pub fn render(ctx: &Ctx<'_>, body: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut panel = Panel::new("monthly-balance", windows, ctx.controller(), INTERACTION_DOMAIN)?;
-    if let Some(basis) = ctx.report.checks.iter().find(|row| row.id == "din18599.2.transparent-area-basis") {
-        panel = panel.fixed(
-            "monthly-balance.solar-basis",
-            &basis.title.resolve(&ctx.locale),
-            true,
-            vec![info_row("monthly-balance.solar-basis.explanation", &basis.explanation.resolve(&ctx.locale), None)?],
-        )?;
-    }
     for balance in zone_balances(ctx.document) {
         let name = ctx.document.zones.iter().find(|zone| zone.id == balance.zone_id).map_or_else(|| balance.zone_id.clone(), |zone| ctx.zone_name(zone));
         panel = panel.fixed(&format!("monthly-balance.{}", balance.zone_id), &format!("{} {} · {}", ctx.t(v::ANNUAL_DEMAND), ctx.t(v::ZONE), name), true, rows_of(ctx, &balance)?)?;

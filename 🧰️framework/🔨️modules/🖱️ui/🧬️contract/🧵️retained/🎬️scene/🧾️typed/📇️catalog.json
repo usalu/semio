@@ -119,10 +119,6 @@
         [
           "toolRunTrace",
           "?text"
-        ],
-        [
-          "rasterSourcesJson",
-          "?text"
         ]
       ]
     },

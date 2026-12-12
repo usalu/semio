@@ -9,7 +9,6 @@ import {isAbsolute,join,relative,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import consentSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
-import {identityDigestV1} from "./🔏️identity/🟨️.mjs";
 
 const launcherFiles=consentSchema.definitions.LauncherFiles.const;
 
@@ -167,9 +166,9 @@ export function consentRefusalV1(probe,{root,identity}){
  return{code:"consent",key:probe.state==="denied"?"consent-denied":"consent-waiting",fields:{folder:probe.folder,root,place:probe.place??root,identity:identity?.path??"repo"},retry:"later"};
 }
 
-/** 🧬️ The digest that stands for the identity of the launcher file: the sha-256 of its bytes (the consent of an ad-hoc binary is bound to them), or, once it carries the stable code identity, the digest of that requirement, so a rebuild does not lose the consent. `undefined` when it cannot be read. */
+/** 🧬️ The sha-256 of the launcher file (the consent is bound to its bytes), `undefined` when it cannot be read. */
 export function launcherDigestV1(path){
- return identityDigestV1(path);
+ try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}
 }
 
 /** 🏁️ Where the proof lies that the launcher was allowed to read a checkout: `launcher.json` next to the receipts of that checkout. */

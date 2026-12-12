@@ -26,13 +26,6 @@
       ]
     },
     {
-      "id": "products-layout",
-      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📐️layout/🟦️.ts",
-      "tokens": [
-        "{version:1,wait:true}"
-      ]
-    },
-    {
       "id": "bazel-reset",
       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/💾️storage/🗑️reset/🟦️.ts",
       "tokens": [

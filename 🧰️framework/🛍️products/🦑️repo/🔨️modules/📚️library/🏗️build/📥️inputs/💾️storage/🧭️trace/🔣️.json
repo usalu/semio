@@ -1,0 +1,9 @@
+{
+  "rows": [
+    {"outcome":"declined","reason":"retained-quota","leaves":2,"first":"selections/a/np/1.json","peakBytes":10,"retainedDeltaBytes":9,"availableBytes":100,"usedBytes":50,"pendingBytes":0},
+    {"outcome":"declined","reason":"disk-headroom","leaves":1,"first":"selections/a/rr/2.json","peakBytes":10,"retainedDeltaBytes":9,"availableBytes":5,"usedBytes":50,"pendingBytes":0},
+    {"outcome":"declined","reason":"retained-quota","leaves":1,"first":"selections/a/oc/3d.pack","peakBytes":10,"retainedDeltaBytes":9,"availableBytes":100,"usedBytes":50,"pendingBytes":0},
+    {"outcome":"published","leaves":3,"first":"selections/a/np/4.json","peakBytes":10,"retainedDeltaBytes":9,"availableBytes":100,"usedBytes":50,"pendingBytes":0}
+  ],
+  "expected": [["declined:disk-headroom",1],["declined:retained-quota",2],["published:",1]]
+}

@@ -27,7 +27,7 @@ export function readBunTestBudgetsV1(environment:Readonly<Record<string,string|u
  return readTestFileBudgetsV1(path?JSON.parse(readFileSync(path,"utf8")):undefined,environment);
 }
 
-/** 🧠️ The ceiling of a command when it is a `bun test` run of the hosting runtime (every other command has none): its file operands are looked up in the test file budgets relative to the checkout of the command, an undeclared file is held to the runaway guard, `SEMIO_TEST_FILE_CEILING=off` lifts every ceiling; the same hook stops the process tree above its open files ceiling and, when the run ends, stops and names what it left running (`SEMIO_TEST_ORPHAN_GUARD=off` lifts those two). The owned command runners ask it before a spawn and hand it the pid after. */
+/** 🧠️ The ceiling of a command when it is a `bun test` run of the hosting runtime (every other command has none): its file operands are looked up in the test file budgets relative to the checkout of the command, an undeclared file is held to the runaway guard, `SEMIO_TEST_FILE_CEILING=off` lifts the memory ceilings only (the process watch that stops a tree above its open files ceiling and reaps what a run leaves behind stays, so a lifted ceiling never leaves orphans); the same hook stops the process tree above its open files ceiling and, when the run ends, stops and names what it left running (`SEMIO_TEST_ORPHAN_GUARD=off` lifts those two). The owned command runners ask it before a spawn and hand it the pid after. */
 export function bunTestCeilingV1(command:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>=process.env,options:Readonly<{budgets?:TestFileBudgetsV1;checkout?:string;rows?:()=>Promise<TestFileProcessRowsV1>;intervalMilliseconds?:number;processes?:Pick<ReturnType<typeof createTestProcessWatchV1>,"watch">;report?:(text:string)=>void;openFilesCeiling?:number}>={}):BunTestCeilingV1|undefined{
  if(args[0]!=="test"||!isHostRuntimeCommandV1(command))return undefined;
  const checkout=options.checkout??testCheckoutRootV1(cwd,environment as NodeJS.ProcessEnv)??cwd;
@@ -35,11 +35,11 @@ export function bunTestCeilingV1(command:string,args:readonly string[],cwd:strin
  const defaultMegabytes=readTestWorkerPolicyV1().runners.find(row=>row.id==="bun-test")!.workerMegabytes,{operands}=splitBunTestArgumentsV1(args.slice(1));
  const memory=createTestFileMemoryV1({budgets:options.budgets??readBunTestBudgetsV1(environment),checkout,defaultMegabytes,shareMegabytes:defaultMegabytes,environment,...(options.rows?{rows:options.rows}:{}),...(options.intervalMilliseconds?{intervalMilliseconds:options.intervalMilliseconds}:{})});
  const limits=bunTestLimitsV1(memory,cwd,operands);
- if(limits.ceilingMegabytes===Number.MAX_SAFE_INTEGER)return undefined;
- const processesHeld=environment[testOrphansProtocolV1.guardSwitch]!=="off";
+ const lifted=limits.ceilingMegabytes===Number.MAX_SAFE_INTEGER,processesHeld=environment[testOrphansProtocolV1.guardSwitch]!=="off";
+ if(lifted&&!processesHeld)return undefined;
  const files=(operands.length?operands:[cwd]).map(operand=>relative(checkout,resolve(cwd,operand)).split(sep).join("/")||".").join(", ");
  return(pid,terminate)=>{
-  const done=memory.watch.watch(pid,limits.ceilingMegabytes,megabytes=>terminate(describeTestFileExceededV1(files,megabytes,limits,environment))),ended=processesHeld?(options.processes??processWatch).watch(pid,{file:files,terminate,...(options.openFilesCeiling?{ceiling:options.openFilesCeiling}:{}),...(options.report?{report:options.report}:{})}):undefined;
+  const done=lifted?()=>undefined:memory.watch.watch(pid,limits.ceilingMegabytes,megabytes=>terminate(describeTestFileExceededV1(files,megabytes,limits,environment))),ended=processesHeld?(options.processes??processWatch).watch(pid,{file:files,terminate,...(options.openFilesCeiling?{ceiling:options.openFilesCeiling}:{}),...(options.report?{report:options.report}:{})}):undefined;
   return()=>{done();void ended?.();};
  };
 }

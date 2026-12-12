@@ -1,0 +1,69 @@
+{
+  "baseWidth": 3,
+  "inspector": {
+    "resize": [
+      { "name": "grows", "number": 3.25, "outcome": "applied" },
+      { "name": "shrinks", "number": 1.25, "outcome": "applied" },
+      { "name": "tiny but positive", "number": 1e-9, "outcome": "applied" },
+      { "name": "huge but finite", "number": 1e9, "outcome": "applied" },
+      { "name": "unchanged", "current": true, "outcome": "no-op" },
+      { "name": "zero", "number": 0, "outcome": "refused" },
+      { "name": "negative zero", "number": -0.0, "outcome": "refused" },
+      { "name": "negative", "number": -0.5, "outcome": "refused" },
+      { "name": "text number", "text": "1.25", "outcome": "applied" },
+      { "name": "text padded", "text": " 2.5 ", "outcome": "applied" },
+      { "name": "text exponent", "text": "2e0", "outcome": "applied" },
+      { "name": "text negative", "text": "-1", "outcome": "refused" },
+      { "name": "text zero", "text": "0", "outcome": "refused" },
+      { "name": "text garbage", "text": "abc", "outcome": "refused" },
+      { "name": "text empty", "text": "", "outcome": "refused" },
+      { "name": "text not a number", "text": "NaN", "outcome": "refused" },
+      { "name": "text infinity", "text": "inf", "outcome": "refused" }
+    ],
+    "move": [
+      { "name": "x", "field": "posX", "number": 0.5, "outcome": "applied" },
+      { "name": "y negative", "field": "posY", "number": -2, "outcome": "applied" },
+      { "name": "z", "field": "posZ", "number": 1.5, "outcome": "applied" },
+      { "name": "angle", "field": "angle", "number": 0.5, "outcome": "applied" },
+      { "name": "angle negative", "field": "angle", "number": -0.5, "outcome": "applied" },
+      { "name": "huge finite", "field": "posX", "number": 1e300, "outcome": "applied" },
+      { "name": "text number", "field": "posX", "text": "0.75", "outcome": "applied" },
+      { "name": "unchanged x", "field": "posX", "current": true, "outcome": "no-op" },
+      { "name": "unchanged angle", "field": "angle", "current": true, "outcome": "no-op" },
+      { "name": "text garbage", "field": "posX", "text": "abc", "outcome": "refused" },
+      { "name": "text infinity", "field": "posZ", "text": "inf", "outcome": "refused" },
+      { "name": "unknown pose field", "field": "posW", "number": 1, "outcome": "refused" },
+      { "name": "axis is not patchable", "field": "axisX", "number": 1, "outcome": "refused" }
+    ]
+  },
+  "sequence": {
+    "steps": [
+      { "op": "resize", "field": "width", "number": 1.5 },
+      { "op": "move", "field": "posX", "number": 0.25 },
+      { "op": "resize", "field": "width", "number": 2.5 },
+      { "op": "move", "field": "angle", "number": 0.5 }
+    ],
+    "interleavedEdit": { "op": "resize", "field": "width", "number": 4 }
+  },
+  "mutations": {
+    "base": { "solid": { "kind": "box", "width": 1, "depth": 1, "height": 1 } },
+    "resize": [
+      { "name": "grows width", "mutation": { "mutation": "resizeStock", "field": "width", "size": 2 }, "status": "applied", "touches": ["stockPayload", "stockSolid"] },
+      { "name": "shrinks depth", "mutation": { "mutation": "resizeStock", "field": "depth", "size": 0.25 }, "status": "applied", "touches": ["stockPayload", "stockSolid"] },
+      { "name": "sets height", "mutation": { "mutation": "resizeStock", "field": "height", "size": 4 }, "status": "applied", "touches": ["stockPayload", "stockSolid"] },
+      { "name": "same height", "mutation": { "mutation": "resizeStock", "field": "height", "size": 1 }, "status": "no-op", "code": "mutation.no-op", "touches": [] },
+      { "name": "radius on a box", "mutation": { "mutation": "resizeStock", "field": "radius", "size": 0.5 }, "status": "rejected", "code": "mutation.invalid-field", "touches": [] },
+      { "name": "unknown field", "mutation": { "mutation": "resizeStock", "field": "diameter", "size": 0.5 }, "status": "rejected", "code": "mutation.invalid-field", "touches": [] },
+      { "name": "empty field", "mutation": { "mutation": "resizeStock", "field": "", "size": 0.5 }, "status": "rejected", "code": "mutation.invalid-field", "touches": [] },
+      { "name": "zero size", "mutation": { "mutation": "resizeStock", "field": "width", "size": 0 }, "status": "rejected", "code": "mutation.invalid-value", "touches": [] },
+      { "name": "negative size", "mutation": { "mutation": "resizeStock", "field": "width", "size": -1 }, "status": "rejected", "code": "mutation.invalid-value", "touches": [] },
+      { "name": "invalid field wins over invalid size", "mutation": { "mutation": "resizeStock", "field": "radius", "size": -1 }, "status": "rejected", "code": "mutation.invalid-field", "touches": [] }
+    ],
+    "move": [
+      { "name": "lifts", "mutation": { "mutation": "moveStock", "newPose": { "position": [0, 0, 1.5], "axis": [0, 0, 1], "angle": 0 } }, "status": "applied", "touches": ["stockPose"] },
+      { "name": "tilts", "mutation": { "mutation": "moveStock", "newPose": { "position": [0, 0, 0], "axis": [1, 0, 0], "angle": 0.5 } }, "status": "applied", "touches": ["stockPose"] },
+      { "name": "far away", "mutation": { "mutation": "moveStock", "newPose": { "position": [1e300, -1e300, 0], "axis": [0, 0, 1], "angle": 0 } }, "status": "applied", "touches": ["stockPose"] },
+      { "name": "already there", "mutation": { "mutation": "moveStock", "newPose": { "position": [0, 0, 0], "axis": [0, 0, 1], "angle": 0 } }, "status": "no-op", "code": "mutation.no-op", "touches": [] }
+    ]
+  }
+}

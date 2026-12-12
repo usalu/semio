@@ -2,37 +2,136 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "locales", "sentences", "pages", "required", "forbidden"],
+  "required": [
+    "version",
+    "locales",
+    "sentences",
+    "laws",
+    "pages",
+    "required",
+    "forbidden"
+  ],
   "$defs": {
     "localized": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["en", "de"],
-      "properties": { "en": { "type": "array", "items": { "type": "string", "minLength": 1 } }, "de": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "de": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "law": {
+      "type": "string",
+      "pattern": "^[PQRFG() ]*(?:(?:not|and|or|implies|iff|all|some)[PQRFG() ]*)*$"
     }
   },
   "properties": {
-    "version": { "const": 1 },
-    "locales": { "const": ["en", "de"] },
+    "version": {
+      "const": 1
+    },
+    "locales": {
+      "const": [
+        "en",
+        "de"
+      ]
+    },
     "sentences": {
       "type": "array",
       "minItems": 18,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "domain", "quantifier", "negated", "body", "group"],
+        "required": [
+          "id",
+          "domain",
+          "quantifier",
+          "negated",
+          "body",
+          "group"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[A-Z][0-9]$" },
-          "domain": { "enum": ["H", "K"] },
-          "quantifier": { "enum": ["exists", "forall"] },
-          "negated": { "type": "boolean" },
-          "body": { "type": "string", "pattern": "^[BED() ]*(?:(?:not|and|or)[BED() ]*)*$" },
-          "group": { "enum": ["conjecture", "negation", "neither"] }
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][0-9]$"
+          },
+          "domain": {
+            "enum": [
+              "H",
+              "K"
+            ]
+          },
+          "quantifier": {
+            "enum": [
+              "exists",
+              "forall"
+            ]
+          },
+          "negated": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string",
+            "pattern": "^[BED() ]*(?:(?:not|and|or)[BED() ]*)*$"
+          },
+          "group": {
+            "enum": [
+              "conjecture",
+              "negation",
+              "neither"
+            ]
+          }
         }
       }
     },
-    "pages": { "$ref": "#/$defs/localized" },
-    "required": { "$ref": "#/$defs/localized" },
-    "forbidden": { "$ref": "#/$defs/localized" }
+    "laws": {
+      "type": "array",
+      "minItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          },
+          "left": {
+            "$ref": "#/$defs/law"
+          },
+          "right": {
+            "$ref": "#/$defs/law"
+          }
+        }
+      }
+    },
+    "pages": {
+      "$ref": "#/$defs/localized"
+    },
+    "required": {
+      "$ref": "#/$defs/localized"
+    },
+    "forbidden": {
+      "$ref": "#/$defs/localized"
+    }
   }
 }

@@ -241,64 +241,17 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din18599Snapshot>, cfg: &C
     }
     match body_key {
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(crate::field_meta::din18599_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => {
-            let properties = StandardWindows::render_properties::<DinV18599Family>(host, selection, Some(crate::field_meta::din18599_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key));
-            match semio_plugin::app::artifact_render_publication_revision(doc) {
-                Ok(revision) => properties.and_then(|tree| {
-                    let correction = bridge_draft::render(host.document().thermal_bridge_correction.as_ref(), view_state.locale, revision)?;
-                    let air = air_treatment_draft::render(host.document().air_treatment_evidence.as_ref(), view_state.locale, revision)?;
-                    let properties = semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, correction, air])?;
-                    with_pv_evidence_draft(properties, &host.document().renewables.pv_monthly, view_state.locale, revision)
-                }),
-                Err(_) => properties,
-            }
-        },
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties::<DinV18599Family>(host, selection, Some(crate::field_meta::din18599_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din18599PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din18599PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
     .map(semio_plugin::built_to_component_tree)
 }
-/// ☀️ Adds an editable monthly PV evidence record to the building properties.
-fn with_pv_evidence_draft(properties: semio_plugin::BuiltNode, evidence: &Option<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>, locale: semio_ui_locale::Locale, revision: semio_plugin::UiPublicationRevision) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    use semio_plugin::app::{TextDraftView, TextWindowKit};
-    use semio_s_plugin_norm_app_surface::{action_args_map, ui_value_text};
-    let (apply, discard, conflict, applying, cancel, failed, syntax, validation, path, line, column) = match locale {
-        semio_ui_locale::Locale::En => ("Save PV evidence", "Discard", "The document changed. Copy or discard the draft before saving.", "Saving…", "Cancel", "Saving failed. The draft is retained.", "Invalid evidence.", "Enter twelve monthly values or a Potsdam plane, plus peak power and performance factor.", "Path", "Line", "Column"),
-        semio_ui_locale::Locale::De => ("PV-Nachweis speichern", "Verwerfen", "Das Dokument wurde geändert. Entwurf vor dem Speichern kopieren oder verwerfen.", "Speichern läuft …", "Abbrechen", "Speichern fehlgeschlagen. Der Entwurf bleibt erhalten.", "Ungültiger Nachweis.", "Zwölf Monatswerte oder eine Potsdamer Modulebene sowie Peakleistung und Leistungsfaktor eingeben.", "Pfad", "Zeile", "Spalte"),
-    };
-    let args = action_args_map(vec![("path", ui_value_text("renewables.pvMonthlyDraft")?)])?;
-    let editor = TextWindowKit::render_draft_named(&TextDraftView {
-        surface_id: "din18599-pv-evidence".into(), text: set_field::pv_draft(evidence, locale), language: None, action_id: "setField".into(), argument: "valueJson".into(), arguments: Some(args), publication_revision: revision,
-        apply_label: apply.into(), discard_label: discard.into(), conflict_label: conflict.into(), applying_label: applying.into(), cancel_label: cancel.into(), failed_label: failed.into(), syntax_error_label: syntax.into(), validation_error_label: validation.into(), path_label: path.into(), line_label: line.into(), column_label: column.into(),
-    }, locale, "Monthly PV evidence", "Monatlicher PV-Nachweis")?;
-    let instructions = match locale {
-        semio_ui_locale::Locale::En => [
-            "Enter values after each equals sign. For mean peak power enter kW or mono/year/area or poly/year/area with area in m² (Annex B.2).",
-            "Enter a performance factor or technology/mounting (Annex B.1). Technologies: crystalline, CIS, CdTe, amorphous triple, HIT, organic. Mountings: unventilated, moderately ventilated, strongly ventilated, freestanding. With a mono/poly power preset use crystalline or a numeric factor.",
-            "Enter the 12 monthly values or use the Potsdam reference. Enter azimuth clockwise from north and tilt in degrees, for example 180/30, with all monthly lines blank.",
-            "The draft saves the resulting numbers. To clear the evidence, replace the draft with remove and save.",
-        ],
-        semio_ui_locale::Locale::De => [
-            "Werte nach den Gleichheitszeichen eingeben. Mittlere Peakleistung in kW oder mono/Jahr/Fläche bzw. poly/Jahr/Fläche in m² eingeben (Anhang B.2).",
-            "Systemleistungsfaktor oder Technologie/Montage eingeben (Anhang B.1). Technologien: kristallin, CIS, CdTe, amorph dreifach, HIT, organisch. Montage: unbelüftet, mäßig belüftet, stark belüftet, freistehend. Bei mono/poly kristallin oder einen Zahlenwert verwenden.",
-            "Zwölf Monatswerte eingeben oder das Potsdamer Referenzklima nutzen. Azimut im Uhrzeigersinn ab Nord und Neigung in Grad angeben, z. B. 180/30, und Monatsfelder leer lassen.",
-            "Gespeichert werden die berechneten Zahlenwerte. Zum Löschen den Entwurf durch entfernen ersetzen und speichern.",
-        ],
-    };
-    let mut children = Vec::with_capacity(instructions.len() + 2);
-    children.push(properties);
-    for line in instructions {
-        children.push(semio_s_plugin_norm_app_surface::render_text(line)?);
-    }
-    children.push(editor);
-    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(children)
-}
-
 //#endregion 🪄️LiveRender
 
 //#region 🫧️LiveEditor
@@ -429,8 +382,7 @@ pub fn create_din18599_app() -> semio_plugin::AppDefinition {
                 semio_plugin::CommandDefinition::new_catalog("setField", LocalizedLabel::native("Set Field", "Feld setzen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).required(),
-                        semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")),
-                        semio_plugin::ActionArgDef::text("valueJson", LocalizedLabel::native("Draft text", "Entwurfstext")),
+                        semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(),
                     ]),
             )
             .action_interactive_job("setField", InteractiveJobClassification::Migrated)
@@ -560,11 +512,6 @@ mod example;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️Mounts
-#[path = "bridge-draft.rs"]
-mod bridge_draft;
-#[path = "air-treatment-draft.rs"]
-mod air_treatment_draft;
-
 #[path = "🏷️field-meta/🦀️.rs"]
 pub mod field_meta;
 #[path = "🧮️incremental/🦀️.rs"]

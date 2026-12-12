@@ -1,0 +1,70 @@
+{
+  "definition": {
+    "id": "process3d-stock-tour",
+    "title": { "native": { "en": "Stock tour", "de": "Rohteil-Tour" }, "reuse": { "en": "Stock tour", "de": "Rohteil-Tour" } },
+    "durationMs": 4000,
+    "chapters": [
+      { "id": "catalogue", "at": 0, "title": { "native": { "en": "Catalogue", "de": "Katalog" }, "reuse": { "en": "Catalogue", "de": "Katalog" } } },
+      { "id": "resize", "at": 1000, "title": { "native": { "en": "Resize the stock", "de": "Rohteil anpassen" }, "reuse": { "en": "Resize the stock", "de": "Rohteil anpassen" } } },
+      { "id": "history", "at": 2500, "title": { "native": { "en": "History", "de": "Verlauf" }, "reuse": { "en": "History", "de": "Verlauf" } } }
+    ],
+    "base": {
+      "ui": { "activeModeId": "edit", "activePanelTabByGroup": { "top-left": "catalogue" } },
+      "cameras": [{ "at": 0, "windowId": "main", "camera": { "kind": "orbit", "position": [3.0, -3.0, 2.0], "target": [0.0, 0.0, 0.0] }, "easing": "linear" }]
+    },
+    "tracks": {
+      "ui": [
+        { "at": 500, "sample": { "kind": "delta", "changes": [{ "kind": "panelTab", "group": "top-left", "tabId": "inspection" }] } },
+        { "at": 1500, "sample": { "kind": "delta", "changes": [{ "kind": "activeTool", "id": "resize" }] } },
+        { "at": 2500, "sample": { "kind": "snapshot", "state": { "activeModeId": "edit", "activePanelTabByGroup": { "top-left": "framework.panel.history" } } } },
+        { "at": 3000, "sample": { "kind": "delta", "changes": [{ "kind": "panelTab", "group": "top-left" }] } }
+      ],
+      "document": [
+        { "at": 1200, "kind": { "kind": "edit", "forwards": [{ "mutation": "resizeStock", "field": "width", "size": 2.0 }], "backwards": [{ "mutation": "resizeStock", "field": "width", "size": 3.0 }], "description": "Narrow the stock" } },
+        { "at": 2800, "kind": { "kind": "undo" } }
+      ],
+      "camera": [{ "at": 2000, "windowId": "main", "camera": { "kind": "orbit", "position": [6.0, -6.0, 4.0], "target": [0.0, 0.0, 0.0] }, "easing": "linear" }]
+    }
+  },
+  "baseWidth": 3.0,
+  "ui": [
+    { "at": 0, "panelTabs": { "top-left": "catalogue" }, "activeTool": null, "activeMode": "edit" },
+    { "at": 499, "panelTabs": { "top-left": "catalogue" }, "activeTool": null, "activeMode": "edit" },
+    { "at": 500, "panelTabs": { "top-left": "inspection" }, "activeTool": null, "activeMode": "edit" },
+    { "at": 1499, "panelTabs": { "top-left": "inspection" }, "activeTool": null, "activeMode": "edit" },
+    { "at": 1500, "panelTabs": { "top-left": "inspection" }, "activeTool": "resize", "activeMode": "edit" },
+    { "at": 2499, "panelTabs": { "top-left": "inspection" }, "activeTool": "resize", "activeMode": "edit" },
+    { "at": 2500, "panelTabs": { "top-left": "framework.panel.history" }, "activeTool": null, "activeMode": "edit" },
+    { "at": 3000, "panelTabs": {}, "activeTool": null, "activeMode": "edit" },
+    { "at": 4000, "panelTabs": {}, "activeTool": null, "activeMode": "edit" }
+  ],
+  "cameras": [
+    { "at": 0, "position": [3.0, -3.0, 2.0] },
+    { "at": 1000, "position": [4.5, -4.5, 3.0] },
+    { "at": 2000, "position": [6.0, -6.0, 4.0] },
+    { "at": 4000, "position": [6.0, -6.0, 4.0] }
+  ],
+  "slices": [
+    { "from": 0, "to": 1500, "forward": true, "uiKinds": ["panelTab", "activeTool"], "documentAt": [1200] },
+    { "from": 1500, "to": 0, "forward": false, "uiKinds": ["activeTool", "panelTab"], "documentAt": [1200] },
+    { "from": 1200, "to": 1200, "forward": true, "uiKinds": [], "documentAt": [] },
+    { "from": 0, "to": 4000, "forward": true, "uiKinds": ["panelTab", "activeTool", "panelTab"], "documentAt": [1200, 2800] },
+    { "from": 2500, "to": 3000, "forward": true, "uiKinds": ["panelTab"], "documentAt": [2800] },
+    { "from": 4000, "to": 2700, "forward": false, "uiKinds": ["panelTab"], "documentAt": [2800] }
+  ],
+  "invalid": [
+    { "name": "unsorted ui track", "path": "tracks.ui", "value": [{ "at": 900, "sample": { "kind": "delta", "changes": [] } }, { "at": 100, "sample": { "kind": "delta", "changes": [] } }] },
+    { "name": "document beyond the duration", "path": "tracks.document", "value": [{ "at": 99999, "kind": { "kind": "undo" } }] },
+    { "name": "camera beyond the duration", "path": "tracks.camera", "value": [{ "at": 4001, "windowId": "main", "camera": { "kind": "orbit", "position": [1.0, 1.0, 1.0], "target": [0.0, 0.0, 0.0] } }] },
+    { "name": "duplicate chapter id", "path": "chapters", "value": [{ "id": "a", "at": 0, "title": { "native": { "en": "A", "de": "A" }, "reuse": { "en": "A", "de": "A" } } }, { "id": "a", "at": 10, "title": { "native": { "en": "B", "de": "B" }, "reuse": { "en": "B", "de": "B" } } }] },
+    { "name": "unsorted chapters", "path": "chapters", "value": [{ "id": "a", "at": 500, "title": { "native": { "en": "A", "de": "A" }, "reuse": { "en": "A", "de": "A" } } }, { "id": "b", "at": 10, "title": { "native": { "en": "B", "de": "B" }, "reuse": { "en": "B", "de": "B" } } }] },
+    { "name": "base camera not at zero", "path": "base.cameras", "value": [{ "at": 5, "windowId": "main", "camera": { "kind": "orbit", "position": [1.0, 1.0, 1.0], "target": [0.0, 0.0, 0.0] } }] }
+  ],
+  "malformed": [
+    { "name": "unknown ui change kind", "path": "tracks.ui", "value": [{ "at": 1, "sample": { "kind": "delta", "changes": [{ "kind": "teleport" }] } }] },
+    { "name": "unknown sample kind", "path": "tracks.ui", "value": [{ "at": 1, "sample": { "kind": "flip" } }] },
+    { "name": "negative time", "path": "tracks.document", "value": [{ "at": -1, "kind": { "kind": "undo" } }] },
+    { "name": "missing duration", "path": "durationMs", "value": null },
+    { "name": "unknown camera kind", "path": "tracks.camera", "value": [{ "at": 1, "windowId": "main", "camera": { "kind": "fisheye" } }] }
+  ]
+}

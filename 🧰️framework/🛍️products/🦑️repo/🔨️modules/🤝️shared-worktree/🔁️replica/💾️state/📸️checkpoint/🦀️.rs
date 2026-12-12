@@ -33,7 +33,10 @@ fn header_of(checkpoint: &Checkpoint, payload: u64, sha: &[u8; 32]) -> Vec<u8> {
 }
 
 /// 🖋️ Writes a checkpoint to `temporary` and renames it onto `file`; the file is fsynced before the rename. `kill_at` cuts the write after that many bytes (crash injection: the partial file stays). `cancelled` is polled between parts. Returns the file size.
-pub fn write_checkpoint(file: &Path, temporary: &Path, checkpoint: &Checkpoint, kill_at: Option<u64>, cancelled: &dyn Fn() -> bool) -> Result<u64, Error> {
+pub fn write_checkpoint(file: &Path, temporary: &Path, checkpoint: &Checkpoint, kill_at: Option<u64>, cancelled: &dyn Fn() -> bool) -> Result<u64, Error> { write_checkpoint_kept(file, temporary, checkpoint, kill_at, cancelled, None) }
+
+/// 🖋️ `write_checkpoint` that first renames the checkpoint `file` holds to `keep` (the TypeScript `keep` option), so a good previous checkpoint survives a later torn or corrupt one.
+pub fn write_checkpoint_kept(file: &Path, temporary: &Path, checkpoint: &Checkpoint, kill_at: Option<u64>, cancelled: &dyn Fn() -> bool, keep: Option<&Path>) -> Result<u64, Error> {
     let (entry, name_bytes, header_bytes) = (layout("directoryEntryBytes") as usize, layout("partNameBytes") as usize, layout("checkpointHeaderBytes"));
     let mut directory = vec![0u8; checkpoint.parts.len() * entry];
     let mut payload = directory.len() as u64;
@@ -74,6 +77,7 @@ pub fn write_checkpoint(file: &Path, temporary: &Path, checkpoint: &Checkpoint, 
         Err(Error::Killed) => return Err(Error::Killed),
         Err(error) => { let _ = fs::remove_file(temporary); return Err(error); }
     }
+    if let Some(keep) = keep { match fs::rename(file, keep) { Ok(()) => {} Err(error) if error.kind() == std::io::ErrorKind::NotFound => {} Err(error) => { let _ = fs::remove_file(temporary); return Err(error.into()); } } }
     fs::rename(temporary, file).inspect_err(|_| { let _ = fs::remove_file(temporary); })?;
     Ok(header_bytes + payload)
 }

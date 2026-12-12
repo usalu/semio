@@ -113,7 +113,7 @@ posix("the normal readiness loop consumes a fresh physical completion and become
  const f=await fixture(0),abort=new AbortController(),last=await f.ports();
  try{
   writeFileSync(f.stop,"");
-  await runReadyV1({...last,disk:()=>null,diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
+  await runReadyV1({...last,disk:()=>null,heal:async()=>({grown:0,unfit:null,small:null}),diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
    status:{update(patch){if(patch.ready===true)abort.abort();}},
    sleep:async()=>{if(!abort.signal.aborted)throw Error("fixture never waits");}},abort.signal);
   const state=last.state.read();
@@ -238,10 +238,11 @@ posix("a physical launch persists its baseline and an adopter records a real ino
   const first=await f.ports(stages,facts),pending=f.launch(first,stages[2]!,controller.signal);
   await wait(()=>existsSync(f.running)&&existsSync(f.runs));
   const running=JSON.parse(readFileSync(f.running,"utf8")) as ReadyInflightV1;
-  expect(running.inodeBaseline).toMatchObject({origin:"fixture",stage:"workspace",free:238748,total:2000000});
+  const baseline=running.inodeBaseline;if(baseline===undefined)throw Error("An inode baseline is required");
+  expect(baseline).toMatchObject({origin:"fixture",stage:"workspace",free:238748,total:2000000});
   controller.abort();expect((await pending).detached).toBe(true);free=12310;
   const result=await f.launch(await f.ports(stages,facts),stages[0]!);
-  expect(result.inodeGuard).toEqual({baseline:running.inodeBaseline,free:12310,floor:15000});
+  expect(result.inodeGuard).toEqual({baseline,free:12310,floor:15000});
   expect(result.cancelled).toBe(true);expect(result.diskGuard?.resource).toBe("inodes");
  }finally{controller.abort();f.close();}
 },30000);

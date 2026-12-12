@@ -1,0 +1,286 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Rule": {
+      "description": "How a partition image is indexed by generation so a fixed image above the platform cap can be replaced without a quiescent moment: every image has a generation, and a generation is a complete image directory of its own (backing file, receipt, mount `m`, shards, lease resource `native-fixed-image:<directory>`). Generation 0 is the declared directory exactly as today; generation n is `<declared directory>.g<n>`. Openers resolve the current generation when they take their lease; opening a replacement makes the previous generation draining (its holders keep it, no new opener resolves it) and a draining generation is retired the first moment its lease resource has no holder; a lease of old code is a lease of generation 0. At most one generation drains at a time. The ledger is `<declared directory>.generations.jsonl`, outside every generation so a retirement never removes it. / Wie ein Partitions-Image nach Generation indiziert wird, damit ein festes Image über dem Plattform-Limit ohne ruhigen Moment ersetzt werden kann: jede Generation ist ein vollständiges eigenes Image-Verzeichnis. Generation 0 ist das deklarierte Verzeichnis unverändert, Generation n ist `<deklariertes Verzeichnis>.g<n>`. Öffner lösen beim Nehmen ihrer Lease die aktuelle Generation auf; die vorige läuft aus und wird entfernt, sobald ihre Lease-Ressource keinen Halter hat; eine Lease alten Codes ist eine Lease der Generation 0. Höchstens eine Generation läuft gleichzeitig aus.",
+      "const": {
+        "version": 1,
+        "directorySuffix": ".g",
+        "ledgerSuffix": ".generations.jsonl",
+        "maximumDraining": 1,
+        "alignBytes": 1073741824
+      }
+    },
+    "Event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "generation"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "opened",
+            "retired"
+          ]
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "open",
+            "retire"
+          ]
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current",
+        "draining",
+        "mounts",
+        "action"
+      ],
+      "properties": {
+        "current": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "draining": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "mounts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Generation to directory suffix ('' for generation 0)."
+        },
+        "action": {
+          "$ref": "#/definitions/Action"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "events",
+        "holders",
+        "capBytes",
+        "wantBytes",
+        "plan"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Event"
+          }
+        },
+        "holders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "capBytes": {
+          "type": "integer",
+          "minimum": 1073741824
+        },
+        "wantBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "$ref": "#/definitions/Plan"
+        }
+      }
+    },
+    "Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$comment",
+        "cases",
+        "asides",
+        "retirements"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        },
+        "asides": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/AsideCase"
+          }
+        },
+        "retirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/RetireCase"
+          }
+        }
+      }
+    },
+    "AsideRule": {
+      "description": "Which sibling directories of a declared partition directory are leftovers that nothing may keep: `<leaf>.<kind>-<anything>` for the kinds listed (an image directory renamed aside by a retirement or a relocation), and `<leaf>.g<n>` of a generation that the ledger does not list as live (a retired or never opened generation). A leftover is reaped at the next pass when it is unmounted and no lease holds its image resource, and it is counted in `repo capacity status`. / Welche Geschwister-Verzeichnisse eines deklarierten Partitionsverzeichnisses Überreste sind, die nichts halten darf: `<leaf>.<Art>-<beliebig>` (ein von einer Entfernung oder Verlagerung beiseite gelegtes Image-Verzeichnis) und `<leaf>.g<n>` einer Generation, die das Register nicht als lebend führt. Ein Überrest wird beim nächsten Durchlauf entfernt, wenn er nicht gemountet ist und keine Lease seine Image-Ressource hält, und im `repo capacity status` gezählt.",
+      "const": {
+        "version": 1,
+        "kinds": [
+          "retired",
+          "relocated"
+        ]
+      }
+    },
+    "AsideCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "leaf",
+        "names",
+        "events",
+        "aside"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "leaf": {
+          "type": "string",
+          "minLength": 1
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Event"
+          }
+        },
+        "aside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "RetireCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "retire"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exists",
+            "mounted",
+            "lanes",
+            "openFiles",
+            "compilers",
+            "leased"
+          ],
+          "properties": {
+            "exists": {
+              "type": "boolean"
+            },
+            "mounted": {
+              "type": "boolean"
+            },
+            "lanes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "openFiles": {
+              "type": "boolean"
+            },
+            "compilers": {
+              "type": "boolean"
+            },
+            "leased": {
+              "type": "boolean"
+            }
+          }
+        },
+        "retire": {
+          "enum": [
+            "gone",
+            "held",
+            "detach",
+            "remove"
+          ]
+        }
+      },
+      "description": "What the physical retirement of a drained generation does: `gone` (its directory is already gone), `held` (a lane, an open file, a compiler or a lease is below it: nothing is touched and the ledger does not record it as retired), `detach` (mounted and unheld: detach the image, then remove the directory), `remove` (unmounted and unheld: remove the directory). Only `gone` and a finished detach and remove may be reported as retired. / Was die körperliche Entfernung einer ausgelaufenen Generation tut."
+    }
+  }
+}

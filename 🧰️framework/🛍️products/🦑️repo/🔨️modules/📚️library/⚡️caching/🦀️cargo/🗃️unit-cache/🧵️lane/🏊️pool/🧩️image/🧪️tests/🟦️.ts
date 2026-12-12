@@ -9,7 +9,7 @@ import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{NATIVE_IMAGE_SHARD_V1,appendNativeImageShardEventV1,nativeImageShardFoldV1,nativeImageShardLayoutV1,nativeImageShardPathV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1,appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardFoldV1,nativeImageShardLayoutV1,nativeImageShardPathV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{NativeImageWritesRefusedErrorV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import{tryClaimV1}from"../../../../🔒️lock/🟦️.ts";
 import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
@@ -197,7 +197,7 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
 
 test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{
  const samples=[5*GiB,6*GiB,6*GiB,7*GiB];
- const poor=world(40e9/GiB+13);
+ const poor=world(nativeImageHostFloorBytesV1(rule.volumeBytes!)/GiB+13);
  expect(await ensureLaneImageV1(poor.root,"p000001",poor.ports,poor.fake)).toEqual({kind:"refused",id:"p000001",detail:"host-free"});
  expect(await ensureLaneImageV1(poor.root,"p000002",{...poor.ports,laneSizes:()=>samples},poor.fake)).toMatchObject({kind:"birth",id:"p000002"});
  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(poor.directory)).get("p000002")!.capacityBytes).toBe(13*GiB);
@@ -209,8 +209,19 @@ test("a lane image is sized from the measured lanes: a host with less room than 
  roomy.calls.length=0;
  expect(await ensureLaneImageV1(roomy.root,"p000001",full,roomy.fake)).toEqual({kind:"grown",id:"p000001",detail:String(30*GiB)});
  const tight:LaneImagePortsV1={...full,measure:()=>({usedBytes:28*GiB,hostFreeBytes:4*GiB})};
- expect(await ensureLaneImageV1(roomy.root,"p000001",tight,roomy.fake)).toEqual({kind:"existing",id:"p000001"});
+ expect(await ensureLaneImageV1(roomy.root,"p000001",tight,roomy.fake)).toEqual({kind:"existing",id:"p000001",detail:"grow: host-short"});
  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(roomy.directory)).get("p000001")!.capacityBytes).toBe(30*GiB);
+});
+
+test("a lane image at its capacity whose growth does not happen says why, naming the processes that hold it, instead of waiting silently",async()=>{
+ const roomy=world(400);
+ await ensureLaneImageV1(roomy.root,"p000001",{...roomy.ports,laneSizes:()=>[5*GiB]},roomy.fake);
+ const full:LaneImagePortsV1={...roomy.ports,measure:()=>({usedBytes:15*GiB,hostFreeBytes:400*GiB})};
+ const held:LaneImagePortsV1={...full,holders:async()=>2,holderNames:async()=>"zsh pid 1, sleep pid 2"};
+ expect(await ensureLaneImageV1(roomy.root,"p000001",held,roomy.fake)).toEqual({kind:"existing",id:"p000001",detail:"grow: busy (zsh pid 1, sleep pid 2)"});
+ expect((await ensureLaneImageV1(roomy.root,"p000001",full,roomy.fake)).kind).toBe("grown");
+ const capped:LaneImagePortsV1={...full,measure:()=>({usedBytes:29*GiB,hostFreeBytes:400*GiB}),holders:async()=>0,rule:{...full.rule,maximumImageBytes:30*GiB}};
+ expect(await ensureLaneImageV1(roomy.root,"p000001",capped,roomy.fake)).toEqual({kind:"existing",id:"p000001",detail:"grow: at-cap"});
 });
 
 test("a crate set without evidence of its own is sized from the largest lane, not from a percentile of many small ones",()=>{

@@ -222,7 +222,8 @@ fn original_sparse_lane_authority_matches_sorted_oracle_and_retains_original_phy
         while !cursor.terminal_is_empty() {
             let copy = law["maximumCopyBytes"].as_u64().unwrap() as usize;
             let grant = physical_test_close_grant();
-            for denial in [Some(RetainedCloneGrant { maximum_items: 0, ..grant }), (cursor.next_release_byte_demand().unwrap() != 0).then(|| RetainedCloneGrant { maximum_release_bytes: cursor.next_release_byte_demand().unwrap() - 1, ..grant })].into_iter().flatten() {
+            let release_demand = cursor.next_demand(copy).unwrap().release_bytes;
+            for denial in [Some(RetainedCloneGrant { maximum_items: 0, ..grant }), (release_demand != 0).then(|| RetainedCloneGrant { maximum_release_bytes: release_demand - 1, ..grant })].into_iter().flatten() {
                 let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| retirement_fixture::fixture_turn(&mut bank, denial, |effect| cursor.close_step(copy, effect)));
                 assert_eq!(step.progress(), RetainedCloneProgress::default());
                 assert_eq!((allocated, released), (0, 0));
@@ -363,14 +364,12 @@ fn original_retained_member_open_close_conserves_supplied_birth_and_physical_rel
     while !owner.terminal_is_empty() {
         let copy = law["maximumCopyBytes"].as_u64().unwrap() as usize;
         let grant = physical_test_close_grant();
-        let original_release_demand=owner.next_release_byte_demand().unwrap();
-        let original_capacity_demand=owner.next_capacity_byte_demand(copy).unwrap();
-        for denied in [Some(RetainedCloneGrant { maximum_items: 0, ..grant }), (owner.next_release_byte_demand().unwrap() != 0).then(|| RetainedCloneGrant { maximum_release_bytes: owner.next_release_byte_demand().unwrap() - 1, ..grant }), (owner.next_capacity_byte_demand(copy).unwrap() != 0).then(|| RetainedCloneGrant { maximum_capacity_bytes: owner.next_capacity_byte_demand(copy).unwrap() - 1, ..grant })].into_iter().flatten() {
+        let original_demand=owner.next_demand(copy).unwrap();
+        for denied in [Some(RetainedCloneGrant { maximum_items: 0, ..grant }), (original_demand.release_bytes != 0).then(|| RetainedCloneGrant { maximum_release_bytes: original_demand.release_bytes - 1, ..grant }), (original_demand.capacity_bytes != 0).then(|| RetainedCloneGrant { maximum_capacity_bytes: original_demand.capacity_bytes - 1, ..grant })].into_iter().flatten() {
             let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| retirement_fixture::fixture_turn(&mut bank, denied, |effect| owner.close_step(copy, effect)));
             assert_eq!(step.progress(), RetainedCloneProgress::default());
             assert_eq!((allocated, released), (0, 0));
-            assert_eq!(owner.next_release_byte_demand().unwrap(),original_release_demand);
-            assert_eq!(owner.next_capacity_byte_demand(copy).unwrap(),original_capacity_demand);
+            assert_eq!(owner.next_demand(copy).unwrap(),original_demand);
         }
         let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| retirement_fixture::fixture_turn(&mut bank, grant, |effect| owner.close_step(copy, effect)));
         let step = step;

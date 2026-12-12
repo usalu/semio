@@ -31,9 +31,10 @@ export function nextRefreshBackoffV1(previous:RefreshBackoffV1|undefined,input:R
  return Object.freeze({reason:input.cause,failures,untilMs:input.atMs+backoffDelayMillisecondsV1(input.cause,failures,policy)});
 }
 
-/** 📏️ The memory the next read asks the capacity gate for: the measured `peakMegabytes` plus the margin, rounded up, within the declared bounds; `undefined` while no peak is known (the read then books what it books today). */
-export function readSizeMegabytesV1(peakMegabytes:number,policy:ReadSizingPolicyV1=readSizingPolicyV1):number|undefined{
+/** 📏️ The memory the next read asks the capacity gate for: the measured `peakMegabytes` plus the margin, rounded up, within the declared bounds and never above what the host can ever grant (`reachMegabytes`, rounded down to the step, but not below the declared minimum): an ask above the reach can never be admitted, so the read asks for what it can get and its farm runs narrower inside that grant instead of the gate refusing it; `undefined` while no peak is known (the read then books what it books today). */
+export function readSizeMegabytesV1(peakMegabytes:number,policy:ReadSizingPolicyV1=readSizingPolicyV1,reachMegabytes?:number):number|undefined{
  if(!Number.isFinite(peakMegabytes)||peakMegabytes<=0)return undefined;
- const raised=Math.floor((Math.ceil(peakMegabytes)*policy.marginBasisPoints+9999)/10000),rounded=Math.floor((raised+policy.roundMegabytes-1)/policy.roundMegabytes)*policy.roundMegabytes;
- return Math.min(policy.maximumMegabytes,Math.max(policy.minimumMegabytes,rounded));
+ const raised=Math.floor((Math.ceil(peakMegabytes)*policy.marginBasisPoints+9999)/10000),rounded=Math.floor((raised+policy.roundMegabytes-1)/policy.roundMegabytes)*policy.roundMegabytes,sized=Math.min(policy.maximumMegabytes,Math.max(policy.minimumMegabytes,rounded));
+ if(reachMegabytes===undefined||!Number.isFinite(reachMegabytes))return sized;
+ return Math.min(sized,Math.max(policy.minimumMegabytes,Math.floor(Math.max(0,reachMegabytes)/policy.roundMegabytes)*policy.roundMegabytes));
 }

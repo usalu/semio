@@ -38,7 +38,6 @@ type En1993Artifact {
   formingGains: [FormingGain!]!
   materialDuctility: [MaterialDuctility!]!
   fastenedJoints: [FastenedJoint!]!
-  cases: [CaseRow!]!
 }
 enum MaterialKind {
   Carbon
@@ -948,7 +947,3 @@ enum FatigueConsequence {
   Low
   High
 }
-
-type CaseNumber { id: String! value: Float! }
-type CaseText { id: String! value: String! }
-type CaseRow { id: String! labelEn: String! labelDe: String! entryId: String! numbers: [CaseNumber!]! texts: [CaseText!]! }

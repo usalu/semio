@@ -1,0 +1,10 @@
+const Ajv2020 = require("ajv/dist/2020");
+const fs = require("fs");
+const path = require("path");
+const root = import.meta.dir;
+const schema = JSON.parse(fs.readFileSync(path.join(root, "ifc-bcf-external-reference.schema.json"), "utf8"));
+const data = JSON.parse(fs.readFileSync(path.join(root, "ifc-bcf-external-vectors.json"), "utf8"));
+const validate = new Ajv2020().compile(schema);
+for (const value of data.valid) if (!validate(value)) throw new Error(JSON.stringify(validate.errors));
+for (const value of data.invalid) if (validate(value)) throw new Error("accepted invalid external references");
+console.log("Ajv external-reference schema vectors passed");

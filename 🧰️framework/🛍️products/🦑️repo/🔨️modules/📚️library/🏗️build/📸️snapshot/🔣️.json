@@ -46,8 +46,7 @@
     "maximumRounds": 4,
     "backoffMilliseconds": 250,
     "fileRetries": 3,
-    "movedExamples": 3,
-    "waitReportSeconds": 5
+    "movedExamples": 3
   },
   "storage": {
     "directory": "s",
@@ -66,7 +65,6 @@
     "lockWaitSeconds": 120,
     "queueSuffix": ".queue",
     "queueStaleSeconds": 10,
-    "readerMaximumSeconds": 1800,
     "queuePollMilliseconds": 100
   },
   "defaultMode": "on",

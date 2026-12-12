@@ -48,8 +48,8 @@ pub mod editing {
         render_file_source_editor, render_snapshot_details, render_snapshot_details_provider_revisioned, snapshot_details_split_layout, snapshot_details_window_definition, snapshot_source_window_definition, render_snapshot_source, render_snapshot_source_provider_revisioned, DslSnapshotDetailsProvider, SnapshotDetailPathSegment,
         SnapshotDetailItemCapabilities, SnapshotDetailPresentation, SnapshotDetailValue, SnapshotDetailVariant, SnapshotDetailsProvider, SNAPSHOT_DETAILS_BODY_KEY, SNAPSHOT_DETAILS_WINDOW_KIND_ID, SNAPSHOT_SOURCE_BODY_KEY, SNAPSHOT_SOURCE_WINDOW_KIND_ID,
     };
-    pub use semio_s_artifact_stdio_contract_editing_artifact_tree_view as artifact_tree_view;
-    pub use semio_s_artifact_stdio_contract_editing_artifact_tree_view::{
+    pub use semio_stdio_artifact_tree_view as artifact_tree_view;
+    pub use semio_stdio_artifact_tree_view::{
         artifact_tree_clip, artifact_tree_say, artifact_tree_spec_for, artifact_tree_top_rows, check_artifact_tree_contract, render_artifact_tree, render_artifact_tree_provider, render_artifact_tree_snapshot, ArtifactTreeAdapter, ArtifactTreeRow, ArtifactTreeSpec,
         ProviderArtifactTree, SpecArtifactTree, TreeGroup, TreeSource, TreeXmlName, ARTIFACT_TREE_MAX_DEPTH,
     };

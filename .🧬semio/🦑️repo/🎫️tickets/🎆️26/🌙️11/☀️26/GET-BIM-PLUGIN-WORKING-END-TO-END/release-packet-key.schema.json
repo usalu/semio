@@ -1,0 +1,11 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "type":"object",
+ "additionalProperties":false,
+ "required":["source","binary","observation"],
+ "properties":{
+  "source":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+  "binary":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+  "observation":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+ }
+}

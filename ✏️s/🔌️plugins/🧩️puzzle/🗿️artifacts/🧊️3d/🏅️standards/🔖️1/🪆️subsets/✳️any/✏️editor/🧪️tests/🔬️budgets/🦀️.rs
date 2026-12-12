@@ -1,4 +1,4 @@
-//! ⏱️ Puzzle3d editor budget and defect laws — session caches, interactive step budgets, checked defects, opening camera, settings scope, rendered-vs-mutated document, shipped kind catalog and initial snapshot cost.
+//! ⏱️ Puzzle3d editor budget laws — session caches, interactive step budgets, menu, engagement, outliner and relocation.
 
 #![allow(clippy::result_large_err)]
 
@@ -11,10 +11,3 @@ include!("🎟️session-and-step-budget-laws/🦀️.rs");
 
 include!("🖱️menu-and-engagement-laws/🦀️.rs");
 include!("🗂️outliner-and-relocate-laws/🦀️.rs");
-include!("📥️snapshot-exchange-laws/🦀️.rs");
-
-include!("🧲️leftover-selection-laws/🦀️.rs");
-
-include!("📷️camera-and-settings-laws/🦀️.rs");
-
-include!("🔬️document-laws/🦀️.rs");

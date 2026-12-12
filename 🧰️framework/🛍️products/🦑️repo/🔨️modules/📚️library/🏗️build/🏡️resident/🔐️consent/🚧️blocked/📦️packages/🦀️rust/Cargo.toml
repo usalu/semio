@@ -4,11 +4,16 @@ name = "semio-framework-repo-consent-door"
 version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
-description = "Consent door of the repo launcher: names the macOS consent that keeps a process from reading a checkout in a protected folder"
+description = "Consent probe and typed consent-blocked fault of the native repo entry"
 
 [package.metadata.semio]
-role = "library"
+role = "tool"
 id = "repo-consent-door"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 32768
+maxSourceFiles = 8
+maxActiveLines = 512
 
 [lints]
 workspace = true
@@ -16,5 +21,5 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
-[dev-dependencies]
+[dependencies]
 serde_json = { workspace = true }

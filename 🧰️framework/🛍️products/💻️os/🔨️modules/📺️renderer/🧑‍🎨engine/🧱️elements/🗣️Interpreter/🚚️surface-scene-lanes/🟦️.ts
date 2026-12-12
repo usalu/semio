@@ -4,7 +4,7 @@
  */
 
 import { packedTextLeaf } from "../../🔌️PluginRuntime/🧳️packed-text/🟦️.ts";
-import { type SceneLane, type SceneLaneRef } from "@semio-tech/framework";
+import { type SceneLane, type SceneLaneRef, sceneOverlayLaneText } from "@semio-tech/framework";
 import { type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type UiNodeId, type UiNodeRecord } from "@semio-tech/framework";
 import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
@@ -95,19 +95,32 @@ export function retainedTextBody(read: (id: UiNodeId) => UiNodeRecord | undefine
   return utf8ByteLength(payload) === bytes ? payload : undefined;
 }
 
+/** 🫧️ The last complete payload of an OVERLAY carrier. The carrier text is self-describing (`<utf8 byte length>\n<payload>`) because an overlay lane has no manifest entry to check it against, so a text that has not fully arrived falls back to the previous complete payload instead of being served truncated. */
+function overlayLaneText(state: UiDocumentState, child: UiNodeRecord, cacheKey: string): string | undefined {
+  const payload = sceneOverlayLaneText(surfaceSceneLaneText(state, child));
+  if (payload === undefined) return surfaceSceneLaneCache.get(cacheKey)?.text;
+  rememberSurfaceSceneLane(cacheKey, "overlay", payload, false);
+  return payload;
+}
+
 /** 🚚️ Collects one paged surface's arrived lane texts, keyed by reserved carrier key, ready for
- * `sceneFromLanes` over the same `lanes` table. A lane the spine does not declare is ignored; a lane
+ * `sceneFromLanes` over the same `lanes` table. A lane the spine does not declare is ignored, except
+ * an overlay lane, which has no manifest entry and is read from its self-describing carrier; a lane
  * that is declared but not yet fully arrived falls back to its last complete text, or is omitted when
  * there is none. */
 export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: UiDocumentState, declared: readonly SceneLaneRef[], lanes: readonly SceneLane<S>[]): ReadonlyMap<string, string> {
   const texts = new Map<string, string>();
-  if (declared.length === 0) return texts;
   const refByLane = new Map(declared.map((ref) => [ref.lane, ref]));
   const canvasWithRasters = refByLane.has("rasterSources");
   for (const childId of record.children ?? []) {
     const child = state.nodes.get(childId);
     if (!child) continue;
     const lane = lanes.find((entry) => entry.bodyKey === String(child.key));
+    if (lane?.overlay) {
+      const text = overlayLaneText(state, child, `${record.id}:${lane.lane}`);
+      if (text !== undefined) texts.set(lane.bodyKey, text);
+      continue;
+    }
     const ref = lane && refByLane.get(lane.lane);
     if (!lane || !ref) continue;
     if (child.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))) continue;

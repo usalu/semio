@@ -1,0 +1,13 @@
+# IFC Assertion and Registered Stdio Dispatch
+
+The IFC owner test is nested in `standards::v1::subsets::any::io::export::ifc::testkit::identity_parity_tests`. The bare function name paired with `--exact` would select zero tests; the exact command and one-test receipt requirement are corrected in `ifc-parity-owner-existing-unit-0023.md`. All 24 staged preimages still match current live bytes `20261211T004447711Z-90413-dmql0z`. The test remains uncompiled and no Rust verdict is claimed.
+
+The browser oracle now reports the hashes of the exact byte captures it parses. The runner compares the oracle's IFC and BCF hashes with the before and after file observations and rechecks the publication before writing a success receipt. The runner and handoff suite passed 27 tests, and an independent IfcOpenShell synthetic pair and SHA-256 comparison passed. The House paired checker deliberately limits both captures to 64 MiB apiece and expects UTF-8 IFC. This boundary and the synthetic nature of the positive control are documented in `house-paired-oracle-captured-bytes-0046.md`.
+
+Run `20261211T004654960Z-92430-ixs6we` separately rechecked both historical c925 authenticated publication records and the prior IFC digest, then ran the current paired checker over the actual 515,879-byte IFC and 1,976-byte BCF files. The checker refused the two missing GUIDs and produced no success record. This proves the historical failure remains detectable through the current byte-capture path. No corrected pair was produced.
+
+The long-running repo MCP installer PID 32418 exited and released its capacity grant by `20261211T004710159Z-92615-k8qct1`. The repository MCP capacity operation returned exit zero. The separate remote worker reader still reached its 5-second deadline. Host memory remained at warning level with the Warden holding and negative ordinary headroom. The six historical Stdio assertions remain recorded, but both exact executed binaries are absent and no registered file-worker pass was found.
+
+The first-party remote-only dispatch requested both BIM Stdio files in `20261211T004842866Z-93858-4upks5`. It diagnosed the fleet store as unavailable and then began a local source capture anyway. Under current memory warning, the owned run was interrupted before any test and its receipt confirms `cancelled` exit 130. The owning process was gone at `20261211T004921263Z-94489-ex71db`. This yields a specific source-door defect to correct. A read-only MCP capacity reply does not demonstrate remote worker readiness or source availability.
+
+The full browser Viewer and six formats, Office and edited Demo, matched production IFC/BCF outputs, actual registered Stdio file worker and native House interaction and reopen checks remain open.

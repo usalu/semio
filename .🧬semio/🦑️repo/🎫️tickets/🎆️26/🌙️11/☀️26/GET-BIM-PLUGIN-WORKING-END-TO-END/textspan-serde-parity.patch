@@ -1,0 +1,20 @@
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📍️span/🦀️.rs
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📍️span/🦀️.rs
+@@ -7,7 +7,7 @@
+ /// 📍️ 1-based line/column position with a length, covering a run of source text.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::NativeReceive)]
+ #[value(rename_all = "camelCase", deny_unknown_fields)]
+-#[serde(rename_all = "camelCase")]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
+ pub struct TextSpan {
+     pub line: u32,
+     pub column: u32,
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/🧪️tests/🛬️receiving/🦀️.rs
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/🧪️tests/🛬️receiving/🦀️.rs
+@@ -14,4 +14,6 @@
+  assert_eq!(reference,serde_json::json!({"line":4,"column":7,"length":2}));
+  assert_eq!(span.to_value(),DslValue::Object(vec![("line".into(),DslValue::Number(semio_framework_value::Number::UInt(4))),("column".into(),DslValue::Number(semio_framework_value::Number::UInt(7))),("length".into(),DslValue::Number(semio_framework_value::Number::UInt(2)))]));
+  assert_eq!(schema["$defs"]["TextSpan"]["required"],serde_json::json!(["line","column","length"]));
++ assert_eq!(schema["$defs"]["TextSpan"]["additionalProperties"],false);
++ assert!(serde_json::from_value::<TextSpan>(serde_json::json!({"line":4,"column":7,"length":2,"extra":1})).is_err());
+ }

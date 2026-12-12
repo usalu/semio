@@ -1,0 +1,17 @@
+# Native Stdio BIM composition verdict
+
+The managed Stdio run `20261210T032107608Z-2659-95mh5k` finished with exit 0. Both `ifc_round_trip` tests passed, including the official IFC4 sample round trips and IFC2x3 refusal. All four `registered_surfaces` tests passed for the composition's app and artifact registration, editor/viewer pairs, standards, hosted kinds and activation owners. Two actual native test binaries ran. This run used the direct, brokered native Cargo entry; it does not supply the separately registered file-worker verdict.
+
+## Source and receipt
+
+The initial 4-pin cross-route verifier visited all six passed tests and authenticated the compiler receipt. It matched the compiled Stdio registry contract assembly and plugin identity. Neither of the two editor export inputs was present in the Stdio compiler observations, and no editor package owned them in the actual 897-unit native receipt. The default complete reference verifier still fails this distinction with exit 2. Those two export checks remain required for the editor runtime route.
+
+The new explicit Stdio scope pins 11 compiled inputs against independently verified source cut `5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32`. The inputs include registry assembly, plugin identity, the relocated IFC definition source and its schema, both actual harness sources, the shared IFC test source, the fixture contract and all three buildingSMART samples embedded by the test. Independent receipt-row verification `20261210T032916252Z-24896-kv5agi` passed. Actual completed-run verifier `20261210T032916690Z-25012-yvd187` returned exit 0 with six test cases and eleven compiler-checksum matches, no source conflicts. It authenticates the Cargo capture's SHA-256 pointer to the compiler receipt and rechecks the used dep-info and BLAKE3 checksums against the exact reference bytes.
+
+The committed descriptor that the registered surfaces test reads at runtime matched the retained source in a separate post-run comparison (SHA-256 `7fdd5851e101eb2863165d764ecd396148357c5a7221e8f03d10f7373a24c0a5`). This comparison does not establish a compiler checksum for a runtime-read resource. The three official fixture byte hashes are also checked against their committed sample contract.
+
+## Remaining scope
+
+Native House admitted and advanced through managed Cargo preparation, and its watcher `20261210T032952855Z-31076-toixre` is verifying the next exact native cut when emitted. The React rebuild and focused registered-worker test remain live at admission. Native House render/visibility/retirement proof, the source-bound file-worker deployment and replay, and all nine browser phases remain open. No scheduler source was deployed. The corrected stale-observation candidate includes native, TypeScript and Warden pieces, with actual TypeScript regressions passing and the Rust implementation still uncompiled. See [the memory-accounting candidate evidence](native-observation-generation-execution.md).
+
+At 03:30 UTC, the native launcher reported immutable cut `00ca4b76b6b55fb1aa5898950bd1e5210ebb5ee505956bb3fb3f39377e88f7aa`. It captured 178,230 files and 316 links in 67 seconds. The source watcher independently verified the full receipt and all 29 pins and exited 0 in `20261210T032952855Z-31076-toixre`. That is proof of the native input snapshot. Descriptor completion and visible House behavior are still pending.

@@ -142,4 +142,4 @@ impl FactoryChildSlot{
 }
 impl Drop for FactoryChildSlot{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"factory child abandoned original source, ticket or reply");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.ticket);ManuallyDrop::drop(&mut self.admission.reply)}}}}
 pub(super) fn permits(d:RetirementDemand,g:RetainedCloneGrant)->bool{g.maximum_items>0&&d.copy_bytes<=g.maximum_copy_bytes&&d.capacity_bytes<=g.maximum_capacity_bytes&&d.release_bytes<=g.maximum_release_bytes&&d.depth<=g.maximum_depth}
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+

@@ -16,7 +16,7 @@ import{classifyReadFailureV1}from"../../../../🪪️graph-state/🙋️wanted/�
 import{GRAPH_READ_BOUND_POLICY_V1,createGraphReadBoundV1,type GraphReadBoundPolicyV1}from"./📏️bound/🟦️.ts";
 
 /** 📁️ Local files of one graph read beneath the graph server directory. The runner owns its record and log. The observer refreshes the heartbeat and checkpoints its progress on detach. */
-export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"read.log",watch:"read-watch",stop:"read-stop.json",checkpoint:"read-checkpoint.json"});
+export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"read.log",watch:"read-watch",stop:"read-stop.json",checkpoint:"read-checkpoint.json",refusal:"read-refusal.json"});
 
 /** 🔭️ Everything a graph read of the server needs (`memoryMegabytes`: the size of the capacity request, measured from the peak of the read before, so the gate admits or queues the read at what it really needs; `cancels`: the warden cancels of the process tree of a read, which tell a memory kill from another failure): the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
 export type GraphReadCapacityWaitV1=Readonly<{id:string;scope:string;arrivedAtMs:number;reservedMegabytes:number;bookedAtMs?:number}>;
@@ -36,7 +36,7 @@ export function graphReadCapacityProbeV1(environment:GraphReadInputV1["environme
 }
 
 const lives=(pid:number):boolean=>processPidExistsV1(pid);
-const filesOf=(directory:string)=>({record:join(directory,GRAPH_READ_FILES_V1.record),log:join(directory,GRAPH_READ_FILES_V1.log),watch:join(directory,GRAPH_READ_FILES_V1.watch),stop:join(directory,GRAPH_READ_FILES_V1.stop),checkpoint:join(directory,GRAPH_READ_FILES_V1.checkpoint)});
+const filesOf=(directory:string)=>({record:join(directory,GRAPH_READ_FILES_V1.record),log:join(directory,GRAPH_READ_FILES_V1.log),watch:join(directory,GRAPH_READ_FILES_V1.watch),stop:join(directory,GRAPH_READ_FILES_V1.stop),checkpoint:join(directory,GRAPH_READ_FILES_V1.checkpoint),refusal:join(directory,GRAPH_READ_FILES_V1.refusal)});
 
 /** 🗂️ Keeps the log of the read that ended: `read.log` becomes `read.<modification time>.log` and only the newest `keep` of those stay, so a new read never truncates the evidence of the previous one. */
 export function rotateGraphReadLogV1(directory:string,keep:number):string|undefined{
@@ -126,6 +126,14 @@ const wardenCancelsV1=async(pids:readonly number[],sinceMs:number):Promise<reado
  }catch{return[];}
 };
 
+/** 🚫️ The typed refusal the capacity gate wrote for this read (`repo capacity run` writes \`{"kind":"unreachable","requestedMegabytes":N,"grantableMegabytes":M}\` to \`SEMIO_CAPACITY_REFUSAL_FILE\` when no release can ever give the request what it asked for): the megabytes the host can grant, \`undefined\` without a valid refusal. */
+export function readGraphReadRefusalV1(file:string):number|undefined{
+ try{
+  const value=JSON.parse(readFileSync(file,"utf8")) as{kind?:unknown;grantableMegabytes?:unknown};
+  return value.kind==="unreachable"&&typeof value.grantableMegabytes==="number"&&Number.isSafeInteger(value.grantableMegabytes)&&value.grantableMegabytes>=0?value.grantableMegabytes:undefined;
+ }catch{return undefined;}
+}
+
 /** 🧾️ Adds what the server learns from an ended read: its cause (a warden cancel of its process tree is a memory kill whatever the status, else the stop the server ordered, else status 137, else a failure) and the largest footprint it measured (its log, its tree samples, the warden record of its kill), so the next attempt waits by the backoff of that cause and asks the gate for what the read needed. */
 export async function settleGraphReadV1(input:Pick<GraphReadInputV1,"cancels">,directory:string,first:ReadRecordV1,result:WantedInferV1):Promise<WantedInferV1>{
  if(!result.ok&&result.detail==="detached")return result;
@@ -135,7 +143,8 @@ export async function settleGraphReadV1(input:Pick<GraphReadInputV1,"cancels">,d
   peak=Math.max(peak,...cancels.map(row=>row.megabytes));
   cause??=classifyReadFailureV1({status:result.status,wardenKilled:cancels.length>0});
  }
- return{...result,...cause===undefined?{}:{cause},...peak>0?{peakMegabytes:peak}:{}};
+ const grantable=result.ok?undefined:readGraphReadRefusalV1(filesOf(directory).refusal);
+ return{...result,...cause===undefined?{}:{cause},...peak>0?{peakMegabytes:peak}:{},...grantable===undefined?{}:{grantableMegabytes:grantable}};
 }
 
 /** ⏳️ The policy one read runs under: a background refresh ends after `refreshMaximumMilliseconds` of the schema policy (`Server` in `../../../../../🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json`), a request after `inferMaximumMilliseconds`; the watch stops it with the verdict `too-long` and the runner ends it by its own hard maximum, so a refresh that no progress line proves stuck is cancelled and reported. */
@@ -148,8 +157,8 @@ async function startGraphReadV1(input:GraphReadInputV1,directory:string,declared
  const policy=graphReadPolicyV1(declared,input.reason);
  mkdirSync(directory,{recursive:true});
  const files=filesOf(directory),runner=join(import.meta.dir,"..","🏃️runner","🟦️.ts");
- rmSync(files.record,{force:true});rmSync(files.stop,{force:true});rmSync(files.checkpoint,{force:true});if(input.steerDirectory!==undefined)clearWidthV1(input.steerDirectory);rotateGraphReadLogV1(directory,policy.readLogsKept);writeFileSync(files.watch,"");
- const environment={...input.environment,SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
+ rmSync(files.record,{force:true});rmSync(files.stop,{force:true});rmSync(files.checkpoint,{force:true});rmSync(files.refusal,{force:true});if(input.steerDirectory!==undefined)clearWidthV1(input.steerDirectory);rotateGraphReadLogV1(directory,policy.readLogsKept);writeFileSync(files.watch,"");
+ const environment={...input.environment,SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),SEMIO_CAPACITY_REFUSAL_FILE:files.refusal,...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
  const command=graphReadCommandV1(input),child=spawn(process.execPath,[runner,files.record,files.log,files.watch,String(policy.readOrphanMilliseconds),String(policy.readBeatMilliseconds),input.cwd,input.reason,...command],{cwd:input.cwd,detached:true,stdio:"ignore",windowsHide:true,env});
  let failed:string|undefined;child.on("error",error=>{failed=error.message;});child.on("exit",code=>{if(code!==0&&code!==null)failed=`runner exit ${code}`;});child.unref();
  for(let waited=0;waited<30_000;waited+=25){

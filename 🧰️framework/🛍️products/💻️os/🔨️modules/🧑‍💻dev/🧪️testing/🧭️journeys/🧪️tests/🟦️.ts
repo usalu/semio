@@ -13,12 +13,13 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { adoptJourneyCatalogV1 } from "../🏃️execution/🟦️.ts";
 import { parseJourneySuiteV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), { suite, matrix } = readJourneySuiteV1(workspace, vectors.suite);
 
 describe("affected journeys", () => {
   test("the Python oracle agrees with every vector", () => {
-    const oracle = spawnSync("python3", ["-I", join(here, "🐍️.py"), workspace], { encoding: "utf8" });
+    const oracle = spawnSync(requireTestToolV1("python"), ["-I", join(here, "🐍️.py"), workspace], { encoding: "utf8" });
     expect(oracle.status, oracle.stderr).toBe(0);
     expect(JSON.parse(oracle.stdout).failures).toEqual([]);
   });

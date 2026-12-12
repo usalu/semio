@@ -49,18 +49,9 @@ export async function startGbxmlGuardV1({browser,page,readState,logPath,interval
  const context=page.context(), root=await browser.newBrowserCDPSession();
  const sessions=new Map(),pending=new Map(); let browserBaseline; let sequence=0,stopped=false,sampling=false,count=0,consoleCount=0,stageCount=0,memoryCount=0,lastMemoryWritten=0,lastGuestMemory,stage,reason,closing,processSampling=false,processCount=0;
  const write=(value)=>{try {appendFileSync(logPath,JSON.stringify({atMs:Date.now(),...value})+"\n")}catch(error){console.error("gbXML diagnostic write failed",String(error))}};
- let receiptCount=0;
  const onConsole=message=>{
   if(stopped)return;
   const body=message.text(),now=Date.now(),match=body.match(/bim-export-(?:gbxml-[a-z-]+|encode)/i);
-  if(receiptCount<8){
-   const receipt=body.match(/\[TRACE\] original lifecycle receipt mismatch axis=(items|copy|capacity|release) whole=([0-9]{1,20}) before=([0-9]{1,20}) after=([0-9]{1,20}) site=([^\s]{1,160}:[0-9]{1,10}:[0-9]{1,10})(?=\s|$)/);
-   if(receipt){
-    const [,axis,whole,before,after,site]=receipt;
-    receiptCount++;
-    write({kind:"lifecycle-receipt-mismatch",axis,whole,before,after,site});
-   }
-  }
   const stageChanged=!!match&&match[0]!==stage;
   if(match)stage=match[0];
   if(body.includes("[TRACE] guest linear memory")){

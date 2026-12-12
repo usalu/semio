@@ -247,31 +247,6 @@ fn superseded_sessions(profile: &Path, now_ms: u64, skip: &[PathBuf]) -> Vec<(Pa
     found
 }
 
-/// 🌱️ One session counted against the incremental budget of its profile: its allocated bytes, when it or its lock was last touched and whether a running compiler holds its lock.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CapRow {
-    pub name: String,
-    pub used_ms: u64,
-    pub bytes: u64,
-    pub held: bool,
-}
-
-/// 🧮️ Plans which sessions of one lane profile go to hold it at `budget_bytes`: oldest first, never one a compiler holds nor one younger than `minimum_age_ms`, the newest of a crate included (a rebuild of that crate starts cold, the price of a bounded lane). Pure and deterministic.
-pub fn plan_session_cap(rows: &[CapRow], now_ms: u64, minimum_age_ms: u64, budget_bytes: u64) -> Vec<String> {
-    let mut total: u64 = rows.iter().map(|row| row.bytes).sum();
-    let mut ordered: Vec<&CapRow> = rows.iter().collect();
-    ordered.sort_by(|left, right| left.used_ms.cmp(&right.used_ms).then_with(|| left.name.cmp(&right.name)));
-    let mut gone = Vec::new();
-    for row in ordered {
-        if total <= budget_bytes { break; }
-        if row.held || now_ms.saturating_sub(row.used_ms) < minimum_age_ms { continue; }
-        total -= row.bytes;
-        gone.push(row.name.clone());
-    }
-    gone
-}
-
 fn sweep_sessions(report: &mut Report, profile: &Path, id: Option<&str>, base: &Path, options: &Options<'_>) {
     let whole = idle_sessions(profile, options.now_ms);
     let lane = || id.map_or_else(|| base.display().to_string(), str::to_owned);
@@ -291,28 +266,6 @@ fn sweep_sessions(report: &mut Report, profile: &Path, id: Option<&str>, base: &
         report.sessions += 1;
         report.freed_bytes += bytes;
         report.lanes.entry(lane()).or_default().1 += bytes;
-    }
-    if id.is_none() { return; }
-    let gone_now: Vec<PathBuf> = if options.dry_run { superseded_sessions(profile, options.now_ms, &whole).into_iter().map(|row| row.0).collect() } else { Vec::new() };
-    let mut rows: Vec<(PathBuf, PathBuf, CapRow)> = Vec::new();
-    for crate_dir in subdirectories(&profile.join(word("incrementalDirectory"))).into_iter().filter(|path| !whole.contains(path)) {
-        for dir in subdirectories(&crate_dir) {
-            let name = dir.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-            if !name.starts_with(word("sessionPrefix")) || gone_now.contains(&dir) { continue; }
-            let lock = session_lock(&crate_dir, &name);
-            rows.push((dir.clone(), lock.clone(), CapRow { name: dir.display().to_string(), used_ms: modified_ms(&dir).max(modified_ms(&lock)), bytes: allocated(&dir), held: held(&lock) }));
-        }
-    }
-    let plan = plan_session_cap(&rows.iter().map(|row| row.2.clone()).collect::<Vec<_>>(), options.now_ms, number("supersededSessionIdleMilliseconds"), number("incrementalProfileBudgetBytes"));
-    for name in plan {
-        let Some((session, lock, row)) = rows.iter().find(|row| row.2.name == name) else { continue };
-        if !options.dry_run {
-            if std::fs::remove_dir_all(session).is_err() { report.held += 1; continue; }
-            let _ = std::fs::remove_file(lock);
-        }
-        report.sessions += 1;
-        report.freed_bytes += row.bytes;
-        report.lanes.entry(id.map_or_else(|| base.display().to_string(), str::to_owned)).or_default().1 += row.bytes;
     }
 }
 

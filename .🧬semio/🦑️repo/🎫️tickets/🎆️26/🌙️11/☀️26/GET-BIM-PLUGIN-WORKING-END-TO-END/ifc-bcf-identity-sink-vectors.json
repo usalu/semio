@@ -1,0 +1,42 @@
+{
+  "operations": [
+    {
+      "op": "once",
+      "key": "POINT(0)",
+      "id": 1
+    },
+    {
+      "op": "once",
+      "key": "POINT(0)",
+      "id": 1
+    },
+    {
+      "op": "add",
+      "key": "IFCWALL:w-south",
+      "id": 2,
+      "authored": "w-south",
+      "guid": "2_vLPAMaC$hsmSKif007b4"
+    },
+    {
+      "op": "omit",
+      "key": "missing",
+      "id": null
+    },
+    {
+      "op": "add",
+      "key": "IFCREL:void",
+      "id": 3
+    },
+    {
+      "op": "once",
+      "key": "POINT(1)",
+      "id": 4
+    }
+  ],
+  "selected": [
+    "w-south"
+  ],
+  "missing": [
+    "missing"
+  ]
+}

@@ -22,7 +22,7 @@ fn installed_actor_wake_is_released_by_paid_steps_and_retirement_finishes() {
     for turn in 0..1000 {
         if owner.is_none() { break; }
         let grant = RetainedCloneGrant { maximum_items: 1, ..stock };
-        let (outcome, _) = wallet.run_settled(grant, 64, |effect| semio_framework_value::close_factory_ticket(&mut owner, effect)).unwrap().expect("quote admitted");
+        let (outcome, _) = wallet.run_settled(grant, 64, |effect| { let body = effect.grant().maximum_copy_bytes; semio_framework_value::close_factory_ticket(&mut owner, body, effect) }).unwrap().expect("quote admitted");
         outcome.result.unwrap();
         assert!(turn < 999, "retirement never finished");
     }

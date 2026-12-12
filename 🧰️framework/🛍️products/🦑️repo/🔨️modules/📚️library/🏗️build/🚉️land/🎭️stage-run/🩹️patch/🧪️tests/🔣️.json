@@ -1,0 +1,28 @@
+{
+  "path": "✏️s/a.rs",
+  "before": "one\ntwo\n",
+  "after": "one\nthree\n",
+  "patch": "diff --git a/✏️s/a.rs b/✏️s/a.rs\n--- a/✏️s/a.rs\n+++ b/✏️s/a.rs\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n",
+  "omissionCases": [
+    {
+      "path": ".🧬semio/🦑️repo/⚡️cache",
+      "omitted": true
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets",
+      "omitted": true
+    },
+    {
+      "path": ".🧬semio/🦑️repo/other/⚡️cache",
+      "omitted": false
+    },
+    {
+      "path": "✏️s/other/⚡️cache",
+      "omitted": false
+    },
+    {
+      "path": ".🧬semio/🦑️repo/⚡️cache-suffix",
+      "omitted": false
+    }
+  ]
+}

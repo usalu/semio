@@ -1,0 +1,39 @@
+
+    /// 🧱️ Writes one source-ordinal wall and returns its emitted placement to its funded caller.
+    pub fn step_wall(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Option<(usize, Option<u64>)>, String> {
+        if self.stage() != Some("walls") || self.next_opening != 0 {
+            return Err("IFC wall turn is out of order".into());
+        }
+        self.split_walls = true;
+        let Some((id, wall)) = model.walls.get_index(self.next_wall) else { return Ok(None); };
+        let staged = self.staged.take().ok_or_else(|| "IFC export has already finished".to_string())?;
+        let mut export = Export::resume(model, inferred, staged);
+        let placement = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::wall(&mut export, id, wall);
+        self.staged = Some(export.suspend());
+        let ordinal = self.next_wall;
+        self.next_wall += 1;
+        Ok(Some((ordinal, placement)))
+    }
+
+    /// 🪟️ Writes one opening using its caller-owned host placement, or finishes the wall stage.
+    pub fn step_opening(&mut self, model: &ModelSnapshot, inferred: &ModelInference, placement: Option<u64>) -> Result<bool, String> {
+        if self.stage() != Some("walls") || !self.split_walls || self.next_wall != model.walls.len() {
+            return Err("IFC opening turn is out of order".into());
+        }
+        let Some((id, opening)) = model.openings.get_index(self.next_opening) else {
+            self.split_walls = false;
+            self.next += 1;
+            return Ok(true);
+        };
+        let staged = self.staged.take().ok_or_else(|| "IFC export has already finished".to_string())?;
+        let mut export = Export::resume(model, inferred, staged);
+        if !model.curtain_walls.contains_key(&opening.host) {
+            semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::opening(&mut export, id, opening, placement);
+        }
+        self.staged = Some(export.suspend());
+        self.next_opening += 1;
+        Ok(false)
+    }
+
+    /// 🔢️ The next authored opening ordinal of the split wall stage.
+    pub fn next_opening(&self) -> usize { self.next_opening }

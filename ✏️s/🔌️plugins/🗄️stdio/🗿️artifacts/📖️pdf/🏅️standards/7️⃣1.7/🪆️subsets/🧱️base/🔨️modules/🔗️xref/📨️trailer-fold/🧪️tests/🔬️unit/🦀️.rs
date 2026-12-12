@@ -1,4 +1,6 @@
-use super::*;
+use semio_s_artifact_stdio_pdf_xref_stream::*;
+use semio_s_artifact_stdio_pdf_lexer::{CosGrant, CosReceipt, CosStatus, PdfCosCursor};
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfObject};
 use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::ObjRef;
 
 const GRANT: CosGrant = CosGrant { work: 1, allocation_bytes: 0, release_bytes: 64 * 1024 };

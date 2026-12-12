@@ -3,7 +3,7 @@ import { type ContextMenuItem } from "../../🖱️ContextMenu/🎨️item-rende
 import { ContextMenu } from "../../🖱️ContextMenu/🟦️.tsx";
 import { useLabel, useIdLabel, useControlAccessibleLabel } from "../../🏷️Label/🟦️.tsx";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
-import { TreeContext, TreeAlignedRow, treeHeaderRowClassName, treeInspectorInnerRowClassName, treeHeaderMainClassName } from "../📏️row-alignment/🟦️.tsx";
+import { TreeContext, TreeNestedProvider, TreeAlignedRow, treeHeaderRowClassName, treeInspectorInnerRowClassName, treeHeaderMainClassName } from "../📏️row-alignment/🟦️.tsx";
 import { useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useUiDriverDragSurface } from "../../🚗️UiDriver/🟦️.tsx";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
@@ -262,11 +262,11 @@ export const TreeSection: React.FC<TreeSectionProps> = ({
   );
   const sectionContent = (
     <CollapsibleContent className="w-full min-w-0">
-      <TreeContext.Provider value={{ level: level + 1, isLastAtLevel: [...isLastAtLevel, isLastSection], showLines, isTree, indentMultiplier, direction }}>
+      <TreeNestedProvider isLast={isLastSection}>
         <TreeBranchContent slot="tree-section-content" ownerRowKind="section" ownerExpanded={open && hasChildren} topPaddingPx={treeSectionContentPaddingTopPx} windowAttributes={windowAttributes}>
           {children}
         </TreeBranchContent>
-      </TreeContext.Provider>
+      </TreeNestedProvider>
     </CollapsibleContent>
   );
 

@@ -64,13 +64,21 @@ export const TYPED_OPERATION_UNDECODABLE_FAULT = "interactive-job.undecodable-fa
 const FAULT_SEVERITIES: ReadonlySet<string> = new Set<Severity>(["info", "warning", "error", "fatal"]);
 const FAULT_ORIGINS: ReadonlySet<string> = new Set<FaultOrigin>(["edge", "renderer", "os", "module", "plugin", "app", "extension", "framework"]);
 
-/** 🧯️ Decodes one typed-operation fault page into a {@link SemioFaultError}: the canonical Fault JSON a guest settles a refusal with keeps its `code`, `params`, `severity` and `causes`, so the shell's fault catalog resolves the localized notice exactly as for a refused command; a payload that is not such an object becomes {@link TYPED_OPERATION_UNDECODABLE_FAULT} carrying the text, never a plain `Error`. */
-export function typedOperationFaultError(text: string): SemioFaultError {
+/** 🏷️ A {@link SemioFaultError} decoded from a typed-operation fault page: the guest's own refusal of one operation. It is told with {@link settledFaultNoticeV1}'s words (the app's declared notice, else the code and cause) whether its page arrives after the owning call returned (the fault fan-out) or inside it (this error reaching the dispatch's `catch`): an inline one-shot publishes its refusal in the very turn of its dispatch. */
+export class TypedOperationFaultError extends SemioFaultError {}
+
+/** 🔎️ Whether `error` is the refusal of a typed operation ({@link TypedOperationFaultError}) and not a fault of the dispatch itself. */
+export function isTypedOperationFault(error: unknown): error is TypedOperationFaultError {
+  return error instanceof TypedOperationFaultError;
+}
+
+/** 🧯️ Decodes one typed-operation fault page into a {@link TypedOperationFaultError}: the canonical Fault JSON a guest settles a refusal with keeps its `code`, `params`, `severity` and `causes`, so the shell's fault catalog resolves the localized notice exactly as for a refused command; a payload that is not such an object becomes {@link TYPED_OPERATION_UNDECODABLE_FAULT} carrying the text, never a plain `Error`. */
+export function typedOperationFaultError(text: string): TypedOperationFaultError {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { raw = undefined; }
   const object = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : undefined;
   if (object === undefined || typeof object.code !== "string" || object.code === "") {
-    return new SemioFaultError({ origin: "plugin", code: TYPED_OPERATION_UNDECODABLE_FAULT, severity: "error", message: text, scope: {}, retryable: false });
+    return new TypedOperationFaultError({ origin: "plugin", code: TYPED_OPERATION_UNDECODABLE_FAULT, severity: "error", message: text, scope: {}, retryable: false });
   }
   const params = object.params !== null && typeof object.params === "object" && !Array.isArray(object.params)
     ? Object.fromEntries(Object.entries(object.params as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
@@ -88,7 +96,7 @@ export function typedOperationFaultError(text: string): SemioFaultError {
     ...(params === undefined ? {} : { params }),
     ...(causes === undefined || causes.length === 0 ? {} : { causes }),
   };
-  return new SemioFaultError(fault);
+  return new TypedOperationFaultError(fault);
 }
 
 /** 📣️ Per-instance fan-out of typed-operation faults no awaiting host call received (keyed by the instance id the page's token names, like {@link operationDiagnosticFanouts}) — the shell subscribes and tells the person in their language. */

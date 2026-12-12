@@ -1,0 +1,27 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
+@@ -1,7 +1,9 @@
+ import {spawn} from "node:child_process";
+ import {createHash,randomBytes} from "node:crypto";
+ import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+-import {join} from "node:path";
++import {homedir} from "node:os";
++import {dirname,join} from "node:path";
++import {volumeMountOfV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
+ import {fileURLToPath} from "node:url";
+ import {withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
+@@ -57,8 +59,11 @@
+ 
+ const scriptOf=()=>{const path=fileURLToPath(new URL("../../📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));return existsSync(path)?path:undefined;};
+ 
+-/** 📌️ How the detached upload worker is spawned: from the cache root, never from the directory of the build that started it (a build script runs inside a registry source tree on the mounted cargo image, and a worker that lives for hours with that directory as its working directory keeps the image busy, so it can be neither detached nor shrunk), without a descriptor of its parent. */
+-export function uploaderSpawnOptionsV1(root:string,env:Record<string,string>):Readonly<{cwd:string;env:Record<string,string>;detached:true;stdio:"ignore";windowsHide:true}>{return Object.freeze({cwd:root,env,detached:true,stdio:"ignore",windowsHide:true});}
++/** 📌️ Launches the detached uploader from the host side of the spool mount. */
++export function uploaderSpawnOptionsV1(root:string,env:Record<string,string>,mountOf:(path:string)=>string=volumeMountOfV1):Readonly<{cwd:string;env:Record<string,string>;detached:true;stdio:"ignore";windowsHide:true}>{
++ const mount=mountOf(root),parent=dirname(mount);
++ return Object.freeze({cwd:parent===mount?homedir():parent,env,detached:true,stdio:"ignore",windowsHide:true});
++}
+ 
+ /** 🚀️ Starts the upload worker when none is alive (`true` when it started one) and registers the root with the machine's sidecar, which starts the worker again whenever the spool holds jobs and none lives (a build that ends, a worker that is killed or crashes, a machine that restarts): one detached process per machine (a lock file with a heartbeat names it), without any inherited descriptor, so Cargo never waits for it and the compiler's exit is not delayed by uploads. A start storm is throttled per cache identity: the stamp names the identity of the last start, so a build whose credential, endpoint or generation changed within `uploader.spawnThrottleMilliseconds` of that start still hands the spool over to a successor at once, and the drainer of the old identity (which lives as long as any job waits) never keeps the lock. */
+ export function startUploaderV1(root:string,environment:Environment):boolean{

@@ -5,7 +5,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{brotliCompressSync}from"node:zlib";
 import{createHash}from"node:crypto";
-import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{closureLeafPresentV1,closureMissingErrorV1,closureMissingLineV1,closureMissingSetErrorV1,mergeMissingClosuresV1,readClosureLeafOfPassV1,closureOwnersV1,closureReferencesOfTextV1,closuresOfFragmentsV1,obtainClosureLeafV1,purgeClosureReferencesV1,readClosureLeafV1,settleClosureLeafV1}from"../🟨️.mjs";
 
 const KEY="b".repeat(64),OTHER="c".repeat(64);
@@ -60,7 +60,7 @@ test("a corrupt or torn leaf on this machine is not present: it is fetched again
   expect(readFileSync(path).equals(leafBytes)).toBe(true);
   expect(closureLeafPresentV1(directory(NS),LEAF)).toBe(true);
  }
- const python=Bun.spawnSync(["python3","-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",path]).stdout.toString().trim();
+ const python=Bun.spawnSync([requireTestToolV1("python"),"-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",path]).stdout.toString().trim();
  expect(python).toBe(LEAF);
 }));
 

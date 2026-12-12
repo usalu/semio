@@ -148,14 +148,8 @@ impl Request {
         let cargo = args.get(prefix.len()..)?;
         let separator = cargo.iter().position(|word| *word == "--").unwrap_or(cargo.len());
         let selection = &cargo[..separator];
-        let word = |value: &str| !value.is_empty() && !value.starts_with('-');
-        let exact = match selection {
-            ["test", "-p", package, "--lib", "--message-format=json-render-diagnostics"] => word(package),
-            ["test", "-p", package, "--test", target, "--message-format=json-render-diagnostics"] => word(package) && word(target),
-            ["test", "--manifest-path", manifest, "-p", package, "--lib", "--message-format=json-render-diagnostics"] => word(manifest) && word(package),
-            ["test", "--manifest-path", manifest, "-p", package, "--test", target, "--message-format=json-render-diagnostics"] => word(manifest) && word(package) && word(target),
-            _ => false,
-        };
+        let exact = matches!(selection, ["test", "-p", _, "--lib", "--message-format=json-render-diagnostics"]
+            | ["test", "-p", _, "--test", _, "--message-format=json-render-diagnostics"]);
         (request.version == 1 && args.len() as u64 <= SCHEMA["properties"]["arguments"]["maxItems"].as_u64()?
             && args.starts_with(&prefix) && exact
             && bounds("preparationMs", request.preparation_ms)? && bounds("executionMs", request.execution_ms)?).then_some(request)

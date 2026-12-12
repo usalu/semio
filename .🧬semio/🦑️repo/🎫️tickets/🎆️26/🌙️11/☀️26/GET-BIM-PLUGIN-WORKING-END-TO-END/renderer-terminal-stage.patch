@@ -1,0 +1,88 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts
+@@ -1,3 +1,4 @@
++import {withRendererTerminalV1} from "./🏁️terminal/🟦️.ts";
+ import {exactPreparedRendererPackageV1} from "./📦️inventory/🟦️.ts";
+ import {dirname,isAbsolute,join,relative,resolve} from "node:path";
+ import {requirePreparedRendererCutV1,type PreparedComponentCutV1} from "../../../../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+@@ -41,6 +42,7 @@
+  await withRepositoryCompilerStoreV1(workspace,"prototype",control,environment,async(store,phase)=>{
+   for(let index=0;index<rows.length;index++){
+    const row=rows[index]!,selection=selections[index]!,package_=[...catalog.packages,...catalog.sourcePackages].find(item=>"id" in item&&item.id===row.id);
++   await withRendererTerminalV1(cut.sourceDigest,row.id,phase.signal,async()=>{
+    if(!package_||!("wasmBaseName" in package_)||!package_.wasmBaseName||package_.sourceOwner!==row.sourceOwner||selection.manifest!==row.manifest||selection.packages[0]!==row.package)throw Error("Exact prepared renderer package required");
+    requirePreparedRendererCutV1(proof,invocation,phase);
+    if(isRetainedPlaygroundSourceCutV1(invocation,cut)){
+@@ -48,7 +50,7 @@
+      requirePreparedRendererCutV1(proof,invocation,artifact.control);const base=package_.wasmBaseName;
+      if(!exactPreparedRendererPackageV1(artifact,package_.packageName,base))throw Error("Exact retained renderer package roster required");await artifact.recheck();requirePreparedRendererCutV1(proof,invocation,artifact.control);return true;
+     });
+-    if(reused)continue;
++    if(reused)return "reused";
+    }
+    await withRepositoryCompilerStoreProductV1(store,phase,preparedCutRendererProductRequestV1(row,cut),async(lane,actual)=>{
+     const rsDir=join(cut.sourceRoot,row.sourceOwner),componentDir=dirname(join(cut.sourceRoot,row.manifest)),base=package_.wasmBaseName,selected=repositoryWasmBuildPolicyV1(rsDir,lane.environment,cut.sourceRoot),policy={...selected,artifactDirectory:lane.captureDirectory,buildDirectory:lane.buildDirectory,sourceBoundary:lane.sourceBoundary};
+@@ -69,6 +71,8 @@
+     })},policy);
+     await lane.storage.recheck();
+    });
++   return "produced";
++   },event=>console.log("[renderer-terminal] "+JSON.stringify(event)));
+   }
+  });
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🏁️terminal/🟦️.ts
+@@ -0,0 +1,11 @@
++export type RendererTerminalOutcomeV1 = "reused" | "produced" | "failed" | "cancelled";
++export type RendererTerminalEventV1 = Readonly<{version:1;cut:string;package:string;outcome:RendererTerminalOutcomeV1;elapsedMs:number}>;
++
++/** 🏁️ Reports one terminal result only after the package operation settles. */
++export async function withRendererTerminalV1(cut:string,packageId:string,signal:AbortSignal,run:()=>Promise<"reused"|"produced">,report:(event:RendererTerminalEventV1)=>void,now:()=>number=()=>performance.now()):Promise<void>{
++ const start=now();
++ let outcome:RendererTerminalOutcomeV1;
++ try {outcome=await run();signal.throwIfAborted();}
++ catch(error){outcome=signal.aborted?"cancelled":"failed";report({version:1,cut,package:packageId,outcome,elapsedMs:Math.max(0,Math.round(now()-start))});throw error;}
++ report({version:1,cut,package:packageId,outcome,elapsedMs:Math.max(0,Math.round(now()-start))});
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🏁️terminal/🧬️schema/🔣️.json
+@@ -0,0 +1,38 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "Renderer terminal event",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "cut",
++    "package",
++    "outcome",
++    "elapsedMs"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "cut": {
++      "type": "string",
++      "pattern": "^[a-f0-9]{64}$"
++    },
++    "package": {
++      "type": "string",
++      "minLength": 1
++    },
++    "outcome": {
++      "enum": [
++        "reused",
++        "produced",
++        "failed",
++        "cancelled"
++      ]
++    },
++    "elapsedMs": {
++      "type": "integer",
++      "minimum": 0
++    }
++  }
++}

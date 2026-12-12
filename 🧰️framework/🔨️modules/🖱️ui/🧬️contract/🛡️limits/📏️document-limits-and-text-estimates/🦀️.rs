@@ -112,7 +112,7 @@ pub(super) fn component_text_bytes(component: &crate::Component) -> usize {
         Container(props) => label_bytes(&props.label) + props.description.as_deref().map_or(0, str::len) + props.error.as_deref().map_or(0, str::len),
         Text(props) => props.value.0.len(),
         Button(props) => props.label.0.len(),
-        Input(props) => props.value.len() + label_bytes(&props.placeholder),
+        Input(props) => props.value.len() + label_bytes(&props.placeholder) + props.presentation.as_deref().map_or(0, str::len),
         Select(props) => props.items.iter().map(|item| item.label.0.len()).sum::<usize>() + label_bytes(&props.placeholder),
         Toggle(props) => label_bytes(&props.text),
         KeyValueList(props) => props.entries.iter().map(|entry| entry.label.0.len() + entry.value.len()).sum(),

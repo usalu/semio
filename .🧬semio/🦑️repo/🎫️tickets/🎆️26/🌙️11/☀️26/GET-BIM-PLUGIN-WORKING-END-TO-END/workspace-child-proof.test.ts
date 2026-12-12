@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Database} from "bun:sqlite";
+import rows from "./workspace-child-proof-vectors.json" with {type:"json"};
+test("workspace projection proof requires a nonce and identical registered binaries",async()=>{const source=readFileSync(new URL("./workspace-child-proof.ts",import.meta.url),"utf8"),code=new Bun.Transpiler({loader:"ts"}).transformSync(source).replaceAll("export function","function"),db=new Database(":memory:");try{for(const row of rows){const run=new Function(code+";return workspaceProjectionRecordV1")();let actual=true;try{run({SEMIO_BROWSER_PROJECTION_CHALLENGE:row.challenge,SEMIO_TOOL_REPO:row.repo,SEMIO_NATIVE_SOURCE_MATERIALIZER:row.materializer},row.resolved)}catch{actual=false}const oracle=Boolean((db.query("select length(?1)=64 and ?1 not glob '*[^a-f0-9]*' and length(?2)>0 and ?2=?3 and ?2=?4 as ok").get(row.challenge,row.repo,row.materializer,row.resolved) as {ok:number}).ok);expect(actual,row.name).toBe(row.accepted);expect(actual,row.name).toBe(oracle)}}finally{db.close()}});

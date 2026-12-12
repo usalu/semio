@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
+@@ -14,6 +14,8 @@
+           "growthUnavailable": "[repo cargo] internal fault: the memory broker has no growth port ({reason}); a compiler unit above its grant could never grow it",
+           "swept": "[repo cargo] removed {count} session directories of ended builds",
+           "collected": "[repo cargo] released {lanes} idle lanes ({gib} GiB) under disk pressure",
++          "retryVolumeShort": "[repo cargo] not retrying: selected {kind} volume has {free} bytes free, below the {required} byte recovery floor; preserving the Cargo failure",
++          "retryVolumeUnknown": "[repo cargo] not retrying: selected {kind} volume cannot be measured; preserving the Cargo failure",
+           "fullRetry": "[repo cargo] the disk is full; collected and running Cargo again ({attempt})",
+           "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}"
+         },
+@@ -26,6 +28,8 @@
+           "growthUnavailable": "[repo cargo] interner Fehler: der Speicher-Broker hat keinen Wachstumsanschluss ({reason}); eine Compiler-Einheit über ihrer Zusage könnte sie nie vergrößern",
+           "swept": "[repo cargo] {count} Sitzungsverzeichnisse beendeter Builds entfernt",
+           "collected": "[repo cargo] {lanes} ruhende Spuren ({gib} GiB) unter Plattendruck freigegeben",
++          "retryVolumeShort": "[repo cargo] kein erneuter Versuch: das ausgewählte {kind}-Volume hat {free} Byte frei, unter der Wiederherstellungsgrenze von {required} Byte; der Cargo-Fehler bleibt erhalten",
++          "retryVolumeUnknown": "[repo cargo] kein erneuter Versuch: das ausgewählte {kind}-Volume kann nicht gemessen werden; der Cargo-Fehler bleibt erhalten",
+           "fullRetry": "[repo cargo] die Platte ist voll; aufgeräumt und Cargo läuft erneut ({attempt})",
+           "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}"
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs
+@@ -240,9 +240,9 @@
+     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
+     if held.is_none() && (context.stop)() { return Run { code: 130, full: false }; }
+     let lane = held.as_ref().map(|held| held.id().to_owned());
++    let placed = held.as_ref().map(|held| held.placed());
+     let body = || -> Result<Run, ()> {
+         if context.compile { if let Err(code) = ensure_lock(context, store) { return Ok(Run { code, full: false }); } }
+-        let tries = Cell::new(0);
+         let run = || {
+             let watch = Arc::new(Mutex::new(Watch::default()));
+             crate::repo_cli::owned_child::observe_output(observer(watch.clone()));
+@@ -252,13 +252,37 @@
+             if let Some(notice) = notice { eprintln!("{notice}"); }
+             Run { code, full: code != 0 && seen.full }
+         };
+-        let result = shards::retry_when_full(run, || collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop), || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
++        let mut result = run();
++        let mut tries = 0;
++        let retries = shards::recovery()["outOfSpaceRetries"].as_i64().expect("out-of-space retries");
++        while result.full && tries < retries {
++            collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop);
++            if (context.stop)() { result = Run { code: 130, full: false }; break; }
++            if context.compile {
++                if let Some(placed) = placed.as_ref() {
++                    let required = shards::critical_host_free_bytes();
++                    let mut short = false;
++                    for (kind, path) in [("target", &placed.target), ("build", &placed.build), ("temporary", &placed.temporaries)] {
++                        match lanes::volume_bytes(path) {
++                            Some((_, free)) if free >= required => {},
++                            Some((_, free)) => { eprintln!("{}", message("retryVolumeShort", &[("kind", kind.to_owned()), ("free", free.to_string()), ("required", required.to_string())])); short = true; break; },
++                            None => { eprintln!("{}", message("retryVolumeUnknown", &[("kind", kind.to_owned())])); short = true; break; },
++                        }
++                    }
++                    if short { break; }
++                }
++            }
++            if (context.stop)() { result = Run { code: 130, full: false }; break; }
++            result = run();
++            tries += 1;
++            if result.full { eprintln!("{}", message("fullRetry", &[("attempt", tries.to_string())])); }
++        }
+         retire.set(shards::require_lane_growth(result.full, context.shared, context.fresh, context.shared, "capped", remaining).is_err());
+         if context.hold && !result.full { super::hold(result.code, lane.as_deref(), store, context.stop); }
+         Ok(result)
+     };
+     let Some(held) = held else { return body().unwrap_or(Run { code: 2, full: false }) };
+-    let placed = held.placed();
++    let placed = placed.as_ref().expect("held lane placement");
+     std::env::set_var("CARGO_TARGET_DIR", &placed.target);
+     std::env::set_var("CARGO_BUILD_BUILD_DIR", &placed.build);
+     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }

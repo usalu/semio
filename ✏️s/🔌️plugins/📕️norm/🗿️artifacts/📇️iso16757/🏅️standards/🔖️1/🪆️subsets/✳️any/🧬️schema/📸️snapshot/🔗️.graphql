@@ -12,18 +12,3 @@ type Iso16757Snapshot {
 }
 
 type Iso16757StringMapEntry { key: String! value: String! }
-
-enum Iso16757RecognitionResult { recognized notRecognized }
-
-type Iso16757RecognitionAssessment {
-  result: Iso16757RecognitionResult!
-  assessedClassId: String!
-  assessedGeometryFingerprint: String!
-  assessor: String!
-  assessedAt: String!
-}
-
-type Iso16757Type5Evidence {
-  geometryId: String!
-  recognition: Iso16757RecognitionAssessment
-}

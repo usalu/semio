@@ -46,7 +46,7 @@ pub fn traffic_group(category: &str) -> Option<&'static str> {
     }
 }
 
-/// 🌬️ The non-simultaneity family of a variable action category (Annex A2.2.2): identifies wind and thermal actions for an explicitly selected non-simultaneity scenario; `None` for every other category.
+/// 🌬️ The non-simultaneity family of a variable action category (Annex A2.2.2): wind and thermal actions are never combined; `None` for every other category.
 pub fn non_simultaneous_family(category: &str) -> Option<&'static str> {
     match category {
         "wind_bridge" | "wind_rail" => Some("wind"),

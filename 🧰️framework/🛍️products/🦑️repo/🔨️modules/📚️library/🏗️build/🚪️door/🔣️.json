@@ -9,9 +9,9 @@
     { "operation": "capacity", "export": "runCapacityCommandV1", "call": "args-options" },
     { "operation": "fleet", "export": "runFleetCliV1", "call": "root-args-environment" },
     { "operation": "scheduler", "export": "runSchedulerCliV1", "call": "root-args-environment" },
-    { "operation": "test-file", "export": "runTestFileCliV1", "call": "root-args-environment" },
+    { "operation": "test-file", "export": "runTestFileCliV1", "call": "root-args-environment", "check": "testFileRefusalV1" },
     { "operation": "test-rust", "export": "runTestRustCliV1", "call": "root-args-environment" },
-    { "operation": "typecheck", "export": "runTypecheckCliV1", "call": "root-args-environment" },
+    { "operation": "typecheck", "export": "runTypecheckCliV1", "call": "root-args-environment", "check": "typecheckRefusalV1" },
     { "operation": "land", "export": "runLandCliV1", "call": "root-args-environment" },
     { "operation": "stage", "export": "runStageCliV1", "call": "root-args-environment" },
     { "operation": "limits", "export": "runLimitsDoorCliV1", "call": "root-args-environment" }

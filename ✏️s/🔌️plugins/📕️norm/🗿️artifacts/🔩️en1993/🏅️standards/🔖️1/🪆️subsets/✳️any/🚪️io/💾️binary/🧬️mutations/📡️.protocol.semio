@@ -1393,17 +1393,3 @@ record change-joint-weld-force-longitudinal tag=695
 field payload bytes
 record change-joint-weld-force-transverse tag=696
 field payload bytes
-record insert-case tag=697
-field payload bytes
-record remove-case tag=698
-field payload bytes
-record change-case-number tag=699
-field payload bytes
-record change-case-text tag=700
-field payload bytes
-record change-case-label-en tag=701
-field payload bytes
-record change-case-label-de tag=702
-field payload bytes
-record change-case-entry-id tag=703
-field payload bytes

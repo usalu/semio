@@ -70,7 +70,7 @@ async fn registered_array_cancel_preserves_workbook_and_allows_identical_retry()
             break;
         }
         let (receipt, finished) = advance_operation(&mut app, 1).await;
-        assert_eq!(receipt.completions, 0, "registered array completed before cancellable progress in lanes {:?}", receipt.lanes);
+        assert_eq!(receipt.completions, 0, "registered array published before cancellable progress");
         assert!(!finished, "registered array ended before cancellable progress");
     }
     let progress = progress.expect("registered array must perform multiple retained progress units");
@@ -97,11 +97,7 @@ async fn registered_array_cancel_preserves_workbook_and_allows_identical_retry()
     assert!(rejected);
     assert!(app.0.tools.operation_progress_snapshot().iter().any(|operation| operation.operation_id == progress.operation_id && operation.generation == progress.generation && !operation.cancelling));
 
-    mounted_laws::dispatch_fixture_action(
-        &mut app.0, CANCEL, Some(semio_framework_value::DslValue::from(&exact)),
-        &mounted_laws::meta("local"), &mut mounted_laws::fixture_identity(), app.1.cx(),
-        MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close,
-    ).await.expect("admit cancellation for the registered operation");
+    mounted_dispatch(&mut app, CANCEL, exact).await;
     let cancellation = mounted_settle(&mut app).await;
     assert!(cancellation.lanes.contains(&TypedOperationResultLane::Terminal));
     assert!(!cancellation.lanes.contains(&TypedOperationResultLane::Fault));

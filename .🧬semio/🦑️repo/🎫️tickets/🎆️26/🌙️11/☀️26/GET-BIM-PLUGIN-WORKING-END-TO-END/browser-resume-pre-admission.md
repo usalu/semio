@@ -1,0 +1,23 @@
+# Browser Pre-Admission Resume
+
+The isolated House gbXML log from `acceptance-1796883323589-b8a2d2b8` records a 3,072 MB capacity request, never records admission, has no phase files, and ends with the ordinary effective-limit refusal. The active original acceptance owner `20261210T055821485Z-57319-6uf1vr` has continued into House IFC. That distinguishes the gbXML no-run from a browser export failure, but the original sweep is not yet terminal.
+
+Ticket-local `bim-resume-plan.py` is staged and has not launched acceptance. `--plan` reports `pending` until that exact managed owner terminates. It requires the original terminal failure ledger, managed owner identity, matching original 97e3 receipt and both exporter inputs; each candidate must be bound to the owner's starting log, an exit-2 no-signal failure, an empty phase directory, only recognized capacity log lines and the exact 180-second effective-limit refusal. An admitted or otherwise ambiguous phase is retained separately as a real/unclassified failure. A successful replay never clears or claims any such original failure.
+
+Once the original owner is terminal, run the plan from the workspace:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 repo tools exec --light python -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-resume-plan.py' --plan
+```
+
+For the explicit staged resume, replace `--plan` with `--wait` in that command. It takes an exclusive ticket-local owner file, requires the existing 5f47 hold `20261210T055033209Z-23886-4x1e5d` and its live held child on each sample, and waits for normal pressure and both immediate and reachable capacity at the unchanged phase reservation. The existing runner then reacquires the source cut itself, verifies the exact compiler receipt, both source hashes, local and served publication, and invokes normal `repo capacity run`; the sample is advisory and does not grant capacity. Each replay creates a separate evidence folder, runs the normal independent format oracle and verifies publication after the phase. If the hold expires or its identity changes, the tool fails closed and needs an authenticated replacement holder; do not extend by assuming a directory still exists. Keep the 5f47 server and independently installed IFC reader available. The tool does not copy receipts or rewrite the original failure ledger. Manually combine only successful phase evidence with the same verified source and component, and retain every real failure.
+
+Seven neutral vectors, including admitted, artifact-bearing and unexpected-output refusals, agree with an independent SQLite oracle; the real gbXML log classifies as pre-admission while the actual original owner still returns pending (`20261210T064619911Z-17336-fjoh8i`). The actual terminal ledger and capacity-triggered replay have not yet been exercised, so this is a staged tool, not a phase pass. No browser, build, signal or service action was taken.
+
+## Passive Watch Addition
+
+The same command with `--watch` takes the exclusive owner before waiting for the original run. It validates the managed owner PID and exact existing cut hold throughout the passive period, starts no suite while that owner is running, and exits cleanly for a bound terminal success. On terminal failure it applies the same phase classification and waits for capacity. The waiting portion has a one-hour deadline; an already-started phase retains its own ordinary bounded timeout and capacity controls. The watcher fails closed if the exact held source disappears, or if the original owner disappears without terminal state. It records each replay's exit code, separate phase log and whether that log shows admission, continues independent retryable phases after a replay failure, and returns failure while any original or resumed failure remains. It does not merge or alter earlier results.
+
+The native capacity command's error route explicitly returns exit code 2 at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs:586`; the inherited route has the same result. Source evidence was recorded in `20261210T064705363Z-40136-5optkx`. The original phase's authoritative failure ledger remains pending until its owner finishes.
+
+Synthetic watcher execution `20261210T064812081Z-75031-rwnjxk` tested that a prior admitted failure is reported and leaves a nonzero result while the next independent phase executes, and that terminal success launches no suite. It also reran seven language-neutral cases against SQLite and the actual gbXML pre-admission log. The live watcher itself has not been started; its terminal source and capacity transitions remain to be observed.

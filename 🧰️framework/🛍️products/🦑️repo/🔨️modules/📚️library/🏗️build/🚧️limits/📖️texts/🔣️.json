@@ -197,6 +197,18 @@
     "progress": {
       "en": "Limits: {measured} of {total} crates measured.",
       "de": "Grenzen: {measured} von {total} Crates gemessen."
+    },
+    "boundary.refused": {
+      "en": "REFUSED: Rust crate {crate} is over its source boundary for `cargo {verb}` ({over}): {files} of {maxFiles} files, {bytes} of {maxBytes} bytes, {lines} of {maxLines} active lines, {embeddedFiles} of {maxEmbeddedFiles} embedded files, {embeddedBytes} of {maxEmbeddedBytes} embedded bytes, measured over the entries {kinds}. Split the crate.",
+      "de": "ABGELEHNT: Rust-Crate {crate} liegt für `cargo {verb}` über seiner Quellgrenze ({over}): {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes, {lines} von {maxLines} aktiven Zeilen, {embeddedFiles} von {maxEmbeddedFiles} eingebetteten Dateien, {embeddedBytes} von {maxEmbeddedBytes} eingebetteten Bytes, gemessen über die Einstiege {kinds}. Das Crate aufteilen."
+    },
+    "boundary.reported": {
+      "en": "WARNING: Rust crate {crate} is over its source boundary for `cargo {verb}` ({over}): {files} of {maxFiles} files, {bytes} of {maxBytes} bytes, {lines} of {maxLines} active lines, {embeddedFiles} of {maxEmbeddedFiles} embedded files, {embeddedBytes} of {maxEmbeddedBytes} embedded bytes, measured over the entries {kinds}. The limits policy sets the boundary enforcement to report, so the command continues; once it says refuse, this command is refused. Split the crate.",
+      "de": "WARNUNG: Rust-Crate {crate} liegt für `cargo {verb}` über seiner Quellgrenze ({over}): {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes, {lines} von {maxLines} aktiven Zeilen, {embeddedFiles} von {maxEmbeddedFiles} eingebetteten Dateien, {embeddedBytes} von {maxEmbeddedBytes} eingebetteten Bytes, gemessen über die Einstiege {kinds}. Die Grenzrichtlinie setzt die Durchsetzung auf report, daher läuft der Befehl weiter; sobald dort refuse steht, wird dieser Befehl abgelehnt. Das Crate aufteilen."
+    },
+    "boundary.pressure": {
+      "en": "warning: Rust crate {crate} uses {observed} of {limit} {count} ({percent} %); split it before it exceeds the limit",
+      "de": "Warnung: Rust-Crate {crate} nutzt {observed} von {limit} {count} ({percent} %); es aufteilen, bevor es die Grenze überschreitet"
     }
   }
 }

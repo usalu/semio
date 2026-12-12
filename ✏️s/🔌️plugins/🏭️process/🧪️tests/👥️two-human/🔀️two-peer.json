@@ -1,0 +1,432 @@
+{
+  "base": {
+    "stockId": "stock",
+    "stockLabel": "Stock",
+    "steps": [
+      {
+        "id": "step-seed",
+        "label": "Cut",
+        "input": "stock",
+        "enabled": true,
+        "measure": {
+          "measure": "cut",
+          "tool": {
+            "kind": "box",
+            "width": 0.1,
+            "depth": 0.1,
+            "height": 0.1
+          },
+          "pose": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "concurrent-add-step-and-stock-rename",
+      "alice": [
+        {
+          "op": "createStep",
+          "index": 1,
+          "step": {
+            "id": "step-alice",
+            "label": "Cut",
+            "input": "step-seed#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        }
+      ],
+      "bob": [
+        {
+          "op": "changeStockLabel",
+          "label": "Beam"
+        },
+        {
+          "op": "changeStepEnabled",
+          "id": "step-seed",
+          "enabled": false
+        }
+      ],
+      "conflict": false,
+      "expected": {
+        "stockId": "stock",
+        "stockLabel": "Beam",
+        "steps": [
+          {
+            "id": "step-seed",
+            "label": "Cut",
+            "input": "stock",
+            "enabled": false,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          },
+          {
+            "id": "step-alice",
+            "label": "Cut",
+            "input": "step-seed#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "short-partition-then-reconnect",
+      "alice": [
+        {
+          "op": "createStep",
+          "index": 1,
+          "step": {
+            "id": "step-a1",
+            "label": "Cut",
+            "input": "step-seed#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        },
+        {
+          "op": "createStep",
+          "index": 2,
+          "step": {
+            "id": "step-a2",
+            "label": "Cut",
+            "input": "step-a1#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        },
+        {
+          "op": "createStep",
+          "index": 3,
+          "step": {
+            "id": "step-a3",
+            "label": "Cut",
+            "input": "step-a2#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        }
+      ],
+      "bob": [
+        {
+          "op": "changeStockLabel",
+          "label": "Offline Beam"
+        },
+        {
+          "op": "changeStepEnabled",
+          "id": "step-seed",
+          "enabled": false
+        }
+      ],
+      "conflict": false,
+      "expected": {
+        "stockId": "stock",
+        "stockLabel": "Offline Beam",
+        "steps": [
+          {
+            "id": "step-seed",
+            "label": "Cut",
+            "input": "stock",
+            "enabled": false,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          },
+          {
+            "id": "step-a1",
+            "label": "Cut",
+            "input": "step-seed#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          },
+          {
+            "id": "step-a2",
+            "label": "Cut",
+            "input": "step-a1#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          },
+          {
+            "id": "step-a3",
+            "label": "Cut",
+            "input": "step-a2#0",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "same-step-renamed-by-both",
+      "alice": [
+        {
+          "op": "renameStep",
+          "id": "step-seed",
+          "label": "Alice"
+        }
+      ],
+      "bob": [
+        {
+          "op": "renameStep",
+          "id": "step-seed",
+          "label": "Bob"
+        }
+      ],
+      "conflict": true,
+      "expected": {
+        "stockId": "stock",
+        "stockLabel": "Stock",
+        "steps": [
+          {
+            "id": "step-seed",
+            "label": "Alice|Bob",
+            "input": "stock",
+            "enabled": true,
+            "measure": {
+              "measure": "cut",
+              "tool": {
+                "kind": "box",
+                "width": 0.1,
+                "depth": 0.1,
+                "height": 0.1
+              },
+              "pose": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  0,
+                  0,
+                  1
+                ],
+                "angle": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -130,7 +130,12 @@ pub fn alternative(cx: &Cx<'_>) -> String {
 
 fn footing_group(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, footing: &SpreadFoundation) -> UiAssemblyResult<BuiltNode> {
     let number = |value: f64, precision: u16| semio_s_plugin_norm_app_surface::format_number(value, precision, cx.locale);
-    let paths: Vec<String> = ["width", "length", "embedment", "baseInclinationDeg", "settlementLimit", "baseInterfaceFrictionDeg", "baseInterfaceReference"].iter().map(|field| footing_path(&footing.id, field)).collect();
+    let mut paths: Vec<String> = ["width", "length", "embedment", "baseInclinationDeg", "settlementLimit"].iter().map(|field| footing_path(&footing.id, field)).collect();
+    for case in &footing.load_cases {
+        for field in ["verticalPermanent", "verticalVariable", "horizontalPermanent", "horizontalVariable", "momentPermanent", "momentVariable"] {
+            paths.push(format!("footings[id={}].loadCases[id={}].{field}", footing.id, case.id));
+        }
+    }
     let mut rows = Vec::new();
     if let Some((case, c)) = contact(footing) {
         rows.push(signature_table_row(format!("{base}.contact.{}", footing.id), &cx.say("Governing load case", "Maßgebender Lastfall"), &[case, format!("V {} kN", number(c.vertical_n / 1000.0, 0)), format!("e {} m", number(c.eccentricity_m, 2)), format!("q_max {} kPa", number(c.q_max_kpa, 0)), format!("q_min {} kPa", number(c.q_min_kpa, 0)), cx.say(if c.inside_kern { "within kern" } else { "outside kern" }, if c.inside_kern { "innerhalb der Kernweite" } else { "außerhalb der Kernweite" })])?);
@@ -139,10 +144,6 @@ fn footing_group(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, footing: &
         rows.push(signature_status_row(format!("{base}.check.{}.{index}", footing.id), check.title.resolve(&cx.locale), check.status, Some(check.utilization), cx.locale)?);
     }
     rows.extend(signature_field_rows(base, sig, &paths)?);
-    for case in &footing.load_cases {
-        let paths: Vec<String> = ["designSituation", "verticalPermanent", "verticalVariable", "horizontalPermanent", "horizontalVariable", "momentPermanent", "momentVariable", "precautionReference", "precautionAssessment", "precautionConclusion"].iter().map(|field| format!("footings[id={}].loadCases[id={}].{field}", footing.id, case.id)).collect();
-        rows.push(group_row(format!("{base}.footing.{}.case.{}", footing.id, case.id), format!("{} {}", cx.say("Load case", "Lastfall"), case.id), true, signature_field_rows(base, sig, &paths)?)?);
-    }
     group_row(format!("{base}.footing.{}", footing.id), format!("{} {}", cx.say("Footing", "Fundament"), footing.id), true, rows)
 }
 

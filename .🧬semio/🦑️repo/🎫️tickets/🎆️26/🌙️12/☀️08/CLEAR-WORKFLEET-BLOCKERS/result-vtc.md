@@ -1,0 +1,21 @@
+# Result VTC: vitest foreign-config, STW restore compile and capacity twins (2026-12-11)
+
+## Done
+1. Inventory / vitest refusal. Root cause: `✏️s/🧑‍💻dev/📐️cad/🧪️tests/🎚️config/🟦️.ts` (a `foreignProjects` entry) imports `🔮️spatial-kernel/🧠️semio/📦️publication/🟦️.ts` for `readSpatialSessionHandoffV1`; that file statically imported `@semio-tech/s-spatial-kernel-semio-session-ts` -> `...-session` (wasm package, exports `./semio_session.js` that only exists after the `wasm` target ran; the only copy on disk is a stale gitignored `🕸️bindings/`). Loading the config therefore needed a built wasm. Fix: the session package is now `await import(...)` inside `openOwnedSpatialSessionV1` (the only user); the handoff reader no longer pulls the wasm package. After the fix the refusal for `@semio-tech/s-spatial-kernel-semio-session` is gone (same command now reaches routing).
+   - Note: `browser-bundle/📦️distribution/📋️inventory/🟦️.ts` is not a test file (no runner rule, owned by nobody), so `test-file` on it is refused by design. The inventory test is `inventory/🧪️tests/🧾️refusal/🟦️.ts`: 1 pass.
+2. STW restores compile and run. `semio-framework-diagnostic` (owns `📍️span/🦀️.rs` with `deny_unknown_fields`): `check --lib --tests` exit 0 (warnings only); `test --lib`: 24 tests ok incl. text_error corpus and span/severity schema tests, no failure; I killed the run on the one very long debug test `controlled_diagnostic_all_owner_corpus_and_exact_admission` (>20 min), so it is not proven. No fixture carried extra fields.
+3. Capacity twins. Rust: `cargo test --manifest-path .../📏️decision/📦️packages/🦀️rust/Cargo.toml --test install-priority --test lane-loan --test light-lane` all green, including `a_loaded_host_cuts_an_ordinary_request_but_never_the_install_request` (4 + 1 + 1 passed). TS twin via `repo test-file`: install-priority 5, lane-loan 1, light-lane 3, decision 3 pass (1 skip = native comparison, needs env).
+
+## Addendum (later in the lane)
+- `semio-plugin` `check --manifest-path .../plugin/📦️packages/🦀️rust/Cargo.toml --lib`: exit 0 (warnings only); the ladder files compile via the stores and docs envelope crates. Not run: its tests.
+- Native comparison over `native-cases.json` (bin `host-capacity-evaluator` of `🧪️tests/🧿️companion`, run through `SEMIO_NATIVE_CAPACITY_EVALUATOR`): the two STW-restored cases (never measured cargo wrappers; three ramping cargo grants) and 27 of 29 authored scenarios x 6 perturbations are equal in both twins. Found and fixed two Rust twin gaps:
+  - `📏️decision/🦀️.rs` `evaluate`: the lane branch never set `laneMegabytes` (TS has since HEAD) -> now set to the withheld lane memory when > 0.
+  - `📏️decision/💳️charge/🦀️.rs`: `kept` and `committed_with` lacked the `unobserved` charge that `keptHostMegabytesV1` / `committedHostMegabytesV1` apply -> mirrored. This removed all ~26 random-corpus divergences in headroom/unrealized/binding.
+- Rust crate `semio-framework-capacity-decision` all tests with `--no-fail-fast` after the fixes: all green except `persistent-holder`.
+
+## Not done / still open
+- Native comparison remaining diffs (7 of 856 corpus rows, 2 distinct): (a) authored "an upgrade below its own minimum waits and a new request that fits proceeds": TS admits the `held` upgrade as `reduced` (1 job, 2925 MB, rule room, spare 751), native waits (`memory`), which is what the scenario title says; (b) random `ramp-corpus-49`: `lane-loan` row `trace.spareMegabytes` TS 0 vs native 902. Needs the queue owner; not caused by the STW restores.
+- `persistent-holder` fails in BOTH twins (TS test-file: 2 fail; Rust: `an aged head that fits only once the service ended holds no line`): `hostCapacity.wait.persistentOperations` is declared in the schema and read by the test but is absent from `🏗️build/🔣️policy.json` (also absent at HEAD) and from decision `🟦️.ts`/`🦀️.rs`. Pre-existing feature gap, not touched.
+- The one very long debug test `controlled_diagnostic_all_owner_corpus_and_exact_admission` of semio-framework-diagnostic was not allowed to finish (killed after >20 min while I held the cargo lane).
+- Cargo calls queued 20-45 min on the capacity ledger ("waiting for released memory").
+- Scratch under `🗑️generated/vtc` removed.

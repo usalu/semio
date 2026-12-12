@@ -1,17 +1,12 @@
 //! 🧭️ The table of the `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1993 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface::{InsertItemRule, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
 
 /// 📚 Every path an EN1993 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {
     set_field_arguments: &[],
     move_item: &[],
     set_field: &[
-        SetFieldRule { path: "cases[].labelEn", kind: "change-case-label-en", selectors: &[SelectorKey::Id("caseId")], value: "newValue" },
-        SetFieldRule { path: "cases[].labelDe", kind: "change-case-label-de", selectors: &[SelectorKey::Id("caseId")], value: "newValue" },
-        SetFieldRule { path: "cases[].entryId", kind: "change-case-entry-id", selectors: &[SelectorKey::Id("caseId")], value: "newValue" },
-        SetFieldRule { path: "cases[].numbers[].value", kind: "change-case-number", selectors: &[SelectorKey::Id("caseId"), SelectorKey::Id("key")], value: "value" },
-        SetFieldRule { path: "cases[].texts[].value", kind: "change-case-text", selectors: &[SelectorKey::Id("caseId"), SelectorKey::Id("key")], value: "value" },
         SetFieldRule { path: "annex", kind: "change-annex", selectors: &[], value: "newAnnex" },
         SetFieldRule { path: "reliabilityClass", kind: "change-reliability-class", selectors: &[], value: "newReliabilityClass" },
         SetFieldRule { path: "materials[].grade", kind: "change-material-grade", selectors: &[SelectorKey::Id("id")], value: "newGrade" },
@@ -622,7 +617,6 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "fastenedJoints[].diameter", kind: "change-fastened-joint-diameter", selectors: &[SelectorKey::Id("id")], value: "newDiameter" },
     ],
     insert_item: &[
-        InsertItemRule { path: "cases", kind: "insert-case", selectors: &[], index: "index", item: "case" },
         InsertItemRule { path: "bridgeFatigue", kind: "insert-bridge-fatigue", selectors: &[], index: "index", item: "bridgeFatigueItem" },
         InsertItemRule { path: "coldFormedMembers", kind: "insert-cold-formed-member", selectors: &[], index: "index", item: "coldFormedMember" },
         InsertItemRule { path: "craneRunways", kind: "insert-crane-runway", selectors: &[], index: "index", item: "craneRunway" },
@@ -713,6 +707,3 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         RemoveItemRule { path: "frameActions", kind: "remove-frame-action", selectors: &[], index: "index" },
     ],
 };
-
-/// 🗂️ Case removal uses its stable identifier.
-pub const ID_REMOVALS: &[IdRemoval] = &[IdRemoval { path: "cases", kind: "remove-case", selectors: &[], id: "id" }];

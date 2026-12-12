@@ -14,7 +14,7 @@ fn failed_folder_flush_restores_the_previous_record_or_reports_both_failures() {
             let call = calls.get(); calls.set(call + 1);
             if call == 0 || persistent { Err(std::io::Error::other(if call == 0 { "original flush" } else { "rollback flush" })) } else { file.sync_data() }
         });
-        let error = outcome.expect_err("failed flush cannot acknowledge").to_string();
+        let error = outcome.err().expect("failed flush cannot acknowledge").to_string();
         assert!(error.contains("original flush"));
         assert_eq!(error.contains("uncertain"), row[2] == "1");
         if persistent { assert!(error.contains("rollback flush")); }

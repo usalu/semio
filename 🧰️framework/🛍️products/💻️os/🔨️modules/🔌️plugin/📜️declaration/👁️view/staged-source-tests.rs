@@ -26,7 +26,6 @@ fn native_body_split_caps_match_shared_schema_and_typed_page_classification(){
 }
 #[test]
 fn native_typed_staged_bindings_match_closed_neutral_wire_without_intermediate_clones(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     use semio_plugin_decl_staged_form::*;
     use semio_framework::action_staging::{StagedFormBinding,StagedFormPageBinding};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/binding-cases.json")).unwrap();
@@ -41,7 +40,6 @@ fn native_typed_staged_bindings_match_closed_neutral_wire_without_intermediate_c
 }
 #[test]
 fn native_typed_choice_key_capacity_is_resource_refusal_with_retained_partial_owner(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     use semio_plugin_decl_staged_form::*;
     use semio_framework::action_staging::StagedFormBinding;
     let cases:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/body-cases.json")).unwrap();assert_eq!(cases["oversizedChoiceKey"]["length"],"uiTextCapacity+1");let refusal=cases["oversizedChoiceKey"]["refusal"].as_str().unwrap();
@@ -54,7 +52,6 @@ fn native_typed_choice_key_capacity_is_resource_refusal_with_retained_partial_ow
 }
 #[test]
 fn native_staged_body_actual_original_receiving_keeps_resident_source_and_paid_cancelled_trees(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     use semio_plugin_decl_staged_form::*;
     use semio_ui_contract::{Component,ContainerRole,OriginalBuiltTreeRetirement};
     use semio_framework::action_staging::{StagedFormStatus,StagedFormToken};
@@ -87,7 +84,6 @@ fn native_staged_body_actual_original_receiving_keeps_resident_source_and_paid_c
 }
 #[test]
 fn native_staged_status_payload_carries_only_exact_bounded_source_metadata(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     use semio_plugin_decl_staged_form::*;
     use semio_framework::action_staging::{StagedFormStatus,StagedFormToken};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/body-cases.json")).unwrap();
@@ -125,7 +121,6 @@ fn native_staged_scalar_controls_keep_exact_resident_bindings_and_cancelled_pref
 }
 #[test]
 fn native_staged_payload_cursor_preserves_nested_source_and_closes_cancelled_prefixes(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     let row=serde_json::json!({"token":{"generation":"9007199254740993"},"options":[{"key":"x","value":{"bits":"8000000000000000","id":"18446744073709551615"}}]});let source=DslValue::from(&row);let input=StagedDslPayload{source:&source};
     let mut initial=UiMapBuilder::try_new().unwrap();initial.try_insert("warm".into(),UiValue::Null).unwrap();close(UiValue::Map(initial.finish()));
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:0,maximum_release_bytes:32768,maximum_depth:64};
@@ -140,7 +135,6 @@ fn native_staged_payload_cursor_preserves_nested_source_and_closes_cancelled_pre
 }
 #[test]
 fn native_staged_collection_sources_keep_exact_payloads_and_charge_no_cold_arena_birth(){
-    let _arena=semio_ui_contract::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/body-cases.json")).unwrap();
     let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(UiMapBuilder::try_new_initialized);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
     if let Ok(Some(builder))=result{close(UiValue::Map(builder.finish_initialized()));}

@@ -10,6 +10,7 @@ import{MEMBER_INDEX_FILE_V1,appendMemberRowsV1,compactMemberIndexV1,encodeMember
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import cases from"./🧫️cases.json"with{type:"json"};
 import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 Object.assign(globalThis,{refuseCachingV1});
 
 const fs={openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync}as never,Protocol=schema.definitions.Protocol.const;
@@ -32,7 +33,7 @@ test("rows are sealed and closed: Ajv accepts the shape, the engine additionally
   expect(admitted!==undefined,row.id).toBe(row.valid);
   if(row.valid)expect(light(parsed)||full(parsed),row.id).toBe(true);
  }
- const python=spawnSync(["python3","python","py"].find(name=>spawnSync(name,["-I","-c","pass"]).status===0)??"python3",["-I","-c","import sys,json,hashlib\nfor line in sys.stdin.read().splitlines():\n r=json.loads(line);c=r.pop('c');print(hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()[:16]==c)"],{input:cases.rows.filter(row=>row.valid).map(row=>row.line).join("\n"),encoding:"utf8"});
+ const python=spawnSync(requireTestToolV1("python"),["-I","-c","import sys,json,hashlib\nfor line in sys.stdin.read().splitlines():\n r=json.loads(line);c=r.pop('c');print(hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()[:16]==c)"],{input:cases.rows.filter(row=>row.valid).map(row=>row.line).join("\n"),encoding:"utf8"});
  if(python.status===0)expect(python.stdout.trim().split("\n")).toEqual(cases.rows.filter(row=>row.valid).map(()=>"True"));
 });
 

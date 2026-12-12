@@ -244,3 +244,30 @@ fn original_controlled_full_page_release_fits_one_page_turn(){
  }
  assert_eq!(largest,page);assert!(released>=page);
 }
+
+const BODY:usize=65536;
+fn quoted_grant(demand:crate::RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:BODY.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}}
+
+#[test]
+fn original_controlled_multibyte_release_drains_under_the_single_body_quote(){
+    let text="雪".repeat(5);let bytes=text.len();let mut owner=ControlledRetirement::new(Ladder(text)).map_err(|(error,_)|error).unwrap();
+    let(mut released,mut turns)=(0usize,0usize);
+    while !owner.terminal_is_empty(){turns+=1;assert!(turns<1024,"multi-byte release stalled");let grant=quoted_grant(owner.next_demand(BODY).unwrap());let(outcome,_)=drove(grant,|effect|owner.step(BODY,effect));let step=outcome.result.expect("the exact body quote always progresses");assert_ne!(step.progress(),Default::default(),"an exact quote at the stepped body never returns empty progress");released+=step.progress().released_bytes;}
+    assert!(released>=bytes,"the multi-byte text releases at least its own octets");
+}
+
+#[test]
+fn original_controlled_repeated_insufficient_grant_faults_instead_of_livelocking(){
+    let mut owner=ControlledRetirement::new(Ladder("雪".repeat(5))).map_err(|(error,_)|error).unwrap();let mut turns=0;
+    loop{
+        turns+=1;assert!(turns<1024,"no step quoted a release");assert!(!owner.terminal_is_empty());
+        let demand=owner.next_demand(BODY).unwrap();let grant=quoted_grant(demand);
+        if demand.release_bytes==0{let(outcome,_)=drove(grant,|effect|owner.step(BODY,effect));outcome.result.expect("exact quote progresses");continue}
+        let short=RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant};
+        let mut fault=None;for _ in 0..300{let(turn,_)=drove(short,|effect|owner.step(BODY,effect));match turn.result{Ok(step)=>assert_eq!(step.progress(),Default::default()),Err(error)=>{fault=Some(error);break}}}
+        assert!(fault.expect("the repeated insufficient grant must fault").into_value_error().to_string().contains("same insufficient grant"));
+        let(third,_)=drove(grant,|effect|owner.step(BODY,effect));assert_ne!(third.result.expect("the exact quote still progresses after the fault").progress(),Default::default());
+        break;
+    }
+    while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);let grant=quoted_grant(owner.next_demand(BODY).unwrap());let(outcome,_)=drove(grant,|effect|owner.step(BODY,effect));outcome.result.expect("exact quote progresses");}
+}

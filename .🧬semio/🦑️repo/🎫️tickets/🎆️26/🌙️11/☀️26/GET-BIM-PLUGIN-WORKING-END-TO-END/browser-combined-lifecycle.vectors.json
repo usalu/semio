@@ -1,0 +1,181 @@
+[
+  {
+    "name": "eligible",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "start-runner",
+    "cleanup": []
+  },
+  {
+    "name": "wrong-owner",
+    "input": {
+      "owner": false,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "stale-grant",
+    "input": {
+      "owner": true,
+      "current": false,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "small-grant",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5631,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "shared-with-unowned-work",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": false,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "early-exit",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": false,
+      "ready": true,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "not-ready",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": false,
+      "runnerStarted": false,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "already-running",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": true,
+      "cancelled": false
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-runner",
+      "join-runner",
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  },
+  {
+    "name": "cancelled-live-runner",
+    "input": {
+      "owner": true,
+      "current": true,
+      "exclusive": true,
+      "reserved": 5632,
+      "publisherStarted": true,
+      "publisherLive": true,
+      "ready": true,
+      "runnerStarted": true,
+      "cancelled": true
+    },
+    "decision": "refuse",
+    "cleanup": [
+      "stop-runner",
+      "join-runner",
+      "stop-publisher",
+      "join-publisher",
+      "release-envelope"
+    ]
+  }
+]

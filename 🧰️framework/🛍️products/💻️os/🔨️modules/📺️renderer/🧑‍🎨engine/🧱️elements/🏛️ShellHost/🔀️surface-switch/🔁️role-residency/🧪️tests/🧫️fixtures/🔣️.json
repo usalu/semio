@@ -1,0 +1,30 @@
+{
+  "owner": "fem",
+  "apps": [
+    { "id": "s.fem.fem2d@1/*#editor", "role": "editor", "coordinate": "s.fem.fem2d@1/*" },
+    { "id": "s.fem.fem2d@1/*#viewer", "role": "viewer", "coordinate": "s.fem.fem2d@1/*" },
+    { "id": "s.fem.fem3d@1/*#editor", "role": "editor", "coordinate": "s.fem.fem3d@1/*" },
+    { "id": "s.fem.fem3d@1/*#viewer", "role": "viewer", "coordinate": "s.fem.fem3d@1/*" },
+    { "id": "s.fem.solo@1/*#editor", "role": "editor", "coordinate": "s.fem.solo@1/*" }
+  ],
+  "admission": [
+    { "name": "both-roles-declared", "payload": { "schema": "semio.os.role-residency/v1", "owner": "fem", "coordinate": "s.fem.fem2d@1/*", "roles": ["editor", "viewer"] }, "ok": true },
+    { "name": "extra-key", "payload": { "schema": "semio.os.role-residency/v1", "owner": "fem", "coordinate": "s.fem.fem2d@1/*", "roles": ["editor", "viewer"], "x": 1 }, "code": "role-residency.shape" },
+    { "name": "wrong-schema", "payload": { "schema": "semio.os.role-residency/v2", "owner": "fem", "coordinate": "s.fem.fem2d@1/*", "roles": ["editor", "viewer"] }, "code": "role-residency.schema" },
+    { "name": "foreign-owner", "payload": { "schema": "semio.os.role-residency/v1", "owner": "gis", "coordinate": "s.fem.fem2d@1/*", "roles": ["editor", "viewer"] }, "code": "role-residency.owner" },
+    { "name": "roles-reversed", "payload": { "schema": "semio.os.role-residency/v1", "owner": "fem", "coordinate": "s.fem.fem2d@1/*", "roles": ["viewer", "editor"] }, "code": "role-residency.roles" },
+    { "name": "viewer-app-missing", "payload": { "schema": "semio.os.role-residency/v1", "owner": "fem", "coordinate": "s.fem.solo@1/*", "roles": ["editor", "viewer"] }, "code": "role-residency.app-missing" },
+    { "name": "not-an-object", "payload": [], "code": "role-residency.shape" }
+  ],
+  "plans": [
+    { "name": "declared-and-guest-capable-switches-in-place", "declared": ["s.fem.fem2d@1/*"], "capabilities": { "inPlace": true }, "current": "s.fem.fem2d@1/*#editor", "target": "s.fem.fem2d@1/*#viewer", "path": "in-place", "cost": { "guestTurnsMin": 1, "guestTurnsMax": 1, "instances": 0, "transfers": 0 } },
+    { "name": "viewer-back-to-editor-switches-in-place", "declared": ["s.fem.fem2d@1/*"], "capabilities": { "inPlace": true }, "current": "s.fem.fem2d@1/*#viewer", "target": "s.fem.fem2d@1/*#editor", "path": "in-place", "cost": { "guestTurnsMin": 1, "guestTurnsMax": 1, "instances": 0, "transfers": 0 } },
+    { "name": "declared-without-guest-command-switches-by-succession", "declared": ["s.fem.fem2d@1/*"], "capabilities": { "inPlace": false }, "current": "s.fem.fem2d@1/*#editor", "target": "s.fem.fem2d@1/*#viewer", "path": "succession", "cost": { "guestTurnsMin": 6, "guestTurnsMax": null, "instances": 1, "transfers": 1 } },
+    { "name": "undeclared-dialect-switches-by-succession", "declared": ["s.fem.fem2d@1/*"], "capabilities": { "inPlace": true }, "current": "s.fem.fem3d@1/*#editor", "target": "s.fem.fem3d@1/*#viewer", "path": "succession", "cost": { "guestTurnsMin": 6, "guestTurnsMax": null, "instances": 1, "transfers": 1 } },
+    { "name": "without-guest-command-keeps-plain-succession", "declared": [], "capabilities": { "inPlace": false }, "current": "s.fem.fem3d@1/*#editor", "target": "s.fem.fem3d@1/*#viewer", "path": "succession", "cost": { "guestTurnsMin": 6, "guestTurnsMax": null, "instances": 1, "transfers": 1 } },
+    { "name": "same-app-is-a-noop", "declared": [], "capabilities": { "inPlace": true }, "current": "s.fem.fem2d@1/*#editor", "target": "s.fem.fem2d@1/*#editor", "code": "role-switch.noop" },
+    { "name": "other-dialect-is-not-a-role-switch", "declared": ["s.fem.fem2d@1/*"], "capabilities": { "inPlace": true }, "current": "s.fem.fem2d@1/*#editor", "target": "s.fem.fem3d@1/*#viewer", "code": "role-switch.not-siblings" },
+    { "name": "unknown-app", "declared": [], "capabilities": { "inPlace": true }, "current": "s.fem.fem2d@1/*#editor", "target": "nope", "code": "role-switch.app-unknown" }
+  ],
+  "ceiling": { "inPlace": { "guestTurnsMax": 1, "instances": 0, "transfers": 0 } }
+}

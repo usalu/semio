@@ -6,12 +6,12 @@ pub(crate) fn measure<T:FieldProjectionSource>(source:&T,spec:&R,maximum:usize,c
  control.scoped_stage(|control|{control.begin_stage(0)?;control.checkpoint()?;let mut writer=Emitter::new(JoinMode::Document,None,maximum);writer.prospective=true;writer.borrowed_record(source,spec,&mut[0;64],0,control)?;writer.newline(control)?;Ok(writer.bytes)})
 }
 
-fn rank(shape:H)->u8{match shape{H::List(_)|H::Map(_)|H::Record(_)|H::Block(_)|H::Value|H::Wire=>1,H::Table(_)=>2,H::Statements(_)=>3,H::Embed(_)|H::EmbedFrom(_)=>4,_=>0}}
+pub fn borrowed_shape_rank(shape:H)->u8{match shape{H::List(_)|H::Map(_)|H::Record(_)|H::Block(_)|H::Value|H::Wire=>1,H::Table(_)=>2,H::Statements(_)=>3,H::Embed(_)|H::EmbedFrom(_)=>4,_=>0}}
 fn absent<T:FieldProjectionSource>(source:&T,path:&[usize])->Result<bool,ValueError>{Ok(matches!(source.projection_view(path)?,V::Absent))}
 fn invalid()->ValueError{ValueError::new(ValueRefusalKind::InvalidValue,"borrowed field view disagrees with declared schema")}
 
 
-fn borrowed_type_name(shape:H)->&'static str{match shape{
+pub fn borrowed_type_name(shape:H)->&'static str{match shape{
  H::Bool=>"BOOL",H::Int=>"INT",H::UInt=>"UINT",H::Float=>"NUM",H::Text=>"TEXT",H::Bytes64=>"BYTES",H::Enum(_)=>"ENUM",
  H::Tuple(_,_)=>"TUPLE",H::List(_)=>"LIST",H::Record(_)=>"REC",H::Block(_)=>"BLOCK",H::Statements(_)=>"STMT",H::Map(_)=>"MAP",
  H::Value=>"VAL",H::Table(_)=>"TABLE",H::Wire=>"WIRE",H::Quantity(_)=>"QTY",H::Angle(_)=>"ANG",H::Ref(_)=>"REF",
@@ -71,7 +71,7 @@ impl Emitter{
   let mut last=None;
   for(index,field)in spec.fields.iter().enumerate(){control.step()?;if let Some(position)=field.position.filter(|_|!field.is_call_name){path[depth]=index;if !absent(source,&path[..depth+1])?{last=Some(last.map_or((position,index),|old:(u8,usize)|old.max((position,index))));}}}
   if let Some(last)=last{for position in 0..=last.0{for(index,field)in spec.fields.iter().enumerate(){control.step()?;if field.position==Some(position)&&!field.is_call_name&&(position,index)<=last{path[depth]=index;if absent(source,&path[..depth+1])?{self.atom("_",control)?;}else{self.borrowed_shape(source,field.shape,path,depth+1,control)?;}}}}}
-  for order in 0..5{for(index,field)in spec.fields.iter().enumerate(){control.step()?;if field.position.is_some()||field.key.is_empty()||field.is_call_name||rank(field.shape)!=order{continue}path[depth]=index;if absent(source,&path[..depth+1])?{continue}
+  for order in 0..5{for(index,field)in spec.fields.iter().enumerate(){control.step()?;if field.position.is_some()||field.key.is_empty()||field.is_call_name||borrowed_shape_rank(field.shape)!=order{continue}path[depth]=index;if absent(source,&path[..depth+1])?{continue}
    match field.shape{
     H::Statements(_)=>self.borrowed_shape(source,field.shape,path,depth+1,control)?,
     H::Block(_)=>{self.newline(control)?;self.atom(field.key,control)?;self.borrowed_shape(source,field.shape,path,depth+1,control)?;},
@@ -138,12 +138,3 @@ impl Emitter{
    _=>Err(ValueError::new(ValueRefusalKind::InvariantViolated,"borrowed Text intrinsic projection changed"))
   }})
  }}
-
-#[path="token.rs"]
-mod token;
-#[path="record.rs"]
-mod record;
-#[path="text-source.rs"]
-mod text_source;
-#[path="tree.rs"]
-mod tree;

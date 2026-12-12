@@ -18,6 +18,7 @@ use crate::child_emit_preparation::ChildEmitPreparation;
 use crate::child_emit_preparation::ChildEmitPreparationStep;
 use crate::child_emit_preparation::OwnedChildEmit;
 use semio_plugin_window_config::WindowConfigMutation;
+pub use semio_plugin_window_transient::window_transient::EphemeralWrite;
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework::{kernel::{AppEvent, Effect, SchemaId}, Fault, FaultCode, FaultOrigin, ViewModel};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -96,6 +97,8 @@ pub struct Emit<Mutation, ConfigMutation = NoConfigMutation, DraftMutation = NoD
     /// after this emit's own mutation lanes have landed, through the one single-writer path the
     /// reserved interaction verbs already use. Empty by default, so no other app changes.
     pub interaction_writes: Vec<InteractionWrite>,
+    /// 🪶️ Zero-or-more typed, latest-wins replacements of window-owned transient roots (a pointer hover, an armed utility), published as ONE unit after every durable lane drained, with no result page, no journal row and no persistence — see [`EphemeralWrite`]. Declared by the `EphemeralWrite` publication lane.
+    pub ephemeral_writes: Vec<EphemeralWrite>,
     /// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (design-abi.md §4): zero-or-more tasks
     /// spawned onto this actor's `LocalExecutor` alongside this SAME gesture — `dispatch_emit`
     /// spawns each one (quota-gated, key-deduped) right after the mutation lanes above have
@@ -149,6 +152,7 @@ impl<Mutation, ConfigMutation, DraftMutation> Default for Emit<Mutation, ConfigM
             owned_child_emits:Vec::new(),
             child_preparations: std::collections::VecDeque::new(),
             interaction_writes: Vec::new(),
+            ephemeral_writes: Vec::new(),
             tasks: Vec::new(),
         }
     }

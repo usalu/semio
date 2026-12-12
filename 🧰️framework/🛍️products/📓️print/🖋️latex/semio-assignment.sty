@@ -79,7 +79,7 @@
           \semio_assignment_cover_text:nN { \semio_assignment_label:n { assignment } } \l_semio_assignment_number_tl
         \end{WindowRow}
       }
-      \WindowItem[1.1] {
+      \WindowItem[\tl_if_empty:NTF \l_semio_subtitle_tl { 0.9 } { 1.3 }] {
         \begin{Window}[title={\semio_assignment_label:n { title }}, anchor=center, text-size=fit]
           \SemioSans \@title
           \tl_if_empty:NF \l_semio_subtitle_tl { \par \tl_use:N \l_semio_subtitle_tl }
@@ -105,17 +105,19 @@
       \seq_if_empty:NF \g_semio_assignment_cover_partners_seq {
         \WindowItem[4.2] { \begin{WindowRow} \seq_use:Nn \g_semio_assignment_cover_partners_seq { } \end{WindowRow} }
       }
-      \WindowItem[1.5] {
-        \begin{WindowRow}
-          \tl_if_empty:NF \l_semio_assignment_logo_tl {
-            \WindowItem {
-              \begin{Window}[title={\tl_if_empty:NTF \l_semio_assignment_institution_label_tl { \tl_use:N \l_semio_assignment_institution_tl } { \tl_use:N \l_semio_assignment_institution_label_tl }}, anchor=center]
-                \exp_args:NV \semio_assignment_cover_logo:n \l_semio_assignment_logo_tl
-              \end{Window}
+      \bool_lazy_and:nnF { \tl_if_empty_p:N \l_semio_assignment_logo_tl } { \tl_if_empty_p:N \l_semio_assignment_faculty_tl } {
+        \WindowItem[1.5] {
+          \begin{WindowRow}
+            \tl_if_empty:NF \l_semio_assignment_logo_tl {
+              \WindowItem {
+                \begin{Window}[title={\tl_if_empty:NTF \l_semio_assignment_institution_label_tl { \tl_use:N \l_semio_assignment_institution_tl } { \tl_use:N \l_semio_assignment_institution_label_tl }}, anchor=center]
+                  \exp_args:NV \semio_assignment_cover_logo:n \l_semio_assignment_logo_tl
+                \end{Window}
+              }
             }
-          }
-          \semio_assignment_cover_text:nN { \tl_if_empty:NTF \l_semio_assignment_faculty_label_tl { \semio_assignment_label:n { faculty } } { \tl_use:N \l_semio_assignment_faculty_label_tl } } \l_semio_assignment_faculty_tl
-        \end{WindowRow}
+            \semio_assignment_cover_text:nN { \tl_if_empty:NTF \l_semio_assignment_faculty_label_tl { \semio_assignment_label:n { faculty } } { \tl_use:N \l_semio_assignment_faculty_label_tl } } \l_semio_assignment_faculty_tl
+          \end{WindowRow}
+        }
       }
     \end{WindowColumn}
   \end{WindowArrangement}

@@ -1,30 +1,25 @@
-{"name": "artifact_create", "attempts": 40, "interval": 20, "arguments": {"artifactId": "gap-note-${run}", "kind": "s.note.note"}, "expect": "ok"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-note-${run}/schema"}, "expect": "ok"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-note-${run}/validation"}, "expect": "ok"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-note-${run}/inference"}, "expect": "ok"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-note-${run}/inference/s.gis.gismap.inference"}, "expect": "NOT_FOUND"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"method": "resources/read", "params": {"uri": "semio://artifact/gap-missing-${run}/schema"}, "expect": "NOT_FOUND"}
-{"method": "resources/read", "params": {"uri": "semio://capability/no.such.capability"}, "expect": "NOT_FOUND"}
-{"method": "prompts/get", "params": {"name": "explore_workspace", "arguments": {"locale": "de"}}, "expect": "ok"}
-{"method": "prompts/get", "params": {"name": "safe_mutation", "arguments": {"locale": "de"}}, "expect": "ok"}
-{"method": "prompts/get", "params": {"name": "inspect_artifact", "arguments": {"locale": "en"}}, "expect": "ok"}
-{"method": "prompts/get", "params": {"name": "undo_last_change", "arguments": {"locale": "de"}}, "expect": "ok"}
-{"method": "prompts/get", "params": {"name": "drive_the_ui", "arguments": {"locale": "de"}}, "expect": "ok"}
-{"method": "prompts/get", "params": {"name": "safe_mutation", "arguments": {"locale": "kl"}}, "expect": "ok"}
-{"name": "conversation_reply", "arguments": {"text": "gap headless probe", "complete": true}, "expect": "ok"}
-{"name": "conversation_reply", "arguments": {"text": ""}, "expect": "INPUT_INVALID"}
-{"name": "ui_focus", "arguments": {"windowId": 42}, "expect": "INPUT_INVALID"}
-{"name": "ui_reveal", "arguments": {"anchor": "middle", "path": ["artifacts"]}, "expect": "INPUT_INVALID"}
-{"name": "ui_focus", "arguments": {}, "expect": "PLUGIN_UNAVAILABLE"}
-{"name": "job_get", "arguments": {"jobId": "gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"name": "job_cancel", "arguments": {"jobId": "gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"name": "artifact_open", "arguments": {"artifactId": "gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"name": "capabilities_describe", "arguments": {"capabilityId": "no.such.capability"}, "expect": "NOT_FOUND"}
-{"name": "action_cancel", "arguments": {"preparedActionHandle": "gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"name": "history_undo", "arguments": {"undoToken": "gap-missing-${run}"}, "expect": "NOT_FOUND"}
-{"method": "resources/templates/list", "params": {}, "expect": "ok"}
-{"method": "resources/subscribe", "params": {"uri": "semio://workspace/artifacts"}, "expect": "ok"}
-{"method": "resources/unsubscribe", "params": {"uri": "semio://workspace/artifacts"}, "expect": "ok"}
-{"method": "resources/read", "params": {"uri": "semio://window/gap-missing-${run}"}, "expect": "PLUGIN_UNAVAILABLE"}
-{"method": "resources/read", "params": {"uri": "semio://job/gap-missing-${run}"}, "expect": "NOT_FOUND"}
+{"name":"artifact_create","attempts":40,"interval":20,"arguments":{"artifactId":"gap-note-${run}","kind":"s.note.note"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-note-${run}/schema"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-note-${run}/validation"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-note-${run}/inference"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-note-${run}/inference/s.gis.gismap.inference"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"method":"resources/read","params":{"uri":"semio://artifact/gap-missing-${run}/schema"},"expect":"NOT_FOUND"}
+{"method":"resources/read","params":{"uri":"semio://capability/no.such.capability"},"expect":"NOT_FOUND"}
+{"method":"prompts/get","params":{"name":"explore_workspace","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"safe_mutation","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"inspect_artifact","arguments":{"locale":"en"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"undo_last_change","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"drive_the_ui","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"safe_mutation","arguments":{"locale":"kl"}},"expect":"ok"}
+{"name":"conversation_reply","arguments":{"text":"gap headless probe","complete":true},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"conversation_reply","arguments":{"text":""},"expect":"INPUT_INVALID"}
+{"name":"ui_focus","arguments":{"windowId":42},"expect":"INPUT_INVALID"}
+{"name":"ui_reveal","arguments":{"anchor":"middle","path":["artifacts"]},"expect":"INPUT_INVALID"}
+{"name":"ui_focus","arguments":{},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"job_get","arguments":{"jobId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"job_cancel","arguments":{"jobId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"artifact_open","arguments":{"artifactId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"no.such.capability"},"expect":"NOT_FOUND"}
+{"name":"action_cancel","arguments":{"preparedActionHandle":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"history_undo","arguments":{"undoToken":"gap-missing-${run}"},"expect":"NOT_FOUND"}

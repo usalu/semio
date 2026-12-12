@@ -1,0 +1,99 @@
+
+/// 📐️ The wall's measured plan section used to apportion volume between layers.
+#[derive(Clone, Copy)]
+pub struct WallVolumeSection {
+    left_length: f64,
+    right_length: f64,
+    left_offset: f64,
+    right_offset: f64,
+    footprint_area: f64,
+}
+
+impl WallVolumeSection {
+    /// 🧱️ Reads the same plan measures directly from an issued wall shape.
+    pub fn from_shape(shape: &WallShape) -> Self {
+        let (left_length, right_length, footprint_area) = shape.plan.map_or((0.0, 0.0, 0.0),
+            |plan| (plan.left.length(), plan.right.length(), plan.area));
+        Self { left_length, right_length, left_offset: shape.offset_left, right_offset: shape.offset_right, footprint_area }
+    }
+
+    /// 📏️ Reads the plan measures already retained by the warm layout.
+    pub fn from_layout(layout: &WallLayout) -> Self {
+        Self { left_length: layout.left_length, right_length: layout.right_length, left_offset: layout.offset_left,
+            right_offset: layout.offset_right, footprint_area: layout.footprint_area }
+    }
+
+    fn face_length(self, offset: f64) -> f64 {
+        let span = self.left_offset + self.right_offset;
+        if span <= 0.0 {
+            self.left_length
+        } else {
+            self.right_length + (self.left_length - self.right_length) * (offset + self.right_offset) / span
+        }
+    }
+
+    fn layer_area(self, interfaces: [f64; 2], thickness: f64) -> f64 {
+        (self.face_length(interfaces[0]) + self.face_length(interfaces[1])) / 2.0 * thickness
+    }
+
+    fn factor(self, raw_area: f64) -> f64 {
+        if raw_area > 0.0 { self.footprint_area / raw_area } else { 0.0 }
+    }
+}
+
+fn layer_net_volume(axis: &Axis, interfaces: [f64; 2], area: f64, height: f64, cut_area: f64, thickness: f64) -> f64 {
+    let offset = (interfaces[0] + interfaces[1]) / 2.0;
+    (area * height - cut_area * thickness * scale_at(axis, offset)).max(0.0)
+}
+
+/// 🧮️ Integrates one layer per paid turn with the warm wall quantity's operation order.
+pub struct WallNetVolume<'a> {
+    axis: &'a Axis,
+    layers: &'a [Layer],
+    section: WallVolumeSection,
+    gross_volume: f64,
+    thickness: f64,
+    height: f64,
+    cut_area: f64,
+    index: usize,
+    thickness_so_far: f64,
+    interface: f64,
+    area_factor: Option<f64>,
+    sum: f64,
+}
+
+impl<'a> WallNetVolume<'a> {
+    /// 📥️ Borrows authored layers and receives the measured height and union of valid cuts.
+    pub fn new(wall: &'a Wall, layers: &'a [Layer], section: WallVolumeSection, gross_volume: f64, thickness: f64, height: f64, cut_area: f64) -> Self {
+        Self { axis: &wall.axis, layers, section, gross_volume, thickness, height, cut_area, index: 0,
+            thickness_so_far: 0.0, interface: section.left_offset, area_factor: None, sum: std::iter::empty::<f64>().sum() }
+    }
+
+    /// ⏱️ Resumes the current pass only after the caller funds a work unit.
+    pub fn step(&mut self, paid: impl FnOnce() -> bool) -> Option<f64> {
+        if !paid() { return None; }
+        if self.layers.is_empty() {
+            return Some((self.gross_volume - self.cut_area * self.thickness).max(0.0));
+        }
+        let Some(layer) = self.layers.get(self.index) else {
+            if self.area_factor.is_some() { return Some(self.sum); }
+            self.area_factor = Some(self.section.factor(self.sum));
+            self.index = 0;
+            self.interface = self.section.left_offset;
+            self.thickness_so_far = 0.0;
+            self.sum = std::iter::empty::<f64>().sum();
+            return None;
+        };
+        self.thickness_so_far += layer.thickness;
+        let next = self.section.left_offset - self.thickness_so_far;
+        let interfaces = [self.interface, next];
+        let raw_area = self.section.layer_area(interfaces, layer.thickness);
+        self.sum += match self.area_factor {
+            Some(factor) => layer_net_volume(self.axis, interfaces, raw_area * factor, self.height, self.cut_area, layer.thickness),
+            None => raw_area,
+        };
+        self.interface = next;
+        self.index += 1;
+        None
+    }
+}

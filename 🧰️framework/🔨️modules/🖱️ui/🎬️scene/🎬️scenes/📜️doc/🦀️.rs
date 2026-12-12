@@ -73,6 +73,48 @@ pub trait SceneDoc: Clone + Serialize + serde::de::DeserializeOwned {
         let _ = (key, payload);
         false
     }
+
+    /// 🫧️ Whether `key` roots an OVERLAY lane: ephemeral local state drawn on top of the cached scene, absent from the spine manifest and carried as a self-describing [`scene_overlay_wire`] text so a change republishes one carrier and moves no spine byte. The default is "no overlay lanes".
+    fn overlay_lane(key: &str) -> bool
+    where
+        Self: Sized,
+    {
+        let _ = key;
+        false
+    }
+
+    /// 📨️ The text the carrier rooted at `key` publishes for `payload`: the payload itself, or its [`scene_overlay_wire`] for an overlay lane.
+    fn carrier_text(key: &str, payload: &str) -> String
+    where
+        Self: Sized,
+    {
+        if Self::overlay_lane(key) { scene_overlay_wire(payload) } else { payload.to_owned() }
+    }
+
+    /// 📩️ Re-attaches the text a carrier rooted at `key` arrived with — the inverse of [`SceneDoc::carrier_text`]. An overlay carrier that has not fully arrived is refused (`false`) and leaves the scene unchanged.
+    fn merge_carrier(&mut self, key: &str, text: &str) -> bool
+    where
+        Self: Sized,
+    {
+        if !Self::overlay_lane(key) {
+            return self.merge_lane(key, text.to_owned());
+        }
+        match scene_overlay_unwire(text) {
+            Some(payload) => self.merge_lane(key, payload.to_owned()),
+            None => false,
+        }
+    }
+}
+
+/// 🫧️ Wraps an overlay lane payload as `<utf8 byte length>\n<payload>` so a consumer can tell a complete carrier from one still arriving. Pinned by `overlayWire` in `🧪️tests/🧫️fixtures/🚚️world3d-scene-lanes/🔣️.json` on both sides.
+pub fn scene_overlay_wire(payload: &str) -> String {
+    format!("{}\n{payload}", payload.len())
+}
+
+/// 🫧️ The payload of a complete [`scene_overlay_wire`] text, `None` for a missing, non-canonical or length-mismatching header (a partial arrival).
+pub fn scene_overlay_unwire(text: &str) -> Option<&str> {
+    let (header, payload) = text.split_once('\n')?;
+    (header == payload.len().to_string()).then_some(payload)
 }
 
 /// 🛫️ One scene lane on its way out of a [`SceneDoc`]: the reserved carrier key its retained subtree

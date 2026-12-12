@@ -316,8 +316,6 @@ pub struct CanvasStrokeJson {
 #[serde(rename_all = "camelCase")]
 pub struct CanvasImageFieldJson {
     #[serde(default)]
-    pub asset_id: Option<String>,
-    #[serde(default)]
     pub src: Option<String>,
     #[serde(default)]
     pub width: Option<f64>,

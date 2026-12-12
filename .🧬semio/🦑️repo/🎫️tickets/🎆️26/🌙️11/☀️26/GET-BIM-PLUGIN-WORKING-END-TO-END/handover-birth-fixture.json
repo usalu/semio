@@ -1,0 +1,20 @@
+{
+  "previous": {
+    "pid": 42,
+    "startMs": 100
+  },
+  "successor": {
+    "pid": 43,
+    "startMs": 200
+  },
+  "expected": {
+    "pid": 43,
+    "startMs": 200,
+    "observedMegabytes": null
+  },
+  "invalidBirths": [
+    0,
+    -1,
+    null
+  ]
+}

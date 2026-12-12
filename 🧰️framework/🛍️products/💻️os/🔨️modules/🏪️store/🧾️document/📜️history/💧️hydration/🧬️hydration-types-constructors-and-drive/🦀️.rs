@@ -217,8 +217,6 @@ where
     pub pack_hasher: semio_framework_hash::Hasher,
     pub pack_digest: Option<[u8; 32]>,
     pub diagnostic: Option<MemberOpenDiagnostic>,
-    /// 🕰️ Why the last fold quote waited: remaining grant, fuel, yield flag and the layer holding each axis; empty until a quote waited.
-    pub last_wait: String,
     pub terminal: bool,
 }
 
@@ -354,7 +352,6 @@ where
             pack_hasher: semio_framework_hash::Hasher::new(),
             pack_digest: None,
             diagnostic: None,
-            last_wait: String::new(),
             terminal: false,
         }
     }
@@ -485,7 +482,7 @@ where
     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.
     pub fn diagnostic(&self) -> String {
         let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
-        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.diagnostic, self.last_wait)
+        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} diagnostic={:?}]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.diagnostic)
     }
 
     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {

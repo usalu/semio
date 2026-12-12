@@ -47,19 +47,13 @@ export class ApplyStepTimeoutV1 extends Error{
 }
 
 /** 🚧️ Runs one await of the apply path under its bound. A call into a wedged volume cannot be cancelled, so the caller stops waiting (typed `ApplyStepTimeoutV1`) while the call itself stays listed nowhere: its label leaves the open set, the failure is the evidence. */
-export async function boundApplyStepV1<T>(phase:ApplyPhaseV1,label:string,work:()=>Promise<T>,milliseconds:number=policy.stepMs,schedule:StepSchedulerV1=realStepSchedulerV1):Promise<T>{
+export async function boundApplyStepV1<T>(phase:ApplyPhaseV1,label:string,work:()=>Promise<T>,milliseconds:number=policy.stepMs):Promise<T>{
  const leave=phase.enter(label);
- let cancel:(()=>void)|undefined;
+ let timer:ReturnType<typeof setTimeout>|undefined;
  try{
-  return await Promise.race([work(),new Promise<never>((_,reject)=>{cancel=schedule(()=>{reject(new ApplyStepTimeoutV1(label,milliseconds));},milliseconds);})]);
- }finally{cancel?.();leave();}
+  return await Promise.race([work(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{reject(new ApplyStepTimeoutV1(label,milliseconds));},milliseconds);timer.unref?.();})]);
+ }finally{clearTimeout(timer);leave();}
 }
-
-/** ⏱️ Arms one timeout and returns its cancellation: injected by tests (a clock that runs faster than the wall) so a slow host never decides a verdict. */
-export type StepSchedulerV1=(fire:()=>void,milliseconds:number)=>()=>void;
-
-/** ⏱️ The scheduler of the daemon: a real, unreferenced timer. */
-export const realStepSchedulerV1:StepSchedulerV1=(fire,milliseconds)=>{const timer=setTimeout(fire,milliseconds);timer.unref?.();return ()=>clearTimeout(timer);};
 
 /** 🏁️ Resolves with the work or, after `milliseconds`, with `fallback`: an observation that hangs counts as unobserved, never as progress. */
 export async function withinApplyStallProbeV1<T,F>(work:Promise<T>,milliseconds:number,fallback:F):Promise<T|F>{

@@ -1,0 +1,136 @@
+const TOO_TALL: Text = ("The stock is taller than the maximum cutting depth.", "Das Werkstück ist höher als die maximale Schnitttiefe.");
+const TOO_WIDE: Text = ("The stock is wider than the machine capacity.", "Das Werkstück ist breiter als die Maschinenkapazität.");
+const TOO_DEEP: Text = ("The stock is deeper than the machine capacity.", "Das Werkstück ist tiefer als die Maschinenkapazität.");
+const TOO_THIN: Text = ("The stock is too thin for this operation.", "Das Werkstück ist für diesen Vorgang zu dünn.");
+const SMALL_PART: Text = ("The stock is too small to be held safely against the tool.", "Das Werkstück ist zu klein, um sicher am Werkzeug geführt zu werden.");
+const WEB: Text = ("The remaining thickness below the tool is too small.", "Die verbleibende Restdicke unter dem Werkzeug ist zu gering.");
+const BLIND: Text = ("The tool would break through the underside of the stock.", "Das Werkzeug würde die Unterseite des Werkstücks durchbrechen.");
+
+fn bed_parameters() -> Vec<CapabilityParameter> {
+    vec![length("bedWidth", ("Bed Width", "Tischbreite"), 1.25, 0.5, 2.2, 0.05), length("bedDepth", ("Bed Depth", "Tischlänge"), 2.5, 1.0, 4.0, 0.1)]
+}
+
+fn bed_limits() -> Vec<CapabilityRule> {
+    vec![error("bedWidth", stock(Width), AtMost, param("bedWidth"), 1.0, TOO_WIDE), error("bedDepth", stock(Depth), AtMost, param("bedDepth"), 1.0, TOO_DEEP)]
+}
+
+fn tilt() -> CapabilityParameter {
+    parameter("tiltAngle", ("Tilt Angle", "Neigungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 0.7854, 0.0087266)
+}
+
+fn machines() -> Vec<WorkshopMachine> {
+    vec![
+        machine("circularSaw", ("Circular Saw", "Handkreissäge"), ("Handheld circular saw for crosscuts and plunge grooves in boards and beams.", "Handkreissäge für Quer- und Tauchschnitte in Brettern und Balken."), "scissors", vec![
+            capability("crosscut", ("Crosscut", "Querschnitt"), ("Cuts across the grain with a toothed disc.", "Trennt quer zur Faser mit einem Zahnblatt."),
+                MeasureRecipe::DiscCut { diameter: s("bladeDiameter"), kerf: s("kerf") },
+                vec![length("bladeDiameter", ("Blade Diameter", "Sägeblattdurchmesser"), 0.184, 0.13, 0.3, 0.001), length("kerf", ("Kerf", "Schnittfuge"), 0.0018, 0.001, 0.004, 0.0002), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.065, 0.02, 0.12, 0.001), tilt()],
+                vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("bladeReach", param("maxCutDepth"), AtMost, param("bladeDiameter"), 0.4, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Sägeblattdurchmesser erreicht.")), warning("narrowStrip", stock(MinDimension), AtLeast, constant(0.03), 1.0, ("Narrow strips are prone to kickback; use a clamp.", "Schmale Leisten neigen zum Rückschlag; Zwinge verwenden."))],
+                (20.0, 2.0e5)),
+            capability("plungeGroove", ("Plunge Groove", "Tauchnut"), ("Plunges the blade into the face to cut a groove.", "Taucht das Blatt in die Fläche ein und schneidet eine Nut."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                vec![length("slotWidth", ("Groove Width", "Nutbreite"), 0.004, 0.002, 0.02, 0.001), length("slotLength", ("Groove Length", "Nutlänge"), 0.2, 0.05, 0.8, 0.01), length("slotDepth", ("Groove Depth", "Nuttiefe"), 0.02, 0.002, 0.06, 0.001)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB)], edge_clearance("slotLength", 0.5, 0.75)].concat(),
+                (30.0, 4.0e6)),
+        ]),
+        machine("miterSaw", ("Miter Saw", "Kappsäge"), ("Sliding compound miter saw for accurate crosscuts and angles.", "Zugkappsäge für präzise Quer- und Gehrungsschnitte."), "scissors", vec![capability(
+            "miterCut", ("Miter Cut", "Gehrungsschnitt"), ("Square or angled crosscut through rails, frames and mouldings.", "Gerader oder schräger Querschnitt durch Rahmen, Leisten und Profile."),
+            MeasureRecipe::DiscCut { diameter: s("bladeDiameter"), kerf: s("kerf") },
+            vec![length("bladeDiameter", ("Blade Diameter", "Sägeblattdurchmesser"), 0.305, 0.2, 0.4, 0.005), length("kerf", ("Kerf", "Schnittfuge"), 0.003, 0.0015, 0.005, 0.0005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.09, 0.03, 0.15, 0.005), length("maxCutWidth", ("Max Cut Width", "Maximale Schnittbreite"), 0.305, 0.1, 0.45, 0.005), parameter("miterAngle", ("Miter Angle", "Gehrungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 1.0472, 0.0087266)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("maxCutWidth"), 1.0, TOO_WIDE), warning("shortPart", stock(MinDimension), AtLeast, constant(0.03), 1.0, SMALL_PART)],
+            (25.0, 1.5e5))]),
+        machine("tableSaw", ("Table Saw", "Tischkreissäge"), ("Cabinet table saw with rip fence for sheet goods and solid timber.", "Tischkreissäge mit Parallelanschlag für Plattenwerkstoffe und Massivholz."), "scissors", vec![
+            capability("rip", ("Rip Cut", "Längsschnitt"), ("Cuts along the grain against the fence.", "Trennt in Faserrichtung am Anschlag."),
+                MeasureRecipe::DiscCut { diameter: s("bladeDiameter"), kerf: s("kerf") },
+                vec![length("bladeDiameter", ("Blade Diameter", "Sägeblattdurchmesser"), 0.315, 0.2, 0.4, 0.005), length("kerf", ("Kerf", "Schnittfuge"), 0.0032, 0.002, 0.005, 0.0002), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.102, 0.03, 0.15, 0.001), length("fenceWidth", ("Fence Capacity", "Anschlagkapazität"), 0.8, 0.3, 1.5, 0.05), tilt()],
+                vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("fenceWidth"), 1.0, TOO_WIDE), error("bladeReach", param("maxCutDepth"), AtMost, param("bladeDiameter"), 0.4, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Sägeblattdurchmesser erreicht.")), warning("narrowOffcut", stock(MinDimension), AtLeast, constant(0.02), 1.0, ("Narrow offcuts need a push stick.", "Schmale Reststücke erfordern einen Schiebestock."))],
+                (30.0, 1.2e5)),
+            capability("dado", ("Dado Groove", "Nutfräsung"), ("Cuts a wide groove with a stacked dado set.", "Schneidet eine breite Nut mit einem Nutsägesatz."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                vec![length("slotWidth", ("Groove Width", "Nutbreite"), 0.012, 0.003, 0.03, 0.001), length("slotLength", ("Groove Length", "Nutlänge"), 0.3, 0.05, 1.0, 0.01), length("slotDepth", ("Groove Depth", "Nuttiefe"), 0.02, 0.002, 0.05, 0.001)],
+                vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB), warning("depthRatio", param("slotDepth"), AtMost, param("slotWidth"), 2.0, ("The groove is deep relative to its width.", "Die Nut ist im Verhältnis zu ihrer Breite tief."))],
+                (40.0, 5.0e5)),
+        ]),
+        machine("bandSaw", ("Band Saw", "Bandsäge"), ("Wood band saw for curves, resawing and irregular stock.", "Holzbandsäge für Kurven, Auftrennen und unregelmäßiges Material."), "scissors", vec![capability(
+            "curveCut", ("Curve Cut", "Kurvenschnitt"), ("Follows a freehand or templated contour with a narrow blade.", "Folgt einer Freihand- oder Schablonenkontur mit schmalem Blatt."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("throatDepth"), depth: s("maxCutHeight") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0015, 0.0005, 0.004, 0.0001), length("throatDepth", ("Throat Depth", "Ausladung"), 0.44, 0.2, 0.7, 0.01), length("maxCutHeight", ("Max Cut Height", "Maximale Schnitthöhe"), 0.3, 0.1, 0.5, 0.01)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutHeight"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("throatDepth"), 1.0, TOO_WIDE), warning("thinStock", stock(MinDimension), AtLeast, constant(0.01), 1.0, ("Very thin stock vibrates and burns on the band blade.", "Sehr dünnes Material vibriert und verbrennt am Sägeband."))],
+            (30.0, 1.5e5))]),
+        machine("chainSaw", ("Chain Saw", "Kettensäge"), ("Petrol or battery chain saw for rough bucking and timber framing.", "Benzin- oder Akku-Kettensäge zum Ablängen und für Zimmermannsarbeiten."), "scissors", vec![capability(
+            "roughCut", ("Rough Cut", "Grobschnitt"), ("Fast, coarse cut through logs and beams.", "Schneller, grober Schnitt durch Stämme und Balken."),
+            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("barLength"), depth: s("barLength") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.008, 0.005, 0.012, 0.0005), length("barLength", ("Bar Length", "Schwertlänge"), 0.45, 0.25, 0.9, 0.05)],
+            vec![error("stockHeight", stock(Height), AtMost, param("barLength"), 1.0, ("The stock is thicker than the guide bar is long.", "Das Werkstück ist dicker als das Schwert lang ist.")), warning("kickbackZone", stock(Height), AtMost, param("barLength"), 0.8, ("The cut reaches the bar tip, where kickback is most likely.", "Der Schnitt reicht bis zur Schwertspitze, wo Rückschlag am wahrscheinlichsten ist.")), error("minimumSize", stock(MinDimension), AtLeast, constant(0.03), 1.0, TOO_THIN), warning("minimumSizeRecommended", stock(MinDimension), AtLeast, constant(0.05), 1.0, SMALL_PART)],
+            (15.0, 2.5e4))]),
+        machine("drillPress", ("Drill Press", "Ständerbohrmaschine"), ("Bench drill press for accurate, square holes in timber.", "Tischbohrmaschine für genaue, rechtwinklige Bohrungen in Holz."), "circle-dot", vec![
+            capability("bore", ("Bore", "Bohren"), ("Twist or brad-point drilled hole.", "Bohrung mit Spiral- oder Zentrumbohrer."),
+                MeasureRecipe::BoreDrill { radius: s("bitRadius"), depth: s("strokeDepth") },
+                vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.005, 0.0005, 0.0125, 0.0005), length("strokeDepth", ("Stroke Depth", "Bohrhub"), 0.1, 0.01, 0.15, 0.005), length("throatDepth", ("Throat Depth", "Ausladung"), 0.16, 0.08, 0.4, 0.01)],
+                [vec![error("stockHeight", stock(Height), AtMost, param("strokeDepth"), 1.0, TOO_TALL), error("swing", stock(Width), AtMost, param("throatDepth"), 2.0, TOO_WIDE)], slenderness("strokeDepth", "bitRadius", 20.0, 40.0), edge_clearance("bitRadius", 1.0, 2.5)].concat(),
+                (30.0, 1.5e6)),
+            capability("forstner", ("Forstner Bore", "Forstnerbohren"), ("Flat-bottomed, clean-walled hole for hinges and dowels.", "Flachgrundbohrung mit sauberer Wand für Scharniere und Dübel."),
+                MeasureRecipe::PocketCut { diameter: s("forstnerDiameter"), depth: s("forstnerDepth") },
+                vec![length("forstnerDiameter", ("Forstner Diameter", "Forstnerdurchmesser"), 0.035, 0.01, 0.1, 0.001), length("forstnerDepth", ("Forstner Depth", "Forstnertiefe"), 0.02, 0.003, 0.06, 0.001)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("forstnerDepth"), 1.25, BLIND), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("forstnerDepth"), 1.75, WEB), warning("depthRatio", param("forstnerDepth"), AtMost, param("forstnerDiameter"), 1.0, ("The bore is deep for a Forstner bit; clear chips often.", "Die Bohrung ist für einen Forstnerbohrer tief; Späne regelmäßig entfernen."))], edge_clearance("forstnerDiameter", 0.5, 1.0)].concat(),
+                (30.0, 1.0e6)),
+        ]),
+        machine("cncRouter", ("CNC Router", "CNC-Fräse"), ("Three-axis CNC router with a vacuum bed for panels and joinery.", "Dreiachsige CNC-Fräse mit Vakuumtisch für Platten und Holzverbindungen."), "cpu", vec![
+            capability("pocket", ("Pocket", "Tasche"), ("Clears a round pocket with an end mill.", "Fräst eine runde Tasche mit einem Schaftfräser aus."),
+                MeasureRecipe::PocketCut { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
+                [vec![length("endmillDiameter", ("End Mill Diameter", "Fräserdurchmesser"), 0.012, 0.002, 0.05, 0.001), length("pocketDepth", ("Pocket Depth", "Taschentiefe"), 0.02, 0.002, 0.08, 0.002)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("pocketDepth"), 1.5, WEB), warning("depthRatio", param("pocketDepth"), AtMost, param("endmillDiameter"), 2.0, ("The pocket is deeper than twice the cutter diameter.", "Die Tasche ist tiefer als der doppelte Fräserdurchmesser.")), error("depthRatioLimit", param("pocketDepth"), AtMost, param("endmillDiameter"), 4.0, ("The pocket is deeper than four times the cutter diameter.", "Die Tasche ist tiefer als der vierfache Fräserdurchmesser."))], bed_limits(), edge_clearance("endmillDiameter", 0.5, 1.0)].concat(),
+                (60.0, 1.5e7)),
+            capability("slotRoute", ("Slot Route", "Nut fräsen"), ("Routes a straight groove or dado.", "Fräst eine gerade Nut."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                [vec![length("slotWidth", ("Slot Width", "Nutbreite"), 0.008, 0.002, 0.03, 0.001), length("slotLength", ("Slot Length", "Nutlänge"), 0.3, 0.02, 1.5, 0.01), length("slotDepth", ("Slot Depth", "Nuttiefe"), 0.012, 0.002, 0.05, 0.001)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 1.5, WEB), warning("depthRatio", param("slotDepth"), AtMost, param("slotWidth"), 2.0, ("The slot is deep for its width; the cutter may deflect.", "Die Nut ist für ihre Breite tief; der Fräser kann ausweichen.")), error("depthRatioLimit", param("slotDepth"), AtMost, param("slotWidth"), 4.0, ("The slot depth exceeds four times its width.", "Die Nuttiefe überschreitet das Vierfache der Nutbreite."))], bed_limits(), edge_clearance("slotLength", 0.5, 0.75)].concat(),
+                (60.0, 1.5e6)),
+            capability("bore", ("Bore", "Bohren"), ("Drills a hole with the spindle.", "Bohrt ein Loch mit der Frässpindel."),
+                MeasureRecipe::BoreDrill { radius: s("bitRadius"), depth: s("boreDepth") },
+                [vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.006, 0.001, 0.02, 0.0005), length("boreDepth", ("Bore Depth", "Bohrtiefe"), 0.04, 0.005, 0.1, 0.005)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("boreDepth"), 1.0, BLIND), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("boreDepth"), 1.25, WEB)], slenderness("boreDepth", "bitRadius", 20.0, 40.0), bed_limits(), edge_clearance("bitRadius", 1.0, 2.5)].concat(),
+                (40.0, 1.0e7)),
+            capability("engrave", ("Engrave", "Gravieren"), ("Cuts a spherical dimple with a ball-nose cutter.", "Fräst eine kugelförmige Mulde mit einem Kugelfräser."),
+                MeasureRecipe::SphereCut { radius: s("ballRadius") },
+                [vec![length("ballRadius", ("Ball Radius", "Kugelradius"), 0.003, 0.0005, 0.02, 0.0005)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("ballRadius"), 1.5, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("ballRadius"), 3.0, WEB)], bed_limits(), edge_clearance("ballRadius", 1.0, 2.0)].concat(),
+                (45.0, 1.0e8)),
+        ]),
+        machine("dowelJig", ("Doweling Jig", "Dübelbohrlehre"), ("Self-centring jig and glue-in dowel setter for edge and carcass joints.", "Selbstzentrierende Lehre mit Dübelsetzer für Kanten- und Korpusverbindungen."), "plus", vec![capability(
+            "dowel", ("Glue Dowel", "Dübel setzen"), ("Sets a glued fluted dowel into the joint.", "Setzt einen verleimten Riffeldübel in die Verbindung."),
+            MeasureRecipe::CylinderAttach { radius: s("dowelRadius"), length: s("dowelLength") },
+            vec![length("dowelRadius", ("Dowel Radius", "Dübelradius"), 0.004, 0.003, 0.0075, 0.0005), length("dowelLength", ("Dowel Length", "Dübellänge"), 0.04, 0.03, 0.08, 0.005)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, param("dowelRadius"), 4.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, param("dowelRadius"), 6.0, ("The stock is thinner than three dowel diameters.", "Das Werkstück ist dünner als drei Dübeldurchmesser."))], edge_clearance("dowelRadius", 2.0, 5.0)].concat(),
+            (25.0, 8.0e6))]),
+        machine("screwGun", ("Screw Gun", "Akkuschrauber"), ("Cordless driver for wood screws in framing and cabinetry.", "Akkuschrauber für Holzschrauben im Holzbau und Möbelbau."), "wrench", vec![capability(
+            "screw", ("Drive Screw", "Schraube eindrehen"), ("Drives a wood screw flush with the surface.", "Dreht eine Holzschraube bündig mit der Oberfläche ein."),
+            MeasureRecipe::CylinderAttach { radius: s("screwRadius"), length: s("screwLength") },
+            vec![length("screwRadius", ("Screw Radius", "Schraubenradius"), 0.0025, 0.001, 0.006, 0.0005), length("screwLength", ("Screw Length", "Schraubenlänge"), 0.05, 0.016, 0.2, 0.002)],
+            [vec![error("tipExit", stock(Height), AtLeast, param("screwLength"), 1.0, ("The screw tip would exit the underside of the stock.", "Die Schraubenspitze würde an der Unterseite austreten.")), warning("tipExitRecommended", stock(Height), AtLeast, param("screwLength"), 1.2, ("Leave at least 20 % of reserve beyond the screw tip.", "Mindestens 20 % Reserve hinter der Schraubenspitze lassen."))], edge_clearance("screwRadius", 6.0, 10.0)].concat(),
+            (10.0, 2.0e7))]),
+        machine("pocketHoleJig", ("Pocket-Hole Jig", "Taschenlochbohrlehre"), ("Angled drilling jig for hidden pocket-screw joints.", "Schräge Bohrlehre für verdeckte Taschenlochverbindungen."), "circle-dot", vec![capability(
+            "pocketHole", ("Pocket Hole", "Taschenloch"), ("Drills a stepped hole for a self-tapping pocket screw.", "Bohrt ein gestuftes Loch für eine selbstschneidende Taschenlochschraube."),
+            MeasureRecipe::BoreDrill { radius: s("bitRadius"), depth: s("boreDepth") },
+            vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.005, 0.003, 0.01, 0.0005), length("boreDepth", ("Bore Depth", "Bohrtiefe"), 0.038, 0.02, 0.08, 0.002)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.019), 1.0, ("Pocket holes need at least 19 mm of material.", "Taschenlöcher erfordern mindestens 19 mm Material.")), warning("blowOut", stock(Height), AtLeast, param("boreDepth"), 0.5, ("The stock is thin for this bore depth; the screw may break out.", "Das Werkstück ist für diese Bohrtiefe dünn; die Schraube kann ausbrechen."))], slenderness("boreDepth", "bitRadius", 10.0, 16.0), edge_clearance("bitRadius", 3.0, 5.0)].concat(),
+            (30.0, 3.0e6))]),
+        machine("biscuitJoiner", ("Biscuit Joiner", "Flachdübelfräse"), ("Plate joiner that cuts crescent slots for flat dowels.", "Flachdübelfräse, die halbmondförmige Nuten für Flachdübel schneidet."), "scissors", vec![capability(
+            "biscuitSlot", ("Biscuit Slot", "Flachdübelnut"), ("Plunges a small blade to cut a slot for a flat dowel.", "Taucht ein kleines Blatt ein und schneidet eine Nut für einen Flachdübel."),
+            MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+            vec![length("slotWidth", ("Slot Width", "Nutbreite"), 0.004, 0.002, 0.008, 0.0005), length("slotLength", ("Slot Length", "Nutlänge"), 0.056, 0.03, 0.1, 0.001), length("slotDepth", ("Slot Depth", "Nuttiefe"), 0.0135, 0.006, 0.02, 0.0005)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, param("slotWidth"), 3.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, param("slotWidth"), 4.0, TOO_THIN)], edge_clearance("slotLength", 0.5, 1.0)].concat(),
+            (30.0, 4.0e6))]),
+        machine("mortiser", ("Hollow Chisel Mortiser", "Stemmmaschine"), ("Square-chisel mortising machine for mortise-and-tenon joinery.", "Hohlmeißel-Stemmmaschine für Zapfenverbindungen."), "hammer", vec![capability(
+            "mortise", ("Mortise", "Zapfenloch"), ("Chops a rectangular mortise with a hollow chisel and auger.", "Stemmt ein rechteckiges Zapfenloch mit Hohlmeißel und Bohrer."),
+            MeasureRecipe::SlotCut { width: s("mortiseWidth"), length: s("mortiseLength"), depth: s("mortiseDepth") },
+            vec![length("mortiseWidth", ("Mortise Width", "Zapfenlochbreite"), 0.012, 0.006, 0.025, 0.001), length("mortiseLength", ("Mortise Length", "Zapfenlochlänge"), 0.05, 0.02, 0.12, 0.005), length("mortiseDepth", ("Mortise Depth", "Zapfenlochtiefe"), 0.06, 0.02, 0.12, 0.005)],
+            [vec![error("blindDepth", stock(Height), AtLeast, param("mortiseDepth"), 1.0, BLIND), warning("blindDepthRecommended", stock(Height), AtLeast, param("mortiseDepth"), 1.25, WEB), warning("depthRatio", param("mortiseDepth"), AtMost, param("mortiseWidth"), 6.0, ("The mortise is deeper than six times its width; the chisel may wander.", "Das Zapfenloch ist tiefer als das Sechsfache seiner Breite; der Meißel kann verlaufen.")), error("depthRatioLimit", param("mortiseDepth"), AtMost, param("mortiseWidth"), 10.0, ("The mortise is deeper than ten times its width.", "Das Zapfenloch ist tiefer als das Zehnfache seiner Breite."))], edge_clearance("mortiseWidth", 2.0, 4.0)].concat(),
+            (40.0, 1.5e6))]),
+        machine("nailGun", ("Nail Gun", "Nagelpistole"), ("Pneumatic framing and finish nailer.", "Pneumatischer Rahmen- und Stauchkopfnagler."), "plus", vec![capability(
+            "nail", ("Drive Nail", "Nagel eintreiben"), ("Shoots a nail through the stock into the backing.", "Schießt einen Nagel durch das Werkstück in den Untergrund."),
+            MeasureRecipe::CylinderAttach { radius: s("nailRadius"), length: s("nailLength") },
+            vec![length("nailRadius", ("Nail Radius", "Nagelradius"), 0.0014, 0.0005, 0.003, 0.0001), length("nailLength", ("Nail Length", "Nagellänge"), 0.05, 0.015, 0.09, 0.005)],
+            [vec![error("splitting", stock(Height), AtLeast, constant(0.006), 1.0, ("The stock is too thin and would split.", "Das Werkstück ist zu dünn und würde spalten.")), warning("penetration", stock(Height), AtLeast, param("nailLength"), 0.3, ("The nail is long for this thickness and may exit the stock.", "Der Nagel ist für diese Dicke lang und kann austreten."))], edge_clearance("nailRadius", 14.0, 20.0)].concat(),
+            (8.0, 2.0e7))]),
+    ]
+}

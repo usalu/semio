@@ -9,6 +9,18 @@ pub fn bank_run_with_source<T,E>(bank:&mut EffectBank,grant:RetainedCloneGrant,m
     if let RetainedWorkPoll::Complete(complete)=&turn.0{let verdict=bank.take_admitted();if complete.result.is_ok(){assert_ne!(verdict,Some(false),"Work refused receipt")}}
     turn
 }
+/// 🪙️ Seats one finite fixture stock large enough for any single close loop, so a law funds its turns from explicit grants only.
+pub fn stocked_bank()->EffectBank{EffectBank::new(Wallet::new(RetainedCloneGrant{maximum_items:1<<40,maximum_copy_bytes:1<<40,maximum_capacity_bytes:1<<40,maximum_release_bytes:1<<40,maximum_depth:1<<20},1<<40))}
+/// ♻️ Runs one funded close turn of a controlled owner through the original effect and returns its settled outcome; the body hint is the grant's copy ceiling.
+pub fn controlled_step<T:RetireOwned>(bank:&mut EffectBank,owner:&mut retirement::controlled::ControlledRetirement<T>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>{
+    let body=grant.maximum_copy_bytes;
+    match bank_run(bank,grant,1<<20,|effect|owner.step(body,effect)).0{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("funded fixture close turn stayed pending")}
+}
+/// 🧱️ Runs one primitive effect-shaped turn under an explicit grant inside the original effect and returns its unwrapped result.
+pub fn bank_primitive<T,E>(bank:&mut EffectBank,grant:RetainedCloneGrant,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<T,E>)->Result<T,E>{
+    let(poll,_)=bank_run(bank,grant,1<<20,|effect|{let boundary=effect.performed_boundary();let result=operation(effect);let work=effect.performed_since(boundary).unwrap();RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})});
+    match poll{RetainedWorkPoll::Complete(turn)=>turn.result,RetainedWorkPoll::Pending{..}=>panic!("funded fixture primitive turn stayed pending")}
+}
 type Reply2<'r,F>=OriginalEffectReply<'r,RetainedCloneStep,F>;
 type Done2<'r,F>=Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,F>,ValueError>;
 type CallFn<'t,F>=dyn for<'r,'e,'a> FnMut(&'e mut RetainedAllocationEffect<'a>,Reply2<'r,F>,bool)->Done2<'r,F>+'t;

@@ -4,7 +4,7 @@ Feature: The command registry is the only source of what the dashboard and the c
   `🎮️commands.json` of an open ticket, the generated playground catalog) or discovered from Nx. The registry offers
   each as one command with an identity, a verb, its parameters and the launch it resolves to. The interactive
   launcher and `semio commands`, `semio run` read the same registry. Everything resolves as plain argument lists;
-  no launch file exists. Scenarios here run on the frozen workspace `shared://🎮️registry/🏗️workspace.json`; an
+  no launch file exists. Scenarios here run on the frozen workspace `🧫️fixtures/🎮️registry/🏗️workspace.json`; an
   independent resolver written from fleet-plan §2.2 and Ajv (the registry schema) produce the same results as the
   `semio` binary.
 
@@ -87,7 +87,7 @@ Feature: The command registry is the only source of what the dashboard and the c
 
   @id-project-aliases-follow-manifest-ownership @level-quick @mode-conformance
   Scenario: Project aliases follow manifest ownership
-    # The independent SQLite model of the oracle role judges the committed vector alone: the inventory crate has no public seam for the fold, so the Rust side asserts the same vector in its own unit test `graph_aliases_follow_manifest_ownership`.
+    The independent SQLite model of the oracle role judges the committed vector alone: the inventory crate has no public seam for the fold, so the Rust side asserts the same vector in its own unit test `graph_aliases_follow_manifest_ownership`.
     Given the project graph and manifests of `shared://🎮️registry/project-aliases.json`
     When the registry folds the manifests into the projects it knows
     Then every project is named by its manifest and keeps its directory
@@ -95,7 +95,7 @@ Feature: The command registry is the only source of what the dashboard and the c
 
   @id-an-unchanged-catalogue-keeps-its-projection-across-discovery @level-quick @mode-conformance
   Scenario: An unchanged catalogue keeps its projection across discovery
-    # The independent SQLite model of the oracle role judges the committed vector alone: the discovery job has no public seam, so the Rust side asserts the same vector in its own unit test `unchanged_catalogue_keeps_the_projection_across_discovery`.
+    The independent SQLite model of the oracle role judges the committed vector alone: the discovery job has no public seam, so the Rust side asserts the same vector in its own unit test `unchanged_catalogue_keeps_the_projection_across_discovery`.
     Given the catalogue publications of `shared://🎮️registry/catalogue-publication.json`
     When discovery publishes its phases
     Then an unchanged catalogue is projected once and shared by every phase

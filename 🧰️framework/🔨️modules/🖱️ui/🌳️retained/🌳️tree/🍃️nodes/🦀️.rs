@@ -44,9 +44,6 @@ fn find_tree_item<'a>(items: &'a [UiTreeItemNode], key: &str, depth: usize) -> O
     None
 }
 
-#[cfg(test)]
-#[path = "../../../🧪️tests/🔬️targets-wgpu-tree-unit/🦀️.rs"]
-mod tests;
 // #endregion tree
 
 /// 🌳️ Depth past which a tree's own spec is refused rather than recursed — the same ceiling

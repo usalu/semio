@@ -113,14 +113,7 @@ type Iso16757ProductSeriesRows {
 
 type Iso16757ProductsPatch {
   name: String
-  type5: Iso16757Type5Update
-  variantType5: [Iso16757VariantType5Update!]!
 }
-
-type Iso16757Type5Update { value: Iso16757Type5EvidenceValue }
-type Iso16757VariantType5Update { id: String!, evidence: Iso16757Type5Update! }
-type Iso16757Type5EvidenceValue { geometryId: String!, recognition: Iso16757RecognitionValue }
-type Iso16757RecognitionValue { result: String!, assessedClassId: String!, assessedGeometryFingerprint: String!, assessor: String!, assessedAt: String! }
 
 type Iso16757ProductsRemoved {
   id: String!
@@ -316,7 +309,6 @@ type Iso16757ScriptLimitsPatch {
 type Iso16757Diff {
   catalogueName: String @state(class: ARTIFACT)
   manufacturerName: String @state(class: ARTIFACT)
-  manufacturerId: String @state(class: ARTIFACT)
   productGroups: Iso16757ProductGroupsRows @state(class: ARTIFACT)
   productClasses: Iso16757ProductClassesRows @state(class: ARTIFACT)
   productSeries: Iso16757ProductSeriesRows @state(class: ARTIFACT)

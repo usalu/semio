@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-value-native-encoding-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Companion tests of native encoding: allocation, unwind, slot, turn ceiling, receipt and continuation laws"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "value-native-encoding-tests"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+semio-framework-value-native-encoding = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-value-testing-allocator = { path = "../../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-value-retirement-contract = { path = "../../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-outcome = { path = "../../../../../🛬️decode/📬️outcome/📦️packages/🦀️rust" }
+semio-framework-value-receiving = { path = "../../../../../🫴️receiving/📦️packages/🦀️rust" }
+semio-framework-value-call = { path = "../../../../../♻️retirement/📦️call/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../../../♻️retirement/📦️packages/🦀️rust" }

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "empty",
+    "shard": false,
+    "protected": false,
+    "cancelled": false,
+    "events": [],
+    "result": "clean"
+  },
+  {
+    "name": "protected",
+    "shard": true,
+    "protected": true,
+    "cancelled": false,
+    "events": [],
+    "result": "partial"
+  },
+  {
+    "name": "live",
+    "shard": true,
+    "protected": false,
+    "cancelled": false,
+    "events": [
+      "carry",
+      "retire pa"
+    ],
+    "result": "clean"
+  },
+  {
+    "name": "cancelled",
+    "shard": true,
+    "protected": false,
+    "cancelled": true,
+    "events": [],
+    "result": "cancelled"
+  }
+]

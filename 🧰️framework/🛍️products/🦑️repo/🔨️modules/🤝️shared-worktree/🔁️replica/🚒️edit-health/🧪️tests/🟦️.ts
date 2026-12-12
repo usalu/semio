@@ -10,7 +10,6 @@ import{EDIT_HEALTH_POLICY_V1 as policy,editHealthDigestsV1,type EditHealthScopeV
 import{editHealthStoreRootV1,editHealthWithinScopeV1,editHealthWithoutFixesV1,editHealthWithoutStaleV1,editHealthWithoutTypeErrorsV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
 import{snapshotEditHealthScopeV1}from"../../../../📚️library/🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts";
 import{createEditHealthPortsV1,editHealthTypescriptMegabytesV1,editOutcomeOfTypecheckV1,editorsOfV1,runEditHealthGrantV1}from"../🔌️adapters/🟦️.ts";
-import typecheckPolicy from "../../../../📚️library/🏗️build/🔬️typecheck/🔣️.json" with {type:"json"};
 import{BUILD_HOST_CAPACITY_POLICY_V1 as hostPolicy}from"../../../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import{hostGateLineageV1,recordHostOutcomeV1,type HostEstimateStoreV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts";
 import {Database} from "bun:sqlite";
@@ -440,7 +439,7 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
    await withTypecheckCompilerCapacityV1({...environment,...inherited},controller.signal,async child=>{
     expect(child.SEMIO_HOST_CAPACITY_GRANT).toBe(inherited?.SEMIO_HOST_CAPACITY_GRANT);
     const grants=readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));expect(grants).toHaveLength(1);
-    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4608,priority:"batch",retainReservation:true});
+    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:2048,priority:"batch",retainReservation:true});
     expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toHaveLength(0);
    });
   },controller.signal,reserve);
@@ -621,20 +620,10 @@ test("a command that runs TypeScript without checking types waits only for break
  }
 });
 
-/** 📏️ The TypeScript lane is sized by the learned class of the typecheck gate, never by a fixed 4096 MB: cold it asks for the declared compiler floor (minimum heap plus child start, 4608 MB, above the 2048 MB gate default), and a typecheck that measured more is admitted at more. */
+/** 📏️ The TypeScript lane is sized by the learned class of the typecheck gate, never by a fixed 4096 MB: cold it asks for the gate default (2048 MB) and a typecheck that measured less is admitted at less. */
 test("edit health sizes the TypeScript lane from the learned typecheck gate",()=>{
  const empty:HostEstimateStoreV1={version:1,classes:{}},now=1_800_000_000_000,cold=editHealthTypescriptMegabytesV1(now,empty);
- expect(cold).toBe(typecheckPolicy.compiler.heap.minimumMegabytes+hostPolicy.memory.childStartMegabytes);expect(cold).toBe(4608);
- expect(cold).toBeGreaterThan(hostPolicy.gates.typecheck.megabytes);
+ expect(cold).toBe(hostPolicy.gates.typecheck.megabytes);
  const taught=Array.from({length:5}).reduce<HostEstimateStoreV1>((held,_,index)=>recordHostOutcomeV1(hostPolicy,held,hostGateLineageV1("typecheck"),{operation:"exec",jobs:1,peakMegabytes:900,defaultMegabytes:hostPolicy.gates.typecheck.megabytes,activeMilliseconds:30000,peakAtMilliseconds:20000,endedAtMs:now-index*1000,keepPeak:true}),empty);
- expect(editHealthTypescriptMegabytesV1(now,taught)).toBeGreaterThanOrEqual(cold);
-});
-
-test("a break outside the command's proven scope is reported once as a non-blocking note and never waited for",async()=>{
- let clock=NOW;const lines:string[]=[],notes:string[]=[];
- const read=async()=>[foldEditHealthV1(undefined,"m1","typescript",{status:"broken",files:["peer/x.ts"],diagnostics:[{file:"peer/x.ts",line:1,code:"TS1005",message:"';' expected."}],digests:{"peer/x.ts":"d1"}},"H1",clock)];
- const scope={version:1 as const,proof:"named-tests-widened" as const,lanes:{typescript:{files:["mine/a.ts"],directories:["mine"]}}};
- const result=await waitForHealthyTreeV1({root:"/r",operation:"test-file",paths:["mine/a.ts"],languages:["en"],say:line=>{lines.push(line);},note:line=>{notes.push(line);},now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;},environment:{},read,scope,digest:async()=>({"peer/x.ts":"d1"})});
- expect(result).toBe("healthy");expect(lines).toEqual([]);
- expect(notes).toEqual(["1 broken file(s) of m1 lie outside everything this command reads (peer/x.ts); not waiting for them"]);
+ expect(editHealthTypescriptMegabytesV1(now,taught)).toBeLessThan(cold);
 });

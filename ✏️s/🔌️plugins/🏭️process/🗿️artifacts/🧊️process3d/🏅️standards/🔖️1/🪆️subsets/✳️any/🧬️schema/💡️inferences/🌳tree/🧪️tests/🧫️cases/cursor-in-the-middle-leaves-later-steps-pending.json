@@ -1,0 +1,199 @@
+{
+  "name": "cursor-in-the-middle-leaves-later-steps-pending",
+  "description": "With the cursor after the drill the attach stays pending: its input piece is still a leaf, the step hangs below it and yields a pending placeholder piece.",
+  "scene": {
+    "stock": {
+      "id": "stock",
+      "label": "Stock",
+      "solid": {
+        "kind": "box",
+        "width": 2,
+        "depth": 2,
+        "height": 2
+      },
+      "pose": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "angle": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "cut",
+        "label": "cut",
+        "input": "stock",
+        "enabled": true,
+        "measure": {
+          "measure": "cut",
+          "tool": {
+            "kind": "box",
+            "width": 0.5,
+            "depth": 4,
+            "height": 4
+          },
+          "pose": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      },
+      {
+        "id": "drill",
+        "label": "drill",
+        "input": "cut#1",
+        "enabled": true,
+        "measure": {
+          "measure": "drill",
+          "radius": 0.2,
+          "depth": 4,
+          "pose": {
+            "position": [
+              0.625,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      },
+      {
+        "id": "attach",
+        "label": "attach",
+        "input": "cut#0",
+        "enabled": true,
+        "measure": {
+          "measure": "attach",
+          "component": {
+            "kind": "box",
+            "width": 0.4,
+            "depth": 0.4,
+            "height": 0.4
+          },
+          "pose": {
+            "position": [
+              -0.625,
+              0,
+              1.1
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      }
+    ]
+  },
+  "cursor": 2,
+  "expected": {
+    "root": {
+      "id": "stock",
+      "producer": null,
+      "index": 0,
+      "state": "consumed",
+      "volume": 8.0,
+      "step": {
+        "id": "cut",
+        "kind": "cut",
+        "input": "stock",
+        "enabled": true,
+        "state": "evaluated",
+        "attachment": null,
+        "outputs": [
+          {
+            "id": "cut#0",
+            "producer": "cut",
+            "index": 0,
+            "state": "leaf",
+            "volume": 3.0,
+            "step": {
+              "id": "attach",
+              "kind": "attach",
+              "input": "cut#0",
+              "enabled": true,
+              "state": "pending",
+              "attachment": null,
+              "outputs": [
+                {
+                  "id": "attach#0",
+                  "producer": "attach",
+                  "index": 0,
+                  "state": "pending",
+                  "volume": 0.0,
+                  "step": null,
+                  "bounds": {
+                    "min": [
+                      -1,
+                      -1,
+                      -1
+                    ],
+                    "max": [
+                      -0.25,
+                      1,
+                      1
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "cut#1",
+            "producer": "cut",
+            "index": 1,
+            "state": "consumed",
+            "volume": 3.0,
+            "step": {
+              "id": "drill",
+              "kind": "drill",
+              "input": "cut#1",
+              "enabled": true,
+              "state": "evaluated",
+              "attachment": null,
+              "outputs": [
+                {
+                  "id": "drill#0",
+                  "producer": "drill",
+                  "index": 0,
+                  "state": "leaf",
+                  "volume": 2.7486725877128166,
+                  "step": null
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "leaves": [
+      "cut#0",
+      "drill#0"
+    ],
+    "detached": []
+  },
+  "volumeTolerance": 1e-06
+}

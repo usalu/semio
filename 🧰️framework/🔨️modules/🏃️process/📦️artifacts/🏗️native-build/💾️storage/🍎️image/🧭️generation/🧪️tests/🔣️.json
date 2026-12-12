@@ -1,0 +1,455 @@
+{
+ "$comment": "Authored vectors of the generation-indexed mounts of a partition image: the plan after the ledger events, the holders per generation, the platform cap and the wanted capacity of a new generation.",
+ "cases": [
+  {
+   "name": "no image yet opens generation 0 within the cap",
+   "events": [],
+   "holders": {},
+   "capBytes": 34359738368,
+   "wantBytes": 42949672960,
+   "plan": {
+    "current": null,
+    "draining": [],
+    "mounts": {},
+    "action": {
+     "kind": "open",
+     "generation": 0,
+     "capacityBytes": 34359738368
+    }
+   }
+  },
+  {
+   "name": "an image within the cap is left alone",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 34359738368
+    }
+   ],
+   "holders": {
+    "0": 3
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 34359738368,
+   "plan": {
+    "current": 0,
+    "draining": [],
+    "mounts": {
+     "0": ""
+    },
+    "action": {
+     "kind": "none"
+    }
+   }
+  },
+  {
+   "name": "the 40 GiB home image is replaced by a generation within the cap while builds hold it",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    }
+   ],
+   "holders": {
+    "0": 5
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 27917287424,
+   "plan": {
+    "current": 0,
+    "draining": [],
+    "mounts": {
+     "0": ""
+    },
+    "action": {
+     "kind": "open",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    }
+   }
+  },
+  {
+   "name": "a draining generation with a holder is kept and nothing else opens",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    }
+   ],
+   "holders": {
+    "0": 2,
+    "1": 4
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 27917287424,
+   "plan": {
+    "current": 1,
+    "draining": [
+     0
+    ],
+    "mounts": {
+     "0": "",
+     "1": ".g1"
+    },
+    "action": {
+     "kind": "none"
+    }
+   }
+  },
+  {
+   "name": "a draining generation is retired the moment its last holder releases",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    }
+   ],
+   "holders": {
+    "0": 0,
+    "1": 4
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 27917287424,
+   "plan": {
+    "current": 1,
+    "draining": [
+     0
+    ],
+    "mounts": {
+     "0": "",
+     "1": ".g1"
+    },
+    "action": {
+     "kind": "retire",
+     "generation": 0
+    }
+   }
+  },
+  {
+   "name": "after the retirement only the new generation lives and nothing is left to do",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    },
+    {
+     "type": "retired",
+     "generation": 0
+    }
+   ],
+   "holders": {
+    "1": 4
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 27917287424,
+   "plan": {
+    "current": 1,
+    "draining": [],
+    "mounts": {
+     "1": ".g1"
+    },
+    "action": {
+     "kind": "none"
+    }
+   }
+  },
+  {
+   "name": "a new generation above the cap is replaced only once the previous one has drained",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 38654705664
+    }
+   ],
+   "holders": {
+    "0": 1,
+    "1": 1
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 27917287424,
+   "plan": {
+    "current": 1,
+    "draining": [
+     0
+    ],
+    "mounts": {
+     "0": "",
+     "1": ".g1"
+    },
+    "action": {
+     "kind": "none"
+    }
+   }
+  },
+  {
+   "name": "the want is aligned up and never above the aligned cap",
+   "events": [],
+   "holders": {},
+   "capBytes": 34896609280,
+   "wantBytes": 357913941,
+   "plan": {
+    "current": null,
+    "draining": [],
+    "mounts": {},
+    "action": {
+     "kind": "open",
+     "generation": 0,
+     "capacityBytes": 1073741824
+    }
+   }
+  },
+  {
+   "name": "a generation that was opened and retired leaves nothing to do while a later one is current",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    },
+    {
+     "type": "retired",
+     "generation": 0
+    },
+    {
+     "type": "opened",
+     "generation": 2,
+     "capacityBytes": 32212254720
+    },
+    {
+     "type": "retired",
+     "generation": 1
+    }
+   ],
+   "holders": {
+    "2": 0
+   },
+   "capBytes": 34359738368,
+   "wantBytes": 32212254720,
+   "plan": {
+    "current": 2,
+    "draining": [],
+    "mounts": {
+     "2": ".g2"
+    },
+    "action": {
+     "kind": "none"
+    }
+   }
+  },
+  {
+   "name": "a retired generation number is never reused when every generation is gone",
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "retired",
+     "generation": 0
+    }
+   ],
+   "holders": {},
+   "capBytes": 34359738368,
+   "wantBytes": 21474836480,
+   "plan": {
+    "current": null,
+    "draining": [],
+    "mounts": {},
+    "action": {
+     "kind": "open",
+     "generation": 1,
+     "capacityBytes": 21474836480
+    }
+   }
+  }
+ ],
+ "asides": [
+  {
+   "name": "the two real leftovers are asides, the live partition and its ledger are not",
+   "leaf": "t",
+   "names": [
+    "t",
+    "t.relocated-stale-20261205",
+    "t.generations.jsonl",
+    "n",
+    "n.retired-absolute-journal-20261205",
+    "g",
+    "d"
+   ],
+   "events": [],
+   "aside": [
+    "t.relocated-stale-20261205"
+   ]
+  },
+  {
+   "name": "a retired generation directory is an aside and the live ones are not",
+   "leaf": "r",
+   "names": [
+    "r",
+    "r.g0",
+    "r.g1",
+    "r.g2",
+    "r.generations.jsonl",
+    "rr.retired-x"
+   ],
+   "events": [
+    {
+     "type": "opened",
+     "generation": 0,
+     "capacityBytes": 42949672960
+    },
+    {
+     "type": "opened",
+     "generation": 1,
+     "capacityBytes": 27917287424
+    },
+    {
+     "type": "retired",
+     "generation": 0
+    },
+    {
+     "type": "opened",
+     "generation": 2,
+     "capacityBytes": 27917287424
+    }
+   ],
+   "aside": [
+    "r.g0"
+   ]
+  },
+  {
+   "name": "another leaf with the same first letter is never matched",
+   "leaf": "n",
+   "names": [
+    "n.retired-absolute-journal-20261205",
+    "nx.retired-1",
+    "n.relocated-1",
+    "n.g7"
+   ],
+   "events": [],
+   "aside": [
+    "n.g7",
+    "n.relocated-1",
+    "n.retired-absolute-journal-20261205"
+   ]
+  }
+ ],
+ "retirements": [
+  {
+   "name": "already gone",
+   "input": {
+    "exists": false,
+    "mounted": false,
+    "lanes": 0,
+    "openFiles": false,
+    "compilers": false,
+    "leased": false
+   },
+   "retire": "gone"
+  },
+  {
+   "name": "mounted and unheld is detached then removed",
+   "input": {
+    "exists": true,
+    "mounted": true,
+    "lanes": 0,
+    "openFiles": false,
+    "compilers": false,
+    "leased": false
+   },
+   "retire": "detach"
+  },
+  {
+   "name": "unmounted and unheld is removed",
+   "input": {
+    "exists": true,
+    "mounted": false,
+    "lanes": 0,
+    "openFiles": false,
+    "compilers": false,
+    "leased": false
+   },
+   "retire": "remove"
+  },
+  {
+   "name": "a lane below holds it",
+   "input": {
+    "exists": true,
+    "mounted": true,
+    "lanes": 1,
+    "openFiles": false,
+    "compilers": false,
+    "leased": false
+   },
+   "retire": "held"
+  },
+  {
+   "name": "an open file holds it",
+   "input": {
+    "exists": true,
+    "mounted": true,
+    "lanes": 0,
+    "openFiles": true,
+    "compilers": false,
+    "leased": false
+   },
+   "retire": "held"
+  },
+  {
+   "name": "a compiler holds it",
+   "input": {
+    "exists": true,
+    "mounted": true,
+    "lanes": 0,
+    "openFiles": false,
+    "compilers": true,
+    "leased": false
+   },
+   "retire": "held"
+  },
+  {
+   "name": "a lease holds it",
+   "input": {
+    "exists": true,
+    "mounted": false,
+    "lanes": 0,
+    "openFiles": false,
+    "compilers": false,
+    "leased": true
+   },
+   "retire": "held"
+  }
+ ]
+}

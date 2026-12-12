@@ -112,7 +112,7 @@ def evaluate(policy,host,ledger,waiters,now):
             refuse("queue-order");continue
         if quiet and state["quiet_left"]<=0:
             count("quietLimit");refuse("quiet-limit");continue
-        if r.get("rampSlot") is True and free_rampers>=max(policy["memory"]["maximumRamping"],cap//max(1,policy["gates"]["cargo"]["megabytes"])):refuse("ramp");continue
+        if r.get("rampSlot") is True and free_rampers>=policy["memory"]["maximumRamping"]:refuse("ramp");continue
         memory_fits=fits(r["minimumJobs"]);jobs=0
         first=not elastic and waiter.get("session") is not None and state["own"]<ceiling+host["cores"] and waiter["session"] not in state["sessions"] and all(g["id"]==r["id"] or g.get("session")!=waiter["session"] for g in active)
         if pause is None:
@@ -277,16 +277,6 @@ def agents_worlds(policy):
         worlds.append({"name":f"agents-{index}","host":host,"ledger":ledger,"queue":queue,"nowMs":now,"expect":evaluate(policy,host,ledger,queue,now)})
     return worlds
 
-def ramp_worlds(policy):
-    """🎢️ Worlds on an 8 GiB machine, where the host-scaled ramp slots stay at `memory.maximumRamping`: two grants still ramp in a slot, so the requests that ask for a slot wait for one (the random worlds sit on hosts large enough for more slots)."""
-    worlds=[];now=1_800_000_000_000
-    for index,(waiters,available) in enumerate([(1,6000),(2,7000)]):
-        host={"version":1,"atMs":now,"platform":"darwin","cores":4,"totalMegabytes":8192,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10}
-        ledger=[{"id":f"{'ab'[slot]}{index}ramp-holder","operation":"run","jobs":1,"cpu":1,"reservedMegabytes":300,"admittedAtMs":now-20000,"observedMegabytes":100,"pid":2000+slot,"bootAtMs":1_700_000_000_000,"rampSlot":True} for slot in range(2)]
-        queue=[{"request":{"id":f"{'cd'[slot]}{index}ramp-waiter","operation":"run","priority":"interactive","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":0,"cpuPerJob":1,"rampSlot":True,"rampMilliseconds":60000},"arrivedAtMs":now-5000*(slot+1),"pid":3000+slot} for slot in range(waiters)]
-        worlds.append({"name":f"ramp-slots-{index}","host":host,"ledger":ledger,"queue":queue,"nowMs":now,"policy":{"maximumQuiet":4},"expect":evaluate({**policy,"memory":{**policy["memory"],"maximumQuiet":4}},host,ledger,queue,now)})
-    return worlds
-
 def generate():
     estimates=load_estimates();fixture=json.load(open(DECISION,encoding="utf8"));policy=fixture["policy"]
     COUNTS.clear();rng=random.Random(20261026)
@@ -302,7 +292,6 @@ def generate():
         world["policy"]={"maximumQuiet":variant["memory"]["maximumQuiet"]}
         world["expect"]=evaluate(variant,world["host"],world["ledger"],world["queue"],world["nowMs"])
         decisions.append(world)
-    decisions.extend(ramp_worlds(policy))
     equivalence=[]
     for index in range(200):
         now=1_800_000_000_000+rng.randrange(0,10_000_000);total=rng.choice([16384,32768])

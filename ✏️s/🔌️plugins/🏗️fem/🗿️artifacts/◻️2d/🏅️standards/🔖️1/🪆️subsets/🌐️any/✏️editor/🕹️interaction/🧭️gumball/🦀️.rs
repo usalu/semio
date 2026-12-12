@@ -367,8 +367,8 @@ pub fn fem2d_gumball_active(active_utility: &str, selection_ids: &[String]) -> b
 }
 
 /// 🧭️ The `meta:gumball` layer of the Transform utility (`📐️Canvas2dHost/🧬️schema/🔣️gumball-meta`): handles at the
-/// selection pivot in layer units, the model→layer map of `screen_2d`, and `liveDispatch` — the hosts stream the gesture
-/// so every window previews the open transaction (the results window re-solves while the drag goes on).
+/// selection pivot in layer units, the model→layer map of `screen_2d`, and `liveDispatch: false` — the host previews the
+/// drag itself (its canvas ghost) with no app turn per pointer move, and the release is ONE bounded one-shot pose delta.
 pub fn fem2d_gumball_meta_layer(doc: &Fem2dSnapshot, selection_ids: &[String], active_utility: &str, config: &Fem2dGumballConfig) -> Option<semio_framework_pack_json::Value> {
     if !fem2d_gumball_active(active_utility, selection_ids) {
         return None;
@@ -381,7 +381,7 @@ pub fn fem2d_gumball_meta_layer(doc: &Fem2dSnapshot, selection_ids: &[String], a
         "role": "meta",
         "gumball": {
             "active": true,
-            "liveDispatch": true,
+            "liveDispatch": false,
             "pivotLayer": [layer_x, layer_y],
             "modelToLayer": { "scale": [SCALE_2D, -SCALE_2D], "offset": [ORIGIN_2D, ORIGIN_2D] },
             "selectionIds": selection_ids,

@@ -1,0 +1,5 @@
+# Warden Relief Progress at 05:30 UTC
+
+At 05:29:17 UTC the existing sample reported host GC running, started with 16,987,238,400 free bytes; contemporaneous free was 16,593,043,456 bytes. At 05:29:29 its process tree was active, but CPU activity alone does not demonstrate recovered space. A fresh 05:29:41 Warden sample reports 16,564,740,096 free bytes, with that host GC no longer the current job and a dependency-image compaction running. It reports the immediately preceding Rust compaction as futile, zero bytes freed. The host GC terminal outcome is not exposed in this snapshot; concurrent writes make the net free-space change insufficient to infer the GC contribution. There is no evidence here of a net host-space recovery during the sampled interval.
+
+The controller remains hard with lookahead 4,180,415,488 bytes, hard mark 14,495,514,624 bytes and all images OK. Automatic relief is already active. The capacity scheduler lists two waiters with memory as their reason; RAM Warden is calm and hold false. No exact independently safe relief or policy intervention was identified; no collector, deletion or process change was initiated.

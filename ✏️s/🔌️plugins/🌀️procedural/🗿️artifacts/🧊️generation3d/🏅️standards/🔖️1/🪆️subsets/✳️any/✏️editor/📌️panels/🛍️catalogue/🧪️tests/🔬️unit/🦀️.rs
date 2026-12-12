@@ -2,6 +2,7 @@ use super::*;
 
 #[test]
 fn every_catalogue_row_activates_the_exact_drag_descriptor() {
+    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     let sections = catalogue().sections;
     let mut keys = std::collections::BTreeSet::new();

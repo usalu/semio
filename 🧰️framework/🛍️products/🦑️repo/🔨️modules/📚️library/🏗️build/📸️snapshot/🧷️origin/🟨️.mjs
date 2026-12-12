@@ -27,6 +27,17 @@ export function snapshotOriginOfRootV1(root,readFile=read){
  return Object.freeze({digest:value.digest,liveRoot:value.liveRoot,snapshotRoot:value.snapshotRoot,receiptFile:file});
 }
 
+/** 🏠️ The snapshot root a command stands in, read from the receipt its environment declares (`SEMIO_SOURCE_SNAPSHOT_RECEIPT`), or nothing outside a snapshot. A command may rewrite its own `SEMIO_WORKSPACE_ROOT` to the live checkout, so the receipt, not the variable, names the snapshot a child run must stand in.
+ * @see ./🧪️tests/🟦️.ts */
+export function snapshotRootOfEnvironmentV1(environment,readFile=read){
+ const file=environment[names.receipt];
+ if(typeof file!=="string"||!isAbsolute(file))return undefined;
+ let value;
+ try{value=JSON.parse(readFile(file));}catch{return undefined;}
+ const root=value===null||typeof value!=="object"?undefined:value.snapshotRoot;
+ return typeof root==="string"&&snapshotOriginOfRootV1(root,readFile)!==undefined?root:undefined;
+}
+
 /** 🔗️ The variables that bind a command to its snapshot: the marker (digest), the live root, the receipt, both workspace roots at the snapshot, and the machine state of the live checkout (a declaration of the machine is kept), so no partition, lease or tool image is taken from the snapshot folder. */
 export function snapshotViewBindingV1(view,environment={}){
  const declared=environment[rules.machineStateEnvironment];

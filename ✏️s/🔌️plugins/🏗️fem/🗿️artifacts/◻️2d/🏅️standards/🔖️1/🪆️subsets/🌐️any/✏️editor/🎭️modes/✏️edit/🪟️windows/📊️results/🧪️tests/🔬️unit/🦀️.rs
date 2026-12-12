@@ -66,7 +66,7 @@ fn results_scene(doc: &Fem2dSnapshot, display: &ResultDisplay, window: &config::
     for carrier in node.children.iter() {
         let mut payload = String::new();
         append_lane_text(carrier, &mut payload);
-        assert!(scene.merge_lane(carrier.key.as_str(), payload));
+        assert!(scene.merge_carrier(carrier.key.as_str(), payload.as_str()));
     }
     scene
 }

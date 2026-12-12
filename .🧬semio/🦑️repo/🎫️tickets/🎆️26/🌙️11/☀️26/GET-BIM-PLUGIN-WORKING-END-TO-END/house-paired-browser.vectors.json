@@ -1,0 +1,75 @@
+[
+  {
+    "name": "full isolated House pair",
+    "scenarios": [
+      "house-bcf",
+      "house-ifc"
+    ],
+    "combined": false,
+    "failures": [],
+    "expected": true
+  },
+  {
+    "name": "combined House with both exports",
+    "scenarios": [
+      "house"
+    ],
+    "combined": true,
+    "failures": [],
+    "expected": true
+  },
+  {
+    "name": "isolated BCF with no IFC",
+    "scenarios": [
+      "house-bcf"
+    ],
+    "combined": false,
+    "failures": [],
+    "expected": false
+  },
+  {
+    "name": "ordinary House without BCF option",
+    "scenarios": [
+      "house"
+    ],
+    "combined": false,
+    "failures": [],
+    "expected": false
+  },
+  {
+    "name": "House IFC rejected earlier",
+    "scenarios": [
+      "house-bcf",
+      "house-ifc"
+    ],
+    "combined": false,
+    "failures": [
+      "house-ifc"
+    ],
+    "expected": false
+  },
+  {
+    "name": "combined House rejected earlier",
+    "scenarios": [
+      "house"
+    ],
+    "combined": true,
+    "failures": [
+      "house"
+    ],
+    "expected": false
+  },
+  {
+    "name": "Office failed with valid House outputs",
+    "scenarios": [
+      "house-bcf",
+      "house-ifc",
+      "office"
+    ],
+    "combined": false,
+    "failures": [
+      "office"
+    ],
+    "expected": true
+  }
+]

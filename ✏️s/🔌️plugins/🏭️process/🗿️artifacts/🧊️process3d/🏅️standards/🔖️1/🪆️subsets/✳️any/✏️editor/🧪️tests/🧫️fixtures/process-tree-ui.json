@@ -1,0 +1,202 @@
+{
+ "stock": "stock",
+ "documents": {
+  "chain": [
+   {
+    "id": "s1",
+    "input": "stock"
+   },
+   {
+    "id": "s2",
+    "input": "s1#0"
+   },
+   {
+    "id": "s3",
+    "input": "s2#0"
+   }
+  ],
+  "fork": [
+   {
+    "id": "cut",
+    "input": "stock"
+   },
+   {
+    "id": "left",
+    "input": "cut#0"
+   },
+   {
+    "id": "left-deep",
+    "input": "left#0"
+   },
+   {
+    "id": "right",
+    "input": "cut#1"
+   },
+   {
+    "id": "right-deep",
+    "input": "right#0"
+   }
+  ],
+  "detached": [
+   {
+    "id": "s1",
+    "input": "stock"
+   },
+   {
+    "id": "orphan",
+    "input": "gone#0"
+   }
+  ]
+ },
+ "deleteStep": [
+  {
+   "document": "chain",
+   "step": "s2",
+   "delete": [
+    "s2"
+   ],
+   "rebind": [
+    "s3",
+    "s1#0"
+   ]
+  },
+  {
+   "document": "chain",
+   "step": "s3",
+   "delete": [
+    "s3"
+   ],
+   "rebind": null
+  },
+  {
+   "document": "chain",
+   "step": "s1",
+   "delete": [
+    "s1"
+   ],
+   "rebind": [
+    "s2",
+    "stock"
+   ]
+  },
+  {
+   "document": "fork",
+   "step": "cut",
+   "delete": [
+    "right-deep",
+    "right",
+    "cut"
+   ],
+   "rebind": [
+    "left",
+    "stock"
+   ]
+  },
+  {
+   "document": "chain",
+   "step": "missing",
+   "delete": null,
+   "rebind": null
+  }
+ ],
+ "deleteBranch": [
+  {
+   "document": "chain",
+   "step": "s2",
+   "delete": [
+    "s3",
+    "s2"
+   ]
+  },
+  {
+   "document": "fork",
+   "step": "right",
+   "delete": [
+    "right-deep",
+    "right"
+   ]
+  },
+  {
+   "document": "fork",
+   "step": "cut",
+   "delete": [
+    "left-deep",
+    "left",
+    "right-deep",
+    "right",
+    "cut"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "document": "chain",
+   "ids": [
+    "stock",
+    "s1",
+    "s1#0",
+    "s2",
+    "s2#0",
+    "s3",
+    "s3#0"
+   ],
+   "pending": []
+  },
+  {
+   "document": "fork",
+   "ids": [
+    "stock",
+    "cut",
+    "cut#0",
+    "left",
+    "left#0",
+    "left-deep",
+    "left-deep#0",
+    "cut#1",
+    "right",
+    "right#0",
+    "right-deep",
+    "right-deep#0"
+   ],
+   "pending": []
+  },
+  {
+   "document": "detached",
+   "ids": [
+    "stock",
+    "s1",
+    "s1#0",
+    "orphan"
+   ],
+   "pending": []
+  },
+  {
+   "document": "chain",
+   "cursor": 1,
+   "ids": [
+    "stock",
+    "s1",
+    "s1#0",
+    "s2",
+    "s2#0",
+    "s3",
+    "s3#0"
+   ],
+   "pending": [
+    "s2#0",
+    "s3#0"
+   ]
+  },
+  {
+   "document": "detached",
+   "cursor": 1,
+   "ids": [
+    "stock",
+    "s1",
+    "s1#0",
+    "orphan"
+   ],
+   "pending": []
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/detached-run/v1",
+  "$ref": "#/definitions/Record",
+  "definitions": {
+    "Id": { "type": "string", "pattern": "^[0-9]{8}T[0-9]{9}Z-[1-9][0-9]{0,9}-[a-z0-9]{6}$" },
+    "Owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "session"],
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "session": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "owner", "command", "startedAtMs", "state", "pid", "processStartMs", "finishedAtMs", "exitCode"],
+      "properties": {
+        "version": { "const": 1 },
+        "id": { "$ref": "#/definitions/Id" },
+        "owner": { "$ref": "#/definitions/Owner" },
+        "command": { "enum": ["run", "capacity run"] },
+        "startedAtMs": { "type": "integer", "minimum": 0 },
+        "state": { "enum": ["starting", "running", "finished", "cancelled", "lost"] },
+        "pid": { "type": ["integer", "null"], "minimum": 1 },
+        "processStartMs": { "type": ["integer", "null"], "minimum": 1 },
+        "finishedAtMs": { "type": ["integer", "null"], "minimum": 0 },
+        "exitCode": { "type": ["integer", "null"], "minimum": 0, "maximum": 255 }
+      }
+    },
+    "Progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "atMs", "completed", "total", "detail"],
+      "properties": {
+        "phase": { "enum": ["queue", "graph-read", "running", "compile"] },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "completed": { "type": ["integer", "null"], "minimum": 0 },
+        "total": { "type": ["integer", "null"], "minimum": 1 },
+        "detail": { "type": ["string", "null"], "maxLength": 256 }
+      }
+    }
+  }
+}

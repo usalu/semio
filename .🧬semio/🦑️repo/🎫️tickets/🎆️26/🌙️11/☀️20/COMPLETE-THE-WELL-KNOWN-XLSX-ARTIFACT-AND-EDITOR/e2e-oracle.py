@@ -12,7 +12,6 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import openpyxl
-from openpyxl.worksheet.formula import ArrayFormula
 
 
 STRICT = {"http://purl.oclc.org/ooxml/spreadsheetml/main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "http://purl.oclc.org/ooxml/officeDocument/relationships": "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "http://purl.oclc.org/ooxml/officeDocument/relationships/": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"}
@@ -53,10 +52,8 @@ def describe(path):
             for cell in row:
                 if cell.value is None and cell.style_id == 0:
                     continue
-                value = cell.value
                 cells[cell.coordinate] = {
-                    "value": value.text if isinstance(value, ArrayFormula) else value,
-                    "arrayRange": value.ref if isinstance(value, ArrayFormula) else None,
+                    "value": cell.value,
                     "type": cell.data_type,
                     "cached": cached[sheet.title][cell.coordinate].value,
                     "bold": bool(cell.font.b),

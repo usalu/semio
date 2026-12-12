@@ -80,7 +80,7 @@ def kept(scope,broken):
     out=[]
     for row in broken:
         reach=None if scope is None else scope["lanes"].get(row["lane"])
-        if reach is None or len(row["files"])==0 or (len(row["files"])>=pol["maximumFiles"] and (scope or {}).get("proof")!="named-tests-widened") or any(reaches(f,reach) for f in row["files"]):out.append(row["lane"])
+        if reach is None or len(row["files"])==0 or len(row["files"])>=pol["maximumFiles"] or any(reaches(f,reach) for f in row["files"]):out.append(row["lane"])
     return sorted(set(out))
 for case in fx["relevances"]:
     got=kept(case["scope"],case["broken"])
@@ -121,17 +121,17 @@ def test_scope(root,cwd,op):
         if hit is None or not re.search(r"\.(ts|tsx|mts)$",hit):return None
         files.append(hit)
     if not files:return None
-    used=set();dirs=set();exact=True
+    used=set();dirs=set()
     for f in files:
         seen={f};queue=[f]
         while queue:
             cur=queue.pop(0);text=open(cur,encoding="utf8").read()
-            if DYNAMIC.search(text):exact=False
+            if DYNAMIC.search(text):return None
             for rx in IMPORTS:
                 for spec in rx.findall(text):
                     if not spec.startswith("."):continue
                     tgt=find(root,os.path.normpath(os.path.join(os.path.dirname(cur),spec)))
-                    if tgt is None:exact=False;continue
+                    if tgt is None:return None
                     if tgt not in seen:seen.add(tgt);queue.append(tgt)
         used|={posix(root,x) for x in seen}
         parts=posix(root,f).split("/")
@@ -139,13 +139,8 @@ def test_scope(root,cwd,op):
         member="/".join(parts[:at]) if at>0 else "/".join(parts[:-1])
         if member=="":return None
         dirs.add(member)
-    if not exact:
-        for x in used:
-            ps=x.split("/");at=ps.index("🧪️tests") if "🧪️tests" in ps else -1
-            m="/".join(ps[:at]) if at>0 else "/".join(ps[:-1])
-            if m!="":dirs.add(m)
     key=lambda s:s.encode("utf8")
-    return {"version":1,"proof":"named-tests" if exact else "named-tests-widened","lanes":{"typescript":{"files":sorted(used,key=key),"directories":sorted(dirs,key=key)}}}
+    return {"version":1,"proof":"named-tests","lanes":{"typescript":{"files":sorted(used,key=key),"directories":sorted(dirs,key=key)}}}
 def load(root,rel):
     p=os.path.join(root,rel,"Cargo.toml") if rel!="." else os.path.join(root,"Cargo.toml")
     return toml(open(p,encoding="utf8").read()) if os.path.isfile(p) else None

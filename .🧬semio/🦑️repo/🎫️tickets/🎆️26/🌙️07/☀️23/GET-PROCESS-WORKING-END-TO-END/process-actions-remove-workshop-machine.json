@@ -1,0 +1,141 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');const d=await window.__m.doc();h.ok(Math.abs(d.steps.vol-0.174)<1e-3,'demo '+h.json(d));return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "RM0 the Catalogue lists Chain Saw — Rough Cut and the Workshop installs all demo machines",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.labels().some(l=>/^(✕ |⚠ )?Chain Saw — Rough Cut$/.test(l)),30000,'chain saw capability');await h.panel('Workshop');await h.until(()=>h.find('Chain Saw'),30000,'workshop rows');const inst=window.__m.installed();for(const x of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(x),'installed '+x+' in '+h.json(inst));return h.json(inst)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM1 the wood section does not offer the installed Chain Saw",
+  "js": "(async()=>{const h=window.__h;const sec=async(name)=>{await window.__m.only(name);const l=await h.allLabels();const i=l.indexOf(name);const heads=['METAL','CONCRETE','ROBOTIC','WOOD','CAPABILITY'].map(x=>l.indexOf(x)).filter(x=>x>i);return l.slice(i+1,heads.length?Math.min(...heads):l.length)};const wood=await sec('WOOD');h.ok(!wood.includes('Chain Saw')&&wood.includes('Nail Gun'),'wood section '+h.json(wood));return h.json(wood)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM2a open the Workshop and right-click the installed Chain Saw row",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>window.__m.installed().includes(\"Chain Saw\"),30000,'installed row');return 'r'})()",
+  "settleMs": 1200,
+  "pointer": "(async()=>{const e=await window.__h.seek(\"Chain Saw\");if(!e)throw new Error('no row Chain Saw');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+Math.min(40,r.width/2),r.y+r.height/2])})()",
+  "button": 2
+ },
+ {
+  "name": "RM2b the row menu offers Remove Machine",
+  "js": "(async()=>{const h=window.__h;const items=[...document.querySelectorAll('[role=menuitem]')].map(e=>e.innerText.replace(/^\\s*\\d+\\s*/,'').trim());h.ok(items.some(i=>i.startsWith('Remove Machine')),'menu items '+h.json(items));return h.json(items)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "RM2c click Remove Machine",
+  "js": "(async()=>{const h=window.__h;return 'm'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>e.innerText.replace(/^\\s*\\d+\\s*/,'').trim().startsWith(\"Remove Machine\")),8000,'menu item Remove Machine');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "RM2d Chain Saw leaves the installed machines, the other 10 demo machines stay and the document is unchanged",
+  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__m.installed();return i.includes(\"Chain Saw\")?null:i},30000,'machine removed');for(const x of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(x),'kept '+x+' in '+h.json(inst));h.ok([].every(x=>!inst.includes(x)),'removed machines stay removed '+h.json(inst));const s=h.steps();h.ok(s&&s.n===4&&Math.abs(s.vol-0.174)<1e-3,'document changed '+h.json(s));return h.json(inst)})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "RM2e the wood section of the Workshop offers Chain Saw for installation again",
+  "js": "(async()=>{const h=window.__h;const sec=async(name)=>{await window.__m.only(name);const l=await h.allLabels();const i=l.indexOf(name);const heads=['METAL','CONCRETE','ROBOTIC','WOOD','CAPABILITY'].map(x=>l.indexOf(x)).filter(x=>x>i);return l.slice(i+1,heads.length?Math.min(...heads):l.length)};let wood=[];for(let i=0;i<20&&!wood.includes(\"Chain Saw\");i++){wood=await sec('WOOD');await h.wait(500)}h.ok(wood.includes(\"Chain Saw\"),'wood section '+h.json(wood));return h.json(wood)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM2f the Catalogue drops every Chain Saw capability",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await h.until(()=>!h.labels().some(l=>l.replace(/^[⚠✕] /,'').startsWith(\"Chain Saw \\u2014 \")),30000,'capability gone');return h.json(h.labels().filter(l=>l.includes(' — ')))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM3 select the Crosscut To Length step: Inspection names its origin machine and capability",
+  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');return 's'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const e=await h.until(()=>h.rowStart('Crosscut To Length'),30000,'step row');return h.ptr(e)})()"
+ },
+ {
+  "name": "RM3b Inspection shows Machine: Circular Saw and Capability: Crosscut",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');await h.until(()=>/Capability/.test(document.body.innerText),20000,'inspection fields');const t=document.body.innerText;for(const re of [/Machine:?\\s*Circular Saw/,/Capability:?\\s*Crosscut/])h.ok(re.test(t),'inspection '+re+' :: '+t.replace(/\\n/g,'|').slice(0,700));return 'ok'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "RM4a open the Workshop and right-click the installed Circular Saw row",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>window.__m.installed().includes(\"Circular Saw\"),30000,'installed row');return 'r'})()",
+  "settleMs": 1200,
+  "pointer": "(async()=>{const e=await window.__h.seek(\"Circular Saw\");if(!e)throw new Error('no row Circular Saw');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify([r.x+Math.min(40,r.width/2),r.y+r.height/2])})()",
+  "button": 2
+ },
+ {
+  "name": "RM4b the row menu offers Remove Machine",
+  "js": "(async()=>{const h=window.__h;const items=[...document.querySelectorAll('[role=menuitem]')].map(e=>e.innerText.replace(/^\\s*\\d+\\s*/,'').trim());h.ok(items.some(i=>i.startsWith('Remove Machine')),'menu items '+h.json(items));return h.json(items)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "RM4c click Remove Machine",
+  "js": "(async()=>{const h=window.__h;return 'm'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>e.innerText.replace(/^\\s*\\d+\\s*/,'').trim().startsWith(\"Remove Machine\")),8000,'menu item Remove Machine');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "RM4d Circular Saw leaves the installed machines, the other 9 demo machines stay and the document is unchanged",
+  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__m.installed();return i.includes(\"Circular Saw\")?null:i},30000,'machine removed');for(const x of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Table Saw\", \"Band Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(x),'kept '+x+' in '+h.json(inst));h.ok([\"Chain Saw\"].every(x=>!inst.includes(x)),'removed machines stay removed '+h.json(inst));const s=h.steps();h.ok(s&&s.n===4&&Math.abs(s.vol-0.174)<1e-3,'document changed '+h.json(s));return h.json(inst)})()",
+  "settleMs": 300,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "RM4e the wood section of the Workshop offers Circular Saw for installation again",
+  "js": "(async()=>{const h=window.__h;const sec=async(name)=>{await window.__m.only(name);const l=await h.allLabels();const i=l.indexOf(name);const heads=['METAL','CONCRETE','ROBOTIC','WOOD','CAPABILITY'].map(x=>l.indexOf(x)).filter(x=>x>i);return l.slice(i+1,heads.length?Math.min(...heads):l.length)};let wood=[];for(let i=0;i<20&&!wood.includes(\"Circular Saw\");i++){wood=await sec('WOOD');await h.wait(500)}h.ok(wood.includes(\"Circular Saw\"),'wood section '+h.json(wood));return h.json(wood)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM4f the Catalogue drops every Circular Saw capability",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await h.until(()=>!h.labels().some(l=>l.replace(/^[⚠✕] /,'').startsWith(\"Circular Saw \\u2014 \")),30000,'capability gone');return h.json(h.labels().filter(l=>l.includes(' — ')))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM5 the step survives the removal of its machine",
+  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');await h.until(()=>h.rowStart('Crosscut To Length'),30000,'step row survives');const s=h.steps();h.ok(s&&s.n===4&&Math.abs(s.vol-0.174)<1e-3,'document changed '+h.json(s));return 'survives'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const e=await h.until(()=>h.rowStart('Crosscut To Length'),30000,'step row');return h.ptr(e)})()",
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM5b Inspection of the step falls back to the raw origin ids",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');await h.until(()=>/Capability/.test(document.body.innerText),20000,'inspection fields');const t=document.body.innerText;for(const re of [/Machine:?\\s*circularSaw/,/Capability:?\\s*crosscut/])h.ok(re.test(t),'inspection '+re+' :: '+t.replace(/\\n/g,'|').slice(0,700));return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "RM6 install Circular Saw again through its WOOD row in the Workshop",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install('Circular Saw','WOOD');const inst=window.__m.installed();h.ok(inst.includes('Circular Saw'),'installed list '+h.json(inst));return h.json([r,inst])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "RM7 the reinstalled catalog machine resolves the step origin again and judges it against the 300 mm beam",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');await h.until(()=>/Machine:?\\s*Circular Saw/.test(document.body.innerText),30000,'origin resolves again');const t=document.body.innerText.replace(/\\s+/g,' ');for(const re of [/Capability:? Crosscut/,/Rules:? Placement blocked/,/✕ Error: The stock is taller than the maximum cutting depth\\. \\(needs ≤ 65mm, have 300mm\\)/])h.ok(re.test(t),'inspection '+re+' :: '+t.slice(0,900));const s=h.steps();h.ok(s&&s.n===4&&Math.abs(s.vol-0.174)<1e-3,'document changed '+h.json(s));return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "capture": true,
+  "minCanvasPixels": 200
+ }
+]

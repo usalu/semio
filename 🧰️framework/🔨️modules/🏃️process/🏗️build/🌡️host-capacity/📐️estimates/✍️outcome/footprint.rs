@@ -5,7 +5,7 @@ use std::time::{Duration,Instant};
 const MAX_PROCESSES:usize=16_384;
 const MIB:u64=1024*1024;
 
-/// 🧮 Measures the union of owned process trees in MiB, counting a shared descendant once, within `deadline_milliseconds` (the `footprintDeadlineMilliseconds` of the capacity schema).
+/// 🧮 Measures the union of owned process trees in MiB, counting a shared descendant once; the read gives up after `deadline_milliseconds` (the capacity protocol's `footprintDeadlineMilliseconds`: a host that thrashes needs longer than a calm one, and a grant whose read gave up is charged as unmeasured, its whole reservation).
 pub fn trees(roots: &[u32], deadline_milliseconds: u64, cancelled: &dyn Fn() -> bool) -> Option<u64> {
     if roots.is_empty() || roots.contains(&0) || roots.len() > MAX_PROCESSES { return None; }
     let deadline = Instant::now() + Duration::from_millis(deadline_milliseconds);

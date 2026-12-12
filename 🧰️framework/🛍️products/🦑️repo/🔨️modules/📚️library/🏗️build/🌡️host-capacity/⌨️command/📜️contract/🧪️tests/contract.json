@@ -97,53 +97,5 @@
       },
       "conforms": false
     }
-  ],
-  "schema": [
-    {
-      "name": "an optional policy knob added to the wait policy",
-      "at": "/definitions/Policy/properties/wait/properties/futureOptionalKnob",
-      "value": {
-        "type": "integer",
-        "minimum": 1
-      },
-      "holds": true
-    },
-    {
-      "name": "an optional list knob with a pattern",
-      "at": "/definitions/Policy/properties/wait/properties/futureOperations",
-      "value": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "pattern": "^[a-z]+$"
-        }
-      },
-      "holds": true
-    },
-    {
-      "name": "a changed bound of an existing knob",
-      "at": "/definitions/Policy/properties/wait/properties/pollMilliseconds/minimum",
-      "value": 99999,
-      "holds": false
-    },
-    {
-      "name": "a newly required knob of the wait policy",
-      "at": "/definitions/Policy/properties/wait/properties/futureRequired",
-      "value": {
-        "type": "integer",
-        "minimum": 1
-      },
-      "required": "/definitions/Policy/properties/wait/required",
-      "holds": true
-    },
-    {
-      "name": "a newly required knob of a written ledger row",
-      "at": "/definitions/Grant/properties/futureRequired",
-      "value": {
-        "type": "integer"
-      },
-      "required": "/definitions/Grant/required",
-      "holds": false
-    }
   ]
 }

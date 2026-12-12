@@ -1,0 +1,22 @@
+# Browser 5f47 After Graph Plan
+
+The active managed publisher is `20261210T035120288Z-57795-flz44p`, cut `5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32`, retained root `/Users/ueli/.lv/o/3f08/c/5f47d07cc8c2`, and endpoint port 16309. Its actual command is `dev playground bim react prototype --source-cut=<cut>`. At 04:54 UTC the log continued `[graph] still running after 420 s` with intervening compilation; this is progress in the renderer prerequisite, not BIM publication. Probe `20261210T045354868Z-40038-vofidi` returned `awaiting-publication`. No claim of failure, hang, endpoint readiness, or acceptance follows.
+
+The retained cut catalog `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🎠️playgrounds.json` maps `bim` to the app `s.bim.model@1/*#editor`; its `🔌️plugins.json` maps the primary component to package `semio-hub-bim-component`, output `semio_hub_bim_component.wasm`, crate `🌎️hub/🧩️compositions/🏙️bim/🧩️component/📦️packages/🦀️rust` and browser directory `🏬️bim`. The BIM row has empty `dependsOn` and `consumes`. The source planner nevertheless computes the actual runtime closure from the held catalog, rather than assuming a standalone Cargo compile. The full and boot closure both use app-scoped resolution for this catalog row. Exact pass/job enumeration has not been executed in this read-only audit.
+
+The retained-cut `🎮️playground/📸️prepared/🟦️.ts` performs, in order, prepared renderer engines, descriptor emitter when required, browser support, the app-scoped boot component closure with browser facet, font publication, activation publication, then a held demand service and overlay server. The component driver runs describe/model, transpile, optimize, browser publication and completion according to its stage dependency graph; completion is enabled for a qualifying independent singleton and verifies retained model, byte receipt and browser files before publishing its own completion evidence. The Graph renderer Wasm package is therefore a prerequisite, not the BIM primary package. Demand production is available for selected components after boot; avoid assuming the server or the receipt from a different owner proves this invocation.
+
+For the fastest safe read-only readiness observation, repeat the following existing probe from the workspace using `repo tools exec --light bun --` and the ticket-local script `bim-successor-publication.mjs`, followed by these four arguments:
+
+```text
+20261210T035120288Z-57795-flz44p
+5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32
+/Users/ueli/.lv/o/3f08/c/5f47d07cc8c2
+16309
+```
+
+The probe requires the cut-scoped BIM receipt, an identical served receipt, and exactly one successful raw Cargo receipt from a component lane in this run log with matching source root and component SHA. A missing receipt/server is pending; mismatch or ambiguity refuses. On `ready`, the existing `browser-5f47-one-shot-handoff.md` describes the exact one-shot runner and its two exporter source checks, nine isolated normal capacity admissions, and post-run verification. It has no global duplicate-run lock: coordinate with the existing acceptance owner before launching. This audit launched no acceptance, compiler, watcher, or daemon.
+
+## Small diagnostics plan
+
+The existing renderer owner `🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts` iterates the declared package rows serially. Its child receives `logPrefix: row.id`, producing elapsed `[graph] still running` heartbeats, but a generic child exit or Cargo finish does not attest that validation and product staging succeeded. Emit one bounded, schema-defined owner-level terminal event for each renderer row, identifying cut, package id and outcome: retained reuse only after exact roster validation and recheck; produced success only after destination staging, view/cut rechecks, and successful compiler-store callback return; failure/cancellation as such. Include elapsed time and avoid emitting success on child exit alone. Keep existing progress, lease, provenance, resource admission and cancellation semantics. A language-neutral fixture should cover reuse, produced success, post-build staging failure, cancellation and distinct cut/package identities, compared with an independent SQLite event-order oracle. This scopes an observability improvement; it is not evidence that the current Graph process is stuck and is not a request to modify the live cut.

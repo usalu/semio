@@ -392,6 +392,11 @@ impl UiControlNode {
 // #endregion ui
 
 impl UiInputNode {
+    /// 🪞️ The text the idle field shows instead of `value` (an explicitly empty one included), when the producer authored one.
+    pub fn idle_presentation(&self) -> Option<&str> {
+        self.presentation.as_deref()
+    }
+
     /// 🔖️ The commit policy prefix of an icon selector's editor: its typed text is encoded under the named mode.
     pub const ICON_MODE_COMMIT: &'static str = "iconMode:";
 

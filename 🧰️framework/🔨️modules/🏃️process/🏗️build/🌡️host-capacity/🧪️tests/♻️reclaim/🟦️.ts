@@ -23,7 +23,7 @@ test.each(fixture.cases)("$name",row=>{
 });
 
 test("the shipped policy is the policy of the cases",()=>{
- expect(buildPolicy.hostCapacity.memory.idle).toMatchObject({afterMilliseconds:600000,childlessAfterMilliseconds:120000,observedBasisPoints:1500,releaseBasisPoints:3000,keepMegabytes:512});
+ expect(buildPolicy.hostCapacity.memory.idle).toMatchObject({afterMilliseconds:600000,childlessAfterMilliseconds:120000,observedBasisPoints:4000,releaseBasisPoints:5000,keepMegabytes:512});
 });
 
 test("the release notice names the grant in both languages",()=>{

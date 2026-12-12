@@ -8,7 +8,7 @@ use semio_os_kernel as protocol;
 use semio_os_kernel as store;
 
 /// 📷️ A real schema-first window camera: enveloped Pack, record spec, and a whole-record snapshot mutation.
-#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, Clone, Copy, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::CanonicalJsonTree)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, Clone, Copy, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = store)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[dsl(layout = "lines")]
@@ -66,6 +66,16 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Retai
 
 impl store::ConfigRecord for RetainedLoadCameraConfig {}
 
+impl semio_os_store_codec_registry::native_snapshot::OriginalArtifactPackReceiving for RetainedLoadCameraConfig {
+    type Receiving = semio_os_store_codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
+    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+    }
+    fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
+    }
+}
+
 /// 🔺️ Sparse diff of [`RetainedLoadCameraConfig`]: the absolute new value of each field the mutation moves.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
 #[value(rename_all = "camelCase", default)]
@@ -107,7 +117,7 @@ impl protocol::ColdDiffAlgebra<RetainedLoadCameraConfig> for RetainedLoadCameraC
     }
 }
 
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = store)]
 #[value(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase", deny_unknown_fields)]
 pub enum RetainedLoadCameraConfigMutation {
@@ -144,6 +154,19 @@ impl protocol::OpBinary for RetainedLoadCameraConfigMutation {
     }
 }
 dsl::original_ordinal_operation_receiving!(RetainedLoadCameraConfigMutation);
+impl semio_os_store_operation_wire::ArtifactOperationTargets for RetainedLoadCameraConfigMutation {
+    fn len(&self) -> usize { 1 }
+    fn segment_len(&self, index: usize) -> Result<usize, semio_framework_value::ValueError> {
+        if index == 0 { Ok(8) } else { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "retained-load camera target ordinal is absent")) }
+    }
+    fn read_segment(&self, index: usize, offset: usize, output: &mut [u8]) -> Result<usize, semio_framework_value::ValueError> {
+        if index != 0 || offset > 8 { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "retained-load camera target ordinal is absent")) }
+        let source = &b"snapshot"[offset..];
+        let count = source.len().min(output.len());
+        output[..count].copy_from_slice(&source[..count]);
+        Ok(count)
+    }
+}
 
 impl protocol::Mutation<RetainedLoadCameraConfig> for RetainedLoadCameraConfigMutation {
     type Diff = RetainedLoadCameraConfigDiff;

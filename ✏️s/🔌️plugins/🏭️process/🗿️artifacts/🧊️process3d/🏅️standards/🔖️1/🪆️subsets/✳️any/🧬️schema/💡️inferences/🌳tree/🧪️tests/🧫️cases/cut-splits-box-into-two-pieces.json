@@ -1,0 +1,137 @@
+{
+  "name": "cut-splits-box-into-two-pieces",
+  "description": "A through slab cut separates the stock into two lumps, ordered by centre of mass along x.",
+  "scene": {
+    "stock": {
+      "id": "stock",
+      "label": "Stock",
+      "solid": {
+        "kind": "box",
+        "width": 2,
+        "depth": 2,
+        "height": 2
+      },
+      "pose": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "angle": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "cut",
+        "label": "cut",
+        "input": "stock",
+        "enabled": true,
+        "measure": {
+          "measure": "cut",
+          "tool": {
+            "kind": "box",
+            "width": 0.5,
+            "depth": 4,
+            "height": 4
+          },
+          "pose": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": 0
+          }
+        }
+      }
+    ]
+  },
+  "cursor": null,
+  "expected": {
+    "root": {
+      "id": "stock",
+      "producer": null,
+      "index": 0,
+      "state": "consumed",
+      "volume": 8.0,
+      "step": {
+        "id": "cut",
+        "kind": "cut",
+        "input": "stock",
+        "enabled": true,
+        "state": "evaluated",
+        "attachment": null,
+        "outputs": [
+          {
+            "id": "cut#0",
+            "producer": "cut",
+            "index": 0,
+            "state": "leaf",
+            "volume": 3.0,
+            "step": null,
+            "bounds": {
+              "min": [
+                -1,
+                -1,
+                -1
+              ],
+              "max": [
+                -0.25,
+                1,
+                1
+              ]
+            }
+          },
+          {
+            "id": "cut#1",
+            "producer": "cut",
+            "index": 1,
+            "state": "leaf",
+            "volume": 3.0,
+            "step": null,
+            "bounds": {
+              "min": [
+                0.25,
+                -1,
+                -1
+              ],
+              "max": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -1
+        ],
+        "max": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "leaves": [
+      "cut#0",
+      "cut#1"
+    ],
+    "detached": []
+  },
+  "volumeTolerance": 1e-06
+}

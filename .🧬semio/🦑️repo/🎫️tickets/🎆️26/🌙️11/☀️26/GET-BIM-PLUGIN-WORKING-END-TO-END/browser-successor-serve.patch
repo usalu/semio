@@ -1,0 +1,83 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts
+@@ -46,8 +46,9 @@
+ import {builtPluginModulesRootIn} from "../🟦️.ts";
+ import {currentActivationReceiptV1,staleActivationComponentsV1} from "../🔄️refresh/🟦️.ts";
+ import {awaitTcpReady} from "../🩺️readiness/🟦️.ts";
+-import {verifySourcingServeInstanceV1} from "../🪪️instance/✅️sourcing/🟦️.ts";
+-import {allocateServeInstancePortV1,claimServeInstanceV1,publishServeInstanceLeaseV1,releaseServeInstanceV1,seedServeInstanceV1,serveInstanceDataDirectoryV1,serveInstanceNeedsLocalDataV1,serveInstanceEnvironmentV1,serveInstanceLayoutV1,type ServeInstanceLeaseV1} from "../🪪️instance/🟦️.ts";
++import {verifySourcingServeInstanceV1,verifyServeInstanceV1} from "../🪪️instance/✅️sourcing/🟦️.ts";
++import {acknowledgeBrowserSuccessorV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🤝️successor/🟦️.ts";
++import {allocateServeInstancePortV1,claimServeInstanceV1,publishServeInstanceLeaseV1,readServeInstanceLeaseV1,releaseServeInstanceV1,seedServeInstanceV1,serveInstanceDataDirectoryV1,serveInstanceNeedsLocalDataV1,serveInstanceEnvironmentV1,serveInstanceLayoutV1,type ServeInstanceLeaseV1} from "../🪪️instance/🟦️.ts";
+ 
+ 
+ 
+@@ -55,7 +56,13 @@
+ 
+ 
+ type ChannelV1=Readonly<{name:string;endpoint:string;secret:string}>;
+-type ReceivedServeV1=Readonly<{cut:Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;sourceCut:Readonly<{version:1;sourceDigest:string}>;control:ResourceLeaseControl;executionRoot:string;engineFacet:"default"|"renderer";channel:ChannelV1;demand:ChannelV1}>;
++type ReceivedServeV1=Readonly<{cut:Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;sourceCut:Readonly<{version:1;sourceDigest:string}>;control:ResourceLeaseControl;executionRoot:string;engineFacet:"default"|"renderer";channel:ChannelV1;demand:ChannelV1;successor?:Readonly<{identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>;offer:Readonly<{endpoint:string;secret:string}>}>}>;
++
++/** ✅️ Acknowledges only after the actual ready instance, lease and source are rechecked. */
++export async function publishSuccessorServeReadyV1(layout:import("../🪪️instance/🟦️.ts").ServeInstanceLayoutV1,lease:ServeInstanceLeaseV1,successor:NonNullable<ReceivedServeV1["successor"]>,signal:AbortSignal,verify:()=>Promise<void>):Promise<void>{
++ await verify();publishServeInstanceLeaseV1(layout,{...lease,state:"serving"});
++ await acknowledgeBrowserSuccessorV1(successor.offer,successor.identity,signal,async()=>{await verify();const active=readServeInstanceLeaseV1(layout);if(!active||active.pid!==process.pid||active.owner!==lease.owner||active.port!==lease.port||active.state!=="serving")throw Error("Exact serving successor lease required");});
++}
+ 
+ /** 🔤️ Seeds a private instance while the selected font publication remains retained. */
+ export async function seedOwnedServeInstanceV1(workspace:string,invocation:import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,layout:import("../🪪️instance/🟦️.ts").ServeInstanceLayoutV1,receipt:import("../🟦️.ts").ActivationReceipt,signal:AbortSignal,received?:ReceivedServeV1,verifyOnly=false){
+@@ -73,7 +80,7 @@
+  return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,phase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:phase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
+   const input={sourceModuleRoot:builtPluginModulesRootIn(workspace,layout.profile,received?.sourceCut),sourceExtensionsRoot:join(runtime,"extensions"),sourceReceipt:receipt,directoryName:(pluginId:string)=>moduleDirectoryName(pluginId,modules),fontAsset:join(artifact.path,FONT_ASSET),signal:artifact.control.signal};
+   const result=verifyOnly?[]:await seedServeInstanceV1(layout,input);
+-  if(received&&layout.variant==="sourcing")await verifySourcingServeInstanceV1(layout,input);
++  if(received&&layout.variant==="sourcing")await verifySourcingServeInstanceV1(layout,input);else if(received&&verifyOnly)await verifyServeInstanceV1(layout,input);
+   await artifact.recheck();return result;
+  })));
+ }
+@@ -95,7 +102,7 @@
+   }
+ 
+   async runWithReceivedPlaygroundV1(args:string[],cut:unknown,control:ResourceLeaseControl):Promise<void>{
+-    const {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundExecutionRootV1,requireReceivedPlaygroundDemandChannelV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");
++    const {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundExecutionRootV1,requireReceivedPlaygroundDemandChannelV1,receivedPlaygroundSuccessorV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");
+     const {readNativeCallerAuthorityV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+     const {readOwnedBuildInvocationV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts");
+     const {rootDevPlaygroundRequestV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts");
+@@ -105,7 +112,7 @@
+     const sourceCut={version:1 as const,sourceDigest:held.sourceDigest},modules=builtPluginModulesRootIn(this.repoRoot,args[2] as "prototype"|"release",sourceCut);
+     if(!existsSync(join(modules,PREVIEW2_VENDOR_RELATIVE,".semio-artifact.json"))||!existsSync(join(modules,MODULE_SHARD_DIRECTORY,SHARD_WORKER_FILE))){const {SupportScript}=await import("../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");const support=join(executionRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");await new SupportScript(support,this.repoRoot,this.invocation).runWithSourceCutV1([],held);}
+     const {withSourceCutViteChannelV1,receivedCutEngineFacetV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️vite-cut/🟦️.ts");
+-    const engineFacet=receivedCutEngineFacetV1(this.invocation,held);return withSourceCutViteChannelV1(this.invocation,held,channel=>this.serve(args,undefined,{cut:held,sourceCut,control,executionRoot,engineFacet,channel,demand}));
++    const engineFacet=receivedCutEngineFacetV1(this.invocation,held),successor=receivedPlaygroundSuccessorV1(this.invocation,held);return withSourceCutViteChannelV1(this.invocation,held,channel=>this.serve(args,undefined,{cut:held,sourceCut,control,executionRoot,engineFacet,channel,demand,...successor?{successor}:{}}));
+   }
+ 
+   /** 🧱️ Rebuilds the boot components of the variant whose built module no longer matches the current sources or host contract. */
+@@ -151,10 +158,12 @@
+     const contribution = loadDevContribution(received?.executionRoot??this.repoRoot, resolved);
+     const facet = frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
+     if (lazyPuzzle && (variant !== "s" || facet !== "play")) throw Error("Declared s Puzzle browser factory required");
+-    const owner = currentAgentSessionV1().id, layout = serveInstanceLayoutV1(this.repoRoot, owner, variant, profile,received?.sourceCut), port = /^[1-9][0-9]{3,4}$/u.test(process.env.S_OS_PORT ?? "") ? Number(process.env.S_OS_PORT) : await allocateServeInstancePortV1(), host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
++    const sessionOwner=currentAgentSessionV1().id,successor=received?.successor;
++    if(successor&&(successor.identity.pid!==process.pid||successor.identity.sourceDigest!==received!.cut.sourceDigest||successor.identity.owner===sessionOwner))throw Error("Distinct exact received successor required");
++    const owner=successor?.identity.owner??sessionOwner, layout = serveInstanceLayoutV1(this.repoRoot, owner, variant, profile,received?.sourceCut), port = successor?.identity.port??(/^[1-9][0-9]{3,4}$/u.test(process.env.S_OS_PORT ?? "") ? Number(process.env.S_OS_PORT) : await allocateServeInstancePortV1()), host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
+     const lease: ServeInstanceLeaseV1 = { version: 1, owner, variant, profile, pid: process.pid, port, origin: `http://${host}:${port}`, state: "starting", startedAtMs: Date.now() };
+     const claim = claimServeInstanceV1(layout, lease);
+-    if (claim.role === "running") {if(received&&variant==="sourcing"){if(claim.lease.state!=="serving")throw Error("Prepared Sourcing instance is not serving");await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received,true);}console.log(`[dev] ${variant} ${profile} is already served for agent ${owner} at ${claim.lease.origin} (pid ${claim.lease.pid})`); return; }
++    if (claim.role === "running") {if(successor)throw Error("Distinct successor instance already held");if(received&&variant==="sourcing"){if(claim.lease.state!=="serving")throw Error("Prepared Sourcing instance is not serving");await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received,true);}console.log(`[dev] ${variant} ${profile} is already served for agent ${owner} at ${claim.lease.origin} (pid ${claim.lease.pid})`); return; }
+     const readinessAbort=new AbortController();
+     let readiness:ReturnType<typeof startServeReadinessV1>|undefined;
+     const release = (): void => {readiness?.stop();releaseServeInstanceV1(layout, process.pid);};
+@@ -163,7 +172,10 @@
+     console.log(`[dev] checking ${receipt.plugins.length} component packages for this instance`);
+     const staged=await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received);
+     console.log(`[dev] instance ${layout.root}: ${staged.filter(row => row.changed).length} of ${staged.length} components staged`);
+-    readiness=startServeReadinessV1(isDead=>awaitTcpReady(host,port,{deadlineMs:600_000,intervalMs:250,isDead}),()=>{publishServeInstanceLeaseV1(layout,{...lease,state:"serving"});console.log(`[dev] serving ${variant} for agent ${owner} at ${lease.origin}`);},received&&variant==="sourcing"?async()=>{const current=readActivationReceipt(receiptRoot);if(JSON.stringify(current)!==JSON.stringify(receipt))throw Error("Prepared Sourcing activation changed");await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received,true);}:undefined);
++    readiness=startServeReadinessV1(isDead=>awaitTcpReady(host,port,{deadlineMs:600_000,intervalMs:250,isDead}),()=>{publishServeInstanceLeaseV1(layout,{...lease,state:"serving"});console.log(`[dev] serving ${variant} for agent ${owner} at ${lease.origin}`);},received&&(variant==="sourcing"||successor)?async()=>{
++     const verify=async()=>{const current=readActivationReceipt(receiptRoot);if(JSON.stringify(current)!==JSON.stringify(receipt))throw Error("Prepared activation changed");await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received,true);};
++     if(successor)await publishSuccessorServeReadyV1(layout,lease,successor,this.invocation.control.signal,verify);else await verify();
++    }:undefined);
+     void readiness.settled.catch(error=>{readinessAbort.abort(error);console.error("[dev] serve readiness failed:",error);});
+     const phase=received?createRequestedIssuedResourceControlV1(received.control,0,readinessAbort.signal):scriptCompilerAdmissionControlV1(this.invocation,`vite:serve:${variant}:${layout.ownerKey}`,0,readinessAbort.signal);
+     const localOnly=process.env.S_LOCAL_ONLY==="1"||process.env.S_LOCAL_ONLY==="true";

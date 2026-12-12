@@ -113,7 +113,7 @@
         "filesystemBytes",
         "maximumPhysicalBytes",
         "journalSha256",
-        "allocation",
+        "allocations",
         "entries",
         "ancestry",
         "phase",
@@ -147,9 +147,6 @@
         "journalSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
-        },
-        "allocation": {
-          "$ref": "#/definitions/Allocation"
         },
         "entries": {
           "type": "array",
@@ -192,6 +189,14 @@
         "receiptSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "allocations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/definitions/Allocation"
+          }
         }
       }
     },

@@ -440,7 +440,7 @@ ensure_rust_toolchain
 
 test("a failed rustup replacement keeps a working installed rustup and fails when none is installed",()=>{
  for(const [index,row] of corpus.rustupReplacementFailureRows.entries()){
-  const installer=join(generated,"rustup-fail-"+index),marker=join(generated,"attempted-fail-"+index);
+  const installer=join(generated,"init-fail-"+index),marker=join(generated,"attempted-fail-"+index);
   writeFileSync(installer,'#!/usr/bin/env bash\n: > "$SEMIO_TEST_MARKER"\nexit 1\n');
   const script=body("pin_field","host_pin")+body("ensure_rust_toolchain","ensure_node")+`
 log() { printf '%s\\n' "$*" >&2; }

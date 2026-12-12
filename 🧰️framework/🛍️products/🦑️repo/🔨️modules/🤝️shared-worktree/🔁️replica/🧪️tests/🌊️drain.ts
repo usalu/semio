@@ -25,9 +25,9 @@ test("the drain rule matches the shared fixture and the schema budget",()=>{
 
 const FILES=APPLY_TAKE_V1+500;
 
-const backlog=async(name:string):Promise<{seeded:ReplicaOptionsV1;receiver:ReplicaOptionsV1}>=>{
+const backlog=async(name:string,files:number=FILES):Promise<{seeded:ReplicaOptionsV1;receiver:ReplicaOptionsV1}>=>{
  const store=temp(`${name}-store`),source=options(`${name}-src`,store);
- for(let index=0;index<FILES;index++)put(source.worktree,`bulk/${String(index).padStart(5,"0")}.txt`,`file ${index}\n`);
+ for(let index=0;index<files;index++)put(source.worktree,`bulk/${String(index).padStart(5,"0")}.txt`,`file ${index}\n`);
  await seedV1(source);
  return {seeded:source,receiver:options(`${name}-dst`,store)};
 };
@@ -46,10 +46,20 @@ test("local work that waits ends the drain after one round",async()=>{
  const {receiver}=await backlog("held");
  const replica=await openReplicaV1(receiver);
  try{
-  holdInboundForPublishV1(replica,()=>true,60_000);
+  holdInboundForPublishV1(replica,()=>true,500);
   const result=await followOnceV1(replica);
   expect(result.applied).toBeGreaterThan(0);
   expect(result.applied).toBeLessThanOrEqual(APPLY_TAKE_V1);
   expect(result.queued).toBeGreaterThan(0);
+ }finally{await closeReplicaV1(replica);}
+});
+
+test("a round that the apply budget cut is saturated: the turn goes on until the backlog is gone",async()=>{
+ const {receiver}=await backlog("cut",400);
+ const replica=await openReplicaV1({...receiver,applyMilliseconds:1});
+ try{
+  const result=await followOnceV1(replica);
+  expect(result.applied).toBe(400);
+  expect(result.queued).toBe(0);
  }finally{await closeReplicaV1(replica);}
 });

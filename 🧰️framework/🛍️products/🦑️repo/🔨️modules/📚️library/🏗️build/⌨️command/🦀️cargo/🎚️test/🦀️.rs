@@ -115,7 +115,6 @@ pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
         launch.finish(); lane.release(false); return 2;
     };
     for (name, value) in &resolution.environment { std::env::set_var(name, value); }
-    session::hooks::install_incremental(Some("test"));
     let registry = registry_words(&request.manifest_path);
     let context = session::hooks::Context { root, cwd: Path::new(&request.cwd), words: &registry, fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt };
     if let Err(code) = session::hooks::ensure_registry(&context, &root.join(session::STORE)) { launch.finish(); lane.release(false); return code; }

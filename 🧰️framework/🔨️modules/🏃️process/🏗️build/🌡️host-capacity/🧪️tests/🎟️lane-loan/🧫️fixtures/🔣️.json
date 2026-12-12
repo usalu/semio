@@ -1,0 +1,152 @@
+{
+ "_comment": "Hand-authored. The loan of an idle light lane (`lane-loan`): `borrower` (the request that borrows the lane) and `queueOrder` (the small requests that wait behind a running borrower) are computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation.",
+ "totalMegabytes": 16384,
+ "grantAgeSeconds": 120,
+ "headOfLineSeconds": 60,
+ "lane": {
+  "megabytes": 2048,
+  "maximumRequestMegabytes": 1024
+ },
+ "cases": [
+  {
+   "name": "idle lane, nothing runs: the head whose need fits only with the lane borrows it at once",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 5
+    }
+   ]
+  },
+  {
+   "name": "a small request waits: it takes the lane, nobody borrows",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 900
+    },
+    {
+     "id": "light-a",
+     "megabytes": 256,
+     "waitedSeconds": 5
+    }
+   ]
+  },
+  {
+   "name": "a small grant runs in the lane: nobody borrows",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [
+    {
+     "reservedMegabytes": 512
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 900
+    }
+   ]
+  },
+  {
+   "name": "something of ours runs and the head is young: it keeps waiting",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [
+    {
+     "reservedMegabytes": 3000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 10
+    }
+   ]
+  },
+  {
+   "name": "something of ours runs and the head waited the head-of-line limit: it borrows",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [
+    {
+     "reservedMegabytes": 3000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 120
+    }
+   ]
+  },
+  {
+   "name": "the head fits without the lane: no loan, a plain admission",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 500,
+     "waitedSeconds": 5
+    }
+   ]
+  },
+  {
+   "name": "the head fits not even with the lane: nobody borrows",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 8000,
+     "waitedSeconds": 5
+    }
+   ]
+  },
+  {
+   "name": "a borrower runs: a small request waits behind it (queue-order) until it ends",
+   "lane": true,
+   "availableMegabytes": 9000,
+   "grants": [
+    {
+     "reservedMegabytes": 2000,
+     "loan": true
+    }
+   ],
+   "waiters": [
+    {
+     "id": "light-a",
+     "megabytes": 256,
+     "waitedSeconds": 5
+    }
+   ]
+  },
+  {
+   "name": "control: without a declared lane the head waits",
+   "lane": false,
+   "availableMegabytes": 9000,
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 5000,
+     "waitedSeconds": 5
+    }
+   ]
+  }
+ ],
+ "floorBasisPoints": 1250
+}

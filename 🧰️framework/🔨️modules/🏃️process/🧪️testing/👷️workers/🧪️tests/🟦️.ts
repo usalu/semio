@@ -2,7 +2,7 @@ import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{join}from"node:path";
 import{captureOwnedCommandV1}from"../../../🎛️owned-execution/🟦️.ts";
-import{testPythonV1}from"../../🧰️toolchain/🟦️.ts";
+import {testPythonV1, requireTestToolV1} from "../../🧰️toolchain/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import authored from"../🔣️.json";
 import schema from"../🧬️schema/🔣️.json";
@@ -97,8 +97,7 @@ test("The authored command configuration plans its test threads and passes the c
 });
 
 test("The stored vectors equal the live Python model",async()=>{
- const python=testPythonV1()??Bun.which("python3")??Bun.which("python");
- if(!python)throw Error("Independent Python oracle required");
+ const python=requireTestToolV1("python");
  const answer=await captureOwnedCommandV1(python,[join(import.meta.dir,"🐍️oracle/🐍️.py"),"--check"],join(import.meta.dir,".."),{output:{maximumBytes:4096,maximumLines:8}});
  expect(answer).toContain("equal the model");
 });

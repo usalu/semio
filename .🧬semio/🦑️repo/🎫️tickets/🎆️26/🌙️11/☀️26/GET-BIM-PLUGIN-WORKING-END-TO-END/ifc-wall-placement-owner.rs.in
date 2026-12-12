@@ -1,0 +1,43 @@
+
+    fn prepare_wall_turn(&mut self, snapshot: &ModelSnapshot, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if !self.wall_placements.admit_source_step(cx).map_err(original_failure)? { return Ok(false); }
+        if !self.wall_placements.initialize_step(snapshot.walls.len(), cx).map_err(original_failure)? { return Ok(false); }
+        if self.wall_pending.is_some() {
+            self.wall_placements.publish_step(self.wall_pending_ordinal, &mut self.wall_pending, cx).map_err(original_failure)?;
+            return Ok(false);
+        }
+        if !self.wall_emitted { return Ok(true); }
+        if self.wall_host_ready { return Ok(true); }
+        let writer = self.writer.as_ref().and_then(|owner| owner.original()).ok_or_else(|| ValueError::invariant("IFC writer retired during wall lookup"))?;
+        let Some((_, opening)) = snapshot.openings.get_index(writer.next_opening()) else {
+            if !cx.charge_retained_item(std::mem::size_of::<bool>(), 0, 0)? { return Ok(false); }
+            self.wall_host_ready = true;
+            return Ok(false);
+        };
+        if self.wall_search_upper.is_none() {
+            if !cx.charge_retained_item(std::mem::size_of::<Option<usize>>(), 0, 0)? { return Ok(false); }
+            self.wall_search_upper = Some(snapshot.walls.len());
+            return Ok(false);
+        }
+        if !cx.charge_work_unit() { return Ok(false); }
+        let upper = self.wall_search_upper.expect("wall lookup upper bound");
+        if self.wall_search_lower == upper {
+            self.wall_host_ready = true;
+            self.wall_host = None;
+            return Ok(false);
+        }
+        let middle = self.wall_search_lower + (upper - self.wall_search_lower) / 2;
+        let (candidate, _) = snapshot.walls.get_index(middle).ok_or_else(|| ValueError::invariant("wall lookup ordinal missing"))?;
+        let a = candidate.as_bytes().get(self.wall_search_byte);
+        let b = opening.host.as_bytes().get(self.wall_search_byte);
+        match a.cmp(&b) {
+            std::cmp::Ordering::Less => { self.wall_search_lower = middle + 1; self.wall_search_byte = 0; }
+            std::cmp::Ordering::Greater => { self.wall_search_upper = Some(middle); self.wall_search_byte = 0; }
+            std::cmp::Ordering::Equal if a.is_some() => { self.wall_search_byte += 1; }
+            std::cmp::Ordering::Equal => {
+                self.wall_host = *self.wall_placements.get(middle).ok_or_else(|| ValueError::invariant("wall placement has not been published"))?;
+                self.wall_host_ready = true;
+            }
+        }
+        Ok(false)
+    }

@@ -483,9 +483,7 @@ fn eval_nurbs_curve2(knots: &KnotVector, controls: &[Pnt2], weights: &[f64], t: 
 // #endregion 🔖️Curve2
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+
 // #endregion 🔖️Tests
 
 // #region 🔁️Transform
@@ -554,9 +552,7 @@ fn refined_max_span(radius: f64) -> f64 {
 }
 
 // #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️transform/🦀️.rs"]
-mod transform_tests;
+
 // #endregion 🔖️Tests
 
 // #endregion 🔁️Transform

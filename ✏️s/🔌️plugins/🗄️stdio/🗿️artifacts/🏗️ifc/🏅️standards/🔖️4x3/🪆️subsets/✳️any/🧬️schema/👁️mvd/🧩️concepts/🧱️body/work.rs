@@ -1,8 +1,8 @@
 //! 🎟️ A local clause delegates original request/source preparation to the canonical MVD owner.
 use super::*;
 use super::clause::IfcBodyClause;
-use super::super::preparation::IfcMvdPreparation;
-use super::super::population::IfcMvdPopulationStatus;
+use super::preparation::IfcMvdPreparation;
+use super::population::IfcMvdPopulationStatus;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct State { done: bool, failed: bool, donated: bool }
 semio_framework_value::artifact_retire_leaf!(State);
@@ -69,7 +69,7 @@ impl IfcBodyConceptWork {
         Ok(donated)
     }
     #[cfg(test)]
-    pub(super) fn metadata(&self) -> (State, super::super::preparation::State, super::clause::ClauseMetadata) { (self.state, self.preparation.metadata(), self.clause.metadata()) }
+    pub(super) fn metadata(&self) -> (State, super::preparation::State, super::clause::ClauseMetadata) { (self.state, self.preparation.metadata(), self.clause.metadata()) }
 }
 #[cfg(test)]
 impl IfcBodyConceptWork {

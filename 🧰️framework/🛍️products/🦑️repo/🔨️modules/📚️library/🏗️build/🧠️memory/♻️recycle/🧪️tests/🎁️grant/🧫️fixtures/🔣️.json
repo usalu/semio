@@ -1,0 +1,12 @@
+[
+ {"granted":3000,"host":16384},
+ {"granted":4096,"host":16384},
+ {"granted":1000,"host":16384},
+ {"granted":500,"host":65536},
+ {"granted":9000,"host":8192},
+ {"host":16384},
+ {"host":65536},
+ {"host":2048},
+ {"granted":0,"host":16384},
+ {}
+]

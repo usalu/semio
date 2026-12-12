@@ -14,6 +14,6 @@ try {
   const byId = new Map(profile.nodes.map(n => [n.id, n])), self = new Map(), dt = profile.timeDeltas, memo = new Map();
   profile.samples.forEach((id, i) => self.set(id, (self.get(id) ?? 0) + dt[i] / 1000));
   const total = id => { if (memo.has(id)) return memo.get(id); const n = byId.get(id), v = (self.get(id) ?? 0) + (n.children ?? []).reduce((s, c) => s + total(c), 0); memo.set(id, v); return v; };
-  const lines = []; const walk = (id, d) => { if (d > 80) return; const n = byId.get(id), t = total(id); if (t < Number(min)) return; const f = n.callFrame; if (!/idle|program|root/.test(f.functionName) || d === 0) lines.push(`${" ".repeat(d)}${t.toFixed(1)} ${f.functionName || "(anon)"} ${decodeURIComponent(f.url.split("/").slice(-3).join("/"))}:${f.lineNumber + 1}`); for (const c of [...(n.children ?? [])].sort((a, b) => total(b) - total(a))) walk(c, d + 1); };
+  const lines = []; const walk = (id, d) => { if (d > 60) return; const n = byId.get(id), t = total(id); if (t < Number(min)) return; const f = n.callFrame; if (!/idle|program|root/.test(f.functionName) || d === 0) lines.push(`${" ".repeat(d)}${t.toFixed(1)} ${f.functionName || "(anon)"} ${decodeURIComponent(f.url.split("/").slice(-3).join("/"))}:${f.lineNumber + 1}`); for (const c of [...(n.children ?? [])].sort((a, b) => total(b) - total(a))) walk(c, d + 1); };
   walk(profile.nodes[0].id, 0); writeFileSync(`${out}/tree-${what}.txt`, lines.join("\n"));
 } catch (e) { console.log("ERR", e.stack); } finally { await browser.close(); }

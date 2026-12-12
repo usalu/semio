@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import {physicalSourceOriginV1} from "../../../../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 Object.assign(globalThis,{refuseCachingV1});
 
 const origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL);
@@ -50,7 +51,7 @@ test("a temporary is an orphan when its writer is dead or it is older than the s
 test("the classification equals an independent Python implementation on the same names",()=>{
  const names=["selected/"+hash+".admission.json."+uuid,"selected/"+hash+".json."+uuid,"selected/"+hash+".authority.json."+uuid,"snapshots/"+scope+".json.4242.tmp","canonical.json.4242.tmp","selected/"+scope+".bogus.json."+uuid,"build-input-closures/~"+uuid,"stray.bin"];
  const program="import json,re,sys\nU='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'\nK=[r'^selected/[a-f0-9]{64}(?:\\.authority|\\.admission)?\\.json$',r'^snapshots/[a-f0-9]{64}\\.json$',r'^canonical\\.json$']\nS=re.compile(r'^(.+?)(?:\\.'+U+r'|\\.[0-9]+(?:\\.[0-9a-z]+)?\\.tmp)$')\nout=[]\nfor n in json.load(sys.stdin):\n  s=re.match(r'^(build-input-closures|build-lock-closures)/~'+U+'$',n)\n  m=S.match(n)\n  out.append(s.group(1)+'/' if s else (m.group(1) if m and any(re.match(k,m.group(1)) for k in K) else None))\nprint(json.dumps(out))";
- const run=spawnSync("python3",["-I","-c",program],{input:JSON.stringify(names),encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I","-c",program],{input:JSON.stringify(names),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  expect(names.map(name=>load.temporaryBase(name)??null)).toEqual(JSON.parse(run.stdout));
 });

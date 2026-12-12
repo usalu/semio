@@ -6234,6 +6234,7 @@ dependencies = [
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-window-config",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
@@ -8312,6 +8313,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-composition-admission",
  "semio-framework-diagnostic",
+ "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-pack-json",
@@ -8323,6 +8325,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-engine-bundle",
+ "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -8857,6 +8860,7 @@ dependencies = [
  "semio-s-artifact-process-process3d-mut-steps",
  "semio-s-artifact-process-process3d-mut-stock",
  "semio-s-artifact-process-process3d-mutations",
+ "semio-ui-locale",
 ]
 
 [[package]]
@@ -9043,6 +9047,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-process-process3d-model",
  "semio-s-artifact-stdio-semio-brep",
+ "semio-ui-locale",
  "serde_json",
 ]
 
@@ -9128,6 +9133,7 @@ dependencies = [
  "semio-plugin-reactor-app",
  "semio-s-artifact-process-process3d",
  "semio-s-artifact-process-process3d-editor",
+ "semio-s-artifact-process-process3d-examples",
  "semio-s-artifact-process-process3d-inferences",
  "semio-s-artifact-process-process3d-mutations",
  "semio-s-artifact-process-process3d-reference-solids",
@@ -9266,6 +9272,7 @@ dependencies = [
  "semio-framework-machine",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-process-process3d-commands",
@@ -9279,6 +9286,7 @@ dependencies = [
  "semio-s-artifact-process-process3d-mutations",
  "semio-s-artifact-process-process3d-presence",
  "semio-s-artifact-stdio-semio",
+ "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -9767,7 +9775,6 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-inferences-geometry-core",
  "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-projection-tests",
  "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
  "semio-s-artifact-stdio-gltf-inferences-roughness",
  "semio-s-artifact-stdio-gltf-inferences-symmetry",
@@ -10062,22 +10069,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-projection-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-model",
  "serde_json",
 ]

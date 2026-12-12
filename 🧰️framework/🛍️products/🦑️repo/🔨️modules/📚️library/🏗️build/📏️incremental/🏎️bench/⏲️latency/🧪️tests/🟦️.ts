@@ -4,14 +4,14 @@ import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{dirname,join}from"node:path";
 import{fileURLToPath}from"node:url";
-import{testPythonV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import{requireTestToolV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{createRepoProfileV1}from"../../../../⏱️profile/🟨️.mjs";
 import{LATENCY_GROUPS_V1,LATENCY_POLICY_V1,latencyArgumentsV1,latencyExceededV1,latencyBudgetIssuesV1,latencyBudgetsV1,latencyGroupOfV1,latencyJudgeV1,latencyMedianV1,latencyObserveV1,latencyParseProfileV1,latencyRenderV1,latencyResultV1,latencySchemaV1,type LatencyCommandV1,type LatencyObservationV1,type LatencyProfileDocumentV1}from"../🟦️.ts";
 import{latencyArgumentsV1 as parseArguments,latencyOptionNamesV1,runLatencyCommandV1}from"../⌨️command/🟦️.ts";
 import{latencyCallV1,latencySelectV1,runLatencyV1,type LatencyPortsV1,type LatencyRunV1}from"../🏃️runner/🟦️.ts";
 import corpus from"./🔣️.json";
 
-const here=dirname(fileURLToPath(import.meta.url)),python=testPythonV1();
+const here=dirname(fileURLToPath(import.meta.url)),python=requireTestToolV1("python");
 const model=()=>{
  expect(python,"python3 is required for the independent model").toBeTruthy();
  return JSON.parse(Bun.spawnSync([python!,"-I",join(here,"🐍️.py"),join(here,"..","🧬️schema","🔣️.json"),join(here,"..","🎯️budgets","🔣️.json"),join(here,"🔣️.json")]).stdout.toString()) as {observe:LatencyObservationV1[];judge:{status:string;rows:unknown[]}[]};

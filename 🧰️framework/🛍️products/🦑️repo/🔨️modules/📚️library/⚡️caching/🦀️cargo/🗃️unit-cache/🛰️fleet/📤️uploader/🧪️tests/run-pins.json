@@ -1,0 +1,8 @@
+{
+  "states": ["available", "down"],
+  "outputs": {
+    "run-output.txt": "held build output\n"
+  },
+  "stdout": "cargo:warning=retained stdout\n",
+  "stderr": "retained stderr\n"
+}

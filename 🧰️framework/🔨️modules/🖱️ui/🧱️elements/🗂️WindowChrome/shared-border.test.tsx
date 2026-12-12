@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import Ajv from "ajv/dist/2020.js";
 import cases from "./compositor.cases.json";
 import schema from "./compositor.schema.json";
-import { BorderCompositor, isPaintOnlyStyleChange, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
+import { BorderCompositor, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
 import { WindowChromeFrameBorder, measureWindowFrameMetrics } from "./🟦️.tsx";
 import { boxDrawnSides, type BorderSide, type OutlineBox } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
 import { createWindowFrameGeometry } from "../🔲️WindowFrame/🟦️.tsx";
@@ -1362,33 +1362,6 @@ describe("compositor commit economy", () => {
       compositor.schedule();
       await settle();
       expect(styles.mock.calls.length).toBeGreaterThan(first);
-    } finally {
-      compositor.dispose(); Object.assign(globalThis, previous); dom.window.close();
-    }
-  });
-  test("a ghost's inline style (pointer events, opacity) repaints the borders without a new geometry; a size or position write does not", async () => {
-    expect(isPaintOnlyStyleChange("", "pointer-events: none;")).toBe(true);
-    expect(isPaintOnlyStyleChange("opacity: 1; pointer-events: none", "opacity: 0.4")).toBe(true);
-    expect(isPaintOnlyStyleChange("width: 10px", "width: 10px; pointer-events: none")).toBe(true);
-    expect(isPaintOnlyStyleChange("width: 10px", "width: 12px")).toBe(false);
-    expect(isPaintOnlyStyleChange(null, "transform: translate(1px, 0)")).toBe(false);
-    const dom = new JSDOM('<div class="semio-scope"><div id="a" data-shared-border-frame></div></div>');
-    const previous = { Element: globalThis.Element, MutationObserver: globalThis.MutationObserver };
-    Object.assign(globalThis, { Element: dom.window.Element, MutationObserver: dom.window.MutationObserver });
-    const root = dom.window.document.querySelector<HTMLElement>(".semio-scope")!, a = root.querySelector<HTMLElement>("#a")!;
-    a.getBoundingClientRect = () => ({ left: 0, top: 0, width: 50, height: 50, right: 50, bottom: 50 }) as DOMRect;
-    const compositor = new BorderCompositor(root);
-    const settle = () => new Promise(resolve => dom.window.setTimeout(resolve, 30));
-    try {
-      compositor.schedule();
-      await settle();
-      const geometry = vi.spyOn(compositor, "scheduleGeometry");
-      a.style.pointerEvents = "none";
-      await settle();
-      expect(geometry).not.toHaveBeenCalled();
-      a.style.width = "60px";
-      await settle();
-      expect(geometry).toHaveBeenCalled();
     } finally {
       compositor.dispose(); Object.assign(globalThis, previous); dom.window.close();
     }

@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "mode",
+      "ok"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "ok",
+          "roster",
+          "source",
+          "installed",
+          "extension",
+          "support"
+        ]
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    }
+  }
+}
+

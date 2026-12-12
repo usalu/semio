@@ -1,0 +1,49 @@
+[
+  {
+    "name": "confirm the mounted Demo document",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>h.ready(),180000,'mounted editor');await h.openActionsPane();return JSON.stringify(await h.stepsNow(s=>s.n===4,30000,'four Demo steps'))})()"
+  },
+  {
+    "name": "open the example picker",
+    "js": "'open'",
+    "pointer": "JSON.stringify((()=>{const r=document.querySelector('[role=combobox]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())"
+  },
+  {
+    "name": "trace load and role state",
+    "js": "(()=>{window.__roleState=()=>({example:document.querySelector('[role=combobox]')?.innerText.trim(),steps:window.__h.steps(),loading:document.querySelector('[data-semio-history-reprojection=load]')?.innerText.trim()??null,viewer:[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Viewer'))?.getAttribute('aria-pressed')??null});window.__race=[];let last='';setInterval(()=>{const state=JSON.stringify(window.__roleState());if(last!==state){last=state;window.__race.push([Math.round(performance.now()),state])}},250);return 'trace'})()"
+  },
+  {
+    "name": "select Concrete Forest and wait for real load progress",
+    "js": "'select'",
+    "pointer": "JSON.stringify((()=>{const r=[...document.querySelectorAll('[role=option]')].find(o=>o.innerText.trim()==='Concrete Forest').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())",
+    "until": "String(window.__roleState().loading!==null)",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "attempt Viewer while the replacement is still loading",
+    "js": "(()=>{const state=window.__roleState();window.__h.ok(state.loading!==null,'the replacement must be in flight');window.__roleJustAttempted=state;return JSON.stringify(state)})()",
+    "pointer": "JSON.stringify((()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Viewer'));const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())",
+    "until": "String(document.getElementById('playground.navbar.roles')?.getAttribute('aria-busy')==='true'&&window.__roleState().loading!==null)",
+    "timeoutMs": 10000
+  },
+  {
+    "name": "cancel the document replacement while Viewer is queued",
+    "js": "(()=>{const state=window.__roleState();window.__h.ok(state.loading!==null,'the replacement must still be cancellable');return JSON.stringify(state)})()",
+    "pointer": "JSON.stringify((()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Cancel replay');const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())",
+    "until": "String(window.__roleState().viewer==='true'&&!!document.querySelector('canvas'))",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "return to Editor after Viewer opens the retained document",
+    "js": "(()=>{const state=window.__roleState();window.__h.ok(state.viewer==='true','Viewer must be mounted');[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Editor')).click();return JSON.stringify(state)})()",
+    "until": "String(!!document.querySelector('[role=combobox]')&&!!document.querySelector('canvas'))",
+    "timeoutMs": 120000,
+    "settleMs": 10000
+  },
+  {
+    "name": "require the retained four-step Demo after cancellation",
+    "js": "(async()=>{const h=window.__h;await h.openActionsPane();const steps=await h.stepsNow(s=>s.n===4&&Math.abs(s.vol-0.174)<0.000001,120000,'retained four Demo steps');const state=window.__roleState();h.ok(state.loading===null&&state.example==='Demo','cancel must restore the Demo selection: '+JSON.stringify(window.__race));return JSON.stringify({state,steps,trace:window.__race})})()",
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

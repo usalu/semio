@@ -27,7 +27,7 @@
         "forwardAllArgs": true
       }
     },
-    "locks-refresh": {
+    "members-verify": {
       "executor": "repo:script",
       "inputs": [
         "default",
@@ -38,16 +38,13 @@
       "cache": false,
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo",
-        "command": "repo ./📜️script.ts locks",
+        "command": "repo ./📜️script.ts members --verify",
         "forwardAllArgs": true
       },
       "metadata": {
         "semio": {
-          "cache": {
-            "version": 1,
-            "class": "diagnostic",
-            "reason": "measures-environment"
-          }
+          "workspaceCommand": ["verify", "cargo-members"],
+          "cache": { "version": 1, "class": "diagnostic", "reason": "measures-environment" }
         }
       }
     },
@@ -61,11 +58,7 @@
       },
       "metadata": {
         "semio": {
-          "cache": {
-            "version": 1,
-            "class": "side-effecting",
-            "reason": "mutates-workspace"
-          }
+          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
         }
       }
     },
@@ -166,30 +159,6 @@
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo",
         "command": "repo ./📜️script.ts contract-check controlled-owner"
-      }
-    },
-    "members-verify": {
-      "executor": "repo:script",
-      "inputs": [
-        "default",
-        "^default",
-        "reads"
-      ],
-      "outputs": [],
-      "cache": false,
-      "options": {
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo",
-        "command": "repo ./📜️script.ts members --verify",
-        "forwardAllArgs": true
-      },
-      "metadata": {
-        "semio": {
-          "cache": {
-            "version": 1,
-            "class": "diagnostic",
-            "reason": "measures-environment"
-          }
-        }
       }
     }
   }

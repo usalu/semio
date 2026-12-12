@@ -1,0 +1,7 @@
+# Mounted flat wall cut handoff tk
+
+`tk` combines the funded placement bridge `tb` and the independently staged quantities proof `te`. The mounted flat wall owner now advances its issued per-host cut rows and indexed union, supplies their area to the issued volume cursor, and has the IFC writer check the same source, host and area before calculating the wall side and net quantity. The completed volume, union, rows and placement donor remain in owned, reverse-order retirement. The existing cold-opening refusal is unchanged, so the mounted path currently exercises this chain only on walls with no openings; there is no claim of actual emitted opening or nonzero-cut parity.
+
+The authored cold-wall fixture adds cancellation points for the row and union stages; it retains the existing no-render reference bytes and placement assertions. This fixture has not been typechecked or executed under the resource hold. The next required work is an issued source-bound frame and fill quantity producer, source-ordered opening writer, and true nonzero parity fixture before opening the gate.
+
+Patch SHA-256 `4bda3e13bc0b2722a0cba5f51e98be9014596f42bf356520f2b14d9f41a960a5`; descriptor SHA-256 `053be7264de604ebf24ddaaaa8d0558dcc6139b077de616054a2d9bc3f1a57c4`. Exact reconstruction `20261211T042141060Z-84470-46dl32`, syntax `20261211T042159239Z-84712-vdevka`, apply check `20261211T042159227Z-84711-hvlve6`, stage verification `20261211T042159241Z-84710-ie5hyb`.

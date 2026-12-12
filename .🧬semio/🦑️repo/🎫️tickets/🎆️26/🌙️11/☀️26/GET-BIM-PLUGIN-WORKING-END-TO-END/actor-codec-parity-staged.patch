@@ -1,0 +1,54 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🖥️execution/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🖥️execution/🦀️.rs
+@@ -4,7 +4,7 @@
+ /// 🎟️ Only the embedding supplier authorizes this instruction fuel for the exact original job crossing.
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase",crate="::semio_framework_value")]
++#[value(rename_all="camelCase",crate="::semio_framework_value",deny_unknown_fields)]
+ pub struct OriginalGuestExecutionBudget{pub input:RetainedTurnInput,pub fuel:u64,pub deadline_us:u64}
+ impl OriginalGuestExecutionBudget{
+  pub fn validate_original(self,input:RetainedTurnInput,deadline_us:u64)->Result<(),ValueError>{self.input.validate()?;input.validate()?;if self.input!=input||self.deadline_us!=deadline_us{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original execution authorization differs from its original crossing"))}Ok(())}
+@@ -15,7 +15,7 @@
+ /// 🧾️ Missing measurement remains explicit; an unsubmitted source can return without guest effects.
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,FromValue,ToValue)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase",crate="::semio_framework_value")]
++#[value(rename_all="camelCase",crate="::semio_framework_value",deny_unknown_fields)]
+ pub struct OriginalGuestExecutionReceipt{pub budget:OriginalGuestExecutionBudget,pub spent_fuel:Option<u64>,pub submitted:bool}
+ impl OriginalGuestExecutionReceipt{
+  pub fn validate_for(self,budget:OriginalGuestExecutionBudget)->Result<(),ValueError>{if self.budget!=budget||self.spent_fuel.is_none()||self.spent_fuel.is_some_and(|spent|spent>budget.fuel)||(!self.submitted&&self.spent_fuel!=Some(0)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"actual execution receipt differs from its original authorization or measurement"))}Ok(())}
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🤝️provider/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🤝️provider/🦀️.rs
+@@ -26,12 +26,12 @@
+ /// 💼️ The body remains in its original Entry owner until read and paid full retirement complete.
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,ToValue,FromValue,semio_framework_value::RetireOwned)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct OriginalJobOutcome{pub job:u64,pub operation:u64,pub generation:u64,pub state:OriginalJobOutputState,pub byte_length:u64}
+ /// 📦️ One paid body span advances its original offset and acknowledges actual source closure.
+ #[derive(Debug,serde::Serialize,serde::Deserialize,ToValue,FromValue,semio_framework_value::RetireOwned)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(rename_all="camelCase")]
++#[value(rename_all="camelCase",deny_unknown_fields)]
+ pub struct OriginalJobOutputChunk{pub offset:u64,pub bytes:Option<Vec<u8>>,pub output_closed:bool}
+ 
+ /// 🧾️ Returns exact child spending before optional original output or complete-source acknowledgement.
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/📥️input/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/📥️input/🦀️.rs
+@@ -2,12 +2,12 @@
+ use super::{RetainedTurnInput,RetainedCloneProgress,ValueRefusalKind};
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,semio_framework_value::RetireOwned)]
+ #[serde(rename_all="camelCase")]
+-#[value(crate="::semio_framework_value")]
++#[value(crate="::semio_framework_value",rename_all="camelCase")]
+ pub enum OriginalActorInputDisposition{Borrowed,Retained,Returned}
+ /// 🧵️ WIT transfers an owned wire; Owned Core's separate fixed borrow witness never uses this vector disposition.
+ #[derive(Debug,PartialEq,Eq,serde::Serialize,serde::Deserialize,semio_framework_value::RetireOwned)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-#[value(crate="::semio_framework_value")]
++#[value(crate="::semio_framework_value",rename_all="camelCase",deny_unknown_fields)]
+ pub struct OriginalActorInputAdmissionReply{pub input:RetainedTurnInput,pub spent:RetainedCloneProgress,pub work_units_spent:u64,pub ready:bool,pub disposition:OriginalActorInputDisposition,pub returned_wire:Option<Vec<u8>>,pub refusal:Option<ValueRefusalKind>}
+ impl OriginalActorInputAdmissionReply{
+  pub fn disposition_is_well_formed(&self)->bool{match self.disposition{OriginalActorInputDisposition::Returned=>self.returned_wire.is_some(),OriginalActorInputDisposition::Borrowed|OriginalActorInputDisposition::Retained=>self.returned_wire.is_none()}}

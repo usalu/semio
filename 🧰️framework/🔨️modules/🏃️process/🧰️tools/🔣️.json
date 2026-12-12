@@ -847,10 +847,7 @@
           {"command": "rustc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "rustdoc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "rustdoc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "rustdoc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "cargo", "argumentsPrefix": ["metadata"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "cargo", "argumentsPrefix": ["locate-project"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "cargo", "argumentsPrefix": ["pkgid"], "operation": "tool-query", "kind": "script", "lightExempt": true}
+          {"command": "rustdoc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true}
         ]
       },
       "probe": {

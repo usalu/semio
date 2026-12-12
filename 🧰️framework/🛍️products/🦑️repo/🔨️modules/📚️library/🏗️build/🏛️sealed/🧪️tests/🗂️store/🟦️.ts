@@ -156,7 +156,7 @@ test("a waiting promoter can be cancelled, and the transpiler agrees with the in
  const abort=new AbortController();
  const holder=w.run({step:async(name:string)=>{if(name==="capture")await new Promise(accept=>setTimeout(accept,300));}});
  await new Promise(accept=>setTimeout(accept,60));
- const waiter=w.run({signal:abort.signal,policy:{...w.policy,promotion:{...w.policy.promotion,agedMilliseconds:0}}});setTimeout(()=>abort.abort(new Error("stopped")),80);
+ const waiter=w.run({signal:abort.signal});setTimeout(()=>abort.abort(new Error("stopped")),80);
  await expect(waiter).rejects.toThrow("stopped");
  expect((await holder).status).toBe("promoted");
  for(const item of syntaxCorpus.cases){

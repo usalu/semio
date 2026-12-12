@@ -307,6 +307,11 @@ impl BitmapInferenceJob {
             .or_else(||self.restore.take().map(Restore))
     }
 
+    /// 🩺 Names the current stage and its progress so a stalled solve can report where it stayed.
+    pub fn stall_report(&self) -> String {
+        format!("{:?} at {:?}", self.stage, self.progress())
+    }
+
     pub(crate) fn progress(&self) -> (usize, usize) {
         match self.stage {
             BitmapInferenceStage::Sample => (0, 1),

@@ -1,0 +1,1 @@
+[{"name":"native-host-only","plugins":[],"cargo":["native/Cargo.toml"],"componentPlans":0,"hostPrepares":1},{"name":"guest-and-native","plugins":["bim"],"cargo":["native/Cargo.toml"],"componentPlans":1,"hostPrepares":1},{"name":"guest-only","plugins":["bim"],"cargo":[],"componentPlans":1,"hostPrepares":0}]

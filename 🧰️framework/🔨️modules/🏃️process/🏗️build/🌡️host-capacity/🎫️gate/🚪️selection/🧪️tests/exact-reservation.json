@@ -1,0 +1,93 @@
+[
+  {
+    "name": "light exact",
+    "reason": "light-lane",
+    "jobs": 1,
+    "memory": 768,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 768,
+    "retained": true,
+    "graph": false,
+    "accept": true
+  },
+  {
+    "name": "light underbooked",
+    "reason": "light-lane",
+    "jobs": 1,
+    "memory": 767,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 700,
+    "retained": true,
+    "graph": false,
+    "accept": false
+  },
+  {
+    "name": "light invalid jobs",
+    "reason": "light-lane",
+    "jobs": 0,
+    "memory": 768,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 768,
+    "retained": true,
+    "graph": false,
+    "accept": false
+  },
+  {
+    "name": "light below minimum",
+    "reason": "light-lane",
+    "jobs": 1,
+    "memory": 768,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 769,
+    "retained": true,
+    "graph": false,
+    "accept": false
+  },
+  {
+    "name": "unknown",
+    "reason": "unknown",
+    "jobs": 1,
+    "memory": 768,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 768,
+    "retained": false,
+    "graph": false,
+    "accept": false
+  },
+  {
+    "name": "retained shrunk",
+    "reason": "shrunk",
+    "jobs": 1,
+    "memory": 512,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 512,
+    "retained": true,
+    "graph": false,
+    "accept": false
+  },
+  {
+    "name": "elastic shrunk",
+    "reason": "shrunk",
+    "jobs": 1,
+    "memory": 512,
+    "wanted": 768,
+    "minJobs": 1,
+    "maxJobs": 4,
+    "minimum": 512,
+    "retained": false,
+    "graph": false,
+    "accept": true
+  }
+]

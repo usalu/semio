@@ -78,34 +78,16 @@ pub fn exec_usage(bytes: &[u8], language: &str) -> Option<String> {
     registry["messages"]["execUsage"].get(language)?.as_str().map(str::to_owned)
 }
 
-/// 🔐 Supplies the execution policy after checking every operational field: the compiled registry is the trust anchor for everything that decides what runs (locators, pins, executables, invocations, environment, callers, capacity mode) and the live checkout registry, once it passes the schema and ownership rules of [`read`], governs only the per-command capacity rules, which choose a metering class and never an executable. A live registry that changes only descriptions and capacity rules therefore needs no reinstall of the binary.
+/// 🔐 Supplies the compiled execution policy after checking every operational field.
 pub fn execution(bytes: &[u8]) -> Option<&'static Value> {
-    static MERGED: std::sync::Mutex<Vec<(String, &'static Value)>> = std::sync::Mutex::new(Vec::new());
     let compiled = authored();
     if bytes == SOURCE.as_bytes() { return Some(compiled); }
     let mut live = read(std::str::from_utf8(bytes).ok()?)?;
     live["messages"]["execUsage"] = compiled["messages"]["execUsage"].clone();
-    let rules = |registry: &Value| Value::Array(rows(&registry["tools"]).iter().map(|tool| tool["capacity"]["rules"].clone()).collect());
-    let live_rules = rules(&live);
     for (entry, original) in live["tools"].as_array_mut()?.iter_mut().zip(rows(&compiled["tools"])) {
         entry["summary"] = original["summary"].clone();
-        match original["capacity"].get("rules") {
-            Some(compiled_rules) => entry["capacity"]["rules"] = compiled_rules.clone(),
-            None => { entry["capacity"].as_object_mut()?.remove("rules"); }
-        }
     }
-    if live != *compiled { return None; }
-    if live_rules == rules(compiled) { return Some(compiled); }
-    let key = live_rules.to_string();
-    let mut cache = MERGED.lock().ok()?;
-    if let Some((_, merged)) = cache.iter().find(|(known, _)| *known == key) { return Some(merged); }
-    let mut merged = compiled.clone();
-    for (entry, rule) in merged["tools"].as_array_mut()?.iter_mut().zip(live_rules.as_array()?.iter().cloned()) {
-        if rule.is_null() { entry["capacity"].as_object_mut()?.remove("rules"); } else { entry["capacity"]["rules"] = rule; }
-    }
-    let merged: &'static Value = Box::leak(Box::new(merged));
-    cache.push((key, merged));
-    Some(merged)
+    (live == *compiled).then_some(compiled)
 }
 
 #[cfg(test)]
@@ -169,15 +151,6 @@ fn execution_registry_keeps_the_compiled_authority() {
             assert_eq!(exec_usage(source.as_bytes(), language).as_deref(), case["value"].as_str());
         }
         let actual = execution(source.as_bytes());
-        if case["rules"] == true {
-            let policy = actual.expect("live capacity rules are governed by the checkout");
-            let live: Value = serde_json::from_str(&source).unwrap();
-            let rules = |registry: &Value| registry["tools"].as_array().unwrap().iter().map(|tool| tool["capacity"]["rules"].clone()).collect::<Vec<_>>();
-            assert_eq!(rules(policy), rules(&live), "{}", case["id"]);
-            assert_ne!(rules(policy), rules(compiled), "{}", case["id"]);
-            assert!(std::ptr::eq(policy, execution(source.as_bytes()).unwrap()));
-            continue;
-        }
         assert_eq!(actual, (case["allow"] == true).then_some(compiled), "{}", case["id"]);
         if let Some(policy) = actual { assert!(std::ptr::eq(policy, compiled)); }
     }

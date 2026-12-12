@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "noteCount": 61,
+  "noteCount": 58,
   "dependenciesSynopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
   "scopedSubcommands": [
     {

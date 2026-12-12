@@ -1,0 +1,18 @@
+[
+  [
+    "rustc-LLVM ERROR: IO failure on output stream: No space left on device",
+    true
+  ],
+  [
+    "error: failed to build archive at `/x/libsemio_hub_stdio_bim-7d27824a828ce666.rlib`: No space left on device (os error 28)",
+    true
+  ],
+  [
+    "error: failed to build archive at `/x/libother.rlib`: No space left on device (os error 28)",
+    false
+  ],
+  [
+    "error: failed to build archive at `/x/libsemio_hub_stdio_bim-7d27824a828ce666.rlib`: Permission denied",
+    false
+  ]
+]

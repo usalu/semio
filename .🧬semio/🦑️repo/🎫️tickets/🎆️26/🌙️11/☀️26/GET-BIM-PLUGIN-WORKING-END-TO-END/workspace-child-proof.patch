@@ -1,0 +1,24 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🔬️projection/🟦️.ts
+@@ -0,0 +1,6 @@
++/** 🧭️ Reports workspace projection only for a valid challenge and the exact registered frontend. */
++export function workspaceProjectionRecordV1(environment:Readonly<Record<string,string|undefined>>,registered:string|undefined){
++ const nonce=environment.SEMIO_BROWSER_PROJECTION_CHALLENGE,toolRepo=environment.SEMIO_TOOL_REPO,sourceMaterializer=environment.SEMIO_NATIVE_SOURCE_MATERIALIZER;
++ if(!nonce||!/^[a-f0-9]{64}$/u.test(nonce)||!toolRepo||toolRepo!==sourceMaterializer||toolRepo!==registered)throw Error("Exact registered workspace projection required");
++ return Object.freeze({version:1,kind:"workspace-materializer-child",nonce,toolRepo,sourceMaterializer});
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -28,6 +28,12 @@
+   }
+ 
+   async run(segments: string[]): Promise<void> {
++    if(segments.length===1&&segments[0]==="projection"){
++      const [{readNativeCallerAuthorityV1},{nativeSourceMaterializerV1},{workspaceProjectionRecordV1}]=await Promise.all([import("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts"),import("../../🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts"),import("./🌱️birth/🔬️projection/🟦️.ts")]);
++      const workspace=readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot;
++      console.log(JSON.stringify(workspaceProjectionRecordV1(process.env,nativeSourceMaterializerV1(workspace,process.env))));
++      return;
++    }
+     if (segments[0] === "hub") {
+       const argv = ["dev", ...segments];
+       const {rootDevHubRequestV1} = await import("./🌱️birth/🟦️.ts");

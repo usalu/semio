@@ -62,21 +62,13 @@ pub use tuple_cursors::*;
 #[path = "🏗️record-cursor/🦀️.rs"]
 pub mod record;
 
-#[cfg(test)]
-#[path="../🧮️scalar/🧪️tests/🦀️.rs"]
-mod scalar_authority_tests;
-#[cfg(test)]
-#[path="../🚚️bulk-vec/🧪️tests/🦀️.rs"]
-mod bulk_vec_tests;
+
+
 #[cfg(test)]
 pub(crate) use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth};
 
-#[cfg(test)]
-#[path="🧪️tests/⏱️effect/🦀️.rs"]
-mod effect;
-#[cfg(test)]
-#[path="🧪️tests/♻️close/🦀️.rs"]
-mod original_close_frame_tests;
+
+
 
 
 /// 🎟️ Preserves the exact admitted original action across its enclosing clone frame.

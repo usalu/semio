@@ -47,7 +47,7 @@
         "wait": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["replicaMilliseconds", "pollMilliseconds", "passMilliseconds", "retryMilliseconds", "pauseMilliseconds", "placementMilliseconds", "reportMilliseconds", "maximumRequeues", "saturatedSeconds", "saturatedFile"],
+          "required": ["replicaMilliseconds", "pollMilliseconds", "passMilliseconds", "retryMilliseconds", "pauseMilliseconds", "maximumRequeues", "saturatedSeconds", "saturatedFile"],
           "properties": {
             "maximumRequeues": {"type": "integer", "minimum": 0, "description": "How often the scheduler may hand an unqueued test file from one machine back to the queue (the stage returns from EXECUTING to QUEUED: the machine declined or dropped it) before the file runs here: every bounce costs a full round trip and the unit deadline of a test file is its whole running budget, so a saturated fleet would otherwise keep a four second file waiting for minutes."},
             "saturatedSeconds": {"type": "integer", "minimum": 0, "description": "How long after a remote attempt ended for lack of headroom (no-idle-machine, too many requeues) the machine keeps every test file of every command here without asking the fleet again."},
@@ -56,9 +56,7 @@
             "pollMilliseconds": {"type": "integer", "minimum": 1},
             "passMilliseconds": {"type": "integer", "minimum": 1},
             "retryMilliseconds": {"type": "integer", "minimum": 0},
-            "pauseMilliseconds": {"type": "integer", "minimum": 1},
-            "placementMilliseconds": {"type": "integer", "minimum": 1, "description": "How long a test file may wait for a fleet machine to start it (until the stage EXECUTING) before it runs here instead: the local run never waits for remote placement longer than this."},
-            "reportMilliseconds": {"type": "integer", "minimum": 1, "description": "How often a waiting placement prints a progress line with its typed reason."}
+            "pauseMilliseconds": {"type": "integer", "minimum": 1}
           }
         },
         "timeouts": {
@@ -271,7 +269,7 @@
     "property": {"format": "semio-checkout-test", "formatValue": "1"},
     "environment": {"mode": "SEMIO_TEST_FILE_OFFLOAD", "modes": ["auto", "never", "always"], "default": "auto", "workerMode": "never", "forward": ["SEMIO_TEST_LEVEL", "SEMIO_TEST_SERVICE_ORIGIN"]},
     "request": {"path": "checkout-test/request.json"},
-    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "passMilliseconds": 5000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000, "placementMilliseconds": 10000, "reportMilliseconds": 5000, "maximumRequeues": 1, "saturatedSeconds": 120, "saturatedFile": "offload-test-saturated.json"},
+    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "passMilliseconds": 5000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000, "maximumRequeues": 1, "saturatedSeconds": 120, "saturatedFile": "offload-test-saturated.json"},
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
@@ -309,8 +307,6 @@
       "detail.claimed": "every Ready machine already runs another test file of this run",
       "detail.bounced": "the fleet handed the file back to the queue {count} times without running it: no machine has headroom",
       "stage.queued": "Test file {file} waits for a machine.",
-      "wait.placement": "Test file {file} still waits for a fleet machine to start it ({seconds} s of {limit} s; reason: fleet-placement). After that it runs here.",
-      "wait.local": "Test file {file} was not started by a fleet machine within {seconds} s (reason: queue-timeout); it runs here now.",
       "stage.executing": "Test file {file} is running on another machine."
     },
     "de": {
@@ -343,8 +339,6 @@
       "detail.claimed": "jeder Ready-Rechner führt schon eine andere Testdatei dieses Laufs aus",
       "detail.bounced": "die Flotte gab die Datei {count} Mal in die Warteschlange zurück, ohne sie auszuführen: kein Rechner hat Luft",
       "stage.queued": "Die Testdatei {file} wartet auf einen Rechner.",
-      "wait.placement": "Die Testdatei {file} wartet weiter darauf, dass ein Flottenrechner sie startet ({seconds} s von {limit} s; Grund: fleet-placement). Danach läuft sie hier.",
-      "wait.local": "Die Testdatei {file} wurde innerhalb von {seconds} s von keinem Flottenrechner gestartet (Grund: queue-timeout); sie läuft jetzt hier.",
       "stage.executing": "Die Testdatei {file} läuft auf einem anderen Rechner."
     }
   }

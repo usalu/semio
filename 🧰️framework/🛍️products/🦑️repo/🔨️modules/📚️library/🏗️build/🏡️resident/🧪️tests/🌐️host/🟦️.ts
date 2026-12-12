@@ -434,7 +434,7 @@ describe("bounded memory",()=>{
  test("a full disk reaches the client as the typed disk refusal that names the partition, the free bytes and the gc command, never as an internal failure",async()=>{
   const env=environment("disk"),implementation=digestOf("impl-disk"),runtime=hostEndpointsV1(implementation,env),root=workspace("disk-w"),logged:string[]=[];
   const planner=createGraphPlannerPortV1({identify:async()=>"id",loadGraph:async()=>{throw Object.assign(new Error("ENOSPC: no space left on device, write"),{code:"ENOSPC",path:join(root,"x")});}});
-  const service=createHostServiceV1({runtime,implementation,ports:{planner},access:{root},policy:{residentCheckMilliseconds:50},relieveGraphImage:async()=>({ran:true,beforeBytes:0,afterBytes:0,relieved:false}),log:(event:string,detail?:string)=>{logged.push(event+" "+detail);}});
+  const service=createHostServiceV1({runtime,implementation,ports:{planner},access:{root},policy:{residentCheckMilliseconds:50},log:(event:string,detail?:string)=>{logged.push(event+" "+detail);}});
   await service.start();
   try{
    const error=await requestPlanV1({root,implementation,targets:["core:build"],agent:"a",language:"de",environment:env}).then(()=>undefined,reason=>reason as any);
@@ -443,20 +443,6 @@ describe("bounded memory",()=>{
    expect(error.message_.en).toContain("The disk is full");expect(error.message_.de).toContain("Datenträger ist voll");expect(error.message_.en).toMatch(/free/u);
    expect(error.message_.en).not.toContain("unexpected failure");expect(logged.some(line=>line.startsWith("disk-full "))).toBe(true);
   }finally{await service.stop("test");}
- });
- test("a request that meets a full disk collects the graph image once and runs again when bytes came free, and refuses with the typed disk refusal when nothing did",async()=>{
-  for(const freed of[true,false]){
-   const env=environment("relief"+freed),implementation=digestOf("impl-relief"+freed),runtime=hostEndpointsV1(implementation,env),root=workspace("relief-w"+freed),logged:string[]=[];let loads=0,relief=0;
-   const planner=createGraphPlannerPortV1({identify:async()=>"id",loadGraph:async()=>{if(++loads===1||!freed)throw Object.assign(new Error("ENOSPC: no space left on device, write"),{code:"ENOSPC",path:join(root,"x")});throw new Error("second attempt reached the graph load");}});
-   const service=createHostServiceV1({runtime,implementation,ports:{planner},access:{root},policy:{residentCheckMilliseconds:50},relieveGraphImage:async()=>{relief++;return{ran:true,beforeBytes:0,afterBytes:freed?1:0,relieved:freed};},log:(event:string,detail?:string)=>{logged.push(event+" "+detail);}});
-   await service.start();
-   try{
-    const error=await requestPlanV1({root,implementation,targets:["core:build"],agent:"a",language:"en",environment:env}).then(()=>undefined,reason=>reason as any);
-    expect(relief).toBe(1);expect(logged.some(line=>line.startsWith("graph-image-relief "))).toBe(true);
-    if(freed){expect(loads).toBe(2);expect(error.code).not.toBe("disk");}
-    else{expect(loads).toBe(1);expect(error.code).toBe("disk");}
-   }finally{await service.stop("test");}
-  }
  });
  test("a full cache image is named with its size, fill, largest subtrees and the gc command that frees it, in English and German; the host partition is named only when no image is full",async()=>{
   const{failureRefusalV1}=await import("../../🏛️service/🧯️failure/🟨️.mjs"),GiB=2**30,error=Object.assign(new Error("ENOSPC: no space left on device, write"),{code:"ENOSPC"}),logged:string[]=[];
@@ -487,7 +473,7 @@ describe("bounded memory",()=>{
   const{runHostForegroundV1}=await import("../../🏗️composition/🌐️host/🟨️.mjs"),{readServiceExitRowsV1}=await import("../../🧾️exit-log/🟨️.mjs");
   const code=await runHostForegroundV1({implementation:h.implementation,loadGraph:async()=>({}),identify:async()=>"x",environment:h.env});
   expect(code).toBe(0);
-  const rows=readServiceExitRowsV1(h.runtime.exits);
+  const rows=readServiceExitRowsV1(h.runtime.directory);
   expect(rows.some((row:any)=>row.reason==="adopted")).toBe(true);expect(rows.some((row:any)=>row.reason==="crash")).toBe(false);
   const plan=await requestPlanV1({root,implementation:h.implementation,targets:["core:build"],agent:"a",language:"en",environment:h.env});
   expect(plan).toBeDefined();
@@ -500,7 +486,7 @@ describe("host service as a separate process",()=>{
   const{mkdtempSync,readFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),directory=mkdtempSync(join(tmpdir(),"host-env-")),out=join(directory,"env.json");
   try{
    const start=spawnHostServiceV1({command:[process.execPath,"-e","require('node:fs').writeFileSync(process.argv[1],JSON.stringify(process.env))",out],environment:{PATH:process.env.PATH??"",SEMIO_SERVICE_LAUNCHD:"off",SEMIO_HOST_CAPACITY_GRANT:"grant",SEMIO_HOST_CAPACITY_PLAN:"{}",SEMIO_BUILD_GRAPH_PLAN_OUT:"/x",SEMIO_LANGUAGE:"en"}});
-   start({runtime:{directory,exits:directory,log:join(directory,"log")}});
+   start({runtime:{directory,log:join(directory,"log")}});
    for(let at=0;at<400&&!require("node:fs").existsSync(out);at++)await sleep(50);
    const seen=JSON.parse(readFileSync(out,"utf8"));
    expect(seen.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();expect(seen.SEMIO_HOST_CAPACITY_PLAN).toBeUndefined();expect(seen.SEMIO_BUILD_GRAPH_PLAN_OUT).toBeUndefined();

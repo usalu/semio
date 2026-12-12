@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:bim:ifc-bcf-pair-dialect:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "artifactKind",
+    "standard",
+    "subset",
+    "carrier",
+    "members"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "artifactKind": {
+      "const": "s.stdio.ifc-bcf"
+    },
+    "standard": {
+      "const": "1"
+    },
+    "subset": {
+      "const": "*"
+    },
+    "carrier": {
+      "const": "application/zip"
+    },
+    "members": {
+      "const": [
+        "model.ifc",
+        "issues.bcfzip",
+        "receipt.json"
+      ]
+    }
+  }
+}

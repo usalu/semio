@@ -19,4 +19,3 @@ Ticket: `26/12/08/CLEAR-WORKFLEET-BLOCKERS` (open, owned by the coordinator). Re
 - Verify by running; say explicitly if something is written but not run.
 - Need an install (native repo binary / daemon code)? Append an `INSTALL REQUEST (<lane>)` line to `coordination.md`; the INSTALL lane flies it.
 - Finish with `result-<lane>.md` (Done / Verified-by / Not done) and append ONE short line to `coordination.md` under "## Wave 12/11 Midday".
-- RULE: run builds/tests in the FOREGROUND only (Bash timeout up to 600000 ms or repo MCP tools). Never run_in_background or Monitor: background children die when a lane turn ends. Never stop to wait.

@@ -4,6 +4,7 @@ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {applyReserveV1} from "../🛑️apply-guard/🟦️.ts";
 import {closeReplicaV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
 
 setDefaultTimeout(120_000);
@@ -45,5 +46,27 @@ test("a short volume holds back files from the store but not deletions, and the 
   free=400*GIB;
   await until(()=>existsSync(join(receiver.worktree,"later.txt")));
   expect(readFileSync(join(receiver.worktree,"later.txt"),"utf8")).toBe("later\n");
+ }finally{controller.abort();await done;await closeReplicaV1(peer);}
+});
+
+test("a short volume holds back only the files that do not fit: the small file is written, the big one waits and arrives when there is room",async()=>{
+ const store=temp("store-fit"),source=options("src-fit",store);
+ put(source.worktree,"seed.txt","seed\n");
+ await seedV1(source);
+ const total=475*GIB,reserve=applyReserveV1(total);
+ let free=reserve+1000;
+ const receiver=options("dst-fit",store,{space:async()=>({free,total})}),controller=new AbortController(),events:ReplicaEventV1[]=[];
+ await joinV1(receiver);
+ const peer=await openReplicaV1(source);
+ const done=runV1(receiver,controller.signal,event=>events.push(event));
+ try{
+  await until(()=>events.some(event=>event.event==="started"));
+  put(source.worktree,"small.txt","small\n");put(source.worktree,"big.txt","b".repeat(5000));
+  expect((await publishOnceV1(peer,undefined,["small.txt","big.txt"])).published).toBe(2);
+  await until(()=>existsSync(join(receiver.worktree,"small.txt")));
+  await new Promise(resume=>setTimeout(resume,300));
+  expect(existsSync(join(receiver.worktree,"big.txt"))).toBe(false);
+  free=reserve+1_000_000;
+  await until(()=>existsSync(join(receiver.worktree,"big.txt")));
  }finally{controller.abort();await done;await closeReplicaV1(peer);}
 });

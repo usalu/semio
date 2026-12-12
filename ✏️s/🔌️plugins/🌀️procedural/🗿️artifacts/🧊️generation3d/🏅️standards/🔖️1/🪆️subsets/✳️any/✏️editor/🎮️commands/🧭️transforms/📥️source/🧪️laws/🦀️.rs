@@ -1,7 +1,7 @@
 //! 🧪️ Canonical gesture roots retain original values across writes with original one-fuel receipts.
 use super::*;
 use super::scratch_testing::ScratchCaller;
-use semio_framework_job::close_original_retained_step;
+use semio_framework_job::close_original_effect_step;
 use semio_framework_value::RetainedWorkOutcome;
 fn gesture(ids:Vec<String>)->GumballGesture{
  let leaf=GumballMotion::Translate([1.0,0.0,0.0]).leaf(ids.clone());
@@ -15,7 +15,7 @@ fn close_read(work:&mut OriginalGumballRead,caller:&mut ScratchCaller){
  work.begin_close();for _ in 0..32768{if work.terminal_is_empty(){return}caller.turn(|cx|cx.with_original_retirement(|cx|{work.close_step(cx)?;Ok(())}));}panic!("actual gesture read did not retire")
 }
 fn close_state(state:&mut GumballGestures,caller:&mut ScratchCaller){
- for _ in 0..32768{if state.terminal_is_empty(){return}caller.turn(|cx|cx.with_original_retirement(|cx|{let d=state.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;close_original_retained_step(cx,d,|g|state.close_original(g))?;Ok(())}));}panic!("actual gesture map did not retire")
+ for _ in 0..32768{if state.terminal_is_empty(){return}caller.turn(|cx|cx.with_original_retirement(|cx|{let body=cx.retained_grant().maximum_copy_bytes;let d=state.retirement_demands(body)?;close_original_effect_step(cx,d,|effect|state.close_original(body,effect))?;Ok(())}));}panic!("actual gesture map did not retire")
 }
 #[test]
 fn original_live_gesture_source_matches_neutral_and_sql_snapshots_with_exact_original_cleanup(){

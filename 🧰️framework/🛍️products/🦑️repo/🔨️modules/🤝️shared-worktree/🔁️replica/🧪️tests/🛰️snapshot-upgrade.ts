@@ -6,16 +6,15 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {blamesCheckV1,incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 import {retryableCheckV1} from "../../🩺️attest/🟦️.ts";
-import {CODE_RESTART_POLICY_V1,CODE_SNAPSHOT_STALE_MILLISECONDS_V1,codeDirectoryV1,codeSnapshotStaleV1,pinEventVersionV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../🛡️resilience/🟦️.ts";
-import {stagedUpgradeStepsV1,upgradeCandidateV1} from "../🆕️newer-code/🟦️.ts";
+import {pinEventVersionV1,storeCodeDirectoryV1} from "../../🛡️resilience/🟦️.ts";
+import {upgradeCandidateV1,upgradeStepsV1} from "../🆕️newer-code/🟦️.ts";
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const temp=(label:string):string=>{const root=mkdtempSync(join(tmpdir(),`upgrade-${label}-`));roots.push(root);return root;};
 const digest=(index:number):string=>index.toString(16).padStart(64,"0");
 const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
-const snapshot=(store:string,index:number,createdMs:number,delivered:Record<string,string>,bridge:boolean=false):void=>{
- const files=bridge?delivered:{"m/🔁️replica/📜️script.ts":"entry",...delivered};
+const snapshot=(store:string,index:number,createdMs:number,files:Record<string,string>):void=>{
  const directory=join(storeCodeDirectoryV1(store),digest(index));
  for(const [path,text] of Object.entries(files)){mkdirSync(join(directory,"files",...path.split("/").slice(0,-1)),{recursive:true});writeFileSync(join(directory,"files",...path.split("/")),text);}
  writeFileSync(join(directory,"sealed.json"),JSON.stringify({version:1,digest:digest(index),createdMs,moduleRoot:"m",files:Object.entries(files).map(([path,text])=>({path,bytes:Buffer.byteLength(text),sha256:sha(text),executable:false}))}));
@@ -42,40 +41,16 @@ test("the upgrade candidate is the best intact snapshot sealed after the daemon 
  expect((await upgradeCandidateV1(store,digest(9),2000))?.digest).toBe(digest(3));
 });
 
-test("the upgrade installs the whole snapshot beside the worktree, never writes the worktree and refuses code that fails its self-check",async()=>{
+test("the upgrade writes only the files the journal agrees with and never reverts a newer file; the recovery steps do nothing",async()=>{
  const store=temp("store"),worktree=temp("tree");
  snapshot(store,7,9000,{"agreed.ts":"snapshot","newer.ts":"old content","fresh/new.ts":"added"});
  writeFileSync(join(worktree,"agreed.ts"),"stale");writeFileSync(join(worktree,"newer.ts"),"newer content from the journal");
  const adopted:string[]=[];let restarted=false;
- const steps=stagedUpgradeStepsV1({worktree,storeRoot:store,originId:"w",groupId:"g1"} as never,async()=>{restarted=true;},value=>adopted.push(value),5000);
- await steps.fetch();await steps.validate();await steps.apply();await steps.settle();
- expect(adopted).toEqual([digest(7)]);
- const local=join(codeDirectoryV1(worktree),digest(7));
- expect(await verifyCodeSnapshotV1(local)).toBeNull();
- expect(readFileSync(join(local,"files","fresh","new.ts"),"utf8")).toBe("added");
- expect(readFileSync(join(worktree,"agreed.ts"),"utf8")).toBe("stale");
+ const steps=upgradeStepsV1({worktree,storeRoot:store,originId:"w",groupId:"g1"} as never,async()=>{restarted=true;},(path,sha256)=>path!=="newer.ts"||sha256===sha("newer content from the journal"),value=>adopted.push(value));
+ await steps.fetch();await steps.validate();await steps.apply();await steps.settle();await steps.dryRun();await steps.adopt();await steps.restart();
+ expect(adopted).toEqual([digest(7)]);expect(restarted).toBe(true);
+ expect(readFileSync(join(worktree,"agreed.ts"),"utf8")).toBe("snapshot");
  expect(readFileSync(join(worktree,"newer.ts"),"utf8")).toBe("newer content from the journal");
- expect(existsSync(join(worktree,"fresh","new.ts"))).toBe(false);
- await expect(steps.dryRun()).rejects.toThrow(/self-check of the sealed code failed/u);
- expect(existsSync(join(worktree,".cache","f","boot","sealed-run.json"))).toBe(false);
- await steps.adopt();await steps.restart();
- expect(JSON.parse(readFileSync(join(worktree,".cache","f","boot","sealed-run.json"),"utf8"))).toMatchObject({version:1,digest:digest(7)});
- expect(restarted).toBe(true);
-});
-
-test("a daemon publishes its code when the newest snapshot of the store is stale, however its own code churns",async()=>{
- const store=temp("store");
- expect(await codeSnapshotStaleV1(store,10_000_000,1_800_000)).toBe(true);
- snapshot(store,1,9_000_000,{"a.ts":"one"});
- expect(await codeSnapshotStaleV1(store,10_000_000,1_800_000)).toBe(false);
- expect(await codeSnapshotStaleV1(store,9_000_000+1_800_000,1_800_000)).toBe(true);
- expect(CODE_SNAPSHOT_STALE_MILLISECONDS_V1).toBe(1_800_000);
- expect(CODE_RESTART_POLICY_V1.stableMilliseconds).toBeGreaterThanOrEqual(600_000);
-});
-
-test("a bridge snapshot that only delivers files is never the upgrade candidate of a daemon that can take whole snapshots",async()=>{
- const store=temp("store");
- snapshot(store,1,1000,{});
- snapshot(store,2,9000,{".cache/f/code/x/sealed.json":"{}"},true);
- expect((await upgradeCandidateV1(store,digest(9),0))?.digest).toBe(digest(1));
+ expect(readFileSync(join(worktree,"fresh","new.ts"),"utf8")).toBe("added");
+ expect(existsSync(join(worktree,".cache","f","lost"))).toBe(true);
 });

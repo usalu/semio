@@ -1,0 +1,26 @@
+[
+  {
+    "canonical": true,
+    "holders": 0,
+    "sameImage": true,
+    "retry": true
+  },
+  {
+    "canonical": true,
+    "holders": 1,
+    "sameImage": true,
+    "retry": false
+  },
+  {
+    "canonical": false,
+    "holders": 0,
+    "sameImage": true,
+    "retry": false
+  },
+  {
+    "canonical": true,
+    "holders": 0,
+    "sameImage": false,
+    "retry": false
+  }
+]

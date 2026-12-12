@@ -95,11 +95,11 @@ static DATABASE_SYNC_HELLO_ADMISSION: std::sync::Mutex<DatabaseSyncHelloAdmissio
     waiters: AdmissionWaiters::new(),
 });
 
-pub(super) struct DatabaseSyncHelloAdmission {
-    pub(super) slot: usize,
-    pub(super) generation: u64,
-    pub(super) items: usize,
-    pub(super) bytes: usize,
+pub struct DatabaseSyncHelloAdmission {
+    pub slot: usize,
+    pub generation: u64,
+    pub items: usize,
+    pub bytes: usize,
 }
 
 impl DatabaseSyncHelloAdmission {
@@ -284,7 +284,7 @@ pub fn database_sync_hello_allocate_vec<T>(ledger: &mut DatabaseSyncHelloBacking
     Ok(owner)
 }
 
-pub(super) struct DatabaseSyncHelloSnapshotBackingReservation {
+pub struct DatabaseSyncHelloSnapshotBackingReservation {
     pub bytes: usize,
 }
 
@@ -310,9 +310,9 @@ impl DatabaseSyncHelloSnapshotBackingReservation {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct DatabaseSyncHelloSnapshotPageReservation {
-    pub(super) items: usize,
-    pub(super) bytes: usize,
+pub struct DatabaseSyncHelloSnapshotPageReservation {
+    pub items: usize,
+    pub bytes: usize,
 }
 
 pub fn database_sync_hello_reserve_snapshot_pages(ledger: &mut DatabaseSyncHelloBackingLedger) -> Result<DatabaseSyncHelloSnapshotPageReservation, DbError> {
@@ -354,10 +354,10 @@ pub fn database_sync_hello_clone_string(source: &str, ledger: &mut DatabaseSyncH
 pub struct DatabaseSyncHelloOwners {
     pub storage: Option<std::sync::Arc<db_storage::DbBackend>>,
     pub document: ArtifactId,
-    pub(super) hello_frontier: Option<protocol::RuntimeFrontierSummary>,
+    pub hello_frontier: Option<protocol::RuntimeFrontierSummary>,
     pub session_id: String,
     pub origin: protocol::ActorId,
-    pub(super) snapshot_chunk_bytes: usize,
+    pub snapshot_chunk_bytes: usize,
 }
 
 pub(super) fn database_sync_hello_retire_string(owner: &mut String) -> bool {
@@ -370,7 +370,7 @@ pub(super) fn database_sync_hello_retire_string(owner: &mut String) -> bool {
 
 const DATABASE_SYNC_HELLO_SHARED_TEXT_CLOSE_GRANT: semio_framework_value::retained_clone::RetainedCloneGrant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: DATABASE_SYNC_HELLO_MAX_BYTES, maximum_depth: 1 };
 
-pub(super) fn database_sync_hello_retire_shared_text(owner: &mut semio_framework_value::SharedUtf8) -> bool {
+pub fn database_sync_hello_retire_shared_text(owner: &mut semio_framework_value::SharedUtf8) -> bool {
     if !owner.has_owner() { return false; }
     let grant = DATABASE_SYNC_HELLO_SHARED_TEXT_CLOSE_GRANT;
     if owner.original_allocation_bytes() > grant.maximum_release_bytes { return true; }
@@ -401,8 +401,8 @@ fn database_sync_hello_retire_payload(owner: &mut protocol::CausalPayload) -> bo
     true
 }
 
-pub(super) struct DatabaseSyncHelloEnvelopeClose {
-    pub(super) owner: Option<protocol::MutationEnvelope>,
+pub struct DatabaseSyncHelloEnvelopeClose {
+    pub owner: Option<protocol::MutationEnvelope>,
 }
 
 impl DatabaseSyncHelloEnvelopeClose {
@@ -436,8 +436,8 @@ impl DatabaseSyncHelloEnvelopeClose {
 }
 
 pub struct DatabaseSyncHelloFrameClose {
-    pub(super) owner: Option<protocol::ServerFrame>,
-    pub(super) envelope: Option<DatabaseSyncHelloEnvelopeClose>,
+    pub owner: Option<protocol::ServerFrame>,
+    pub envelope: Option<DatabaseSyncHelloEnvelopeClose>,
 }
 
 impl DatabaseSyncHelloFrameClose {

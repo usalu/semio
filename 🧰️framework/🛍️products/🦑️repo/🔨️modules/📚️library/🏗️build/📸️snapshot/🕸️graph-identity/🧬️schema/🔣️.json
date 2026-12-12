@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Graph identity of a source snapshot",
+  "description": "The graph identity of a snapshot is the digest of only the files whose content decides the project graph: the project manifests and the task configurations. A run that reads the graph from a snapshot is keyed by this identity, so an edit of any other source file (a peer's churn on the shared tree) neither re-plans the graph nor starts a graph read of its own for a nested run; the full digest keeps naming the whole cut. A cut is graph-consistent when its last capture round moved no graph file, even if it moved other files. The digest is the framing of the snapshot digest (UTF-8 ordered path, NUL, content hash, LF) over the graph files alone.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "basenames": [
+          "📋️project.json",
+          "project.json",
+          "package.json",
+          "Cargo.toml",
+          "bun.lock",
+          "nx.json",
+          ".nxignore",
+          "go.mod",
+          "go.work",
+          "pyproject.toml",
+          "BUILD.bazel",
+          "MODULE.bazel",
+          "WORKSPACE"
+        ],
+        "suffixes": [".patch"]
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+ "manifest": "✏️s/app/Cargo.toml",
+ "before": {
+  "✏️s/Cargo.toml": "[workspace]\nmembers = [\"app\", \"lib\", \"deep\"]\n\n[workspace.dependencies]\nshared = { path = \"shared\" }\n",
+  "✏️s/app/Cargo.toml": "[package]\nname = \"app\"\nworkspace = \"..\"\n\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n",
+  "✏️s/lib/Cargo.toml": "[package]\nname = \"lib\"\n\n[dependencies]\n\n[dev-dependencies]\ndeep = { path = \"../deep\" }\n",
+  "✏️s/deep/Cargo.toml": "[package]\nname = \"deep\"\n\n[dependencies]\n\n[target.'cfg(unix)'.dependencies]\nfar = { path = \"../far\" }\n",
+  "✏️s/far/Cargo.toml": "[package]\nname = \"far\"\n\n[dependencies]\n",
+  "✏️s/shared/Cargo.toml": "[package]\nname = \"shared\"\n\n[dependencies]\n"
+ },
+ "changed": {
+  "✏️s/lib/Cargo.toml": "[package]\nname = \"lib\"\n\n[dev-dependencies]\n\n[dependencies]\ndeep = { path = \"../deep\" }\n"
+ },
+ "expectedPaths": [
+  "✏️s/Cargo.toml",
+  "✏️s/app/Cargo.toml",
+  "✏️s/deep/Cargo.toml",
+  "✏️s/far/Cargo.toml",
+  "✏️s/lib/Cargo.toml",
+  "✏️s/shared/Cargo.toml"
+ ],
+ "unreachable": "✏️s/unrelated/Cargo.toml",
+ "unreachableBefore": "[package]\nname = \"unrelated\"\n"
+}

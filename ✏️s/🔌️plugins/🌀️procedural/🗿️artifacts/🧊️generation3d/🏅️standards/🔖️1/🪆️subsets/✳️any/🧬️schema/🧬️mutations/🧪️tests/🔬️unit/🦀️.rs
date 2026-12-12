@@ -362,3 +362,11 @@ fn kinds_match_the_enum_and_the_catalog() {
 }
 //#endregion 🧪️KindsCatalog
 
+#[semio_framework_async_macros::async_test]
+async fn binary_document_text_round_trip_with_operation_applied() {
+    let mut store = semio_s_artifact_procedural_3d_testkit::store_fixture::document_store(semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot::default()).await;
+    store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![Generation3dMutation::CreateWidget(CreateWidget { index: 3, widget: Widget::InputNote { id: "note-9".into(), text: String::new() } })], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("apply");
+    semio_os_store_test_support::assert_document_text_round_trip(&store).await;
+    semio_os_store_test_support::assert_document_pack_round_trip(&store).await;
+    semio_s_artifact_procedural_3d_testkit::store_fixture::close(store);
+}

@@ -61,10 +61,6 @@
    "en": "Published {published} change(s), {deleted} delete(s) after {waited} ms.",
    "de": "{published} Änderung(en) und {deleted} Löschung(en) nach {waited} ms veröffentlicht."
   },
-  "daemon.follow.progress": {
-   "en": "Applying the incoming queue: {queued} path(s) still waiting.",
-   "de": "Eingehende Warteschlange wird angewendet: {queued} Pfad(e) warten noch."
-  },
   "daemon.applied": {
    "en": "Applied {applied} change(s), dropped {dropped}.",
    "de": "{applied} Änderung(en) angewendet, {dropped} verworfen."

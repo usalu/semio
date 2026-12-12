@@ -7,7 +7,7 @@ import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCom
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {captureCheckoutSnapshotV1,checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🟦️.ts";
-import {rootDevPlaygroundRequestV1,rootDevPlaygroundPreparedChildV1} from "../🌱️birth/📨️playground-request/🟦️.ts";
+import {rootDevPlaygroundRequestV1} from "../🌱️birth/📨️playground-request/🟦️.ts";
 import {sourceCutResumeArgumentsV1} from "../🌱️birth/📸️cut-flag/🟦️.ts";
 import {registerRestartResumptionV1} from "../../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -200,9 +200,6 @@ async function withRetainedPreparationOverlayV1<T>(workspace:string,invocation:S
  });
 }
 
-/** 📬️ Removes the parent-verified CAD emitter option from the held child request. */
-export function preparedPlaygroundChildArgumentsV1(argv:readonly string[],hasDemand:boolean):readonly string[]{const child=rootDevPlaygroundPreparedChildV1(argv);if(child===undefined)return [...argv];if(!hasDemand)throw Error("Issued prepared CAD demand required");return child;}
-
 /** 🚸️ Runs the original request in the exact held copied overlay. */
 type DemandCheckV1=typeof import("../🎮️playground/🧩️demand/🏭️producer/🟦️.ts").requirePreparedComponentDemandChannelV1;
 export type PlaygroundDemandGrantV1=Readonly<{proof:Parameters<DemandCheckV1>[2];channel:Parameters<DemandCheckV1>[3]}>;
@@ -218,7 +215,7 @@ export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvo
  if(demand)demandCheck!(invocation,cut,demand.proof,demand.channel);
  const recheck=async()=>{requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);const row=await lstat(overlay.root,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==overlayOwner.dev||row.ino!==overlayOwner.ino)throw refuseDevV1("failed","cut.held-playground-overlay-inode-changed");};
  await recheck();const original=readOwnedBuildInvocationV1(cutOwner.workspace,invocation,cutOwner.argv),proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,cutOwner.workspace);if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
- const args=[join(overlay.root,"📜️script.ts"),...preparedPlaygroundChildArgumentsV1(cutOwner.argv,demand!==undefined)];
+ const args=[join(overlay.root,"📜️script.ts"),...cutOwner.argv];
  const options={control,env:scriptInvocationEnvironment(invocation,process.env),output:{maximumBytes:Math.min(65536,original.native.transport.maximumBytes),maximumLines:Math.min(512,original.native.transport.maximumLines)}};
  const handshake=async(channel:OwnedCommandChannelV1)=>{
   const line=await readOwnedCommandChannelLineV1(channel);if(line===null||line.length>1024)throw refuseDevV1("invalid","cut.bounded-playground-child-hello-required");

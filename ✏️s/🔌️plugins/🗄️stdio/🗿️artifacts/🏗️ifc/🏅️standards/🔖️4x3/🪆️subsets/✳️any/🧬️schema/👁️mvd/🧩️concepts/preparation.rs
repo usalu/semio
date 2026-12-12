@@ -8,16 +8,16 @@ use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind, reti
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcSnapshot;
 use std::{mem::size_of, sync::Arc};
 /// 🔐️ Metadata access stays immutable, bounded and allocation-free under the original row grant.
-pub(super) trait IfcMvdRequest: IfcSourceIds + RetireOwned + Sync { fn valid_row(&self, ordinal: usize) -> bool; }
+pub trait IfcMvdRequest: IfcSourceIds + RetireOwned + Sync { fn valid_row(&self, ordinal: usize) -> bool; }
 type RequestSource<R> = RetainedCloneSource<R, Lease<R>>;
 type RequestAdmission<R> = SourceStaging<R, Lease<R>>;
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct IfcMvdRequestIndexPin { request: IfcMvdPopulationRequestPin, rows: (usize, usize), population: Option<IfcMvdPopulationPin> }
+pub struct IfcMvdRequestIndexPin { request: IfcMvdPopulationRequestPin, rows: (usize, usize), population: Option<IfcMvdPopulationPin> }
 semio_framework_value::artifact_retire_leaf!(IfcMvdRequestIndexPin);
-pub(super) struct IfcMvdRequestIndexView<'a, R: IfcMvdRequest> { index: &'a IfcSourceIndex, request: &'a R, pin: IfcMvdRequestIndexPin, original: OriginalSourceBinding }
+pub struct IfcMvdRequestIndexView<'a, R: IfcMvdRequest> { index: &'a IfcSourceIndex, request: &'a R, pin: IfcMvdRequestIndexPin, original: OriginalSourceBinding }
 impl IfcMvdRequestIndexPin {
-    pub(super) fn matches<R: IfcMvdRequest>(self, view: &IfcMvdRequestIndexView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && view.check(cx).is_ok() }
+    pub fn matches<R: IfcMvdRequest>(self, view: &IfcMvdRequestIndexView<'_, R>, cx: &StepContext<'_>) -> bool { self == view.pin && view.check(cx).is_ok() }
 }
 impl<R: IfcMvdRequest> IfcMvdRequestIndexView<'_, R> {
     fn check(&self, cx: &StepContext<'_>) -> Result<(), ValueError> {
@@ -25,16 +25,16 @@ impl<R: IfcMvdRequest> IfcMvdRequestIndexView<'_, R> {
         if !self.original.matches(cx) || self.index.identity(self.request, self.pin.request.epoch())? != self.pin.rows { return Err(invalid("mvd.preparation.request-index")); }
         Ok(())
     }
-    pub(super) fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdRequestIndexPin, ValueError> { self.check(cx)?; Ok(self.pin) }
-    pub(super) fn matches_prepared(&self, view: &IfcMvdPopulationView<'_, R>, cx: &StepContext<'_>) -> bool { self.check(cx).is_ok() && self.pin.population.is_some_and(|pin| pin.matches(view, cx)) && view.request_pin(cx).is_ok_and(|pin| pin == self.pin.request) }
-    pub(super) fn matches_unavailable(&self, view: &IfcMvdPopulationRequestView<'_, R>, cx: &StepContext<'_>) -> bool { self.check(cx).is_ok() && self.pin.population.is_none() && self.pin.request.matches(view, cx) }
-    pub(super) fn lookup(&self, id: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationLookup, ValueError> {
+    pub fn pin(&self, cx: &StepContext<'_>) -> Result<IfcMvdRequestIndexPin, ValueError> { self.check(cx)?; Ok(self.pin) }
+    pub fn matches_prepared(&self, view: &IfcMvdPopulationView<'_, R>, cx: &StepContext<'_>) -> bool { self.check(cx).is_ok() && self.pin.population.is_some_and(|pin| pin.matches(view, cx)) && view.request_pin(cx).is_ok_and(|pin| pin == self.pin.request) }
+    pub fn matches_unavailable(&self, view: &IfcMvdPopulationRequestView<'_, R>, cx: &StepContext<'_>) -> bool { self.check(cx).is_ok() && self.pin.population.is_none() && self.pin.request.matches(view, cx) }
+    pub fn lookup(&self, id: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationLookup, ValueError> {
         self.check(cx)?;
         Ok(match self.index.find(id) { IdMatch::Missing => IfcMvdPopulationLookup::Missing, IdMatch::Unique(row) => IfcMvdPopulationLookup::Unique(row), IdMatch::Ambiguous => IfcMvdPopulationLookup::Ambiguous })
     }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct State {
+pub struct State {
     binding: Option<(usize, usize, u64)>,
     original: Option<semio_framework_job::OriginalSourceBinding>,
     phase: u8,
@@ -43,7 +43,7 @@ pub(super) struct State {
 }
 semio_framework_value::artifact_retire_leaf!(State);
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) struct IfcMvdPreparation<R: IfcMvdRequest> {
+pub struct IfcMvdPreparation<R: IfcMvdRequest> {
     request_index: IfcSourceIndex,
     state: State,
     population: IfcMvdPopulationWork<R>,
@@ -54,7 +54,7 @@ pub(super) struct IfcMvdPreparation<R: IfcMvdRequest> {
 impl<R: IfcMvdRequest> Default for IfcMvdPreparation<R> { fn default() -> Self { Self { request_index: Default::default(), state: Default::default(), population: Default::default(), unborn_snapshot: None, request_admission: None, request: None } } }
 impl<R: IfcMvdRequest> IfcMvdPreparation<R> {
     fn base() -> RetirementDemand { RetirementDemand { copy_bytes: 4 * size_of::<State>() + 2 * size_of::<Option<RequestSource<R>>>(), depth: 1, ..Default::default() } }
-    pub(super) fn demands(&self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>) -> Result<RetirementDemand, ValueError> {
+    pub fn demands(&self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>) -> Result<RetirementDemand, ValueError> {
         if self.state.binding.is_some_and(|(source, input, _)| source != Arc::as_ptr(snapshot) as usize || input != Arc::as_ptr(request) as usize) { return Err(invalid("mvd.original-source")); }
         let child = match self.state.phase {
             0 => match self.request_admission.as_ref() { Some(admission) => admission.next_demand()?, None => RetirementDemand { copy_bytes: size_of::<Lease<R>>() + 2 * size_of::<Lease<IfcSnapshot>>(), depth: 1, ..Default::default() } },
@@ -70,14 +70,14 @@ impl<R: IfcMvdRequest> IfcMvdPreparation<R> {
         demand.depth = demand.depth.max(child.depth);
         Ok(demand)
     }
-    pub(super) fn check_resume(&self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>, epoch: u64, cx: &StepContext<'_>) -> Result<(), ValueError> {
+    pub fn check_resume(&self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>, epoch: u64, cx: &StepContext<'_>) -> Result<(), ValueError> {
         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "io.cancelled")); }
         let binding = (Arc::as_ptr(snapshot) as usize, Arc::as_ptr(request) as usize, epoch);
         if self.state.binding.is_some_and(|old| old != binding) || self.state.original.is_some_and(|old| !old.matches(cx)) || self.state.failed { return Err(invalid("mvd.original-source")); }
         if (1..=3).contains(&self.state.phase) && self.unborn_snapshot.as_ref().is_none_or(|source| source.addr() != binding.0) { return Err(invalid("mvd.original-source")); }
         Ok(())
     }
-    pub(super) fn advance(&mut self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>, epoch: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn advance(&mut self, snapshot: &Arc<IfcSnapshot>, request: &Arc<R>, epoch: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         self.check_resume(snapshot, request, epoch, cx)?;
         let binding = (Arc::as_ptr(snapshot) as usize, Arc::as_ptr(request) as usize, epoch);
         let demand = self.demands(snapshot, request)?;
@@ -165,18 +165,18 @@ impl<R: IfcMvdRequest> IfcMvdPreparation<R> {
         cx.consume_fuel(1);
         Ok(false)
     }
-    pub(super) fn ready(&self) -> bool { self.state.phase == 5 && !self.state.failed }
-    pub(super) fn epoch(&self, cx: &StepContext<'_>) -> Result<u64, ValueError> {
+    pub fn ready(&self) -> bool { self.state.phase == 5 && !self.state.failed }
+    pub fn epoch(&self, cx: &StepContext<'_>) -> Result<u64, ValueError> {
         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "io.cancelled")); }
         if self.state.original.is_none_or(|original| !original.matches(cx)) || self.state.failed { return Err(invalid("mvd.original-source")); }
         Ok(self.state.binding.ok_or_else(|| invalid("mvd.original-source"))?.2)
     }
-    pub(super) fn status(&self, epoch: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> {
+    pub fn status(&self, epoch: u64, cx: &StepContext<'_>) -> Result<IfcMvdPopulationStatus, ValueError> {
         if self.epoch(cx)? != epoch { return Err(invalid("mvd.original-source")); }
         if !self.ready() { return Ok(IfcMvdPopulationStatus::Pending); }
         self.population.status(epoch, cx)
     }
-    pub(super) fn with_prepared<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationView<'view, R>, IfcMvdRequestIndexView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
+    pub fn with_prepared<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationView<'view, R>, IfcMvdRequestIndexView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
         if self.status(epoch, cx)? != IfcMvdPopulationStatus::Prepared { return Ok(None); }
         self.population.with_view(epoch, cx, |view, cx| {
             let request = view.request(cx)?;
@@ -186,7 +186,7 @@ impl<R: IfcMvdRequest> IfcMvdPreparation<R> {
             run(view, requests, cx)
         })
     }
-    pub(super) fn with_unavailable<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationRequestView<'view, R>, IfcMvdRequestIndexView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
+    pub fn with_unavailable<'cx, T: Copy>(&self, epoch: u64, cx: &mut StepContext<'cx>, run: impl for<'view> FnOnce(IfcMvdPopulationRequestView<'view, R>, IfcMvdRequestIndexView<'view, R>, &mut StepContext<'cx>) -> Result<T, OriginalTurnFailure>) -> Result<Option<T>, OriginalTurnFailure> {
         if self.status(epoch, cx)? != IfcMvdPopulationStatus::Unavailable { return Ok(None); }
         self.population.with_request(epoch, cx, |view, cx| {
             let request = view.request(cx)?;
@@ -196,12 +196,9 @@ impl<R: IfcMvdRequest> IfcMvdPreparation<R> {
             run(view, requests, cx)
         })
     }
-    #[cfg(test)]
-    pub(super) fn metadata(&self) -> State { self.state }
-    #[cfg(test)]
-    pub(super) fn born_snapshot(&self) -> bool { self.unborn_snapshot.is_some() }
-    #[cfg(test)]
-    pub(super) fn stage(&self) -> u8 { self.state.phase }
+    pub fn metadata(&self) -> State { self.state }
+    pub fn born_snapshot(&self) -> bool { self.unborn_snapshot.is_some() }
+    pub fn stage(&self) -> u8 { self.state.phase }
 }
 #[cfg(test)]
 #[path = "preparation-tests.rs"]

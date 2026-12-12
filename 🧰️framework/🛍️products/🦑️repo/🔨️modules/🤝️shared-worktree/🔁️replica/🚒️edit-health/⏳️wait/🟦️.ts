@@ -5,7 +5,7 @@ import type{EditHealthPolicyV1,EditHealthReachV1,EditHealthRecordV1,EditHealthSc
 
 const policy=schema.definitions.Policy.const;
 
-export type EditHealthWaitV1=Readonly<{root:string;environment:Record<string,string|undefined>;operation:string;paths:readonly string[];scope?:EditHealthScopeV1|(()=>EditHealthScopeV1|undefined|Promise<EditHealthScopeV1|undefined>);languages:readonly string[];say:(line:string)=>void;signal?:AbortSignal;read?:()=>Promise<readonly EditHealthRecordV1[]>;written?:(file:string)=>number|undefined;digest?:(root:string,files:readonly string[])=>Promise<Readonly<Record<string,string>>>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;limits?:EditHealthPolicyV1;note?:(line:string)=>void}>;
+export type EditHealthWaitV1=Readonly<{root:string;environment:Record<string,string|undefined>;operation:string;paths:readonly string[];scope?:EditHealthScopeV1|(()=>EditHealthScopeV1|undefined|Promise<EditHealthScopeV1|undefined>);languages:readonly string[];say:(line:string)=>void;signal?:AbortSignal;read?:()=>Promise<readonly EditHealthRecordV1[]>;written?:(file:string)=>number|undefined;digest?:(root:string,files:readonly string[])=>Promise<Readonly<Record<string,string>>>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;limits?:EditHealthPolicyV1}>;
 
 /** ⏳️ The fleet store of this machine: the variable of the environment, else the one `machine.json` of the replica names; `undefined` when this machine has none (then nothing is waited for: local-first). */
 export function editHealthStoreRootV1(root:string,environment:Readonly<Record<string,string|undefined>>):string|undefined{
@@ -65,7 +65,7 @@ export function editHealthWithinScopeV1(records:readonly EditHealthRecordV1[],sc
  if(scope===undefined)return records;
  return records.map(record=>({...record,lanes:record.lanes.flatMap(lane=>{
   const reach=scope.lanes[lane.lane];
-  if(lane.status!=="broken"||reach===undefined||lane.files.length===0||lane.files.length>=limits.maximumFiles&&scope.proof!=="named-tests-widened")return[lane];
+  if(lane.status!=="broken"||reach===undefined||lane.files.length===0||lane.files.length>=limits.maximumFiles)return[lane];
   const files=lane.files.filter(file=>reachesFileV1(file,reach));
   return files.length===0?[]:[{...lane,files}];
  })}));
@@ -85,7 +85,7 @@ export async function waitForHealthyTreeV1(input:EditHealthWaitV1):Promise<"heal
  if(input.environment[policy.switchVariable]==="off"||input.environment[policy.waitedVariable]==="1"||!(policy.waitOperations as readonly string[]).includes(input.operation))return"skipped";
  const storeRoot=input.read===undefined?editHealthStoreRootV1(input.root,input.environment):"";
  if(storeRoot===undefined)return"skipped";
- let proof:{value:EditHealthScopeV1|undefined}|undefined,noted=false;
+ let proof:{value:EditHealthScopeV1|undefined}|undefined;
  const scopeOf=async():Promise<EditHealthScopeV1|undefined>=>{if(proof===undefined){let value:EditHealthScopeV1|undefined;try{value=typeof input.scope==="function"?await input.scope():input.scope;}catch{}proof={value};}return proof.value;};
  try{
   const health=await import("../🟦️.ts"),{setTimeout:pause}=await import("node:timers/promises");
@@ -93,13 +93,7 @@ export async function waitForHealthyTreeV1(input:EditHealthWaitV1):Promise<"heal
    const records=editHealthWithoutTypeErrorsV1(editHealthWithoutFixesV1(await(input.read??(()=>health.readEditHealthV1(storeRoot)))(),input.root,input.paths),input.operation,input.limits);
    if(!records.some(record=>record.lanes.some(lane=>lane.status==="broken")))return records;
    const files=[...new Set(records.flatMap(record=>record.lanes.filter(lane=>lane.status==="broken").flatMap(lane=>lane.files)))].filter(file=>!unsafe(slashed(file))),digests=await(input.digest??health.editHealthDigestsV1)(input.root,files);
-   const fresh=editHealthWithoutStaleV1(records,file=>digests[file],input.limits),scoped=editHealthWithinScopeV1(fresh,await scopeOf(),input.limits);
-   if(input.note!==undefined&&!noted){
-    const kept=new Set(scoped.flatMap(record=>record.lanes.flatMap(lane=>lane.status==="broken"?lane.files:[])));
-    const outside=fresh.flatMap(record=>record.lanes.filter(lane=>lane.status==="broken").flatMap(lane=>lane.files.filter(file=>!kept.has(file)).map(file=>({origin:record.origin,file}))));
-    if(outside.length>0){noted=true;input.note(health.editHealthTextV1("defer.outside",{count:outside.length,origin:outside[0]!.origin,files:outside.slice(0,3).map(row=>row.file).join(", ")+(outside.length>3?` +${outside.length-3}`:"")},input.languages));}
-   }
-   return scoped;
+   return editHealthWithinScopeV1(editHealthWithoutStaleV1(records,file=>digests[file],input.limits),await scopeOf(),input.limits);
   };
   return await health.awaitHealthyTreeV1({read:()=>within(health),now:input.now??Date.now,sleep:input.sleep??(async(milliseconds,signal)=>{try{await pause(milliseconds,undefined,signal===undefined?{}:{signal});}catch{}}),say:input.say,languages:input.languages,written:input.written??editHealthWrittenAtV1(input.root),...input.signal===undefined?{}:{signal:input.signal},...input.limits===undefined?{}:{limits:input.limits}});
  }finally{input.environment[policy.waitedVariable]="1";}

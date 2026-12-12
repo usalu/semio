@@ -24,6 +24,7 @@ semio-framework-job = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }
 semio-framework-value = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-bitmap-inferences = { path = "../../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }

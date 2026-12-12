@@ -51,3 +51,7 @@ pub use bulk_edit::*;
 
 
 pub use semio_s_plugin_norm_app_surface_shell_hooks::*;
+
+#[cfg(test)]
+#[path = "../../🌲️outliner/🧪️tests/🔗️selection/🦀️.rs"]
+mod outliner_selection_tests;

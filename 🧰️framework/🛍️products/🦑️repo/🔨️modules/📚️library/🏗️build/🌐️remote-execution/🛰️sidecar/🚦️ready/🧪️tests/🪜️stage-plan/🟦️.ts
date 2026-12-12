@@ -54,10 +54,10 @@ test("shared peer reads follow the current store verdict",async()=>{
   let allowed=false;
   const storeGate={open:(candidate:string|undefined)=>candidate===store&&allowed};
   const ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"self",group:undefined,stages:lab,say:()=>{},storeGate});
-  const expected=model.query("SELECT CASE WHEN ? THEN 'wait' ELSE 'go' END AS action, CAST(? AS integer) AS peers");
+  const expected=model.query<{action:"wait"|"go";peers:number},[number,number]>("SELECT CASE WHEN ? THEN 'wait' ELSE 'go' END AS action, CAST(? AS integer) AS peers");
   for(const access of storeAccess.access){
    allowed=access;
-   expect({action:ports.herd?.(storeAccess.stage,storeAccess.digest,0).action,peers:ports.plan?.peers().length},String(access)).toEqual(expected.get(Number(access),Number(access)));
+   expect({action:ports.herd?.(storeAccess.stage,storeAccess.digest,0).action,peers:ports.plan?.peers().length},String(access)).toEqual(expected.get(Number(access),Number(access))!);
   }
  }finally{rmSync(root,{recursive:true,force:true});}
 });

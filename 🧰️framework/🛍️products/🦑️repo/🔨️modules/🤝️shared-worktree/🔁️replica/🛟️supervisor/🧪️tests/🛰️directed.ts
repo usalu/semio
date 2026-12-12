@@ -40,7 +40,7 @@ function world(label:string){
 }
 
 test("the verdict on an order file is closed, origin-bound and idempotent by its sequence",()=>{
- const good={version:1,originId:"a",by:"b",sequence:3,wallMs:1,reason:"x"};
+ const good={version:1 as const,originId:"a",by:"b",sequence:3,wallMs:1,reason:"x"};
  expect(directiveVerdictV1(undefined,"a",0)).toEqual({kind:"idle"});
  expect(directiveVerdictV1(good,"a",0)).toEqual({kind:"due",directive:good});
  expect(directiveVerdictV1(good,"a",3)).toEqual({kind:"idle"});

@@ -1,0 +1,31 @@
+{
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83e\uddec\ufe0fschema/\ud83d\udd23\ufe0f.json": {
+    "before": "5c9e716e76898fc90a1c7edccae5e8466ec74761d0427ad848c2136e6599337e",
+    "after": "c6a9ff8ba02fe407eb9f3192366903614f4e52055a734a1439cb59549964ca26"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udccf\ufe0fdecision/\ud83d\udfe6\ufe0f.ts": {
+    "before": "ec7218769b5563e08a49deea2900a24b6e9a9f5c7ebe66861870f60cbb92a91f",
+    "after": "0e75fc3dc60034e6b0b451334e12ce07ed6b26ff260dd9b71a1d5bd48ab6817e"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udcd6\ufe0fstatus/\ud83d\udfe6\ufe0f.ts": {
+    "before": "ca3917fd67e9348b873be55ee45a80bd7b7875b8303aef2e3e6e90a8811c3477",
+    "after": "edd10755fa692f2904c8c3ebfb8582cb4194e55008c3c855a4205ec140c99819"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udfe6\ufe0f.ts": {
+    "before": "f4f9ec9433cf0e6ed57e32503dcf3dc933b8b83bed68b3c1a15937d87ab5f785",
+    "after": "96b58ea16ff88afbf436af01f6e2083e95b1b7834b2541a69a9efa5950ec0dae"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83e\udd1d\ufe0fhandover/\ud83d\udfe6\ufe0f.ts": {
+    "before": "3e7d9ed08221ff1f73413352ab132d7c966bc9bd0e92f3f500bb5ca2644b231e",
+    "after": "21086c2173ef75745e19c5f592f4e4e81a9ac4690f7a65659b2b359be94852ee"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83c\udfab\ufe0fgate/\ud83d\udccb\ufe0fcontract/\ud83d\udfe6\ufe0f.ts": {
+    "before": "7b2a8e5bdd7d70199556e03a205f3fc55495e3dd3712ce860931861167c14165",
+    "after": "6b39d2ce8259de4d21dab7a76b22187340ca43cf772fa7145aae438c5c89f93a"
+  },
+  "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83c\udfc3\ufe0fprocess/\ud83c\udfd7\ufe0fbuild/\ud83c\udf21\ufe0fhost-capacity/\ud83d\udee1\ufe0fwarden/\ud83d\udd01\ufe0floop/\ud83d\udfe6\ufe0f.ts": {
+    "before": "4b8a82b655b9ff4db6f365155164940176cf196b729f16e958b8aca50f9c0cf6",
+    "after": "185a23fefe1f81b5aad3b622563e5bda57fa7e699c59d14ddee70bba36355427"
+  },
+  "patchSha256": "0ce3c95052e416af969b33476908d6e8d3d0137d3437ceae92bcd9be66e3c93d"
+}

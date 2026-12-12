@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:host-capacity:memory-peaks:v1",
+  "title": "Per-target host memory peak ledger",
+  "description": "Host-local process-tree peaks from completed builds. Each atomic sample belongs to an exact Cargo target. Admission uses the nearest-rank p90 over the newest samples plus the greater of the configured absolute and relative margins.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "ledgerDirectory": "memory-peaks-v1",
+        "historyKeep": 24,
+        "percentile": 90,
+        "marginPercent": 20,
+        "minimumMarginMegabytes": 128
+      }
+    },
+    "Messages": {
+      "const": {
+        "en": "  Learned memory for {label} ({scope}): {reserved} MB reservation, p90 {p90} MB, {samples} samples",
+        "de": "  Gelernter Speicher für {label} ({scope}): {reserved} MB reserviert, p90 {p90} MB, {samples} Messwerte"
+      }
+    },
+    "Estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "samples", "p90Megabytes", "reservedMegabytes"],
+      "properties": {
+        "target": {"$ref": "#/definitions/Target"},
+        "samples": {"type": "integer", "minimum": 1},
+        "p90Megabytes": {"type": "integer", "minimum": 1},
+        "reservedMegabytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "kind",
+        "profile",
+        "packages",
+        "selection"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "check",
+            "test",
+            "build"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "packages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "selection": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "Sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "target",
+        "peakMegabytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "target": {
+          "$ref": "#/definitions/Target"
+        },
+        "peakMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        }
+      }
+    },
+    "Cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "fallbackMegabytes",
+          "history",
+          "expectedMegabytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fallbackMegabytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1048576
+            }
+          },
+          "expectedMegabytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          }
+        }
+      }
+    }
+  }
+}

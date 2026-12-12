@@ -1,0 +1,11 @@
+# Owned Attachment Profile And Indexed Opening Quantities
+
+The attachment stages now move the owned surface, sampled profile, restricted edge, and station grid into the next consumer under a retained grant. A denied transfer preserves the donor. The volume owner retains its grid and returns the grid, restricted edges, sampled profiles and surface in dependency order. A different Original caller cannot retire the profile. The updated Rust fixture exercises denial at each transfer, interruption during profiling, and complete funded retirement.
+
+The independent Shapely/GEOS fixture reproduced 60% covered axis length, six elevation stations, 8.750005 m² side area, and 2.6250015 m³ strip volume in `20261211T042019512Z-83320-6vt7ji`. These results verify the geometry expected by the fixture. The Rust fixture remains unexecuted.
+
+The combined stage `tj` also includes the issued roof rectangle, cold wall placement publication, and the mounted per-host opening-cut area and volume calculations. The mounted writer still refuses cold openings until their issued frame facts and product emission are wired and checked. The roof rectangle is validated against the pinned House source. Computing the expanded roof planes and transferring them into the profile chain are still open. [Roof Rectangle](ifc-original-roof-rectangle-0417.md) · [Indexed Cut Union](ifc-host-cut-union-sv.md) · [Cold Placement Bridge](ifc-cold-wall-placement-tb.md)
+
+Official descriptor SHA-256 `101979c95f017b8b7becc2a2a121794b05b2e6d9549be3e8bbdbb0b06c3054cd`, patch SHA-256 `3120433b5f9f96d5e6fd7a23de9fa93832acbf327db6d4120b35c21922fde3e1`, 42 changed paths and two unchanged House pins. Official stage and source inputs passed in `20261211T042241957Z-85294-wmgtn0` and read-only apply passed in `20261211T042241963Z-85295-eudoc7`. The combined attachment and roof Rust postimages parsed in `20261211T042124376Z-84180-7i92pt`.
+
+The historical 5f47 cut has an overlapping source hold through about 05:51 UTC via managed run `20261211T042140583Z-84456-30kbc1`, PID 84463. The other existing source hold remains active. Local memory remained on guard at 04:22 UTC, with 3159 MiB available and −2730 MiB estimated headroom. The remote execution capability probe again returned Unauthorized. No Rust acceptance, browser publication or runtime smoke ran.

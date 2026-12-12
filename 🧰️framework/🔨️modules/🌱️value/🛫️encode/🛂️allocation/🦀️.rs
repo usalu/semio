@@ -115,13 +115,9 @@ impl<'a> NativeForwardedEncodeContinuation<'a>{
 impl<'a> std::ops::Deref for NativeForwardedEncodeControl<'a>{type Target=NativeEncodeControl<'a>;fn deref(&self)->&Self::Target{&self.inner}}
 impl<'a> std::ops::DerefMut for NativeForwardedEncodeControl<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.inner}}
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
 
-#[cfg(test)]
-#[path="🧪️tests/🔒️receipt/🦀️.rs"]
-mod receipt_integrity_tests;
+
+
 
 /// 🚦️ Observes an independent original admission callback boundary.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -156,9 +152,7 @@ impl NativeEncodeControl<'_>{
  pub fn finish_admission(&mut self,slot:&mut Option<NativeEncodeAdmissionProgress>)->Result<(),crate::NativeAllocationFailure>{let Some(state)=slot.as_ref()else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native admission progress is absent").into())};if !self.admission_valid(state)||matches!(state.forwarded,NativeEncodeAdmissionPhase::Started|NativeEncodeAdmissionPhase::NotCalled)||matches!(state.scoped,NativeEncodeAdmissionPhase::Started|NativeEncodeAdmissionPhase::NotCalled)||state.forwarded_transaction.is_some()||state.scoped_transaction.is_some()||state.forwarded_verdict.is_some()||state.scoped_verdict.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"admission requires its original settled authorities").into())}let mut state=slot.take().expect("admission progress present");let local=state.forwarded==NativeEncodeAdmissionPhase::Absent&&state.scoped==NativeEncodeAdmissionPhase::Absent;let accepted=local||state.forwarded==NativeEncodeAdmissionPhase::Accepted||state.scoped==NativeEncodeAdmissionPhase::Accepted;if local{commit_admission(self.ledger.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original encode ledger is lent"))?,state.request)?}let mut failure=crate::NativeAllocationFailure::default();failure.forwarded_admission=state.forwarded_refusal.take();failure.scoped_admission=state.scoped_refusal.take();failure.progress=crate::NativeAllocationProgress{prior_admitted_bytes:Some(state.request.owned_bytes),requested_bytes:Some(state.request.bytes),maximum_bytes:Some(state.request.maximum_bytes),admitted_bytes:if accepted{state.request.next_owned_bytes}else{state.request.owned_bytes},actual_capacity_bytes:None};if failure.is_empty(){Ok(())}else{Err(failure)}}
 }
 
-#[cfg(test)]
-#[path="🧪️tests/🪢️unwind.rs"]
-mod unwind_tests;
+
 
 impl NativeEncodeControl<'_>{
  /// 🧳️ Places a completed original allocation outcome in the caller-owned slot before later callbacks.

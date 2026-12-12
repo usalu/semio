@@ -1,0 +1,71 @@
+{
+ "cases": [
+  {
+   "name": "the-last-file-of-a-nest-takes-its-empty-parents",
+   "files": [
+    "a/b/c/x.ts",
+    "a/y.ts"
+   ],
+   "remove": [
+    "a/b/c/x.ts"
+   ],
+   "directories": [
+    "a"
+   ]
+  },
+  {
+   "name": "a-sibling-keeps-the-shared-parent",
+   "files": [
+    "a/b/x.ts",
+    "a/b/z.ts",
+    "k/m.ts"
+   ],
+   "remove": [
+    "a/b/x.ts"
+   ],
+   "directories": [
+    "a",
+    "a/b",
+    "k"
+   ]
+  },
+  {
+   "name": "every-file-removed-leaves-only-the-root",
+   "files": [
+    "a/b/x.ts",
+    "c/d/e/f.ts"
+   ],
+   "remove": [
+    "a/b/x.ts",
+    "c/d/e/f.ts"
+   ],
+   "directories": []
+  },
+  {
+   "name": "a-top-level-file-has-no-parent-to-prune",
+   "files": [
+    "x.ts",
+    "a/y.ts"
+   ],
+   "remove": [
+    "x.ts"
+   ],
+   "directories": [
+    "a"
+   ]
+  },
+  {
+   "name": "an-absent-file-changes-nothing",
+   "files": [
+    "a/b/x.ts"
+   ],
+   "remove": [
+    "a/b/nothing.ts"
+   ],
+   "directories": [
+    "a",
+    "a/b"
+   ]
+  }
+ ]
+}

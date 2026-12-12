@@ -19,7 +19,7 @@ export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:
 export type SnapshotRefV1=Readonly<{origin:string;hlc:string;file:string;bytes:number;mtimeMs:number;cursors:Readonly<Record<string,FleetCursorV1>>}>;
 
 /** 🪄️ Why an origin does not hold the retirement back: `stale` (silent longer than `staleHours`), `off` (synchronisation off), `retired` (left the fleet) or `unattested` (never attested; its first start folds from the snapshot). */
-export type BlockerV1="stale"|"off"|"retired"|"unattested"|"behind";
+export type BlockerV1="stale"|"off"|"retired"|"unattested";
 
 /** 🪬️ The segments of one origin that may go: `limit` is the first segment that stays, `holder` the origin whose attested cursor set it (null when the snapshot or the head did). */
 export type OriginPlanV1=Readonly<{segments:readonly number[];bytes:number;limit:number;holder:string|null}>;
@@ -147,21 +147,9 @@ export async function readHoldersV1(storeRoot:string,now:number,staleMillisecond
  return {holders,ignored};
 }
 
-/** 🧗️ The origins whose attestation declares the capability `snapshot-resume` (new code sets it); an attestation that is missing, unreadable or without it does not count. */
-export async function readResumersV1(storeRoot:string):Promise<ReadonlySet<string>>{
- const found=new Set<string>();
- for(const origin of await listOriginsV1(storeRoot)){
-  try{const value=JSON.parse(await readFile(join(storePathsV1(storeRoot).origins,origin,"attest.json"),"utf8")) as {capabilities?:unknown};if(Array.isArray(value.capabilities)&&value.capabilities.includes("snapshot-resume"))found.add(origin);}catch{}
- }
- return found;
-}
-
-/** 🍯️ Decides which journal segments may be removed (a holder that attests `snapshot-resume` and is `behindEvents` or more events behind the heads is ignored with the typed reason `behind`, as a replica of that distance resumes from the snapshot; a holder without the capability keeps the old floor): a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
-export async function planRetirementV1(storeRoot:string,snapshot:Pick<SnapshotRefV1,"file"|"hlc"|"cursors">,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds:number;behindEvents?:number;signal?:AbortSignal}>):Promise<RetirementPlanV1>{
- const read=await readHoldersV1(storeRoot,options.now,options.staleMilliseconds,options.signal),origins:Record<string,OriginPlanV1>={},ignored:Record<string,BlockerV1>={...read.ignored},holders:Record<string,Readonly<Record<string,FleetCursorV1>>>={};
- const heads=new Map<string,FleetHeadV1|undefined>(),resumers=options.behindEvents===undefined?new Set<string>():await readResumersV1(storeRoot);
- if(options.behindEvents!==undefined)for(const origin of await listOriginsV1(storeRoot))heads.set(origin,await readHeadV1(storeRoot,origin));
- for(const [holder,cursors] of Object.entries(read.holders)){if(options.behindEvents!==undefined&&resumers.has(holder)&&estimateEventsBehindV1(cursors,heads,holder)>=options.behindEvents)ignored[holder]="behind";else holders[holder]=cursors;}
+/** 🍯️ Decides which journal segments may be removed: a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
+export async function planRetirementV1(storeRoot:string,snapshot:Pick<SnapshotRefV1,"file"|"hlc"|"cursors">,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds:number;signal?:AbortSignal}>):Promise<RetirementPlanV1>{
+ const {holders,ignored}=await readHoldersV1(storeRoot,options.now,options.staleMilliseconds,options.signal),origins:Record<string,OriginPlanV1>={};
  let segments=0,bytes=0;
  for(const origin of await listOriginsV1(storeRoot)){
   cancelled(options.signal);

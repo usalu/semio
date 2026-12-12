@@ -167,6 +167,11 @@ pub struct InputProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub publication_revision: Option<UiPublicationRevision>,
+    /// 🪞️ The text an idle (unfocused, uncommitted) field shows instead of `value`: `value` stays the canonical text a
+    /// focus reveals and a commit carries; an explicitly empty presentation is shown as empty, never as the placeholder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<crate::UiText>,
 }
 
 impl InputProps {

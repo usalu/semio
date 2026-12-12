@@ -115,7 +115,7 @@ def main():
         attempts = 0
         def final(reply):
             data = reply_data(reply) if "result" in reply else {}
-            return isinstance(data, dict) and data.get("retryable") is False or ("expect" in call and "until" not in call and outcome(reply) == call["expect"])
+            return isinstance(data, dict) and data.get("retryable") is False or ("expect" in call and outcome(reply) == call["expect"])
 
         while attempts < call.get("attempts", 0) and not final(reply) and not (call.get("until") in json.dumps(reply, ensure_ascii=False) if "until" in call else not reply.get("result", {}).get("isError") and "error" not in reply):
             attempts += 1
